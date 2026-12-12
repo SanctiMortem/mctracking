@@ -34,7 +34,11 @@ function abilitiesOf(b: CardBehaviour | null, face: number): Ability[] {
   return b?.faces[face]?.abilities ?? b?.faces[0]?.abilities ?? [];
 }
 
-export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): boolean {
+/**
+ * `publicOnly`: only what every player can see (the table, graveyards, command zones): the hand is not
+ * looked at, so a stop decided this way tells nobody what the hand holds (AUTO_PASS_DESIGN §5.1).
+ */
+export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, opts: { publicOnly?: boolean } = {}): boolean {
   const { table } = view;
   const me = table.players[seat];
   if (!me || me.lost) return false;
@@ -48,7 +52,7 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId)
   let charsMemo: ReturnType<typeof charsFor> | null = null;
   const chars = () => (charsMemo ??= charsFor(view, behaviourOf));
 
-  for (const iid of [...me.zones.hand, ...me.zones.command]) {
+  for (const iid of [...(opts.publicOnly ? [] : me.zones.hand), ...me.zones.command]) {
     if (atInstantSpeed(iid)) return true;
     const abilities = abilitiesOf(bOf(iid), 0);
     if (abilities.some((a) => (a.kind === 'keyword' && FROM_HAND.has(a.name.toLowerCase())) || (a.kind === 'activated' && a.zone === 'hand'))) return true;

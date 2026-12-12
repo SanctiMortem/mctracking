@@ -134,6 +134,18 @@ export interface RulesSnapshot {
    * real stop, even where auto-pass would pass for them. Public, like saying "hold on" at a paper table.
    */
   holds?: number[];
+  /** Seats holding every priority they get ("Hold: All"), until they pass or lower the hand. Public too. */
+  holdAll?: number[];
+  /**
+   * The table's auto-pass (docs/AUTO_PASS_DESIGN.md §9, table games started with it): the engine passes
+   * for a player on every cast, ability and trigger, and stops for them only on their own turn's main
+   * phases, when attacked, when something asks them, right after they cast or activate, or when they hold.
+   */
+  flow?: 'auto';
+  /** Per seat, a pass level other than the default "pass all casts and triggers": also stop when something targets me or mine. */
+  passLevel?: Record<string, 'targeted'>;
+  /** The seat that just cast or activated (117.3c: it keeps priority): not passed for until someone passes. */
+  justActed?: number;
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
   /** Mana a seat doesn't lose as steps and phases end, this turn ("until end of turn, you don't lose this mana"): at most this much stays. */
@@ -168,8 +180,8 @@ export interface RulesSnapshot {
 export interface ManaSource { iid: string; typeLine: string; face: number; index: number }
 
 export type RulesAction =
-  /** Switch the engine on at this table (from the current turn). */
-  | { kind: 'start'; /** Kept by the engine while a start-of-game question is asked: the roll already made (103.1). */ roll?: Extract<TableEvent, { type: 'starting_player' }> }
+  /** Switch the engine on at this table (from the current turn). `flow`: the table's auto-pass (table games). */
+  | { kind: 'start'; flow?: 'auto'; /** Kept by the engine while a start-of-game question is asked: the roll already made (103.1). */ roll?: Extract<TableEvent, { type: 'starting_player' }> }
   | { kind: 'stop' }
   /** Moves made by hand on the board: always applied; the engine settles what follows. */
   | { kind: 'manual'; seat: SeatId; events: TableEvent[] }
@@ -177,9 +189,12 @@ export type RulesAction =
   /** The `index`th ability of the card's record (face 0 unless given). */
   /** `x`: X for an ability with {X} in its cost (set on the pay sheet; asked when absent). */
   | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment; x?: number; /** A mana ability: the colour it makes ("any colour", {B} or {G}, Nykthos's chosen colour). */ color?: ManaKey }
-  | { kind: 'pass'; seat: SeatId }
-  /** "Hold my next priority": raise (on, the default) or lower a hand. */
-  | { kind: 'hold'; seat: SeatId; on?: boolean }
+  /** `keep`: pass this once and keep holding every priority ("Pass once" under Hold: All); a plain pass ends Hold: All. */
+  | { kind: 'pass'; seat: SeatId; keep?: boolean }
+  /** "Hold": raise a hand for the next priority (`mode` 'next', the default) or every one ('all'); `on: false` lowers it. */
+  | { kind: 'hold'; seat: SeatId; on?: boolean; mode?: 'next' | 'all' }
+  /** The seat's pass level, kept for the game: 'casts' (pass all casts and triggers) or 'targeted' (also stop when targeted). */
+  | { kind: 'pass_level'; seat: SeatId; level: 'casts' | 'targeted' }
   | { kind: 'answer'; seat: SeatId; answer: Answer }
   /** Pass until `until` starts (or the next turn's first main phase), stopping when anything needs a player. */
   | { kind: 'advance'; seat: SeatId; until?: Step | 'next_turn'; attackers?: AttackDecl[]; blockers?: BlockDecl[] }
@@ -327,10 +342,10 @@ function liveSeats(table: TableState): SeatId[] {
   return table.players.filter((p) => !p.lost).map((p) => p.seat);
 }
 
-export function startSnapshot(table: TableState): RulesSnapshot {
+export function startSnapshot(table: TableState, flow?: 'auto'): RulesSnapshot {
   // A solo table gets a goldfish to attack (40 life, Commander).
   const overlay = table.players.length === 1 ? { ...emptyOverlay(), goldfish: { life: 40, poison: 0 } } : emptyOverlay();
-  return { v: 1, stack: emptyStack(table.activeSeat, liveSeats(table)), overlay, notes: [], private: {}, casts: {} };
+  return { v: 1, stack: emptyStack(table.activeSeat, liveSeats(table)), overlay, notes: [], private: {}, casts: {}, ...(flow === 'auto' && table.players.length > 1 ? { flow } : {}) };
 }
 
 /** Opponents a seat can attack or aim at: the other live seats, or the goldfish at a solo table. */
@@ -2514,6 +2529,7 @@ class Live {
 
   pass(seat: SeatId) {
     if (this.stack.priority !== seat) throw new Error('You don\'t have priority');
+    if (this.snap.justActed !== undefined) { const { justActed: _j, ...rest } = this.snap; void _j; this.snap = rest; }
     this.stack = applyStack(this.stack, { type: 'pass', seat });
     if (this.stack.priority !== null && this.stack.passed.length < this.stack.seats.length) return;
     if (this.stack.items.length) this.resolveTop([]);
@@ -3034,52 +3050,116 @@ class Live {
    * passes without a tap. The active player always stops in their main phases. Each pass is an
    * ordinary pass in turn order, so the log and undo see them. Stack items never resolve this way.
    */
-  /** The seat raised a hand for its next priority. */
+  /** The seat raised a hand: for its next priority, or for every one ("Hold: All"). */
   holding(seat: SeatId): boolean {
-    return (this.snap.holds ?? []).includes(seat);
+    return (this.snap.holds ?? []).includes(seat) || (this.snap.holdAll ?? []).includes(seat);
+  }
+
+  /** The table's auto-pass is on (a table game started with it; never solo). */
+  flowOn(): boolean {
+    return this.snap.flow === 'auto' && this.table.players.length > 1;
   }
 
   /**
-   * With nothing on the stack, does this seat get a stop in this step? The active player: wherever they
-   * could act. Another player, on someone else's turn: only at beginning of combat and in the end step,
-   * and in the declare attackers / blockers steps when they are in that combat (attacked, or a
-   * planeswalker or battle of theirs is) — each time only if they could act. Anything put on the stack
-   * still gives everyone their priority, and a raised hand always stops.
+   * With nothing on the stack, does this seat get a stop in this step?
+   *
+   * Without the table's auto-pass (older games): the active player wherever they could act; another
+   * player only at beginning of combat and in the end step, and in the declare attackers / blockers
+   * steps when they are in that combat (attacked, or a planeswalker or battle of theirs is) — each time
+   * only if they could act (canAct reads the hand).
+   *
+   * With it (docs/AUTO_PASS_DESIGN.md §9): only public facts decide, so how long the table waits never
+   * tells what a hand holds. The active player: where something they control on the table, in their
+   * graveyard or command zone could be used now. Another player: only when attacked, in the declare
+   * attackers step before blocks (and between first-strike and regular damage), if they hold any card
+   * or could use something on the table. Anything else is "Hold".
+   *
    * Combat damage and end of combat (510.3, 511.1) carry on by themselves unless a hand is raised, except
    * between the first-strike and the regular damage (510.4): there the players in the combat stop as after blocks.
    */
   stopsHere(seat: SeatId, step: Step): boolean {
     const between = step === 'combat_damage' && needsSecondDamageStep(this.view);
     if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return false;
+    const combat = this.snap.overlay.combat;
+    const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && this.table.cards[a.planeswalker]?.controller === seat));
+    if (this.flowOn()) {
+      const open = canAct(this.view, this.behaviourOf, seat, { publicOnly: true });
+      if (seat === this.table.activeSeat) return open;
+      return (step === 'declare_attackers' || between) && inCombat && (open || (this.table.players[seat]?.zones.hand.length ?? 0) > 0);
+    }
     if (seat !== this.table.activeSeat) {
-      const combat = this.snap.overlay.combat;
-      const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && this.table.cards[a.planeswalker]?.controller === seat));
       const window = step === 'beginning_of_combat' || step === 'end' || ((step === 'declare_attackers' || step === 'declare_blockers' || between) && inCombat);
       if (!window) return false;
     }
     return canAct(this.view, this.behaviourOf, seat);
   }
 
-  /** Raise or lower a hand for the next priority ("hold on, I want to do something"). */
-  hold(seat: SeatId, on: boolean) {
+  /** With the stack not empty and the table's auto-pass on, does priority stop for this seat? */
+  private stopsOnStack(seat: SeatId): boolean {
+    // 117.3c: who just cast or activated keeps priority (they may add more, as Scion's two activations).
+    if (this.snap.justActed === seat) return true;
+    // "Pass until something targets me": the top item targets them, a permanent of theirs or a spell of theirs.
+    if (this.snap.passLevel?.[String(seat)] === 'targeted') {
+      const top = topItem(this.stack);
+      if (top && top.controller !== seat) {
+        const mine = (t: Target) => ('seat' in t ? t.seat === seat
+          : 'iid' in t ? this.table.cards[t.iid]?.controller === seat
+          : this.stack.items.find((i) => i.id === t.stackId)?.controller === seat);
+        if (Object.values(top.targets).some((list) => list.some(mine))) return true;
+      }
+    }
+    return false;
+  }
+
+  /** Raise a hand for the next priority, or every one ("All"); or lower it. */
+  hold(seat: SeatId, on: boolean, mode: 'next' | 'all' = 'next') {
     if (!this.table.players[seat] || this.table.players[seat].lost) throw new Error('No such player');
-    const rest = (this.snap.holds ?? []).filter((x) => x !== seat);
-    this.snap = { ...this.snap, holds: on ? [...rest, seat] : rest };
-    if (!rest.length && !on) delete this.snap.holds;
-    this.note(on ? `${this.table.players[seat].name} asks to hold their next priority` : `${this.table.players[seat].name} lowers their hand`);
+    const next = (this.snap.holds ?? []).filter((x) => x !== seat);
+    const all = (this.snap.holdAll ?? []).filter((x) => x !== seat);
+    if (on && mode === 'next') next.push(seat);
+    if (on && mode === 'all') all.push(seat);
+    const { holds: _h, holdAll: _a, ...rest } = this.snap;
+    void _h; void _a;
+    this.snap = { ...rest, ...(next.length ? { holds: next } : {}), ...(all.length ? { holdAll: all } : {}) };
+    const who = this.table.players[seat].name;
+    this.note(!on ? `${who} lowers their hand` : mode === 'all' ? `${who} holds every priority` : `${who} asks to hold their next priority`);
+  }
+
+  /** A player tapped Pass: back to the table's default, so Hold: All ends (a Hold: Next they raised stays for their next priority). */
+  passedByHand(seat: SeatId) {
+    if (!(this.snap.holdAll ?? []).includes(seat)) return;
+    const all = (this.snap.holdAll ?? []).filter((x) => x !== seat);
+    const { holdAll: _a, ...rest } = this.snap;
+    void _a;
+    this.snap = { ...rest, ...(all.length ? { holdAll: all } : {}) };
+  }
+
+  /** The seat's pass level, kept for the game. */
+  setPassLevel(seat: SeatId, level: 'casts' | 'targeted') {
+    if (!this.table.players[seat]) throw new Error('No such player');
+    const rest = Object.fromEntries(Object.entries(this.snap.passLevel ?? {}).filter(([k]) => k !== String(seat)));
+    const { passLevel: _p, ...snap } = this.snap;
+    void _p;
+    this.snap = { ...snap, ...(level === 'targeted' ? { passLevel: { ...rest, [String(seat)]: 'targeted' } } : Object.keys(rest).length ? { passLevel: rest as Record<string, 'targeted'> } : {}) };
   }
 
   skipIdle() {
-    for (let guard = 0; guard < 80; guard++) {
+    for (let guard = 0; guard < 600; guard++) {
       tick('passing priority');
       if (this.over) return;
-      if (this.snap.pending || this.stack.items.length || this.stack.pendingTriggers.length) return;
+      if (this.snap.pending || this.stack.pendingTriggers.length) return;
       const seat = this.stack.priority;
       const step = this.table.step;
       if (seat === null || step === undefined) return;
-      if (seat === this.table.activeSeat && (step === 'main1' || step === 'main2') && this.snap.endingTurn !== this.table.turn) return;
-      // A raised hand: this is that player's next priority.
+      // A raised hand: this is that player's next priority (or they hold every one).
       if (this.holding(seat)) return;
+      if (this.stack.items.length) {
+        // Without the table's auto-pass nobody is passed for while something waits on the stack.
+        if (!this.flowOn() || this.stopsOnStack(seat)) return;
+        this.pass(seat);
+        continue;
+      }
+      if (seat === this.table.activeSeat && (step === 'main1' || step === 'main2') && this.snap.endingTurn !== this.table.turn) return;
       // AUTO_PASS_DESIGN §2.1: your own upkeep and draw step don't stop you (a trigger there uses the stack, which does).
       const ownBeginning = seat === this.table.activeSeat && (step === 'upkeep' || step === 'draw');
       if (!ownBeginning && this.snap.endingTurn !== this.table.turn && this.stopsHere(seat, step)) return;
@@ -3559,17 +3639,18 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   }
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
-  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind) && !(action.kind === 'hold' && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
+  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind) && !((action.kind === 'hold' || action.kind === 'pass_level') && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
   return runStep(table, action, behaviourOf, [], current, rng);
 }
 
 function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, rng: Rng = defaultRng): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
-  const prior = action.kind === 'start' ? startSnapshot(table) : snapshotOf(table);
+  const prior = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table);
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
   const live = new Live(table, prior, behaviourOf, [...answers]);
   const lead: TableEvent[] = [];
   let rolled: Extract<TableEvent, { type: 'starting_player' }> | undefined;
+  const onStackBefore = new Set(prior.stack.items.map((i) => i.id));
   try {
     const { events } = withBudget(() => recording(() => {
       switch (action.kind) {
@@ -3624,9 +3705,10 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
         case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay, action.x, action.color); break;
-        case 'pass': live.pass(action.seat); live.skipIdle(); break;
+        case 'pass': if (!action.keep) live.passedByHand(action.seat); live.pass(action.seat); live.skipIdle(); break;
         // (A question being asked stays asked: its choices are kept for the asked player's phone.)
-        case 'hold': live.hold(action.seat, action.on ?? true); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
+        case 'hold': live.hold(action.seat, action.on ?? true, action.mode ?? 'next'); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
+        case 'pass_level': live.setPassLevel(action.seat, action.level); if (prior.pending) live.snap.private = { ...prior.private }; break;
         case 'resolve_all': {
           // At a table every player gets priority for each item (117.3d): solo only.
           if (live.table.players.length > 1) throw new Error('Resolve all is for a solo table: everyone gets priority for each item');
@@ -3679,10 +3761,20 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       }
       live.releaseHeldTriggers();
       live.flushFlex();
+      // 117.3c: a player who just cast or activated something keeps priority; the table's auto-pass waits for them.
+      const CASTING = ['cast', 'activate', 'activate_many', 'put_ability'];
+      // (An answer to a question asked mid-cast replays the cast itself, so it comes here as a cast.)
+      if (CASTING.includes(action.kind) && 'seat' in action) {
+        const added = live.stack.items.some((i) => !onStackBefore.has(i.id) && i.controller === action.seat && (i.kind === 'spell' || i.kind === 'activated'));
+        if (added) live.snap = { ...live.snap, justActed: action.seat };
+      }
+      // The table's auto-pass (docs/AUTO_PASS_DESIGN.md §9): after anything a player does, pass for everyone
+      // who has no stop, in turn order, each a real pass (logged, undoable).
+      if (live.flowOn() && !['start', 'stop', 'fix', 'hold', 'pass_level', 'cancel'].includes(action.kind)) live.skipIdle();
       live.syncTopRevealed();
       // A raised hand is used up once that player has priority with nothing being asked (their stop).
       const at = live.stack.priority;
-      if (at !== null && action.kind !== 'hold' && !live.snap.pending && live.holding(at)) {
+      if (at !== null && action.kind !== 'hold' && action.kind !== 'pass_level' && !live.snap.pending && (live.snap.holds ?? []).includes(at)) {
         const rest = (live.snap.holds ?? []).filter((x) => x !== at);
         live.snap = { ...live.snap, ...(rest.length ? { holds: rest } : {}) };
         if (!rest.length) delete live.snap.holds;
@@ -3951,7 +4043,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'manual': return { ...action, seat: sw(action.seat), events: action.events.map(ev) };
     case 'cast': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
     case 'activate': return { ...action, seat: sw(action.seat), ...(action.targets ? { targets: swapTargets(action.targets, a, b) } : {}) };
-    case 'pass': case 'hold': return { ...action, seat: sw(action.seat) };
+    case 'pass': case 'hold': case 'pass_level': return { ...action, seat: sw(action.seat) };
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };

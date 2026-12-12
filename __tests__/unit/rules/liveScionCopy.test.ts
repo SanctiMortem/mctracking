@@ -25,7 +25,7 @@ const CARDS: Record<string, CardSpec> = {
   'Gray Ox': ['Creature — Ox', '', ['2', '4']],
 };
 
-function table() {
+function table(flow?: 'auto') {
   const g = new LiveTable(CARDS, [[SCION, 'Ember Wyrm', 'Rot Wyrm'], ['Gray Ox']], { [SCION]: { name: SCION, faces: record.faces } as CardBehaviour });
   g.put(0, SCION);
   // The two Dragons go into the library (the search finds them there); Scion is the commander.
@@ -33,7 +33,7 @@ function table() {
   const scion = g.field(SCION)[0];
   g.t = { ...g.t, cards: { ...g.t.cards, [scion]: { ...g.t.cards[scion], commander: true } } };
   g.start = g.t;
-  g.act({ kind: 'start' });
+  g.act({ kind: 'start', ...(flow ? { flow } : {}) });
   return { g, scion };
 }
 
@@ -108,5 +108,30 @@ describe('Scion of the Ur-Dragon: two copies in a row (707.2, 113.7a)', () => {
     expect(theirs.defs[theirs.cards[scion].defId].name).toBe(SCION);
     // A face-down card never shows a copied def.
     expect(shownDef(theirs, { ...theirs.cards[scion], faceDown: true })?.name).toBe(SCION);
+  });
+
+  // With the table's auto-pass (AUTO_PASS_DESIGN §9) the opponent is passed for throughout.
+  it.each([['All', 'all'], ['Next', 'next']] as const)('with the table\'s auto-pass and Hold %s: priority comes back between the two copies', (_label, mode) => {
+    const { g, scion } = table('auto');
+    const own = activateIndex(g, scion);
+    if (mode === 'all') g.act({ kind: 'hold', seat: 0, mode: 'all' });
+    g.act({ kind: 'activate', seat: 0, iid: scion, index: own, pay: { self: true } });
+    g.act({ kind: 'activate', seat: 0, iid: scion, index: own, pay: { self: true } });
+    expect(g.snap.stack.priority).toBe(0); // 117.3c: he keeps priority after activating
+    if (mode === 'next') g.act({ kind: 'hold', seat: 0, mode: 'next' });
+    g.act({ kind: 'pass', seat: 0, keep: true });
+    pick(g, 'Ember Wyrm');
+    expect(g.snap.stack.items).toHaveLength(1);
+    expect(g.snap.stack.priority).toBe(0);
+    const pump = activateIndex(g, scion);
+    g.act({ kind: 'activate', seat: 0, iid: scion, index: pump, pay: { self: true } });
+    g.act({ kind: 'activate', seat: 0, iid: scion, index: pump, pay: { self: true } });
+    // Both pumps resolve before the second copy (last in, first out); a plain Pass lets it all go.
+    g.act({ kind: 'pass', seat: 0 });
+    for (let k = 0; k < 4 && !g.snap.pending && g.snap.stack.items.length; k++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    pick(g, 'Rot Wyrm');
+    expect(g.snap.stack.items).toHaveLength(0);
+    expect(chars(g, scion)).toMatchObject({ power: 6, toughness: 4 });
+    expect(g.snap.holdAll).toBeUndefined();
   });
 });
