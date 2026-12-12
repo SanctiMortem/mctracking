@@ -229,6 +229,23 @@ Code search: no recorder, audio or transcript-capture code under `app/`, `compon
 5. iPad: the old app.json orientation keys never applied. Keep it that way, or add them to
    app.config.ts on purpose.
 
+## Choices made without asking (Gabo away, 2026-12-11)
+
+Each is the option recommended at the time; change any of them freely.
+
+- **1.0.2 "off" edge on the new defaults:** accepted, not worked around. A migration marker cannot tell a
+  1.0.2 "off" from a new install either (1.0.2 stored nothing), and it only affects Labs users.
+- **iPhone keys surviving an uninstall:** not handled in 1.1.0; the key wording promises removal only on
+  remove, sign-out and deletion, which is what the code does. A first-launch cleanup needs a marker
+  outside the Keychain and can come with the recorder.
+- **Consent is cleared on sign-out and deletion**, with the keys, so the next person on the phone is asked.
+- **AI rows on pod matches stay on account deletion** (recaps, roasts, flags), like the pod matches; only
+  the user's own approvals and stats reports go.
+- **`app.json` mirror set to production push** rather than left as is, so nobody else reads it as a bug.
+- **Terms link points at `/terms`** before the page exists, so it works once `docs/legal/TERMS_DRAFT.md`
+  is published; publish it before submitting.
+- **"Remove your Deepgram key?" confirmation** (review notes §6) left for the recorder session.
+
 ## Checklist: only Gabo can do these
 
 ### Apple
