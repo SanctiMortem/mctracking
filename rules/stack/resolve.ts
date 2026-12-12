@@ -331,7 +331,7 @@ export type Question =
    * may get any (a trampler: lethal to each blocker first). `preset` is the engine's division.
    * Part ids: a permanent's id, or `p<seat>` for a player.
    */
-  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[] };
+  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean };
 
 export type Answer = boolean | number | string[] | number[] | { top: string[]; away: string[] };
 
@@ -1237,6 +1237,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let revealedTop: string | undefined;
   /** Cards this resolution lets a player cast straight from a library: they are no longer in it for the effects after. */
   const castFromLibrary: string[] = [];
+  /** cast_free effects a reveal before them already offered ("cast one of those"): not asked again. */
+  const freeCastDone = new Set<Effect>();
   const thatPlayerNow = (): SeatId | undefined => context.player ?? Object.values(legal).flat().flatMap((t) => ('seat' in t ? [t.seat] : []))[0] ?? targetedOnStack()?.controller;
   /** Inside a "for each player" loop whose targets were chosen for the whole loop: the slot, and whose turn of the loop it is. */
   let loopTargets: { slot: string; seat: SeatId } | null = null;
@@ -2781,6 +2783,42 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const seat = who[0];
         const cards = library[seat].slice(0, n);
         if (!cards.length) return;
+        // "Reveal the top X cards. You may cast a spell with mana value X or less from among them without paying
+        // its mana cost. Put the rest on the bottom" (Sunbird's Invocation): the free cast is chosen from the revealed
+        // cards themselves, in this same question, before the rest go away (608.2c); it is cast from the library.
+        const at = item.effects.indexOf(e);
+        const next = at >= 0 ? item.effects[at + 1] : undefined;
+        const castOne = !e.take && next?.kind === 'cast_free' && next.what.quantifier === 'one_of_those' && (!next.what.zone || next.what.zone === 'library') ? next : null;
+        if (castOne) {
+          const st = castOne.what.stat;
+          const limit = st?.stat === 'mana_value' ? amount(st.value) : null;
+          if (st && st.stat === 'mana_value' && limit === null) return manual(`reveal the top ${cards.length}; you may cast one with mana value up to X without paying its mana cost; the rest ${e.rest.replace(/_/g, ' ')}`);
+          const castable = cards.filter((x) => {
+            const o = objInfo(table, x);
+            if (!o || /\bland\b/i.test(o.typeLine.split(' — ')[0])) return false;
+            if (!fitsSpec(table, x, { ...castOne.what, zone: 'library', stat: undefined, quantifier: 'a', noun: undefined }, seat, zoneNow)) return false;
+            return st && limit !== null && o.manaValue !== undefined ? compareNums(o.manaValue, st.op, limit) : true;
+          });
+          freeCastDone.add(castOne);
+          const q = ask({ kind: 'dig', seat, cards, fit: castable, min: castOne.optional === false && castable.length ? 1 : 0, max: castable.length ? 1 : 0, to: 'cast', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: ${item.source.name} — ${castable.length ? `cast one of these${limit !== null ? ` (mana value ${limit} or less)` : ''} without paying its mana cost?` : 'nothing here can be cast'} The rest go ${e.rest.replace(/_/g, ' ')}.` });
+          if (q === undefined) return manual(`reveal the top ${cards.length}; you may cast one${limit !== null ? ` with mana value ${limit} or less` : ''} without paying its mana cost; the rest ${e.rest.replace(/_/g, ' ')}`);
+          const chosen = (q as { top: string[] }).top.find((x) => castable.includes(x));
+          if (e.reveal) out.tableEvents.push({ type: 'reveal', seat, iids: cards });
+          const rest = cards.filter((x) => x !== chosen);
+          library[seat] = library[seat].filter((x) => !cards.includes(x));
+          if (chosen) {
+            (out.casts ??= []).push({ seat, iid: chosen, info: { free: true, from: 'library' } });
+            castFromLibrary.push(chosen);
+            lastAffected = [chosen];
+          }
+          if (e.rest === 'bottom_random' && rest.length > 1) (out.bottomRandom ??= []).push({ seat, iids: rest });
+          else if ((e.rest === 'bottom_random' || e.rest === 'bottom_any_order') && rest.length) out.tableEvents.push({ type: 'move', seat, iids: rest, to: 'library', where: 'bottom' });
+          else if (e.rest === 'graveyard' || e.rest === 'exile' || e.rest === 'hand') moveEach(rest, e.rest);
+          else if (e.rest === 'shuffle') (out.shuffles ??= []).push({ seat });
+          else library[seat] = [...rest, ...library[seat]];
+          if (e.rest === 'bottom_random' || e.rest === 'bottom_any_order') library[seat] = [...library[seat], ...rest];
+          return;
+        }
         const fit = e.take?.what ? searchCandidates({ ...table, players: table.players.map((p) => (p.seat === seat ? { ...p, zones: { ...p.zones, library: cards } } : p)) }, seat, e.take.what) : { fit: cards, unsure: [] };
         const pool = [...fit.fit, ...fit.unsure];
         const max = !e.take ? 0 : e.take.upTo === 'any' ? pool.length : Math.min(e.take.upTo, pool.length);
@@ -2895,6 +2933,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'cast_free': {
+        // (Already offered by the reveal before it: "cast one of those", Sunbird's Invocation.)
+        if (freeCastDone.has(e)) return;
         // "You may cast a spell with mana value X or less from your hand without paying its mana cost."
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual('cast a spell for free (who?)');

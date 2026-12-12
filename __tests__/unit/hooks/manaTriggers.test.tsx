@@ -133,4 +133,51 @@ describe("Mirari's Wake and friends: triggered mana abilities (605.1b)", () => {
     both.tapForMana(forest);
     expect(both.pool()).toEqual({ G: 3 });
   });
+
+  it('every land-mana trigger counts, in any number: Resurgent and the Wake give {G}{G}{G}; with Heartbeat too, {G}{G}{G}{G} (Gabo, 2026-12-12)', async () => {
+    const two = await game([RESURGENT, WAKE]);
+    const [, , forest] = two.onto('Zendikar Resurgent', "Mirari's Wake", 'Forest');
+    two.tapForMana(forest);
+    expect(two.pool()).toEqual({ G: 3 });
+    const three = await game([RESURGENT, WAKE, HEARTBEAT]);
+    const [, , , f3] = three.onto('Zendikar Resurgent', "Mirari's Wake", 'Heartbeat of Spring', 'Forest');
+    three.tapForMana(f3);
+    expect(three.pool()).toEqual({ G: 4 });
+  });
+
+  it('a land-enters mana trigger (made-up "Lotus Viper", landfall: one mana of any colour) and Resurgent: three mana from one land', async () => {
+    const VIPER = def('Lotus Viper', 'Creature — Snake', 'Landfall — Whenever a land you control enters, add one mana of any color.', ['2', '1'], '{1}{G}');
+    const t = await game([RESURGENT, VIPER]);
+    t.onto('Zendikar Resurgent', 'Lotus Viper');
+    // Play a Forest from the hand, as on the phone (the engine's play-land action).
+    const forest = t.take('Forest');
+    act(() => { t.g().dispatch({ type: 'move', seat: 0, iids: [forest], to: 'hand' }); });
+    act(() => { t.r().act({ kind: 'play_land', seat: 0, iid: forest } as never); });
+    // The landfall trigger uses the stack (it isn't a mana ability: 605.1b); it resolves with a colour.
+    for (let i = 0; i < 6 && (t.r().snap.stack.items.length || t.r().snap.pending); i++) {
+      const s = t.r().snap;
+      if (s.pending) act(() => { t.r().act({ kind: 'answer', seat: 0, answer: (s.private['0']?.question as { kind: string })?.kind === 'choose_option' ? 4 : true } as never); });
+      else act(() => { t.r().act({ kind: 'pass', seat: 0 }); });
+    }
+    t.tapForMana(forest);
+    const pool = t.pool() as Record<string, number>;
+    expect(Object.values(pool).reduce((a, n) => a + n, 0)).toBe(3);
+    expect(pool.G).toBeGreaterThanOrEqual(2);
+  });
+
+  it('the pay sheet with two doublers: one Forest is worth {G}{G}{G}, so it alone pays a three-mana spell', async () => {
+    const OGRE = def('Hill Ogre', 'Creature — Ogre', '', ['3', '3'], '{1}{G}{G}');
+    const t = await game([RESURGENT, WAKE, OGRE]);
+    const [, , forest] = t.onto('Zendikar Resurgent', "Mirari's Wake", 'Forest');
+    const ogre = t.take('Hill Ogre');
+    act(() => { t.g().dispatch({ type: 'move', seat: 0, iids: [ogre], to: 'hand' }); });
+    act(() => { t.r().castOrActivate({ kind: 'cast', iid: ogre }); });
+    const ask = t.r().payAsk!;
+    expect(ask.sources.find((x) => x.iid === forest)?.makes).toEqual({ G: 3 });
+    expect(ask.suggested).toEqual([forest]);
+    act(() => { t.r().pay(ask, { sources: ask.suggested! }); });
+    expect(t.r().snap.stack.items.map((i) => i.source.name)).toContain('Hill Ogre');
+    expect(t.pool()).toEqual({});
+  });
 });
+

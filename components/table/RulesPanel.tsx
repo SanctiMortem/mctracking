@@ -10,6 +10,7 @@
  *
  * Plain lists in the app theme, no animation.
  */
+import { twinsAmong } from '@/game/tokenGroups';
 import { Feather } from '@expo/vector-icons';
 
 import { viewerName, shownDef } from '@/game/faceDown';
@@ -135,7 +136,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
  * chevron segment showing the pass setting (Auto, Targeted, Hold 1, Hold all): a tap pops the four
  * settings up above it, the way the zones button pops the piles (AUTO_PASS_DESIGN §9).
  */
-export function TurnButtons({ state, rules, small = true }: { state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean }) {
+export function TurnButtons({ state, rules, small = true, compact }: { state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // At a table, only the active player moves the turn on; the others pass priority.
@@ -156,21 +157,21 @@ export function TurnButtons({ state, rules, small = true }: { state: TableState;
     else setConfirmEnd(true);
   };
   return (
-    <View style={styles.turn}>
+    <View style={[styles.turn, compact && styles.turnCompact]}>
       {!small ? null : !table && items > 1 ? (
         // Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question.
-        <TurnButton label={tw('bar.all', { n: items })} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={blocked} />
+        <TurnButton compact={compact} label={tw('bar.all', { n: items })} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={blocked} />
       ) : (
-        <TurnButton label={tw('bar.endTurn')} onPress={endTurn} disabled={notMyTurn || !!items || !!snap.pending} />
+        <TurnButton compact={compact} label={tw('bar.endTurn')} onPress={endTurn} disabled={notMyTurn || !!items || !!snap.pending} />
       )}
       {asking ? (
-        <TurnButton big primary label={tw('bar.answer')} onPress={() => rules.showPrompt(true)} />
+        <TurnButton big compact={compact} primary label={tw('bar.answer')} onPress={() => rules.showPrompt(true)} />
       ) : items ? (
-        <TurnButton big primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} onPress={pass} disabled={blocked} />
+        <TurnButton big compact={compact} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} onPress={pass} disabled={blocked} />
       ) : (
-        <TurnButton big primary called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} onPress={pass} disabled={blocked} />
+        <TurnButton big compact={compact} primary called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} onPress={pass} disabled={blocked} />
       )}
-      {table ? <PassSetting rules={rules} /> : null}
+      {table ? <PassSetting rules={rules} compact={compact} /> : null}
       <Panel visible={confirmEnd} title="End your turn?" subtitle={`You're in ${state.step ? STEP_LABEL[state.step] : 'this step'}; the remaining steps will pass.`} onClose={() => setConfirmEnd(false)}>
         <Row primary label="End turn" onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
         <Row label="Not yet" onPress={() => setConfirmEnd(false)} />
@@ -192,7 +193,10 @@ export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): Pass
  * The pass setting, joined to the big Pass button: its face says what is on; a tap pops the settings up
  * above it with the current one marked. "Until something targets me" needs the table's auto-pass.
  */
-function PassSetting({ rules }: { rules: RulesControls }) {
+/** The pass setting as an icon, for a narrow bar (its name stays in the accessibility label and the pop-up). */
+const PASS_ICON: Record<PassMode, React.ComponentProps<typeof Feather>['name']> = { casts: 'fast-forward', targeted: 'crosshair', next: 'pause', all: 'pause-circle' };
+
+function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
@@ -227,9 +231,13 @@ function PassSetting({ rules }: { rules: RulesControls }) {
         </View>
       ) : null}
       <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={tw('pass.a11y', { mode: tw(`pass.${mode}`) })} testID="pass-setting"
-        style={({ pressed }) => [styles.passSeg, (mode === 'next' || mode === 'all') && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, (mode === 'next' || mode === 'all') && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
         <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />
-        <Text style={styles.passSegText} numberOfLines={1}>{tw(`pass.face.${mode}`)}</Text>
+        {compact ? (
+          <Feather name={PASS_ICON[mode]} size={14} color={theme.colors.text.primary} testID="pass-setting-icon" />
+        ) : (
+          <Text style={styles.passSegText} numberOfLines={1}>{tw(`pass.face.${mode}`)}</Text>
+        )}
       </Pressable>
     </View>
   );
@@ -257,12 +265,12 @@ export function ManaButton({ rules, tall }: { rules: RulesControls; /** The land
 }
 
 /** One of the bottom bar's two turn buttons (also the by-hand Next turn / Draw with the engine off). */
-export function TurnButton({ label, onPress, big, primary, called, disabled, a11y, active }: { label: string; onPress: () => void; big?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
+export function TurnButton({ label, onPress, big, primary, called, disabled, a11y, active, compact }: { label: string; onPress: () => void; big?: boolean; /** Narrow bar: tighter, and the label shrinks to fit rather than being cut. */ compact?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active, disabled: !!disabled } : { disabled: !!disabled }}
-      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
-      <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big ? 1 : 2}>{label}</Text>
+      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, compact && (big ? styles.turnBtnTextBigCompact : styles.turnBtnTextCompact), (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big ? 1 : 2} adjustsFontSizeToFit={compact} minimumFontScale={0.7}>{label}</Text>
     </Pressable>
   );
 }
@@ -876,6 +884,8 @@ export function QuestionBody({ q, state, answer, engine }: { q: Question; state:
   const [picked, setPicked] = useState<string[]>([]);
   const [away, setAway] = useState<string[]>([]);
   const [num, setNum] = useState('0');
+  /** The pile of identical tokens whose "how many" is open. */
+  const [pileOpen, setPileOpen] = useState<string | null>(null);
   const toggle = (id: string, max: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < max ? [...p, id] : max === 1 ? [id] : p));
   const label = useMemo(() => {
     const stack = (state.rules as unknown as { stack?: { items?: { id: string; kind: string; source: { name: string } }[] } } | undefined)?.stack?.items ?? [];
@@ -934,10 +944,29 @@ export function QuestionBody({ q, state, answer, engine }: { q: Question; state:
       const among = q.kind === 'search' ? [...q.among, ...q.unsure] : q.among;
       const max = q.max;
       const min = q.kind === 'search' ? q.min ?? 0 : q.min;
+      // Identical tokens (one pile on the board) stay one pile here: a tap asks how many of them.
+      const piles = q.kind === 'choose_objects' && max > 1 ? twinsAmong(state, among) : null;
+      const pileOf = (id: string) => piles?.get(id) ?? [id];
+      const shown = piles ? [...piles.keys()] : among;
+      const inPile = (id: string) => pileOf(id).filter((x) => picked.includes(x)).length;
+      const setPile = (id: string, n: number) => setPicked((p) => { const g = pileOf(id); const rest = p.filter((x) => !g.includes(x)); return [...rest, ...g.slice(0, Math.max(0, Math.min(n, g.length, max - rest.length)))]; });
+      const pile = pileOpen && piles?.has(pileOpen) ? pileOpen : null;
       return (
         <>
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
-          <CardChoices engine={engine} ids={among} state={state} picked={picked} onToggle={(id) => toggle(id, max)} label={label} hintOf={(id) => (q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+          <CardChoices engine={engine} ids={shown} state={state} picked={shown.filter((id) => inPile(id) > 0)}
+            onToggle={(id) => (pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
+            label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
+            hintOf={(id) => (pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+          {pile ? (
+            // The same "how many" stepper as Sacrifice some… / Activate ×N.
+            <View style={styles.stepper} testID="pile-stepper">
+              <Row label="−" disabled={inPile(pile) <= 0} onPress={() => setPile(pile, inPile(pile) - 1)} />
+              <Text style={styles.stepperValue} accessibilityLabel={`${inPile(pile)} of ${pileOf(pile).length}`}>{inPile(pile)}</Text>
+              <Row label="+" disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, inPile(pile) + 1)} />
+              <Row label="All" disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, pileOf(pile).length)} />
+            </View>
+          ) : null}
           <Row primary label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? `Reveal ${label(picked[0])}` : `Confirm (${picked.length})`) : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
         </>
       );
@@ -960,9 +989,9 @@ export function QuestionBody({ q, state, answer, engine }: { q: Question; state:
       return (
         <>
           {/* Nothing to take (look at a hand, at the top card; order the rest): the cards are only shown. */}
-          <Text style={styles.hint}>{q.max === 0 ? (q.rest === 'stay' ? 'Only you see these. Nothing moves.' : `They go ${q.rest.replace(/_/g, ' ')}.`) : `Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
+          <Text style={styles.hint}>{q.to === 'cast' ? `${q.max ? 'Tap one to cast it without paying its mana cost, or none.' : 'None of them can be cast.'} The rest go ${q.rest.replace(/_/g, ' ')}.` : q.max === 0 ? (q.rest === 'stay' ? 'Only you see these. Nothing moves.' : `They go ${q.rest.replace(/_/g, ' ')}.`) : `Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
           <CardChoices engine={engine} ids={q.cards} state={state} picked={picked} label={label} {...(q.max === 0 ? {} : { onToggle: (id: string) => toggle(id, q.max), hintOf: (id: string) => (q.fit.includes(id) ? undefined : "doesn't fit"), disabledOf: (id: string) => !q.fit.includes(id) })} />
-          <Row primary label="Done" disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} />
+          <Row primary label={q.to === 'cast' ? (picked.length ? `Cast ${label(picked[0])}` : "Don't cast") : 'Done'} disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} />
         </>
       );
     }
@@ -1034,8 +1063,9 @@ export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide
   const bump = (i: number, d: number) => setAmounts((a) => a.map((n, k) => (k === i ? Math.max(0, n + d) : n)));
   // Combat damage (510.1c) may give a blocker nothing; dividing a spell's or ability's damage or counters
   // gives each one at least 1 (601.2d): the engine's question says which.
-  const combat = q.parts.some((p) => p.need !== undefined || p.past) || !!q.plan || /combat|510\.1|702\.19/.test(q.text);
-  const each1 = !combat && q.total >= q.parts.length;
+  const combat = !q.split && (q.parts.some((p) => p.need !== undefined || p.past) || !!q.plan || /combat|510\.1|702\.19/.test(q.text));
+  // A pile of identical tokens split between players or attackers: any of them may get none.
+  const each1 = !combat && !q.split && q.total >= q.parts.length;
   const missing = each1 && amounts.some((n) => n < 1);
   return (
     <>
@@ -1054,7 +1084,7 @@ export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide
       {past && short ? <Text style={[styles.hint, styles.danger]}>Trample: give each blocker lethal damage before any goes past them.</Text> : null}
       {q.plan?.length ? <Text style={styles.hint}>{`Also: ${q.plan.join(' · ')}`}</Text> : null}
       {missing ? <Text style={[styles.hint, styles.danger]}>{tw('divide.each1')}</Text> : null}
-      <Row primary label={combat ? 'Deal combat damage' : tw('divide.confirm')} disabled={left !== 0 || (past && short) || missing} onPress={() => answer(amounts)} />
+      <Row primary label={combat ? 'Deal combat damage' : q.split ? 'Confirm' : tw('divide.confirm')} disabled={left !== 0 || (past && short) || missing} onPress={() => answer(amounts)} />
     </>
   );
 }
@@ -1245,6 +1275,12 @@ const createStyles = (t: AppTheme) => ({
   turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
   turnBtn: { minWidth: 54, maxWidth: 76, height: 52, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
   passSeg: { width: 50, height: 52, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
+  passSegCompact: { width: 38 },
+  turnCompact: { flexShrink: 1, minWidth: 0, gap: 4 },
+  turnBtnCompact: { minWidth: 46, maxWidth: 56, paddingHorizontal: 3 },
+  turnBtnTextCompact: { fontSize: 11 },
+  turnBtnBigCompact: { minWidth: 0, flexShrink: 1, paddingHorizontal: 8 },
+  turnBtnTextBigCompact: { fontSize: 15 },
   passSegHold: { borderColor: t.colors.priority },
   passSegOpen: { borderColor: t.colors.accent.primary },
   passSegText: { color: t.colors.text.primary, fontSize: 10, fontWeight: '600' as const, textAlign: 'center' as const },

@@ -81,3 +81,18 @@ it('without the table auto-pass the targeted level is not offered', () => {
   expect(screen.queryByLabelText('Pass until something targets me')).toBeNull();
   expect(screen.getByLabelText('Hold every priority')).toBeTruthy();
 });
+
+it('a narrow phone (Gabo, playing the computer): the bar goes compact — the pass setting is an icon, the labels shrink to fit, nothing is cut', () => {
+  const g = table();
+  render(<TurnButtons state={g.t} rules={controls(g)} compact />);
+  // The pass setting keeps its name for screen readers and in its pop-up, its face is an icon.
+  expect(screen.queryByText('Auto')).toBeNull();
+  expect(screen.getByTestId('pass-setting').props.accessibilityLabel).toMatch(/Pass all casts and triggers/);
+  // The turn area may shrink inside the bar and the big label shrinks to fit (Spanish "Siguiente paso").
+  const big = screen.getByText('Next step');
+  expect(big.props.adjustsFontSizeToFit).toBe(true);
+  const flat = (s: unknown) => Object.assign({}, ...([s].flat(4).filter(Boolean) as object[]));
+  expect(flat(screen.getByTestId('pass-setting').props.style).width).toBeLessThanOrEqual(40);
+  fireEvent.press(screen.getByTestId('pass-setting'));
+  expect(screen.getByTestId('pass-pop')).toBeTruthy();
+});
