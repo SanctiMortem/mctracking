@@ -303,7 +303,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
           const c = state.cards[item];
           const isSel = selected === item;
           return (
-            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly ? 'face-down card' : state.defs[c.defId]?.name}>
+            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly ? 'face-down card' : shownDef(state, c)?.name}>
               <BoardCard def={shownDef(state, c)} card={c} width={cardWidth} peek={!readOnly} selected={isSel} />
             </Pressable>
           );
@@ -469,7 +469,7 @@ export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableS
   const kinds = [...new Set([...PRESET_COUNTERS, ...Object.keys(card.counters)])];
   const bump = (kind: string, delta: number) => dispatch({ type: 'counter', seat: SEAT, iid, kind, delta });
   return (
-    <Sheet visible title="Counters" subtitle={state.defs[card.defId]?.name} onClose={onClose}>
+    <Sheet visible title="Counters" subtitle={shownDef(state, card)?.name} onClose={onClose}>
       {kinds.map((kind) => (
         <View key={kind} style={styles.counterRow}>
           <Text style={styles.counterName}>{kind}</Text>

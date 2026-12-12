@@ -1091,7 +1091,7 @@ function ZonePop({ state, onLibrary, onZone }: { state: TableState; onLibrary: (
   const top = (zone: ZoneId) => {
     const list = me.zones[zone];
     const id = list.length ? list[list.length - 1] : null;
-    return id ? <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={pileW} /> : null;
+    return id ? <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={pileW} /> : null;
   };
   const libTop = me.zones.library[0];
   const shown = open || dragging;
@@ -1103,7 +1103,7 @@ function ZonePop({ state, onLibrary, onZone }: { state: TableState; onLibrary: (
           <Pile zone="exile" label={tw('bar.exile')} count={me.zones.exile.length} width={pileW} onPress={pick(() => onZone('exile'))} emptyIcon="slash">{top('exile')}</Pile>
           <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={pick(() => onZone('graveyard'))} emptyIcon="trash-2">{top('graveyard')}</Pile>
           <Pile zone="library" label={tw('bar.library')} count={me.zones.library.length} width={pileW} onPress={pick(onLibrary)}>
-            {me.topRevealed && libTop ? <BoardCard def={state.defs[state.cards[libTop].defId]} card={state.cards[libTop]} width={pileW} /> : me.zones.library.length ? <CardBack width={pileW} /> : null}
+            {me.topRevealed && libTop ? <BoardCard def={shownDef(state, state.cards[libTop])} card={state.cards[libTop]} width={pileW} /> : me.zones.library.length ? <CardBack width={pileW} /> : null}
           </Pile>
         </View>
       ) : null}

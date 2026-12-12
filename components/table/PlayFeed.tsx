@@ -57,7 +57,7 @@ export function playsBetween(before: TableState, after: TableState, opts: { skip
       if (was.has(iid) || !c || c.controller === 0 || spellCards.has(iid)) continue; // a spell resolving was shown when cast
       const who = name(c.controller);
       if (c.faceDown) { out.push({ id: `b:${iid}`, iid: null, caption: `${who} played a face-down card` }); continue; }
-      const def = after.defs[c.defId];
+      const def = shownDef(after, c);
       const land = /\bLand\b/.test((def?.typeLine ?? '').split(' — ')[0]);
       out.push({ id: `b:${iid}`, iid, caption: c.isToken ? `${who}: a ${def?.name ?? 'token'} token` : land ? `${who} played ${def?.name ?? 'a land'}` : `${who}: ${def?.name ?? 'a card'} entered` });
     }
