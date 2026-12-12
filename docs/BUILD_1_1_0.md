@@ -487,3 +487,17 @@ Source: `docs/planning/M2/PRIVACY_REQUIREMENTS.md` §7.1/§7.2 and the six final
 Also: `scripts/legal-pages.mjs --published=YYYY-MM-DD` fills `{{PUBLISHED}}` (without it the token stays as a marked placeholder); pages regenerated. AI consent copy updated (tick-box wording, quotes only of approving account players, 72 h). The key screen intro no longer claims connecting = acceptance (the sheet does that).
 
 **Only Gabo:** set `REVIEW_USER_IDS` on Vercel production to the review account's Clerk user id; pick the publishing date and run `node scripts/legal-pages.mjs --published=…`; record the demo video.
+
+### Crash check: cloud builds (EAS, Free plan, channel `crashcheck`, not for stores)
+
+- **iOS simulator build** (9e89157): FINISHED — https://expo.dev/accounts/sanctimortem/projects/mtg-commander-tracker/builds/c929abc0-0131-411e-bf85-b7d1e55aa158
+- **Android APK** (9e89157): **ERRORED** — https://expo.dev/accounts/sanctimortem/projects/mtg-commander-tracker/builds/879c8c40-bcf6-476a-8d22-abbcb883c6da. `:app:lintVitalRelease` failed: `values-b+es/strings.xml` carried `NSMicrophoneUsageDescription` and `NSFaceIDUsageDescription` (ExtraTranslation), because `locales/native/es.json` was a flat file and Expo writes flat locale keys to **both** platforms. **The store AAB would have failed the same way** (release builds run lintVital). Fix 4dd292d (recorder branch): the keys sit under `"ios"`; prebuild now writes an empty Android `values-b+es` and the same iOS `es.lproj/InfoPlist.strings`. The branch `claude/native-1-1-0-push-mic-c44ae0` on its own still has the flat file.
+- **Android APK rebuild** (5f586d8, with the fix): **FINISHED** — https://expo.dev/accounts/sanctimortem/projects/mtg-commander-tracker/builds/e4543f4f-4f03-4aaa-a97c-963cec73f46a. The iOS build was not redone: the fix changes no iOS output (prebuild compared) and the legal changes are JS only.
+- No launch test ran: Maestro on EAS Workflows is not on the Free plan, and there is no local emulator image (downloading one needs Gabo's OK).
+
+### Checks after merging the legal changes (integration 5f586d8)
+- tsc: 23 errors (baseline). table-server tsc: clean.
+- jest (`rules game table hooks i18n settings theme recording account legal`): 261 suites passed (1 skipped), 2,618 tests passed. Whole suite: the same 10 suites fail as at 2b99414 (the known DB-mocking suites, red since August), nothing new.
+- rules smoke: ALL GOOD three runs in a row. push smoke: ALL GOOD. retention smoke: all passed.
+- `expo export` iOS + Android: both bundles built.
+- Migration waiting: **none** (Terms acceptance lives in Clerk public metadata).
