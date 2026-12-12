@@ -2,26 +2,19 @@
   "expo": {
     "name": "MTG Sliver Tracker",
     "slug": "mtg-commander-tracker",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mtgslivertracker",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "requireFullScreen": false,
       "bundleIdentifier": "com.aboutagency.mtgtracker",
-      "buildNumber": "6",
+      "buildNumber": "7",
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIRequiresFullScreen": false,
-        "UISupportedInterfaceOrientations~ipad": [
-          "UIInterfaceOrientationPortrait",
-          "UIInterfaceOrientationPortraitUpsideDown",
-          "UIInterfaceOrientationLandscapeLeft",
-          "UIInterfaceOrientationLandscapeRight"
-        ]
+        "NSMicrophoneUsageDescription": "MTG Sliver Tracker uses the microphone only when you turn on \"Record for AI recap\" for a match, to record the table talk for the recap."
       }
     },
     "android": {
@@ -30,12 +23,21 @@
         "backgroundColor": "#1c1102"
       },
       "package": "com.aboutagency.mtgtracker",
-      "versionCode": 4,
-      "softwareKeyboardLayoutMode": "resize"
+      "versionCode": 5,
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "locales": {
+      "es": "./locales/native/es.json"
     },
     "web": {
       "bundler": "metro",
-      "output": "static"
+      "output": "server"
     },
     "plugins": [
       "expo-router",
@@ -44,6 +46,26 @@
         "expo-secure-store",
         {
           "faceIDPermission": "Allow MTG Sliver Tracker to use Face ID."
+        }
+      ],
+      "expo-web-browser",
+      "./plugins/withAdiRegistration",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "MTG Sliver Tracker uses the microphone only when you turn on \"Record for AI recap\" for a match, to record the table talk for the recap.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": true,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#e9c400",
+          "defaultChannel": "table",
+          "mode": "development",
+          "enableBackgroundRemoteNotifications": false
         }
       ]
     ],
