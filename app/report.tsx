@@ -18,6 +18,7 @@
  * The finished report is saved and shown again on the next visit, at no
  * cost, until the user taps "Re-analyze" (RPT-004).
  */
+import { ensureAiConsent } from '@/services/aiConsent';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
@@ -147,6 +148,13 @@ export default function ReportScreen() {
         return;
       }
     }
+
+    // Nothing goes to Claude before this phone has said yes to the AI consent.
+    if (!(await ensureAiConsent())) {
+      if (current()) setPhase({ step: 'failed', reason: 'no_consent' });
+      return;
+    }
+    if (!current()) return;
 
     let pkg: ReportData;
     try {

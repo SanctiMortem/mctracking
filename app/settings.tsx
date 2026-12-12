@@ -35,6 +35,7 @@ import i18n, { resolveLanguage } from '@/constants/i18n';
 import { AI_PROVIDERS, AiKeyCard } from '@/components/settings/AiKeyCard';
 import { ensureAiConsent } from '@/services/aiConsent';
 import { FEATURE_SWITCHES, type FeatureId } from '@/services/featureSwitches';
+import { forgetAiOnThisPhone } from '@/services/labs/aiKeys';
 
 // ─────────────────────────────────────────────
 // SegmentedPicker — language + life total + theme
@@ -306,6 +307,7 @@ export default function SettingsScreen() {
                 undefined,
                 token ?? undefined,
               );
+              await forgetAiOnThisPhone();
               await signOut();
               router.replace('/auth');
             } catch (e) {
@@ -327,6 +329,7 @@ export default function SettingsScreen() {
         onPress: async () => {
           setSigningOut(true);
           try {
+            await forgetAiOnThisPhone();
             await signOut();
             router.replace('/auth');
           } catch {

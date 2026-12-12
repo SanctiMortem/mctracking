@@ -1,7 +1,7 @@
 /**
  * One AI provider's key (Claude or Deepgram): save and test, test, remove, "Get a key".
  * Moved from the Labs screen (KEY-001) so Settings can show it; behaviour unchanged:
- * the key lives only in this phone's keychain (services/labs/aiKeys.ts, ADR-009) and is sent
+ * the key lives only on this phone, in its secure storage (services/labs/aiKeys.ts, ADR-009) and is sent
  * only to its own service.
  */
 import { useCallback, useEffect, useState } from 'react';

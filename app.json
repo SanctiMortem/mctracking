@@ -64,7 +64,7 @@
         {
           "color": "#e9c400",
           "defaultChannel": "table",
-          "mode": "development",
+          "mode": "production",
           "enableBackgroundRemoteNotifications": false
         }
       ]

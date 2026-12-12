@@ -36,6 +36,14 @@ Android versionCode 4) would stop getting updates. The version bump lands on `de
     Info.plist, ES in `es.lproj/InfoPlist.strings` together with the Face ID string),
     `UIBackgroundModes: [audio]`, `aps-environment: production`. Non-production profiles get
     `development`.
+  - **Push mode (privacy finding G12).** The finding read `app.json`, which said `"mode": "development"`.
+    EAS does not use that value: `app.config.ts` replaces the plugin list and sets
+    `mode: APP_ENV === 'production' ? 'production' : 'development'`, and `eas.json`'s production
+    profile sets `APP_ENV=production`. Checked: `APP_ENV=production npx expo config --type introspect`
+    gives `aps-environment: production`; without `APP_ENV` it gives `development`, as a development
+    build should. `app.json`'s mirror now says `"production"` too, so it cannot mislead. At store
+    signing EAS uses the distribution profile, which must include Push (see the Apple checklist: the
+    capability is enabled by hand because of `EXPO_NO_CAPABILITY_SYNC=1`).
   - Android: `versionName 1.1.0`, `versionCode 5`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`,
     `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, the
     `AudioRecordingService` (foregroundServiceType `microphone`), and FCM default channel `table`. No
@@ -53,16 +61,42 @@ Everyone on 1.1.0 (not only Labs):
 
 - **Settings → Features** (new section, EN/ES): **New player frames**, **New stats**, **Killed by**, and
   **AI features** with the two API key cards under it (Claude and Deepgram: save and test, test, remove,
-  "Get a key"; keys only in this phone's keychain). These are the **same device flags** as the Labs
-  switches (`labs_frame_experiment`, `labs_new_stats`, `labs_killed_by`, `labs_enabled`), so every
-  device keeps exactly what it had. New installs: all **off**, as before (open decision below). No API
-  route is gated on these flags: stats v2, narration, roast and sync (`?killers=1`) are only called by
-  devices with the switch on, so they keep working unchanged.
-- **First switch-on of AI features** goes through `services/aiConsent.ts` (`ensureAiConsent`): for now a
-  plain placeholder explanation with Cancel / Turn on. When `docs/planning/M2/PRIVACY_REQUIREMENTS.md`
-  and the `docs/legal/` consent copy land, replace `askAiConsent` there and bump `AI_CONSENT_VERSION`
-  (which also re-asks everyone who accepted the placeholder). People who already had AI features on
-  are not asked until they switch it off and on, or the version is bumped.
+  "Get a key"). These are the **same device flags** as the Labs switches (`labs_frame_experiment`,
+  `labs_new_stats`, `labs_killed_by`, `labs_enabled`). No API route is gated on these flags: stats v2,
+  narration, roast and sync (`?killers=1`) are only called by devices with the switch on.
+- **Defaults (Gabo, 2026-12-11).** New player frames, New stats and Killed by are **on** for a new
+  install; AI features stays **off** until its consent. A device keeps what it has stored: turning
+  one of the three off now stores `'0'` (a stored off stays off), `'1'` is on as before, nothing stored
+  is on (`services/labs/aiKeys.ts` `readDefaultOn`). **Edge:** 1.0.2 *deleted* the key when a switch
+  went off, so a phone that turned one off on 1.0.2 has nothing stored and reads as on after 1.1.0. It
+  cannot be told apart from a new install; these were Labs-only switches, so it affects only Labs users
+  who tried one and turned it off again.
+- **AI features consent** (`app/ai-consent.tsx`, `services/aiConsent.ts`): a full-screen page with the
+  copy of `docs/legal/APP_REVIEW_NOTES_1_1_0.md` §3 in EN/ES, revision of 2026-12-11 (names Anthropic
+  and Deepgram and what each receives, keys and terms, "we never receive your audio or your keys",
+  what we keep: the transcript on our server at most 10 days, approved recaps with short quotes; no age
+  line). Two real choices: only **Turn on AI features** is a yes; **Not now**, Android back or leaving
+  the screen any other way is a no. Privacy policy and Terms links (the Terms page,
+  `/terms`, is drafted in `docs/legal/TERMS_DRAFT.md` and **not published yet**: it 404s until then).
+  `AI_CONSENT_VERSION` is now `'1'` (was `'placeholder-1'`), so nobody counts as having agreed to the
+  real copy. Asked on turning AI features on in Settings, and before a **stats report** (`app/report.tsx`)
+  or a **roast** (`components/labs/MatchNarration.tsx`); the services themselves (`runStatsReport`,
+  `runSummary`, `runRoast`) also refuse without consent (`no_consent`, EN/ES message), so nothing goes
+  to Claude without that yes, even for phones that had AI features on before 1.1.0.
+- **Key wording** (`settings.aiKeysIntro`, EN/ES, from §6 of the review notes): "stored only on this
+  phone, in its secure storage", true on both platforms (iOS Keychain, Android Keystore-backed storage);
+  "keychain" is gone from the app and its comments.
+- **Sign-out and account deletion** remove both AI keys and the consent from the phone
+  (`forgetAiOnThisPhone`, before Clerk signs out). **Uninstall:** on iPhone, Keychain items can
+  survive deleting the app, so keys saved by someone who uninstalled without signing out can still be
+  there after a reinstall. Not handled in this build (it would need a first-launch marker outside the
+  Keychain); the wording promises removal only on remove, sign-out and deletion.
+- **Account deletion** (`services/account.ts`) now empties every table with a foreign key to a personal
+  match before the match (annotations, flags, approvals, roasts, narrations, table seats and events,
+  results, events, participations, children before parents), plus the user's own `stats_reports` and
+  `narration_approvals`. Before, a personal match with a narration (or a table game) made the delete
+  fail on a foreign key. No schema change; sequential and safe to rerun. AI rows on pod matches stay
+  with the pod, like the matches.
 - **Labs** (still hidden: long-press the version line on About) keeps only **Virtual table**, its
   **Rules engine** and **Game notifications**. "Open Labs" in the stats report and "in Labs" in the
   roast errors now point to Settings.
@@ -77,22 +111,31 @@ Labs "Virtual table" only:
   games stay out of stats and the match history.
 - **Game notifications** (push, above).
 
-Tests: `__tests__/unit/settings/features.test.tsx` (old values kept for every switch, same keys
-written, consent asked once and a no turns nothing on, the screen shows stored values) and
-`__tests__/unit/groups/podTableGames.test.tsx` (non-member 403, member list, no section and no request
-with the switch off, resume / view / start).
+Tests: `__tests__/unit/settings/features.test.tsx` (fresh install: three on, AI off; a stored off stays
+off; same keys written; consent screen opened once, a no turns nothing on, a placeholder yes does not
+count; sign-out removes both keys before Clerk signs out), `__tests__/unit/settings/aiConsentScreen.test.tsx`
+(accept is the only yes, Not now and leaving are a no, report / summary / roast send nothing without
+consent), `__tests__/unit/services/account.test.ts` (every table with a foreign key to matches is
+emptied, children before parents, before the matches and before Clerk) and
+`__tests__/unit/groups/podTableGames.test.tsx`.
 
-### Not ready for all users (decide before 1.1.0 goes out)
+### Checked before turning New stats on by default
 
-- **New stats**: step B of `docs/STATS_REDESIGN_SPEC.md`. The signed-in stats screens have never been
-  run with it on (only the components with sample data); ratings are parked; the old-vs-new comparison
-  should be rerun before showing it to everyone. Step C (make it the default) is not done.
-- **Killed by**: live since 2026-11-27 but never tried in a real match.
+- **Old-vs-new comparison, rerun 2026-12-11** on the prod pod (read-only,
+  `scripts/stats-compare/compare.ts`): player ranking, matches and wins agree for every player;
+  head-to-head 15 of 15 pairs identical; deck best / worst matchups 65 of 65 identical. Different by
+  design (the spec's new rules): top decks order (23 of 53 at another position, because of the new
+  minimum and tie-breaks) and colour chips (25 of 53 decks).
+- **Not checked:** the signed-in stats screens with v2 on. The web preview cannot sign in (Clerk), so
+  only the components have been seen with sample data. Open them on a phone before submitting.
+
+### Still open before 1.1.0 goes out
+
+- **Killed by** still needs **one real match** (live since 2026-11-27, never used in one).
 - **New player frames**: no open item found in the code or notes; not checked beyond that.
-- **AI features**: the consent is a placeholder; the privacy requirements and legal copy are not
-  written yet; narration from recordings needs the recorder (not built); the stats report and the roast
-  work with a Claude key. Keep it off by default until the real consent ships.
-- Defaults for new installs (all off) are Gabo's call: see open decisions.
+- **AI features**: narration from recordings needs the recorder and transcript (not built). The
+  "Remove your Deepgram key?" confirmation of §6 belongs with recording and is not added. The Terms page
+  must be published before submission (the consent links to it).
 
 ## How push works
 
@@ -173,23 +216,35 @@ Code search: no recorder, audio or transcript-capture code under `app/`, `compon
 
 ## Open decisions for Gabo
 
-1. **Background audio without a recorder: App Review risk.** `UIBackgroundModes: audio` plus a
-   microphone string that mentions "Record for AI recap" will be reviewed against a binary where nothing
-   records. Apple rejects unused background modes under guideline 2.5.4. Options:
-   - **(a)** Build REC-003/REC-004 (at least behind Labs) on this branch before submitting, so the
-     reviewer can see recording with the screen locked. Recommended: the build then does what it
-     declares.
-   - (b) Submit as-is with review notes, and rebuild without `enableBackgroundRecording` if rejected.
-   - (c) Ship push first, with `enableBackgroundRecording: false` and no microphone, and do a second
-     native build for M2.
+1. ~~Background audio without a recorder: App Review risk.~~ **Settled (Gabo, 2026-12-11):** 1.1.0 is
+   **not submitted until the recorder and transcript are built**, so one review covers push and
+   recording and the binary does what `UIBackgroundModes: audio` and the microphone string declare. The
+   recorder is built in a separate session on a branch cut from this one.
 2. **SPIKE-001 go/no-go.** REC-001 says it is blocked by the spike. Write down the result, or confirm
    it is a go.
 3. Android notification icon: optional, a 96×96 all-white PNG for `expo-notifications` `icon`. Without
    it Android uses the app icon, which may show as a white blob in the status bar.
-4. Defaults for new installs of the four Settings features: all off today, kept off. AI features must
-   stay off until the real consent screen ships; the other three are yours to choose.
+4. ~~Defaults for new installs.~~ **Settled (2026-12-11):** frames, new stats and Killed by on; AI
+   features off until consent (above).
 5. iPad: the old app.json orientation keys never applied. Keep it that way, or add them to
    app.config.ts on purpose.
+
+## Choices made without asking (Gabo away, 2026-12-11)
+
+Each is the option recommended at the time; change any of them freely.
+
+- **1.0.2 "off" edge on the new defaults:** accepted, not worked around. A migration marker cannot tell a
+  1.0.2 "off" from a new install either (1.0.2 stored nothing), and it only affects Labs users.
+- **iPhone keys surviving an uninstall:** not handled in 1.1.0; the key wording promises removal only on
+  remove, sign-out and deletion, which is what the code does. A first-launch cleanup needs a marker
+  outside the Keychain and can come with the recorder.
+- **Consent is cleared on sign-out and deletion**, with the keys, so the next person on the phone is asked.
+- **AI rows on pod matches stay on account deletion** (recaps, roasts, flags), like the pod matches; only
+  the user's own approvals and stats reports go.
+- **`app.json` mirror set to production push** rather than left as is, so nobody else reads it as a bug.
+- **Terms link points at `/terms`** before the page exists, so it works once `docs/legal/TERMS_DRAFT.md`
+  is published; publish it before submitting.
+- **"Remove your Deepgram key?" confirmation** (review notes §6) left for the recorder session.
 
 ## Checklist: only Gabo can do these
 

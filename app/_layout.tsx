@@ -375,6 +375,7 @@ function AuthGate() {
       <Stack.Screen name="groups/index" options={{ title: t('groups.title') }} />
       <Stack.Screen name="groups/[id]" options={{ title: t('groups.podDetail') }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
+      <Stack.Screen name="ai-consent" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="about" options={{ title: t('about.title') }} />
       <Stack.Screen name="report" options={{ title: t('report.title') }} />
     </Stack>
