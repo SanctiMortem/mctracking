@@ -50,11 +50,23 @@ jest.mock('expo-keep-awake', () => ({ useKeepAwake: () => {} }));
 /** Labs "Play against the computer": off unless a test turns it on. */
 const mockFlags = { ai: false };
 jest.mock('@/services/labs/aiKeys', () => ({ isRulesEngineEnabled: async () => true, isAiOpponentEnabled: async () => mockFlags.ai }));
+/** The computer's last deck per deck, kept in secure storage: an in-memory store here. */
+jest.mock('expo-secure-store', () => {
+  const store = new Map<string, string>();
+  return { getItemAsync: async (k: string) => store.get(k) ?? null, setItemAsync: async (k: string, v: string) => { store.set(k, v); } };
+});
 jest.mock('@/services/api', () => ({
   apiFetch: async (path: string) => {
     if (path.startsWith('/api/decks/')) return { data: { ...require('./soloResumeDeck').DECK, unresolved: [] } };
-    if (path === '/api/decks') return [{ id: 'deck-2', name: 'Other Bears', commander: { name: 'Bear King' }, commander2: null }];
-    if (path === '/api/groups') return { data: [] };
+    if (path === '/api/decks') return [
+      { id: 'deck-1', name: 'Bears', commander: { name: 'Bear Queen', colorIdentity: ['G'] }, commander2: null },
+      { id: 'deck-2', name: 'Other Bears', commander: { name: 'Bear King', colorIdentity: ['G'] }, commander2: null },
+    ];
+    if (path === '/api/groups') return { data: [{ group: { id: 'pod-1' } }] };
+    if (path === '/api/groups/pod-1/decks') return { data: [
+      { id: 'deck-2', name: 'Other Bears', commander: { name: 'Bear King', colorIdentity: ['G'] }, commander2: null, ownerName: 'Me' },
+      { id: 'deck-3', name: 'Ana Wolves', commander: { name: 'Wolf Lord', colorIdentity: ['R', 'G'] }, commander2: null, ownerName: 'Ana' },
+    ] };
     return { data: {} };
   },
 }));
@@ -158,29 +170,39 @@ it('the solo screen offers Resume game or New game when a game of this deck was 
   screen.unmount();
 });
 
-it('with "Play against the computer" on, a new game asks who you play against; the computer takes seat 1', async () => {
+it('with "Play against the computer" on, a new game picks the computer\'s deck as match setup does; the computer takes seat 1', async () => {
   mockFlags.ai = true;
   try {
     render(<GoldfishScreen />);
-    await waitFor(() => expect(screen.getByText('Who do you play against?')).toBeTruthy());
-    expect(screen.getByText('Nobody')).toBeTruthy();
-    expect(screen.getByText('The computer: mirror match')).toBeTruthy();
-    await waitFor(() => expect(screen.getByText('The computer: Other Bears')).toBeTruthy());
-    fireEvent.press(screen.getByText('The computer: Other Bears'));
+    await waitFor(() => expect(screen.getByText('Play against the computer')).toBeTruthy());
+    // The computer's slot opens on the mirror match.
+    await waitFor(() => expect(screen.getByLabelText('Select a deck Computer')).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText('Mirror my deck').length).toBe(1));
+    // The setup deck picker: "Mirror my deck" first, your decks (not this one), then the pods' decks by owner.
+    fireEvent.press(screen.getByLabelText('Select a deck Computer'));
+    await waitFor(() => expect(screen.getByText("The computer's deck")).toBeTruthy());
+    expect(screen.getByText('It plays Bears too')).toBeTruthy();
+    expect(screen.getByText('Bear King')).toBeTruthy();
+    expect(screen.getByText('Ana')).toBeTruthy();
+    expect(screen.getAllByText('Bear Queen')).toHaveLength(1); // the deck you play: your slot only, not a pick
+    fireEvent.press(screen.getByText('Bear King'));
+    await waitFor(() => expect(screen.getAllByText('Bear King').length).toBeGreaterThan(0));
+    fireEvent.press(screen.getByText('Play'));
     // The table, with the computer's seat (its chip in the players row).
     await waitFor(() => expect(screen.getAllByText(/Computer/).length).toBeGreaterThan(0));
-    expect(screen.queryByText('Who do you play against?')).toBeNull();
+    expect(screen.queryByText('Play against the computer')).toBeNull();
     screen.unmount();
     // The game against the computer was saved: reopening offers it back (its second seat comes with it).
     render(<GoldfishScreen />);
     await waitFor(() => expect(screen.getByText('Resume your game?')).toBeTruthy());
     expect((await loadSoloGame('deck-1'))?.state.players.map((p) => p.name)).toEqual(['You', 'Computer']);
     fireEvent.press(screen.getByText('New game'));
-    // "Nobody": the table alone, as before.
-    await waitFor(() => expect(screen.getByText('Nobody')).toBeTruthy());
-    fireEvent.press(screen.getByText('Nobody'));
-    await waitFor(() => expect(screen.queryByText('Nobody')).toBeNull());
-    await waitFor(() => expect(screen.queryByText('Who do you play against?')).toBeNull());
+    // The last choice is remembered for this deck.
+    await waitFor(() => expect(screen.getByText('Play against the computer')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Bear King')).toBeTruthy());
+    // "Play alone": the table alone, as before.
+    fireEvent.press(screen.getByText('Play alone'));
+    await waitFor(() => expect(screen.queryByText('Play alone')).toBeNull());
     expect(screen.queryAllByText(/Computer/)).toHaveLength(0);
     screen.unmount();
   } finally {

@@ -43,6 +43,14 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 export type PickerDeck = DeckWithCommanders & { ownerName?: string };
 
+/** A row that is not a deck, listed before the decks (e.g. "Mirror my deck"). */
+export interface LeadingOption {
+  id: string;
+  title: string;
+  subtitle?: string;
+  colors?: string[];
+}
+
 /** "Atraxa, Praetors' Voice" or "Thrasios / Tymna" for partners. */
 function commanderLabel(deck: DeckWithCommanders): string {
   return deck.commander2 ? `${deck.commander.name} / ${deck.commander2.name}` : deck.commander.name;
@@ -65,6 +73,13 @@ interface DeckPickerModalProps {
   forPlayerName: string | null;
   /** Tells the picker we're in pod scope and should render sections. */
   grouped: boolean;
+  /**
+   * Rows shown first, above every deck and section, in the same row style
+   * (the solo table's "Mirror my deck"). Selecting one calls onSelect(id).
+   */
+  leading?: LeadingOption[];
+  /** Header title; defaults to "Select a deck". */
+  title?: string;
   onSelect: (deckId: string) => void;
   onClose: () => void;
 }
@@ -75,6 +90,8 @@ export function DeckPickerModal({
   selectedDeckId,
   forPlayerName,
   grouped,
+  leading,
+  title,
   onSelect,
   onClose,
 }: DeckPickerModalProps) {
@@ -138,7 +155,7 @@ export function DeckPickerModal({
     >
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>{t('match.selectADeck')}</Text>
+          <Text style={styles.title}>{title ?? t('match.selectADeck')}</Text>
           <Pressable
             onPress={onClose}
             style={styles.closeBtn}
@@ -159,6 +176,12 @@ export function DeckPickerModal({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {leading?.map((o) => (
+              <View key={o.id}>
+                <LeadingRow option={o} isSelected={selectedDeckId === o.id} onSelect={() => onSelect(o.id)} />
+                <View style={styles.separator} />
+              </View>
+            ))}
             {sections.map(({ owner, decks: ownerDecks }) => {
               const isExpanded = expandedOwners.has(owner);
               const isFocusedOwner = owner === forPlayerName;
@@ -214,6 +237,12 @@ export function DeckPickerModal({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {leading?.map((o) => (
+              <View key={o.id}>
+                <LeadingRow option={o} isSelected={selectedDeckId === o.id} onSelect={() => onSelect(o.id)} />
+                <View style={styles.separator} />
+              </View>
+            ))}
             {sortedDecks.map((deck, idx) => (
               <View key={deck.id}>
                 {idx > 0 && <View style={styles.separator} />}
@@ -265,6 +294,38 @@ function DeckOption({
           )}
       </View>
       <ManaIdentityRow colors={deck.commander.colorIdentity} size="xs" />
+    </Pressable>
+  );
+}
+
+function LeadingRow({
+  option,
+  isSelected,
+  onSelect,
+}: {
+  option: LeadingOption;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      onPress={onSelect}
+      style={[styles.deckOption, isSelected && styles.deckOptionSelected]}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: isSelected }}
+    >
+      <View style={styles.deckOptionInfo}>
+        <Text style={styles.deckOptionName} numberOfLines={1}>
+          {option.title}
+        </Text>
+        {option.subtitle ? (
+          <Text style={styles.deckOptionCommander} numberOfLines={1}>
+            {option.subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {option.colors ? <ManaIdentityRow colors={option.colors} size="xs" /> : null}
     </Pressable>
   );
 }
