@@ -271,15 +271,21 @@ export type StartResult = { ok: true } | { ok: false; reason: 'busy' | 'unsuppor
 
 /**
  * Starts recording a match: creates the server row (consent time), then opens the first file.
- * Call only after the table agreed on the "tell your table" screen and permissions are granted.
+ * Call only after the "Record this match?" box was ticked (R-C4) and permissions are granted.
+ * `consentedAt` is when the box was ticked (default now); the server accepts it within 10 minutes.
  */
-export function startRecording(input: { matchId: string; userId: string; getToken: TokenGetter }): Promise<StartResult> {
+export function startRecording(input: {
+  matchId: string;
+  userId: string;
+  getToken: TokenGetter;
+  consentedAt?: number;
+}): Promise<StartResult> {
   return serial(async () => {
     if (snapshot.phase !== 'idle') return { ok: false, reason: 'busy' } as const;
     if (!nativeAudio()) return { ok: false, reason: 'unsupported' } as const;
     getToken = input.getToken;
     emit({ ...IDLE, phase: 'starting', matchId: input.matchId, handedOffMatchId: null });
-    const consentedAt = Date.now();
+    const consentedAt = input.consentedAt ?? Date.now();
     let id: string;
     try {
       const res = await authed<{ data: { id: string } }>(`/api/matches/${input.matchId}/recordings`, 'POST', {

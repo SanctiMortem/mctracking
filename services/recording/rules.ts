@@ -20,6 +20,17 @@ export const LEFTOVER_MAX_MS = 72 * 60 * 60_000;
 /** A pause longer than this asks "Still OK with everyone?" before resuming. */
 export const LONG_PAUSE_MS = 10 * 60_000;
 
+/**
+ * A tick in "Record this match?" (match setup) is used to start recording only this long after it
+ * (the server accepts consented_at within 10 minutes); older, the popup is shown again.
+ */
+export const CONSENT_MAX_AGE_MS = 8 * 60_000;
+
+/** Pure: may a recording start on a tick made at `consentedAt`? */
+export function consentStillFresh(consentedAt: number | null | undefined, now = Date.now()): boolean {
+  return typeof consentedAt === 'number' && Number.isFinite(consentedAt) && consentedAt <= now + 60_000 && now - consentedAt <= CONSENT_MAX_AGE_MS;
+}
+
 export type SegmentState =
   /** being written by the recorder */
   | 'recording'

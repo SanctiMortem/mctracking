@@ -17,7 +17,7 @@ Rules that drive this file (read 2026-12-11):
 
 ## 1. App Store Connect → App Review Information → Notes (EN)
 
-Paste as is after filling the `<…>` fields. Must stay under 4,000 bytes (this block: 3,702 bytes, counted 2026-12-11).
+Paste as is after filling the `<…>` fields. Must stay under 4,000 bytes (this block: 3,916 bytes, recounted 2026-12-11 after matching the steps to the build).
 
 **Review account:** `docs/legal/APP_STORE_SUBMISSION_TEXT.md` has **no** review-account wording (checked 2026-12-11; it covers content rights, copyright, URLs and age rating only). Use the review account already entered in App Store Connect → App Review Information → Sign-in information (and in Play Console → App access). Its email and password go in those fields, not in the notes below.
 
@@ -29,7 +29,7 @@ WHAT'S NEW IN 1.1.0
 
 HOW THE DATA FLOWS
 - The user connects their OWN Anthropic (Claude) and Deepgram accounts by pasting their own API keys (tick-box + "Agree and connect"). Keys stay in the device's secure storage and are sent only to those providers; our servers never receive them. We sell nothing for these features (no IAP, nothing unlocked by us) and never provide a key to users.
-- Before first use a consent screen names Anthropic and Deepgram and what each receives, and asks for explicit permission (Guideline 5.1.2(i)). Each recorded match also requires the user to confirm that everyone at the table agreed (2.5.14).
+- Before first use a consent screen names Anthropic and Deepgram and what each receives, and asks for explicit permission (Guideline 5.1.2(i)). Each recorded match needs the user to turn recording on in match setup and confirm in a popup that everyone at the table agrees (2.5.14); a red "Recording" indicator stays on screen the whole time.
 - While recording, an on-screen "Recording" indicator with a Pause button is visible the whole time. Audio is saved in app-private files excluded from backup.
 - At match end the phone uploads the audio DIRECTLY to Deepgram with the user's key (model-training opt-out on every request). Each file is deleted from the phone as soon as its text comes back; leftovers are deleted after 72 hours. Audio never reaches our servers.
 - The transcript text is stored on our server only for that match's players to review the recap, and is deleted when the review is finished (at most 10 days). The phone sends the text and match log DIRECTLY to Claude with the user's key. The published recap quotes only account players who approved it.
@@ -40,10 +40,10 @@ UIBackgroundModes "audio" is used only while a user-started match recording is r
 HOW TO TEST
 1. Sign in with the review account in Sign-in information.
 2. Settings > Features > AI features: turn on, read the consent screen, tap "Turn on AI features". Accept the Terms sheet if shown.
-3. Settings > Features: the review account sees "Sample AI recap". Open it to see what the app writes after a recorded match, with no key. Anthropic and Deepgram do not allow sharing API keys, so we give reviewers none; live recording and recaps need the user's own accounts (see the "Agree and connect" sheet on the same screen). The demo video shows a real recording end to end.
-4. Home > New match > pick the "Review pod" and 2+ players > start the match. In the match screen header tap "Record" > (first time) read the microphone screen > Continue > allow microphone > read the table screen > tap "Everyone at the table is 16+ and agrees - start recording". "Say yes out loud now" shows for 5 seconds. (Needs connected keys; without them the app explains why.)
+3. Settings > Features: the review account sees "Sample AI recap"; open it to see a recap with no key. Anthropic and Deepgram do not allow sharing API keys, so we give reviewers none: live recording needs the user's own accounts ("Agree and connect" sheet, same screen) and is shown in the demo video.
+4. Home > New match > pick the "Review pod" and 2+ players > turn on "Record for AI recap" > in "Record this match?" tick that everyone at the table knows, agrees and is 16+ > Start recording > (first time) Continue > allow microphone > start the match. A large "This table is being recorded" notice shows for 5 seconds, then the red indicator stays. (Mid-match: "Record" in the match header opens the same popup.)
 5. Talk for a minute (e.g. "I attack Alex with my commander for 5"), tap -5 on a player, then tap the red Recording indicator to Pause and tap again to Resume.
-6. End the match (pick a winner). The results screen shows "AI recap": Transcribing > Writing the recap > Draft ready (1-3 min on Wi-Fi). Open the match to review the recap; hide any part, then approve. The transcript is deleted once all players approve (or when the recording player publishes after 24 hours, or at 10 days).
+6. End the match (pick a winner). Results show "AI recap": Transcribing > Writing the recap > Draft ready (1-3 min on Wi-Fi). Open the match to review the recap; hide any part, then approve. The transcript is deleted once all players approve (or the recording player publishes after 24 hours, or at 10 days).
 7. Settings > Data > "Recorded audio on this phone" shows none after processing.
 Demo video of the full flow: <VIDEO_URL>
 
@@ -58,15 +58,15 @@ Before submitting:
 - [ ] **Build the review connection** (product change, 🔧; *2026-12-11: NOT built, the fallback is — see docs/BUILD_1_1_0.md*): the review account (flag it by Clerk user id in a server env var, e.g. `REVIEW_USER_IDS`) gets AI features without pasted keys. Claude: our API route calls Anthropic with a key from a dedicated **"App Review" workspace** in Gabo's Anthropic Console with a low monthly spend limit and a key expiry of 30 days. Deepgram: our API route creates a short-lived key (minutes) in a dedicated **"App Review" project**, and the phone uploads audio directly to Deepgram with it; audio still never reaches our server. Every other account is refused by these routes.
 - [ ] **Why not paste keys into the notes** (the earlier plan): Deepgram's Terms §1.3 say "You must not share or permit others to use your Account credentials" and §2.4 forbids sharing "authentication credentials", while §2.4/§2.6 allow third parties to use Deepgram **through your application** as your end users. Anthropic's Commercial Terms A.1 let a customer power its product for "its own customers and end users", and its key guidance says "don't share your API key" (https://deepgram.com/terms ; https://www.anthropic.com/legal/commercial-terms ; https://support.claude.com/en/articles/9767949 — read 2026-12-11). A developer-run connection makes reviewers end users of the App, which both allow; a raw key in the notes would be sharing a credential.
 - [ ] **After approval:** archive the Anthropic "App Review" workspace (that kills its keys) or disable the key, and delete the Deepgram review project's long-lived key; recreate them for the next review.
-- [x] **Fallback if the review connection is not built in time** (*built 2026-12-11 as a read-only "Sample AI recap" screen for ids in `REVIEW_USER_IDS`; a seeded "Review sample" match in the Review pod was not made because it needs a production write*): do not paste keys. Add a ready recap on a match named "Review sample" in the Review pod (so reviewers can see review, hide, approve and Report), keep the demo video of a real recording, and say in the notes that live recording needs the user's own Anthropic and Deepgram accounts. Expect more risk of a 2.1 "could not test" rejection.
+- [x] **Fallback if the review connection is not built in time** (*built 2026-12-11 as a read-only "Sample AI recap" screen for ids in `REVIEW_USER_IDS`; no seeded "Review sample" match, because that needs a production write*): do not paste keys. Add a ready recap on a match named "Review sample" in the Review pod (so reviewers can see review, hide, approve and Report), keep the demo video of a real recording, and say in the notes that live recording needs the user's own Anthropic and Deepgram accounts. Expect more risk of a 2.1 "could not test" rejection.
 - [ ] Review account: reusable, no 2FA, with the "Review pod" and 2+ players (Apple 2.1(a); Play App access). 🔧 create the pod if it does not exist.
 - [ ] Record the demo video (also used for Play's foreground-service declaration).
-- [ ] 🔧 Confirm every Settings path, button label and the processing steps match the shipped build.
+- [ ] 🔧 Confirm every Settings path, button label and the processing steps match the shipped build. (*2026-12-11, recorder branch: steps 3-7, PUSH and App access rewritten to the built flow: sample recap instead of a review connection; microphone asked right after Start recording in the popup; Recorded audio under Settings > Data; Game notifications under Labs.*)
 - [ ] Publish the new privacy policy and the Terms page first (both URLs above must load).
 
 ### Google Play → App content → App access (EN)
 
-"Sign in with the review account below. Then follow steps 2–7: the review account sees a "Sample AI recap" in Settings > Features; we provide no API keys (Anthropic and Deepgram forbid sharing them), so live recording is shown in the demo video. Recording uses a foreground service of type microphone that shows a notification while recording; it starts only from the match screen after the user taps start." Add the review account email and password in the App access fields.
+"Sign in with the review account below. Then follow steps 2–7: the review account sees a "Sample AI recap" in Settings > Features; we provide no API keys (Anthropic and Deepgram forbid sharing them), so live recording is shown in the demo video. Recording uses a foreground service of type microphone that shows a notification while recording; it starts only after the user ticks the box in "Record this match?" and taps Start recording." Add the review account email and password in the App access fields.
 
 ---
 
@@ -157,49 +157,54 @@ Para grabar una partida, la app necesita el micrófono. Solo se usa mientras cor
 
 ---
 
-## 5. "Tell your table" screen (every recorded match, on hand-off, and after the app restarts mid-match)
+## 5. "Record this match?" popup (every time recording is turned on for a match, on hand-off, and after the app restarts mid-match)
 
-Drives: Apple 2.5.14 (explicit consent + indication); all-party consent laws; Washington RCW 9.73.030 (announcement recorded). Show it full-screen on the tracker phone, large type, readable by the table. Settled by research: the read-aloud notice + recorded spoken yes + tap is the strongest consent the app can collect; the developer's own basis for guests' words is legitimate interests / notice (see the policy §8.10), not their consent.
+Gabo's flow (2026-12-11): **the consent is turning on *Record for AI recap* in match setup, confirmed in a popup. The App asks the user to tell the table; it does not force anyone to read anything aloud.** What makes this enough:
+- Apple 2.5.14 asks for "explicit user consent" and "a clear visual and/or audible indication when recording": the toggle + popup is the explicit consent; the red indicator below is the indication, **visible the whole time recording runs**, on the tracker phone in the middle of the table.
+- Recording laws (all-party states) put the duty to get everyone's agreement on the person who records, and none prescribes how. The popup makes the user confirm it; the Terms (§5.3) make it their responsibility.
+- The people at the table without an account learn about it from the start banner and the indicator on the shared screen. That is how About Agency meets its own duty to inform them before their words reach our server (the transcript is kept there up to 10 days, D1).
+- Trade-off accepted: no recorded "yes", so the proof of everyone's agreement is the user's confirmation, not a recording.
 
 ### EN
 
-**Before you record — tell your table**
+**Record this match?**
 
-Read this out loud, or show this screen to everyone:
+The phone will record everything said at the table until the match ends or you pause. The audio goes to your Deepgram account and is deleted from this phone once it becomes text. The text is kept on our server only until the players review the recap (at most 10 days). The recap only quotes players with an account who approve it.
 
-> "I'm recording this game for an AI recap with the MTG Sliver Tracker app, made by About Agency. The phone records everything said at the table until the game ends or we pause. The audio goes to my Deepgram account to become text, then my Claude account writes a recap of the game. The audio is deleted after that. The text is kept until we review the recap, at most 10 days, and the recap can quote what we said. Only players with an account who approve the recap can be quoted in it, and anyone can hide parts or ask About Agency to delete what they said. Anyone can say stop at any time. Is everyone 16 or older, and OK with that?"
+**Tell everyone at the table before you start.** Recording people without their agreement is against the law in many places.
 
-- Everyone at the table must say yes. If anyone says no, don't record.
-- Don't record if anyone at the table is under 16.
-- Anyone who was recorded can read what we keep at mctracker-about-agency.vercel.app/privacy.
-- Tap the red **Recording** button at any time to pause. Anyone can ask you to.
-- After you tap, the app shows "Say yes out loud now" for 5 seconds, so the table's "yes" is on the recording.
+☐ Everyone at the table knows this match is being recorded, agrees, and is 16 or older.
 
-[ **Everyone at the table is 16+ and agrees — start recording** ]
-[ Play without recording ]
+[ **Start recording** ] (enabled when ticked)   [ Cancel ]
+*Privacy policy*
+
+Suggested words (shown small, optional): "I'm recording this game for an AI recap — OK with everyone?"
 
 ### ES
 
-**Antes de grabar — avisa a tu mesa**
+**¿Grabar esta partida?**
 
-Léelo en voz alta o muestra esta pantalla a todos:
+El teléfono grabará todo lo que se diga en la mesa hasta que termine la partida o hagas pausa. El audio va a tu cuenta de Deepgram y se borra de este teléfono cuando se convierte en texto. El texto se guarda en nuestro servidor solo hasta que los jugadores revisen el resumen (como máximo 10 días). El resumen solo cita a jugadores con cuenta que lo aprueben.
 
-> "Voy a grabar esta partida para un resumen con IA con la app MTG Sliver Tracker, de About Agency. El teléfono graba todo lo que se diga en la mesa hasta que termine la partida o hagamos pausa. El audio va a mi cuenta de Deepgram para convertirse en texto y luego mi cuenta de Claude escribe un resumen de la partida. Después el audio se borra. El texto se guarda hasta que revisemos el resumen, como máximo 10 días, y el resumen puede citar lo que dijimos. Solo pueden aparecer citados jugadores con cuenta que aprueben el resumen, y cualquiera puede ocultar partes o pedir a About Agency que borre lo que dijo. Cualquiera puede pedir que paremos en cualquier momento. ¿Todos tienen 16 años o más y están de acuerdo?"
+**Avisa a todos en la mesa antes de empezar.** Grabar a personas sin su acuerdo va contra la ley en muchos lugares.
 
-- Todos en la mesa deben decir que sí. Si alguien dice que no, no grabes.
-- No grabes si alguien en la mesa tiene menos de 16 años.
-- Cualquier persona grabada puede leer qué guardamos en mctracker-about-agency.vercel.app/privacy.
-- Toca el botón rojo **Grabando** en cualquier momento para pausar. Cualquiera puede pedírtelo.
-- Al tocar, la app muestra "Digan que sí en voz alta" durante 5 segundos, para que el "sí" de la mesa quede grabado.
+☐ Todos en la mesa saben que esta partida se grabará, están de acuerdo y tienen 16 años o más.
 
-[ **Todos en la mesa tienen 16+ y están de acuerdo — empezar a grabar** ]
-[ Jugar sin grabar ]
+[ **Empezar a grabar** ] (activo al marcar)   [ Cancelar ]
+*Política de privacidad*
 
-> 🟨 **My choice** (Gabo away): the recorder starts **on the tap**, then a 5-second banner "Say yes out loud now" / "Digan que sí en voz alta" shows. *Why:* nothing is recorded before anyone agreed, and the spoken yes is still on the recording (Washington RCW 9.73.030 asks for the announcement to be recorded). The alternative was to start recording when this screen opens and discard the file on "Play without recording"; it records people before they agreed. 🔧 Put this in REC-003.
+Palabras sugeridas (en pequeño, opcional): "Voy a grabar esta partida para un resumen con IA, ¿están todos de acuerdo?"
+
+### Start banner (first 5 seconds of recording, large, on the tracker screen)
+
+- **EN:** "● This table is being recorded for an AI recap · Say stop to pause · mctracker-about-agency.vercel.app/privacy"
+- **ES:** "● Esta mesa se está grabando para un resumen con IA · Digan alto para pausar · mctracker-about-agency.vercel.app/privacy"
+
+Then it shrinks to the indicator below, which stays on screen until recording ends.
 
 ### Reminders during the match
 
-- Indicator label: **EN** "● Recording · tap to pause" / "❚❚ Paused · tap to resume" — **ES** "● Grabando · toca para pausar" / "❚❚ En pausa · toca para seguir".
+- Indicator (always visible while the microphone is open, every seat rotation; small is fine, it must not disappear): **EN** "● Recording · tap to pause" / "❚❚ Paused · tap to resume" — **ES** "● Grabando · toca para pausar" / "❚❚ En pausa · toca para seguir".
 - On Resume after more than 10 minutes paused: **EN** "Still OK with everyone? New players at the table need to be told." [Resume] [Stay paused] — **ES** "¿Siguen todos de acuerdo? Avisa a quien se haya sumado a la mesa." [Seguir grabando] [Seguir en pausa]
 - Android foreground notification: **EN** "Recording the table for the AI recap · Tap to pause" — **ES** "Grabando la mesa para el resumen con IA · Toca para pausar".
 

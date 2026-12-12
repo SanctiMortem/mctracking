@@ -2,7 +2,7 @@
  * M2 — the recording control in the tracker header (REC-005, R-I1..R-I3, R-I6).
  *
  * Not recording: a small "● Record" button, only when the gate is open (services/recording/gate.ts).
- * It opens the "tell your table" screen; recording never starts from here.
+ * It opens the "Record this match?" popup (app/match/[id]/record.tsx); recording never starts from here.
  * Recording / paused: a large red (or grey) pill that is visible the whole time the microphone is
  * open. One tap pauses or resumes; a long press, or tapping while paused, offers Stop and
  * Stop-and-delete. The header does not rotate with the seats, so every player can read it.
