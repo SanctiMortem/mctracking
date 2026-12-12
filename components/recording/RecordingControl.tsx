@@ -3,8 +3,8 @@
  *
  * Not recording: a small "● Record" button, only when the gate is open (services/recording/gate.ts).
  * It opens the "Record this match?" popup (app/match/[id]/record.tsx); recording never starts from here.
- * Recording / paused: a large red (or grey) pill that is visible the whole time the microphone is
- * open. One tap pauses or resumes; a long press, or tapping while paused, offers Stop and
+ * Recording / paused: a compact red (or grey) pill ("● REC 12:34") that is visible the whole time the
+ * microphone is open; it is short on purpose so the header buttons always fit on a narrow phone. One tap pauses or resumes; a long press, or tapping while paused, offers Stop and
  * Stop-and-delete. The header does not rotate with the seats, so every player can read it.
  * When the match ends the recording stops by itself; when it is abandoned the audio is deleted.
  */
@@ -109,6 +109,14 @@ export function RecordingControl({ matchId, matchStatus }: { matchId: string; ma
           : snap.interrupted
             ? t('recording.indicatorInterrupted')
             : t('recording.indicatorPaused');
+    const short =
+      snap.phase === 'starting' || snap.phase === 'stopping'
+        ? '…'
+        : recording
+          ? `${t('recording.indicatorShortRecording')} ${mmss(elapsed)}`
+          : snap.interrupted
+            ? t('recording.indicatorShortInterrupted')
+            : t('recording.indicatorShortPaused');
     return (
       <Pressable
         onPress={recording ? () => void pauseRecording() : snap.phase === 'paused' ? openMenu : undefined}
@@ -116,11 +124,10 @@ export function RecordingControl({ matchId, matchStatus }: { matchId: string; ma
         style={[styles.pill, recording ? styles.pillOn : styles.pillOff]}
         accessibilityRole="button"
         accessibilityLabel={label}
-        hitSlop={8}
+        hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
       >
-        <Text style={styles.pillText} numberOfLines={1}>
-          {label}
-          {recording ? `  ${mmss(elapsed)}` : ''}
+        <Text style={styles.pillText} numberOfLines={1} allowFontScaling={false}>
+          {short}
         </Text>
       </Pressable>
     );
@@ -149,23 +156,28 @@ export function RecordingControl({ matchId, matchStatus }: { matchId: string; ma
 }
 
 const createStyles = (t: AppTheme) => ({
+  // 28pt tall + 10pt hit slop above and below = a 48pt touch target.
   pill: {
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
+    height: 28,
+    justifyContent: 'center' as const,
+    paddingHorizontal: spacing[2],
     borderRadius: t.radius.round,
-    maxWidth: 260,
+    maxWidth: 124,
+    flexShrink: 1,
   },
   pillOn: { backgroundColor: t.colors.status.error },
   pillOff: { backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
   pillText: {
     color: t.colors.text.primary,
-    fontSize: t.typography.size['body-md'],
+    fontSize: t.typography.size['body-sm'],
     fontWeight: t.typography.weight.bold,
+    fontVariant: ['tabular-nums' as const],
   },
-  notice: { color: t.colors.text.muted, fontSize: t.typography.size.caption, maxWidth: 180 },
+  notice: { color: t.colors.text.muted, fontSize: t.typography.size.caption, maxWidth: 120, flexShrink: 1 },
   recordBtn: {
-    paddingHorizontal: spacing[3],
+    paddingHorizontal: spacing[2],
     paddingVertical: spacing[2],
+    flexShrink: 1,
     borderRadius: t.radius.round,
     borderWidth: 1,
     borderColor: t.colors.status.error,

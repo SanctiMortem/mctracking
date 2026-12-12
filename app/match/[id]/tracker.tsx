@@ -1126,6 +1126,7 @@ const createStyles = (t: AppTheme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing[2],
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
@@ -1149,12 +1150,17 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.medium,
     fontVariant: ['tabular-nums'],
   },
+  // The recording indicator shrinks first; the dice and Close Match never do.
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: spacing[2],
+    flexShrink: 1,
+    minWidth: 0,
   },
   diceBtn: {
+    flexShrink: 0,
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[3],
     backgroundColor: t.colors.accent.primary + '22',
@@ -1166,6 +1172,7 @@ const createStyles = (t: AppTheme) => ({
     fontSize: t.typography.size['body-lg'],
   },
   closeBtn: {
+    flexShrink: 0,
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[3],
     backgroundColor: t.colors.status.error + '22',
