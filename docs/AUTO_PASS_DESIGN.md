@@ -268,15 +268,25 @@ keeps moving. It stops for a player:
   are questions, not priority, so they are never passed.
 A trigger that needs no input goes on the stack and resolves without stopping anyone.
 
-**Hold** (`hold` with `mode`): *Next* stops at the player's very next priority, then is used up.
-*All* stops at every priority until they tap Pass or turn it off. While All is on, the bar and the
-priority alert add **Pass once** (`pass` with `keep: true`), which passes and keeps All. A raised
-hand is public ("✋ holding") as before.
+**One control.** There is no separate Hold button. The big Pass button is the one tap; a small
+chevron segment beside it shows the current setting (*Auto*, *Target*, *Hold 1*, *Hold all*). A tap
+on the segment pops the settings up above it, the same way the zones button pops the piles, with
+the current one marked:
+- *Pass all casts and triggers* (default; `pass_level` `casts`);
+- *Pass until something targets me* (`pass_level` `targeted`: also stop when the top of the stack
+  targets the player, a permanent of theirs or a spell of theirs, and isn't theirs). Only offered
+  when the table runs the auto-pass;
+- *Hold next priority* (`hold` with `mode: 'next'`): stops at the player's very next priority, then
+  is used up;
+- *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority until they tap Pass.
+Picking a level from a hold lowers the hand first. A raised hand is public as before (the step line
+says "Holding every priority" / "Hand raised: …").
 
-**Pass**: passes and ends All (a Next stays for the next priority). The chevron beside it, or a
-long press, sets the pass level for the game (`pass_level`): *Pass all casts and triggers*
-(default) or *Pass until something targets me* (also stop when the top of the stack targets the
-player, a permanent of theirs or a spell of theirs, and isn't theirs).
+**Pass** passes and goes back to the default: under *Hold every priority* the tap ends All but
+leaves one *Next* stop, so the player still gets the very next priority (this is what lets the
+Scion combo run under All: Pass after the second activation resolves the first, and the player is
+asked again before the second resolves). The engine still accepts `pass` with `keep: true` (pass and
+keep All); no button sends it.
 
 **Privacy.** With an empty stack, the table decides stops from public facts only: the stack, raised
 hands, pass levels, hand *size*, and `canAct(…, { publicOnly: true })`, which reads the battlefield,
@@ -284,7 +294,7 @@ graveyard and command zone but never the hand. So how long the table waits never
 holds. Older games still use the full `canAct`, which reads the hand.
 
 Every auto-pass is still a real `pass` in turn order, logged and undoable. Code: `skipIdle`,
-`stopsHere` and `stopsOnStack` in `rules/engine/live.ts`; UI in `RulesBar` (`components/table/RulesPanel.tsx`).
+`stopsHere` and `stopsOnStack` in `rules/engine/live.ts`; UI in `TurnButtons` / `PassSetting` and the status in `RulesBar` (`components/table/RulesPanel.tsx`).
 Tests: `__tests__/unit/rules/liveFlowPass.test.ts`, `__tests__/unit/hooks/holdPassBar.test.tsx`,
 and the Scion combo in `__tests__/unit/rules/liveScionCopy.test.ts`.
 
