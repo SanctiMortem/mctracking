@@ -445,7 +445,7 @@ export function PlayerDashboard({
         )}
       </View>
       {/* A faint band of light crosses the panel of the player whose turn it is (themes with shine only). */}
-      <ShineSweep active={timerActive && !isDead} period={7000} duration={1500} strength={0.4} />
+      <ShineSweep active={timerActive && !isDead} period={7000} duration={1500} strength={0.45} color={theme.colors.accent.primary} />
     </View>
   );
 }

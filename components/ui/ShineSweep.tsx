@@ -43,6 +43,8 @@ interface ShineSweepProps {
   once?: boolean;
   /** Multiplies the theme's shine opacity; use below 1 on large surfaces. Default 1. */
   strength?: number;
+  /** Light colour, when the theme's pale band is wrong for the surface (e.g. gold light on a dark panel). */
+  color?: string;
   /** Corner radius of the parent, so the light is clipped to its shape. */
   borderRadius?: number;
 }
@@ -68,6 +70,7 @@ function ShineSweepInner({
   duration = 1100,
   once = false,
   strength = 1,
+  color,
   borderRadius = 0,
 }: ShineSweepProps) {
   const { theme } = useTheme();
@@ -113,9 +116,9 @@ function ShineSweepInner({
           <Svg width={bandWidth} height="100%">
             <Defs>
               <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor={shine.color} stopOpacity={0} />
-                <Stop offset="0.5" stopColor={shine.color} stopOpacity={shine.opacity * strength} />
-                <Stop offset="1" stopColor={shine.color} stopOpacity={0} />
+                <Stop offset="0" stopColor={color ?? shine.color} stopOpacity={0} />
+                <Stop offset="0.5" stopColor={color ?? shine.color} stopOpacity={shine.opacity * strength} />
+                <Stop offset="1" stopColor={color ?? shine.color} stopOpacity={0} />
               </LinearGradient>
             </Defs>
             <Rect x="0" y="0" width={bandWidth} height="100%" fill={`url(#${gradientId})`} />
