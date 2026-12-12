@@ -18,6 +18,7 @@ import { TableErrorBoundary } from '@/components/table/TableErrorBoundary';
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
+import { usePushToken } from '@/hooks/usePushToken';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { useSharedTable } from '@/hooks/useSharedTable';
 import { buildCatalog, namesWithoutOracleId, oracleIdsOf, type CouncilRecords, type TableCatalog } from '@/rules/engine/catalog';
@@ -62,6 +63,13 @@ export default function LiveTableScreen() {
   }, [url, params.matchId]);
 
   const table = useSharedTable(url);
+
+  // "Your turn" notifications: decided once you are seated, never on app launch (build 1.1.0+).
+  const push = usePushToken(table.status === 'live');
+  const { setPush } = table;
+  useEffect(() => {
+    if (push.registration) setPush(push.registration);
+  }, [push.registration, setPush]);
 
   const exit = useCallback(() => {
     if (router.canDismiss()) router.dismiss();
@@ -144,6 +152,7 @@ export default function LiveTableScreen() {
             <>
               {table.status === 'reconnecting' ? <Notice text="Reconnecting… your moves will be sent when the line is back." /> : null}
               {table.message ? <Notice text={table.message} /> : null}
+              {push.prompt ? <PushPrompt onYes={push.accept} onNo={push.decline} /> : null}
             </>
           }
         />
@@ -189,6 +198,26 @@ function Notice({ text }: { text: string }) {
   );
 }
 
+/** Asked once, before the system prompt: what the notifications are for. */
+function PushPrompt({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.notice}>
+      <Text style={styles.noticeText}>
+        Get a notification when it is your turn or the table is waiting for you? Only while this phone is away from the table.
+      </Text>
+      <View style={styles.promptRow}>
+        <Pressable onPress={onNo} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [styles.promptQuiet, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.buttonQuietText}>Not now</Text>
+        </Pressable>
+        <Pressable onPress={onYes} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [styles.promptButton, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.buttonText}>Turn on</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 const createStyles = tableStyles((T) => ({
   fill: { flex: 1, backgroundColor: T.bg },
   center: { flex: 1, backgroundColor: T.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 },
@@ -199,4 +228,7 @@ const createStyles = tableStyles((T) => ({
   buttonQuietText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   notice: { backgroundColor: T.raised, paddingHorizontal: 12, paddingVertical: 6 },
   noticeText: { fontFamily: T.font, color: T.text, fontSize: 13 },
+  promptRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 6 },
+  promptButton: { minHeight: 36, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', backgroundColor: T.accent },
+  promptQuiet: { minHeight: 36, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', borderWidth: 1, borderColor: T.line },
 }));

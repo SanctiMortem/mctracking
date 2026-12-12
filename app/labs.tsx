@@ -44,6 +44,7 @@ import {
   setVirtualTableEnabled,
   testAiKey,
 } from '@/services/labs/aiKeys';
+import { isGameNotificationsEnabled, pushAvailable, setGameNotificationsEnabled } from '@/services/push';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
@@ -227,6 +228,16 @@ export default function LabsScreen() {
     setVirtualTableEnabled(value).catch(() => setVirtualTable(!value));
   }, []);
 
+  // Game notifications (build 1.1.0+): default on; hidden where the app has no notifications module.
+  const [gameNotifications, setGameNotifications] = useState(true);
+  useEffect(() => {
+    isGameNotificationsEnabled().then(setGameNotifications);
+  }, []);
+  const onToggleGameNotifications = useCallback((value: boolean) => {
+    setGameNotifications(value);
+    setGameNotificationsEnabled(value).catch(() => setGameNotifications(!value));
+  }, []);
+
   const [rulesEngine, setRulesEngine] = useState(false);
   useEffect(() => {
     isRulesEngineEnabled().then(setRulesEngine);
@@ -360,6 +371,24 @@ export default function LabsScreen() {
                 onValueChange={onToggleRulesEngine}
                 trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
                 thumbColor={rulesEngine ? theme.colors.accent.primary : theme.colors.text.muted}
+              />
+            </View>
+          ) : null}
+          {virtualTable && pushAvailable() ? (
+            <View style={[styles.toggleRow, { marginTop: spacing[3] }]}>
+              <View style={styles.toggleText}>
+                <Text style={styles.cardTitle}>Game notifications</Text>
+                <Text style={styles.muted}>
+                  Table games with your pod: a notification when it is your turn, when the table is waiting for you,
+                  or when you are attacked, only while this phone is away from the table. It never says which cards.
+                  Takes effect the next time you open a table.
+                </Text>
+              </View>
+              <Switch
+                value={gameNotifications}
+                onValueChange={onToggleGameNotifications}
+                trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
+                thumbColor={gameNotifications ? theme.colors.accent.primary : theme.colors.text.muted}
               />
             </View>
           ) : null}

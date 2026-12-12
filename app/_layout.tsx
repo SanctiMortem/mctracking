@@ -39,6 +39,7 @@ import { WorkSans_400Regular, WorkSans_500Medium } from '@expo-google-fonts/work
 
 // i18n init (SETUP-006)
 import i18n, { resolveLanguage } from '../constants/i18n';
+import { useTableNotificationRouting } from '@/hooks/useTableNotificationRouting';
 import { GuestProvider, useGuest } from '@/contexts/GuestContext';
 import { GroupProvider } from '@/contexts/GroupContext';
 import { AccountPlayerProvider, useAccountPlayer } from '@/contexts/AccountPlayerContext';
@@ -210,6 +211,9 @@ function AuthGate() {
   const router = useRouter();
   const segments = useSegments();
   const { t } = useTranslation();
+
+  // A tapped "your turn" notification opens its live table (cold and warm start).
+  useTableNotificationRouting(isLoaded && !!isSignedIn && !isGuest);
 
   // Load account player after sign-in (with retry on failure).
   // On some devices (especially iPhone) the Clerk token may not be ready
