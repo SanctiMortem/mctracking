@@ -333,7 +333,7 @@ pnpm push-smoke      # in table-server, in another terminal
 
 Resume from here if a run is interrupted. Design: ADR-009 / ADR-010 in `docs/planning/07_ARCHITECTURE.md`.
 Code: `services/recording/*` (phone), `services/recordings.ts` + routes under `app/api/matches/[id]/` (server),
-`components/recording/*`, `app/match/[id]/record.tsx`. Tests: `__tests__/unit/services/recording/` (65).
+`components/recording/*`, `app/match/[id]/record.tsx`. Tests: `__tests__/unit/services/recording/`, `__tests__/unit/services/account.test.ts`, `__tests__/unit/table/retention.test.ts`, `__tests__/unit/settings/`.
 
 Done:
 - [x] Schema + hand-written migration `docs/migrations/0020_match_recordings.sql` (**not applied anywhere**)
@@ -348,8 +348,24 @@ Done:
 - [x] R-A4: "Report this recap" link (whole recap) and "Report" next to Hide on long-press; stores only kind + key in `recap_reports` (added to migration 0020), never text
 - [x] `npx tsc --noEmit -p .` = 23 errors (baseline); `npx expo export` iOS + Android bundles build; 67 recording tests
 
-Left (other session / owner / device):
-- [ ] Settings session: mount `<RecordingStorageRow />` (components/recording) in Settings → AI features; call `purgeRecordingData()` in sign-out and account deletion; call `deleteRecordingRows(userId, personalMatchIds)` in `services/account.ts` before deleting matches
+Second pass (2026-12-11, after merging `claude/native-1-1-0-push-mic-c44ae0` at 2472329; this branch now owns settings, consent and account deletion):
+- [x] One consent flow: `app/ai-consent.tsx` with the final copy of `APP_REVIEW_NOTES_1_1_0.md` §3; recording screens with §4–§5; `AI_CONSENT_VERSION` bumped once to `'2'`
+- [x] Sign-out and account deletion: `purgeRecordingData()`, keys and consent forgotten, push token invalidated (`forgetPushOnThisPhone`, R-PUSH3)
+- [x] Account deletion (`services/account.ts`): pod recaps scrubbed first (the user's quotes removed, name → "Former player", R-D6; `services/recording/formerPlayer.ts`), then `deleteRecordingRows`, `recap_reports`, and the M2 tables in `PERSONAL_MATCH_CHILDREN`; every step re-runnable
+- [x] Settings → Data → "Recorded audio on this phone" (`RecordingStorageRow`, R-D7)
+- [x] "Remove your Deepgram key?" / Claude key confirmations say what happens to a recording in progress; removing a key or turning AI features off stops it (R-K4)
+- [x] Review finished = every account player approved, **or** the recording player taps *Publish now* once the draft has been visible 24 h (`publishNarrationEarly`, POST narration `{action:'publish'}`), else the 10-day cap
+- [x] Phone copy of the transcript deleted as soon as the server confirms it stored it (already so: `pipeline.ts` deletes the local text right after the POST succeeds)
+- [x] Table server (G15 / R-T1): ended or abandoned tables delete their Durable Object storage once the events are in Neon, leaving a tombstone with no personal data; push tokens dropped 30 days after last use (`table-server/src/retention.ts`, unit tests, `scripts/retention-smoke.cts` 8/8 on `wrangler dev`)
+- [x] Android recording notification: own title/text/channel/Stop in EN and ES (`patches/expo-audio@55.0.18.patch`, pnpm `patchedDependencies`) — **native**, compiles only in a new build, not verified here
+- [x] `/terms` and the new `/privacy` (`public/terms.html`, `public/privacy.html`, built by `node scripts/legal-pages.mjs` from `docs/legal/*_DRAFT.md`, EN + ES); Terms link in About & Legal; review notes' test steps rewritten to the built flow
+
+Only Gabo can fill (marked on the pages, regenerate with `node scripts/legal-pages.mjs` after editing the drafts):
+- [ ] Company legal name and address — Terms intro (EN/ES), Privacy §1 and §15 (EN/ES)
+- [ ] Publication date — Terms and Privacy, EN and ES
+- [ ] Lawyer review of both drafts (⚖️ points) before the pages are deployed
+
+Left (owner / device):
 - [ ] Apply migration 0020 to `mtg-tracker-prod` before the server deploy; set `CRON_SECRET` in Vercel
 - [ ] Phone test on a real iPhone and Android (see the report / below)
 
@@ -365,15 +381,25 @@ Choices made without asking (Gabo away), each with its reason:
 - **No `match_events.occurred_at` (REC-002).** Reason: the spike lined audio and log up with server time and the ±60 s window absorbs the debounce delay; it would add a column on a hot table for no measured gain.
 - **No guided roll-call (REC-003, optional).** Reason: the spike mapped speakers at 0.8–0.9 from decklists alone.
 - **No "Wi-Fi only" default (ANL-004).** Reason: needs a network-state native module not in the 1.1.0 build; segments are small (≈2.4 MB per 5 min).
-- **Android notification text is expo-audio's fixed "Recording audio / Tap to return to app"** (R-I4 wanted custom copy). Reason: not configurable without patching the native module; the on-screen indicator carries the full wording.
+- ~~Android notification text fixed~~ → **patched** in the second pass (see above). Text "Open the match to pause" rather than the notes' "Tap to pause". Reason: tapping the notification opens the app, it does not pause; the system Stop button stops the recorder natively and the app then shows it as paused.
 - **ANL-005 (fix who is who and rerun) not built.** Reason: P2; a wrong cause can be hidden by any player in review; a rerun costs a full Claude call. Can ship as an OTA before review closes.
 - **Hand-off merge:** whichever recording phone finishes last writes the final draft from all recordings' text (later drafts replace earlier ones, as RCP-003 already resets flags/approvals).
+- **Former player:** a "quote of theirs" = the evidence quote of a life change their seat caused, and the evidence line of a speaker the analysis mapped to them; their name is replaced (whole word, any case) in headline, narrative, moments, debates, speakers and roast. Reason: those are the only places a quote is tied to a person; free text has no speaker field. Runs before the player is renamed, because it needs the old name.
+- **Publish after 24 h measured from when the draft was saved** (`match_narrations.updated_at`), so a re-analysis restarts the 24 h. Reason: the others must have had 24 h with the text that gets published.
+- **Removing a key / turning AI off stops a recording in progress but keeps its audio** (72 h at most). Reason: R-K4 says stop; deleting would lose a game the table agreed to record, and a key put back in time can still transcribe it.
+- **Ended tables: storage deleted right after the Neon copy**, not after a grace period, with a tombstone so phones still hear "ended" and `/setup` cannot recreate the table (409). Reason: the policy says "within 14 days"; nothing reads an ended table, so there is no reason to wait. A live table is never touched: any action or reconnect moves its 14-day clock.
+- **Push tokens: `usedAt` set on registration, last use = later of that and the last notification sent.** Tokens stored before this change count from now (kept), since they would otherwise all drop at once.
+- **Sign-out invalidates the push token** with `unregisterForNotificationsAsync` instead of telling each table. Reason: the phone does not know which tables hold its token; the next send to an invalid token gets DeviceNotRegistered and the table forgets it.
+- **Terms and privacy pages are one page per document, English then Spanish** (`#en` / `#es`), generated from the drafts by a script. Reason: one source of truth the lawyer edits; the app's links stay `/terms` and `/privacy`.
+- **Legal drafts copied into this branch** (`docs/legal/`, `docs/planning/M2/PRIVACY_REQUIREMENTS.md`), as they were untracked in the main checkout. Reason: the pages are generated from them.
+- **ANL-005 still not built** (second look): the recap flow is complete without it — wrong causes can be hidden by any player, *Report* exists, and the draft already shows each speaker's mapped player, confidence and evidence. It needs the transcript, the recording player's phone and a full Claude call; it can ship as an OTA. Other M2 items not built, same reasoning: guided roll-call (REC-003, optional), Wi-Fi-only (ANL-004, needs a native module), `occurred_at` (REC-002). DECK-*, DSTAT-*, STAT-*, CMDR-*, ANL-006 are other epics, not part of the recording flow.
+- **R-K3 (keys `WHEN_UNLOCKED_THIS_DEVICE_ONLY`) not changed.** Reason: on iOS the read query must carry the same accessibility, so changing it would make keys already saved unreadable; needs a migration path tested on a device.
 - **"Report this recap" goes to a table only**, no email/alert to the developer. Reason: keeps text out of any other channel; read it with `select * from recap_reports order by created_at desc`.
 
 ### Phone test (each platform, 1.1.0 dev or store build)
 
 1. Settings → AI features on (consent), connect both keys. Start an account match.
-2. Tracker header shows **● Record**. Tap it → tell-your-table → **Everyone agrees** → mic prompt (first time) → Android: notification prompt → "Say yes out loud now" for 5 s → back to the tracker with the red **● Recording** pill and a running clock. Android: a "Recording audio" notification is shown.
+2. Tracker header shows **● Record**. Tap it → tell-your-table → **Everyone agrees** → mic prompt (first time) → Android: notification prompt → "Say yes out loud now" for 5 s → back to the tracker with the red **● Recording** pill and a running clock. Android: a "Recording the table for the AI recap" notification is shown (Spanish phone: "Grabando la mesa para el resumen con IA").
 3. Lock the screen for 10 minutes, talking at the table. Unlock: the pill is still red and the clock counts ~10 minutes more.
 4. Tap the pill: it turns grey (Paused). Tap again → menu → Resume.
 5. Close the match (win). On results the **AI recap** card shows Transcribing n of m → Writing the recap → Draft ready.
