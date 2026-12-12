@@ -1,0 +1,16 @@
+# Crash check (1.1.0): cold launch reaches the sign-in screen, then the guest tracker opens.
+# Not run yet: EAS Maestro jobs need a paid Expo plan. Run locally with the Maestro CLI against a
+# device or emulator that has the crashcheck build installed: `maestro test .maestro/`.
+appId: com.aboutagency.mtgtracker
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Continue without account"
+    timeout: 30000
+- takeScreenshot: 01-sign-in
+- tapOn: "Continue without account"
+- extendedWaitUntil:
+    visible: "Guest Tracker"
+    timeout: 15000
+- takeScreenshot: 02-guest-tracker
