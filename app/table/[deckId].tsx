@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { withPrintedValues } from '@/game/printedValues';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -22,6 +22,7 @@ import { buildCatalog, namesWithoutOracleId, oracleIdsOf, type CouncilRecords, t
 import { apiFetch } from '@/services/api';
 import { isAiOpponentEnabled, isRulesEngineEnabled } from '@/services/labs/aiKeys';
 import type { SoloOpponent } from '@/hooks/useGoldfish';
+import { OpponentPicker, type OpponentPick } from '@/components/table/OpponentPicker';
 import type { CardDef } from '@/game';
 import { tokenArtParams, type TokenArtQuery, type TokenArtResult } from '@/services/tokenArt';
 
@@ -37,9 +38,6 @@ type Status =
   /** Labs "Play against the computer": who you play against (one step), before a new game. */
   | { kind: 'opponent'; deck: Loaded; loading?: string; message?: string }
   | { kind: 'ready'; deck: Loaded; saved?: SavedSolo; opponent?: SoloOpponent | null };
-
-/** A deck the computer may play: yours or a pod's. */
-interface Pickable { id: string; name: string; commander: string; owner?: string }
 
 /** The computer's name at the table. */
 const COMPUTER = 'Computer';
@@ -133,43 +131,12 @@ export default function GoldfishScreen() {
     };
   }, [deckId, loadCatalog, fresh]);
 
-  // The decks the computer may play: yours, then your pods' (each once).
-  const [pickable, setPickable] = useState<Pickable[] | null>(null);
-  const needDecks = status.kind === 'opponent' && pickable === null;
-  useEffect(() => {
-    if (!needDecks) return;
-    let cancelled = false;
-    (async () => {
-      const token = (await getTokenRef.current()) ?? undefined;
-      const out: Pickable[] = [];
-      const seen = new Set<string>();
-      const add = (p: Pickable) => { if (!seen.has(p.id) && p.id !== String(deckId)) { seen.add(p.id); out.push(p); } };
-      try {
-        const own = await apiFetch<{ id: string; name: string; commander: { name: string }; commander2?: { name: string } | null }[]>('/api/decks', 'GET', undefined, token);
-        for (const d of own) add({ id: d.id, name: d.name, commander: [d.commander?.name, d.commander2?.name].filter(Boolean).join(' + ') });
-        const groups = await apiFetch<{ data: { group: { id: string } }[] }>('/api/groups', 'GET', undefined, token);
-        for (const g of groups.data) {
-          try {
-            const pod = await apiFetch<{ data: { id: string; name: string; commander: { name: string }; commander2?: { name: string } | null; ownerName: string }[] }>(`/api/groups/${g.group.id}/decks`, 'GET', undefined, token);
-            for (const d of pod.data) add({ id: d.id, name: d.name, commander: [d.commander?.name, d.commander2?.name].filter(Boolean).join(' + '), owner: d.ownerName });
-          } catch (e) {
-            console.warn('[table] pod decks', e);
-          }
-        }
-      } catch (e) {
-        console.warn('[table] decks', e);
-      }
-      if (!cancelled) setPickable(out);
-    })();
-    return () => { cancelled = true; };
-  }, [needDecks, deckId]);
-
-  /** Start against the computer with this deck (null: a mirror match). */
-  const playAgainst = useCallback(async (deck: Loaded, pick: Pickable | null) => {
-    setStatus({ kind: 'opponent', deck, loading: pick ? pick.name : deck.name });
+  /** Start against the computer with this deck (or a mirror match). */
+  const playAgainst = useCallback(async (deck: Loaded, pick: OpponentPick) => {
+    setStatus({ kind: 'opponent', deck, loading: pick.mirror ? deck.name : pick.name });
     try {
       let theirs: TableDeck = deck;
-      if (pick) {
+      if (!pick.mirror) {
         const token = await getTokenRef.current();
         const res = await apiFetch<{ data: Loaded }>(`/api/decks/${pick.id}/table-deck`, 'GET', undefined, token ?? undefined);
         theirs = res.data;
@@ -179,7 +146,7 @@ export default function GoldfishScreen() {
       setStatus({ kind: 'ready', deck, opponent: { deck: theirs, name: COMPUTER } });
     } catch (e) {
       const err = e as Error & { code?: string };
-      setStatus({ kind: 'opponent', deck, message: err.code === 'NO_LIST' ? `${pick?.name ?? 'That deck'} has no list yet: pick another.` : err.message || 'Could not load that deck.' });
+      setStatus({ kind: 'opponent', deck, message: err.code === 'NO_LIST' ? `${pick.mirror ? 'That deck' : pick.name} has no list yet: pick another.` : err.message || 'Could not load that deck.' });
     }
   }, [loadCatalog]);
 
@@ -217,6 +184,21 @@ export default function GoldfishScreen() {
           persist={{ deckId: String(deckId), saved: mount > 0 ? latest.current : status.saved }}
         />
       </TableErrorBoundary>
+    );
+  }
+
+  if (status.kind === 'opponent' && !status.loading) {
+    const deck = status.deck;
+    return (
+      <View style={[styles.full, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <OpponentPicker
+          deckId={String(deckId)}
+          deckName={deck.name}
+          message={status.message}
+          onPlay={(pick) => playAgainst(deck, pick)}
+          onAlone={() => setStatus({ kind: 'ready', deck })}
+        />
+      </View>
     );
   }
 
@@ -259,25 +241,10 @@ export default function GoldfishScreen() {
           <Button label="Back to the deck" onPress={exit} />
         </>
       ) : status.kind === 'opponent' ? (
-        status.loading ? (
-          <>
-            <ActivityIndicator color={T.accent} />
-            <Text style={styles.muted}>Shuffling up {status.loading} for the computer…</Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.title}>Who do you play against?</Text>
-            {status.message ? <Text style={styles.muted}>{status.message}</Text> : null}
-            <ScrollView style={styles.pickList} contentContainerStyle={styles.pickContent}>
-              <Pick label="Nobody" hint="Practice alone, as before" onPress={() => setStatus({ kind: 'ready', deck: status.deck })} />
-              <Pick label="The computer: mirror match" hint={`It plays ${status.deck.name} too`} onPress={() => playAgainst(status.deck, null)} />
-              {pickable === null ? <ActivityIndicator color={T.accent} style={{ marginTop: 12 }} /> : pickable.map((d) => (
-                <Pick key={d.id} label={`The computer: ${d.name}`} hint={[d.commander, d.owner].filter(Boolean).join(' · ')} onPress={() => playAgainst(status.deck, d)} />
-              ))}
-            </ScrollView>
-            <Text style={styles.small}>Practice games: never in stats or history.</Text>
-          </>
-        )
+        <>
+          <ActivityIndicator color={T.accent} />
+          <Text style={styles.muted}>Shuffling up {status.loading} for the computer…</Text>
+        </>
       ) : (
         <>
           <Text style={styles.title}>Couldn’t open the table</Text>
@@ -297,16 +264,6 @@ function savedWords(saved: SavedSolo): string {
   return `Turn ${saved.state.turn} · ${me?.life ?? '?'} life · ${me?.zones.hand.length ?? 0} cards in hand · saved ${ago}`;
 }
 
-function Pick({ label, hint, onPress }: { label: string; hint?: string; onPress: () => void }) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={hint ? `${label}. ${hint}` : label} style={({ pressed }) => [styles.pick, pressed && { opacity: 0.7 }]}>
-      <Text style={styles.buttonText} numberOfLines={1}>{label}</Text>
-      {hint ? <Text style={styles.pickHint} numberOfLines={1}>{hint}</Text> : null}
-    </Pressable>
-  );
-}
-
 function Button({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
@@ -317,6 +274,7 @@ function Button({ label, onPress, primary }: { label: string; onPress: () => voi
 }
 
 const createStyles = tableStyles((T) => ({
+  full: { flex: 1, backgroundColor: T.bg },
   center: { flex: 1, backgroundColor: T.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 12 },
   title: { fontFamily: T.fontTitle, color: T.text, fontSize: 20, textAlign: 'center' },
   muted: { fontFamily: T.font, color: T.muted, fontSize: 15, textAlign: 'center', maxWidth: 420 },
@@ -325,9 +283,4 @@ const createStyles = tableStyles((T) => ({
   primary: { backgroundColor: T.accent },
   buttonText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   primaryText: { color: T.onAccent },
-  pickList: { alignSelf: 'stretch', maxWidth: 460, width: '100%', flexGrow: 0, maxHeight: '70%' },
-  pickContent: { gap: 8, paddingVertical: 4 },
-  pick: { minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, justifyContent: 'center', backgroundColor: T.raised },
-  pickHint: { fontFamily: T.font, color: T.muted, fontSize: 13, marginTop: 2 },
-  small: { fontFamily: T.font, color: T.muted, fontSize: 12, textAlign: 'center' },
 }));
