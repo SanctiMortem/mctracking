@@ -9,6 +9,15 @@
     }
   },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api" }
+    {
+      "source": "/api/:path*",
+      "destination": "/api"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/purge-transcripts",
+      "schedule": "17 4 * * *"
+    }
   ]
 }

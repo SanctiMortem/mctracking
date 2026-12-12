@@ -33,6 +33,8 @@ import {
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
 import { db } from '@/services/db';
 import { canViewMatch } from '@/services/matches';
+import { deleteMatchTranscripts, purgeExpiredTranscripts } from '@/services/recordings';
+import { isReviewFinished } from '@/services/recording/transcriptRules';
 
 export type NarrationAnnotation = {
   event_id: string;
@@ -141,6 +143,25 @@ async function seatedAccounts(matchId: string): Promise<{ userId: string; name: 
   return out;
 }
 
+/**
+ * The review is finished: publish, then delete the transcript (D1). Order matters with no
+ * transactions: publish first, so a failed delete is retried by the next read / the daily cron and
+ * never leaves an unpublished draft without its transcript.
+ */
+async function publishAndForget(matchId: string): Promise<void> {
+  await db
+    .update(matchNarrations)
+    .set({ status: 'published', updatedAt: new Date() })
+    .where(eq(matchNarrations.matchId, matchId));
+  try {
+    await deleteMatchTranscripts(matchId);
+    await purgeExpiredTranscripts();
+  } catch {
+    // Server older than migration 0020 (no transcript table) or a transient failure: the cron retries.
+    console.warn('[narration] transcript delete failed', matchId);
+  }
+}
+
 type Access =
   | { notFound: true }
   | { narration: typeof matchNarrations.$inferSelect | null; canReview: boolean; seats: { userId: string; name: string }[] };
@@ -154,11 +175,20 @@ async function loadAccess(userId: string, matchId: string): Promise<Access> {
   const seats = await seatedAccounts(matchId);
   const canReview = match.createdBy === userId || seats.some((s) => s.userId === userId);
 
-  const [narration] = await db
+  let [narration] = await db
     .select()
     .from(matchNarrations)
     .where(eq(matchNarrations.matchId, matchId))
     .limit(1);
+  // M2 hard cap (RCP-004, D1): 10 days after the match the draft publishes as it stands, flagged
+  // parts left out as on every read, and the transcript is deleted.
+  if (narration && narration.status !== 'published') {
+    const due = isReviewFinished({ seatedUserIds: [], approvedUserIds: [], matchEndedAt: match.endedAt, now: new Date() });
+    if (due.finished) {
+      await publishAndForget(matchId);
+      narration = { ...narration, status: 'published' };
+    }
+  }
   // Draft: only the match creator and account players who sat in the match.
   const visible = narration && (narration.status === 'published' || canReview) ? narration : null;
   return { narration: visible, canReview, seats };
@@ -305,10 +335,7 @@ export async function setNarrationApproval(
       .where(eq(narrationApprovals.matchId, matchId));
     const have = new Set(rows.map((r) => r.userId));
     if (access.seats.every((s) => have.has(s.userId))) {
-      await db
-        .update(matchNarrations)
-        .set({ status: 'published', updatedAt: new Date() })
-        .where(eq(matchNarrations.matchId, matchId));
+      await publishAndForget(matchId);
     }
   } else {
     await db

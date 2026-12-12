@@ -273,3 +273,16 @@ cd table-server && npx tsc --noEmit -p . \
   && npx wrangler dev --port 8792 --ip 127.0.0.1 --var PUSH_OFF:false --var PUSH_URL:http://127.0.0.1:8799/push
 pnpm push-smoke      # in table-server, in another terminal
 ```
+
+## M2 recorder progress (branch `claude/recorder-m2-cf8573`)
+
+Resume from here if a run is interrupted. Design: ADR-009 / ADR-010 in `docs/planning/07_ARCHITECTURE.md`.
+
+- [x] Schema + hand-written migration `docs/migrations/0020_match_recordings.sql` (not applied anywhere)
+- [x] Server: recordings / segments / transcripts / recap-input routes, PUT narration, transcript deleted at publish and at the 10-day cap (+ daily cron)
+- [ ] Phone: recorder service (5-minute files, pause, background), local store, deletion rules
+- [ ] Phone: Deepgram client (`mip_opt_out=true`), retry, transcript upload, audio deleted on success
+- [ ] Phone: Claude analysis with the player's key, draft saved
+- [ ] UI: tell-your-table screen, indicator, pipeline card, recap "quotes are kept" line, launch sweep
+- [ ] `purgeRecordingData()` for sign-out / account deletion (called by the settings session)
+- [ ] Tests, typecheck, `expo export` iOS + Android

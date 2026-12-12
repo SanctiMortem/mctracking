@@ -8,6 +8,8 @@
  *             { action: 'flag', kind, key }   hide a part for everyone
  *             { action: 'unflag_mine' }       bring back the parts I hid
  *             { action: 'approve' | 'unapprove' }
+ *   PUT   → M2: the recording player's phone stores the draft it just wrote
+ *           with its own Claude key (replaces an earlier draft; JSON only)
  *
  * ANL-006, RCP-001, RCP-003 (experimental)
  */
@@ -21,6 +23,8 @@ import {
   unflagMyNarrationParts,
 } from '@/services/narration';
 import { narrationWriteResponse } from '@/services/narrationResponse';
+import { readJsonBody, recordingResponse } from '@/services/recordingResponse';
+import { parseRecapPayload, saveRecapFromPhone } from '@/services/recordings';
 import { getRouteParam } from '@/services/route-params';
 
 export async function GET(req: Request) {
@@ -70,4 +74,18 @@ export async function POST(req: Request) {
     default:
       return Response.json({ error: 'BAD_REQUEST', message: 'Unknown action' }, { status: 400 });
   }
+}
+
+export async function PUT(req: Request) {
+  const { userId } = await getAuth(req);
+  if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const id = getRouteParam(req, 'id');
+  if (!id) return Response.json({ error: 'BAD_REQUEST', message: 'Missing id' }, { status: 400 });
+
+  const read = await readJsonBody(req);
+  if ('error' in read) return read.error;
+  const payload = parseRecapPayload(read.body);
+  if (typeof payload === 'string') return Response.json({ error: 'BAD_REQUEST', message: payload }, { status: 400 });
+  return recordingResponse(await saveRecapFromPhone(userId, id, payload));
 }
