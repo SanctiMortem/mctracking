@@ -1,4 +1,6 @@
 {
-  "NSMicrophoneUsageDescription": "MTG Sliver Tracker usa el micrófono solo cuando activas «Grabar para el resumen con IA» en una partida, para grabar la conversación de la mesa para el resumen.",
-  "NSFaceIDUsageDescription": "Permite que MTG Sliver Tracker use Face ID."
+  "ios": {
+    "NSMicrophoneUsageDescription": "MTG Sliver Tracker usa el micrófono solo cuando activas «Grabar para el resumen con IA» en una partida, para grabar la conversación de la mesa para el resumen.",
+    "NSFaceIDUsageDescription": "Permite que MTG Sliver Tracker use Face ID."
+  }
 }
