@@ -38,6 +38,33 @@
         "EXPO_NO_CAPABILITY_SYNC": "1"
       },
       "channel": "production"
+    },
+    "crashcheck-ios": {
+      "distribution": "internal",
+      "environment": "production",
+      "ios": {
+        "simulator": true,
+        "resourceClass": "m-medium"
+      },
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://mctracker-about-agency.vercel.app",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsubXRnLmFib3V0YWdlbmN5Lm14JA"
+      },
+      "channel": "crashcheck"
+    },
+    "crashcheck-android": {
+      "distribution": "internal",
+      "environment": "production",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://mctracker-about-agency.vercel.app",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_live_Y2xlcmsubXRnLmFib3V0YWdlbmN5Lm14JA"
+      },
+      "channel": "crashcheck"
     }
   },
   "submit": {
