@@ -365,13 +365,22 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
   }
   // ── The table's auto-pass (flow): Ana is passed for on Gabo's Shock; with Hold: All she gets the stop, seen by both ──
   {
-    const tid = crypto.randomUUID();
-    await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `f${i}`, deck: { deckId: `f${i}`, name: `F${i}`, commanders: [], library: [{ def: CARDS[1], quantity: 40 }] } })) }) });
-    const [g, n] = [new Phone('f0'), new Phone('f1')];
-    await g.connect(tid); await n.connect(tid);
-    for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
-    await g.act({ kind: 'rules', action: { kind: 'start', flow: 'auto' } });
-    await new Promise((r) => setTimeout(r, 200));
+    // The roll for who goes first is random (103.1) and the checks are written for Gabo (seat 0) on the
+    // play: with the auto-pass on, Ana on the play keeps priority in her own main phase, so Gabo could not
+    // cast. A table where Ana won the roll is left and another is set up, as `seated` does.
+    let g!: Phone, n!: Phone;
+    for (let tries = 0; tries < 40; tries++) {
+      const tid = crypto.randomUUID();
+      await fetch(`${BASE}/t/${tid}/setup`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-table-secret': 'local-setup-secret' }, body: JSON.stringify({ seats: [0, 1].map((i) => ({ name: `P${i}`, userId: `f${i}`, deck: { deckId: `f${i}`, name: `F${i}`, commanders: [], library: [{ def: CARDS[1], quantity: 40 }] } })) }) });
+      [g, n] = [new Phone('f0'), new Phone('f1')];
+      await g.connect(tid); await n.connect(tid);
+      for (const p of [g, n]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+      await g.act({ kind: 'rules', action: { kind: 'start', flow: 'auto' } });
+      await new Promise((r) => setTimeout(r, 200));
+      if (g.view.activeSeat === 0) break;
+      g.ws.close(); n.ws.close();
+    }
+    check(g.view.activeSeat === 0, '[flow] a table with Gabo on the play');
     check(n.view.rules?.flow === 'auto', '[flow] the table started with auto-pass, on both phones');
     const shocks = () => g.view.players[0].zones.hand.filter((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === 'Shock');
     const shock = async () => {
