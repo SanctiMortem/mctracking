@@ -8,6 +8,7 @@
  *             { action: 'flag', kind, key }   hide a part for everyone
  *             { action: 'unflag_mine' }       bring back the parts I hid
  *             { action: 'approve' | 'unapprove' }
+ *             { action: 'report', kind, key }  M2 (R-A4): tell the developer; no text sent
  *   PUT   → M2: the recording player's phone stores the draft it just wrote
  *           with its own Claude key (replaces an earlier draft; JSON only)
  *
@@ -17,6 +18,9 @@ import { getAuth } from '@/services/auth';
 import {
   FLAG_KINDS,
   type FlagKind,
+  REPORT_KINDS,
+  type ReportKind,
+  reportNarrationPart,
   flagNarrationPart,
   getNarration,
   setNarrationApproval,
@@ -65,7 +69,15 @@ export async function POST(req: Request) {
       }
       return narrationWriteResponse(await flagNarrationPart(userId, id, kind, key));
     }
-    case 'unflag_mine':
+    case 'report': {
+      const kind = body.kind as ReportKind;
+      const key = typeof body.key === 'string' ? body.key.trim() : '';
+      if (!REPORT_KINDS.includes(kind) || !key || key.length > 64) {
+        return Response.json({ error: 'BAD_REQUEST', message: 'report needs a valid kind and key' }, { status: 400 });
+      }
+      return narrationWriteResponse(await reportNarrationPart(userId, id, kind, key));
+    }
+        case 'unflag_mine':
       return narrationWriteResponse(await unflagMyNarrationParts(userId, id));
     case 'approve':
       return narrationWriteResponse(await setNarrationApproval(userId, id, true));

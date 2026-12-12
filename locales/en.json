@@ -1154,6 +1154,12 @@
     "storageDeleteAll": "Delete all",
     "storageDeleteAllConfirm": "Delete all recorded audio and transcript text on this phone? Matches still waiting for a recap will not get one.",
     "recapAiLabel": "Written by AI from the table's talk",
-    "recapKeptNote": "When the review is finished (everyone approved, or 10 days after the match) the transcript is deleted. The short quotes shown next to log entries and speakers are kept with the recap. Hide any part you do not want kept."
+    "recapKeptNote": "When the review is finished (everyone approved, or 10 days after the match) the transcript is deleted. The short quotes shown next to log entries and speakers are kept with the recap. Hide any part you do not want kept.",
+    "handedOff": "Another phone is recording this match now. This phone's audio is kept for the recap.",
+    "reportRecap": "Report this recap",
+    "reportPart": "Report",
+    "reportTitle": "Report to the app's developer?",
+    "reportBody": "Sends only which part you report (no text) so the developer can look into offensive or wrong AI output.",
+    "reportSent": "Thanks, the report was sent."
   }
 }

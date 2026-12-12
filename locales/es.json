@@ -1154,6 +1154,12 @@
     "storageDeleteAll": "Borrar todo",
     "storageDeleteAllConfirm": "¿Borrar todo el audio grabado y el texto de transcripciones en este teléfono? Las partidas que esperan resumen ya no lo tendrán.",
     "recapAiLabel": "Escrito por IA a partir de lo que se habló en la mesa",
-    "recapKeptNote": "Cuando termina la revisión (todos aprobaron o pasaron 10 días desde la partida) la transcripción se borra. Las citas cortas junto a las entradas del registro y a los jugadores se guardan con el resumen. Oculta cualquier parte que no quieras que se guarde."
+    "recapKeptNote": "Cuando termina la revisión (todos aprobaron o pasaron 10 días desde la partida) la transcripción se borra. Las citas cortas junto a las entradas del registro y a los jugadores se guardan con el resumen. Oculta cualquier parte que no quieras que se guarde.",
+    "handedOff": "Otro teléfono está grabando esta partida ahora. El audio de este teléfono se guarda para el resumen.",
+    "reportRecap": "Reportar este resumen",
+    "reportPart": "Reportar",
+    "reportTitle": "¿Reportar al desarrollador de la app?",
+    "reportBody": "Solo envía qué parte reportas (sin texto) para que el desarrollador revise contenido de IA ofensivo o incorrecto.",
+    "reportSent": "Gracias, el reporte se envió."
   }
 }

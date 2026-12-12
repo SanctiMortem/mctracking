@@ -126,6 +126,15 @@ export function RecordingControl({ matchId, matchStatus }: { matchId: string; ma
     );
   }
 
+  // REC-006: another phone took over the recording; this one stopped and keeps its files for upload.
+  if (snap.phase === 'idle' && snap.handedOffMatchId === matchId) {
+    return (
+      <Text style={styles.notice} numberOfLines={2}>
+        {t('recording.handedOff')}
+      </Text>
+    );
+  }
+
   if (!gateOpen || snap.phase !== 'idle') return null;
   return (
     <Pressable
@@ -153,6 +162,7 @@ const createStyles = (t: AppTheme) => ({
     fontSize: t.typography.size['body-md'],
     fontWeight: t.typography.weight.bold,
   },
+  notice: { color: t.colors.text.muted, fontSize: t.typography.size.caption, maxWidth: 180 },
   recordBtn: {
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],

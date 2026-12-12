@@ -40,7 +40,7 @@ Adds `matches.tracks_turns boolean NOT NULL DEFAULT true` for the per-match "Tur
 
 ## 0020_match_recordings.sql
 
-M2 recorder (branch `claude/recorder-m2-cf8573`, rides build 1.1.0). Three new tables: `match_recordings`, `recording_segments`, `match_transcripts`. Nothing existing is changed; safe to run twice. **Not applied anywhere yet.**
+M2 recorder (branch `claude/recorder-m2-cf8573`, rides build 1.1.0). Four new tables: `match_recordings`, `recording_segments`, `match_transcripts`, `recap_reports` (R-A4). Nothing existing is changed; safe to run twice. **Not applied anywhere yet.**
 
 **Order to release in**
 

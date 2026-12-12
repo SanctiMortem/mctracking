@@ -35,6 +35,8 @@ export interface RecorderSnapshot {
   pausedAt: number | null;
   /** the microphone was taken away (call, another app), not a tap on Pause */
   interrupted: boolean;
+  /** REC-006: another phone started recording this match, so this one stopped (files kept) */
+  handedOffMatchId: string | null;
 }
 
 type TokenGetter = () => Promise<string | null | undefined>;
@@ -47,6 +49,7 @@ const IDLE: RecorderSnapshot = {
   closedMs: 0,
   pausedAt: null,
   interrupted: false,
+  handedOffMatchId: null,
 };
 
 /** Options as expo-audio's native recorder takes them (already flattened per platform). */
@@ -192,9 +195,39 @@ async function setRecordingMode(on: boolean) {
   );
 }
 
+const HANDOFF_CHECK_MS = 30_000;
+let lastHandOffCheck = 0;
+
+/**
+ * REC-006: is this phone still the one recording the match? The server marks a recording
+ * `handed_off` when another phone starts one for the same match. Runs outside the operation queue
+ * so a slow network never delays a file cut.
+ */
+export async function checkHandOff(force = false): Promise<void> {
+  const id = snapshot.recordingId;
+  const matchId = snapshot.matchId;
+  if (!id || !matchId || (snapshot.phase !== 'recording' && snapshot.phase !== 'paused')) return;
+  if (!force && Date.now() - lastHandOffCheck < HANDOFF_CHECK_MS) return;
+  lastHandOffCheck = Date.now();
+  try {
+    const res = await authed<{ data: { id: string; status: string }[] }>(`/api/matches/${matchId}/recordings`, 'GET');
+    const mine = res.data.find((r) => r.id === id);
+    if (mine && mine.status === 'handed_off' && snapshot.recordingId === id) {
+      await stopRecording();
+      emit({ handedOffMatchId: matchId });
+    }
+  } catch {
+    // offline: check again next time
+  }
+}
+
 function startWatching() {
   stopWatching();
-  tick = setInterval(() => void serial(onTick), 2000);
+  lastHandOffCheck = Date.now();
+  tick = setInterval(() => {
+    void serial(onTick);
+    void checkHandOff();
+  }, 2000);
   appStateSub = AppState.addEventListener('change', (s: AppStateStatus) => {
     appActive = s === 'active';
     if (appActive) void serial(onTick); // a cut deferred while locked happens now
@@ -245,7 +278,7 @@ export function startRecording(input: { matchId: string; userId: string; getToke
     if (snapshot.phase !== 'idle') return { ok: false, reason: 'busy' } as const;
     if (!nativeAudio()) return { ok: false, reason: 'unsupported' } as const;
     getToken = input.getToken;
-    emit({ ...IDLE, phase: 'starting', matchId: input.matchId });
+    emit({ ...IDLE, phase: 'starting', matchId: input.matchId, handedOffMatchId: null });
     const consentedAt = Date.now();
     let id: string;
     try {

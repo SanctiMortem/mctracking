@@ -43,3 +43,14 @@ CREATE TABLE IF NOT EXISTS "match_transcripts" (
 CREATE UNIQUE INDEX IF NOT EXISTS "match_transcripts_segment_unique" ON "match_transcripts" ("recording_id", "segment_index");
 CREATE INDEX IF NOT EXISTS "match_transcripts_match_id_idx" ON "match_transcripts" ("match_id");
 CREATE INDEX IF NOT EXISTS "match_transcripts_delete_after_idx" ON "match_transcripts" ("delete_after");
+
+-- recap_reports (R-A4): which part of an AI recap a player reported. No text.
+CREATE TABLE IF NOT EXISTS "recap_reports" (
+  "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+  "match_id" uuid NOT NULL REFERENCES "matches"("id"),
+  "kind" text NOT NULL,
+  "key" text NOT NULL,
+  "user_id" text NOT NULL,
+  "created_at" timestamp DEFAULT now() NOT NULL
+);
+CREATE INDEX IF NOT EXISTS "recap_reports_match_id_idx" ON "recap_reports" ("match_id");

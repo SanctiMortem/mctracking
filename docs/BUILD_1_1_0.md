@@ -289,13 +289,31 @@ Done:
 - [x] UI: Record button + indicator in the tracker header, tell-your-table screen (+ mic pre-screen, Android notification permission, key test, 5-second "say yes" banner), pipeline card on results and match detail, launch sweep (72 h + leftovers prompt), recap "AI-written" label and "quotes are kept" note
 - [x] `purgeRecordingData()` (`services/recording/purge.ts`); also called automatically when the app sees a sign-out
 - [x] `deleteRecordingRows(userId, matchIds)` in `services/recordings.ts` for the account-deletion code
-- [x] `npx tsc --noEmit -p .` = 23 errors (baseline); `npx expo export` iOS + Android bundles build
+- [x] REC-006: starting a recording marks any other running recording of the match `handed_off`; the first phone checks every 30 s, stops and keeps its files for upload at match end, and says so in the header
+- [x] R-A4: "Report this recap" link (whole recap) and "Report" next to Hide on long-press; stores only kind + key in `recap_reports` (added to migration 0020), never text
+- [x] `npx tsc --noEmit -p .` = 23 errors (baseline); `npx expo export` iOS + Android bundles build; 67 recording tests
 
 Left (other session / owner / device):
 - [ ] Settings session: mount `<RecordingStorageRow />` (components/recording) in Settings → AI features; call `purgeRecordingData()` in sign-out and account deletion; call `deleteRecordingRows(userId, personalMatchIds)` in `services/account.ts` before deleting matches
 - [ ] Apply migration 0020 to `mtg-tracker-prod` before the server deploy; set `CRON_SECRET` in Vercel
 - [ ] Phone test on a real iPhone and Android (see the report / below)
-- [ ] Not built: REC-006 first phone stopping when another takes over, ANL-005 relabel, RCP-004 rewrite at publish, R-A4 "Report this recap", Wi-Fi-only default, custom Android notification text
+
+Choices made without asking (Gabo away), each with its reason:
+- **Transcript readable only by the player(s) who recorded the match**, not by every player (TRN-002 / R-D5 say match players). Reason: only the recording phone runs the analysis; the narrower rule satisfies R-D5b and keeps the text out of every other phone.
+- **No rewrite of the recap at publish (RCP-004).** Reason: flagged parts are already left out of every read for everyone, so publishing needs neither the transcript nor the uploader's phone to be online; a rewrite would also keep the transcript alive longer than the review.
+- **Recording starts in the match, by a tap, not by a setup toggle (REC-003).** Reason: Gabo's decision; the tell-your-table screen shows every time, which also covers a restart and a hand-off (R-C5).
+- **Files are cut only while the app is in the foreground.** Reason: Android 14+ forbids starting a microphone foreground service from the background, so cutting with the screen locked would stop the recording; a locked stretch becomes one longer file.
+- **Interrupted or killed recording = new recording.** Reason: after a crash there is no consent on screen; a new one needs the tap (R-C5). The cut-off file is tried; if Deepgram cannot read it, it is deleted at once.
+- **Audio deleted on Deepgram's answer; text kept on the phone only until the server stored it** (TRN-001 said "when safely stored"). Reason: Gabo's decision / R-D1, without losing a paid transcript to a server hiccup.
+- **Leftovers: 72 hours from the start of the recording** (REC-007 said 10 days). Reason: D3.
+- **Analysis: one Opus call, threshold 0.6, no chunking** (ADR-010). Reason: the spike's numbers with that shape; chunking only if a match ever exceeds the context window.
+- **No `match_events.occurred_at` (REC-002).** Reason: the spike lined audio and log up with server time and the ±60 s window absorbs the debounce delay; it would add a column on a hot table for no measured gain.
+- **No guided roll-call (REC-003, optional).** Reason: the spike mapped speakers at 0.8–0.9 from decklists alone.
+- **No "Wi-Fi only" default (ANL-004).** Reason: needs a network-state native module not in the 1.1.0 build; segments are small (≈2.4 MB per 5 min).
+- **Android notification text is expo-audio's fixed "Recording audio / Tap to return to app"** (R-I4 wanted custom copy). Reason: not configurable without patching the native module; the on-screen indicator carries the full wording.
+- **ANL-005 (fix who is who and rerun) not built.** Reason: P2; a wrong cause can be hidden by any player in review; a rerun costs a full Claude call. Can ship as an OTA before review closes.
+- **Hand-off merge:** whichever recording phone finishes last writes the final draft from all recordings' text (later drafts replace earlier ones, as RCP-003 already resets flags/approvals).
+- **"Report this recap" goes to a table only**, no email/alert to the developer. Reason: keeps text out of any other channel; read it with `select * from recap_reports order by created_at desc`.
 
 ### Phone test (each platform, 1.1.0 dev or store build)
 

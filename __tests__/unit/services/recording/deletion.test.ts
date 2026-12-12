@@ -40,7 +40,7 @@ jest.mock('i18next', () => ({ language: 'en' }));
 import { runLaunchSweep } from '@/services/recording/launch';
 import { processMatch } from '@/services/recording/pipeline';
 import { purgeRecordingData } from '@/services/recording/purge';
-import { cancelRecording, startRecording, stopRecording } from '@/services/recording/recorder';
+import { cancelRecording, checkHandOff, getRecorderSnapshot, startRecording, stopRecording } from '@/services/recording/recorder';
 import { LEFTOVER_MAX_MS } from '@/services/recording/rules';
 import { listRecordings } from '@/services/recording/store';
 
@@ -167,5 +167,27 @@ describe('deletion points', () => {
     await purgeRecordingData();
     expect([...mockFs.files.keys()]).toEqual([]);
     expect(await listRecordings()).toEqual([]);
+  });
+
+  it('stops and keeps its files when another phone takes over the match (REC-006)', async () => {
+    await startRecording({ matchId: 'm1', userId: 'u1', getToken });
+    const id = getRecorderSnapshot().recordingId;
+    mockApiFetch.mockImplementation(async (path: string, method: string) =>
+      path.endsWith('/recordings') && method === 'GET' ? { data: [{ id, status: 'handed_off', mine: true }] } : { data: {} },
+    );
+    await checkHandOff(true);
+    expect(getRecorderSnapshot()).toMatchObject({ phase: 'idle', handedOffMatchId: 'm1' });
+    const [rec] = await listRecordings();
+    expect(rec.state).toBe('stopped');
+    expect(audioFiles()).toHaveLength(1); // kept for upload at match end
+  });
+
+  it('keeps recording while the server still says recording', async () => {
+    await startRecording({ matchId: 'm1', userId: 'u1', getToken });
+    const id = getRecorderSnapshot().recordingId;
+    mockApiFetch.mockImplementation(async () => ({ data: [{ id, status: 'recording', mine: true }] }));
+    await checkHandOff(true);
+    expect(getRecorderSnapshot().phase).toBe('recording');
+    await cancelRecording();
   });
 });

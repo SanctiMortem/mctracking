@@ -18,13 +18,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, TouchableOpacity, View } from 'react-native';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { apiFetch } from '@/services/api';
 import { isLabsEnabled } from '@/services/labs/aiKeys';
 import { ROAST_FAILURE_TEXT, ROAST_MODEL, type RoastLogLine, runRoast } from '@/services/labs/roast';
-import type { FlagKind, Narration, NarrationAnnotation, RoastLength } from '@/services/narration';
+import type { FlagKind, Narration, NarrationAnnotation, ReportKind, RoastLength } from '@/services/narration';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
@@ -38,6 +39,8 @@ export type NarrationReview = {
   setApproved: (approved: boolean) => void;
   roast: (length: RoastLength, log: RoastLogLine[]) => void;
   deleteRoast: () => void;
+  /** M2 (R-A4): report AI output to the developer (sends kind + key only, never text). */
+  report: (kind: ReportKind, key: string) => void;
 };
 
 export type NarrationState = {
@@ -137,6 +140,11 @@ export function useNarration(matchId: string | undefined): NarrationState {
           return null;
         }),
       deleteRoast: () => void run(() => send('roast', 'DELETE')),
+      report: (kind, key) =>
+        void run(async () => {
+          await send('narration', 'POST', { action: 'report', kind, key });
+          Alert.alert(i18n.t('recording.reportSent'));
+        }),
     }),
     [busy, error, run, send, language],
   );
@@ -168,15 +176,24 @@ export function causeLabel(cause: NarrationAnnotation): string {
     .join(' · ');
 }
 
-function confirmHide(onConfirm: () => void) {
+function confirmHide(onConfirm: () => void, onReport?: () => void) {
   Alert.alert(
     'Hide this part?',
     'It disappears from the recap for everyone, and any roast is deleted. You can bring back what you hid.',
     [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Hide', style: 'destructive', onPress: onConfirm },
+      ...(onReport ? [{ text: i18n.t('recording.reportPart'), onPress: () => confirmReport(onReport) }] : []),
+      { text: 'Hide', style: 'destructive' as const, onPress: onConfirm },
     ],
   );
+}
+
+/** M2 (R-A4): what a report sends, said before it is sent. */
+function confirmReport(onConfirm: () => void) {
+  Alert.alert(i18n.t('recording.reportTitle'), i18n.t('recording.reportBody'), [
+    { text: i18n.t('common.cancel'), style: 'cancel' },
+    { text: i18n.t('recording.reportPart'), onPress: onConfirm },
+  ]);
 }
 
 export function NarrationRecap({
@@ -196,7 +213,9 @@ export function NarrationRecap({
 
   const canFlag = narration.can_review && !review.busy;
   const flaggable = (kind: FlagKind, key: string) =>
-    canFlag ? { onLongPress: () => confirmHide(() => review.flag(kind, key)), delayLongPress: 450 } : {};
+    canFlag
+      ? { onLongPress: () => confirmHide(() => review.flag(kind, key), () => review.report(kind, key)), delayLongPress: 450 }
+      : {};
   const isDraft = narration.status === 'draft';
   const iHaveAVote = narration.can_review && narration.approvals.length > 0;
 
@@ -243,6 +262,10 @@ export function NarrationRecap({
           {narration.annotations.length} log entries explained
           {narration.model ? `  ·  ${narration.model}` : ''}
         </Text>
+
+        <TouchableOpacity onPress={() => confirmReport(() => review.report('recap', 'all'))} disabled={review.busy} hitSlop={8}>
+          <Text style={styles.link}>{t('recording.reportRecap')}</Text>
+        </TouchableOpacity>
 
         {narration.speakers.length > 0 && (
           <View style={styles.block}>

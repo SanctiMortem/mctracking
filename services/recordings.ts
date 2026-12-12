@@ -17,7 +17,7 @@
  * Logging: ids and status codes only. Never transcript text, quotes or keys (R-S3).
  * Neon HTTP has no transactions: every write is one statement or a re-runnable sequence.
  */
-import { and, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, eq, inArray, lt, ne, sql } from 'drizzle-orm';
 
 import {
   type NarrationRulesDebate,
@@ -40,7 +40,7 @@ import { db } from '@/services/db';
 import { canViewMatch } from '@/services/matches';
 import { mergeUtterances, transcriptDeleteAfter } from '@/services/recording/transcriptRules';
 
-export const RECORDING_STATUSES = ['recording', 'transcribing', 'analyzing', 'draft', 'failed', 'cancelled'] as const;
+export const RECORDING_STATUSES = ['recording', 'handed_off', 'transcribing', 'analyzing', 'draft', 'failed', 'cancelled'] as const;
 export type RecordingStatus = (typeof RECORDING_STATUSES)[number];
 
 type Match = typeof matches.$inferSelect;
@@ -83,6 +83,12 @@ export async function createRecording(
     .insert(matchRecordings)
     .values({ matchId, userId, consentedAt, status: 'recording' })
     .returning({ id: matchRecordings.id });
+  // REC-006: only one phone records a match. Any other recording still running for it has been
+  // handed off: that phone sees the status on its next check, stops, and keeps its files for upload.
+  await db
+    .update(matchRecordings)
+    .set({ status: 'handed_off', updatedAt: new Date() })
+    .where(and(eq(matchRecordings.matchId, matchId), eq(matchRecordings.status, 'recording'), ne(matchRecordings.id, row.id)));
   return { data: { id: row.id } };
 }
 

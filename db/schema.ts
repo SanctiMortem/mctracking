@@ -681,7 +681,7 @@ export const tableSeats = pgTable(
 // Metadata only. There is no audio column anywhere in this schema: audio
 // stays on the recording phone and goes from there to the recording
 // player's own Deepgram account (ADR-009).
-// status: recording | transcribing | analyzing | draft | failed | cancelled
+// status: recording | handed_off | transcribing | analyzing | draft | failed | cancelled
 // ─────────────────────────────────────────────
 export const matchRecordings = pgTable(
   'match_recordings',
@@ -747,4 +747,22 @@ export const matchTranscripts = pgTable(
     index('match_transcripts_match_id_idx').on(table.matchId),
     index('match_transcripts_delete_after_idx').on(table.deleteAfter),
   ],
+);
+
+// ─────────────────────────────────────────────
+// recap_reports — M2 (R-A4, Play AI-generated content policy): a player reports AI output to the
+// developer. Only WHICH part (kind + key) and who; never the text itself.
+// kind: 'recap' (the whole recap, key 'all') | 'paragraph' | 'moment' | 'debate' | 'event' | 'roast'
+// ─────────────────────────────────────────────
+export const recapReports = pgTable(
+  'recap_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    kind: text('kind').notNull(),
+    key: text('key').notNull(),
+    userId: text('user_id').notNull(), // Clerk user ID of the reporter
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('recap_reports_match_id_idx').on(table.matchId)],
 );

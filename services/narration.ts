@@ -28,6 +28,7 @@ import {
   narrationApprovals,
   narrationFlags,
   participations,
+  recapReports,
   players,
 } from '@/db/schema';
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
@@ -380,5 +381,25 @@ export async function deleteRoast(userId: string, matchId: string): Promise<Narr
     if (!access.canReview && roast.createdBy !== userId) return { forbidden: true };
     await db.delete(matchRoasts).where(eq(matchRoasts.matchId, matchId));
   }
+  return fresh(userId, matchId);
+}
+
+export const REPORT_KINDS = ['recap', 'roast', ...FLAG_KINDS] as const;
+export type ReportKind = (typeof REPORT_KINDS)[number];
+
+/**
+ * M2 (R-A4): report AI output to the developer. Anyone who can see the recap may report it. Only the
+ * part's kind and key are stored, never its text; the log line names ids only.
+ */
+export async function reportNarrationPart(
+  userId: string,
+  matchId: string,
+  kind: ReportKind,
+  key: string,
+): Promise<NarrationWriteResult> {
+  const access = await loadAccess(userId, matchId);
+  if ('notFound' in access || !access.narration) return { notFound: true };
+  await db.insert(recapReports).values({ matchId, kind, key, userId });
+  console.warn('[narration] recap reported', matchId, kind, key);
   return fresh(userId, matchId);
 }
