@@ -428,3 +428,45 @@ Checks on the merged tree:
 - `scripts/rules-smoke.cts`: ALL GOOD three runs in a row (the `[flow]` failures were the smoke assuming who wins the opening roll, fixed on match-fixes ea3070c). The duplicate `commander_identity_colors` case is gone (af8decf).
 - `scripts/push-smoke.cts`: ALL GOOD. `scripts/retention-smoke.cts`: 8/8.
 - `npx expo export`: iOS (entry-7fbf93d…hbc, 9.7 MB) and Android (entry-7eee289…hbc, 9.8 MB) built.
+
+## Crash check without Gabo's phone (2026-12-12, `integration/1-1-0-preview`)
+
+What was done here, and what a phone still has to prove. Builds use the `crashcheck-ios` / `crashcheck-android` profiles in `eas.json`: production API and production Clerk key, `APP_ENV=production`, update channel `crashcheck` (nothing on `production`), internal distribution, uploaded from this worktree (no push).
+
+### Static checks
+- `npx expo-doctor`: 18/20. Failed: (1) local Xcode 11.5 is too old for SDK 55 (irrelevant: EAS builds with its own Xcode); (2) 16 packages are a few patch versions behind SDK 55's expected ones (expo 55.0.14 → ~55.0.32, react-native 0.83.4 → 0.83.10, expo-updates, expo-router…). `npx expo install --check` lists the same 16. **Choice: not upgraded before this check.** Reason: the check is meant to prove the tree that will ship; a 16-package bump is its own change and needs its own build and test round. Worth doing right after 1.1.0 or before the store build if a crash points at one of them.
+- Clean `pnpm install --frozen-lockfile` in a scratch copy applies `patches/expo-audio@55.0.18.patch` (values + values-es strings present, the service reads them). EAS installs with the same pnpm `patchedDependencies`, no `postinstall` needed.
+- `APP_ENV=production npx expo prebuild --no-install --clean` (scratch copy) for both platforms:
+  - iOS Info.plist: `UIBackgroundModes = [audio]` only; `NSMicrophoneUsageDescription` EN, Spanish in `es.lproj/InfoPlist.strings`; entitlements `aps-environment = production`; no Sign in with Apple entitlement (as before: Apple sign-in goes through Clerk's web flow; prebuild warns that `usesAppleSignIn` needs expo-apple-authentication).
+  - AndroidManifest: `RECORD_AUDIO`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, `MODIFY_AUDIO_SETTINGS`; `expo.modules.audio.service.AudioRecordingService` with `foregroundServiceType="microphone"`; default notification channel `table`. Also `SYSTEM_ALERT_WINDOW` (Expo template default, was in 1.0.2 too).
+- Firebase missing on Android (no `google-services.json`): read the code. At launch only `setNotificationHandler`, `getLastNotificationResponseAsync` (caught) and the response listener run; none needs Firebase. The token is asked for only when a live table is joined, inside `getPushToken`'s try/catch (returns null, logs one line). Confirm on the APK: join a table on Android → no crash, no push.
+
+### Launch tests in the cloud: not run
+EAS Workflows can run Maestro on a cloud iOS simulator / Android emulator from a local upload (`eas workflow:run` packages the local folder, no push). But expo.dev/pricing shows "Run Maestro end-to-end test jobs" as **not available on the Free plan** (Starter and up: $0.05 per run plus CI minutes), and the `sanctimortem` account is on Free. Per the brief (no paying, no new accounts), stopped here. A flow is ready in `.maestro/launch.yml` (cold launch → sign-in screen → guest tracker, with screenshots) for Maestro on a device. This Mac has `adb` but no Android emulator or system image (an old `Android_Accelerated_Oreo` AVD definition without its image); installing them is a ~2 GB download that needs Gabo's OK.
+
+### If a phone is connected by USB
+Android (Gabo's Android phone, USB debugging on):
+```bash
+adb devices                                   # the phone must show as "device"
+curl -L -o /tmp/crashcheck.apk "<APK URL from the crashcheck-android build page>"
+adb uninstall com.aboutagency.mtgtracker      # only if the Play build is installed: signatures differ; deletes its local data
+adb install -r /tmp/crashcheck.apk
+adb logcat -c
+adb shell monkey -p com.aboutagency.mtgtracker -c android.intent.category.LAUNCHER 1
+adb logcat -v time AndroidRuntime:E ReactNativeJS:V ReactNative:V ExpoModulesCore:V '*:S'   # live; Ctrl-C to stop
+adb logcat -b crash -d                        # native crashes since the clear
+adb shell dumpsys activity services expo.modules.audio | grep -i foreground   # while recording: the FGS runs
+adb shell dumpsys notification --noredact | grep -A3 -i "recording the table"  # the recording notification text
+```
+With Maestro installed (`curl -Ls https://get.maestro.mobile.dev | bash`, needs OK): `maestro test .maestro/launch.yml`.
+
+iPhone, from this Mac (Xcode 11.5 cannot install or debug current iOS builds):
+- Install: an internal (ad hoc) build needs the iPhone's UDID registered (`eas device:create`, then a build with an ad hoc profile) and opens from the build page's QR code; or TestFlight from a store build. Either way, no cable is needed.
+- Logs: the Mac's Console.app can stream a cabled, trusted iPhone's log (pick the device in the sidebar, filter "MTGSliverTracker"); this may or may not work with macOS 13 and a newer iOS. Crash reports: on the iPhone, Settings → Privacy & Security → Analytics & Improvements → Analytics Data → `MTGSliverTracker-*.ips`, share by AirDrop.
+
+### Only a real phone can show
+- recording keeps going with the screen locked for 10+ minutes (iOS background audio; Android microphone FGS started from the foreground and kept while locked);
+- the Android recording notification shows the patched text (EN and ES) and its Stop button leaves the app in a sane, paused state;
+- the microphone prompt in Spanish on iOS;
+- real push delivery (needs `google-services.json` and the APNs key, neither set up yet);
+- audio from a real table good enough for Deepgram, and the whole recap flow on two phones.
