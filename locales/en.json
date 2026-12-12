@@ -1204,6 +1204,10 @@
     "anthropicTerms": "Anthropic terms",
     "deepgramTerms": "Deepgram terms",
     "ourTerms": "MTG Sliver Tracker Terms of Use",
-    "agreeAndConnect": "Agree and connect"
+    "agreeAndConnect": "Agree and connect",
+    "reviewSampleTitle": "Sample AI recap",
+    "reviewSampleHint": "For App Review: see an AI recap without connecting any key.",
+    "reviewSampleNote": "For App Review. This sample shows what the app writes after a recorded match, with made-up players. Real recaps need the user's own Anthropic and Deepgram keys, which we never provide.",
+    "reviewSampleUnavailable": "The sample isn't available right now."
   }
 }

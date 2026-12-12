@@ -1204,6 +1204,10 @@
     "anthropicTerms": "términos de Anthropic",
     "deepgramTerms": "términos de Deepgram",
     "ourTerms": "los Términos de uso de MTG Sliver Tracker",
-    "agreeAndConnect": "Aceptar y conectar"
+    "agreeAndConnect": "Aceptar y conectar",
+    "reviewSampleTitle": "Resumen con IA de muestra",
+    "reviewSampleHint": "Para la revisión de la tienda: ve un resumen con IA sin conectar ninguna clave.",
+    "reviewSampleNote": "Para la revisión de la tienda. Esta muestra enseña lo que la app escribe después de una partida grabada, con jugadores inventados. Los resúmenes reales usan las claves propias de Anthropic y Deepgram del usuario; nunca damos claves.",
+    "reviewSampleUnavailable": "La muestra no está disponible ahora."
   }
 }

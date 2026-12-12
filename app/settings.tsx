@@ -33,6 +33,7 @@ import { apiFetch } from '@/services/api';
 import { spacing } from '@/styles/tokens';
 import i18n, { resolveLanguage } from '@/constants/i18n';
 import { AI_PROVIDERS, AiKeyCard } from '@/components/settings/AiKeyCard';
+import { ReviewSampleLink } from '@/components/legal/ReviewSampleLink';
 import { ensureAiConsent } from '@/services/aiConsent';
 import { FEATURE_SWITCHES, type FeatureId } from '@/services/featureSwitches';
 import { forgetAiOnThisPhone } from '@/services/labs/aiKeys';
@@ -435,6 +436,7 @@ export default function SettingsScreen() {
         return (
           <View style={styles.rowStack}>
             <Text style={styles.featureHint}>{t('settings.aiKeysIntro')}</Text>
+            <ReviewSampleLink />
           </View>
         );
       }
