@@ -1,20 +1,20 @@
 /**
- * AI FEATURES CONSENT: the one place the first switch-on of "AI features" asks for consent.
+ * AI FEATURES CONSENT: the one place that asks before anything is sent to Anthropic or Deepgram.
  *
- * PLACEHOLDER. The real consent screen and its copy come from docs/planning/M2/PRIVACY_REQUIREMENTS.md
- * and docs/legal/ (being written in another session). When they land:
- *   1. replace `askAiConsent` with the real screen (it must resolve true only on an explicit yes);
- *   2. bump AI_CONSENT_VERSION so everyone who accepted the placeholder is asked again.
+ * The screen is app/ai-consent.tsx, with the copy of docs/legal/APP_REVIEW_NOTES_1_1_0.md §3
+ * (locales `aiConsent.*`), revision of 2026-12-11: no age line; "What we keep" names the transcript
+ * (on our server, at most 10 days) and the short quotes in approved explanations. It names both companies and what each receives, has two
+ * real choices, and resolves true only on the "Turn on AI features" tap; Not now, back, a swipe
+ * down or leaving the screen any other way is a no.
  *
- * Who is asked: only someone turning AI features ON whose device has not accepted this version.
- * People who already had AI features on before 1.1.0 are not asked until they switch it off and on
- * again, or until the version is bumped (decide that with the real copy).
+ * Asked: on turning AI features on in Settings, and before a stats report or a roast, on a device
+ * that has not accepted AI_CONSENT_VERSION. Bumping the version asks everyone again (it was
+ * 'placeholder-1' before the real copy, so everyone who said yes to the placeholder is asked again).
  */
-import { Alert } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import i18n from 'i18next';
+import { router } from 'expo-router';
 
-export const AI_CONSENT_VERSION = 'placeholder-1';
+export const AI_CONSENT_VERSION = '1';
 const STORE_KEY = 'ai_consent_version';
 
 export async function hasAiConsent(): Promise<boolean> {
@@ -29,22 +29,37 @@ async function recordAiConsent(): Promise<void> {
   await SecureStore.setItemAsync(STORE_KEY, AI_CONSENT_VERSION);
 }
 
-/** The placeholder consent: a plain explanation with Cancel / Turn on. */
+/** Forget the consent (sign-out, account deletion): the next person on this phone is asked. */
+export async function clearAiConsent(): Promise<void> {
+  try {
+    await SecureStore.deleteItemAsync(STORE_KEY);
+  } catch {
+    // nothing stored
+  }
+}
+
+let pending: ((yes: boolean) => void) | null = null;
+
+/**
+ * Called by the consent screen: true only from its affirmative button. A second call, or a call
+ * with nothing waiting, does nothing.
+ */
+export function answerAiConsent(yes: boolean): void {
+  const resolve = pending;
+  pending = null;
+  resolve?.(yes);
+}
+
+/** Open the consent screen and wait for its answer. */
 function askAiConsent(): Promise<boolean> {
+  answerAiConsent(false); // a screen left open from before counts as a no
   return new Promise((resolve) => {
-    Alert.alert(
-      i18n.t('settings.aiConsentTitle'),
-      i18n.t('settings.aiConsentBody'),
-      [
-        { text: i18n.t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
-        { text: i18n.t('settings.aiConsentAccept'), onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    );
+    pending = resolve;
+    router.push('/ai-consent');
   });
 }
 
-/** Call before turning AI features on. True: go ahead (consent given now or before). */
+/** Call before turning AI features on or sending anything to an AI. True: go ahead. */
 export async function ensureAiConsent(): Promise<boolean> {
   if (await hasAiConsent()) return true;
   const yes = await askAiConsent();

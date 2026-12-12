@@ -4,7 +4,8 @@
  * Everything under services/labs and app/labs.tsx is experimental and meant
  * to be deleted or promoted once narration is tuned.
  *
- * Keys live only in the device keychain (expo-secure-store). They are never
+ * Keys live only on this phone, in its secure storage (expo-secure-store:
+ * the iOS Keychain, Android Keystore-backed storage). They are never
  * sent to our backend, never logged, and never put in an error message. The
  * phone calls Deepgram and Anthropic directly with them (ADR-009).
  *
@@ -12,6 +13,8 @@
  * TypeScript SDK does not support React Native.
  */
 import * as SecureStore from 'expo-secure-store';
+
+import { clearAiConsent } from '@/services/aiConsent';
 
 export type AiProvider = 'anthropic' | 'deepgram';
 
@@ -43,6 +46,22 @@ export async function removeAiKey(provider: AiProvider): Promise<void> {
   await SecureStore.deleteItemAsync(KEY_NAMES[provider]);
 }
 
+/**
+ * Sign-out and account deletion: delete both keys and the AI consent from this phone, so the next
+ * person signed in here starts with none. Never throws (a key that is not there is fine).
+ * On iPhone, Keychain items can outlive an uninstall; this runs only on sign-out / deletion.
+ */
+export async function forgetAiOnThisPhone(): Promise<void> {
+  for (const provider of Object.keys(KEY_NAMES) as AiProvider[]) {
+    try {
+      await removeAiKey(provider);
+    } catch {
+      // nothing stored
+    }
+  }
+  await clearAiConsent();
+}
+
 /** "…a1B2" — enough to recognise a key without showing it. */
 export function maskKey(key: string): string {
   return `…${key.slice(-4)}`;
@@ -61,36 +80,45 @@ export async function setLabsEnabled(enabled: boolean): Promise<void> {
   else await SecureStore.deleteItemAsync(LABS_ENABLED);
 }
 
+/**
+ * Switches that are ON for a new install (1.1.0): no stored value means on.
+ * Turning one off stores '0' (not a delete), so a stored off stays off.
+ * '1' still means on, as 1.0.2 wrote it.
+ * Edge: 1.0.2 deleted the key when a switch went off, so a phone that turned
+ * one off on 1.0.2 has nothing stored and reads as on after 1.1.0.
+ */
+async function readDefaultOn(key: string): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(key)) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+async function writeDefaultOn(key: string, enabled: boolean): Promise<void> {
+  await SecureStore.setItemAsync(key, enabled ? '1' : '0');
+}
+
 /** Labs: experimental player frames (casual matches and account matches). */
 const FRAME_EXPERIMENT = 'labs_frame_experiment';
 
 export async function isFrameExperimentEnabled(): Promise<boolean> {
-  try {
-    return (await SecureStore.getItemAsync(FRAME_EXPERIMENT)) === '1';
-  } catch {
-    return false;
-  }
+  return readDefaultOn(FRAME_EXPERIMENT);
 }
 
 export async function setFrameExperimentEnabled(enabled: boolean): Promise<void> {
-  if (enabled) await SecureStore.setItemAsync(FRAME_EXPERIMENT, '1');
-  else await SecureStore.deleteItemAsync(FRAME_EXPERIMENT);
+  await writeDefaultOn(FRAME_EXPERIMENT, enabled);
 }
 
 /** Labs: stats v2 (services/stats2) on the stats screens of this device. */
 const NEW_STATS = 'labs_new_stats';
 
 export async function isNewStatsEnabled(): Promise<boolean> {
-  try {
-    return (await SecureStore.getItemAsync(NEW_STATS)) === '1';
-  } catch {
-    return false;
-  }
+  return readDefaultOn(NEW_STATS);
 }
 
 export async function setNewStatsEnabled(enabled: boolean): Promise<void> {
-  if (enabled) await SecureStore.setItemAsync(NEW_STATS, '1');
-  else await SecureStore.deleteItemAsync(NEW_STATS);
+  await writeDefaultOn(NEW_STATS, enabled);
 }
 
 /**
@@ -100,16 +128,11 @@ export async function setNewStatsEnabled(enabled: boolean): Promise<void> {
 const KILLED_BY = 'labs_killed_by';
 
 export async function isKilledByEnabled(): Promise<boolean> {
-  try {
-    return (await SecureStore.getItemAsync(KILLED_BY)) === '1';
-  } catch {
-    return false;
-  }
+  return readDefaultOn(KILLED_BY);
 }
 
 export async function setKilledByEnabled(enabled: boolean): Promise<void> {
-  if (enabled) await SecureStore.setItemAsync(KILLED_BY, '1');
-  else await SecureStore.deleteItemAsync(KILLED_BY);
+  await writeDefaultOn(KILLED_BY, enabled);
 }
 
 /**

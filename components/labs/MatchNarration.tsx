@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { apiFetch } from '@/services/api';
 import { isLabsEnabled } from '@/services/labs/aiKeys';
+import { ensureAiConsent } from '@/services/aiConsent';
 import { ROAST_FAILURE_TEXT, ROAST_MODEL, type RoastLogLine, runRoast } from '@/services/labs/roast';
 import type { FlagKind, Narration, NarrationAnnotation, RoastLength } from '@/services/narration';
 import { spacing } from '@/styles/tokens';
@@ -127,6 +128,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
         void run(async () => {
           const current = narrationRef.current;
           if (!current) return null;
+          if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
           const outcome = await runRoast(current, log, length, language);
           if (!outcome.ok) return ROAST_FAILURE_TEXT[outcome.reason];
           await send('roast', 'PUT', { length, content: outcome.roast, model: ROAST_MODEL });

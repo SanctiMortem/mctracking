@@ -457,10 +457,7 @@
     "featureKilledByHint": "When a player is marked dead, record who killed them (or self-inflicted). Optional, never blocks the match. Takes effect the next time you open a match.",
     "featureAi": "AI features",
     "featureAiHint": "Match narration, the stats report and the roast, written with your own Claude and Deepgram keys. On this device only.",
-    "aiKeysIntro": "AI features run on your own accounts. Keys are stored only in this phone's keychain and sent only to the service they belong to.",
-    "aiConsentTitle": "Turn on AI features?",
-    "aiConsentBody": "AI features send this match's log, and later the table recording if you turn it on, from this phone to Anthropic (Claude) and Deepgram, using your own keys. Nothing is sent until you connect a key and ask for a recap.",
-    "aiConsentAccept": "Turn on"
+    "aiKeysIntro": "AI features run on your own accounts. Your keys are stored only on this phone, in its secure storage, and are sent only to Anthropic or Deepgram. We never see them. Removing a key, signing out or deleting your account deletes it from this phone. By connecting a key you accept your provider’s terms and our Terms."
   },
   "about": {
     "title": "About & Legal",
@@ -815,6 +812,7 @@
     },
     "error": {
       "no_key": "Add your Claude API key in Settings → Features to run the analysis.",
+      "no_consent": "The analysis is written by Claude. Turn on AI features to run it.",
       "key_rejected": "Claude rejected your API key. Check it in Settings → Features.",
       "rate_limited": "Claude is busy right now. Try again in a minute.",
       "declined": "Claude declined to write this report.",
@@ -1087,5 +1085,23 @@
     "errHttp": "The service answered with an error (HTTP {{status}}).",
     "errTimeout": "The request timed out. Check your connection.",
     "errNetwork": "Could not reach the service. Check your connection."
+  },
+  "aiConsent": {
+    "title": "Turn on AI features?",
+    "intro": "AI features write a recap of your matches, explain who caused each life change, and make AI stats reports. They run on your own accounts with two companies:",
+    "anthropic": "Anthropic (Claude) receives your match log, player and deck names, decklists, and, if you record a match, the text of the recording. It writes the recap and reports.",
+    "deepgram": "Deepgram receives match audio, only if you turn on recording for a match, and turns it into text.",
+    "keys": "You connect each one with your own API key. Your keys stay on this phone and go only to those companies. They charge you directly; we don’t. Connecting a key means you accept that company’s terms and our Terms.",
+    "never": "We never receive your audio or your keys.",
+    "neverAudio": "Audio goes from this phone to your Deepgram account and is deleted here as soon as it is turned into text.",
+    "keepTitle": "What we keep:",
+    "keepTranscript": "the text of a recording, on our server, only until your table has reviewed the recap (at most 10 days), then it is deleted;",
+    "keepRecap": "the recap and explanations your table approves, which can include short quotes of what was said at the table. Anyone who played can hide any part before it is kept.",
+    "providerTerms": "These companies handle the data under their own terms (Anthropic deletes API data within 30 days; our app tells Deepgram not to keep or train on your audio).",
+    "offAnyTime": "You can turn AI features off at any time in Settings.",
+    "accept": "Turn on AI features",
+    "decline": "Not now",
+    "privacy": "Privacy policy",
+    "terms": "Terms"
   }
 }

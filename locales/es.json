@@ -457,10 +457,7 @@
     "featureKilledByHint": "Cuando un jugador queda muerto, registra quién lo eliminó (o si fue autoinfligido). Opcional, nunca bloquea la partida. Se aplica la próxima vez que abras una partida.",
     "featureAi": "Funciones de IA",
     "featureAiHint": "Narración de la partida, el informe de estadísticas y el roast, escritos con tus propias claves de Claude y Deepgram. Solo en este dispositivo.",
-    "aiKeysIntro": "Las funciones de IA usan tus propias cuentas. Las claves se guardan solo en el llavero de este teléfono y se envían solo al servicio al que pertenecen.",
-    "aiConsentTitle": "¿Activar las funciones de IA?",
-    "aiConsentBody": "Las funciones de IA envían el registro de esta partida, y más adelante la grabación de la mesa si la activas, desde este teléfono a Anthropic (Claude) y Deepgram, con tus propias claves. No se envía nada hasta que conectes una clave y pidas un resumen.",
-    "aiConsentAccept": "Activar"
+    "aiKeysIntro": "Las funciones de IA usan tus propias cuentas. Tus claves se guardan solo en este teléfono, en su almacenamiento seguro, y solo se envían a Anthropic o Deepgram. Nunca las vemos. Quitar una clave, cerrar sesión o eliminar tu cuenta la borra de este teléfono. Al conectar una clave aceptas los términos de tu proveedor y nuestros Términos."
   },
   "about": {
     "title": "Acerca de y legal",
@@ -815,6 +812,7 @@
     },
     "error": {
       "no_key": "Agrega tu clave de API de Claude en Ajustes → Funciones para ejecutar el análisis.",
+      "no_consent": "El análisis lo escribe Claude. Activa las funciones de IA para generarlo.",
       "key_rejected": "Claude rechazó tu clave de API. Revísala en Ajustes → Funciones.",
       "rate_limited": "Claude está ocupado en este momento. Intenta de nuevo en un minuto.",
       "declined": "Claude no quiso escribir este análisis.",
@@ -1087,5 +1085,23 @@
     "errHttp": "El servicio respondió con un error (HTTP {{status}}).",
     "errTimeout": "La solicitud tardó demasiado. Revisa tu conexión.",
     "errNetwork": "No se pudo contactar el servicio. Revisa tu conexión."
+  },
+  "aiConsent": {
+    "title": "¿Activar las funciones de IA?",
+    "intro": "Las funciones de IA escriben un resumen de tus partidas, explican quién causó cada cambio de vida y generan informes de estadísticas con IA. Usan tus propias cuentas en dos empresas:",
+    "anthropic": "Anthropic (Claude) recibe el registro de la partida, los nombres de jugadores y mazos, las listas y, si grabas una partida, el texto de la grabación. Escribe el resumen y los informes.",
+    "deepgram": "Deepgram recibe el audio de la partida, solo si activas la grabación en esa partida, y lo convierte en texto.",
+    "keys": "Conectas cada una con tu propia clave de API. Tus claves se quedan en este teléfono y solo van a esas empresas. Ellas te cobran directamente; nosotros no. Conectar una clave significa que aceptas los términos de esa empresa y nuestros Términos.",
+    "never": "Nunca recibimos tu audio ni tus claves.",
+    "neverAudio": "El audio va de este teléfono a tu cuenta de Deepgram y se borra aquí en cuanto se convierte en texto.",
+    "keepTitle": "Qué guardamos:",
+    "keepTranscript": "el texto de una grabación, en nuestro servidor, solo hasta que tu mesa revisa el resumen (como máximo 10 días), y luego se borra;",
+    "keepRecap": "el resumen y las explicaciones que tu mesa aprueba, que pueden incluir citas breves de lo que se dijo en la mesa. Cualquiera que jugó puede ocultar cualquier parte antes de que se guarde.",
+    "providerTerms": "Estas empresas tratan los datos según sus propios términos (Anthropic borra los datos de la API en 30 días; nuestra app le indica a Deepgram que no guarde tu audio ni entrene con él).",
+    "offAnyTime": "Puedes desactivar las funciones de IA en cualquier momento en Ajustes.",
+    "accept": "Activar funciones de IA",
+    "decline": "Ahora no",
+    "privacy": "Política de privacidad",
+    "terms": "Términos"
   }
 }
