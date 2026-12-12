@@ -40,6 +40,7 @@ import { WorkSans_400Regular, WorkSans_500Medium } from '@expo-google-fonts/work
 // i18n init (SETUP-006)
 import i18n, { resolveLanguage } from '../constants/i18n';
 import { useTableNotificationRouting } from '@/hooks/useTableNotificationRouting';
+import { RecordingLaunchSweep } from '@/components/recording/RecordingLaunchSweep';
 import { GuestProvider, useGuest } from '@/contexts/GuestContext';
 import { GroupProvider } from '@/contexts/GroupContext';
 import { AccountPlayerProvider, useAccountPlayer } from '@/contexts/AccountPlayerContext';
@@ -317,6 +318,8 @@ function AuthGate() {
     <GroupProvider>
     {/* Account Player Setup — rendered at root so it works on every screen/device */}
     {isSignedIn && <AccountPlayerSetupModal />}
+    {/* M2: leftover audio on start (72 h rule) and nothing left behind after sign-out. */}
+    <RecordingLaunchSweep active={!!isSignedIn && !isGuest} />
     <Stack
       screenOptions={{
         headerShown: true,
@@ -350,6 +353,7 @@ function AuthGate() {
           contentStyle: { backgroundColor: 'transparent' },
         }}
       />
+      <Stack.Screen name="match/[id]/record" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="match/[id]/results" options={{ title: t('match.results'), gestureEnabled: false }} />
       {/* Detail screens render their own in-body nav header — hide the stack one
           to avoid the doubled title + back arrow. */}

@@ -36,6 +36,7 @@ import { LifeCounter } from '@/components/tracker/LifeCounter';
 import { PlayerDashboard } from '@/components/tracker/PlayerDashboard';
 import { PoisonCounter } from '@/components/tracker/PoisonCounter';
 import { TrackerLayout } from '@/components/match/TrackerLayout';
+import { RecordingControl } from '@/components/recording/RecordingControl';
 import { useKilledBy } from '@/hooks/useKilledBy';
 import { useTracker } from '@/hooks/useTracker';
 import { deadBefore, killerOptionsForDeath, type KillerParticipant } from '@/services/killedBy';
@@ -953,6 +954,8 @@ export default function MatchTrackerScreen() {
         </Pressable>
         <Text style={styles.timer}>{timer}</Text>
         <View style={styles.headerActions}>
+          {/* M2: "Record" (when allowed) or the recording indicator, visible the whole time. */}
+          <RecordingControl matchId={id} matchStatus={match?.status} />
           {/* The dice picks who takes turn 1 — meaningless without turns. */}
           {!hasRolled && tracksTurns && (
             <Pressable

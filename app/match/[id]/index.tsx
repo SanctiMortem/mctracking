@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
 import { NarrationCause, NarrationRecap, causeLabel, useNarration } from '@/components/labs/MatchNarration';
+import { RecapPipelineCard } from '@/components/recording/RecapPipelineCard';
 import { EventLogItem } from '@/components/tracker/EventLogItem';
 import { ParticipantResultRow } from '@/components/match/ParticipantResultRow';
 import { useMatchDetail } from '@/hooks/useMatchDetail';
@@ -80,7 +81,7 @@ export default function MatchDetailScreen() {
   const insets = useSafeAreaInsets();
   const { data, loading, error } = useMatchDetail(id);
   // LABS: AI recap + per-event causes. Empty unless Labs is on and the match has one.
-  const { narration, causes, review } = useNarration(id);
+  const { narration, causes, review, reload: reloadNarration } = useNarration(id);
 
   if (loading) {
     return (
@@ -214,6 +215,9 @@ export default function MatchDetailScreen() {
                 ))}
               </View>
             </View>
+
+            {/* M2: the recording phone turns its audio into a draft here (resumable). */}
+            <RecapPipelineCard matchId={id} matchStatus={match.status} onDraftReady={reloadNarration} />
 
             <NarrationRecap narration={narration} review={review} log={roastLog} />
 

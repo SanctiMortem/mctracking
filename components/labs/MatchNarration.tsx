@@ -45,6 +45,8 @@ export type NarrationState = {
   /** event id → cause, for quick lookup while rendering the log. */
   causes: Map<string, NarrationAnnotation>;
   review: NarrationReview;
+  /** Read the narration again (M2: the recording phone just saved a draft). */
+  reload: () => void;
 };
 
 const NO_CAUSES = new Map<string, NarrationAnnotation>();
@@ -63,6 +65,8 @@ export function useNarration(matchId: string | undefined): NarrationState {
   const narrationRef = useRef(narration);
   narrationRef.current = narration;
   const language = i18n.language.startsWith('es') ? 'es' : 'en';
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     if (!matchId) return;
@@ -85,7 +89,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
     return () => {
       cancelled = true;
     };
-  }, [matchId]);
+  }, [matchId, version]);
 
   /** One write; every route answers with the fresh narration. */
   const send = useCallback(
@@ -142,8 +146,9 @@ export function useNarration(matchId: string | undefined): NarrationState {
       narration,
       causes: narration ? new Map(narration.annotations.map((a) => [a.event_id, a])) : NO_CAUSES,
       review,
+      reload,
     }),
-    [narration, review],
+    [narration, review, reload],
   );
 }
 
@@ -185,6 +190,7 @@ export function NarrationRecap({
   log: RoastLogLine[];
 }) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
   const [showSpeakers, setShowSpeakers] = useState(false);
   if (!narration) return null;
 
@@ -199,6 +205,8 @@ export function NarrationRecap({
       <Text style={styles.title}>
         AI recap{isDraft ? '  ·  draft' : ''}
       </Text>
+      {/* M2 (R-A5): label AI-written content as such. */}
+      <Text style={styles.meta}>{t('recording.recapAiLabel')}</Text>
       <View style={styles.card}>
         <Text style={styles.headline}>{narration.headline}</Text>
         {narration.paragraphs.map((p) => (
@@ -259,6 +267,8 @@ export function NarrationRecap({
                 Press and hold a paragraph, a key moment, a rules debate or a log cause to hide it for everyone.
               </Text>
             )}
+            {/* M2 (D1, D2): what goes when the review ends, and what stays. */}
+            {isDraft && <Text style={styles.meta}>{t('recording.recapKeptNote')}</Text>}
             {narration.hidden_count > 0 && (
               <View style={styles.row}>
                 <Text style={styles.meta}>

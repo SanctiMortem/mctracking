@@ -12,6 +12,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
+import { deleteLocalForMatch } from '@/services/recording/pipeline';
+import { endRecordingForMatch } from '@/services/recording/recorder';
+
 import { apiFetch } from '@/services/api';
 import type { Match, MatchResult } from '@/db/index';
 import type { ParticipationDetail } from '@/services/matches';
@@ -102,6 +105,13 @@ export function useCloseMatch(matchId: string): UseCloseMatchReturn {
             }
           : { action: mode };
       await apiFetch(`/api/matches/${matchId}`, 'PATCH', body, token ?? undefined);
+      // M2: the match is over, so is its recording (R-I6). Abandoned: its audio is deleted now (R-D2).
+      if (mode === 'abandon') {
+        await endRecordingForMatch(matchId, 'abandoned');
+        await deleteLocalForMatch(matchId, () => getToken());
+      } else {
+        await endRecordingForMatch(matchId, 'completed');
+      }
       return true;
     } catch (e) {
       setError((e as Error).message ?? 'Failed to close match. Please try again.');
