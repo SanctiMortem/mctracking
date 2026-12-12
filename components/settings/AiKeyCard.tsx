@@ -9,6 +9,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, Text, TextInput, View } f
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/contexts/ThemeContext';
+import { stopRecording } from '@/services/recording/recorder';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import {
   type AiProvider,
@@ -97,13 +98,17 @@ export function AiKeyCard({ provider }: { provider: AiProvider }) {
   }, [provider, runTest]);
 
   const onRemove = useCallback(() => {
-    Alert.alert(t('aiKeys.removeTitle', { name }), t('aiKeys.removeBody'), [
+    // R-K4: a recording running now stops (its audio stays on this phone for 72 h at most, so a
+    // key added back in time can still transcribe it); recaps already made stay.
+    const body = provider === 'deepgram' ? t('aiKeys.removeBodyDeepgram') : t('aiKeys.removeBodyAnthropic');
+    Alert.alert(provider === 'deepgram' ? t('aiKeys.removeTitleDeepgram') : t('aiKeys.removeTitle', { name }), body, [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('aiKeys.remove'),
         style: 'destructive',
         onPress: async () => {
           await removeAiKey(provider);
+          await stopRecording().catch(() => {});
           setStatus({ kind: 'none' });
         },
       },

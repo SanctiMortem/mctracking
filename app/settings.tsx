@@ -36,6 +36,9 @@ import { AI_PROVIDERS, AiKeyCard } from '@/components/settings/AiKeyCard';
 import { ensureAiConsent } from '@/services/aiConsent';
 import { FEATURE_SWITCHES, type FeatureId } from '@/services/featureSwitches';
 import { forgetAiOnThisPhone } from '@/services/labs/aiKeys';
+import { RecordingStorageRow } from '@/components/recording/RecordingStorageRow';
+import { stopRecording } from '@/services/recording/recorder';
+import { purgeRecordingData } from '@/services/recording/purge';
 
 // ─────────────────────────────────────────────
 // SegmentedPicker — language + life total + theme
@@ -201,6 +204,8 @@ export default function SettingsScreen() {
     const f = FEATURE_SWITCHES.find((x) => x.id === id)!;
     // The first switch-on of AI features asks for consent first (services/aiConsent.ts).
     if (id === 'ai' && on && !(await ensureAiConsent())) return;
+    // AI features off: a recording running now stops (its audio waits on this phone, 72 h at most).
+    if (id === 'ai' && !on) void stopRecording().catch(() => {});
     setFeatures((s) => ({ ...s, [id]: on }));
     f.write(on).catch(() => setFeatures((s) => ({ ...s, [id]: !on })));
   }, []);
@@ -308,6 +313,7 @@ export default function SettingsScreen() {
                 token ?? undefined,
               );
               await forgetAiOnThisPhone();
+              await purgeRecordingData().catch(() => {});
               await signOut();
               router.replace('/auth');
             } catch (e) {
@@ -330,6 +336,8 @@ export default function SettingsScreen() {
           setSigningOut(true);
           try {
             await forgetAiOnThisPhone();
+            // R-D4: local audio and transcripts go with the keys.
+            await purgeRecordingData().catch(() => {});
             await signOut();
             router.replace('/auth');
           } catch {
@@ -352,6 +360,7 @@ export default function SettingsScreen() {
     | { key: 'player_name' }
     | { key: 'groups' }
     | { key: 'clear_history' }
+    | { key: 'recorded_audio' }
     | { key: 'about' }
     | { key: `feature_${FeatureId}` }
     | { key: 'ai_keys_intro' }
@@ -396,7 +405,7 @@ export default function SettingsScreen() {
     },
     {
       title: t('settings.data'),
-      data: [{ key: 'clear_history' }],
+      data: [{ key: 'clear_history' }, { key: 'recorded_audio' }],
     },
     {
       title: t('settings.aboutSection'),
@@ -426,6 +435,7 @@ export default function SettingsScreen() {
           </View>
         );
       }
+      if (item.key === 'recorded_audio') return <RecordingStorageRow />;
       if (item.key === 'ai_key_anthropic' || item.key === 'ai_key_deepgram') {
         return <AiKeyCard provider={item.key === 'ai_key_anthropic' ? 'anthropic' : 'deepgram'} />;
       }

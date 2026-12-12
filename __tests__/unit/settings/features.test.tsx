@@ -36,6 +36,10 @@ jest.mock('@/hooks/useResponsive', () => ({ useResponsive: () => ({ contentMaxWi
 jest.mock('@/contexts/AccountPlayerContext', () => ({ useAccountPlayer: () => ({ accountPlayer: null, setAccountPlayer: jest.fn() }) }));
 jest.mock('@/services/api', () => ({ apiFetch: jest.fn() }));
 jest.mock('@/constants/i18n', () => ({ __esModule: true, default: { changeLanguage: jest.fn() }, resolveLanguage: (l: string) => l }));
+const mockPurge = jest.fn(async () => {});
+jest.mock('@/services/recording/purge', () => ({ purgeRecordingData: () => mockPurge() }));
+jest.mock('@/services/recording/recorder', () => ({ stopRecording: jest.fn(async () => {}) }));
+jest.mock('@/components/recording/RecordingStorageRow', () => ({ RecordingStorageRow: () => null }));
 
 import { Alert } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -139,6 +143,7 @@ describe('sign-out forgets the AI keys', () => {
     });
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(keysAtSignOut).toEqual([false, false]);
+    expect(mockPurge).toHaveBeenCalled(); // R-D4: local audio and transcripts too
     alert.mockRestore();
   });
 });

@@ -12,7 +12,9 @@
  *    references remain consistent for other pod members
  *  - Owned groups: archive (other members keep history, no new activity)
  *  - AI rows: everything on personal matches, the user's stats reports and
- *    their approvals; AI rows on pod matches stay with the pod
+ *    their approvals; AI rows on pod matches stay with the pod, but the user's
+ *    quotes are removed from them and their name shows as "Former player" (R-D6)
+ *  - Recordings (M2): the user's recordings, segments, transcripts and reports
  *  - Group memberships, user_settings: hard delete
  *  - Clerk user: delete via Backend API (last step)
  *
@@ -21,6 +23,9 @@
  * Sequential queries — Neon HTTP does not support transactions.
  */
 import { sql } from 'drizzle-orm';
+import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
+import { narrationChanged, replaceName, scrubNarration } from '@/services/recording/formerPlayer';
+import { deleteRecordingRows } from '@/services/recordings';
 import { db } from './db';
 
 /**
@@ -29,6 +34,9 @@ import { db } from './db';
  * those two. Exported for the test.
  */
 export const PERSONAL_MATCH_CHILDREN = [
+  'recap_reports', // M2 (migration 0020)
+  'match_transcripts', // -> match_recordings
+  'match_recordings', // recording_segments are emptied first by deleteRecordingRows
   'match_event_annotations', // -> match_events, participations
   'narration_flags',
   'narration_approvals',
@@ -41,7 +49,82 @@ export const PERSONAL_MATCH_CHILDREN = [
   'participations',
 ] as const;
 
+/** Rows of a raw query (Neon HTTP returns `{ rows }`). */
+async function rows(q: ReturnType<typeof sql>): Promise<Record<string, any>[]> {
+  const res = (await db.execute(q)) as unknown as { rows?: Record<string, any>[] };
+  return res?.rows ?? [];
+}
+
+/**
+ * R-D6: in recaps that stay with a pod, remove the user's quotes and show their name as
+ * "Former player". Runs before the account player is renamed (it needs the old name).
+ * Re-runnable: a scrubbed recap no longer contains the name, so a second run changes nothing.
+ */
+export async function scrubPodRecaps(userId: string): Promise<void> {
+  const players = await rows(sql`
+    SELECT id, name FROM players WHERE account_user_id = ${userId}
+  `);
+  for (const player of players) {
+    const name = String(player.name ?? '');
+    // Their quotes as the cause of a life change.
+    await db.execute(sql`
+      UPDATE match_event_annotations SET evidence_quote = NULL
+      WHERE evidence_quote IS NOT NULL AND source_participation_id IN (
+        SELECT id FROM participations WHERE player_id = ${player.id}
+      )
+    `);
+    const narrations = await rows(sql`
+      SELECT id, headline, narrative, key_moments, rules_debates, speakers FROM match_narrations
+      WHERE match_id IN (SELECT match_id FROM participations WHERE player_id = ${player.id})
+    `);
+    for (const n of narrations) {
+      const before = {
+        headline: String(n.headline ?? ''),
+        narrative: String(n.narrative ?? ''),
+        keyMoments: (n.key_moments ?? []) as string[],
+        rulesDebates: (n.rules_debates ?? []) as NarrationRulesDebate[],
+        speakers: (n.speakers ?? []) as NarrationSpeaker[],
+      };
+      const after = scrubNarration(before, name);
+      if (!narrationChanged(before, after)) continue;
+      await db.execute(sql`
+        UPDATE match_narrations SET
+          headline = ${after.headline},
+          narrative = ${after.narrative},
+          key_moments = ${JSON.stringify(after.keyMoments)}::jsonb,
+          rules_debates = ${JSON.stringify(after.rulesDebates)}::jsonb,
+          speakers = ${JSON.stringify(after.speakers)}::jsonb,
+          updated_at = NOW()
+        WHERE id = ${n.id}
+      `);
+    }
+    const roasts = await rows(sql`
+      SELECT id, content FROM match_roasts
+      WHERE match_id IN (SELECT match_id FROM participations WHERE player_id = ${player.id})
+    `);
+    for (const r of roasts) {
+      const content = String(r.content ?? '');
+      const next = replaceName(content, name);
+      if (next !== content) {
+        await db.execute(sql`UPDATE match_roasts SET content = ${next} WHERE id = ${r.id}`);
+      }
+    }
+  }
+}
+
 export async function deleteAccount(userId: string): Promise<void> {
+  // 0. Pod recaps: the user's quotes out, their name as "Former player" (needs the old name,
+  //    so before step 3).
+  await scrubPodRecaps(userId);
+
+  // 0b. Recording rows (M2): the user's own recordings anywhere, and every recording of their
+  //     personal matches, with segments and transcripts first (recording_segments has no match_id).
+  const personal = await rows(sql`
+    SELECT id FROM matches WHERE created_by = ${userId} AND group_id IS NULL
+  `);
+  await deleteRecordingRows(userId, personal.map((m) => String(m.id)));
+  await db.execute(sql`DELETE FROM recap_reports WHERE user_id = ${userId}`);
+
   // 1. Hard-delete personal matches (no group) and every row that points at
   //    them, children before parents. Each statement is safe to rerun: if a
   //    run stops halfway, the next run deletes what is left.
