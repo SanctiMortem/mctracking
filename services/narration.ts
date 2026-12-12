@@ -18,7 +18,7 @@
  *
  * ANL-006, RCP-001, RCP-003, RCP-005 (experimental)
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import {
   matchEventAnnotations,
@@ -35,6 +35,7 @@ import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
 import { db } from '@/services/db';
 import { canViewMatch } from '@/services/matches';
 import { deleteMatchTranscripts, purgeExpiredTranscripts } from '@/services/recordings';
+import { quotesForPublish } from '@/services/recording/publishQuotes';
 import { canPublishEarly, isReviewFinished, publishEarlyFrom } from '@/services/recording/transcriptRules';
 
 export type NarrationAnnotation = {
@@ -156,7 +157,64 @@ async function seatedAccounts(matchId: string): Promise<{ userId: string; name: 
  * transactions: publish first, so a failed delete is retried by the next read / the daily cron and
  * never leaves an unpublished draft without its transcript.
  */
+/**
+ * R-A6: before a recap goes to the pod, keep quotes only of account players who approved it.
+ * Re-runnable (a second pass finds nothing to remove), so a failure before the status update is
+ * fixed by the next publish attempt.
+ */
+async function scrubQuotesForPublish(matchId: string): Promise<void> {
+  const [narration] = await db.select().from(matchNarrations).where(eq(matchNarrations.matchId, matchId)).limit(1);
+  if (!narration || narration.status === 'published') return;
+  const approvals = await db
+    .select({ userId: narrationApprovals.userId })
+    .from(narrationApprovals)
+    .where(eq(narrationApprovals.matchId, matchId));
+  const approvedUsers = new Set(approvals.map((a) => a.userId));
+  const seats = await db
+    .select({ id: participations.id, userId: players.accountUserId, name: players.name })
+    .from(participations)
+    .innerJoin(players, eq(participations.playerId, players.id))
+    .where(eq(participations.matchId, matchId));
+  const approvedSeats = seats.filter((s) => s.userId && approvedUsers.has(s.userId));
+  const annotations = await db
+    .select({
+      id: matchEventAnnotations.id,
+      sourceParticipationId: matchEventAnnotations.sourceParticipationId,
+      evidenceQuote: matchEventAnnotations.evidenceQuote,
+    })
+    .from(matchEventAnnotations)
+    .where(eq(matchEventAnnotations.matchId, matchId));
+  const out = quotesForPublish({
+    approvedParticipationIds: new Set(approvedSeats.map((s) => s.id)),
+    approvedNames: new Set(approvedSeats.map((s) => s.name)),
+    annotations,
+    headline: narration.headline,
+    narrative: narration.narrative,
+    keyMoments: narration.keyMoments,
+    rulesDebates: narration.rulesDebates,
+    speakers: narration.speakers,
+  });
+  if (out.clearQuoteIds.length > 0) {
+    await db
+      .update(matchEventAnnotations)
+      .set({ evidenceQuote: null })
+      .where(inArray(matchEventAnnotations.id, out.clearQuoteIds));
+  }
+  // Text only; updatedAt is left alone (it measures how long the draft was visible).
+  await db
+    .update(matchNarrations)
+    .set({
+      headline: out.headline,
+      narrative: out.narrative,
+      keyMoments: out.keyMoments,
+      rulesDebates: out.rulesDebates,
+      speakers: out.speakers,
+    })
+    .where(eq(matchNarrations.matchId, matchId));
+}
+
 async function publishAndForget(matchId: string): Promise<void> {
+  await scrubQuotesForPublish(matchId);
   await db
     .update(matchNarrations)
     .set({ status: 'published', updatedAt: new Date() })
