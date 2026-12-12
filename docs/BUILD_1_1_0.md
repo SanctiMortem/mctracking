@@ -88,7 +88,7 @@ with the switch off, resume / view / start).
   run with it on (only the components with sample data); ratings are parked; the old-vs-new comparison
   should be rerun before showing it to everyone. Step C (make it the default) is not done.
 - **Killed by**: live since 2026-11-27 but never tried in a real match.
-- **New player frames**: no known open bug; tried only by Gabo.
+- **New player frames**: no open item found in the code or notes; not checked beyond that.
 - **AI features**: the consent is a placeholder; the privacy requirements and legal copy are not
   written yet; narration from recordings needs the recorder (not built); the stats report and the roast
   work with a Claude key. Keep it off by default until the real consent ships.
