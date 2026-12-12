@@ -17,7 +17,7 @@ Rules that drive this file (read 2026-12-11):
 
 ## 1. App Store Connect → App Review Information → Notes (EN)
 
-Paste as is after filling the `<…>` fields. Must stay under 4,000 bytes (this block: 3,809 bytes, counted 2026-12-11).
+Paste as is after filling the `<…>` fields. Must stay under 4,000 bytes (this block: 3,916 bytes, recounted 2026-12-11 after matching the steps to the build).
 
 **Review account:** `docs/legal/APP_STORE_SUBMISSION_TEXT.md` has **no** review-account wording (checked 2026-12-11; it covers content rights, copyright, URLs and age rating only). Use the review account already entered in App Store Connect → App Review Information → Sign-in information (and in Play Console → App access). Its email and password go in those fields, not in the notes below.
 
@@ -40,14 +40,14 @@ UIBackgroundModes "audio" is used only while a user-started match recording is r
 HOW TO TEST
 1. Sign in with the review account in Sign-in information.
 2. Settings > Features > AI features: turn on, read the consent screen, tap "Turn on AI features". Accept the Terms sheet if shown.
-3. Settings > Features shows "Review connection - Connected" for Claude and Deepgram. Because Anthropic and Deepgram do not allow sharing API keys, the review account uses a connection we run for App Review instead of keys: Claude requests go through our server with our own capped review account, and the phone gets a short-lived Deepgram token so audio still goes straight from the phone to Deepgram. Real users always paste their own keys (see the "Connect your key" sheet, visible from the same screen).
-4. Home > New match > pick the "Review pod" and 2+ players > turn on "Record for AI recap" > Continue > allow microphone > in the "Record this match?" popup tick that everyone at the table agrees and is 16+ > Start recording.
-5. Talk for a minute (e.g. "I attack Alex with my commander for 5"), tap -5 on a player, then tap the red Recording indicator to Pause and Resume.
-6. End the match (pick a winner). Processing: Transcribing > Analyzing > Draft ready (1-3 min on Wi-Fi). Open the match to review the recap; hide any part, then approve. The transcript is deleted once all players approve.
-7. Settings > Recorded audio shows 0 MB after processing.
+3. Settings > Features: the review account sees "Sample AI recap"; open it to see a recap with no key. Anthropic and Deepgram do not allow sharing API keys, so we give reviewers none: live recording needs the user's own accounts ("Agree and connect" sheet, same screen) and is shown in the demo video.
+4. Home > New match > pick the "Review pod" and 2+ players > turn on "Record for AI recap" > in "Record this match?" tick that everyone at the table knows, agrees and is 16+ > Start recording > (first time) Continue > allow microphone > start the match. A large "This table is being recorded" notice shows for 5 seconds, then the red indicator stays. (Mid-match: "Record" in the match header opens the same popup.)
+5. Talk for a minute (e.g. "I attack Alex with my commander for 5"), tap -5 on a player, then tap the red Recording indicator to Pause and tap again to Resume.
+6. End the match (pick a winner). Results show "AI recap": Transcribing > Writing the recap > Draft ready (1-3 min on Wi-Fi). Open the match to review the recap; hide any part, then approve. The transcript is deleted once all players approve (or the recording player publishes after 24 hours, or at 10 days).
+7. Settings > Data > "Recorded audio on this phone" shows none after processing.
 Demo video of the full flow: <VIDEO_URL>
 
-PUSH: Settings > Notifications > "Your turn" asks for permission only when turned on. The app works fully without it.
+PUSH: Settings > Labs > "Game notifications" asks for permission only when turned on. The app works fully without it.
 
 Privacy policy (updated for 1.1.0): https://mctracker-about-agency.vercel.app/privacy
 Terms: https://mctracker-about-agency.vercel.app/terms
@@ -55,18 +55,18 @@ Contact: support@aboutagency.mx
 ```
 
 Before submitting:
-- [ ] **Build the review connection** (product change, 🔧): the review account (flag it by Clerk user id in a server env var, e.g. `REVIEW_USER_IDS`) gets AI features without pasted keys. Claude: our API route calls Anthropic with a key from a dedicated **"App Review" workspace** in Gabo's Anthropic Console with a low monthly spend limit and a key expiry of 30 days. Deepgram: our API route creates a short-lived key (minutes) in a dedicated **"App Review" project**, and the phone uploads audio directly to Deepgram with it; audio still never reaches our server. Every other account is refused by these routes.
+- [ ] **Build the review connection** (product change, 🔧; *2026-12-11: NOT built, the fallback is — see docs/BUILD_1_1_0.md*): the review account (flag it by Clerk user id in a server env var, e.g. `REVIEW_USER_IDS`) gets AI features without pasted keys. Claude: our API route calls Anthropic with a key from a dedicated **"App Review" workspace** in Gabo's Anthropic Console with a low monthly spend limit and a key expiry of 30 days. Deepgram: our API route creates a short-lived key (minutes) in a dedicated **"App Review" project**, and the phone uploads audio directly to Deepgram with it; audio still never reaches our server. Every other account is refused by these routes.
 - [ ] **Why not paste keys into the notes** (the earlier plan): Deepgram's Terms §1.3 say "You must not share or permit others to use your Account credentials" and §2.4 forbids sharing "authentication credentials", while §2.4/§2.6 allow third parties to use Deepgram **through your application** as your end users. Anthropic's Commercial Terms A.1 let a customer power its product for "its own customers and end users", and its key guidance says "don't share your API key" (https://deepgram.com/terms ; https://www.anthropic.com/legal/commercial-terms ; https://support.claude.com/en/articles/9767949 — read 2026-12-11). A developer-run connection makes reviewers end users of the App, which both allow; a raw key in the notes would be sharing a credential.
 - [ ] **After approval:** archive the Anthropic "App Review" workspace (that kills its keys) or disable the key, and delete the Deepgram review project's long-lived key; recreate them for the next review.
-- [ ] **Fallback if the review connection is not built in time:** do not paste keys. Add a ready recap on a match named "Review sample" in the Review pod (so reviewers can see review, hide, approve and Report), keep the demo video of a real recording, and say in the notes that live recording needs the user's own Anthropic and Deepgram accounts. Expect more risk of a 2.1 "could not test" rejection.
+- [x] **Fallback if the review connection is not built in time** (*built 2026-12-11 as a read-only "Sample AI recap" screen for ids in `REVIEW_USER_IDS`; no seeded "Review sample" match, because that needs a production write*): do not paste keys. Add a ready recap on a match named "Review sample" in the Review pod (so reviewers can see review, hide, approve and Report), keep the demo video of a real recording, and say in the notes that live recording needs the user's own Anthropic and Deepgram accounts. Expect more risk of a 2.1 "could not test" rejection.
 - [ ] Review account: reusable, no 2FA, with the "Review pod" and 2+ players (Apple 2.1(a); Play App access). 🔧 create the pod if it does not exist.
 - [ ] Record the demo video (also used for Play's foreground-service declaration).
-- [ ] 🔧 Confirm every Settings path, button label and the processing steps match the shipped build.
+- [ ] 🔧 Confirm every Settings path, button label and the processing steps match the shipped build. (*2026-12-11, recorder branch: steps 3-7, PUSH and App access rewritten to the built flow: sample recap instead of a review connection; microphone asked right after Start recording in the popup; Recorded audio under Settings > Data; Game notifications under Labs.*)
 - [ ] Publish the new privacy policy and the Terms page first (both URLs above must load).
 
 ### Google Play → App content → App access (EN)
 
-"Sign in with the review account below. Then follow steps 2–7: the review account shows a developer-run "Review connection" in Settings > Features, so no API keys are needed. Recording uses a foreground service of type microphone that shows a notification while recording; it starts only from the match screen after the user taps start." Add the review account email and password in the App access fields.
+"Sign in with the review account below. Then follow steps 2–7: the review account sees a "Sample AI recap" in Settings > Features; we provide no API keys (Anthropic and Deepgram forbid sharing them), so live recording is shown in the demo video. Recording uses a foreground service of type microphone that shows a notification while recording; it starts only after the user ticks the box in "Record this match?" and taps Start recording." Add the review account email and password in the App access fields.
 
 ---
 

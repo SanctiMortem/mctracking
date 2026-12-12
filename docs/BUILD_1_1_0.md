@@ -250,11 +250,11 @@ Each is the option recommended at the time; change any of them freely.
 
 ### Apple
 
-- [ ] developer.apple.com → Identifiers → `com.aboutagency.mtgtracker` → turn on **Push
+- [x] *(Done 2026-12-11: Push enabled on the app ID by hand.)* developer.apple.com → Identifiers → `com.aboutagency.mtgtracker` → turn on **Push
       Notifications**. This step is needed because `eas.json` production sets
       `EXPO_NO_CAPABILITY_SYNC=1` (commit ddbecaf, for Apple Sign In), so **EAS will not turn it on for
       you**. Keep Sign In with Apple on.
-- [ ] `eas credentials -p ios` → production → **Push Notifications: set up a push key** (APNs key,
+- [x] *(Push key done 2026-12-11: APNs key attached in EAS, team 3GDMWA93Y3. Still to check: the provisioning profile is regenerated with `aps-environment` before the store build.)* `eas credentials -p ios` → production → **Push Notifications: set up a push key** (APNs key,
       stored by EAS). Then remove the current **provisioning profile** in the same menu so the next
       build makes one with the push entitlement. The old profile has no `aps-environment`, and signing
       would fail.
@@ -267,12 +267,12 @@ Each is the option recommended at the time; change any of them freely.
 
 ### Android / Firebase
 
-- [ ] Firebase console → project → add an Android app `com.aboutagency.mtgtracker` → download
+- [x] *(Done 2026-12-11.)* Firebase console → project → add an Android app `com.aboutagency.mtgtracker` → download
       `google-services.json`.
-- [ ] Store it as an EAS file variable (not in git):
+- [x] *(Done 2026-12-11: `GOOGLE_SERVICES_JSON` exists as a production file variable in EAS.)* Store it as an EAS file variable (not in git):
       `eas env:create --environment production --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret`
       (and `--environment preview` too if preview builds should get push).
-- [ ] Firebase → Project settings → Service accounts → generate a key (JSON) →
+- [ ] *(In progress 2026-12-11: the FCM key is being attached.)* Firebase → Project settings → Service accounts → generate a key (JSON) →
       `eas credentials -p android` → production → **Google Service Account → FCM V1** → upload.
 - [ ] Play Console → App content: **foreground service** declaration for `microphone` (Play asks for a
       short video) and **Data safety** (audio recordings, collected and shared as above; device IDs if
@@ -422,3 +422,17 @@ Source: `docs/planning/M2/PRIVACY_REQUIREMENTS.md` §7.1/§7.2 and the six final
 Also: `scripts/legal-pages.mjs --published=YYYY-MM-DD` fills `{{PUBLISHED}}` (without it the token stays as a marked placeholder); pages regenerated. AI consent copy updated (tick-box wording, quotes only of approving account players, 72 h). The key screen intro no longer claims connecting = acceptance (the sheet does that).
 
 **Only Gabo:** set `REVIEW_USER_IDS` on Vercel production to the review account's Clerk user id; pick the publishing date and run `node scripts/legal-pages.mjs --published=…`; record the demo video.
+
+## Recording consent, Gabo's flow (recorder branch, 2026-12-11)
+
+Replaces items 1–2 of "Legal changes R2" above: there is no read-aloud notice and no "say yes out loud" step any more (R-C8 dropped). Copy is the exact EN/ES text of `docs/legal/APP_REVIEW_NOTES_1_1_0.md` §5 (final drafts copied again from the main checkout; pages regenerated).
+
+- **Match setup:** a "Record for AI recap" On/Off row (`components/recording/RecordSetupToggle.tsx`), shown only when the recording gate is open (account match, AI features on, consent, both keys; R-O3), Off by default. Turning it on opens **"Record this match?"** (`components/recording/RecordConsent.tsx`): what is recorded, Deepgram and deletion from the phone, at most 10 days on our server, only approving account players quoted, **"Tell everyone at the table before you start."**, one unticked box "Everyone at the table knows this match is being recorded, agrees, and is 16 or older", **Start recording** disabled until ticked, Cancel, privacy link, suggested words small and optional. It stays On only after the tick.
+- **Microphone:** the one-button pre-screen and the system prompt come right after Start recording in the popup, the first time only (R-C3). *Choice:* after the tick rather than before the popup, so nobody is asked for the microphone for a recording they then cancel.
+- **Start:** the tick time goes from setup to the tracker (`recordConsentedAt`), which opens `app/match/[id]/record.tsx?consentedAt=…`: keys tested, recorder started with that consent time (the server's `consented_at`). If the tick is older than 8 minutes (the server accepts 10), the popup is shown again with "Please confirm again".
+- **After the match began / hand-off / restart (R-C5):** the header **Record** button opens the same popup (requirements do not say setup only).
+- **On screen (R-A8):** `components/recording/RecordingStartBanner.tsx` — large red notice for 5 seconds once per recording ("● This table is being recorded for an AI recap · Say stop to pause · mctracker-about-agency.vercel.app/privacy", link tappable, tap to close), then the existing small red "● Recording · tap to pause" pill until recording ends. Not shown again on Resume; the 10-minute Resume reminder is unchanged.
+- Removed: the "tell your table" screen, its read-aloud quote and rules, the 5-second "Say yes out loud now" screen and their locale keys.
+- Unchanged: transcript deleted when the review is done or at 10 days; quotes only of approving account players; deletion on request; AI consent screen; Terms sheets.
+- Tests: `__tests__/unit/recording/` (popup box gating and mic pre-screen, consent freshness, banner once per recording for 5 s).
+- Note for the next native build: `GOOGLE_SERVICES_JSON` now exists in EAS production, so a `crashcheck-android` or production build picks it up (the earlier crash-check APK was built without it).
