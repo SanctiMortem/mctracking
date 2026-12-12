@@ -20,6 +20,8 @@ import { CasualMatch } from '@/components/match/CasualMatch';
 import { useGuest } from '@/contexts/GuestContext';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { useTheme } from '@/contexts/ThemeContext';
+import { GoldFill, useGoldGlow } from '@/components/ui/GoldFinish';
 import type { AppTheme } from '@/styles/themes/types';
 
 interface HomeProps {
@@ -29,6 +31,8 @@ interface HomeProps {
 
 function GuestHome({ onNewMatch, onSignIn }: HomeProps) {
   const styles = useThemedStyles(createStyles);
+  const { theme } = useTheme();
+  const goldGlow = useGoldGlow();
   const { t } = useTranslation();
 
   return (
@@ -36,11 +40,12 @@ function GuestHome({ onNewMatch, onSignIn }: HomeProps) {
       <View style={styles.homeContainer}>
         <Pressable
           onPress={onNewMatch}
-          style={({ pressed }) => [styles.newMatchBtn, pressed && { opacity: 0.85 }]}
+          style={({ pressed }) => [styles.newMatchBtn, goldGlow, pressed && { opacity: 0.85 }]}
           accessibilityRole="button"
           accessibilityLabel={t('guest.newMatch')}
         >
           <Text style={styles.newMatchText}>{t('guest.newMatch')}</Text>
+          <GoldFill borderRadius={theme.radius.lg} />
         </Pressable>
 
         <Pressable
