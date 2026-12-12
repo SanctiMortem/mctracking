@@ -7,7 +7,8 @@
     "dev": "wrangler dev",
     "fake-seats": "../node_modules/.bin/tsx scripts/fake-seats.cts",
     "typecheck": "tsc --noEmit -p .",
-    "deploy": "echo 'Check DATABASE_URL is Vercel prod (mtg-tracker-prod) first' && wrangler deploy"
+    "deploy": "echo 'Check DATABASE_URL is Vercel prod (mtg-tracker-prod) first' && wrangler deploy",
+    "push-smoke": "../node_modules/.bin/tsx scripts/push-smoke.cts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261201.1",

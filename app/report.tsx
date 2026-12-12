@@ -18,6 +18,7 @@
  * The finished report is saved and shown again on the next visit, at no
  * cost, until the user taps "Re-analyze" (RPT-004).
  */
+import { ensureAiConsent } from '@/services/aiConsent';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
@@ -148,6 +149,13 @@ export default function ReportScreen() {
       }
     }
 
+    // Nothing goes to Claude before this phone has said yes to the AI consent.
+    if (!(await ensureAiConsent())) {
+      if (current()) setPhase({ step: 'failed', reason: 'no_consent' });
+      return;
+    }
+    if (!current()) return;
+
     let pkg: ReportData;
     try {
       pkg = await fetchReportData(reportKind, id, token);
@@ -275,7 +283,7 @@ export default function ReportScreen() {
           <View style={styles.card}>
             <Text style={styles.body}>{t(`report.error.${phase.reason}`)}</Text>
             {phase.reason === 'no_key' || phase.reason === 'key_rejected' ? (
-              <TouchableOpacity onPress={() => router.push('/labs' as never)}>
+              <TouchableOpacity onPress={() => router.push('/settings' as never)}>
                 <Text style={styles.link}>{t('report.openLabs')}</Text>
               </TouchableOpacity>
             ) : (

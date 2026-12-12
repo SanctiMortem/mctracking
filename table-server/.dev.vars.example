@@ -5,3 +5,6 @@ DEV_AUTH=true
 # Optional locally. Leave unset to skip the Neon copy (events stay in the Durable Object).
 # DATABASE_URL=
 # CLERK_SECRET_KEY=
+# Push notifications: off locally (the smoke tests register fake tokens). PUSH_URL points them elsewhere.
+PUSH_OFF=true
+# PUSH_URL=

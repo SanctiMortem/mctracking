@@ -34,6 +34,7 @@ import type { Player } from '@/db/index';
 import { spacing } from '@/styles/tokens';
 
 import { DeckPickerModal } from './DeckPickerModal';
+import { RecordSetupToggle } from '@/components/recording/RecordSetupToggle';
 import { LayoutPreview } from './LayoutPreview';
 import { PlayerSelectorChip } from './PlayerSelectorChip';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -50,7 +51,14 @@ type PickerDeck = DeckWithCommanders & { ownerName?: string };
 const STARTING_LIFE_OPTIONS = [25, 30, 40] as const;
 
 interface MatchSetupFormProps {
-  onSubmit: (matchId: string, rotations: Record<string, number>, playerOrder: string[], layoutVariant: string) => void;
+  /** `recordConsentedAt`: the "Record this match?" box was ticked at this time (null = no recording). */
+  onSubmit: (
+    matchId: string,
+    rotations: Record<string, number>,
+    playerOrder: string[],
+    layoutVariant: string,
+    recordConsentedAt: number | null,
+  ) => void;
 }
 
 export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
@@ -117,12 +125,15 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
     submit,
   } = useMatchSetup(groupId, defaultStartingLife);
 
+  // M2: "Record for AI recap" (R-C4) — when the box in "Record this match?" was ticked.
+  const [recordConsentedAt, setRecordConsentedAt] = useState<number | null>(null);
+
   // deckPickerFor: playerId currently opening the deck picker, or null.
   const [deckPickerFor, setDeckPickerFor] = useState<string | null>(null);
 
   async function handleSubmit() {
     const matchId = await submit();
-    if (matchId) onSubmit(matchId, rotations, selectedPlayerIds, layoutVariant);
+    if (matchId) onSubmit(matchId, rotations, selectedPlayerIds, layoutVariant, recordConsentedAt);
   }
 
   // ─── Edge cases ───────────────────────────────────────────────────────────
@@ -342,6 +353,9 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
               })}
             </View>
             <Text style={styles.hintText}>{t('match.turnTimersHint')}</Text>
+
+            <View style={styles.divider} />
+            <RecordSetupToggle consentedAt={recordConsentedAt} onChange={setRecordConsentedAt} />
           </>
         )}
 

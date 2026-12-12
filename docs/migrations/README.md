@@ -37,3 +37,20 @@ Adds `matches.tracks_turns boolean NOT NULL DEFAULT true` for the per-match "Tur
 - *App update before the server:* nothing breaks. The old server ignores `tracks_turns`, the match is created with turn timers on, and the app treats a match without the field as on.
 
 **When copying it to `drizzle/`** name it `0019_matches_tracks_turns.sql`. It only needs an entry in `drizzle/meta/_journal.json` if `pnpm db:migrate` is ever used against a database; applying by hand does not need one.
+
+## 0020_match_recordings.sql
+
+M2 recorder (branch `claude/recorder-m2-cf8573`, rides build 1.1.0). Four new tables: `match_recordings`, `recording_segments`, `match_transcripts`, `recap_reports` (R-A4). Nothing existing is changed; safe to run twice. **Not applied anywhere yet.**
+
+**Order to release in**
+
+1. Apply this SQL to the production database (`mtg-tracker-prod`, never `.env.local`).
+2. Deploy the server (merge to `develop`, only once the 1.1.0 binary is live).
+3. Publish the 1.1.0 OTA.
+
+**If the order is wrong**
+
+- *Server deployed before the SQL:* only recording breaks. The new routes under `/api/matches/:id/recordings` and `/transcripts` answer 500, and the narration read (which also purges expired transcripts) catches the failure and carries on. No existing table names the new ones.
+- *App before the server:* the recorder cannot create its recording row and says so before recording starts; nothing is recorded.
+
+**When copying it to `drizzle/`** name it `0020_match_recordings.sql`.

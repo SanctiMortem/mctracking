@@ -18,13 +18,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, TouchableOpacity, View } from 'react-native';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { apiFetch } from '@/services/api';
 import { isLabsEnabled } from '@/services/labs/aiKeys';
+import { ensureAiConsent } from '@/services/aiConsent';
 import { ROAST_FAILURE_TEXT, ROAST_MODEL, type RoastLogLine, runRoast } from '@/services/labs/roast';
-import type { FlagKind, Narration, NarrationAnnotation, RoastLength } from '@/services/narration';
+import type { FlagKind, Narration, NarrationAnnotation, ReportKind, RoastLength } from '@/services/narration';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
@@ -36,8 +38,12 @@ export type NarrationReview = {
   flag: (kind: FlagKind, key: string) => void;
   unflagMine: () => void;
   setApproved: (approved: boolean) => void;
+  /** M2: the recording player publishes 24 h after the draft was shared (review finished). */
+  publish: () => void;
   roast: (length: RoastLength, log: RoastLogLine[]) => void;
   deleteRoast: () => void;
+  /** M2 (R-A4): report AI output to the developer (sends kind + key only, never text). */
+  report: (kind: ReportKind, key: string) => void;
 };
 
 export type NarrationState = {
@@ -45,6 +51,8 @@ export type NarrationState = {
   /** event id → cause, for quick lookup while rendering the log. */
   causes: Map<string, NarrationAnnotation>;
   review: NarrationReview;
+  /** Read the narration again (M2: the recording phone just saved a draft). */
+  reload: () => void;
 };
 
 const NO_CAUSES = new Map<string, NarrationAnnotation>();
@@ -63,6 +71,8 @@ export function useNarration(matchId: string | undefined): NarrationState {
   const narrationRef = useRef(narration);
   narrationRef.current = narration;
   const language = i18n.language.startsWith('es') ? 'es' : 'en';
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
     if (!matchId) return;
@@ -85,7 +95,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
     return () => {
       cancelled = true;
     };
-  }, [matchId]);
+  }, [matchId, version]);
 
   /** One write; every route answers with the fresh narration. */
   const send = useCallback(
@@ -123,16 +133,23 @@ export function useNarration(matchId: string | undefined): NarrationState {
       unflagMine: () => void run(() => send('narration', 'POST', { action: 'unflag_mine' })),
       setApproved: (approved) =>
         void run(() => send('narration', 'POST', { action: approved ? 'approve' : 'unapprove' })),
+      publish: () => void run(() => send('narration', 'POST', { action: 'publish' })),
       roast: (length, log) =>
         void run(async () => {
           const current = narrationRef.current;
           if (!current) return null;
+          if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
           const outcome = await runRoast(current, log, length, language);
           if (!outcome.ok) return ROAST_FAILURE_TEXT[outcome.reason];
           await send('roast', 'PUT', { length, content: outcome.roast, model: ROAST_MODEL });
           return null;
         }),
       deleteRoast: () => void run(() => send('roast', 'DELETE')),
+      report: (kind, key) =>
+        void run(async () => {
+          await send('narration', 'POST', { action: 'report', kind, key });
+          Alert.alert(i18n.t('recording.reportSent'));
+        }),
     }),
     [busy, error, run, send, language],
   );
@@ -142,8 +159,9 @@ export function useNarration(matchId: string | undefined): NarrationState {
       narration,
       causes: narration ? new Map(narration.annotations.map((a) => [a.event_id, a])) : NO_CAUSES,
       review,
+      reload,
     }),
-    [narration, review],
+    [narration, review, reload],
   );
 }
 
@@ -163,15 +181,24 @@ export function causeLabel(cause: NarrationAnnotation): string {
     .join(' · ');
 }
 
-function confirmHide(onConfirm: () => void) {
+function confirmHide(onConfirm: () => void, onReport?: () => void) {
   Alert.alert(
     'Hide this part?',
     'It disappears from the recap for everyone, and any roast is deleted. You can bring back what you hid.',
     [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Hide', style: 'destructive', onPress: onConfirm },
+      ...(onReport ? [{ text: i18n.t('recording.reportPart'), onPress: () => confirmReport(onReport) }] : []),
+      { text: 'Hide', style: 'destructive' as const, onPress: onConfirm },
     ],
   );
+}
+
+/** M2 (R-A4): what a report sends, said before it is sent. */
+function confirmReport(onConfirm: () => void) {
+  Alert.alert(i18n.t('recording.reportTitle'), i18n.t('recording.reportBody'), [
+    { text: i18n.t('common.cancel'), style: 'cancel' },
+    { text: i18n.t('recording.reportPart'), onPress: onConfirm },
+  ]);
 }
 
 export function NarrationRecap({
@@ -185,12 +212,15 @@ export function NarrationRecap({
   log: RoastLogLine[];
 }) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
   const [showSpeakers, setShowSpeakers] = useState(false);
   if (!narration) return null;
 
   const canFlag = narration.can_review && !review.busy;
   const flaggable = (kind: FlagKind, key: string) =>
-    canFlag ? { onLongPress: () => confirmHide(() => review.flag(kind, key)), delayLongPress: 450 } : {};
+    canFlag
+      ? { onLongPress: () => confirmHide(() => review.flag(kind, key), () => review.report(kind, key)), delayLongPress: 450 }
+      : {};
   const isDraft = narration.status === 'draft';
   const iHaveAVote = narration.can_review && narration.approvals.length > 0;
 
@@ -199,6 +229,8 @@ export function NarrationRecap({
       <Text style={styles.title}>
         AI recap{isDraft ? '  ·  draft' : ''}
       </Text>
+      {/* M2 (R-A5): label AI-written content as such. */}
+      <Text style={styles.meta}>{t('recording.recapAiLabel')}</Text>
       <View style={styles.card}>
         <Text style={styles.headline}>{narration.headline}</Text>
         {narration.paragraphs.map((p) => (
@@ -236,6 +268,10 @@ export function NarrationRecap({
           {narration.model ? `  ·  ${narration.model}` : ''}
         </Text>
 
+        <TouchableOpacity onPress={() => confirmReport(() => review.report('recap', 'all'))} disabled={review.busy} hitSlop={8}>
+          <Text style={styles.link}>{t('recording.reportRecap')}</Text>
+        </TouchableOpacity>
+
         {narration.speakers.length > 0 && (
           <View style={styles.block}>
             <TouchableOpacity onPress={() => setShowSpeakers((v) => !v)} hitSlop={8}>
@@ -259,6 +295,8 @@ export function NarrationRecap({
                 Press and hold a paragraph, a key moment, a rules debate or a log cause to hide it for everyone.
               </Text>
             )}
+            {/* M2 (D1, D2): what goes when the review ends, and what stays. */}
+            {isDraft && <Text style={styles.meta}>{t('recording.recapKeptNote')}</Text>}
             {narration.hidden_count > 0 && (
               <View style={styles.row}>
                 <Text style={styles.meta}>
@@ -291,6 +329,26 @@ export function NarrationRecap({
                   Only the players can see a draft. It is published to the pod when everyone has approved.
                 </Text>
               </>
+            )}
+            {isDraft && narration.publish_from && (
+              narration.can_publish ? (
+                <TouchableOpacity
+                  style={[styles.button, styles.buttonQuiet]}
+                  onPress={() =>
+                    Alert.alert(i18n.t('recording.publishTitle'), i18n.t('recording.publishBody'), [
+                      { text: i18n.t('common.cancel'), style: 'cancel' },
+                      { text: i18n.t('recording.publishNow'), onPress: review.publish },
+                    ])
+                  }
+                  disabled={review.busy}
+                >
+                  <Text style={[styles.buttonText, styles.buttonTextQuiet]}>{i18n.t('recording.publishNow')}</Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={styles.meta}>
+                  {i18n.t('recording.publishFrom', { time: new Date(narration.publish_from).toLocaleString() })}
+                </Text>
+              )
             )}
           </View>
         )}

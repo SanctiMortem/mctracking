@@ -36,6 +36,8 @@ import { LifeCounter } from '@/components/tracker/LifeCounter';
 import { PlayerDashboard } from '@/components/tracker/PlayerDashboard';
 import { PoisonCounter } from '@/components/tracker/PoisonCounter';
 import { TrackerLayout } from '@/components/match/TrackerLayout';
+import { RecordingControl } from '@/components/recording/RecordingControl';
+import { RecordingStartBanner } from '@/components/recording/RecordingStartBanner';
 import { useKilledBy } from '@/hooks/useKilledBy';
 import { useTracker } from '@/hooks/useTracker';
 import { deadBefore, killerOptionsForDeath, type KillerParticipant } from '@/services/killedBy';
@@ -430,8 +432,16 @@ export default function MatchTrackerScreen() {
 
   const styles = useThemedStyles(createStyles);
 
-  const { id, rotations: rotationsParam, playerOrder: playerOrderParam, layout: layoutParam } = useLocalSearchParams<{ id: string; rotations?: string; playerOrder?: string; layout?: string }>();
+  const { id, rotations: rotationsParam, playerOrder: playerOrderParam, layout: layoutParam, recordConsentedAt } = useLocalSearchParams<{ id: string; rotations?: string; playerOrder?: string; layout?: string; recordConsentedAt?: string }>();
   const router = useRouter();
+  // M2 (R-C4): "Record for AI recap" was confirmed in setup — start recording now that the match exists.
+  const recordStartAsked = useRef(false);
+  useEffect(() => {
+    if (!recordConsentedAt || !id || recordStartAsked.current) return;
+    recordStartAsked.current = true;
+    router.setParams({ recordConsentedAt: undefined } as never);
+    router.push(`/match/${id}/record?consentedAt=${encodeURIComponent(recordConsentedAt)}` as never);
+  }, [recordConsentedAt, id, router]);
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [logVisible, setLogVisible] = useState(false);
@@ -953,6 +963,8 @@ export default function MatchTrackerScreen() {
         </Pressable>
         <Text style={styles.timer}>{timer}</Text>
         <View style={styles.headerActions}>
+          {/* M2: "Record" (when allowed) or the recording indicator, visible the whole time. */}
+          <RecordingControl matchId={id} matchStatus={match?.status} />
           {/* The dice picks who takes turn 1 — meaningless without turns. */}
           {!hasRolled && tracksTurns && (
             <Pressable
@@ -1059,7 +1071,7 @@ export default function MatchTrackerScreen() {
             framesAvailable ? (
               <View style={styles.framesRow}>
                 <View style={styles.framesRowText}>
-                  <Text style={styles.framesRowTitle}>New frames (Labs)</Text>
+                  <Text style={styles.framesRowTitle}>New frames</Text>
                   <Text style={styles.framesRowHint}>
                     Applies right away, for this match only. Switch off if a frame looks wrong.
                   </Text>
@@ -1088,6 +1100,8 @@ export default function MatchTrackerScreen() {
           }}
         />
       </Modal>
+      {/* M2 (R-A8): large notice for the first 5 seconds of a recording. */}
+      {id ? <RecordingStartBanner matchId={id} /> : null}
     </SafeAreaView>
   );
 }
@@ -1112,6 +1126,7 @@ const createStyles = (t: AppTheme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing[2],
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderBottomWidth: 1,
@@ -1135,12 +1150,17 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.medium,
     fontVariant: ['tabular-nums'],
   },
+  // The recording indicator shrinks first; the dice and Close Match never do.
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: spacing[2],
+    flexShrink: 1,
+    minWidth: 0,
   },
   diceBtn: {
+    flexShrink: 0,
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[3],
     backgroundColor: t.colors.accent.primary + '22',
@@ -1152,6 +1172,7 @@ const createStyles = (t: AppTheme) => ({
     fontSize: t.typography.size['body-lg'],
   },
   closeBtn: {
+    flexShrink: 0,
     paddingVertical: spacing[2],
     paddingHorizontal: spacing[3],
     backgroundColor: t.colors.status.error + '22',

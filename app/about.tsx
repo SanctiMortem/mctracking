@@ -23,6 +23,7 @@ import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
 const PRIVACY_URL = 'https://mctracker-about-agency.vercel.app/privacy';
+const TERMS_URL = 'https://mctracker-about-agency.vercel.app/terms';
 const CONTENT_RIGHTS_URL = 'https://mctracker-about-agency.vercel.app/content-rights';
 const SUPPORT_EMAIL = 'support@aboutagency.com';
 const WOTC_FAN_CONTENT_URL = 'https://company.wizards.com/en/legal/fancontentpolicy';
@@ -76,6 +77,12 @@ export default function AboutScreen() {
           <LinkRow
             label={t('about.privacyPolicy')}
             onPress={() => openUrl(PRIVACY_URL)}
+            styles={styles}
+          />
+          <Divider styles={styles} />
+          <LinkRow
+            label={t('about.terms')}
+            onPress={() => openUrl(TERMS_URL)}
             styles={styles}
           />
           <Divider styles={styles} />

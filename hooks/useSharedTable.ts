@@ -29,6 +29,7 @@ import {
 import type { ClientAction, LogLine as ServerLogLine, SeatInfo, ServerMessage } from '@/game/engine';
 import type { BoardGame } from '@/components/table/GoldfishTable';
 import { snapshotOf, swapActionSeats, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
+import type { PushRegistration } from '@/hooks/usePushToken';
 
 export type TableStatus = 'connecting' | 'live' | 'reconnecting' | 'replaced' | 'ended' | 'error';
 
@@ -65,6 +66,8 @@ export interface SharedTable extends BoardGame {
   /** Seats with a phone connected, in server numbering. */
   connected: number[];
   ready: boolean;
+  /** Push for this seat (build 1.1.0+): sent now and again after every reconnect. */
+  setPush: (reg: PushRegistration | null) => void;
 }
 
 function newDeviceId() {
@@ -99,6 +102,19 @@ export function useSharedTable(url: string | null): SharedTable {
   const attempt = useRef(0);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
+  // Push registration and app state for the table server (table-server/src/push.ts).
+  const pushReg = useRef<PushRegistration | null>(null);
+  const sendRaw = useCallback((m: object) => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m));
+  }, []);
+  const sendPush = useCallback(() => {
+    if (pushReg.current) sendRaw({ t: 'push', ...pushReg.current });
+  }, [sendRaw]);
+  const setPush = useCallback((reg: PushRegistration | null) => {
+    pushReg.current = reg;
+    sendPush();
+  }, [sendPush]);
 
   const settle = useCallback((id: string | undefined) => {
     if (!id) return;
@@ -127,6 +143,7 @@ export function useSharedTable(url: string | null): SharedTable {
           setMessage(null);
           // What was in flight when the line dropped: the server does each once.
           for (const p of pending.current) send(p);
+          sendPush();
           bump();
           break;
         case 'update': {
@@ -183,7 +200,7 @@ export function useSharedTable(url: string | null): SharedTable {
           break;
       }
     },
-    [bump, send, settle],
+    [bump, send, settle, sendPush],
   );
 
   const connect = useCallback(() => {
@@ -227,6 +244,8 @@ export function useSharedTable(url: string | null): SharedTable {
     connect();
     // Back from the background: reconnect now instead of waiting out a retry.
     const sub = AppState.addEventListener('change', (s) => {
+      // The table server sends "your turn" only while the app is not open.
+      if (s === 'active' || s === 'background') sendRaw({ t: 'app', state: s });
       if (s === 'active' && !wsRef.current && !stopped.current) {
         if (retryTimer.current) clearTimeout(retryTimer.current);
         attempt.current = 0;
@@ -245,7 +264,7 @@ export function useSharedTable(url: string | null): SharedTable {
       wsRef.current?.close(1000);
       wsRef.current = null;
     };
-  }, [connect]);
+  }, [connect, sendRaw]);
 
   // ── What the board shows ──────────────────────────────────────────────────
   const serverState = useMemo(() => {
@@ -351,5 +370,6 @@ export function useSharedTable(url: string | null): SharedTable {
     seats,
     mySeat: mySeat.current,
     connected,
+    setPush,
   };
 }

@@ -17,6 +17,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 import { apiFetch } from '@/services/api';
+import { hasAiConsent } from '@/services/aiConsent';
 import { getAiKey } from '@/services/labs/aiKeys';
 import {
   REPORT_MODEL,
@@ -37,7 +38,8 @@ import {
 } from '@/services/reportShared';
 
 export type ReportFailure =
-  | 'no_key'       // no Claude key saved in Labs
+  | 'no_key'       // no Claude key saved in Settings → Features
+  | 'no_consent'   // this phone has not accepted the AI features consent (services/aiConsent.ts)
   | 'key_rejected' // Anthropic said 401/403
   | 'rate_limited'
   | 'declined'     // the model declined to answer
@@ -137,6 +139,7 @@ export async function runSummary(
   data: ReportData,
   language: ReportLanguage,
 ): Promise<string | null> {
+  if (!(await hasAiConsent())) return null;
   const key = await getAiKey('anthropic');
   if (!key) return null;
   try {
@@ -163,6 +166,7 @@ export async function runStatsReport(
   data: ReportData,
   language: ReportLanguage,
 ): Promise<ReportOutcome> {
+  if (!(await hasAiConsent())) return { ok: false, reason: 'no_consent' };
   const key = await getAiKey('anthropic');
   if (!key) return { ok: false, reason: 'no_key' };
 

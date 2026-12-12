@@ -39,6 +39,9 @@ import { WorkSans_400Regular, WorkSans_500Medium } from '@expo-google-fonts/work
 
 // i18n init (SETUP-006)
 import i18n, { resolveLanguage } from '../constants/i18n';
+import { useTableNotificationRouting } from '@/hooks/useTableNotificationRouting';
+import { TermsGate } from '@/components/legal/TermsGate';
+import { RecordingLaunchSweep } from '@/components/recording/RecordingLaunchSweep';
 import { GuestProvider, useGuest } from '@/contexts/GuestContext';
 import { GroupProvider } from '@/contexts/GroupContext';
 import { AccountPlayerProvider, useAccountPlayer } from '@/contexts/AccountPlayerContext';
@@ -212,6 +215,9 @@ function AuthGate() {
   const segments = useSegments();
   const { t } = useTranslation();
 
+  // A tapped "your turn" notification opens its live table (cold and warm start).
+  useTableNotificationRouting(isLoaded && !!isSignedIn && !isGuest);
+
   // Load account player after sign-in (with retry on failure).
   // On some devices (especially iPhone) the Clerk token may not be ready
   // immediately after isSignedIn flips, causing a 401 that was previously
@@ -314,6 +320,9 @@ function AuthGate() {
     <GroupProvider>
     {/* Account Player Setup — rendered at root so it works on every screen/device */}
     {isSignedIn && <AccountPlayerSetupModal />}
+    {/* M2: leftover audio on start (72 h rule) and nothing left behind after sign-out. */}
+    <RecordingLaunchSweep active={!!isSignedIn && !isGuest} />
+    <TermsGate active={!!isLoaded && !!isSignedIn && !isGuest} />
     <Stack
       screenOptions={{
         headerShown: true,
@@ -347,6 +356,7 @@ function AuthGate() {
           contentStyle: { backgroundColor: 'transparent' },
         }}
       />
+      <Stack.Screen name="match/[id]/record" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="match/[id]/results" options={{ title: t('match.results'), gestureEnabled: false }} />
       {/* Detail screens render their own in-body nav header — hide the stack one
           to avoid the doubled title + back arrow. */}
@@ -368,6 +378,7 @@ function AuthGate() {
       <Stack.Screen name="groups/index" options={{ title: t('groups.title') }} />
       <Stack.Screen name="groups/[id]" options={{ title: t('groups.podDetail') }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
+      <Stack.Screen name="ai-consent" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="about" options={{ title: t('about.title') }} />
       <Stack.Screen name="report" options={{ title: t('report.title') }} />
     </Stack>

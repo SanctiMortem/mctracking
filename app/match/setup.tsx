@@ -19,14 +19,22 @@ export default function MatchSetupScreen() {
   const styles = useThemedStyles(createStyles);
 
   const { t } = useTranslation();
-  function handleSubmit(matchId: string, rotations: Record<string, number>, playerOrder: string[], layoutVariant: string) {
+  function handleSubmit(
+    matchId: string,
+    rotations: Record<string, number>,
+    playerOrder: string[],
+    layoutVariant: string,
+    recordConsentedAt: number | null,
+  ) {
     // Persist first so a close-and-resume flow can recover the layout. Fire-and-forget
     // — SecureStore writes are fast and failures are non-fatal.
     void saveMatchLayout(matchId, { rotations, playerOrder, layoutVariant });
     const rotParam = encodeURIComponent(JSON.stringify(rotations));
     const orderParam = encodeURIComponent(JSON.stringify(playerOrder));
     const layoutParam = encodeURIComponent(layoutVariant);
-    router.replace(`/match/${matchId}/tracker?rotations=${rotParam}&playerOrder=${orderParam}&layout=${layoutParam}` as never);
+    // M2: "Record for AI recap" was confirmed — the tracker opens the start step at once.
+    const recParam = recordConsentedAt !== null ? `&recordConsentedAt=${recordConsentedAt}` : '';
+    router.replace(`/match/${matchId}/tracker?rotations=${rotParam}&playerOrder=${orderParam}&layout=${layoutParam}${recParam}` as never);
   }
 
   function handleCancel() {

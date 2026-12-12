@@ -49,6 +49,12 @@ Phone → server: `{t:'hello', token, lastSeq?, device?, seat?}` first, then
 `{t:'act', id, action}` where `action` is `{kind:'events', events}`, `{kind:'peek', what: {top:n} | 'all' | null}`
 or `{kind:'undo'}`; `{t:'ping'}` is answered without waking the object.
 
+Push (build 1.1.0+): `{t:'push', token, locale:'en'|'es', enabled}` registers this seat's Expo push token (kept in
+this object's storage only) and `{t:'app', state:'active'|'background'}` says whether the app is open. The table
+notifies the seat it waits on (its turn, a priority stop, a question, blockers) after ~8 s away, once per wait,
+replacing the last one; see `src/push.ts`. `PUSH_OFF=true` stops sending (local default); `pnpm push-smoke` checks
+it against `wrangler dev --var PUSH_OFF:false --var PUSH_URL:http://127.0.0.1:8799/push`.
+
 Server → phone: `welcome` (full view: on every connect, so a reconnect always resyncs), `update` (a patch of
 this seat's view + log lines + redacted events, with `ack` for the sender), `reject`, `dup` (a resent request
 already done), `presence`, `replaced` (close code 4001: the seat moved to another device), `ended`, `error`.

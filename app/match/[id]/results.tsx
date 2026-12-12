@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 // this screen, so we only use `insets.bottom` here.
 
 import { MatchResultCard } from '@/components/match/MatchResultCard';
+import { RecapPipelineCard } from '@/components/recording/RecapPipelineCard';
 import { ParticipantResultRow } from '@/components/match/ParticipantResultRow';
 import { useMatchResults } from '@/hooks/useMatchResults';
 import { spacing } from '@/styles/tokens';
@@ -72,6 +73,9 @@ export default function MatchResultsScreen() {
           winner={winner}
           winConditionDisplay={winConditionDisplay}
         />
+
+        {/* M2: transcription + AI recap of a recorded match starts here. */}
+        <RecapPipelineCard matchId={id} matchStatus={match.status} />
 
         {/* ── Participant list ── */}
         <View style={styles.section}>

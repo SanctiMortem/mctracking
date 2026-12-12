@@ -7,6 +7,7 @@
  * phone, and flagged parts are already gone from the response, so a hidden
  * moment cannot come back through the roast.
  */
+import { hasAiConsent } from '@/services/aiConsent';
 import { getAiKey } from '@/services/labs/aiKeys';
 import { type AnthropicMessage, type ReportFailure, callClaude } from '@/services/labs/statsReport';
 import { REPORT_MODEL, type ReportLanguage } from '@/services/labs/statsReportPrompt';
@@ -30,6 +31,7 @@ export async function runRoast(
   length: RoastLength,
   language: ReportLanguage,
 ): Promise<RoastOutcome> {
+  if (!(await hasAiConsent())) return { ok: false, reason: 'no_consent' };
   const key = await getAiKey('anthropic');
   if (!key) return { ok: false, reason: 'no_key' };
 
@@ -70,8 +72,9 @@ export async function runRoast(
 }
 
 export const ROAST_FAILURE_TEXT: Record<ReportFailure, string> = {
-  no_key: 'Connect a Claude key in Labs to write a roast.',
-  key_rejected: 'Claude rejected the key saved in Labs. Check it there.',
+  no_key: 'Connect a Claude key in Settings → Features to write a roast.',
+  no_consent: 'A roast is written by Claude. Turn on AI features first.',
+  key_rejected: 'Claude rejected the key saved in Settings → Features. Check it there.',
   rate_limited: 'Claude is rate-limiting this key. Try again in a minute.',
   declined: 'Claude declined to write this one.',
   cut_off: 'The roast was cut off. Try the short one.',
