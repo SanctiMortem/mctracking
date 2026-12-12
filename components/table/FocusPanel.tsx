@@ -14,6 +14,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 
 import { commanderTax, locate, type TableEvent, type TableState, type ZoneId } from '@/game';
+import { shownDef } from '@/game/faceDown';
+import { tw } from './words';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
@@ -89,7 +91,9 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   );
 
   if (!card || !loc) return null;
-  const def = state.defs[card.defId];
+  // A copy (707.2) is drawn as what it copies; what it really is stays readable below its name.
+  const def = shownDef(state, card);
+  const realName = card.copyOf && def?.id === card.copyOf ? state.defs[card.defId]?.name : undefined;
   const mine = loc.seat === mySeat;
   // Never show another player's hidden card.
   const hidden = !mine && (card.faceDown || loc.zone === 'hand' || loc.zone === 'library');
@@ -169,6 +173,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
               {list.length > 1 && index >= 0 ? ` · ${index + 1} of ${list.length}` : ''}
               {card.tapped ? ' · tapped' : ''}
             </Text>
+            {realName && !hidden ? <Text style={styles.where} numberOfLines={2}>{tw('copy.really', { name: realName })}</Text> : null}
           </View>
           <Pressable onPress={() => onFocus(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close" style={styles.close}>
             <Feather name="x" size={20} color={T.text} />

@@ -946,6 +946,11 @@
       "shieldCounter": "the next damage or destruction removes one instead",
       "finalityCounter": "exiled if it would die"
     },
+    "copy": {
+      "badge": "Copy",
+      "a11y": "A copy of {{name}}",
+      "really": "A copy, until it ends: really {{name}}"
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",

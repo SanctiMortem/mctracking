@@ -946,6 +946,11 @@
       "shieldCounter": "el próximo daño o destrucción quita uno en su lugar",
       "finalityCounter": "se exilia si fuera a morir"
     },
+    "copy": {
+      "badge": "Copia",
+      "a11y": "Una copia de {{name}}",
+      "really": "Una copia, mientras dure: en realidad {{name}}"
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",

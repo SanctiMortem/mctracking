@@ -134,7 +134,7 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
   const { table, overlay } = view;
   for (const iid of table.players.filter((p) => !p.lost).flatMap((p) => p.zones.battlefield)) {
     const c = table.cards[iid];
-    const b = behaviourOf(c.defId);
+    const b = behaviourOf(c.copyOf ?? c.defId);
     if (!b || c.faceDown) continue;
     for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
       if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c)) && choiceAllows(a, c) && !(a.door !== undefined && c.chosen?.[`door${a.door}`] !== '1')) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });

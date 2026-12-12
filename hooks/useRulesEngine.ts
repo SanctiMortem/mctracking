@@ -13,6 +13,7 @@ import type { BoardGame } from '@/components/table/GoldfishTable';
 import type { TableEvent, ZoneId } from '@/game';
 import { commanderTax } from '@/game/core';
 import type { TableCatalog } from '@/rules/engine/catalog';
+import { shownDef } from '@/game/faceDown';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { activationCost, activationCostFromOthers, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
@@ -311,7 +312,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const g = gameRef.current;
     const card = g.state.cards[iid];
     if (!catalog || !card) return [];
-    const def = g.state.defs[card.defId];
+    const def = shownDef(g.state, card);
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
     const text = def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText;
@@ -331,7 +332,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const s = snapshotOf(g.state);
     const card = g.state.cards[iid];
     if (!catalog || !s || !card || card.controller !== SEAT) return [];
-    const def = g.state.defs[card.defId];
+    const def = shownDef(g.state, card);
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
     const abilities = b?.faces[face]?.abilities ?? [];
@@ -398,7 +399,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     for (const iid of g.state.players.flatMap((p) => p.zones.battlefield)) {
       const c = g.state.cards[iid];
       if (!c || c.controller !== SEAT || (only && iid !== only)) continue;
-      const def = g.state.defs[c.defId];
+      const def = shownDef(g.state, c);
       const b = withGrantedAbilities(view, catalog.behaviourOf, iid, catalog.behaviourOf(c.copyOf ?? c.defId));
       const face = b?.faces[c.faceIndex] ? c.faceIndex : 0;
       const abilities = b?.faces[face]?.abilities ?? [];
@@ -632,7 +633,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       ?? (grant ? g.state.players.flatMap((p) => (Object.keys(p.zones) as ZoneId[]).filter((z) => p.zones[z].includes(iid)))[0] : undefined);
     // Phased out (702.26b): it's treated as though it doesn't exist; nothing can be done with it until it phases in.
     if ((zone as string) === 'phased') return [];
-    const def = g.state.defs[card.defId];
+    const def = shownDef(g.state, card);
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const out: CardAction[] = [];
     const onStack = s.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell');
