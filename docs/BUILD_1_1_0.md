@@ -515,3 +515,9 @@ Replaces items 1–2 of "Legal changes R2" above: there is no read-aloud notice 
 - Unchanged: transcript deleted when the review is done or at 10 days; quotes only of approving account players; deletion on request; AI consent screen; Terms sheets.
 - Tests: `__tests__/unit/recording/` (popup box gating and mic pre-screen, consent freshness, banner once per recording for 5 s).
 - Note for the next native build: `GOOGLE_SERVICES_JSON` now exists in EAS production, so a `crashcheck-android` or production build picks it up (the earlier crash-check APK was built without it).
+
+### Checks after merging the consent flow (integration f0d8064)
+- tsc: 23 errors (baseline). table-server tsc: clean.
+- jest (`rules game table hooks i18n settings theme recording account legal`): 264 suites passed (1 skipped), 2,625 tests passed. Whole suite: the same 10 known DB-mocking suites fail as before, nothing new.
+- rules smoke: ALL GOOD three runs in a row. push smoke: ALL GOOD. retention smoke: all passed.
+- `expo export` iOS + Android: both bundles built. No new cloud build (no native change since e4543f4f).
