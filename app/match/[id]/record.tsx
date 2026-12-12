@@ -41,6 +41,7 @@ export default function RecordScreen() {
   const fresh = consentStillFresh(fromSetup);
   const [stage, setStage] = useState<Stage>(fresh ? 'working' : 'consent');
   const [message, setMessage] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
 
   const close = useCallback(() => {
     if (router.canDismiss()) router.dismiss();
@@ -75,6 +76,8 @@ export default function RecordScreen() {
             ? t('recording.busy')
             : t('recording.startFailedMic'),
       );
+      // The technical reason, small, so a failure on a real phone can be reported and diagnosed.
+      setDetail(res.reason === 'busy' ? null : [res.step, res.detail].filter(Boolean).join(': ') || null);
       setStage('error');
     },
     [id, userId, close, t],
@@ -107,6 +110,11 @@ export default function RecordScreen() {
         {stage === 'error' && (
           <ScrollView contentContainerStyle={styles.body}>
             <Text style={styles.intro}>{message}</Text>
+            {detail ? (
+              <Text style={styles.detail} selectable>
+                {detail}
+              </Text>
+            ) : null}
             <Pressable style={styles.primary} onPress={close} accessibilityRole="button">
               <Text style={styles.primaryText}>{t('recording.tellDecline')}</Text>
             </Pressable>
@@ -123,6 +131,7 @@ const createStyles = (t: AppTheme) => ({
   body: { padding: spacing[4], gap: spacing[4] },
   center: { alignItems: 'center' as const, gap: spacing[3], paddingTop: spacing[8] },
   intro: { color: t.colors.text.secondary, fontSize: t.typography.size['body-lg'], lineHeight: 26 },
+  detail: { color: t.colors.text.muted, fontSize: t.typography.size['body-sm'] },
   primary: {
     backgroundColor: t.colors.status.error,
     borderRadius: t.radius.lg,

@@ -275,7 +275,26 @@ async function onTick(): Promise<void> {
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
-export type StartResult = { ok: true } | { ok: false; reason: 'busy' | 'unsupported' | 'server' | 'microphone' };
+/**
+ * `step` says where a failed start stopped and `detail` carries the native / HTTP error text (never
+ * audio, transcript text or keys), so a failure on a real phone can be diagnosed from the screen.
+ */
+export type StartResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason: 'busy' | 'unsupported' | 'server' | 'microphone';
+      step?: 'server' | 'files' | 'audio_mode' | 'open';
+      detail?: string;
+    };
+
+function errorText(e: unknown): string {
+  const err = e as { code?: unknown; status?: unknown; message?: unknown } | null;
+  const parts = [err?.code, err?.status, err?.message ?? (typeof e === 'string' ? e : null)]
+    .filter((x) => x !== undefined && x !== null && x !== '')
+    .map(String);
+  return (parts.join(' · ') || 'unknown error').slice(0, 300);
+}
 
 /**
  * Starts recording a match: creates the server row (consent time), then opens the first file.
@@ -300,28 +319,39 @@ export function startRecording(input: {
         consented_at: new Date(consentedAt).toISOString(),
       });
       id = res.data.id;
-    } catch {
+    } catch (e) {
+      console.warn('[recorder] start failed at server:', errorText(e));
       emit(IDLE);
-      return { ok: false, reason: 'server' } as const;
+      return { ok: false, reason: 'server', step: 'server', detail: errorText(e) } as const;
     }
-    await prepareRecordingDir(id);
-    await putRecording(id, () => ({
-      id,
-      matchId: input.matchId,
-      userId: input.userId,
-      createdAt: consentedAt,
-      consentedAt,
-      state: 'recording',
-      segments: [],
-      lastError: null,
-    }));
-    segmentIndex = 0;
-    emit({ recordingId: id });
+    let step: 'files' | 'audio_mode' | 'open' = 'files';
     try {
+      await prepareRecordingDir(id);
+      await putRecording(id, () => ({
+        id,
+        matchId: input.matchId,
+        userId: input.userId,
+        createdAt: consentedAt,
+        consentedAt,
+        state: 'recording',
+        segments: [],
+        lastError: null,
+      }));
+      segmentIndex = 0;
+      emit({ recordingId: id });
+      step = 'audio_mode';
       await setRecordingMode(true);
+      step = 'open';
       await openSegment(id);
-    } catch {
+    } catch (e) {
+      const detail = errorText(e);
+      console.warn(`[recorder] start failed at ${step}:`, detail);
       // Nothing usable was captured: undo everything, server row included.
+      try {
+        native?.release?.();
+      } catch {
+        // already released
+      }
       native = null;
       await dropRecording(id).catch(() => undefined);
       await authed(`/api/matches/${input.matchId}/recordings`, 'PATCH', { recording_id: id, status: 'cancelled' }).catch(
@@ -329,7 +359,7 @@ export function startRecording(input: {
       );
       await setRecordingMode(false).catch(() => undefined);
       emit(IDLE);
-      return { ok: false, reason: 'microphone' } as const;
+      return { ok: false, reason: 'microphone', step, detail } as const;
     }
     startWatching();
     return { ok: true } as const;
@@ -355,7 +385,8 @@ export function resumeRecording(): Promise<boolean> {
       await setRecordingMode(true);
       await openSegment(id);
       return true;
-    } catch {
+    } catch (e) {
+      console.warn('[recorder] resume failed:', errorText(e));
       native = null;
       return false;
     }
