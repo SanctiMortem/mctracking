@@ -20,7 +20,7 @@ Every route 1.0.2 calls answers the same way, with these differences:
 - `POST /api/matches/:id/narration`: two new actions; the old ones are unchanged.
 - `GET /api/tables`: unchanged without `group_id`.
 - `DELETE /api/auth/account`: same response; it now also removes the person's recording rows, reports, transcripts and their quotes in pod recaps (replaced by "Former player").
-- `/privacy` now shows the 1.1.0 policy (it describes the optional AI features; 1.0.2 has none of them turned on, which the policy allows as "optional").
+- `/privacy` now shows the 1.1.0 policy (it describes the optional AI features, which 1.0.2 does not have).
 
 ## Vercel environment variables (production)
 | Variable | Needed for | State |
