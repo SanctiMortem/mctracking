@@ -29,7 +29,8 @@ import {
   type ZoneId,
 } from '@/game';
 import { shownDef } from '@/game/faceDown';
-import { useGoldfish, type LogLine, type SoloPersist } from '@/hooks/useGoldfish';
+import { opponentOf, useGoldfish, type LogLine, type SoloOpponent, type SoloPersist } from '@/hooks/useGoldfish';
+import { useAiOpponent } from '@/hooks/useAiOpponent';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
@@ -114,6 +115,8 @@ interface Props {
   catalog?: TableCatalog | null;
   /** Keep the game on this phone (saved as it goes), maybe resuming a saved one. */
   persist?: SoloPersist;
+  /** Labs "Play against the computer": the computer plays this deck at seat 1 (a resumed game brings its own). */
+  opponent?: SoloOpponent | null;
 }
 
 /** Where the board's game comes from: this phone (solo) or the table server (Phase 2). */
@@ -135,8 +138,11 @@ export interface BoardGame {
   rulesHost?: boolean;
 }
 
-export function GoldfishTable({ deck, playerName, onExit, searchTokens, findTokenArt, catalog, persist }: Props) {
-  const solo = useGoldfish(deck, playerName, persist);
+export function GoldfishTable({ deck, playerName, onExit, searchTokens, findTokenArt, catalog, persist, opponent }: Props) {
+  const solo = useGoldfish(deck, playerName, persist, opponent);
+  // A game against the computer (a new one, or a saved one with a second seat): the computer plays seat 1.
+  const versus = !!(opponent ?? opponentOf(persist?.saved?.state));
+  useAiOpponent(solo, versus ? catalog ?? null : null, versus ? 1 : null);
   const { game, rules } = useRulesEngine(solo, catalog ?? null);
   return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} />;
 }
@@ -449,6 +455,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {/* Solo: you lost (drew from an empty library, life 0…). Said plainly, so the table doesn't look frozen. */}
         {state.players.length === 1 && me.lost ? (
           <Banner text={`You lost: ${LOSS_WORDS[me.lost] ?? me.lost} (turn ${state.turn}).`} action={game.restart ? 'New game' : 'Leave'} onAction={() => (game.restart ? game.restart() : onExit())} />
+        ) : null}
+        {/* Against the computer (only a game on this phone has New game): who won, said plainly. */}
+        {state.players.length > 1 && game.restart && (me.lost || state.players.every((p) => p.seat === SEAT || p.lost)) ? (
+          <Banner text={me.lost ? `You lost: ${LOSS_WORDS[me.lost] ?? me.lost} (turn ${state.turn}).` : `You won (turn ${state.turn}).`} action="New game" onAction={() => game.restart?.()} />
         ) : null}
         {/* Who goes first (103.1): the roll, on every phone, during the first turn or until read. */}
         {rules?.snap.firstRoll && state.turn === 1 && !rollRead ? (

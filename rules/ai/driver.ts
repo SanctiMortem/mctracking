@@ -1,0 +1,152 @@
+/**
+ * One step of the computer's seat, pure: given the whole table (this phone holds it, the game is
+ * local), what the computer does next as table events to apply, or null when it is not its move.
+ *
+ *   - mulligan phase: keep or mulligan, then the cards to the bottom (mulligan.ts);
+ *   - asked a question, or holding priority: the opponent decides on ITS view (`viewFor`), the
+ *     engine runs the action on the whole table (`rulesStep`), exactly as a phone's tap would;
+ *   - its turn with nobody holding priority: it moves the turn on (the phone's Next).
+ *
+ * Refused or thrown, the action is noted and the plain choice is tried instead: for a question the
+ * engine's default answer, then cancel; for anything else a pass, then cancel. So it never takes
+ * an illegal action and never leaves the game waiting on it. The driver returns null only when even
+ * those were refused (the engine then is stuck and says so on the table).
+ */
+import { apply } from '@/game/core';
+import type { SeatId, TableEvent, TableState } from '@/game/types';
+import { viewFor } from '@/game/view';
+import { publicName } from '@/game/faceDown';
+import { defaultAnswer } from '@/rules/engine/sandbox';
+import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
+import type { BehaviourOf } from '@/rules/engine/run';
+import type { Question } from '@/rules/stack/resolve';
+import { mulliganStep } from './mulligan';
+import { refusalKey } from './player';
+import type { Opponent, Rng } from './types';
+
+export interface AiStep {
+  events: TableEvent[];
+  /** The action the engine took (null for mulligan-phase events). */
+  action: RulesAction | null;
+  /** A public line for the game log ("Computer casts Llanowar Elves"), or null (passes, bookkeeping). */
+  text: string | null;
+  /** Why, in the opponent's words (tests, the simulation). */
+  why: string;
+  /** Worth watching (a land, a spell, an attack): the phone waits a little longer before it. */
+  shown: boolean;
+  /** Refused actions on the way to this one. */
+  refused: number;
+}
+
+const ended = (t: TableState) => t.players.length > 1 && t.players.filter((p) => !p.lost).length <= 1;
+
+/** Whose move the table waits on now (a seat), or null. */
+export function waitingOn(state: TableState): SeatId | null {
+  if (ended(state)) return null;
+  if (state.phase === 'mulligan') {
+    const p = state.players.find((x) => !x.lost && (!x.kept || x.toBottom > 0));
+    return p ? p.seat : null;
+  }
+  const s = snapshotOf(state);
+  if (!s || s.stuck) return null;
+  if (s.pending) return s.pending.seat;
+  if (s.stack.priority !== null) return s.stack.priority;
+  return state.activeSeat;
+}
+
+/** Is it the computer's move now? */
+export function aiToMove(state: TableState, seat: SeatId): boolean {
+  if (ended(state) || state.players[seat]?.lost) return false;
+  if (state.phase === 'mulligan') { const p = state.players[seat]; return !!p && (!p.kept || p.toBottom > 0); }
+  const s = snapshotOf(state);
+  if (!s || s.stuck) return false;
+  if (s.pending) return s.pending.seat === seat;
+  if (s.stack.priority !== null) return s.stack.priority === seat;
+  return state.activeSeat === seat && !s.stack.items.length;
+}
+
+function cardWords(state: TableState, iid: string) {
+  return publicName(state, iid, 'a card');
+}
+
+/** The public log line for an action the engine took (null: nothing worth a line). */
+function lineFor(before: TableState, seat: SeatId, action: RulesAction, q: Question | undefined): string | null {
+  const who = before.players[seat]?.name ?? 'The computer';
+  switch (action.kind) {
+    case 'play_land': return `${who} plays ${cardWords(before, action.iid)}`;
+    case 'cast': return `${who} casts ${before.cards[action.iid]?.faceDown || action.info?.faceDown ? 'a face-down spell' : cardWords(before, action.iid)}`;
+    case 'activate': return `${who} activates ${cardWords(before, action.iid)}`;
+    case 'answer': {
+      if (!q || q.kind !== 'choose_objects' || !Array.isArray(action.answer)) return null;
+      const ids = action.answer as string[];
+      const names = ids.map((i) => (/^p\d+$/.test(i) ? before.players[Number(i.slice(1))]?.name ?? i : cardWords(before, i)));
+      if (/attack .*with which creatures/i.test(q.text)) return ids.length ? `${who} attacks with ${names.join(', ')}` : `${who} doesn't attack`;
+      if (/block with which creatures/i.test(q.text)) return ids.length ? `${who} blocks with ${names.join(', ')}` : `${who} doesn't block`;
+      return null;
+    }
+    default: return null;
+  }
+}
+
+/** Run one rules action on the whole table; null when the engine refuses it or throws. */
+function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng?: Rng): TableEvent[] | null {
+  try {
+    const r = rulesStep(state, action, behaviourOf, rng);
+    if (r.error || !r.events.length) return null;
+    // Applied here once, so an event the table can't take is a refusal too, not a crash on the phone.
+    r.events.reduce(apply, state);
+    return r.events;
+  } catch {
+    return null;
+  }
+}
+
+/** The computer's next step at this table, or null when it isn't its move (or nothing it may do is accepted). */
+export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourOf: BehaviourOf, rng?: Rng): AiStep | null {
+  if (!aiToMove(state, seat)) return null;
+  if (state.phase === 'mulligan') {
+    const m = mulliganStep(state, seat, rng);
+    return m ? { events: m.events, action: null, text: m.text, why: m.text, shown: true, refused: 0 } : null;
+  }
+  const s = snapshotOf(state)!;
+  const q = s.pending?.seat === seat ? s.private[String(seat)]?.question : undefined;
+  // Nobody holds priority on its turn: move the turn on.
+  if (!s.pending && s.stack.priority === null) {
+    const adv: RulesAction = { kind: 'advance', seat, until: 'next_turn' };
+    const ev = tryRun(state, adv, behaviourOf, rng);
+    return ev ? { events: ev, action: adv, text: null, why: 'nobody has priority on my turn: next', shown: false, refused: 0 } : null;
+  }
+  let refused = 0;
+  let decided: RulesAction | null = null;
+  try {
+    decided = ai.decide(viewFor(state, seat));
+  } catch {
+    decided = null; // a bug in the opponent never stops the game: the plain choice below
+  }
+  const tries: { action: RulesAction; why: string }[] = [];
+  if (decided) tries.push({ action: decided, why: ai.why });
+  if (q) {
+    tries.push({ action: { kind: 'answer', seat, answer: defaultAnswer(q) }, why: 'the plain answer' });
+    tries.push({ action: { kind: 'cancel', seat }, why: 'drop the question' });
+  } else {
+    tries.push({ action: { kind: 'pass', seat }, why: 'pass' });
+    tries.push({ action: { kind: 'cancel', seat }, why: 'pass refused: cancel' });
+    if (state.activeSeat === seat) tries.push({ action: { kind: 'advance', seat, until: 'next_turn' }, why: 'move the turn on' });
+  }
+  const seen = new Set<string>();
+  for (const t of tries) {
+    const k = JSON.stringify(t.action);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const ev = tryRun(state, t.action, behaviourOf, rng);
+    if (ev) {
+      // The question was dropped: the cast or activation that asked it doesn't happen; not tried again this turn.
+      if (t.action.kind === 'cancel') ai.noteRefusal('cancelled', state.turn);
+      const text = lineFor(state, seat, t.action, q);
+      return { events: ev, action: t.action, text, why: t.why, shown: !!text || t.action.kind === 'answer', refused };
+    }
+    refused++;
+    ai.noteRefusal(refusalKey(t.action), state.turn);
+  }
+  return null;
+}

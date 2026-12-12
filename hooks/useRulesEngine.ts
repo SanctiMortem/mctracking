@@ -274,8 +274,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // At a table game only the host's phone switches it on, for everyone.
     if (game.rules && !game.rulesHost) return;
     started.current = true;
-    // A table game gets the table's auto-pass (docs/AUTO_PASS_DESIGN.md §9); solo stays as it was.
-    act({ kind: 'start', ...(game.rules && state.players.length > 1 ? { flow: 'auto' as const } : {}) });
+    // A table of two or more (a table game, or a game against the computer) gets the table's auto-pass
+    // (docs/AUTO_PASS_DESIGN.md §9); solo stays as it was.
+    act({ kind: 'start', ...(state.players.length > 1 ? { flow: 'auto' as const } : {}) });
   }, [catalog, state?.phase, state?.rules, game.rules, game.rulesHost, act]);
 
   // Moves made by hand: applied as they are; the engine settles what follows.
