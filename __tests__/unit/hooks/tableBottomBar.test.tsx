@@ -315,7 +315,7 @@ describe('the table screen: one bar at the bottom', () => {
     const dims = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1 });
     const a = render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     expect(flat(screen.getByTestId('right-column').props.style).width).toBe(300);
-    expect(flat(screen.getAllByTestId('bottom-bar')[0].props.style)).toMatchObject({ alignSelf: 'stretch', overflow: 'hidden' });
+    expect(flat(screen.getAllByTestId('bottom-bar')[0].props.style)).toMatchObject({ alignSelf: 'stretch', maxWidth: '100%' });
     a.unmount();
     dims.mockReturnValue({ width: 844, height: 390, scale: 2, fontScale: 1 });
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);

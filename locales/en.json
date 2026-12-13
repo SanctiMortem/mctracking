@@ -1098,18 +1098,18 @@
     },
     "pass": {
       "title": "When the game passes for you",
-      "casts": "Pass all casts and triggers (default)",
-      "castsHint": "Stops on your turn, when you're attacked and when you must answer",
-      "targeted": "Pass until something targets me",
+      "casts": "Pass all casts and triggers, even aimed at me",
+      "castsHint": "Stops only on your turn, when you're attacked and when you must answer",
+      "targeted": "Pass until something targets me (default)",
       "targetedHint": "Also stops when a spell or ability targets you or your things",
-      "next": "Hold next priority (once, then back to the default)",
+      "next": "Hold next priority (once, then back to your setting)",
       "nextHint": "Stops for you once, even if the game would pass",
       "all": "Hold every priority",
       "allHint": "Stops at every priority until you tap Pass",
       "a11y": "Pass setting: {{mode}}. Tap to change",
       "face": {
-        "casts": "Auto",
-        "targeted": "Target",
+        "casts": "Pass all",
+        "targeted": "Until targeted",
         "next": "Hold 1",
         "all": "Hold all"
       }

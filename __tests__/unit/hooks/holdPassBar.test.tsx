@@ -17,15 +17,15 @@ const controls = (g: LiveTable, act = jest.fn()) => ({ snap: g.snap, act, catalo
 const table = () => new LiveTable(CARDS, [['Heal'], []]).act({ kind: 'start', flow: 'auto' });
 const Bars = ({ g, c }: { g: LiveTable; c: RulesControls }) => <><RulesBar state={g.t} rules={c} onStack={() => {}} /><TurnButtons state={g.t} rules={c} /></>;
 
-it('the segment shows Auto; a tap pops the four settings with the default marked; picking one sends it and closes', () => {
+it('the segment names the setting (Until targeted, the default); a tap pops the four settings with it marked; picking one sends it and closes', () => {
   const g = table();
   const act = jest.fn();
   render(<Bars g={g} c={controls(g, act)} />);
-  expect(screen.getByText('Auto')).toBeTruthy();
+  expect(screen.getByText('Until targeted')).toBeTruthy();
   expect(screen.queryByTestId('pass-pop')).toBeNull();
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.getByTestId('pass-pop')).toBeTruthy();
-  const rows = ['Pass all casts and triggers (default)', 'Pass until something targets me', 'Hold next priority (once, then back to the default)', 'Hold every priority'];
+  const rows = ['Pass until something targets me (default)', 'Pass all casts and triggers, even aimed at me', 'Hold next priority (once, then back to your setting)', 'Hold every priority'];
   for (const r of rows) expect(screen.getByLabelText(r)).toBeTruthy();
   expect(screen.getByLabelText(rows[0]).props.accessibilityState?.selected).toBe(true);
   expect(screen.getByLabelText(rows[3]).props.accessibilityState?.selected).toBe(false);
@@ -46,16 +46,16 @@ it('the face follows the setting; from a hold, the level rows lower the hand (an
   expect(screen.getByText('Hold all')).toBeTruthy();
   expect(screen.getByText(/Holding every priority/)).toBeTruthy();
   fireEvent.press(screen.getByTestId('pass-setting'));
-  fireEvent.press(screen.getByLabelText('Pass until something targets me'));
-  expect(act.mock.calls).toEqual([[{ kind: 'hold', seat: 0, on: false }], [{ kind: 'pass_level', seat: 0, level: 'targeted' }]]);
+  fireEvent.press(screen.getByLabelText('Pass all casts and triggers, even aimed at me'));
+  expect(act.mock.calls).toEqual([[{ kind: 'hold', seat: 0, on: false }], [{ kind: 'pass_level', seat: 0, level: 'casts' }]]);
   v.unmount();
   const n = table().act({ kind: 'hold', seat: 0, mode: 'next' });
   const v2 = render(<Bars g={n} c={controls(n)} />);
   expect(screen.getByText('Hold 1')).toBeTruthy();
   v2.unmount();
-  const t = table().act({ kind: 'pass_level', seat: 0, level: 'targeted' });
+  const t = table().act({ kind: 'pass_level', seat: 0, level: 'casts' });
   render(<Bars g={t} c={controls(t)} />);
-  expect(screen.getByText('Target')).toBeTruthy();
+  expect(screen.getByText('Pass all')).toBeTruthy();
 });
 
 it('the big button is the one tap: it passes with no flag, and the engine then ends Hold: All', () => {
@@ -85,14 +85,14 @@ it('without the table auto-pass the targeted level is not offered', () => {
 it('a narrow phone (Gabo, playing the computer): the bar goes compact — the pass setting is an icon, the labels shrink to fit, nothing is cut', () => {
   const g = table();
   render(<TurnButtons state={g.t} rules={controls(g)} compact />);
-  // The pass setting keeps its name for screen readers and in its pop-up, its face is an icon.
-  expect(screen.queryByText('Auto')).toBeNull();
-  expect(screen.getByTestId('pass-setting').props.accessibilityLabel).toMatch(/Pass all casts and triggers/);
+  // The pass setting: its icon and its name, small (Gabo on the iPad: only an arrow, the setting unknown).
+  expect(screen.getByTestId('pass-setting-name').props.children).toBe('Until targeted');
+  expect(screen.getByTestId('pass-setting').props.accessibilityLabel).toMatch(/Pass until something targets me/);
   // The turn area may shrink inside the bar and the big label shrinks to fit (Spanish "Siguiente paso").
   const big = screen.getByText('Next step');
   expect(big.props.adjustsFontSizeToFit).toBe(true);
   const flat = (s: unknown) => Object.assign({}, ...([s].flat(4).filter(Boolean) as object[]));
-  expect(flat(screen.getByTestId('pass-setting').props.style).width).toBeLessThanOrEqual(40);
+  expect(flat(screen.getByTestId('pass-setting').props.style).width).toBeLessThanOrEqual(46);
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.getByTestId('pass-pop')).toBeTruthy();
 });

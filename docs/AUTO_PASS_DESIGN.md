@@ -272,10 +272,12 @@ A trigger that needs no input goes on the stack and resolves without stopping an
 chevron segment beside it shows the current setting (*Auto*, *Target*, *Hold 1*, *Hold all*). A tap
 on the segment pops the settings up above it, the same way the zones button pops the piles, with
 the current one marked:
-- *Pass all casts and triggers* (default; `pass_level` `casts`);
-- *Pass until something targets me* (`pass_level` `targeted`: also stop when the top of the stack
-  targets the player, a permanent of theirs or a spell of theirs, and isn't theirs). Only offered
-  when the table runs the auto-pass;
+- *Pass until something targets me* (the default since 2026-12-12, also when `pass_level` is absent;
+  `pass_level` `targeted`: stop when the top of the stack targets the player, a permanent of theirs or a
+  spell of theirs, and isn't theirs). Only offered when the table runs the auto-pass. It became the
+  default after Gabo got no chance to answer a bounce spell aimed at his commander while holding a free
+  Deflecting Swat (§2.2 had "Something targets me: Always" from the start; phase 1 had made it opt-in);
+- *Pass all casts and triggers, even aimed at me* (`pass_level` `casts`, now stored explicitly);
 - *Hold next priority* (`hold` with `mode: 'next'`): stops at the player's very next priority, then
   is used up;
 - *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority until they tap Pass.

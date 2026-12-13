@@ -143,8 +143,11 @@ export interface RulesSnapshot {
    * phases, when attacked, when something asks them, right after they cast or activate, or when they hold.
    */
   flow?: 'auto';
-  /** Per seat, a pass level other than the default "pass all casts and triggers": also stop when something targets me or mine. */
-  passLevel?: Record<string, 'targeted'>;
+  /**
+   * Per seat, the pass level picked: 'targeted' (the default, also when absent: stop when something targets me
+   * or mine) or 'casts' (pass every cast and trigger, even one aimed at me).
+   */
+  passLevel?: Record<string, 'targeted' | 'casts'>;
   /** The seat that just cast or activated (117.3c: it keeps priority): not passed for until someone passes. */
   justActed?: number;
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
@@ -341,6 +344,11 @@ function gameEnded(table: TableState): boolean {
 
 function liveSeats(table: TableState): SeatId[] {
   return table.players.filter((p) => !p.lost).map((p) => p.seat);
+}
+
+/** A seat's pass level: what it picked, else the default — stop when something targets it or its things. */
+export function passLevelOf(snap: { passLevel?: Record<string, 'targeted' | 'casts'> }, seat: number): 'targeted' | 'casts' {
+  return snap.passLevel?.[String(seat)] ?? 'targeted';
 }
 
 export function startSnapshot(table: TableState, flow?: 'auto'): RulesSnapshot {
@@ -3106,7 +3114,9 @@ class Live {
     // 117.3c: who just cast or activated keeps priority (they may add more, as Scion's two activations).
     if (this.snap.justActed === seat) return true;
     // "Pass until something targets me": the top item targets them, a permanent of theirs or a spell of theirs.
-    if (this.snap.passLevel?.[String(seat)] === 'targeted') {
+    // The default since 2026-12-12 (AUTO_PASS_DESIGN §2.2 "Something targets me: Always"; Gabo got no chance to
+    // answer a Cyclonic Rift aimed at his commander with a free Deflecting Swat in hand): only 'casts' skips it.
+    if (passLevelOf(this.snap, seat) === 'targeted') {
       const top = topItem(this.stack);
       if (top && top.controller !== seat) {
         const mine = (t: Target) => ('seat' in t ? t.seat === seat
@@ -3148,7 +3158,7 @@ class Live {
     const rest = Object.fromEntries(Object.entries(this.snap.passLevel ?? {}).filter(([k]) => k !== String(seat)));
     const { passLevel: _p, ...snap } = this.snap;
     void _p;
-    this.snap = { ...snap, ...(level === 'targeted' ? { passLevel: { ...rest, [String(seat)]: 'targeted' } } : Object.keys(rest).length ? { passLevel: rest as Record<string, 'targeted'> } : {}) };
+    this.snap = { ...snap, passLevel: { ...rest, [String(seat)]: level } };
   }
 
   skipIdle() {

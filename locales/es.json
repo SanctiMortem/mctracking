@@ -1098,18 +1098,18 @@
     },
     "pass": {
       "title": "Cuándo el juego pasa por ti",
-      "casts": "Pasar todos los hechizos y disparos (por defecto)",
-      "castsHint": "Para en tu turno, cuando te atacan y cuando debes responder",
-      "targeted": "Pasar hasta que algo me haga objetivo",
+      "casts": "Pasar todos los hechizos y disparos, aunque me apunten",
+      "castsHint": "Para solo en tu turno, cuando te atacan y cuando debes responder",
+      "targeted": "Pasar hasta que algo me haga objetivo (por defecto)",
       "targetedHint": "También para cuando un hechizo o habilidad te hace objetivo a ti o a tus cosas",
-      "next": "Retener la próxima prioridad (una vez, luego vuelve al defecto)",
+      "next": "Retener la próxima prioridad (una vez, luego vuelve a tu ajuste)",
       "nextHint": "Para por ti una vez, aunque el juego pasaría",
       "all": "Retener cada prioridad",
       "allHint": "Para en cada prioridad hasta que toques Pasar",
       "a11y": "Ajuste de pase: {{mode}}. Toca para cambiar",
       "face": {
-        "casts": "Auto",
-        "targeted": "Objetivo",
+        "casts": "Pasar todo",
+        "targeted": "Hasta objetivo",
         "next": "Retener 1",
         "all": "Retener todo"
       }
