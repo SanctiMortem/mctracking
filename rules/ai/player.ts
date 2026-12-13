@@ -31,6 +31,8 @@ import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
 import type { Opponent, Rng, Weights } from './types';
 import { NORMAL } from './weights';
+import { faceUpCost } from '@/rules/engine/faceDown';
+import { normName, type GamePlan, type TargetKind } from './plan';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
 const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb']);
@@ -63,6 +65,8 @@ export function refusalKey(a: RulesAction): string {
 
 export interface AiOptions {
   weights?: Weights;
+  /** LABS "Smart AI": the deck's game plan (plan.ts), already checked against the deck. */
+  plan?: GamePlan | null;
   /** Only used when `weights.randomness` or `weights.skipDevelop` is above 0, and for die rolls. */
   rng?: Rng;
 }
@@ -85,9 +89,67 @@ export class AiPlayer implements Opponent {
   private lastWhy = '';
   private pendingX = 0;
 
+  readonly plan: GamePlan | null;
   constructor(readonly seat: SeatId, readonly behaviourOf: BehaviourOf, opts: AiOptions = {}) {
-    this.weights = opts.weights ?? NORMAL;
+    const w = opts.weights ?? NORMAL;
+    this.plan = opts.plan ?? null;
+    // The plan's attack posture moves the combat dials (the rest of the weights stay).
+    const posture = this.plan?.attack;
+    this.weights = posture === 'aggressive' ? { ...w, tradeRatio: w.tradeRatio * 1.5, safetyLife: 0, chumpLife: Math.max(2, w.chumpLife - 2) }
+      : posture === 'defensive' ? { ...w, tradeRatio: w.tradeRatio * 0.7, safetyLife: w.safetyLife + 6, chumpLife: w.chumpLife + 2 }
+      : w;
     this.rng = opts.rng ?? Math.random;
+  }
+
+  // ── The plan (Smart AI): lookups by card name ──
+
+  private cardName(view: TableState, iid: string) { return view.defs[view.cards[iid]?.defId]?.name ?? ''; }
+  private planCard(view: TableState, iid: string) {
+    const n = normName(this.cardName(view, iid));
+    return this.plan?.cards.find((c) => normName(c.name) === n) ?? null;
+  }
+  private planRules(view: TableState, iid: string, kind: 'cast_before' | 'only_with' | 'hold_for_response') {
+    const n = normName(this.cardName(view, iid));
+    return (this.plan?.rules ?? []).filter((r) => r.kind === kind && normName(r.card) === n);
+  }
+  /** A face-up permanent with this name under my control. */
+  private haveOut(view: TableState, name: string) {
+    const n = normName(name);
+    return view.players.flatMap((p) => p.zones.battlefield).some((i) => view.cards[i]?.controller === this.seat && !view.cards[i]?.faceDown && normName(this.cardName(view, i)) === n);
+  }
+  /** The plan's way to cast this card that it can use now (its "needs" card out), or null. */
+  private planWay(view: TableState, iid: string, way: string) {
+    const n = normName(this.cardName(view, iid));
+    return (this.plan?.ways ?? []).find((w) => w.way === way && normName(w.card) === n && (!w.needs || this.haveOut(view, w.needs))) ?? null;
+  }
+  /** Score from the plan for casting this card now (0 without a plan); null: the plan says not now. */
+  private planScore(view: TableState, iid: string): number | null {
+    if (!this.plan) return 0;
+    // Held for a response: never cast on its own turn.
+    if (this.planRules(view, iid, 'hold_for_response').length) return null;
+    // "Do not cast A unless B is on the battlefield".
+    if (this.planRules(view, iid, 'only_with').some((r) => r.other && !this.haveOut(view, r.other))) return null;
+    const pc = this.planCard(view, iid);
+    let score = pc ? (pc.priority - 5) * 2 : 0;
+    // "Cast X before Y": this card waits while an X that comes first is still in hand.
+    const me = view.players[this.seat];
+    const waitsFor = (this.plan.rules ?? []).filter((r) => r.kind === 'cast_before' && r.other && normName(r.other) === normName(this.cardName(view, iid)));
+    if (waitsFor.some((r) => me.zones.hand.some((h) => normName(this.cardName(view, h)) === normName(r.card)) && !this.haveOut(view, r.card))) score -= 12;
+    // …and the card that comes first gets a push.
+    if (this.planRules(view, iid, 'cast_before').length) score += 3;
+    return score;
+  }
+  /** Extra worth as a removal target, by the plan's order of what to remove first. */
+  private targetBonus(view: TableState, chars: CharsOf, iid: string): number {
+    const order = this.plan?.targets ?? [];
+    if (!order.length) return 0;
+    const c = view.cards[iid];
+    const tl = chars(iid)?.typeLine ?? view.defs[c?.defId ?? '']?.typeLine ?? '';
+    const kinds: TargetKind[] = [];
+    if (c?.commander) kinds.push('commander');
+    for (const k of ['creature', 'planeswalker', 'artifact', 'enchantment', 'land'] as const) if (new RegExp(`\\b${k}\\b`, 'i').test(tl)) kinds.push(k);
+    const best = Math.min(...kinds.map((k) => { const i = order.indexOf(k); return i < 0 ? 99 : i; }));
+    return best === 99 ? 0 : (order.length - best) * 3;
   }
 
   get why() { return this.lastWhy; }
@@ -234,7 +296,7 @@ export class AiPlayer implements Opponent {
     const chars = this.charsOf(view);
     const mine = view.activeSeat === this.seat;
     const main = view.step === 'main1' || view.step === 'main2';
-    if (s.stack.items.length) return null; // no responses: nothing fancy is held up
+    if (s.stack.items.length) return this.planResponse(view, s); // responses only with a plan's held counterspell
     if (!mine || !main) return null;
 
     // 1. The land drop.
@@ -258,6 +320,9 @@ export class AiPlayer implements Opponent {
     // 4. The best spell it can pay for.
     const cast = this.bestCast(view, s, chars);
     if (cast) return cast;
+    // 4b. With a plan: turn a face-down creature face up when it can pay (any time it has priority, 702.37e).
+    const up = this.faceUp(view);
+    if (up) return up;
     // 5. Creatures' abilities, in main 2 only (creatures are kept for combat).
     if (view.step === 'main2') {
       const other = this.activations(view, s, chars, false);
@@ -306,7 +371,7 @@ export class AiPlayer implements Opponent {
     const ev = this.ev(view);
     const w = this.weights;
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
-    const cands: { iid: string; score: number; why: string; x?: number; alt?: { alt: string; mana: string; label: string } }[] = [];
+    const cands: { iid: string; score: number; why: string; x?: number; alt?: { alt: string; mana: string; label: string }; faceDown?: 'morph' | 'megamorph' | 'disguise' }[] = [];
     const landCount = me.zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
     const grantedIids = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat).flatMap((m) => m.iids).filter((i) => view.cards[i] && !isPlaceholder(i));
     const yard = me.zones.graveyard.filter((i) => this.altsOf(view, i).some((a) => FROM_YARD.has(a.alt)));
@@ -323,11 +388,23 @@ export class AiPlayer implements Opponent {
       if (!permanent && (!effects.length || hasUnread(effects))) continue;
       if (permanent && this.skipThisTurn) continue;
       const inYard = yard.includes(iid);
-      // Alternative costs: only the ones that cast a card from the graveyard (the plain cost otherwise).
-      const altPick = inYard ? this.altsOf(view, iid).find((a) => FROM_YARD.has(a.alt) && a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind))) : undefined;
+      // Alternative costs: the ones that cast a card from the graveyard (the plain cost otherwise); with a plan,
+      // also overload and dash where the plan says so (when it can pay, else the plain cost).
+      const planAlt = !inYard && this.plan ? this.altsOf(view, iid).find((a) => (a.alt === 'overload' || a.alt === 'dash') && this.planWay(view, iid, a.alt) && !a.costs.length && this.payForAbility(view, iid, a.mana) !== null) : undefined;
+      const altPick = inYard ? this.altsOf(view, iid).find((a) => FROM_YARD.has(a.alt) && a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind))) : planAlt;
       if (inYard && !altPick) continue;
       const kinds = this.kinds(effects);
-      let score = (def.manaValue ?? 0) * w.manaValue + (c.commander ? w.commander : 0);
+      // The plan (Smart AI): its priorities and sequencing; null = not now.
+      const fromPlan = this.planScore(view, iid);
+      // Face down for {3} (morph, megamorph, disguise) when the plan relies on it (Yarus out, say).
+      if (this.planWay(view, iid, 'face_down') && me.zones.hand.includes(iid)) {
+        const how = faceUpCost(view, this.behaviourOf, iid)?.how;
+        if ((how === 'morph' || how === 'megamorph' || how === 'disguise') && !this.refused.has(`cast:${iid}`) && this.payForAbility(view, iid, '{3}') !== null) {
+          cands.push({ iid, score: 3 * w.manaValue + 4 * w.body + (this.planCard(view, iid)?.priority ?? 5) + 8, why: 'the plan: cast it face down', faceDown: how });
+        }
+      }
+      if (fromPlan === null) continue;
+      let score = (def.manaValue ?? 0) * w.manaValue + (c.commander ? w.commander : 0) + fromPlan;
       let why = permanent ? 'develop the board' : 'spell';
       if (/\bCreature\b/.test(frontType(def.typeLine))) score += (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body;
       if (!permanent) {
@@ -351,7 +428,7 @@ export class AiPlayer implements Opponent {
       if (landCount < w.rampUntil && (kinds.includes('search') || kinds.includes('add_mana') || (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility))) { score += w.ramp; why = `${why}, mana first`; }
       if (altPick) {
         if (this.payForAbility(view, iid, altPick.mana === '{0}' ? '' : altPick.mana) === null) continue;
-        cands.push({ iid, score: score + this.jitter(5), why: `${why}, ${altPick.label}`, alt: altPick });
+        cands.push({ iid, score: score + (planAlt ? 4 : 0) + this.jitter(5), why: `${why}, ${altPick.label}`, alt: altPick });
         continue;
       }
       let x: number | undefined;
@@ -365,6 +442,11 @@ export class AiPlayer implements Opponent {
     cands.sort((a, b) => b.score - a.score);
     const best = cands[0];
     if (!best) return null;
+    if (best.faceDown) {
+      const pay = this.payForAbility(view, best.iid, '{3}');
+      this.lastWhy = `cast ${this.nameOf(view, best.iid)} face down (${best.why})`;
+      return { kind: 'cast', seat: this.seat, iid: best.iid, info: { faceDown: best.faceDown } as never, ...(pay && pay !== 'none' ? { pay } : {}) };
+    }
     if (best.alt) {
       const pay = this.payForAbility(view, best.iid, best.alt.mana === '{0}' ? '' : best.alt.mana);
       this.lastWhy = `cast ${this.nameOf(view, best.iid)} (${best.why})`;
@@ -378,6 +460,43 @@ export class AiPlayer implements Opponent {
 
   private altsOf(view: TableState, iid: string): { alt: string; mana: string; label: string; costs: { kind: string }[] }[] {
     try { return altCosts(this.ev(view), this.behaviourOf, this.seat, iid) as never; } catch { return []; }
+  }
+
+  /** With a plan: a face-down creature of mine turned face up, when its cost is mana it can pay. */
+  private faceUp(view: TableState): RulesAction | null {
+    if (!this.plan) return null;
+    for (const iid of view.players.flatMap((p) => p.zones.battlefield)) {
+      const c = view.cards[iid];
+      if (!c || c.controller !== this.seat || !c.faceDown || this.refused.has(`up:${iid}`)) continue;
+      const cost = faceUpCost(view, this.behaviourOf, iid, snapOf(view)?.overlay.castOf?.[iid]?.faceDown);
+      if (!cost || !/^(\{[^}]+\})+$/.test(cost.cost)) continue; // a mana cost only (not "reveal…", not "pay life")
+      const pay = this.payForAbility(view, iid, cost.cost);
+      if (pay === null) continue;
+      this.refused.add(`up:${iid}`); // once a turn
+      this.lastWhy = `turn ${this.nameOf(view, iid)} face up for ${cost.cost} (the plan)`;
+      return { kind: 'turn_face_up', seat: this.seat, iid, ...(pay !== 'none' ? { pay } : {}) } as RulesAction;
+    }
+    return null;
+  }
+
+  /** With a plan's held counterspell: counter an opponent's spell on top of the stack, when it can pay. */
+  private planResponse(view: TableState, s: RulesSnapshot): RulesAction | null {
+    if (!this.plan) return null;
+    const top = s.stack.items[s.stack.items.length - 1];
+    if (!top || top.controller === this.seat || top.kind !== 'spell') return null;
+    const me = view.players[this.seat];
+    const ev = this.ev(view);
+    const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
+    for (const iid of me.zones.hand) {
+      if (!this.planRules(view, iid, 'hold_for_response').length || this.refused.has(`cast:${iid}`)) continue;
+      if (!this.kinds(this.spellEffects(view, iid)).includes('counter_spell')) continue;
+      if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'cast' })) continue;
+      const pay = this.payFor(view, iid);
+      if (pay === null) continue;
+      this.lastWhy = `counter ${top.source.name} with ${this.nameOf(view, iid)} (held for it, the plan)`;
+      return { kind: 'cast', seat: this.seat, iid, targets: { t0: [{ stackId: top.id }] } as never, ...(pay !== 'none' ? { pay } : {}) };
+    }
+    return null;
   }
 
   private grantedLand(view: TableState, s: RulesSnapshot): RulesAction | null {
@@ -553,7 +672,8 @@ export class AiPlayer implements Opponent {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);
           const ours = q.among.filter((i) => ctl(i) === this.seat);
           const pool = harmful ? (theirs.length ? theirs : ours) : (ours.length ? ours : theirs);
-          const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : val(b) - val(a));
+          const tv = (i: string) => val(i) + (harmful && ctl(i) !== this.seat ? this.targetBonus(view, chars, i) : 0);
+          const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));
           const pick = harmful && !theirs.length && q.min === 0 ? [] : sorted.slice(0, n);
           set(`target ${pick.map((p) => `${this.nameOf(view, p)}${ctl(p) === this.seat ? ' (mine)' : ''}`).join(', ') || 'none'} — ${harmful ? 'removal' : 'help'}`);

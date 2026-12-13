@@ -6,16 +6,26 @@
 import { mulliganEvent } from '@/game/actions';
 import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Rng } from './types';
+import { normName, type GamePlan } from './plan';
 
 const isLand = (state: TableState, iid: string) => /\bLand\b/.test((state.defs[state.cards[iid]?.defId]?.typeLine ?? '').split(' — ')[0]);
 
 export const MAX_MULLIGANS = 2;
 
-/** Is this opening hand a keep? */
-export function keepable(state: TableState, seat: SeatId): boolean {
+/**
+ * Is this opening hand a keep? With a plan (Smart AI): its land range, and a hand holding one of the cards it
+ * wants is kept one land either side of that range.
+ */
+export function keepable(state: TableState, seat: SeatId, plan?: GamePlan | null): boolean {
   const p = state.players[seat];
   const lands = p.zones.hand.filter((i) => isLand(state, i)).length;
-  return p.mulligans >= MAX_MULLIGANS || (lands >= 2 && lands <= 5);
+  if (p.mulligans >= MAX_MULLIGANS) return true;
+  if (!plan) return lands >= 2 && lands <= 5;
+  const { minLands, maxLands, wants } = plan.mulligan;
+  if (lands >= minLands && lands <= maxLands) return true;
+  const wanted = new Set(wants.map(normName));
+  const hasKey = p.zones.hand.some((i) => wanted.has(normName(state.defs[state.cards[i]?.defId]?.name ?? '')));
+  return hasKey && lands >= Math.max(1, minLands - 1) && lands <= maxLands + 1;
 }
 
 /** The cards to put on the bottom (`toBottom` of them). */
@@ -35,12 +45,12 @@ export function bottomPicks(state: TableState, seat: SeatId): string[] {
 }
 
 /** The computer's next mulligan-phase events, or null when it has nothing left to do there. */
-export function mulliganStep(state: TableState, seat: SeatId, rng?: Rng): { events: TableEvent[]; text: string } | null {
+export function mulliganStep(state: TableState, seat: SeatId, rng?: Rng, plan?: GamePlan | null): { events: TableEvent[]; text: string } | null {
   if (state.phase !== 'mulligan') return null;
   const p = state.players[seat];
   if (!p || p.lost) return null;
   if (!p.kept) {
-    if (keepable(state, seat)) return { events: [{ type: 'keep', seat }], text: `${p.name} keeps ${p.zones.hand.length - p.toBottom > 0 ? 'the hand' : 'nothing'}` };
+    if (keepable(state, seat, plan)) return { events: [{ type: 'keep', seat }], text: `${p.name} keeps ${p.zones.hand.length - p.toBottom > 0 ? 'the hand' : 'nothing'}` };
     return { events: [mulliganEvent(state, seat, rng)], text: `${p.name} takes a mulligan` };
   }
   if (p.toBottom > 0) {

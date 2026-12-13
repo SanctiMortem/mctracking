@@ -29,6 +29,7 @@ import {
   type ZoneId,
 } from '@/game';
 import { shownDef } from '@/game/faceDown';
+import type { GamePlan } from '@/rules/ai/plan';
 import { opponentOf, useGoldfish, type LogLine, type SoloOpponent, type SoloPersist } from '@/hooks/useGoldfish';
 import { useAiOpponent } from '@/hooks/useAiOpponent';
 import { gameStateText } from './gameStateText';
@@ -125,6 +126,8 @@ interface Props {
   persist?: SoloPersist;
   /** Labs "Play against the computer": the computer plays this deck at seat 1 (a resumed game brings its own). */
   opponent?: SoloOpponent | null;
+  /** LABS "Smart AI": a resumed game's plan (a new game's comes with `opponent`). */
+  plan?: GamePlan | null;
 }
 
 /** Where the board's game comes from: this phone (solo) or the table server (Phase 2). */
@@ -146,11 +149,12 @@ export interface BoardGame {
   rulesHost?: boolean;
 }
 
-export function GoldfishTable({ deck, playerName, onExit, searchTokens, findTokenArt, catalog, persist, opponent }: Props) {
+export function GoldfishTable({ deck, playerName, onExit, searchTokens, findTokenArt, catalog, persist, opponent, plan }: Props) {
   const solo = useGoldfish(deck, playerName, persist, opponent);
   // A game against the computer (a new one, or a saved one with a second seat): the computer plays seat 1.
   const versus = !!(opponent ?? opponentOf(persist?.saved?.state));
-  useAiOpponent(solo, versus ? catalog ?? null : null, versus ? 1 : null);
+  // LABS "Smart AI": the new game's plan, or a resumed game's (kept on this phone with it).
+  useAiOpponent(solo, versus ? catalog ?? null : null, versus ? 1 : null, opponent?.plan ?? plan ?? null);
   const { game, rules } = useRulesEngine(solo, catalog ?? null);
   return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} />;
 }

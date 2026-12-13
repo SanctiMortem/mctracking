@@ -7,6 +7,9 @@
  * real choices, and resolves true only on the "Turn on AI features" tap; Not now, back, a swipe
  * down or leaving the screen any other way is a no.
  *
+ * 2026-12-12: the Anthropic line names the computer's game plan (LABS Smart AI) as another use of the decklists it
+ * already lists; same company, same data, so the version was not bumped (the lead was told).
+ *
  * Asked: on turning AI features on in Settings, and before a stats report or a roast, on a device
  * that has not accepted AI_CONSENT_VERSION. Bumping the version asks everyone again (it was
  * 'placeholder-1' before the real copy, so everyone who said yes to the placeholder is asked again).

@@ -20,6 +20,7 @@ import { defaultAnswer } from '@/rules/engine/sandbox';
 import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { Question } from '@/rules/stack/resolve';
+import type { GamePlan } from './plan';
 import { mulliganStep } from './mulligan';
 import { refusalKey } from './player';
 import type { Opponent, Rng } from './types';
@@ -105,7 +106,7 @@ function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf
 export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourOf: BehaviourOf, rng?: Rng): AiStep | null {
   if (!aiToMove(state, seat)) return null;
   if (state.phase === 'mulligan') {
-    const m = mulliganStep(state, seat, rng);
+    const m = mulliganStep(state, seat, rng, (ai as { plan?: GamePlan | null }).plan);
     return m ? { events: m.events, action: null, text: m.text, why: m.text, shown: true, refused: 0 } : null;
   }
   const s = snapshotOf(state)!;

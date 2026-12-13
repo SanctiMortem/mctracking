@@ -1234,7 +1234,7 @@
   "aiConsent": {
     "title": "Turn on AI features?",
     "intro": "AI features write a recap of your matches, explain who caused each life change, and make AI stats reports. They run on your own accounts with two companies:",
-    "anthropic": "Anthropic (Claude) receives your match log, player and deck names, decklists, and, if you record a match, the text of the recording. It writes the recap and reports.",
+    "anthropic": "Anthropic (Claude) receives your match log, player and deck names, decklists, and, if you record a match, the text of the recording. It writes the recap and reports, and the computer's game plan in practice games.",
     "deepgram": "Deepgram receives match audio, only if you turn on recording for a match, and turns it into text.",
     "keys": "You connect each one with your own API key. Your keys stay on this phone and go only to those companies. They charge you directly; we don’t. When you connect a key, you’ll tick a box to agree to that company’s terms and our Terms.",
     "never": "We never receive your audio or your keys.",

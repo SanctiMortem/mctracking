@@ -1234,7 +1234,7 @@
   "aiConsent": {
     "title": "¿Activar las funciones de IA?",
     "intro": "Las funciones de IA escriben un resumen de tus partidas, explican quién causó cada cambio de vida y generan informes de estadísticas con IA. Usan tus propias cuentas en dos empresas:",
-    "anthropic": "Anthropic (Claude) recibe el registro de la partida, los nombres de jugadores y mazos, las listas y, si grabas una partida, el texto de la grabación. Escribe el resumen y los informes.",
+    "anthropic": "Anthropic (Claude) recibe el registro de la partida, los nombres de jugadores y mazos, las listas y, si grabas una partida, el texto de la grabación. Escribe el resumen y los informes, y el plan de juego de la computadora en partidas de práctica.",
     "deepgram": "Deepgram recibe el audio de la partida, solo si activas la grabación en esa partida, y lo convierte en texto.",
     "keys": "Conectas cada una con tu propia clave de API. Tus claves se quedan en este teléfono y solo van a esas empresas. Ellas te cobran directamente; nosotros no. Al conectar una clave marcarás una casilla para aceptar los términos de esa empresa y nuestros Términos.",
     "never": "Nunca recibimos tu audio ni tus claves.",

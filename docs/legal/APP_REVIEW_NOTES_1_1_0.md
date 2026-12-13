@@ -97,7 +97,7 @@ Requirements met: names the third-party AI and what it receives, explicit permis
 
 AI features write a recap of your matches, explain who caused each life change, and make AI stats reports. They run on **your own accounts** with two companies:
 
-- **Anthropic (Claude)** receives your match log, player and deck names, decklists, and — if you record a match — the text of the recording. It writes the recap and reports.
+- **Anthropic (Claude)** receives your match log, player and deck names, decklists, and — if you record a match — the text of the recording. It writes the recap and reports, and the computer's game plan in practice games.
 - **Deepgram** receives match audio, only if you turn on recording for a match, and turns it into text.
 
 You connect each one with your own API key. Your keys stay on this phone and go only to those companies. They charge you directly; we don't. When you connect a key, you'll tick a box to agree to that company's terms and our Terms.
@@ -121,7 +121,7 @@ You can turn AI features off at any time in Settings.
 
 Las funciones de IA escriben un resumen de tus partidas, explican quién causó cada cambio de vida y generan informes de estadísticas con IA. Usan **tus propias cuentas** en dos empresas:
 
-- **Anthropic (Claude)** recibe el registro de la partida, los nombres de jugadores y mazos, las listas y —si grabas una partida— el texto de la grabación. Escribe el resumen y los informes.
+- **Anthropic (Claude)** recibe el registro de la partida, los nombres de jugadores y mazos, las listas y —si grabas una partida— el texto de la grabación. Escribe el resumen y los informes, y el plan de juego de la computadora en partidas de práctica.
 - **Deepgram** recibe el audio de la partida, solo si activas la grabación en esa partida, y lo convierte en texto.
 
 Conectas cada una con tu propia clave de API. Tus claves se quedan en este teléfono y solo van a esas empresas. Ellas te cobran directamente; nosotros no. Al conectar una clave marcarás una casilla para aceptar los términos de esa empresa y nuestros Términos.

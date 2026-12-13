@@ -1,0 +1,225 @@
+/**
+ * LABS "Smart AI": a game plan for the computer's deck, written by Claude once before the game (with the
+ * player's own key, services/labs/smartAi.ts) and played by the built-in opponent (player.ts). The plan is
+ * data the opponent executes, never prose it follows: card priorities and roles, sequencing rules,
+ * mulligan criteria, what to remove first, how hard to attack, and the other ways to cast cards it relies
+ * on (face down, overload, dash…).
+ *
+ * Pure: the schema sent to Claude, the validation against the actual deck (unknown cards are dropped; a
+ * plan with nothing usable is rejected, and the game uses the default weights), the deck's content key for
+ * the cache, and which "ways to play" the engine and the opponent can carry out today.
+ */
+import type { TableDeck } from '@/game/types';
+
+export const PLAN_VERSION = 1;
+
+export const ROLES = ['engine', 'payoff', 'ramp', 'draw', 'removal', 'wipe', 'protection', 'finisher', 'utility'] as const;
+export type Role = (typeof ROLES)[number];
+
+/** The other ways to cast a card a plan may rely on. */
+export const WAYS = ['face_down', 'kicker', 'overload', 'flashback', 'escape', 'dash', 'foretell', 'other'] as const;
+export type Way = (typeof WAYS)[number];
+
+export const RULE_KINDS = ['cast_before', 'only_with', 'hold_for_response'] as const;
+export type RuleKind = (typeof RULE_KINDS)[number];
+
+export const TARGET_KINDS = ['commander', 'creature', 'planeswalker', 'artifact', 'enchantment', 'land'] as const;
+export type TargetKind = (typeof TARGET_KINDS)[number];
+
+export interface PlanCard {
+  name: string;
+  role: Role;
+  /** 1 (cast it whenever) … 10 (the deck is built around it). */
+  priority: number;
+}
+export interface PlanRule {
+  kind: RuleKind;
+  /** The card the rule is about. */
+  card: string;
+  /** cast_before: the card to cast after it; only_with: the card that must be on its battlefield; hold_for_response: null. */
+  other: string | null;
+}
+export interface PlanWay {
+  card: string;
+  way: Way;
+  /** A card that must be on its battlefield for this (Yarus for face-down creatures), or null. */
+  needs: string | null;
+}
+export interface GamePlan {
+  v: number;
+  /** Two or three sentences, shown to the player as "How the computer will play this deck". */
+  strategy: string;
+  cards: PlanCard[];
+  rules: PlanRule[];
+  mulligan: { minLands: number; maxLands: number; /** Keep a hand with any of these (a key card) even at the edges. */ wants: string[] };
+  /** What to remove first among the opponents' permanents. */
+  targets: TargetKind[];
+  attack: 'aggressive' | 'balanced' | 'defensive';
+  ways: PlanWay[];
+}
+
+const str = { type: 'string' } as const;
+const nullableStr = { type: ['string', 'null'] } as const;
+
+/** Structured output for Claude (strict JSON schema: every property required, no extras). */
+export const PLAN_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['strategy', 'cards', 'rules', 'mulligan', 'targets', 'attack', 'ways'],
+  properties: {
+    strategy: str,
+    cards: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['name', 'role', 'priority'],
+        properties: { name: str, role: { type: 'string', enum: [...ROLES] }, priority: { type: 'integer' } },
+      },
+    },
+    rules: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['kind', 'card', 'other'],
+        properties: { kind: { type: 'string', enum: [...RULE_KINDS] }, card: str, other: nullableStr },
+      },
+    },
+    mulligan: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['minLands', 'maxLands', 'wants'],
+      properties: { minLands: { type: 'integer' }, maxLands: { type: 'integer' }, wants: { type: 'array', items: str } },
+    },
+    targets: { type: 'array', items: { type: 'string', enum: [...TARGET_KINDS] } },
+    attack: { type: 'string', enum: ['aggressive', 'balanced', 'defensive'] },
+    ways: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['card', 'way', 'needs'],
+        properties: { card: str, way: { type: 'string', enum: [...WAYS] }, needs: nullableStr },
+      },
+    },
+  },
+} as const;
+
+/** What the opponent can do with each way today (engine support, and whether the opponent chooses it). */
+export const WAY_SUPPORT: Record<Way, { engine: boolean; ai: boolean; note: string }> = {
+  face_down: { engine: true, ai: true, note: 'cast face down for {3} (morph, megamorph, disguise) and turned face up when it can pay' },
+  kicker: { engine: true, ai: true, note: 'kicked whenever it can pay the kicker' },
+  overload: { engine: true, ai: true, note: 'cast overloaded when the plan says so and it can pay' },
+  dash: { engine: true, ai: true, note: 'cast with dash when the plan says so and it can pay' },
+  flashback: { engine: true, ai: true, note: 'cast from the graveyard' },
+  escape: { engine: true, ai: true, note: 'cast from the graveyard' },
+  foretell: { engine: true, ai: false, note: 'the engine foretells, but the computer never chooses to yet' },
+  other: { engine: false, ai: false, note: 'not something the computer can do yet' },
+};
+
+/** Names compared loosely (case, curly quotes, a DFC's front name). */
+export const normName = (n: string) => n.toLowerCase().replace(/[’‘]/g, "'").split(' // ')[0].trim();
+
+/** Every card name in a deck (front faces too), normalised. */
+export function deckNames(deck: TableDeck): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const d of [...deck.commanders, ...deck.library.map((l) => l.def)]) {
+    out.set(normName(d.name), d.name);
+    out.set(normName(d.name.split(' // ')[0]), d.name);
+  }
+  return out;
+}
+
+/**
+ * The deck's content key for the cache: the commanders and the list (names and counts), sorted, hashed.
+ * A new deck version with any change gets a new key (the plan is studied again).
+ */
+export function deckKey(deck: TableDeck): string {
+  const parts = [
+    ...deck.commanders.map((c) => `C:${c.name}`),
+    ...deck.library.map((l) => `${l.quantity}x${l.def.name}`),
+  ].sort();
+  // FNV-1a, 32 bits, twice with different seeds: short and stable across runs.
+  const h = (seed: number) => {
+    let x = seed >>> 0;
+    for (const ch of parts.join('\n')) { x ^= ch.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; }
+    return x.toString(36);
+  };
+  return `${h(2166136261)}${h(84696351)}`;
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const clampInt = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : d);
+
+export interface Validated { plan: GamePlan; /** Names the plan used that aren't in the deck (dropped). */ unknown: string[] }
+
+/**
+ * Check a plan against its schema and the deck. Unknown cards are dropped (and listed); a rule or way about
+ * an unknown card goes with it. Null when it isn't a plan at all or keeps nothing the opponent can use.
+ */
+export function validatePlan(raw: unknown, deck: TableDeck): Validated | null {
+  if (!isObj(raw)) return null;
+  const names = deckNames(deck);
+  const unknown = new Set<string>();
+  const known = (n: unknown): string | null => {
+    if (typeof n !== 'string' || !n.trim()) return null;
+    const hit = names.get(normName(n));
+    if (!hit) unknown.add(n);
+    return hit ?? null;
+  };
+  const cards: PlanCard[] = [];
+  const seen = new Set<string>();
+  for (const c of Array.isArray(raw.cards) ? raw.cards : []) {
+    if (!isObj(c)) continue;
+    const name = known(c.name);
+    if (!name || seen.has(name) || !ROLES.includes(c.role as Role)) continue;
+    seen.add(name);
+    cards.push({ name, role: c.role as Role, priority: clampInt(c.priority, 1, 10, 5) });
+  }
+  const rules: PlanRule[] = [];
+  for (const r of Array.isArray(raw.rules) ? raw.rules : []) {
+    if (!isObj(r) || !RULE_KINDS.includes(r.kind as RuleKind)) continue;
+    const card = known(r.card);
+    if (!card) continue;
+    if (r.kind === 'hold_for_response') { rules.push({ kind: 'hold_for_response', card, other: null }); continue; }
+    const other = known(r.other);
+    if (!other || other === card) continue;
+    rules.push({ kind: r.kind as RuleKind, card, other });
+  }
+  const ways: PlanWay[] = [];
+  for (const w of Array.isArray(raw.ways) ? raw.ways : []) {
+    if (!isObj(w) || !WAYS.includes(w.way as Way)) continue;
+    const card = known(w.card);
+    if (!card) continue;
+    const needs = w.needs === null || w.needs === undefined ? null : known(w.needs);
+    if (w.needs && !needs) continue;
+    ways.push({ card, way: w.way as Way, needs });
+  }
+  const m = isObj(raw.mulligan) ? raw.mulligan : {};
+  const minLands = clampInt(m.minLands, 0, 7, 2);
+  const maxLands = Math.max(minLands, clampInt(m.maxLands, 0, 7, 5));
+  const wants = (Array.isArray(m.wants) ? m.wants : []).map(known).filter((x): x is string => !!x);
+  const targets = [...new Set((Array.isArray(raw.targets) ? raw.targets : []).filter((t): t is TargetKind => TARGET_KINDS.includes(t as TargetKind)))];
+  const attack = raw.attack === 'aggressive' || raw.attack === 'defensive' ? raw.attack : 'balanced';
+  const strategy = typeof raw.strategy === 'string' ? raw.strategy.trim().slice(0, 800) : '';
+  if (!strategy || (!cards.length && !ways.length && !rules.length)) return null;
+  return { plan: { v: PLAN_VERSION, strategy, cards, rules, mulligan: { minLands, maxLands, wants }, targets, attack, ways }, unknown: [...unknown] };
+}
+
+/** The parts of a plan the computer can't follow yet, in words (shown with the strategy). */
+export function planGaps(plan: GamePlan): string[] {
+  const out: string[] = [];
+  const byWay = new Map<Way, string[]>();
+  for (const w of plan.ways) if (!WAY_SUPPORT[w.way].ai) byWay.set(w.way, [...(byWay.get(w.way) ?? []), w.card]);
+  for (const [way, cards] of byWay) out.push(`${way.replace('_', ' ')} (${cards.join(', ')}): ${WAY_SUPPORT[way].note}`);
+  const holds = plan.rules.filter((r) => r.kind === 'hold_for_response').map((r) => r.card);
+  if (holds.length) out.push(`holding ${holds.join(', ')} for a response: it keeps them, but answers only with counterspells today`);
+  return out;
+}
+
+/** "How the computer will play this deck": the strategy, the key cards, and what it can't follow yet. */
+export function planWords(plan: GamePlan): { strategy: string; keys: string[]; gaps: string[] } {
+  const keys = [...plan.cards].sort((a, b) => b.priority - a.priority).slice(0, 6).map((c) => `${c.name} (${c.role})`);
+  return { strategy: plan.strategy, keys, gaps: planGaps(plan) };
+}
