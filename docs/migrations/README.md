@@ -54,3 +54,13 @@ M2 recorder (branch `claude/recorder-m2-cf8573`, rides build 1.1.0). Four new ta
 - *App before the server:* the recorder cannot create its recording row and says so before recording starts; nothing is recorded.
 
 **When copying it to `drizzle/`** name it `0020_match_recordings.sql`.
+
+## 0021_push_devices.sql
+
+"X started a table with you" push for Labs table games. One new table, `push_devices` (Expo push token, the phone's language, the "Table invites" switch, per signed-in user). Nothing existing is changed; safe to run twice. **Not applied to production yet** (tested on the dev database only).
+
+**Order to release in:** any. The code is live before the SQL on purpose.
+
+**If the SQL is not applied yet:** nothing breaks and nothing 500s. `POST /api/push-devices` answers `200 { stored: false }`, `DELETE` answers `200`, table creation sends no invites, account deletion and the daily cron skip the table. Every query on `push_devices` catches Postgres `42P01` (undefined_table) and treats it as "feature off" (`services/pushDevices.ts`). No other table names `push_devices`, so no existing select is affected.
+
+**When copying it to `drizzle/`** name it `0021_push_devices.sql`.

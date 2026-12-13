@@ -15,6 +15,7 @@ import { decks, matches, participations, players, tableSeats } from '@/db/schema
 import { db } from '@/services/db';
 import { createMatch, type ParticipantInput } from '@/services/matches';
 import { getTableDeck } from '@/services/tableDeck';
+import { sendTableInvites } from '@/services/tableInvites';
 import type { TableDeck } from '@/game/types';
 
 export type CreateTableInput = {
@@ -120,6 +121,15 @@ export async function createTableGame(userId: string, input: CreateTableInput): 
       .where(and(eq(matches.id, match.id), eq(matches.status, 'in_progress')));
     return { serverDown: (e as Error).message };
   }
+
+  // "X started a table with you" to the other seated accounts (best effort, never fails creation).
+  const creatorName = playerRows.find((p) => p.accountUserId === userId)?.name ?? '';
+  await sendTableInvites({
+    matchId: match.id,
+    creatorUserId: userId,
+    inviterName: creatorName,
+    seatUserIds: seats.map((s) => byId.get(s.player_id)?.accountUserId),
+  });
 
   return { data: { matchId: match.id, url: `${cfg.ws}/t/${match.id}` } };
 }

@@ -6,10 +6,11 @@
  * the other former Labs switches (new player frames, new stats, Killed by, AI features and the API
  * keys) live in Settings → Features, with the same device flags (services/featureSwitches.ts).
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
+import { useAuth } from '@clerk/clerk-expo';
 
 import { TableGamesLink } from '@/components/labs/TableGamesLink';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -23,7 +24,8 @@ import {
   setVirtualTableEnabled,
 } from '@/services/labs/aiKeys';
 import { getCombatDamageDisplay, setCombatDamageDisplay } from '@/services/labs/combatDisplay';
-import { isGameNotificationsEnabled, pushAvailable, setGameNotificationsEnabled } from '@/services/push';
+import { isGameNotificationsEnabled, pushAvailable, pushPermission, requestPushPermission, setGameNotificationsEnabled } from '@/services/push';
+import { isTableInvitesEnabled, setTableInvitesEnabled, syncPushDevice } from '@/services/pushDevice';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme, GoldShineMode } from '@/styles/themes/types';
 
@@ -88,14 +90,23 @@ export default function LabsScreen() {
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
 
+  // "Table invites" registration follows these switches (services/pushDevice.ts).
+  const { getToken } = useAuth();
+  // Clerk's getToken identity is unstable — hold it in a ref, never in deps.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
+  const resyncPush = useCallback(() => {
+    void syncPushDevice(() => getTokenRef.current());
+  }, []);
+
   const [virtualTable, setVirtualTable] = useState(false);
   useEffect(() => {
     isVirtualTableEnabled().then(setVirtualTable);
   }, []);
   const onToggleVirtualTable = useCallback((value: boolean) => {
     setVirtualTable(value);
-    setVirtualTableEnabled(value).catch(() => setVirtualTable(!value));
-  }, []);
+    setVirtualTableEnabled(value).then(resyncPush, () => setVirtualTable(!value));
+  }, [resyncPush]);
 
   // Game notifications (build 1.1.0+): default on; hidden where the app has no notifications module.
   const [gameNotifications, setGameNotifications] = useState(true);
@@ -104,8 +115,31 @@ export default function LabsScreen() {
   }, []);
   const onToggleGameNotifications = useCallback((value: boolean) => {
     setGameNotifications(value);
-    setGameNotificationsEnabled(value).catch(() => setGameNotifications(!value));
+    setGameNotificationsEnabled(value).then(resyncPush, () => setGameNotifications(!value));
+  }, [resyncPush]);
+
+  // Table invites: on by default only if notifications are already allowed. Turning it on is the
+  // one place outside a table that may show the system prompt, because you asked for it.
+  const [tableInvites, setTableInvites] = useState(false);
+  const [invitesBlocked, setInvitesBlocked] = useState(false);
+  useEffect(() => {
+    isTableInvitesEnabled().then(setTableInvites);
   }, []);
+  const onToggleTableInvites = useCallback(async (value: boolean) => {
+    setTableInvites(value);
+    setInvitesBlocked(false);
+    if (value) {
+      const permission = await pushPermission();
+      const granted = permission === 'granted' || (permission === 'undetermined' && (await requestPushPermission()));
+      if (!granted) {
+        setTableInvites(false);
+        setInvitesBlocked(true);
+        return;
+      }
+    }
+    await setTableInvitesEnabled(value).catch(() => setTableInvites(!value));
+    resyncPush();
+  }, [resyncPush]);
 
   const [rulesEngine, setRulesEngine] = useState(false);
   useEffect(() => {
@@ -232,6 +266,26 @@ export default function LabsScreen() {
                 onValueChange={onToggleGameNotifications}
                 trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
                 thumbColor={gameNotifications ? theme.colors.accent.primary : theme.colors.text.muted}
+              />
+            </View>
+          ) : null}
+          {virtualTable && pushAvailable() && gameNotifications ? (
+            <View style={[styles.toggleRow, { marginTop: spacing[3] }]}>
+              <View style={styles.toggleText}>
+                <Text style={styles.cardTitle}>Table invites</Text>
+                <Text style={styles.muted}>
+                  A notification when someone starts a table game with you; tap it to take your seat. It only says who
+                  started it. This phone's notification address is kept on our server for it while you are signed in.
+                </Text>
+                {invitesBlocked ? (
+                  <Text style={styles.muted}>Notifications are off for this app in the phone's settings.</Text>
+                ) : null}
+              </View>
+              <Switch
+                value={tableInvites}
+                onValueChange={onToggleTableInvites}
+                trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
+                thumbColor={tableInvites ? theme.colors.accent.primary : theme.colors.text.muted}
               />
             </View>
           ) : null}

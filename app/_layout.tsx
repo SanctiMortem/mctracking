@@ -40,6 +40,7 @@ import { WorkSans_400Regular, WorkSans_500Medium } from '@expo-google-fonts/work
 // i18n init (SETUP-006)
 import i18n, { resolveLanguage } from '../constants/i18n';
 import { useTableNotificationRouting } from '@/hooks/useTableNotificationRouting';
+import { usePushDeviceSync } from '@/hooks/usePushDeviceSync';
 import { TermsGate } from '@/components/legal/TermsGate';
 import { RecordingLaunchSweep } from '@/components/recording/RecordingLaunchSweep';
 import { GuestProvider, useGuest } from '@/contexts/GuestContext';
@@ -217,6 +218,8 @@ function AuthGate() {
 
   // A tapped "your turn" notification opens its live table (cold and warm start).
   useTableNotificationRouting(isLoaded && !!isSignedIn && !isGuest);
+  // "X started a table with you": tell our server this phone's push token (never prompts).
+  usePushDeviceSync(isLoaded && !!isSignedIn && !isGuest);
 
   // Load account player after sign-in (with retry on failure).
   // On some devices (especially iPhone) the Clerk token may not be ready

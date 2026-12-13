@@ -24,7 +24,7 @@
 <nav class="lang"><a href="#en">English</a> · <a href="#es">Español</a></nav>
 <section id="en" lang="en">
 <h1>Privacy Policy</h1>
-<p>MTG Sliver Tracker · Last updated 2026-12-11</p>
+<p>MTG Sliver Tracker · Last updated 2026-12-13</p>
 <p>This Privacy Policy explains how <strong>About Agency</strong> ("we", "us") handles information when you use the <strong>MTG Sliver Tracker</strong> mobile app (the "App"). It also applies to our website pages for the App. Our Terms of Use are at <a href="/terms">/terms</a>.</p>
 <h2>1. Who we are</h2>
 <p>The party responsible for your personal data is <strong>About Agency</strong>, based in Mexico. Our address for notices and for any request about your data is <strong>support@aboutagency.mx</strong>.</p>
@@ -72,6 +72,7 @@
 <p><strong>Services you connect yourself:</strong> <strong>Anthropic (Claude)</strong> and <strong>Deepgram</strong> are not our service providers. You hold your own account with each and connect it with your own API key. Your phone sends data to them directly under <strong>your</strong> agreement with them (section 8.7).</p>
 <h2>7. Push notifications</h2>
 <p>If you turn on "your turn" notifications, the App asks for permission and gets a push token. Our live-table service (Cloudflare) keeps the token only for the tables you join, and sends each notification through Expo's push service to Apple or Google, which deliver it. A notification says only that it is your turn and at which table; it never contains recap text or anything said at the table. Tokens are deleted when the table ends, when you leave it, or when you sign out, and in any case 30 days after it was last used. Notifications are optional; the App works without them. Turn them off in Settings or in your phone's settings.</p>
+<p><strong>Table invites.</strong> If notifications are already allowed and "Table invites" is on, our server (database hosted by Neon) also keeps this phone's push token, the phone's language and that setting, linked to your account, so that when someone starts a table game with you we can tell you: the notification says only who started it. We never ask for notification permission for this on our own. The token is deleted when you sign out, turn "Table invites" off, or delete your account, and in any case 30 days after the App was last opened on that phone.</p>
 <h2>8. Optional AI features and match recording</h2>
 <h3>8.1 Off unless you turn them on</h3>
 <p>AI features are <strong>off</strong> until you switch them on in Settings → Features and tap <em>Turn on AI features</em> on a consent screen that names Anthropic and Deepgram and says what each receives. Match recording is a further option inside AI features and is <strong>off for every match</strong> unless you turn it on for that match.</p>
@@ -102,7 +103,7 @@
 <tr><td>Recap, explanations, quotes, roast</td><td>Our server</td><td>When the match is deleted or your account is deleted (personal matches); on request to <a href="mailto:support@aboutagency.mx">support@aboutagency.mx</a></td></tr>
 <tr><td>Stats reports</td><td>Our server</td><td>When you delete them or your account</td></tr>
 <tr><td>API keys</td><td>Your phone only</td><td>When you tap <em>Remove</em>, sign out, or delete your account</td></tr>
-<tr><td>Push token</td><td>Live-table service</td><td>When the table ends, you leave it, or you sign out; at most 30 days after last use</td></tr>
+<tr><td>Push token</td><td>Live-table service</td><td>When the table ends, you leave it, or you sign out; at most 30 days after last use</td></tr><tr><td>Push token for table invites</td><td>Our database (Neon)</td><td>When you sign out, turn table invites off, or delete your account; at most 30 days after the App was last opened on that phone</td></tr>
 <tr><td>Live table copy</td><td>Live-table service</td><td>Within 14 days after the table ends or goes idle (the match record stays in our database)</td></tr>
 <tr><td>Server logs</td><td>Vercel</td><td>Kept only for the short period Vercel retains logs; used only to fix errors</td></tr>
 </tbody></table>
@@ -123,7 +124,7 @@
 <hr />
 <section id="es" lang="es">
 <h1>Política de privacidad</h1>
-<p>MTG Sliver Tracker · Última actualización 2026-12-11</p>
+<p>MTG Sliver Tracker · Última actualización 2026-12-13</p>
 <p>Esta Política de privacidad explica cómo <strong>About Agency</strong> ("nosotros") trata la información cuando usas la app móvil <strong>MTG Sliver Tracker</strong> (la "App"). También aplica a las páginas web de la App. Nuestros Términos de uso están en <a href="/terms">/terms</a>.</p>
 <h2>1. Quiénes somos</h2>
 <p>El responsable de tus datos personales es <strong>About Agency</strong>, con sede en México. Nuestro domicilio para notificaciones y para cualquier solicitud sobre tus datos es <strong>support@aboutagency.mx</strong>.</p>
@@ -171,6 +172,7 @@
 <p><strong>Servicios que conectas tú:</strong> <strong>Anthropic (Claude)</strong> y <strong>Deepgram</strong> no son proveedores nuestros. Tienes tu propia cuenta en cada uno y la conectas con tu propia clave de API. Tu teléfono les envía datos directamente según <strong>tu</strong> acuerdo con ellos (sección 8.7).</p>
 <h2>7. Notificaciones push</h2>
 <p>Si activas las notificaciones de "tu turno", la App pide permiso y obtiene un token push. Nuestro servicio de mesas en vivo (Cloudflare) guarda el token solo para las mesas a las que te unes y envía cada aviso a través del servicio push de Expo a Apple o Google, que lo entregan. Un aviso solo dice que es tu turno y en qué mesa; nunca incluye texto de resúmenes ni nada de lo dicho en la mesa. Los tokens se borran cuando la mesa termina, cuando sales de ella o cuando cierras sesión, y en todo caso 30 días después de su último uso. Las notificaciones son opcionales; la App funciona sin ellas. Desactívalas en Ajustes o en los ajustes del teléfono.</p>
+<p><strong>Invitaciones a mesas.</strong> Si las notificaciones ya están permitidas y "Invitaciones a mesas" está activado, nuestro servidor (base de datos alojada en Neon) también guarda el token push de este teléfono, su idioma y ese ajuste, vinculados a tu cuenta, para avisarte cuando alguien empieza una mesa contigo: el aviso solo dice quién la empezó. Nunca pedimos permiso de notificaciones para esto por nuestra cuenta. El token se borra cuando cierras sesión, desactivas "Invitaciones a mesas" o eliminas tu cuenta, y en todo caso 30 días después de la última vez que se abrió la App en ese teléfono.</p>
 <h2>8. Funciones de IA opcionales y grabación de partidas</h2>
 <h3>8.1 Desactivadas salvo que las actives</h3>
 <p>Las funciones de IA están <strong>desactivadas</strong> hasta que las actives en Ajustes → Funciones y toques <em>Activar funciones de IA</em> en una pantalla de consentimiento que nombra a Anthropic y Deepgram y dice qué recibe cada una. Grabar la partida es una opción adicional dentro de las funciones de IA y está <strong>desactivada en cada partida</strong> salvo que la actives en esa partida.</p>
@@ -201,7 +203,7 @@
 <tr><td>Resumen, explicaciones, citas, roast</td><td>Nuestro servidor</td><td>Al borrar la partida o tu cuenta (partidas personales); a petición en <a href="mailto:support@aboutagency.mx">support@aboutagency.mx</a></td></tr>
 <tr><td>Informes de estadísticas</td><td>Nuestro servidor</td><td>Al borrarlos o al eliminar tu cuenta</td></tr>
 <tr><td>Claves de API</td><td>Solo tu teléfono</td><td>Al tocar <em>Quitar</em>, cerrar sesión o eliminar tu cuenta</td></tr>
-<tr><td>Token push</td><td>Servicio de mesas en vivo</td><td>Cuando la mesa termina, sales de ella o cierras sesión; como máximo 30 días después de su último uso</td></tr>
+<tr><td>Token push</td><td>Servicio de mesas en vivo</td><td>Cuando la mesa termina, sales de ella o cierras sesión; como máximo 30 días después de su último uso</td></tr><tr><td>Token push para invitaciones a mesas</td><td>Nuestra base de datos (Neon)</td><td>Cuando cierras sesión, desactivas las invitaciones o eliminas tu cuenta; como máximo 30 días después de la última vez que se abrió la App en ese teléfono</td></tr>
 <tr><td>Copia de la mesa en vivo</td><td>Servicio de mesas en vivo</td><td>En un plazo de 14 días después de que la mesa termina o queda inactiva (el registro de la partida sigue en nuestra base de datos)</td></tr>
 <tr><td>Registros del servidor</td><td>Vercel</td><td>Solo el breve periodo en que Vercel conserva registros; se usan solo para corregir errores</td></tr>
 </tbody></table>

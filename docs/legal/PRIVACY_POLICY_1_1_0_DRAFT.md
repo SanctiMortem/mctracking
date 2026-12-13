@@ -110,6 +110,8 @@ You can change each of these in Settings.
 
 If you turn on "your turn" notifications, the App asks for permission and gets a push token. Our live-table service (Cloudflare) keeps the token only for the tables you join, and sends each notification through Expo's push service to Apple or Google, which deliver it. A notification says only that it is your turn and at which table; it never contains recap text or anything said at the table. Tokens are deleted when the table ends, when you leave it, or when you sign out, and in any case 30 days after it was last used. Notifications are optional; the App works without them. Turn them off in Settings or in your phone's settings.
 
+**Table invites.** If notifications are already allowed and "Table invites" is on, our server (database hosted by Neon) also keeps this phone's push token, the phone's language and that setting, linked to your account, so that when someone starts a table game with you we can tell you: the notification says only who started it. We never ask for notification permission for this on our own. The token is deleted when you sign out, turn "Table invites" off, or delete your account, and in any case 30 days after the App was last opened on that phone.
+
 ## 8. Optional AI features and match recording
 
 ### 8.1 Off unless you turn them on
@@ -160,6 +162,7 @@ Switch off AI features in Settings at any time; that stops new recordings and an
 | Stats reports | Our server | When you delete them or your account |
 | API keys | Your phone only | When you tap *Remove*, sign out, or delete your account |
 | Push token | Live-table service | When the table ends, you leave it, or you sign out; at most 30 days after last use |
+| Push token for table invites | Our database (Neon) | When you sign out, turn table invites off, or delete your account; at most 30 days after the App was last opened on that phone |
 | Live table copy | Live-table service | Within 14 days after the table ends or goes idle (the match record stays in our database) |
 | Server logs | Vercel | Kept only for the short period Vercel retains logs; used only to fix errors |
 
@@ -290,6 +293,8 @@ Puedes cambiar cada una en Ajustes.
 
 Si activas las notificaciones de "tu turno", la App pide permiso y obtiene un token push. Nuestro servicio de mesas en vivo (Cloudflare) guarda el token solo para las mesas a las que te unes y envía cada aviso a través del servicio push de Expo a Apple o Google, que lo entregan. Un aviso solo dice que es tu turno y en qué mesa; nunca incluye texto de resúmenes ni nada de lo dicho en la mesa. Los tokens se borran cuando la mesa termina, cuando sales de ella o cuando cierras sesión, y en todo caso 30 días después de su último uso. Las notificaciones son opcionales; la App funciona sin ellas. Desactívalas en Ajustes o en los ajustes del teléfono.
 
+**Invitaciones a mesas.** Si las notificaciones ya están permitidas y "Invitaciones a mesas" está activado, nuestro servidor (base de datos alojada en Neon) también guarda el token push de este teléfono, su idioma y ese ajuste, vinculados a tu cuenta, para avisarte cuando alguien empieza una mesa contigo: el aviso solo dice quién la empezó. Nunca pedimos permiso de notificaciones para esto por nuestra cuenta. El token se borra cuando cierras sesión, desactivas "Invitaciones a mesas" o eliminas tu cuenta, y en todo caso 30 días después de la última vez que se abrió la App en ese teléfono.
+
 ## 8. Funciones de IA opcionales y grabación de partidas
 
 ### 8.1 Desactivadas salvo que las actives
@@ -340,6 +345,7 @@ Desactiva las funciones de IA en Ajustes cuando quieras; eso detiene nuevas grab
 | Informes de estadísticas | Nuestro servidor | Al borrarlos o al eliminar tu cuenta |
 | Claves de API | Solo tu teléfono | Al tocar *Quitar*, cerrar sesión o eliminar tu cuenta |
 | Token push | Servicio de mesas en vivo | Cuando la mesa termina, sales de ella o cierras sesión; como máximo 30 días después de su último uso |
+| Token push para invitaciones a mesas | Nuestra base de datos (Neon) | Cuando cierras sesión, desactivas las invitaciones o eliminas tu cuenta; como máximo 30 días después de la última vez que se abrió la App en ese teléfono |
 | Copia de la mesa en vivo | Servicio de mesas en vivo | En un plazo de 14 días después de que la mesa termina o queda inactiva (el registro de la partida sigue en nuestra base de datos) |
 | Registros del servidor | Vercel | Solo el breve periodo en que Vercel conserva registros; se usan solo para corregir errores |
 
