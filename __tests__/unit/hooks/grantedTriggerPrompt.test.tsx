@@ -131,6 +131,8 @@ it('the question can be set aside to look at the table and comes back as it was;
   const c = controls(g);
   const onTable = jest.fn();
   const v = render(<QuestionPrompt state={g.t} rules={c} onTable={onTable} />);
+  // Each choice says whose card it is and where.
+  expect(screen.getByTestId(`choice-where-${bear}`).props.children).toBe("Ana's battlefield");
   // Set aside (not cancelled): the bar's Answer brings it back.
   fireEvent.press(screen.getByTestId('prompt-minimise'));
   expect(c.showPrompt).toHaveBeenCalledWith(false);

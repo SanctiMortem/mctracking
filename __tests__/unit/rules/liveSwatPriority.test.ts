@@ -80,3 +80,26 @@ it('the computer passes priority after its spell: it never resolves its own spel
   expect(g.snap.stack.priority).toBe(1);
   expect(g.stackNames()).toEqual(['Gust']);
 });
+
+it('"stop when I could respond" (games against the computer): any spell of the computer stops for him while he holds an instant; with none, it is passed for', () => {
+  const g = new LiveTable({ ...CARDS, Heal: ['Instant', 'You gain 3 life.', undefined, 1, '{U}'] }, [['Heal', 'Island', 'Island'], ['Chief', 'Swat', 'Cub']], { Swat: record('Deflecting Swat', 'Swat') })
+    .put(0, 'Island', 'Island').put(1, 'Chief', 'Cub');
+  g.act({ kind: 'start', flow: 'auto' });
+  g.act({ kind: 'pass_level', seat: 1, level: 'respond' });
+  g.act({ kind: 'activate', seat: 0, iid: g.field('Island', 0)[0], index: 0 });
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Heal', 0) });
+  g.act({ kind: 'pass', seat: 0 });
+  // Not aimed at him, but he holds an instant: his stop.
+  expect(g.stackNames()).toEqual(['Heal']);
+  expect(g.snap.stack.priority).toBe(1);
+  g.act({ kind: 'pass', seat: 1 });
+  expect(g.stackNames()).toEqual([]);
+  // Without anything to do at instant speed he isn't stopped.
+  const h = new LiveTable({ ...CARDS, Heal: ['Instant', 'You gain 3 life.', undefined, 1, '{U}'] }, [['Heal', 'Island'], ['Cub']]).put(0, 'Island').put(1, 'Cub');
+  h.act({ kind: 'start', flow: 'auto' });
+  h.act({ kind: 'pass_level', seat: 1, level: 'respond' });
+  h.act({ kind: 'activate', seat: 0, iid: h.field('Island', 0)[0], index: 0 });
+  h.act({ kind: 'cast', seat: 0, iid: h.hand('Heal', 0) });
+  h.act({ kind: 'pass', seat: 0 });
+  expect(h.stackNames()).toEqual([]);
+});
