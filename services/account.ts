@@ -26,6 +26,7 @@ import { sql } from 'drizzle-orm';
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
 import { narrationChanged, replaceName, scrubNarration } from '@/services/recording/formerPlayer';
 import { deleteRecordingRows } from '@/services/recordings';
+import { deleteDevicesOfUser } from '@/services/pushDevices';
 import { db } from './db';
 
 /**
@@ -124,6 +125,8 @@ export async function deleteAccount(userId: string): Promise<void> {
   `);
   await deleteRecordingRows(userId, personal.map((m) => String(m.id)));
   await db.execute(sql`DELETE FROM recap_reports WHERE user_id = ${userId}`);
+  // 0c. Push devices (migration 0021; skipped while the table does not exist).
+  await deleteDevicesOfUser(userId);
 
   // 1. Hard-delete personal matches (no group) and every row that points at
   //    them, children before parents. Each statement is safe to rerun: if a

@@ -766,3 +766,28 @@ export const recapReports = pgTable(
   },
   (table) => [index('recap_reports_match_id_idx').on(table.matchId)],
 );
+
+// ─────────────────────────────────────────────
+// push_devices — migration 0021: a signed-in phone that may get "X started a table with you"
+// (Labs table games). One row per Expo push token; the token moves to whoever signs in on that
+// phone. Deleted on sign-out and account deletion, pruned after 30 days without a launch
+// (services/pushDevices.ts). Only the token, the phone's language and the switch: no device name,
+// no model, no location.
+// ─────────────────────────────────────────────
+export const pushDevices = pgTable(
+  'push_devices',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id').notNull(), // Clerk user ID
+    token: text('token').notNull(),
+    locale: text('locale').notNull().default('en'), // 'en' | 'es'
+    tableInvites: boolean('table_invites').notNull().default(true),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    lastSeenAt: timestamp('last_seen_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('push_devices_token_unique').on(table.token),
+    index('push_devices_user_id_idx').on(table.userId),
+    index('push_devices_last_seen_idx').on(table.lastSeenAt),
+  ],
+);

@@ -7,8 +7,10 @@
  * `expo-notifications` is only required after that check, because importing it without its native
  * side throws.
  *
- * The token goes to the table server only, over the table's own socket (hooks/useSharedTable.ts);
- * the server keeps it for that table (table-server/src/push.ts).
+ * The token goes to the table server over the table's own socket (hooks/useSharedTable.ts); the
+ * server keeps it for that table (table-server/src/push.ts). With "Table invites" on it also goes
+ * to our API, so "X started a table with you" can reach a phone that has not joined yet
+ * (services/pushDevice.ts, services/pushDevices.ts, migration 0021).
  */
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';

@@ -41,6 +41,7 @@ import { RecordingStorageRow } from '@/components/recording/RecordingStorageRow'
 import { stopRecording } from '@/services/recording/recorder';
 import { purgeRecordingData } from '@/services/recording/purge';
 import { forgetPushOnThisPhone } from '@/services/push';
+import { forgetPushDevice } from '@/services/pushDevice';
 
 // ─────────────────────────────────────────────
 // SegmentedPicker — language + life total + theme
@@ -316,6 +317,8 @@ export default function SettingsScreen() {
               );
               await forgetAiOnThisPhone();
               await purgeRecordingData().catch(() => {});
+              // The server already deleted this account's push devices; this clears the local marker.
+              await forgetPushDevice(async () => null);
               await forgetPushOnThisPhone();
               await signOut();
               router.replace('/auth');
@@ -341,6 +344,8 @@ export default function SettingsScreen() {
             await forgetAiOnThisPhone();
             // R-D4: local audio and transcripts go with the keys.
             await purgeRecordingData().catch(() => {});
+            // "Table invites": our server forgets this phone while the session still works.
+            await forgetPushDevice(() => getToken());
             await forgetPushOnThisPhone();
             await signOut();
             router.replace('/auth');
@@ -350,7 +355,7 @@ export default function SettingsScreen() {
         },
       },
     ]);
-  }, [signOut, router]);
+  }, [signOut, router, getToken]);
 
   // ── Section data ──────────────────────────
 
