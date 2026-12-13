@@ -84,6 +84,9 @@ export interface RulesControls {
   dismissRecent: () => void;
   /** The question sheet was closed without answering; the bar reopens it. */
   promptHidden: boolean;
+  promptNonce: number;
+  /** Show the question again, whatever covered it (closes the card peek, mounts the sheet anew). */
+  reopenPrompt: () => void;
   showPrompt: (show: boolean) => void;
   /** The Mana sheet (float mana at any time): open for every source (true) or one card's, or closed (null). */
   manaSheet: string | true | null;
@@ -234,6 +237,8 @@ function activatedLines(text: string | null | undefined): string[] {
 export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): { game: BoardGame; rules: RulesControls | null } {
   const [error, setError] = useState<string | null>(null);
   const [promptHidden, setPromptHidden] = useState(false);
+  /** Bumped by reopenPrompt: the question's sheet is mounted again (iOS can lose a Modal shown over another one). */
+  const [promptNonce, setPromptNonce] = useState(0);
   const [abilityPicker, setAbilityPicker] = useState<string | null>(null);
   const [countAsk, setCountAsk] = useState<CountAsk | null>(null);
   const [tapPicker, setTapPicker] = useState<string | null>(null);
@@ -816,8 +821,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
-    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, manaSheet, floatSources, floatMana, turnFaceUp],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, reopenPrompt: () => { setPeek(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
+    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, manaSheet, floatSources, floatMana, turnFaceUp],
   );
   return { game: catalog ? wrapped : game, rules };
 }

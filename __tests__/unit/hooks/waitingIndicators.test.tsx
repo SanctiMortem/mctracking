@@ -12,7 +12,7 @@ import type { RulesControls } from '@/hooks/useRulesEngine';
 import { LiveTable } from '../rules/liveTable';
 
 const CARDS = { Forest: ['Basic Land — Forest', ''] as [string, string], Heal: ['Instant', 'You gain 5 life.'] as [string, string] };
-const controls = (g: LiveTable, actFn = jest.fn()) => ({ snap: g.snap, act: actFn, catalog: { behaviourOf: g.behaviourOf }, showPrompt: jest.fn(), promptHidden: false } as unknown as RulesControls);
+const controls = (g: LiveTable, actFn = jest.fn()) => ({ snap: g.snap, act: actFn, catalog: { behaviourOf: g.behaviourOf }, showPrompt: jest.fn(), reopenPrompt: jest.fn(), promptHidden: false } as unknown as RulesControls);
 
 describe('waiting indicators at a table', () => {
   it("the phone holding priority on an opponent's spell gets the bar; the big button passes", () => {
@@ -45,8 +45,16 @@ describe('waiting indicators at a table', () => {
     const c = { ...controls(g), snap: { ...g.snap, pending: { kind: 'combat', seat: 0, text: 'Gabo: attack with which creatures?' } }, promptHidden: true } as unknown as RulesControls;
     render(<CallBar state={g.t} rules={c} />);
     fireEvent.press(screen.getByText('Gabo: attack with which creatures?'));
-    expect(c.showPrompt).toHaveBeenCalledWith(true);
+    expect(c.reopenPrompt).toHaveBeenCalled();
     expect(screen.getByText('Tap Answer to choose')).toBeTruthy();
+  });
+
+  it("the bar is there even when the sheet counts as shown (iOS can lose a Modal shown over another): a tap mounts it anew", () => {
+    const g = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' });
+    const c = { ...controls(g), snap: { ...g.snap, pending: { kind: 'combat', seat: 0, text: 'Gabo: attack with which creatures?' } }, promptHidden: false } as unknown as RulesControls;
+    render(<CallBar state={g.t} rules={c} />);
+    fireEvent.press(screen.getByTestId('call-answer'));
+    expect(c.reopenPrompt).toHaveBeenCalled();
   });
 
   it("your own spell at a table is no call to respond: no bar, the big button says Resolve in gold", () => {

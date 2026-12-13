@@ -864,10 +864,19 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
 export function QuestionPrompt({ state, rules }: { state: TableState; rules: RulesControls }) {
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
+  // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
+  if (!q && pending?.seat === SEAT) {
+    return (
+      <Panel key={rules.promptNonce} visible={!rules.promptHidden && !rules.peek} title={pending.text || 'The engine is waiting on you'} subtitle="Nothing to choose here" onClose={() => rules.showPrompt(false)}>
+        <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} />
+      </Panel>
+    );
+  }
   if (!q) return null;
   const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
   return (
-    <Panel visible={!rules.promptHidden} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
+    // Not over a card peek: the peek closes first (a Modal shown over another one can be lost when that one closes, iOS).
+    <Panel key={rules.promptNonce} visible={!rules.promptHidden && !rules.peek} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
       <QuestionBody key={pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />
       {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : (
         <>
@@ -1117,14 +1126,15 @@ export function CallBar({ state, rules }: { state: TableState; rules: RulesContr
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
   const called = isCalled(state, snap);
-  const asked = snap.pending?.seat === SEAT && rules.promptHidden;
+  // Asked: always shown under the question's sheet, so if that sheet was hidden, covered or lost, a tap brings it back.
+  const asked = snap.pending?.seat === SEAT;
   const key = `${state.turn}|${state.step}|${snap.stack.seq}`;
   useEffect(() => {
     if (called && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
   }, [called, key]);
   if (asked) {
     return (
-      <Pressable style={styles.call} onPress={() => rules.showPrompt(true)} accessibilityRole="button" accessibilityLabel={`${snap.pending!.text}. ${tw('bar.tapAnswer')}`}>
+      <Pressable style={styles.call} onPress={rules.reopenPrompt} testID="call-answer" accessibilityRole="button" accessibilityLabel={`${snap.pending!.text}. ${tw('bar.tapAnswer')}`}>
         <Text style={styles.callTitle} numberOfLines={2}>{snap.pending!.text}</Text>
         <Text style={styles.callSub} numberOfLines={1}>{tw('bar.tapAnswer')}</Text>
       </Pressable>
