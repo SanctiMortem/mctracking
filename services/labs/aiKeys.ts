@@ -227,7 +227,22 @@ export async function testAiKey(provider: AiProvider, key: string): Promise<KeyT
     if (res.status === 429) {
       return { ok: false, code: 'rate_limited', message: 'Rate limited. The key may be fine — try again in a minute.' };
     }
-    return { ok: false, code: 'http', status: res.status, message: `The service answered with an error (HTTP ${res.status}).` };
+    // Show the provider's own reason (e.g. "credit balance too low", "invalid header"), never the key.
+    let reason = '';
+    try {
+      const body = (await res.json()) as { error?: { type?: string; message?: string }; err_msg?: string; message?: string };
+      const raw = body?.error?.message ?? body?.err_msg ?? body?.message ?? body?.error?.type ?? '';
+      reason = String(raw).split(trimmed).join('***').slice(0, 160);
+    } catch {
+      // not JSON: an edge error page, often a malformed request (stray characters in the pasted key)
+      reason = 'The request was not accepted as sent. Check the key has no spaces, line breaks or extra text.';
+    }
+    return {
+      ok: false,
+      code: 'http',
+      status: res.status,
+      message: `The service answered with an error (HTTP ${res.status}).${reason ? ` ${reason}` : ''}`,
+    };
   } catch (e) {
     const aborted = e instanceof Error && e.name === 'AbortError';
     return {
