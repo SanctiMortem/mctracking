@@ -11,6 +11,7 @@
  * Plain lists in the app theme, no animation.
  */
 import { twinsAmong } from '@/game/tokenGroups';
+import { contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
 
 import { viewerName, shownDef } from '@/game/faceDown';
@@ -166,7 +167,7 @@ export function TurnButtons({ state, rules, small = true, compact }: { state: Ta
         <TurnButton compact={compact} label={tw('bar.endTurn')} onPress={endTurn} disabled={notMyTurn || !!items || !!snap.pending} />
       )}
       {asking ? (
-        <TurnButton big compact={compact} primary label={tw('bar.answer')} onPress={() => rules.showPrompt(true)} />
+        <TurnButton big compact={compact} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
         <TurnButton big compact={compact} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} onPress={pass} disabled={blocked} />
       ) : (
@@ -299,11 +300,11 @@ export function TiedPips({ mana, label, size = 16, dim }: { mana: ManaPool; labe
 
 // ─── A plain themed sheet ─────────────────────────────────────────────────────
 
-function Panel({ visible, title, subtitle, onClose, children }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode }) {
+function Panel({ visible, title, subtitle, onClose, children, onShow }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; onShow?: () => void }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={onShow} supportedOrientations={['portrait', 'landscape']}>
       <View style={styles.wrap}>
         <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
         <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
@@ -861,31 +862,91 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
 }
 
 
+/** How long a question's sheet may take to appear before the plain list takes over (it never stays unanswerable). */
+export const PROMPT_SHOW_MS = 1500;
+
 export function QuestionPrompt({ state, rules }: { state: TableState; rules: RulesControls }) {
+  const styles = useThemedStyles(createStyles);
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
+  // Waits for every other engine sheet to be gone (rules.promptBlocked): iOS drops a Modal presented meanwhile.
+  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek;
+  const ctx = useMemo(() => (pending?.seat === SEAT ? promptContext(state, rules.snap, SEAT) : null), [state, rules.snap, pending]);
+  // The sheet says it appeared (Modal onShow); if it doesn't in time, the same answers come as a plain list on the table.
+  const [shown, setShown] = useState(false);
+  const [lost, setLost] = useState(false);
+  const showKey = `${rules.promptNonce}|${pending?.text ?? ''}`;
+  useEffect(() => { setShown(false); setLost(false); }, [showKey]);
+  useEffect(() => {
+    if (!visible || shown) return;
+    const t = setTimeout(() => setLost(true), PROMPT_SHOW_MS);
+    return () => clearTimeout(t);
+  }, [visible, shown, showKey]);
+  if (pending?.seat !== SEAT) return null;
+  const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
+  const cancel = () => rules.act({ kind: 'cancel', seat: SEAT });
+  const about = ctx ? (
+    // What is asking and what it does; a tap shows the source on top (the question comes back after).
+    <Pressable onPress={ctx.sourceIid ? () => rules.showPeek({ iid: ctx.sourceIid!, caption: ctx.kind, ability: ctx.does }) : undefined} accessibilityRole={ctx.sourceIid ? 'button' : undefined} testID="prompt-context" style={styles.promptAbout}>
+      <Text style={styles.promptAboutText}>{contextLine(ctx)}</Text>
+      {ctx.sourceIid ? <Text style={styles.hint}>Tap to see {ctx.source}</Text> : null}
+    </Pressable>
+  ) : null;
+  if (visible && lost && !shown) return <PlainAnswers state={state} q={q} text={q?.text ?? pending.text} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} />;
   // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
-  if (!q && pending?.seat === SEAT) {
+  if (!q) {
     return (
-      <Panel key={rules.promptNonce} visible={!rules.promptHidden && !rules.peek} title={pending.text || 'The engine is waiting on you'} subtitle="Nothing to choose here" onClose={() => rules.showPrompt(false)}>
-        <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} />
+      <Panel key={rules.promptNonce} visible={visible} onShow={() => setShown(true)} title={pending.text || 'The engine is waiting on you'} subtitle="Nothing to choose here" onClose={() => rules.showPrompt(false)}>
+        {about}
+        <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={cancel} />
       </Panel>
     );
   }
-  if (!q) return null;
-  const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
   return (
-    // Not over a card peek: the peek closes first (a Modal shown over another one can be lost when that one closes, iOS).
-    <Panel key={rules.promptNonce} visible={!rules.promptHidden && !rules.peek} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
+    <Panel key={rules.promptNonce} visible={visible} onShow={() => setShown(true)} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
+      {about}
       <QuestionBody key={pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />
-      {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} /> : (
+      {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={cancel} /> : (
         <>
           {/* Never trapped by a question: the engine picks, or leave it to the players. */}
           <Row label="Let the engine choose" onPress={() => answer(defaultAnswer(q))} />
-          <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={() => rules.act({ kind: 'cancel', seat: SEAT })} />
+          <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={cancel} />
         </>
       )}
     </Panel>
+  );
+}
+
+/** The answers as plain buttons, drawn on the table itself (no Modal): for a question whose sheet failed to appear. */
+function plainOptions(state: TableState, q: Question | undefined): { label: string; answer: Answer }[] {
+  if (!q) return [];
+  const name = (id: string) => (/^p-?\d+$/.test(id) ? (Number(id.slice(1)) === SEAT ? 'You' : state.players[Number(id.slice(1))]?.name ?? id) : state.defs[state.cards[id]?.defId]?.name ?? id);
+  switch (q.kind) {
+    case 'may': return [{ label: 'Yes', answer: true }, { label: 'No', answer: false }];
+    case 'choose_option': return q.options.map((o, i) => ({ label: o, answer: i }));
+    case 'choose_objects': return [
+      ...(q.min <= 1 && q.max >= 1 ? q.among.map((id) => ({ label: name(id), answer: [id] as string[] })) : []),
+      ...(q.min === 0 ? [{ label: 'None', answer: [] as string[] }] : []),
+    ];
+    default: return [];
+  }
+}
+
+function PlainAnswers({ state, q, text, about, answer, cancel, replay }: { state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.plainWrap, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]} testID="plain-answers">
+      <View style={styles.panel}>
+        <Text style={styles.title}>{text}</Text>
+        <ScrollView contentContainerStyle={styles.body}>
+          {about}
+          {plainOptions(state, q).map((o, i) => <Row key={i} label={o.label} onPress={() => answer(o.answer)} />)}
+          {q && !replay ? <Row label="Let the engine choose" onPress={() => answer(defaultAnswer(q))} /> : null}
+          <Row label={replay ? 'Cancel' : 'Skip it: continue by hand'} hint={replay ? undefined : 'the engine pauses until Try again'} onPress={cancel} />
+        </ScrollView>
+      </View>
+    </View>
   );
 }
 
@@ -1295,6 +1356,9 @@ const createStyles = (t: AppTheme) => ({
   passSegHold: { borderColor: t.colors.priority },
   passSegOpen: { borderColor: t.colors.accent.primary },
   passSegText: { color: t.colors.text.primary, fontSize: 10, fontWeight: '600' as const, textAlign: 'center' as const },
+  promptAbout: { padding: 8, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, gap: 2 },
+  promptAboutText: { color: t.colors.text.primary, fontSize: 13 },
+  plainWrap: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center' as const, paddingHorizontal: 12, backgroundColor: t.colors.background.overlay, zIndex: Z.ghost - 1 },
   passPop: { position: 'absolute' as const, right: 0, bottom: 58, width: 260, gap: 4, padding: 8, borderRadius: 12, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, zIndex: Z.pop },
   passPopTitle: { color: t.colors.text.muted, fontSize: 12, fontWeight: '600' as const, paddingHorizontal: 4 },
   passRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, padding: 8, borderRadius: 10 },

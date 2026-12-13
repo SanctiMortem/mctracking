@@ -11,6 +11,7 @@ import { AI_WATCHDOG_MS, aiStalls, useAiOpponent } from '@/hooks/useAiOpponent';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { buildCatalog } from '@/rules/engine/catalog';
 import { gameStateText } from '@/components/table/gameStateText';
+import { waitsOnComputer } from '@/rules/ai/driver';
 
 const card = (name: string, typeLine: string, oracleText: string, manaCost: string, pt?: [string, string]): CardDef =>
   ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, manaCost, manaValue: manaCost ? manaCost.match(/\{[^}]+\}/g)!.length : 0 });
@@ -40,9 +41,12 @@ it("the table refuses the computer's own moves: after the watchdog's wait the pl
   expect(warn).toHaveBeenCalledWith('[ai-watchdog]', expect.stringContaining('turn'));
 
   // The game goes on under the watchdog alone: the computer's priority passes keep coming, every 10–30 s.
-  const seq = result.current.solo.state.seq;
-  act(() => { jest.advanceTimersByTime(AI_WATCHDOG_MS * 6); });
-  expect(result.current.solo.state.seq).toBeGreaterThan(seq);
+  // (Whoever won the roll: when the table waits on the computer, its moves keep coming.)
+  if (waitsOnComputer(result.current.solo.state, 1)) {
+    const seq = result.current.solo.state.seq;
+    act(() => { jest.advanceTimersByTime(AI_WATCHDOG_MS * 3 + 100); });
+    expect(result.current.solo.state.seq).toBeGreaterThan(seq);
+  }
 
   // "Copy game state": the whole position, the reports and the log, as one JSON text.
   const text = JSON.parse(gameStateText(result.current.solo.state, result.current.solo.log, 1));

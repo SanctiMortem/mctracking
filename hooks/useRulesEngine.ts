@@ -85,6 +85,8 @@ export interface RulesControls {
   /** The question sheet was closed without answering; the bar reopens it. */
   promptHidden: boolean;
   promptNonce: number;
+  /** Another engine sheet is open, or just closed: the question waits for it (iOS drops a Modal shown meanwhile). */
+  promptBlocked: boolean;
   /** Show the question again, whatever covered it (closes the card peek, mounts the sheet anew). */
   reopenPrompt: () => void;
   showPrompt: (show: boolean) => void;
@@ -234,6 +236,9 @@ function activatedLines(text: string | null | undefined): string[] {
   return (text ?? '').split('\n').map((l) => l.replace(/\([^)]*\)/g, '').trim()).filter((l) => /^[^"“]*?:\s/.test(l) && !/^(Whenever|When|At)\b/.test(l));
 }
 
+/** How long the question waits after another sheet closed (its fade-out), so iOS can present it. */
+export const SHEET_SETTLE_MS = 450;
+
 export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): { game: BoardGame; rules: RulesControls | null } {
   const [error, setError] = useState<string | null>(null);
   const [promptHidden, setPromptHidden] = useState(false);
@@ -253,6 +258,23 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   const state = game.state as typeof game.state | null;
   const snap = catalog && state ? snapshotOf(state) : null;
   const pendingKey = snap?.pending ? JSON.stringify([snap.pending.kind, snap.pending.seat, snap.pending.text]) : null;
+  // Gabo's iPad, 2026-12-12: paying with a creature's mana set off its trigger; the pay sheet closed in the same
+  // moment the trigger's question opened, and iOS never showed the question (a Modal presented while another is
+  // being dismissed is dropped, though React still counts it as shown). So the question waits until no other
+  // engine sheet is open, and SHEET_SETTLE_MS more after the last one closed.
+  const otherSheet = !!(payAsk || manaSheet || tapPicker || abilityPicker || countAsk || peek);
+  const sheetWas = useRef(otherSheet);
+  const sheetClosedAt = useRef(0);
+  if (sheetWas.current && !otherSheet) sheetClosedAt.current = Date.now();
+  sheetWas.current = otherSheet;
+  const settleLeft = otherSheet ? 0 : Math.max(0, sheetClosedAt.current + SHEET_SETTLE_MS - Date.now());
+  const [, settleTick] = useState(0);
+  useEffect(() => {
+    if (!settleLeft) return;
+    const t = setTimeout(() => settleTick((n) => n + 1), settleLeft);
+    return () => clearTimeout(t);
+  }, [settleLeft]);
+  const promptBlocked = otherSheet || settleLeft > 0;
   useEffect(() => setPromptHidden(false), [pendingKey]);
 
   const act = useCallback((action: RulesAction) => {
@@ -821,8 +843,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, reopenPrompt: () => { setPeek(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
-    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, manaSheet, floatSources, floatMana, turnFaceUp],
+    () => (catalog && snap ? { snap, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
+    [catalog, snap, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, promptBlocked, manaSheet, floatSources, floatMana, turnFaceUp],
   );
   return { game: catalog ? wrapped : game, rules };
 }

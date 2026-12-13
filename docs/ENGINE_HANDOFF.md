@@ -196,3 +196,10 @@ Labs switch **Play against the computer** (shown only with Virtual table + Rules
 - **Combat table**: `combatTable.ts` (pure) → CombatPanel: one row per attacker (piles of identical unblocked attackers merged, ×N), against / blocked by, damage out and back, died; a line per player hit (took, commander, life). Rows open the card (CardPeek). Words in `table.combat` (EN/ES).
 - **Combat damage display** (Labs, `services/labs/combatDisplay.ts`): calm by default (gold frames, `HitFloat` "−N" over the card or player chip from new dealt lines, `useDamageHits`), classic = the old red. `combatLook.tsx`.
 - **Card drag vs pinch**: `dragIntent.ts` (pure) decides; DraggableCard's pan is `manualActivation`; a second finger (on the card, or anywhere: the camera's pinch counts fingers into `useCameraFingers`) fails a pending drag or cuts one under way (the card snaps back, no drop).
+
+## Questions that never appeared (Gabo's iPad, 2026-12-12)
+
+- **Cause**: paying with a creature's mana set off a trigger (a granted "becomes tapped"); the pay sheet closed in the same commit the question's Modal opened, and iOS drops a Modal presented while another is being dismissed. React still counted it as shown, so "Answer" (`showPrompt(true)`) changed nothing; a resume mounted it fresh.
+- **Fix**: `useRulesEngine` `promptBlocked`: the question waits while any engine sheet (pay, mana, tap picker, ability picker, count, peek) is open and `SHEET_SETTLE_MS` after the last closed. Answer / the call bar use `reopenPrompt` (closes those sheets, remounts the question). If the Modal's `onShow` doesn't come within `PROMPT_SHOW_MS`, `PlainAnswers` draws the answers on the table without a Modal.
+- **What is asking**: `promptContext.ts` — kind, source (tap: details), controller, the card that granted the ability (overlay `grant.source`), what it does (`effectWords`). Test `grantedTriggerPrompt`.
+- **Watchdog** for the computer (`useAiOpponent`, `AI_WATCHDOG_MS`, `aiFallback`), and "Copy game state" in the game log (`gameStateText.ts`).
