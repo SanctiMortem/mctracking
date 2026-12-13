@@ -56,7 +56,7 @@ import { ZoneRail } from './ZoneRail';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { TurnLabel } from './TurnLabel';
-import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, fanCardWidth, handArc, layoutTable, type MatRect, type TableLayout } from './tableLayout';
+import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, fanCardWidth, handArc, layoutTable, liftScale, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
@@ -81,6 +81,9 @@ const SEAT = 0;
 /** Landscape (wider than tall): the zones down a left rail, the players, step and turn buttons down a right column. */
 const LEFT_RAIL_W = 64;
 const RIGHT_COL_W = 216;
+/** A tablet (shorter side ≥ 600 pt): a right column wide enough for the turn buttons in one row and full player names (Gabo's iPad, 2026-12-12). */
+const RIGHT_COL_TABLET_W = 300;
+export const isTablet = (w: number, h: number) => Math.min(w, h) >= 600;
 /** Below this width (portrait) the bottom bar goes compact: 430 is the widest iPhone; standard ones are 375–393. */
 const NARROW_BAR_W = 430;
 
@@ -422,7 +425,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   ) : null;
   // A narrow phone in portrait (iPhone mini / SE / standard): the bar's buttons tighten so all of them fit (Spanish too).
   const narrow = !wide && winW < NARROW_BAR_W;
-  const turnArea = <TurnArea compact={narrow} small={!lifted || wide} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  // The right column of a phone in landscape is narrow too: the compact buttons fit it.
+  const turnArea = <TurnArea compact={narrow || (wide && !isTablet(winW, winH))} small={!lifted || wide} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
@@ -430,7 +434,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // (on a tap, and on their own while you drag a card).
   const zoneButton = <ZonePop compact={narrow} state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
   // The width the hand has: the whole screen in portrait, the middle in landscape.
-  const handW = wide ? winW - LEFT_RAIL_W - RIGHT_COL_W - insets.left - insets.right : winW;
+  const tablet = isTablet(winW, winH);
+  const rightW = tablet ? RIGHT_COL_TABLET_W : RIGHT_COL_W;
+  const handW = wide ? winW - LEFT_RAIL_W - rightW - insets.left - insets.right : winW;
   // The hand: closed, a small arc held in the table's bottom-left corner with the commander; open,
   // one line under the table that closes it (the cards themselves float over the table).
   const handStrip = (
@@ -490,7 +496,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} wide={wide} buttonsBottom={handOpen && !wide ? Math.round(fanCardWidth(handW, winH, false) * CARD_RATIO) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && me.zones.hand.includes(handSel) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -565,7 +571,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         )}
         </View>
         {wide ? (
-          <View style={[styles.rightCol, { width: RIGHT_COL_W + insets.right, paddingRight: insets.right + 8, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 8 }]} testID="right-column">
+          <View style={[styles.rightCol, { width: rightW + insets.right, paddingRight: insets.right + 8, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 8 }]} testID="right-column">
             {playersRow(true)}
             {badges}
             {stepLine(true)}
@@ -1398,7 +1404,8 @@ const createStyles = tableStyles((T) => ({
   center: { flex: 1, minWidth: 0 },
   leftRail: { alignItems: 'center', backgroundColor: T.panel, borderRightWidth: 1, borderRightColor: T.line },
   rightCol: { paddingLeft: 8, gap: 6, backgroundColor: T.panel, borderLeftWidth: 1, borderLeftColor: T.line },
-  rightTurn: { alignItems: 'flex-end' },
+  // The turn buttons never stick out of the column over the table (they shrink to fit, see TurnButtons compact).
+  rightTurn: { alignItems: 'flex-end', alignSelf: 'stretch', overflow: 'hidden' },
   rightCard: { alignItems: 'stretch' },
   zonePop: { position: 'absolute', left: -2, bottom: 54, gap: 6, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, zIndex: Z.pop },
   zoneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingLeft: 6, paddingRight: 8, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
@@ -1432,7 +1439,8 @@ const createStyles = tableStyles((T) => ({
   tableArea: { flex: 1, backgroundColor: T.felt },
   mat: { position: 'absolute', borderRadius: 36, borderWidth: 4, borderColor: T.line, backgroundColor: T.mat, overflow: 'hidden' },
   matName: { fontFamily: T.fontMedium, position: 'absolute', left: 28, color: T.muted, fontSize: 44 },
-  emptyField: { fontFamily: T.font, color: T.muted, textAlign: 'center', marginTop: '40%', fontSize: 56 },
+  // High on the mat: the open hand floats over its lower half.
+  emptyField: { fontFamily: T.font, color: T.muted, textAlign: 'center', marginTop: '14%', fontSize: 56 },
   cameraButtons: { position: 'absolute', right: 8, bottom: 8, gap: 8 },
   cameraButton: {
     width: 44,
