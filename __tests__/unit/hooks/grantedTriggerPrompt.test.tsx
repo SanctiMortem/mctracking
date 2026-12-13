@@ -80,16 +80,47 @@ it('while another sheet is open (or just closed) the question waits; the source 
   expect(c.showPeek).toHaveBeenCalledWith(expect.objectContaining({ iid: m }));
 });
 
-it("a sheet that never appears (no onShow): the same answers as a plain list on the table", () => {
+it('thinking it over never changes the question: no plain list however long the sheet is up (Gabo, the Kogla shift)', () => {
+  jest.useFakeTimers();
+  const { g } = tapUntapTap();
+  render(<QuestionPrompt state={g.t} rules={controls(g)} />);
+  act(() => { jest.advanceTimersByTime(60_000); });
+  expect(screen.queryByTestId('plain-answers')).toBeNull();
+  expect(screen.getByTestId('prompt-context')).toBeTruthy();
+  jest.useRealTimers();
+});
+
+it('Answer pressed twice while the sheet should be up (so it is not on screen): the answers as a centred list, targets as cards', () => {
   jest.useFakeTimers();
   const { g } = tapUntapTap();
   const c = controls(g);
-  render(<QuestionPrompt state={g.t} rules={c} />);
+  const v = render(<QuestionPrompt state={g.t} rules={c} />);
+  act(() => { jest.advanceTimersByTime(PROMPT_SHOW_MS + 10); });
+  // First press: the sheet is mounted anew (that alone fixes a dropped Modal).
+  v.rerender(<QuestionPrompt state={g.t} rules={{ ...c, promptNonce: 1 }} />);
   expect(screen.queryByTestId('plain-answers')).toBeNull();
   act(() => { jest.advanceTimersByTime(PROMPT_SHOW_MS + 10); });
+  // Still pressing: it isn't there. The list.
+  v.rerender(<QuestionPrompt state={g.t} rules={{ ...c, promptNonce: 2 }} />);
   expect(screen.getByTestId('plain-answers')).toBeTruthy();
-  fireEvent.press(screen.getByText('Bear'));
-  expect(c.act).toHaveBeenCalledWith({ kind: 'answer', seat: 0, answer: [g.field('Bear', 1)[0]] });
+  const bear = g.field('Bear', 1)[0];
+  expect(screen.getByText('Creature — Bear · 2/2')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('See Bear'));
+  expect(c.showPeek).toHaveBeenCalledWith({ iid: bear });
+  fireEvent.press(screen.getByTestId(`plain-card-${bear}`));
+  expect(c.act).toHaveBeenCalledWith({ kind: 'answer', seat: 0, answer: [bear] });
   for (const l of ['None', 'Let the engine choose', 'Skip it: continue by hand']) expect(screen.getByText(l)).toBeTruthy();
+  jest.useRealTimers();
+});
+
+it('Answer after closing the sheet (✕) just brings it back: never the list', () => {
+  jest.useFakeTimers();
+  const { g } = tapUntapTap();
+  const c = controls(g, { promptHidden: true });
+  const v = render(<QuestionPrompt state={g.t} rules={c} />);
+  act(() => { jest.advanceTimersByTime(5000); });
+  v.rerender(<QuestionPrompt state={g.t} rules={{ ...c, promptHidden: false, promptNonce: 1 }} />);
+  v.rerender(<QuestionPrompt state={g.t} rules={{ ...c, promptHidden: false, promptNonce: 2 }} />);
+  expect(screen.queryByTestId('plain-answers')).toBeNull();
   jest.useRealTimers();
 });

@@ -56,6 +56,10 @@ it('on an iPad the lifted card is drawn clearly bigger than its neighbours; on a
   expect(widthOf(ids[2])).toBeGreaterThan(190);
   expect(widthOf(ids[3]) / widthOf(ids[2])).toBeGreaterThanOrEqual(1.39);
   a.unmount();
+  // A question or sheet up: the lifted card rests at the others' size (it covered the table and the sheet).
+  const r = render(<HandFan state={t} seat={0} selected={ids[3]} picks={null} locked={false} onSelect={() => {}} onPick={() => {}} onMore={() => {}} width={660} wide rest />);
+  expect(widthOf(ids[3])).toBe(widthOf(ids[2]));
+  r.unmount();
   dims.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
   render(<HandFan state={t} seat={0} selected={ids[3]} picks={null} locked={false} onSelect={() => {}} onPick={() => {}} onMore={() => {}} />);
   expect(widthOf(ids[3])).toBe(widthOf(ids[2]));
