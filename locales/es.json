@@ -1115,7 +1115,7 @@
   },
   "aiKeys": {
     "anthropicName": "Claude (Anthropic)",
-    "anthropicBlurb": "Explica el registro de la partida y escribe el resumen.",
+    "anthropicBlurb": "Explica el registro de la partida y escribe el resumen. Usa una clave de API normal, no una de organización o de administrador.",
     "deepgramName": "Deepgram",
     "deepgramBlurb": "Convierte la grabación de la mesa en texto.",
     "deepgramPlaceholder": "Clave de API de Deepgram",

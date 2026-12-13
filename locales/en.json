@@ -1115,7 +1115,7 @@
   },
   "aiKeys": {
     "anthropicName": "Claude (Anthropic)",
-    "anthropicBlurb": "Explains the match log and writes the recap.",
+    "anthropicBlurb": "Explains the match log and writes the recap. Use a regular API key, not an organization or admin key.",
     "deepgramName": "Deepgram",
     "deepgramBlurb": "Turns the table recording into text.",
     "deepgramPlaceholder": "Deepgram API key",
