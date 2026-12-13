@@ -50,13 +50,13 @@ import { CombatPanel } from './CombatPanel';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
-import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, QuestionPrompt, RulesBar, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
+import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, RulesBar, tableChoices, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { TurnLabel } from './TurnLabel';
-import { battlefieldBox, cardOrigin, CARD_H_FRAC, CARD_W, fanCardWidth, handArc, layoutTable, liftScale, type MatRect, type TableLayout } from './tableLayout';
+import { battlefieldBox, cardOrigin, cardsBox, CARD_H_FRAC, CARD_W, fanCardWidth, handArc, layoutTable, liftScale, type MatRect, type TableLayout } from './tableLayout';
 import { DragProvider, DraggableCard, type Drop, type DropZone, useDrag } from './DragLayer';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
@@ -321,6 +321,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The card shown large at the top of the table (FocusPanel).
   const [focus, setFocus] = useState<string | null>(null);
   const focusCard = useCallback((iid: string) => setFocus(iid), []);
+  // The cards a pending question lets this phone pick: ringed on the table, a tap picks one.
+  const questionChoices = useMemo(() => (rules ? tableChoices(rules.snap) : null), [rules?.snap]); // eslint-disable-line react-hooks/exhaustive-deps
   // Power/toughness on the board: the engine's layer-7 result when it's on, else printed + counters.
   const ptEngine = rules ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf } : undefined;
   const ptFor = useCallback((iid: string) => ptOf(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -340,17 +342,27 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // asking which {T} ability when it has one.
   const rulesRef = useRef(rules);
   rulesRef.current = rules;
+  // A question asks to pick among cards on the table (they are ringed there): a tap on one picks it and
+  // brings the question back with it picked, to confirm (Gabo: "I want to see the cards it's asking me about").
+  const pickForQuestion = (iid: string) => {
+    const r = rulesRef.current;
+    if (!r || !pickOnTable(r.snap, iid)) return false;
+    r.reopenPrompt();
+    return true;
+  };
   const onFieldTap = useCallback((iid: string) => {
     if (attachFromRef.current) { onBattlefieldTap(iid); return; }
+    if (pickForQuestion(iid)) return;
     setFocus(iid);
-  }, [onBattlefieldTap]);
+  }, [onBattlefieldTap]); // eslint-disable-line react-hooks/exhaustive-deps
   const onFieldLongPress = useCallback((iid: string) => {
+    if (pickForQuestion(iid)) return;
     const c = stateRef.current.cards[iid];
     const r = rulesRef.current;
     if (!c || !r || c.controller !== SEAT) { setFocus(iid); return; }
     if (!c.tapped && r.tapAbilities(iid).length) r.pickTap(iid);
     else toggleTap(iid);
-  }, [toggleTap]);
+  }, [toggleTap]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tableH, setTableH] = useState(0);
   const { width: winW, height: winH } = useWindowDimensions();
   const wide = winW > winH;
@@ -496,7 +508,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && me.zones.hand.includes(handSel) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && me.zones.hand.includes(handSel) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -596,7 +608,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         onChangeArt={findTokenArt ? (defId) => setSheet({ kind: 'token-art', defId }) : undefined}
       />
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
-      {rules ? <QuestionPrompt state={state} rules={rules} /> : null}
+      {rules ? <QuestionPrompt state={state} rules={rules} onTable={(iids) => { const b = cardsBox(stateRef.current, table.mats, iids); if (b) camera.fit(b); setWatching(null); }} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
       {rules ? <PaySheet state={state} rules={rules} /> : null}
@@ -791,6 +803,8 @@ interface TableProps {
   table: TableLayout;
   camera: Camera;
   focused: string | null;
+  /** The cards a question lets you pick: ringed on the table. */
+  choices?: Set<string> | null;
   /** The camera went back to your board or the whole table: no other player's board is being watched. */
   onHome?: () => void;
   /** The other player being looked at: their zones show down the left edge. */
@@ -833,7 +847,7 @@ function focusMain(rules: RulesControls, iid: string) {
   return actions.find((x) => x.label === 'Mana') ?? null;
 }
 
-function Table({ state, table, camera, focused, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
+function Table({ state, table, camera, focused, choices, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
@@ -860,7 +874,7 @@ function Table({ state, table, camera, focused, onHome, watching, onRailZone, on
   const overlay = (
     <>
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
-      <TurnLabel state={state} noStep={wide} />
+      <TurnLabel state={state} />
       {watching !== null && watching !== undefined && onRailZone && onRailCommander ? (
         <ZoneRail state={state} seat={watching} onZone={onRailZone} onCommander={onRailCommander} />
       ) : null}
@@ -881,7 +895,7 @@ function Table({ state, table, camera, focused, onHome, watching, onRailZone, on
     <View style={styles.tableArea}>
       <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
         {table.mats.map((mat) => (
-          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} fight={fight} sick={sick} kwFor={kwFor} typesFor={typesFor} />
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} choices={choices} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} fight={fight} sick={sick} kwFor={kwFor} typesFor={typesFor} />
         ))}
       </TableViewport>
     </View>
@@ -904,6 +918,7 @@ function Mat({
   state,
   mine,
   focused,
+  choices,
   sharp,
   onTap,
   onLongPress,
@@ -919,6 +934,7 @@ function Mat({
   state: TableState;
   mine: boolean;
   focused: string | null;
+  choices?: Set<string> | null;
   sharp: boolean;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
@@ -978,10 +994,10 @@ function Mat({
             ) : null}
             {attached.map((aid, i) => (
               <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
-                <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+                <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
               </View>
             ))}
-            <FieldCard card={card} def={shownDef(state, card)} selected={id === focused} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            <FieldCard card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}

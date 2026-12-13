@@ -9,7 +9,7 @@
 import { memo } from 'react';
 import { Text, View } from 'react-native';
 
-import type { TableState } from '@/game';
+import { STEPS, type Step, type TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { snapshotOf } from '@/rules/engine/live';
@@ -22,14 +22,23 @@ import { Z } from './layers';
 
 const SEAT = 0;
 
+/** "next: Attackers": the step after this one (untap and cleanup are never stopped in); after End, the turn ends. */
+function nextStepWord(step: Step): string {
+  const i = STEPS.indexOf(step);
+  const after = STEPS.slice(i + 1).find((s) => s !== 'cleanup' && s !== 'untap');
+  return after ? tw('label.next', { step: STEP_LABEL[after] }) : tw('label.nextTurn');
+}
+
 /** The words of the two pills (null: none), for a table game seen from seat 0. */
 export function turnLabelWords(state: TableState): { turn: string | null; acting: string | null; step: string | null } {
   const snap = snapshotOf(state);
   const name = (seat: number) => state.players[seat]?.name ?? '';
   // The turn and step, with the rules engine on (it knows the step); raised hands ("hold my next priority") after it.
   const hands = (snap?.holds ?? []).filter((s) => s !== SEAT).map(name).filter(Boolean);
+  // …and where Next step goes from here (only when it would move: an empty stack, nothing asked).
+  const next = snap && state.step && !snap.stack.items.length && !snap.pending ? nextStepWord(state.step) : '';
   const step = snap && state.step && state.phase === 'playing'
-    ? [tw('label.step', { n: state.turn, step: STEP_LABEL[state.step] }), hands.length ? `✋ ${hands.join(', ')}` : ''].filter(Boolean).join(' · ')
+    ? [tw('label.step', { n: state.turn, step: STEP_LABEL[state.step] }), next, hands.length ? `✋ ${hands.join(', ')}` : ''].filter(Boolean).join(' · ')
     : null;
   if (state.players.length < 2) return { turn: null, acting: null, step };
   const { turn, acting } = turnMarks(state);
@@ -40,7 +49,7 @@ export function turnLabelWords(state: TableState): { turn: string | null; acting
   };
 }
 
-export const TurnLabel = memo(function TurnLabel({ state, noStep }: { state: TableState; /** Landscape: the right column already says the step. */ noStep?: boolean }) {
+export const TurnLabel = memo(function TurnLabel({ state, noStep }: { state: TableState; /** Leave the step out (no caller does now: Gabo on the iPad couldn't find the step in landscape). */ noStep?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const all = turnLabelWords(state);
   const words = noStep ? { ...all, step: null } : all;
@@ -49,13 +58,13 @@ export const TurnLabel = memo(function TurnLabel({ state, noStep }: { state: Tab
     <View style={styles.wrap} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, words.acting, words.step].filter(Boolean).join(', ')}>
       {words.turn ? <Text style={[styles.pill, styles.turn]} numberOfLines={1}>{words.turn}</Text> : null}
       {words.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={1}>{words.acting}</Text> : null}
-      {words.step ? <Text style={[styles.pill, styles.step]} numberOfLines={1}>{words.step}</Text> : null}
+      {words.step ? <Text style={[styles.pill, styles.step]} numberOfLines={2}>{words.step}</Text> : null}
     </View>
   );
 });
 
 const createStyles = tableStyles((T) => ({
-  wrap: { position: 'absolute' as const, top: 8, right: 8, alignItems: 'flex-end' as const, gap: 4, zIndex: Z.turnLabel, maxWidth: 200 },
+  wrap: { position: 'absolute' as const, top: 8, right: 8, alignItems: 'flex-end' as const, gap: 4, zIndex: Z.turnLabel, maxWidth: 240 },
   pill: { fontFamily: T.fontMedium, fontSize: 13, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' as const },
   turn: { backgroundColor: T.turn, color: T.onAccent },
   acting: { backgroundColor: T.priority, color: T.onPriority },

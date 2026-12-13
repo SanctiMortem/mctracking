@@ -1092,7 +1092,9 @@
       "theirTurn": "{{name}}'s turn",
       "yourPriority": "Your priority",
       "toAct": "{{name}} to act",
-      "step": "Turn {{n}} · {{step}}"
+      "step": "Turn {{n}} · {{step}}",
+      "next": "next: {{step}}",
+      "nextTurn": "next: end of turn"
     },
     "pass": {
       "title": "When the game passes for you",

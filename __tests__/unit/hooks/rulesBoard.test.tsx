@@ -51,7 +51,7 @@ const deck: TableDeck = { deckId: 'd', name: 'Test', commanders: [], library: [{
 it('renders the rules bar, opens the stack, casts from the card menu and asks the scry question', () => {
   render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: CARDS }], {})} />);
   fireEvent.press(screen.getByText('Keep'));
-  expect(screen.getByText('Turn 1 · Main 1')).toBeTruthy();
+  expect(screen.getByText(/^Turn 1 · Main 1( ·|$)/)).toBeTruthy();
   // No Stack button any more: the stack list is in More (and on the stack card's tab while something is on it).
   expect(screen.queryByTestId('stack-tab')).toBeNull();
   fireEvent.press(screen.getByLabelText('More'));
@@ -173,7 +173,7 @@ it('auto-pass: with nothing anyone can do, Next step in main 1 skips combat to m
   const sdeck: TableDeck = { deckId: 's', name: 'S', commanders: [], library: [{ def: SORC, quantity: 40 }] };
   render(<GoldfishTable deck={sdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [SORC] }], {})} />);
   fireEvent.press(screen.getByText('Keep'));
-  expect(screen.getByText('Turn 1 · Main 1')).toBeTruthy();
+  expect(screen.getByText(/^Turn 1 · Main 1( ·|$)/)).toBeTruthy();
   fireEvent.press(screen.getByText('Next step'));
-  expect(screen.getByText('Turn 1 · Main 2')).toBeTruthy();
+  expect(screen.getByText(/^Turn 1 · Main 2( ·|$)/)).toBeTruthy();
 });

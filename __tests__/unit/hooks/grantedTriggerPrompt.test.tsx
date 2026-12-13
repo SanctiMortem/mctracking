@@ -10,7 +10,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { PROMPT_SHOW_MS, QuestionPrompt } from '@/components/table/RulesPanel';
+import { pickOnTable, PROMPT_SHOW_MS, QuestionPrompt, tableChoices } from '@/components/table/RulesPanel';
 import { contextLine, promptContext } from '@/components/table/promptContext';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { loadCouncilFiles, type CouncilRecord } from '@/rules/behaviour/store';
@@ -123,4 +123,27 @@ it('Answer after closing the sheet (✕) just brings it back: never the list', (
   v.rerender(<QuestionPrompt state={g.t} rules={{ ...c, promptHidden: false, promptNonce: 2 }} />);
   expect(screen.queryByTestId('plain-answers')).toBeNull();
   jest.useRealTimers();
+});
+
+it('the question can be set aside to look at the table and comes back as it was; its targets are ringed there and a tap on one picks it (Gabo: "I want to see the cards")', () => {
+  const { g } = tapUntapTap();
+  const bear = g.field('Bear', 1)[0];
+  const c = controls(g);
+  const onTable = jest.fn();
+  const v = render(<QuestionPrompt state={g.t} rules={c} onTable={onTable} />);
+  // Set aside (not cancelled): the bar's Answer brings it back.
+  fireEvent.press(screen.getByTestId('prompt-minimise'));
+  expect(c.showPrompt).toHaveBeenCalledWith(false);
+  expect(c.act).not.toHaveBeenCalled();
+  // Show them on the table: framed there.
+  fireEvent.press(screen.getByText('Show them on the table'));
+  expect(onTable).toHaveBeenCalledWith(expect.arrayContaining([bear]));
+  // Ringed on the table, and a tap there picks it…
+  expect(tableChoices(g.snap)?.has(bear)).toBe(true);
+  expect(pickOnTable(g.snap, bear)).toBe(true);
+  expect(pickOnTable(g.snap, 'not-a-choice')).toBe(false);
+  // …and the question, brought back (mounted anew), has it picked, ready to confirm.
+  v.rerender(<QuestionPrompt state={g.t} rules={{ ...c, promptNonce: 1 }} onTable={onTable} />);
+  fireEvent.press(screen.getByText('Confirm (1)'));
+  expect(c.act).toHaveBeenCalledWith({ kind: 'answer', seat: 0, answer: [bear] });
 });

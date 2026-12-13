@@ -79,9 +79,10 @@ export interface Box {
  * smaller than about five cards across (one card shouldn't fill the screen). An empty battlefield
  * frames the middle of the mat, where the first cards land.
  */
-export function battlefieldBox(state: TableState, mat: MatRect): Box {
+export function battlefieldBox(state: TableState, mat: MatRect, only?: Set<string>): Box {
   const zones = state.players[mat.seat]?.zones;
-  const ids = zones ? [...zones.battlefield, ...(zones.phased ?? [])] : [];
+  const all = zones ? [...zones.battlefield, ...(zones.phased ?? [])] : [];
+  const ids = only ? all.filter((id) => only.has(id) || (state.cards[id]?.attachedTo && only.has(state.cards[id]!.attachedTo!))) : all;
   const attached = new Map<string, number>();
   for (const id of ids) {
     const host = state.cards[id]?.attachedTo;
@@ -137,13 +138,22 @@ export function battlefieldBox(state: TableState, mat: MatRect): Box {
 }
 
 /** The open hand's card width: readable, and well under half the screen's height with the fan. */
+/**
+ * The tablet hand's two numbers, to nudge (Gabo, 2026-12-12: 1.0 / 1.4 were too big):
+ * TABLET_HAND_SIZE scales the screen-based card size (about 170 pt wide on an iPad in landscape);
+ * TABLET_LIFT_SCALE is how much bigger the selected card is drawn (only that one; the others stay at rest).
+ */
+export const TABLET_HAND_SIZE = 0.85;
+export const TABLET_LIFT_SCALE = 1.2;
+
 export function fanCardWidth(width: number, screenH: number, wide: boolean, tablet = false): number {
-  // A tablet's hand: up to 230 pt cards (a phone's cap of 150 left them small on an iPad, Gabo 2026-12-12).
-  return Math.round(Math.min(tablet ? 230 : 150, width * 0.34, (screenH * (wide ? 0.36 : 0.24)) / CARD_RATIO));
+  const fit = Math.min(width * 0.34, (screenH * (wide ? 0.36 : 0.24)) / CARD_RATIO);
+  // A tablet's hand from the screen (a phone's cap of 150 left them small on an iPad); a phone's as before.
+  return Math.round(tablet ? Math.min(230, fit * TABLET_HAND_SIZE) : Math.min(150, fit));
 }
 
 /** How much bigger the lifted card of the hand is: on a tablet enough to read its name, cost and text. */
-export const liftScale = (tablet: boolean) => (tablet ? 1.4 : 1);
+export const liftScale = (tablet: boolean) => (tablet ? TABLET_LIFT_SCALE : 1);
 
 /** One card of the closed hand's fan: where it sits (top-left, before turning) and how far it turns. */
 export interface ArcSlot {
@@ -173,4 +183,21 @@ export function handArc(n: number, cardW: number, cardH: number): { slots: ArcSl
     return { left: Math.round(cx - cardW / 2), top: Math.round(cy - cardH / 2), rotate: Math.round(deg * 10) / 10 };
   });
   return { slots, width: Math.ceil(half * 2) };
+}
+
+/**
+ * What the camera frames to show some permanents (a question's choices), on any players' mats: each
+ * mat's box around those cards, joined. Null when none of them is on a battlefield.
+ */
+export function cardsBox(state: TableState, mats: MatRect[], iids: string[]): Box | null {
+  const only = new Set(iids);
+  const boxes = mats
+    .filter((m) => state.players[m.seat]?.zones.battlefield.some((id) => only.has(id)))
+    .map((m) => battlefieldBox(state, m, only));
+  if (!boxes.length) return null;
+  const x0 = Math.min(...boxes.map((b) => b.x));
+  const y0 = Math.min(...boxes.map((b) => b.y));
+  const x1 = Math.max(...boxes.map((b) => b.x + b.width));
+  const y1 = Math.max(...boxes.map((b) => b.y + b.height));
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
