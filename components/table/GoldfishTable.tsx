@@ -496,7 +496,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && me.zones.hand.includes(handSel) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && me.zones.hand.includes(handSel) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -531,6 +531,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               onMore={openCard}
               width={handW}
               wide={wide}
+              rest={sheet.kind !== 'none' || !!(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked))}
             />
           ) : null}
         </View>

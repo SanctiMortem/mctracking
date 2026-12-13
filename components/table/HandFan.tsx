@@ -47,11 +47,13 @@ interface Props {
   width?: number;
   /** Landscape: the cards follow the screen's height a little more. */
   wide?: boolean;
+  /** A question or sheet is up: the lifted card goes back to the size of the others (it would cover them). */
+  rest?: boolean;
 }
 
 export { fanCardWidth };
 
-export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false }: Props) {
+export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false, rest = false }: Props) {
   const styles = useThemedStyles(createStyles);
   const { width: winW, height: screenH } = useWindowDimensions();
   const screenW = width ?? winW;
@@ -65,7 +67,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const cardH = cardW * CARD_RATIO;
   // The lifted card is drawn bigger on a tablet, growing upward from where it sits; the fan makes room above.
   const sel0 = selected && ids.includes(selected) ? selected : null;
-  const scale = sel0 ? liftScale(tablet) : 1;
+  const scale = sel0 && !rest ? liftScale(tablet) : 1;
   const bigW = Math.round(cardW * scale);
   const extra = Math.round(cardW * CARD_RATIO * (scale - 1));
   const step = Math.round(cardW * SHOW);
