@@ -101,7 +101,7 @@ describe('the table screen: one bar at the bottom', () => {
   it('engine on (option B): no step line; the turn and step are a label on the table, Undo top right, Mana beside More, no Stack button; End turn and Next step in the bar', () => {
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
     fireEvent.press(screen.getByText('Keep'));
-    expect(screen.getByText('Turn 1 · Main 1')).toBeTruthy();
+    expect(screen.getByText(/^Turn 1 · Main 1( ·|$)/)).toBeTruthy();
     expect(at('table-wrap')).toBeLessThan(at('Turn 1 · Main 1'));
     expect(screen.getByText('Mana')).toBeTruthy();
     expect(at('bottom-bar')).toBeLessThan(at('mana-button'));
@@ -152,7 +152,7 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.queryByTestId('hand-fan')).toBeNull();
     fireEvent.press(screen.getByLabelText('Zoom into your hand'));
     fireEvent.press(screen.getByLabelText('Next step'));
-    expect(screen.queryByText('Turn 1 · Main 1')).toBeNull();
+    expect(screen.queryByText(/^Turn 1 · Main 1( ·|$)/)).toBeNull();
   });
 
   it('a tap on the commander beside the hand opens it, as it did in the command pile', () => {
@@ -272,10 +272,10 @@ describe('the table screen: one bar at the bottom', () => {
     expect(at('Graveyard')).toBeLessThan(at('table-wrap'));
     expect(at('table-wrap')).toBeLessThan(at('hand-row'));
     expect(at('hand-row')).toBeLessThan(at('right-column'));
-    // The step words stay in the column (not also on the table); Mana is on the rail.
-    expect(screen.getAllByText('Turn 1 · Main 1')).toHaveLength(1);
-    expect(at('right-column')).toBeLessThan(at('Turn 1 · Main 1'));
-    expect(at('Turn 1 · Main 1')).toBeLessThan(at('"Resolve"'));
+    // The step words in the column and on the table's turn label too (Gabo couldn't find the step on the iPad); Mana is on the rail.
+    expect(screen.getAllByText(/^Turn 1 · Main 1( ·|$)/)).toHaveLength(2);
+    expect(at('right-column')).toBeLessThan(at('step-words'));
+    expect(at('step-words')).toBeLessThan(at('"Resolve"'));
     expect(at('mana-button')).toBeLessThan(at('table-wrap'));
     reachable();
     fireEvent.press(screen.getByLabelText('Resolve'));

@@ -19,7 +19,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import { HandFan } from '@/components/table/HandFan';
 import { isTablet } from '@/components/table/GoldfishTable';
-import { fanCardWidth, liftScale } from '@/components/table/tableLayout';
+import { fanCardWidth, liftScale, TABLET_HAND_SIZE, TABLET_LIFT_SCALE } from '@/components/table/tableLayout';
 import { createTable } from '@/game';
 import type { CardDef } from '@/game';
 
@@ -34,10 +34,13 @@ it('phones keep their sizes; tablets get bigger hand cards in both orientations'
   expect(fanCardWidth(390, 844, false)).toBe(Math.round(Math.min(150, 390 * 0.34, (844 * 0.24) / (680 / 488))));
   expect(fanCardWidth(390, 844, false, false)).toBe(fanCardWidth(390, 844, false));
   // iPad landscape (the hand's width between the rails) and portrait: well over the phone cap of 150.
-  expect(fanCardWidth(1024 - 64 - 300, 768, true, true)).toBeGreaterThan(190);
-  expect(fanCardWidth(768, 1024, false, true)).toBeGreaterThan(170);
+  // iPad landscape about 170 pt (Gabo: 200 was too big), portrait scaled the same way.
+  expect(fanCardWidth(1024 - 64 - 300, 768, true, true)).toBe(Math.round(Math.min(660 * 0.34, (768 * 0.36) / (680 / 488)) * TABLET_HAND_SIZE));
+  expect(fanCardWidth(1024 - 64 - 300, 768, true, true)).toBeGreaterThanOrEqual(165);
+  expect(fanCardWidth(1024 - 64 - 300, 768, true, true)).toBeLessThanOrEqual(175);
+  expect(fanCardWidth(768, 1024, false, true)).toBe(Math.round(((1024 * 0.24) / (680 / 488)) * TABLET_HAND_SIZE));
   expect(liftScale(false)).toBe(1);
-  expect(liftScale(true)).toBeGreaterThanOrEqual(1.4);
+  expect(liftScale(true)).toBe(TABLET_LIFT_SCALE);
 });
 
 function hand(n: number) {
@@ -48,13 +51,13 @@ function hand(n: number) {
 }
 const widthOf = (iid: string) => screen.getByTestId(`bc-${iid}`).props.width as number;
 
-it('on an iPad the lifted card is drawn clearly bigger than its neighbours; on a phone it is the same size', () => {
+it('on an iPad the lifted card (only it) is drawn bigger than its neighbours; on a phone it is the same size', () => {
   const RN = require('react-native');
   const { t, ids } = hand(7);
   const dims = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1 });
   const a = render(<HandFan state={t} seat={0} selected={ids[3]} picks={null} locked={false} onSelect={() => {}} onPick={() => {}} onMore={() => {}} width={660} wide />);
-  expect(widthOf(ids[2])).toBeGreaterThan(190);
-  expect(widthOf(ids[3]) / widthOf(ids[2])).toBeGreaterThanOrEqual(1.39);
+  expect(widthOf(ids[2])).toBeGreaterThan(160);
+  expect(widthOf(ids[3]) / widthOf(ids[2])).toBeCloseTo(TABLET_LIFT_SCALE, 1);
   a.unmount();
   // A question or sheet up: the lifted card rests at the others' size (it covered the table and the sheet).
   const r = render(<HandFan state={t} seat={0} selected={ids[3]} picks={null} locked={false} onSelect={() => {}} onPick={() => {}} onMore={() => {}} width={660} wide rest />);
@@ -64,4 +67,18 @@ it('on an iPad the lifted card is drawn clearly bigger than its neighbours; on a
   render(<HandFan state={t} seat={0} selected={ids[3]} picks={null} locked={false} onSelect={() => {}} onPick={() => {}} onMore={() => {}} />);
   expect(widthOf(ids[3])).toBe(widthOf(ids[2]));
   dims.mockRestore();
+});
+
+it('the turn label always says the turn, the step and where Next step goes (Gabo: "I can\'t find what phase I am in")', () => {
+  const { turnLabelWords } = require('@/components/table/TurnLabel');
+  const base = createTable([{ name: 'You', deck: { deckId: 'd', name: 'd', commanders: [], library: [{ def: BEAR, quantity: 20 }] } }]);
+  const snapOf = { stack: { items: [], priority: 0 }, pending: null, holds: [], overlay: {}, private: {} };
+  const t = { ...base, phase: 'playing', turn: 3, step: 'main1', rules: snapOf } as unknown as typeof base;
+  const live = require('@/rules/engine/live');
+  const spy = jest.spyOn(live, 'snapshotOf').mockReturnValue(snapOf);
+  expect(turnLabelWords(t).step).toBe('Turn 3 · Main 1 · next: Beginning of combat');
+  expect(turnLabelWords({ ...t, step: 'end' }).step).toBe('Turn 3 · End step · next: end of turn');
+  spy.mockReturnValue({ ...snapOf, stack: { items: [{}], priority: 0 } });
+  expect(turnLabelWords(t).step).toBe('Turn 3 · Main 1');
+  spy.mockRestore();
 });

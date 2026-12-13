@@ -86,7 +86,9 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
   // This phone must act (answer, or it holds priority): the line takes the priority colour.
   const mine = asking || (!snap.pending && myPriority);
   const words = (
-    <View style={styles.barText}>
+    // Stacked (the landscape right column): not flex 1, which in a column of no set height is 0 high — the step
+    // was invisible on tablets and phones in landscape (Gabo, iPad, 2026-12-12: "I can't find what phase I am in").
+    <View style={stacked ? styles.barTextStacked : styles.barText} testID="step-words">
       <Text style={styles.step} numberOfLines={2}>{`Turn ${state.turn} · ${step}`}</Text>
       <Text style={[styles.sub, mine && { color: theme.colors.priority }]} numberOfLines={2}>
         {asking ? 'The engine is asking you'
@@ -300,7 +302,7 @@ export function TiedPips({ mana, label, size = 16, dim }: { mana: ManaPool; labe
 
 // ─── A plain themed sheet ─────────────────────────────────────────────────────
 
-function Panel({ visible, title, subtitle, onClose, children, onShow }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; onShow?: () => void }) {
+function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; onShow?: () => void; /** A question: closing only sets it aside ("Table"), the bar's Answer brings it back as it was. */ minimise?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
@@ -313,7 +315,11 @@ function Panel({ visible, title, subtitle, onClose, children, onShow }: { visibl
               <Text style={styles.title} numberOfLines={2}>{title}</Text>
               {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
             </View>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Text style={styles.close}>✕</Text></Pressable>
+            {minimise ? (
+              <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Look at the table; Answer brings the question back" testID="prompt-minimise" style={styles.minimise}>
+                <Text style={styles.minimiseText}>Table ⌄</Text>
+              </Pressable>
+            ) : <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Text style={styles.close}>✕</Text></Pressable>}
           </View>
           <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         </View>
@@ -865,7 +871,36 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
 /** How long a question's sheet may take to appear before the plain list takes over (it never stays unanswerable). */
 export const PROMPT_SHOW_MS = 1000;
 
-export function QuestionPrompt({ state, rules }: { state: TableState; rules: RulesControls }) {
+const onBattlefield = (state: TableState, id: string) => state.players.some((p) => p.zones.battlefield.includes(id));
+
+/**
+ * What the player picked in a question so far, kept while the question is set aside to look at the table (or its
+ * sheet is mounted anew), and added to by tapping a choice on the table itself. One question at a time.
+ */
+type Draft = { picked: string[]; away: string[]; num: string };
+const drafts = new Map<string, Draft>();
+export function draftKeyOf(snap: RulesControls['snap']): string | null {
+  const p = snap.pending;
+  return p && p.seat === SEAT ? `${p.kind}|${p.text}|${snap.stack.seq}` : null;
+}
+/** The cards on the table the pending question lets this phone pick (highlighted there), or null. */
+export function tableChoices(snap: RulesControls['snap']): Set<string> | null {
+  const q = snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
+  return q?.kind === 'choose_objects' ? new Set(q.among) : null;
+}
+/** A tap on a card on the table while a question asks to pick among them: it goes into the question's picks. */
+export function pickOnTable(snap: RulesControls['snap'], iid: string): boolean {
+  const q = snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
+  const key = draftKeyOf(snap);
+  if (!key || q?.kind !== 'choose_objects' || !q.among.includes(iid)) return false;
+  const d = drafts.get(key) ?? { picked: [], away: [], num: '0' };
+  const picked = d.picked.includes(iid) ? d.picked : q.max === 1 ? [iid] : d.picked.length < q.max ? [...d.picked, iid] : d.picked;
+  drafts.set(key, { ...d, picked });
+  if (drafts.size > 8) drafts.delete(drafts.keys().next().value as string);
+  return true;
+}
+
+export function QuestionPrompt({ state, rules, onTable }: { state: TableState; rules: RulesControls; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void }) {
   const styles = useThemedStyles(createStyles);
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
@@ -898,20 +933,23 @@ export function QuestionPrompt({ state, rules }: { state: TableState; rules: Rul
       {ctx.sourceIid ? <Text style={styles.hint}>Tap to see {ctx.source}</Text> : null}
     </Pressable>
   ) : null;
-  if (visible && lost) return <PlainAnswers state={state} q={q} text={q?.text ?? pending.text} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
+  if (visible && lost) return <PlainAnswers state={state} q={q} text={q?.text ?? pending.text} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
   // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
   if (!q) {
     return (
-      <Panel key={rules.promptNonce} visible={visible} title={pending.text || 'The engine is waiting on you'} subtitle="Nothing to choose here" onClose={() => rules.showPrompt(false)}>
+      <Panel key={rules.promptNonce} minimise visible={visible} title={pending.text || 'The engine is waiting on you'} subtitle="Nothing to choose here" onClose={() => rules.showPrompt(false)}>
         {about}
         <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={cancel} />
       </Panel>
     );
   }
   return (
-    <Panel key={rules.promptNonce} visible={visible} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
+    <Panel key={rules.promptNonce} minimise visible={visible} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
       {about}
-      <QuestionBody key={pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />
+      {onTable && q.kind === 'choose_objects' && q.among.some((id) => onBattlefield(state, id)) ? (
+        <Row label="Show them on the table" hint="tap one there to pick it; Answer brings this back" onPress={() => { rules.showPrompt(false); onTable(q.among.filter((id) => onBattlefield(state, id))); }} />
+      ) : null}
+      <QuestionBody key={pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} draftKey={draftKeyOf(rules.snap) ?? undefined} />
       {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={cancel} /> : (
         <>
           {/* Never trapped by a question: the engine picks, or leave it to the players. */}
@@ -964,14 +1002,20 @@ function PlainCardRow({ state, o, onPress, onSee, engine }: { state: TableState;
   );
 }
 
-function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, engine }: { state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; onSee: (iid: string) => void; engine?: PtEngine }) {
+function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, onAside, engine }: { state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; onSee: (iid: string) => void; /** Set it aside to look at the table; Answer brings it back. */ onAside: () => void; engine?: PtEngine }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
     // Centred like the other sheets, inside the safe area, over a scrim; drawn on the table (no Modal).
     <View style={[styles.plainWrap, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }]} testID="plain-answers">
+      <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} onPress={onAside} accessibilityLabel="Look at the table" />
       <View style={styles.plainPanel}>
-        <View style={styles.header}><Text style={styles.title}>{text}</Text></View>
+        <View style={styles.header}>
+          <Text style={[styles.title, { flex: 1 }]}>{text}</Text>
+          <Pressable onPress={onAside} hitSlop={12} accessibilityRole="button" accessibilityLabel="Look at the table; Answer brings the question back" testID="prompt-minimise" style={styles.minimise}>
+            <Text style={styles.minimiseText}>Table ⌄</Text>
+          </Pressable>
+        </View>
         <ScrollView contentContainerStyle={styles.body}>
           {about}
           {plainOptions(state, q).map((o, i) => (o.iid
@@ -985,11 +1029,13 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, en
   );
 }
 
-export function QuestionBody({ q, state, answer, engine }: { q: Question; state: TableState; answer: (a: Answer) => void; engine?: PtEngine }) {
+export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Question; state: TableState; answer: (a: Answer) => void; engine?: PtEngine; /** Keep the picks while the question is set aside (drafts). */ draftKey?: string }) {
   const styles = useThemedStyles(createStyles);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [away, setAway] = useState<string[]>([]);
-  const [num, setNum] = useState('0');
+  const draft = draftKey ? drafts.get(draftKey) : undefined;
+  const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
+  const [away, setAway] = useState<string[]>(draft?.away ?? []);
+  const [num, setNum] = useState(draft?.num ?? '0');
+  useEffect(() => { if (draftKey) drafts.set(draftKey, { picked, away, num }); }, [draftKey, picked, away, num]);
   /** The pile of identical tokens whose "how many" is open. */
   const [pileOpen, setPileOpen] = useState<string | null>(null);
   const toggle = (id: string, max: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < max ? [...p, id] : max === 1 ? [id] : p));
@@ -1371,6 +1417,7 @@ export function RollBody({ sides, then, answer }: { sides: number; then?: string
 const createStyles = (t: AppTheme) => ({
   bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingLeft: 12, paddingRight: 4, paddingVertical: 4, backgroundColor: t.colors.background.secondary, borderTopWidth: 1, borderTopColor: t.colors.border.strong },
   barText: { flex: 1, minWidth: 0 },
+  barTextStacked: { flexGrow: 0, flexShrink: 0, minWidth: 0 },
   step: { color: t.colors.text.primary, fontSize: 14, fontWeight: '700' as const },
   sub: { color: t.colors.text.secondary, fontSize: 12 },
   barStacked: { gap: 4, paddingVertical: 4 },
@@ -1401,6 +1448,8 @@ const createStyles = (t: AppTheme) => ({
   plainCardName: { color: t.colors.text.primary, fontSize: 16, fontWeight: '600' as const },
   plainSee: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: t.colors.border.strong },
   plainSeeText: { color: t.colors.text.primary, fontSize: 14 },
+  minimise: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: t.colors.border.strong },
+  minimiseText: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   passPop: { position: 'absolute' as const, right: 0, bottom: 58, width: 260, gap: 4, padding: 8, borderRadius: 12, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, zIndex: Z.pop },
   passPopTitle: { color: t.colors.text.muted, fontSize: 12, fontWeight: '600' as const, paddingHorizontal: 4 },
   passRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, padding: 8, borderRadius: 10 },

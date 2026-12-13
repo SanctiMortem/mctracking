@@ -70,18 +70,18 @@ describe('turn and priority highlights', () => {
     expect(screen.getByText('Ana to act')).toBeTruthy();
     // And the turn and step under them (the step line under the table is gone: Gabo's option B).
     // (Gabo passed in main 1 with nothing to do, so the turn moved on to combat.)
-    expect(screen.getByText('Turn 1 · Beginning of combat')).toBeTruthy();
-    expect(screen.getByLabelText('Your turn, Ana to act, Turn 1 · Beginning of combat')).toBeTruthy();
-    expect(turnLabelWords(new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' }).t)).toEqual({ turn: 'Your turn', acting: 'Your priority', step: 'Turn 1 · Main 1' });
+    expect(screen.getByText(/^Turn 1 · Beginning of combat( ·|$)/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Your turn, Ana to act, Turn 1 · Beginning of combat( ·|$)/)).toBeTruthy();
+    expect(turnLabelWords(new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' }).t)).toEqual({ turn: 'Your turn', acting: 'Your priority', step: 'Turn 1 · Main 1 · next: Beginning of combat' });
     // Ana's turn, seen from Gabo's phone.
     const h = new LiveTable(CARDS, [[], ['Heal']]);
     h.t = { ...h.t, activeSeat: 1 };
     expect(turnLabelWords(h.t).turn).toBe("Ana's turn");
     // Solo: only the turn and step.
-    expect(turnLabelWords(new LiveTable(CARDS, [['Heal']]).act({ kind: 'start' }).t)).toEqual({ turn: null, acting: null, step: 'Turn 1 · Main 1' });
+    expect(turnLabelWords(new LiveTable(CARDS, [['Heal']]).act({ kind: 'start' }).t)).toEqual({ turn: null, acting: null, step: 'Turn 1 · Main 1 · next: Beginning of combat' });
     // Ana's hand raised shows with the step.
     const k = new LiveTable(CARDS, [['Heal'], ['Heal']]).act({ kind: 'start' }).act({ kind: 'hold', seat: 1 });
-    expect(turnLabelWords(k.t).step).toBe('Turn 1 · Main 1 · ✋ Ana');
+    expect(turnLabelWords(k.t).step).toBe('Turn 1 · Main 1 · next: Beginning of combat · ✋ Ana');
   });
 
   it("the players row: a sharp violet border on the chip of the player the table waits on", () => {
