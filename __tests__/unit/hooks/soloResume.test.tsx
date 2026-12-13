@@ -209,3 +209,13 @@ it('with "Play against the computer" on, a new game picks the computer\'s deck a
     mockFlags.ai = false;
   }
 });
+
+it('a game against the computer starts with "stop when I could respond" for the player (nobody to learn the hand from the wait)', async () => {
+  const both = buildCatalog([{ seat: 0, defs: [...DECK.library.map((l) => l.def), ...DECK.commanders] }, { seat: 1, defs: [...DECK.library.map((l) => l.def), ...DECK.commanders] }], {});
+  const r = renderHook(() => useRulesEngine(useGoldfish(DECK, 'You', undefined, { name: 'Computer', deck: DECK }), both));
+  act(() => { r.result.current.game.dispatch({ type: 'keep', seat: 0 }); });
+  act(() => { r.result.current.game.dispatch({ type: 'keep', seat: 1 }); });
+  await waitFor(() => expect(r.result.current.rules?.snap.passLevel?.['0']).toBe('respond'));
+  expect(r.result.current.rules?.local).toBe(true);
+  expect(r.result.current.rules?.snap.passLevel?.['1']).toBeUndefined();
+});

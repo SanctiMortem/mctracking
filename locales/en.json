@@ -1100,6 +1100,8 @@
       "title": "When the game passes for you",
       "casts": "Pass all casts and triggers, even aimed at me",
       "castsHint": "Stops only on your turn, when you're attacked and when you must answer",
+      "respond": "Stop when I could respond (default against the computer)",
+      "respondHint": "Stops for an opponent's spell or ability whenever you hold or have something you could use at instant speed (free and alternative costs count); also when targeted",
       "targeted": "Pass until something targets me (default)",
       "targetedHint": "Also stops when a spell or ability targets you or your things",
       "next": "Hold next priority (once, then back to your setting)",
@@ -1108,6 +1110,7 @@
       "allHint": "Stops at every priority until you tap Pass",
       "a11y": "Pass setting: {{mode}}. Tap to change",
       "face": {
+        "respond": "Respond",
         "casts": "Pass all",
         "targeted": "Until targeted",
         "next": "Hold 1",

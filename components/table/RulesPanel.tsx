@@ -185,7 +185,7 @@ export function TurnButtons({ state, rules, small = true, compact }: { state: Ta
   );
 }
 
-type PassMode = 'casts' | 'targeted' | 'next' | 'all';
+type PassMode = 'respond' | 'casts' | 'targeted' | 'next' | 'all';
 
 /** This seat's pass setting as one word: a raised hand first, else the pass level. */
 export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): PassMode {
@@ -199,7 +199,7 @@ export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): Pass
  * above it with the current one marked. "Until something targets me" needs the table's auto-pass.
  */
 /** The pass setting as an icon, for a narrow bar (its name stays in the accessibility label and the pop-up). */
-const PASS_ICON: Record<PassMode, React.ComponentProps<typeof Feather>['name']> = { casts: 'fast-forward', targeted: 'crosshair', next: 'pause', all: 'pause-circle' };
+const PASS_ICON: Record<PassMode, React.ComponentProps<typeof Feather>['name']> = { respond: 'zap', casts: 'fast-forward', targeted: 'crosshair', next: 'pause', all: 'pause-circle' };
 
 function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
@@ -217,7 +217,8 @@ function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boole
     if (mode === 'next' || mode === 'all') rules.act({ kind: 'hold', seat: SEAT, on: false });
     if (m !== level) rules.act({ kind: 'pass_level', seat: SEAT, level: m });
   };
-  const options: PassMode[] = flow ? ['targeted', 'casts', 'next', 'all'] : ['casts', 'next', 'all'];
+  // "Stop when I could respond" reads the hand: only against the computer (rules.local), where nobody learns it from the wait.
+  const options: PassMode[] = !flow ? ['casts', 'next', 'all'] : rules.local || level === 'respond' ? ['respond', 'targeted', 'casts', 'next', 'all'] : ['targeted', 'casts', 'next', 'all'];
   const insets = useSafeAreaInsets();
   return (
     <View>
@@ -858,6 +859,8 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
                 style={[styles.choice, on && styles.choiceOn, focus === id && !on && styles.choiceLook, disabledOf?.(id) && styles.disabled]}>
                 <BoardCard def={defOf(id)} card={state.cards[id]} width={96} peek={mayRead(id)} pt={ptNow(id)} />
                 <Text style={styles.choiceName} numberOfLines={2}>{label(id)}</Text>
+                {/* Whose it is and where (Gabo: the target was on the computer's board, off-screen). */}
+                <Text style={styles.hint} numberOfLines={1} testID={`choice-where-${id}`}>{whereOf(state, id)}</Text>
                 {hintOf?.(id) ? <Text style={styles.hint} numberOfLines={1}>{hintOf(id)}</Text> : null}
               </Pressable>
             );
@@ -869,6 +872,20 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
   );
 }
 
+
+/** "Computer's battlefield", "your graveyard": whose card it is and where, under a choice. */
+const ZONE_WORD: Record<string, string> = { battlefield: 'battlefield', hand: 'hand', graveyard: 'graveyard', exile: 'exile', library: 'library', command: 'command zone' };
+function whereOf(state: TableState, id: string): string {
+  for (const p of state.players) {
+    for (const [z, ids] of Object.entries(p.zones)) {
+      if (!(ids as string[]).includes(id)) continue;
+      const whose = z === 'battlefield' ? state.cards[id]?.controller ?? p.seat : p.seat;
+      return `${whose === SEAT ? 'Your' : `${state.players[whose]?.name ?? 'Their'}'s`} ${ZONE_WORD[z] ?? z}`;
+    }
+  }
+  const onStack = (state.rules as unknown as { stack?: { items?: { id: string }[] } } | undefined)?.stack?.items?.some((i) => i.id === id);
+  return onStack ? 'On the stack' : '';
+}
 
 /** How long a question's sheet may take to appear before the plain list takes over (it never stays unanswerable). */
 export const PROMPT_SHOW_MS = 1000;

@@ -278,6 +278,12 @@ the current one marked:
   default after Gabo got no chance to answer a bounce spell aimed at his commander while holding a free
   Deflecting Swat (§2.2 had "Something targets me: Always" from the start; phase 1 had made it opt-in);
 - *Pass all casts and triggers, even aimed at me* (`pass_level` `casts`, now stored explicitly);
+- *Stop when I could respond* (`pass_level` `respond`): also stop whenever an opponent's spell or ability
+  is on the stack and the player could do something at instant speed (the full `canAct`, which reads the
+  hand; any instant or flash card counts, free and alternative costs included; mana is not checked, so
+  it errs toward stopping). It leaks the hand through the wait, so the app offers it only in a game
+  against the computer (`RulesControls.local`), where it is the default, set for seat 0 by
+  `useRulesEngine` when the game has no setting yet (saved games too);
 - *Hold next priority* (`hold` with `mode: 'next'`): stops at the player's very next priority, then
   is used up;
 - *Hold every priority* (`hold` with `mode: 'all'`): stops at every priority until they tap Pass.

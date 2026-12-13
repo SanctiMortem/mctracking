@@ -145,9 +145,11 @@ export interface RulesSnapshot {
   flow?: 'auto';
   /**
    * Per seat, the pass level picked: 'targeted' (the default, also when absent: stop when something targets me
-   * or mine) or 'casts' (pass every cast and trigger, even one aimed at me).
+   * or mine), 'casts' (pass every cast and trigger, even one aimed at me) or 'respond' (also stop whenever an
+   * opponent's spell or ability is on the stack and I could do something at instant speed — reads the hand, so
+   * the app offers it only in a game against the computer, where nobody can learn the hand from the wait).
    */
-  passLevel?: Record<string, 'targeted' | 'casts'>;
+  passLevel?: Record<string, PassLevel>;
   /** The seat that just cast or activated (117.3c: it keeps priority): not passed for until someone passes. */
   justActed?: number;
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
@@ -198,7 +200,7 @@ export type RulesAction =
   /** "Hold": raise a hand for the next priority (`mode` 'next', the default) or every one ('all'); `on: false` lowers it. */
   | { kind: 'hold'; seat: SeatId; on?: boolean; mode?: 'next' | 'all' }
   /** The seat's pass level, kept for the game: 'casts' (pass all casts and triggers) or 'targeted' (also stop when targeted). */
-  | { kind: 'pass_level'; seat: SeatId; level: 'casts' | 'targeted' }
+  | { kind: 'pass_level'; seat: SeatId; level: PassLevel }
   | { kind: 'answer'; seat: SeatId; answer: Answer }
   /** Pass until `until` starts (or the next turn's first main phase), stopping when anything needs a player. */
   | { kind: 'advance'; seat: SeatId; until?: Step | 'next_turn'; attackers?: AttackDecl[]; blockers?: BlockDecl[] }
@@ -347,7 +349,8 @@ function liveSeats(table: TableState): SeatId[] {
 }
 
 /** A seat's pass level: what it picked, else the default — stop when something targets it or its things. */
-export function passLevelOf(snap: { passLevel?: Record<string, 'targeted' | 'casts'> }, seat: number): 'targeted' | 'casts' {
+export type PassLevel = 'targeted' | 'casts' | 'respond';
+export function passLevelOf(snap: { passLevel?: Record<string, PassLevel> }, seat: number): PassLevel {
   return snap.passLevel?.[String(seat)] ?? 'targeted';
 }
 
@@ -3116,7 +3119,15 @@ class Live {
     // "Pass until something targets me": the top item targets them, a permanent of theirs or a spell of theirs.
     // The default since 2026-12-12 (AUTO_PASS_DESIGN §2.2 "Something targets me: Always"; Gabo got no chance to
     // answer a Cyclonic Rift aimed at his commander with a free Deflecting Swat in hand): only 'casts' skips it.
-    if (passLevelOf(this.snap, seat) === 'targeted') {
+    const level = passLevelOf(this.snap, seat);
+    // "Stop when I could respond" (games against the computer): an opponent's spell or ability and anything
+    // this player could do at instant speed (the hand counted: any instant or flash card, free or alternative
+    // cost or not — mana isn't checked, so it errs toward stopping).
+    if (level === 'respond') {
+      const top = topItem(this.stack);
+      if (top && top.controller !== seat && canAct(this.view, this.behaviourOf, seat)) return true;
+    }
+    if (level === 'targeted' || level === 'respond') {
       const top = topItem(this.stack);
       if (top && top.controller !== seat) {
         const mine = (t: Target) => ('seat' in t ? t.seat === seat
@@ -3153,7 +3164,8 @@ class Live {
   }
 
   /** The seat's pass level, kept for the game. */
-  setPassLevel(seat: SeatId, level: 'casts' | 'targeted') {
+  setPassLevel(seat: SeatId, level: PassLevel) {
+    if (!['casts', 'targeted', 'respond'].includes(level)) throw new Error('No such pass setting');
     if (!this.table.players[seat]) throw new Error('No such player');
     const rest = Object.fromEntries(Object.entries(this.snap.passLevel ?? {}).filter(([k]) => k !== String(seat)));
     const { passLevel: _p, ...snap } = this.snap;

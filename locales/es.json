@@ -1100,6 +1100,8 @@
       "title": "Cuándo el juego pasa por ti",
       "casts": "Pasar todos los hechizos y disparos, aunque me apunten",
       "castsHint": "Para solo en tu turno, cuando te atacan y cuando debes responder",
+      "respond": "Parar cuando pueda responder (por defecto contra la computadora)",
+      "respondHint": "Para ante un hechizo o habilidad del rival cuando tienes algo que podrías usar a velocidad de instantáneo (cuentan los costes gratis y alternativos); también si te apuntan",
       "targeted": "Pasar hasta que algo me haga objetivo (por defecto)",
       "targetedHint": "También para cuando un hechizo o habilidad te hace objetivo a ti o a tus cosas",
       "next": "Retener la próxima prioridad (una vez, luego vuelve a tu ajuste)",
@@ -1108,6 +1110,7 @@
       "allHint": "Para en cada prioridad hasta que toques Pasar",
       "a11y": "Ajuste de pase: {{mode}}. Toca para cambiar",
       "face": {
+        "respond": "Responder",
         "casts": "Pasar todo",
         "targeted": "Hasta objetivo",
         "next": "Retener 1",
