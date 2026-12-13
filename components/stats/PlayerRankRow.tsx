@@ -8,6 +8,7 @@
  * Top-3 ranks get a gold border on the rank circle and gold-tinted WR%;
  * #1 additionally gets a slightly larger avatar to anchor the eye.
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Image, Pressable, View, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -53,6 +54,8 @@ export function PlayerRankRow({
   const { player, total_matches, win_rate_pct, rank } = ranking;
   const isPodium = rank >= 1 && rank <= 3;
   const isTop = rank === 1;
+  // Labs Gold shine, Feathered: a faint glow on the podium's gold ring (stronger on #1).
+  const halo = useGoldHalo(isTop ? 'soft' : 'faint');
   const winRateText = win_rate_pct !== null ? `${win_rate_pct}%` : '—';
   const showArt = isPodium && !!topDeckArtCrop;
 
@@ -64,7 +67,7 @@ export function PlayerRankRow({
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={player.name}
     >
-      <View style={[styles.rankCircle, isPodium && styles.rankCirclePodium, isTop && styles.rankCircleTop]}>
+      <View style={[styles.rankCircle, isPodium && styles.rankCirclePodium, isTop && styles.rankCircleTop, isPodium && !unranked && halo]}>
         <Text style={[styles.rankText, isPodium && styles.rankTextPodium]}>{unranked ? '–' : rank}</Text>
       </View>
 

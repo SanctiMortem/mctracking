@@ -8,6 +8,7 @@
  *
  * HIST-002 (EPIC-04)
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -27,11 +28,12 @@ function Chip({
   label, active, onPress,
 }: { label: string; active: boolean; onPress: () => void }) {
   const styles = useThemedStyles(createStyles);
+  const halo = useGoldHalo('faint', true); // Labs Gold shine, Feathered: a faint glow when chosen
 
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.chip, active && styles.chipActive]}
+      style={[styles.chip, active && styles.chipActive, active && halo]}
       accessibilityRole="radio"
       accessibilityState={{ checked: active }}
     >

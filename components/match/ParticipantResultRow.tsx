@@ -17,6 +17,7 @@
  *
  * MATCH-007 (EPIC-02)
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Image, Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +44,9 @@ interface ParticipantResultRowProps {
 
 export function ParticipantResultRow({ participation, isWinner, turnCount, turnTimeStats }: ParticipantResultRowProps) {
   const styles = useThemedStyles(createStyles);
+  // Labs Gold shine, Feathered: the winner's frame glows faintly (its clip is lifted so the glow shows).
+  const halo = useGoldHalo('soft', true);
+  const winnerHalo = isWinner && halo.shadowColor ? [halo, styles.frameUnclipped] : null;
   const { theme } = useTheme();
   const { t } = useTranslation();
 
@@ -77,7 +81,7 @@ export function ParticipantResultRow({ participation, isWinner, turnCount, turnT
       {/* ── Player frame ── */}
       <Pressable
         onPress={() => router.push(`/players/${player.id}`)}
-        style={({ pressed }) => [styles.frame, styles.playerFrame, isWinner && styles.frameWinner, pressed && styles.framePressed]}
+        style={({ pressed }) => [styles.frame, styles.playerFrame, isWinner && styles.frameWinner, winnerHalo, pressed && styles.framePressed]}
         accessibilityRole="button"
         accessibilityLabel={player.name}
       >
@@ -232,6 +236,7 @@ const createStyles = (t: AppTheme) => ({
     borderColor: t.colors.accent.primary + '66',
   },
   framePressed: { opacity: 0.75 },
+  frameUnclipped: { overflow: 'visible' as const },
   // The player gets a little more of the line than the deck.
   playerFrame: { flex: 1.15, minWidth: 0, gap: spacing[2] },
   deckFrame: { flex: 1, minWidth: 0, gap: 2, justifyContent: 'center' },

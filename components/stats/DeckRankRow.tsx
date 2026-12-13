@@ -5,6 +5,7 @@
  * Layout: rank circle · square deck art · deck name + color pips + owner
  *         · WR% / match count.
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Image, Pressable, View, Text } from 'react-native';
 
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
@@ -38,6 +39,8 @@ export function DeckRankRow({
   const artCrop = commanders.find((c) => c.artCrop)?.artCrop ?? null;
   const allColors = Array.from(new Set(commanders.flatMap((c) => c.colorIdentity ?? [])));
   const isPodium = rank >= 1 && rank <= 3;
+  // Labs Gold shine, Feathered: a faint glow on the podium's gold ring (stronger on #1).
+  const halo = useGoldHalo(rank === 1 ? 'soft' : 'faint');
 
   return (
     <Pressable
@@ -47,7 +50,7 @@ export function DeckRankRow({
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={deck.name}
     >
-      <View style={[styles.rankCircle, isPodium && styles.rankCirclePodium]}>
+      <View style={[styles.rankCircle, isPodium && styles.rankCirclePodium, isPodium && halo]}>
         <Text style={[styles.rankText, isPodium && styles.rankTextPodium]}>{rank}</Text>
       </View>
       <View style={styles.artThumb}>

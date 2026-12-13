@@ -9,6 +9,7 @@
  * Empty slots collapse silently — passing only 1 deck renders just the
  * center plinth with the rank-1 art.
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Image, TouchableOpacity, View, Text } from 'react-native';
 
 import type { Commander, Deck } from '@/db/index';
@@ -69,6 +70,8 @@ interface PodiumColumnProps {
 
 function PodiumColumn({ entry, rank, onPress }: PodiumColumnProps) {
   const styles = useThemedStyles(createStyles);
+  // Labs Gold shine, Feathered: the #1 plinth's gold edge glows faintly.
+  const halo = useGoldHalo('soft', true);
 
   // Empty slot — render a same-height placeholder so the row's vertical
   // baseline stays aligned even if a deck is missing.
@@ -114,7 +117,7 @@ function PodiumColumn({ entry, rank, onPress }: PodiumColumnProps) {
         activeOpacity={onPress ? 0.85 : 1}
         onPress={onPress ? () => onPress(entry.deck) : undefined}
         disabled={!onPress}
-        style={[styles.plinth, styles[`plinth${rank}`], { height: PLINTH_HEIGHT[rank] }]}
+        style={[styles.plinth, styles[`plinth${rank}`], { height: PLINTH_HEIGHT[rank] }, rank === 1 && halo]}
       >
         <Text style={[styles.numeral, rank === 1 && styles.numeralTop]}>{ROMAN[rank - 1]}</Text>
         <View style={styles.wrLine}>

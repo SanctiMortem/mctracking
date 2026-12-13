@@ -5,6 +5,7 @@
  *
  * MATCH-007 (EPIC-02)
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -28,6 +29,8 @@ export function MatchResultCard({ outcome, winner, winConditionDisplay }: MatchR
   const styles = useThemedStyles(createStyles);
 
   const { t } = useTranslation();
+  // Labs Gold shine, Feathered: a victory card's gold edge glows faintly.
+  const halo = useGoldHalo('soft', true);
 
   const winnerName = winner?.player.name ?? null;
 
@@ -58,7 +61,7 @@ export function MatchResultCard({ outcome, winner, winConditionDisplay }: MatchR
   })();
 
   return (
-    <View style={[styles.card, { borderColor: cfg.accent + '44' }]}>
+    <View style={[styles.card, { borderColor: cfg.accent + '44' }, outcome === 'win' && !!halo.shadowColor && [halo, styles.cardUnclipped]]}>
       {/* Outcome banner */}
       <View style={styles.banner}>
         <Text style={[styles.icon, { color: cfg.accent }]}>{cfg.icon}</Text>
@@ -119,6 +122,8 @@ const createStyles = (t: AppTheme) => ({
     borderWidth: 1,
     overflow: 'hidden',
   },
+  // The glow (Labs Gold shine) needs the clip lifted; nothing inside reaches the corners.
+  cardUnclipped: { overflow: 'visible' },
 
   banner: {
     alignItems: 'center',

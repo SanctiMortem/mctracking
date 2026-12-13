@@ -3,6 +3,7 @@
  * scope ("All my matches" + one chip per pod). Reused by the Stats
  * dashboard and the per-entity ALL screens.
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { ScrollView, TouchableOpacity, View, Text } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
@@ -25,6 +26,7 @@ interface StatsScopePickerProps {
 export function StatsScopePicker({ options, value, onChange }: StatsScopePickerProps) {
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const halo = useGoldHalo('faint', true); // Labs Gold shine, Feathered: a faint glow when chosen
 
   if (options.length <= 1) return null;
 
@@ -40,7 +42,7 @@ export function StatsScopePicker({ options, value, onChange }: StatsScopePickerP
         return (
           <TouchableOpacity
             key={opt.id ?? 'personal'}
-            style={[styles.chip, selected && styles.chipActive]}
+            style={[styles.chip, selected && styles.chipActive, selected && halo]}
             onPress={() => onChange(opt.id)}
             activeOpacity={0.8}
           >
