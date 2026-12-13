@@ -12,11 +12,15 @@
  *              plus a glow that fades out. Drawn once, nothing per frame.
  *   band       the moving band (ShineSweep) on fills; frames stay flat.
  *
+ *   useGoldHalo()  a faint static glow for gold highlights anywhere, list rows
+ *              included (the #1 rank, a winner, a selected chip): a plain
+ *              shadow, one style object per theme, nothing per row.
+ *
  * Colours come from the theme (`effects.shine`); a theme without it gets
- * nothing. Keep these to a few key elements: not list rows, not body text.
+ * nothing. GoldFill/GoldFrame/useGoldGlow: a few key elements only.
  */
 import { useId, useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ShineSweep } from '@/components/ui/ShineSweep';
@@ -43,6 +47,37 @@ export function useGoldGlow(): ViewStyle {
   };
 }
 const EMPTY: ViewStyle = {};
+
+/** How strong a highlight's halo is: `soft` for the one top item (the #1 rank, the winner), `faint` for the rest. */
+export type HaloStrength = 'soft' | 'faint';
+
+const halos = new WeakMap<object, Record<HaloStrength, ViewStyle>>();
+
+/**
+ * Feathered look only: a faint, static glow on a gold-highlighted edge (the #1 rank, a winner, a selected
+ * chip), much softer than useGoldGlow on the primary buttons. A plain shadow style, the same object for every
+ * row of a theme, so lists pay nothing for it (no layout pass, no animation, no re-render). Off and Moving
+ * band: nothing. On Android the glow shows only on elements with a background (elevation needs one).
+ */
+export function useGoldHalo(strength: HaloStrength = 'faint', filled = false): ViewStyle {
+  const { theme } = useTheme();
+  const mode = useGoldShine();
+  if (mode !== 'feathered') return EMPTY;
+  let set = halos.get(theme);
+  if (!set) {
+    const base = { shadowColor: theme.colors.accent.primary, shadowOffset: { width: 0, height: 0 } };
+    set = { soft: { ...base, shadowOpacity: 0.32, shadowRadius: 7 }, faint: { ...base, shadowOpacity: 0.2, shadowRadius: 5 } };
+    halos.set(theme, set);
+  }
+  return filled && Platform.OS === 'android' ? withElevation(set, strength) : set[strength];
+}
+const elevated = new WeakMap<ViewStyle, ViewStyle>();
+function withElevation(set: Record<HaloStrength, ViewStyle>, strength: HaloStrength): ViewStyle {
+  const s = set[strength];
+  let e = elevated.get(s);
+  if (!e) { e = { ...s, elevation: strength === 'soft' ? 3 : 2 }; elevated.set(s, e); }
+  return e;
+}
 
 function useSize() {
   const [size, setSize] = useState({ w: 0, h: 0 });

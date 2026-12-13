@@ -5,6 +5,7 @@
  *
  * MATCH-006 (EPIC-02)
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,7 @@ interface WinConditionPickerProps {
 
 export function WinConditionPicker({ selected, onSelect }: WinConditionPickerProps) {
   const styles = useThemedStyles(createStyles);
+  const halo = useGoldHalo('faint', true); // Labs Gold shine, Feathered: a faint glow when chosen
 
   const { t } = useTranslation();
 
@@ -41,7 +43,7 @@ export function WinConditionPicker({ selected, onSelect }: WinConditionPickerPro
           <Pressable
             key={cond.value}
             onPress={() => onSelect(cond.value)}
-            style={[styles.chip, isActive && styles.chipActive]}
+            style={[styles.chip, isActive && styles.chipActive, isActive && halo]}
             accessibilityRole="radio"
             accessibilityState={{ selected: isActive }}
             accessibilityLabel={cond.label}

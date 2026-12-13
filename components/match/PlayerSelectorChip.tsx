@@ -5,6 +5,7 @@
  *
  * MATCH-005 (EPIC-02)
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Player } from '@/db/index';
@@ -27,6 +28,7 @@ export function PlayerSelectorChip({ player, isSelected, onPress, badge }: Playe
   const { theme } = useTheme();
 
   const styles = useThemedStyles(createStyles);
+  const halo = useGoldHalo('faint', true); // Labs Gold shine, Feathered: a faint glow when chosen
 
   const initials = player.name
     .split(' ')
@@ -38,7 +40,7 @@ export function PlayerSelectorChip({ player, isSelected, onPress, badge }: Playe
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.chip, isSelected && styles.chipSelected]}
+      style={[styles.chip, isSelected && styles.chipSelected, isSelected && halo]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: isSelected }}
       accessibilityLabel={`${isSelected ? 'Deselect' : 'Select'} ${player.name}`}

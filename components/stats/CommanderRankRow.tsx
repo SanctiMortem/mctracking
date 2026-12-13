@@ -5,6 +5,7 @@
  * Layout: rank circle · square commander art · name + color pips ·
  * italic-serif WR% + match count.
  */
+import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Image, Pressable, View, Text } from 'react-native';
 
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
@@ -26,6 +27,8 @@ export function CommanderRankRow({ rank, commander, matches, win_rate_pct, onPre
   const styles = useThemedStyles(createStyles);
 
   const isPodium = rank >= 1 && rank <= 3;
+  // Labs Gold shine, Feathered: a faint glow on the podium's gold ring (stronger on #1).
+  const halo = useGoldHalo(rank === 1 ? 'soft' : 'faint');
   const winRateText = win_rate_pct !== null ? `${win_rate_pct}%` : '—';
 
   return (
@@ -36,7 +39,7 @@ export function CommanderRankRow({ rank, commander, matches, win_rate_pct, onPre
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={commander.name}
     >
-      <View style={[styles.rankCircle, isPodium && styles.rankCirclePodium]}>
+      <View style={[styles.rankCircle, isPodium && styles.rankCirclePodium, isPodium && halo]}>
         <Text style={[styles.rankText, isPodium && styles.rankTextPodium]}>{rank}</Text>
       </View>
       <View style={styles.artThumb}>
