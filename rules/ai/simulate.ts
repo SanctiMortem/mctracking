@@ -11,6 +11,7 @@ import type { BehaviourOf } from '@/rules/engine/run';
 import { aiStep, waitingOn } from './driver';
 import { AiPlayer } from './player';
 import { rngOf, type Opponent, type Weights } from './types';
+import type { GamePlan } from './plan';
 
 export interface SimResult {
   winner: SeatId | null;
@@ -33,6 +34,8 @@ export interface SimOptions {
   maxTurns?: number;
   maxSteps?: number;
   weights?: Weights;
+  /** Smart AI: a game plan per seat (null: the default opponent). */
+  plans?: (GamePlan | null)[];
   names?: string[];
   /** Each step in words (debugging). */
   trace?: (line: string) => void;
@@ -45,7 +48,7 @@ export function simulateGame(decks: TableDeck[], behaviourOf: BehaviourOf, opts:
   const maxSteps = opts.maxSteps ?? 20000;
   let t: TableState = createTable(decks.map((deck, i) => ({ name: names[i], deck })));
   for (const e of startEvents(t, rng)) t = apply(t, e);
-  const players: Opponent[] = decks.map((_, i) => new AiPlayer(i, behaviourOf, { weights: opts.weights, rng: rngOf(opts.seed * 31 + i) }));
+  const players: Opponent[] = decks.map((_, i) => new AiPlayer(i, behaviourOf, { weights: opts.weights, rng: rngOf(opts.seed * 31 + i), plan: opts.plans?.[i] ?? null }));
   let steps = 0, refusals = 0, longestWindow = 0, window = 0, windowKey = '', slowestMs = 0, slowest = '';
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const done = (end: SimResult['end'], detail?: string): SimResult => {

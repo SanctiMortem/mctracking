@@ -158,8 +158,9 @@ it('the solo screen offers Resume game or New game when a game of this deck was 
   await waitFor(() => expect(screen.getByText('Resume your game?')).toBeTruthy());
   expect(screen.getByText(new RegExp(`^Turn ${turn} · 40 life · \\d+ cards in hand · saved just now$`))).toBeTruthy();
   fireEvent.press(screen.getByText('Resume game'));
+  // (Resume reads the game's Smart AI plan, if any, from the phone first.)
+  await waitFor(() => expect(screen.queryByText('Resume your game?')).toBeNull());
   await waitFor(() => expect(screen.getAllByText(new RegExp(`^Turn ${turn}\\b`)).length).toBeGreaterThan(0));
-  expect(screen.queryByText('Resume your game?')).toBeNull();
   screen.unmount();
 
   render(<GoldfishScreen />);

@@ -19,6 +19,7 @@ import type { SeatId, TableEvent, TableState } from '@/game';
 import { aiFallback, aiStep, aiToMove, stallReport, waitsOnComputer } from '@/rules/ai/driver';
 import { AiPlayer } from '@/rules/ai/player';
 import type { Opponent } from '@/rules/ai/types';
+import type { GamePlan } from '@/rules/ai/plan';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
 /** Pause before a move worth watching (a land, a spell, an attack, an answer). */
@@ -44,8 +45,9 @@ interface Game {
   dispatch: (events: TableEvent | TableEvent[] | null, line?: string | null) => boolean;
 }
 
-export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: SeatId | null): void {
-  const ai = useMemo<Opponent | null>(() => (catalog && seat !== null ? new AiPlayer(seat, catalog.behaviourOf) : null), [catalog, seat]);
+export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: SeatId | null, plan: GamePlan | null = null): void {
+  // LABS "Smart AI": with a plan (rules/ai/plan.ts) the computer plays it; without, the default opponent.
+  const ai = useMemo<Opponent | null>(() => (catalog && seat !== null ? new AiPlayer(seat, catalog.behaviourOf, { plan }) : null), [catalog, seat, plan]);
   const gameRef = useRef(game);
   gameRef.current = game;
   const lastSeq = useRef(game.state.seq);

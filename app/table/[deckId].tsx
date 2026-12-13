@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { withPrintedValues } from '@/game/printedValues';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -24,6 +24,8 @@ import { isAiOpponentEnabled, isRulesEngineEnabled } from '@/services/labs/aiKey
 import type { SoloOpponent } from '@/hooks/useGoldfish';
 import { OpponentPicker, type OpponentPick } from '@/components/table/OpponentPicker';
 import type { CardDef } from '@/game';
+import { planWords, type GamePlan } from '@/rules/ai/plan';
+import { loadGamePlan, planFor, saveGamePlan, type StudyResult } from '@/services/labs/smartAi';
 import { tokenArtParams, type TokenArtQuery, type TokenArtResult } from '@/services/tokenArt';
 
 type Loaded = TableDeck & { unresolved: string[] };
@@ -37,7 +39,22 @@ type Status =
   | { kind: 'resume'; deck: Loaded; saved: SavedSolo }
   /** Labs "Play against the computer": who you play against (one step), before a new game. */
   | { kind: 'opponent'; deck: Loaded; loading?: string; message?: string }
-  | { kind: 'ready'; deck: Loaded; saved?: SavedSolo; opponent?: SoloOpponent | null };
+  | { kind: 'ready'; deck: Loaded; saved?: SavedSolo; opponent?: SoloOpponent | null; plan?: GamePlan | null }
+  /** LABS "Smart AI": Claude is studying the computer's deck (cancel starts with the normal computer). */
+  | { kind: 'studying'; deck: Loaded; opponent: SoloOpponent; abort: AbortController }
+  /** LABS "Smart AI": the plan in words (or why there is none), before the game. */
+  | { kind: 'plan'; deck: Loaded; opponent: SoloOpponent; failed?: string; cached?: boolean };
+
+/** Why a study gave no plan, for the player. */
+const STUDY_FAILED: Record<Exclude<StudyResult, { ok: true }>['kind'], string> = {
+  key: 'Claude didn’t accept your key.',
+  consent: 'AI features need your OK first.',
+  timeout: 'Claude took too long.',
+  cancelled: 'You cancelled the study.',
+  retry: 'Claude couldn’t be reached.',
+  declined: 'Claude declined to study this deck.',
+  invalid: 'Claude’s plan didn’t fit the deck.',
+};
 
 /** The computer's name at the table. */
 const COMPUTER = 'Computer';
@@ -131,8 +148,28 @@ export default function GoldfishScreen() {
     };
   }, [deckId, loadCatalog, fresh]);
 
+  /** Smart AI: the plan for the computer's deck, saved on this phone or studied now; then the plan screen. */
+  const study = useCallback(async (deck: Loaded, opponent: SoloOpponent, fresh: boolean) => {
+    const abort = new AbortController();
+    setStatus({ kind: 'studying', deck, opponent: { ...opponent, plan: null }, abort });
+    const r = await planFor(opponent.deck, { fresh, signal: abort.signal });
+    setStatus((now) => {
+      // Cancelled: the game already started with the normal computer.
+      if (now.kind !== 'studying' || now.abort !== abort) return now;
+      return r.ok
+        ? { kind: 'plan', deck, opponent: { ...opponent, plan: r.plan }, cached: !!(r as { cached?: boolean }).cached }
+        : { kind: 'plan', deck, opponent: { ...opponent, plan: null }, failed: STUDY_FAILED[r.kind] };
+    });
+  }, []);
+
+  /** The game starts: a Smart AI plan is kept with it on this phone (for Resume game). */
+  const begin = useCallback((deck: Loaded, opponent: SoloOpponent | null) => {
+    saveGamePlan(String(deckId), opponent?.plan ?? null);
+    setStatus({ kind: 'ready', deck, opponent });
+  }, [deckId]);
+
   /** Start against the computer with this deck (or a mirror match). */
-  const playAgainst = useCallback(async (deck: Loaded, pick: OpponentPick) => {
+  const playAgainst = useCallback(async (deck: Loaded, pick: OpponentPick, smart = false) => {
     setStatus({ kind: 'opponent', deck, loading: pick.mirror ? deck.name : pick.name });
     try {
       let theirs: TableDeck = deck;
@@ -143,12 +180,13 @@ export default function GoldfishScreen() {
       }
       const defsOf = (d: TableDeck) => [...d.library.map((c) => c.def), ...d.commanders];
       if (rulesOn.current) setCatalog(await loadCatalog([{ seat: 0, defs: defsOf(deck) }, { seat: 1, defs: defsOf(theirs) }]));
-      setStatus({ kind: 'ready', deck, opponent: { deck: theirs, name: COMPUTER } });
+      if (smart) await study(deck, { deck: theirs, name: COMPUTER }, false);
+      else begin(deck, { deck: theirs, name: COMPUTER });
     } catch (e) {
       const err = e as Error & { code?: string };
       setStatus({ kind: 'opponent', deck, message: err.code === 'NO_LIST' ? `${pick.mirror ? 'That deck' : pick.name} has no list yet: pick another.` : err.message || 'Could not load that deck.' });
     }
-  }, [loadCatalog]);
+  }, [loadCatalog, study, begin]);
 
   // A token made without a picture: the printed token to show (and the others, for "Change art…").
   const findTokenArt = useCallback(async (q: TokenArtQuery) => {
@@ -180,6 +218,7 @@ export default function GoldfishScreen() {
           findTokenArt={findTokenArt}
           catalog={catalog}
           opponent={status.opponent}
+          plan={status.plan}
           // Saved as it goes; after a crash ("Back to the table") it comes back from the latest save.
           persist={{ deckId: String(deckId), saved: mount > 0 ? latest.current : status.saved }}
         />
@@ -195,8 +234,8 @@ export default function GoldfishScreen() {
           deckId={String(deckId)}
           deckName={deck.name}
           message={status.message}
-          onPlay={(pick) => playAgainst(deck, pick)}
-          onAlone={() => setStatus({ kind: 'ready', deck })}
+          onPlay={(pick, smart) => playAgainst(deck, pick, smart)}
+          onAlone={() => begin(deck, null)}
         />
       </View>
     );
@@ -219,11 +258,19 @@ export default function GoldfishScreen() {
         <>
           <Text style={styles.title}>Resume your game?</Text>
           <Text style={styles.muted}>{savedWords(status.saved)}</Text>
-          <Button label="Resume game" onPress={() => setStatus({ kind: 'ready', deck: status.deck, saved: status.saved })} primary />
+          <Button
+            label="Resume game"
+            onPress={async () => {
+              const plan = await loadGamePlan(String(deckId));
+              setStatus({ kind: 'ready', deck: status.deck, saved: status.saved, plan });
+            }}
+            primary
+          />
           <Button
             label="New game"
             onPress={() => {
               clearSoloGame(String(deckId));
+              saveGamePlan(String(deckId), null);
               setStatus(status.deck.unresolved.length > 0 ? { kind: 'check', deck: status.deck } : fresh(status.deck));
             }}
           />
@@ -240,6 +287,25 @@ export default function GoldfishScreen() {
           <Button label="Play without them" onPress={() => setStatus(fresh(status.deck))} primary />
           <Button label="Back to the deck" onPress={exit} />
         </>
+      ) : status.kind === 'studying' ? (
+        <>
+          <ActivityIndicator color={T.accent} />
+          <Text style={styles.title}>Studying the deck…</Text>
+          <Text style={styles.muted}>Claude is reading {status.opponent.deck.name} to plan how the computer plays it. Up to 45 seconds.</Text>
+          <Button
+            label="Cancel: play the normal computer"
+            onPress={() => {
+              status.abort.abort();
+              begin(status.deck, { ...status.opponent, plan: null });
+            }}
+          />
+        </>
+      ) : status.kind === 'plan' ? (
+        <PlanScreen
+          status={status}
+          onPlay={() => begin(status.deck, status.opponent)}
+          onStudyAgain={() => study(status.deck, status.opponent, true)}
+        />
       ) : status.kind === 'opponent' ? (
         <>
           <ActivityIndicator color={T.accent} />
@@ -253,6 +319,38 @@ export default function GoldfishScreen() {
         </>
       )}
     </View>
+  );
+}
+
+/** LABS "Smart AI": "How the computer will play this deck", or why it plays as usual. */
+function PlanScreen({ status, onPlay, onStudyAgain }: { status: Extract<Status, { kind: 'plan' }>; onPlay: () => void; onStudyAgain: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const plan = status.opponent.plan;
+  if (!plan) {
+    return (
+      <>
+        <Text style={styles.title}>The computer plays as usual</Text>
+        <Text style={styles.muted}>{status.failed ?? 'No plan for this deck.'} This game uses the normal computer.</Text>
+        <Button label="Play" onPress={onPlay} primary />
+        <Button label="Study again" onPress={onStudyAgain} />
+      </>
+    );
+  }
+  const w = planWords(plan);
+  return (
+    <ScrollView contentContainerStyle={styles.planBody}>
+      <Text style={styles.title}>How the computer will play this deck</Text>
+      <Text style={styles.list} testID="plan-strategy">{w.strategy}</Text>
+      {w.keys.length ? <Text style={styles.muted}>Key cards: {w.keys.join(' · ')}</Text> : null}
+      {w.gaps.length ? (
+        <Text style={styles.muted} testID="plan-gaps">
+          It can’t follow this part yet: {w.gaps.join('; ')}.
+        </Text>
+      ) : null}
+      {status.cached ? <Text style={styles.muted}>Plan saved on this phone for this version of the deck.</Text> : null}
+      <Button label="Play" onPress={onPlay} primary />
+      <Button label="Study again" onPress={onStudyAgain} />
+    </ScrollView>
   );
 }
 
@@ -283,4 +381,5 @@ const createStyles = tableStyles((T) => ({
   primary: { backgroundColor: T.accent },
   buttonText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
   primaryText: { color: T.onAccent },
+  planBody: { alignItems: 'center', gap: 12, paddingVertical: 24, maxWidth: 520 },
 }));

@@ -5,7 +5,7 @@
  * Archived decks stay hidden, as in setup (/api/decks and pod decks leave them out).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
 
 import { DeckPickerModal, type LeadingOption, type PickerDeck } from '@/components/match/DeckPickerModal';
@@ -18,7 +18,15 @@ import { apiFetch } from '@/services/api';
 import type { PodDeck } from '@/services/pods';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
+import { smartAiGate, type SmartAiGate } from '@/services/labs/smartAi';
 import { loadOpponentChoice, MIRROR, saveOpponentChoice } from './opponentChoice';
+
+/** Why Smart AI can't be switched on here, in one line. */
+const SMART_HINT: Record<Exclude<SmartAiGate, 'ok'>, string> = {
+  ai_off: 'Smart AI needs AI features on (Settings).',
+  consent: 'Smart AI needs your OK to AI features first (Settings).',
+  key: 'Smart AI needs a Claude key (Settings → Labs).',
+};
 
 /** What the computer plays: your own deck again, or another deck by id. */
 export type OpponentPick = { mirror: true } | { mirror: false; id: string; name: string };
@@ -38,9 +46,18 @@ export function OpponentPicker({
   deckId: string;
   deckName: string;
   message?: string;
-  onPlay: (pick: OpponentPick) => void;
+  /** `smart`: LABS "Smart AI": Claude studies the computer's deck first. */
+  onPlay: (pick: OpponentPick, smart: boolean) => void;
   onAlone: () => void;
 }) {
+  // Smart AI: off by default; offered only when AI features, consent and a Claude key are all there.
+  const [gate, setGate] = useState<SmartAiGate | null>(null);
+  const [smart, setSmart] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    smartAiGate().then((g) => { if (!cancelled) setGate(g); }, () => { if (!cancelled) setGate('ai_off'); });
+    return () => { cancelled = true; };
+  }, []);
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const goldGlow = useGoldGlow();
@@ -158,11 +175,29 @@ export function OpponentPicker({
           </Pressable>
         </Slot>
         <Text style={styles.hint}>Practice games: never in stats or history.</Text>
+
+        <View style={styles.smartRow}>
+          <View style={styles.smartText}>
+            <Text style={[styles.smartTitle, gate !== 'ok' && styles.smartOff]}>Smart AI</Text>
+            <Text style={styles.hint} testID="smart-ai-hint">
+              {gate === null ? ' ' : gate === 'ok' ? 'Before the game, Claude studies the computer’s deck with your key and writes it a plan.' : SMART_HINT[gate]}
+            </Text>
+          </View>
+          <Switch
+            testID="smart-ai-switch"
+            value={smart && gate === 'ok'}
+            onValueChange={setSmart}
+            disabled={gate !== 'ok'}
+            trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary }}
+            thumbColor={theme.colors.text.primary}
+            accessibilityLabel="Smart AI"
+          />
+        </View>
       </ScrollView>
 
       <View style={styles.footer}>
         <Pressable
-          onPress={() => onPlay(picked ? { mirror: false, id: picked.id, name: picked.name } : { mirror: true })}
+          onPress={() => onPlay(picked ? { mirror: false, id: picked.id, name: picked.name } : { mirror: true }, smart && gate === 'ok')}
           disabled={loading}
           style={[styles.submitBtn, loading ? styles.submitBtnDisabled : goldGlow]}
           accessibilityRole="button"
@@ -235,6 +270,10 @@ const createStyles = (t: AppTheme) => ({
     textTransform: 'uppercase' as const,
     marginBottom: spacing[3],
   },
+  smartRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing[3], marginTop: spacing[6], paddingTop: spacing[4], borderTopWidth: 1, borderTopColor: t.colors.border.subtle },
+  smartText: { flex: 1 },
+  smartTitle: { color: t.colors.text.primary, fontFamily: t.typography.fontFamily.headline, fontSize: t.typography.size['body-md'], fontWeight: t.typography.weight.semibold },
+  smartOff: { color: t.colors.text.muted },
   hint: { color: t.colors.text.muted, fontFamily: t.typography.fontFamily.body, fontSize: t.typography.size.caption, marginTop: spacing[2] },
   slotRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing[3], marginBottom: spacing[3] },
   slotAvatar: {

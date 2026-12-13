@@ -6,6 +6,7 @@
  * Undo keeps the previous states (cheap: `apply` shares every untouched
  * card), so it can go back any number of steps.
  */
+import type { GamePlan } from '@/rules/ai/plan';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -39,6 +40,8 @@ interface History {
 export interface SoloOpponent {
   deck: TableDeck;
   name: string;
+  /** LABS "Smart AI": the computer's game plan for its deck (rules/ai/plan.ts), or none (the default opponent). */
+  plan?: GamePlan | null;
 }
 
 function newGame(deck: TableDeck, name: string, opponent?: SoloOpponent | null): History {
