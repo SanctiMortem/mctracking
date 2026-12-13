@@ -137,9 +137,13 @@ export function battlefieldBox(state: TableState, mat: MatRect): Box {
 }
 
 /** The open hand's card width: readable, and well under half the screen's height with the fan. */
-export function fanCardWidth(width: number, screenH: number, wide: boolean): number {
-  return Math.round(Math.min(150, width * 0.34, (screenH * (wide ? 0.36 : 0.24)) / CARD_RATIO));
+export function fanCardWidth(width: number, screenH: number, wide: boolean, tablet = false): number {
+  // A tablet's hand: up to 230 pt cards (a phone's cap of 150 left them small on an iPad, Gabo 2026-12-12).
+  return Math.round(Math.min(tablet ? 230 : 150, width * 0.34, (screenH * (wide ? 0.36 : 0.24)) / CARD_RATIO));
 }
+
+/** How much bigger the lifted card of the hand is: on a tablet enough to read its name, cost and text. */
+export const liftScale = (tablet: boolean) => (tablet ? 1.4 : 1);
 
 /** One card of the closed hand's fan: where it sits (top-left, before turning) and how far it turns. */
 export interface ArcSlot {

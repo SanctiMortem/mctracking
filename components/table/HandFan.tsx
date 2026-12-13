@@ -19,7 +19,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { DraggableCard, useDrag } from './DragLayer';
 import { tableStyles } from './Sheet';
-import { fanCardWidth } from './tableLayout';
+import { fanCardWidth, liftScale } from './tableLayout';
 import { Z } from './layers';
 
 /** How much of each covered card shows. */
@@ -60,8 +60,14 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const onLayout = useCallback(() => measureZone('hand'), [measureZone]);
 
   const ids = state.players[seat]?.zones.hand ?? [];
-  const cardW = fanCardWidth(screenW, screenH, wide);
+  const tablet = Math.min(winW, screenH) >= 600;
+  const cardW = fanCardWidth(screenW, screenH, wide, tablet);
   const cardH = cardW * CARD_RATIO;
+  // The lifted card is drawn bigger on a tablet, growing upward from where it sits; the fan makes room above.
+  const sel0 = selected && ids.includes(selected) ? selected : null;
+  const scale = sel0 ? liftScale(tablet) : 1;
+  const bigW = Math.round(cardW * scale);
+  const extra = Math.round(cardW * CARD_RATIO * (scale - 1));
   const step = Math.round(cardW * SHOW);
   const fanW = cardW + Math.max(0, ids.length - 1) * step;
   // A hand narrower than the table sits in the middle; a wider one scrolls from a small margin.
@@ -95,7 +101,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
         ref={scroll}
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ width: Math.max(contentW, screenW), height: LIFT + cardH + MAX_ARC + 6 }}
+        contentContainerStyle={{ width: Math.max(contentW, screenW), height: extra + LIFT + cardH + MAX_ARC + 6 }}
       >
         {ids.map((id, i) => {
           const off = i - mid;
@@ -109,15 +115,16 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
               style={[
                 styles.slot,
                 {
-                  left: pad + i * step,
-                  top: arc,
+                  // The bigger lifted card stays centred on its slot.
+                  left: pad + i * step - (lifted ? (bigW - cardW) / 2 : 0),
+                  top: arc + (lifted ? 0 : extra),
                   zIndex: lifted ? 1000 : i,
                   transform: [{ rotate: `${tilt}deg` }],
                 },
               ]}
             >
               <DraggableCard iid={id} width={cardW * 0.7} onTap={onTap} onLongPress={onMore} draggable={!locked} dragUpOnly>
-                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={cardW} peek large selected={lifted || picked} />
+                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={lifted ? bigW : cardW} peek large selected={lifted || picked} />
               </DraggableCard>
             </View>
           );

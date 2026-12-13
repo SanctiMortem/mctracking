@@ -309,6 +309,20 @@ describe('the table screen: one bar at the bottom', () => {
     dims.mockRestore();
   });
 
+  it("iPad landscape: the right column is wide enough for the turn buttons in one row (they never stick out over the table); a phone's stays 216", () => {
+    const RN = require('react-native');
+    const flat = (st: unknown) => Object.assign({}, ...([st].flat(4).filter(Boolean) as object[]));
+    const dims = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 1024, height: 768, scale: 2, fontScale: 1 });
+    const a = render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
+    expect(flat(screen.getByTestId('right-column').props.style).width).toBe(300);
+    expect(flat(screen.getAllByTestId('bottom-bar')[0].props.style)).toMatchObject({ alignSelf: 'stretch', overflow: 'hidden' });
+    a.unmount();
+    dims.mockReturnValue({ width: 844, height: 390, scale: 2, fontScale: 1 });
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
+    expect(flat(screen.getByTestId('right-column').props.style).width).toBe(216);
+    dims.mockRestore();
+  });
+
   it('engine off: a lifted card has Play in the bar, and it goes onto the table', () => {
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
     fireEvent.press(screen.getByText('Keep'));
