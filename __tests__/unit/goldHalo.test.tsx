@@ -26,9 +26,9 @@ describe.each([['Justice of the Light', justiceOfTheLight], ['Dragonfire Hoard',
     const faint = renderHook(() => useGoldHalo('faint')).result.current;
     const button = renderHook(() => useGoldGlow()).result.current;
     expect(soft.shadowColor).toBe(theme.colors.accent.primary);
-    expect(soft.shadowOpacity!).toBeLessThan(button.shadowOpacity! * 0.7);
+    expect(Number(soft.shadowOpacity)).toBeLessThan(Number(button.shadowOpacity) * 0.7);
     expect(soft.shadowRadius!).toBeLessThan(button.shadowRadius!);
-    expect(faint.shadowOpacity!).toBeLessThan(soft.shadowOpacity!);
+    expect(Number(faint.shadowOpacity)).toBeLessThan(Number(soft.shadowOpacity));
   });
 
   it('the same object for every row (no new style per render)', () => {
