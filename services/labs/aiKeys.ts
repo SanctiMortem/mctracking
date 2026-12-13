@@ -188,7 +188,7 @@ export async function setAiOpponentEnabled(enabled: boolean): Promise<void> {
 
 /** `code` lets a translated screen word the failure; `message` is the English text (Labs, logs). */
 export type KeyTestFailure = 'empty' | 'rejected' | 'rate_limited' | 'http' | 'timeout' | 'network';
-export type KeyTestResult = { ok: true } | { ok: false; code: KeyTestFailure; message: string; status?: number };
+export type KeyTestResult = { ok: true } | { ok: false; code: KeyTestFailure; message: string; status?: number; reason?: string };
 
 const TEST_TIMEOUT_MS = 15_000;
 
@@ -241,6 +241,7 @@ export async function testAiKey(provider: AiProvider, key: string): Promise<KeyT
       ok: false,
       code: 'http',
       status: res.status,
+      reason: reason || undefined,
       message: `The service answered with an error (HTTP ${res.status}).${reason ? ` ${reason}` : ''}`,
     };
   } catch (e) {

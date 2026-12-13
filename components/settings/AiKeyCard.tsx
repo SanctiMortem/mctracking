@@ -74,7 +74,11 @@ export function AiKeyCard({ provider }: { provider: AiProvider }) {
   }, [provider]);
 
   const words = useCallback(
-    (r: Extract<KeyTestResult, { ok: false }>) => t(ERROR_KEYS[r.code], { status: r.status ?? '' }),
+    (r: Extract<KeyTestResult, { ok: false }>) => {
+      const base = t(ERROR_KEYS[r.code], { status: r.status ?? '' });
+      // The provider's own reason (never the key), so a 400 can be told apart: credit, bad header…
+      return r.reason ? `${base}\n${r.reason}` : base;
+    },
     [t],
   );
 
