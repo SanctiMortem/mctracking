@@ -511,6 +511,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           />
         ) : null}
 
+        {/* Phone in portrait: the call ("Your priority", a set-aside question) sits under the top bar, in flow, never over a button (Gabo, 2026-12-13). */}
+        {rules && !wide && !tablet ? <CallBar state={state} rules={rules} atTop /> : null}
+
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
           <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && me.zones.hand.includes(handSel) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
           {focus && tableH > 0 ? (
@@ -552,7 +555,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : null}
         </View>
         {/* The table needs this phone (another player's spell, their turn, a question whose sheet was closed): said just above the buttons. */}
-        {rules ? <CallBar state={state} rules={rules} /> : null}
+        {rules && (wide || tablet) ? <CallBar state={state} rules={rules} /> : null}
 
         {mulligan ? (
           <MulliganBar
@@ -1049,7 +1052,7 @@ const FieldCard = memo(function FieldCard({
   return (
     <DraggableCard iid={card.iid} width={FIELD_GHOST_WIDTH} onTap={onTap} onLongPress={onLongPress} draggable={draggable}>
       <View style={card.tapped ? styles.tapped : undefined}>
-        <BoardCard def={def} card={card} width={CARD_W} selected={selected} sharp={sharp} pt={pt} combat={combat} sick={sick} keywords={keywords} types={types} />
+        <BoardCard def={def} card={card} width={CARD_W} selected={selected} sharp={sharp} pt={pt} combat={combat} sick={sick} keywords={keywords} types={types} doors />
         {count && count > 1 ? (
           <View style={styles.countBadge} accessibilityLabel={`${count} of them`}>
             <Text style={styles.countBadgeText}>{`×${count}`}</Text>

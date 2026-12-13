@@ -63,7 +63,7 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
   if (folded && !over) {
     return (
       <Pressable style={[styles.chip, calm && styles.chipCalm]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={tw('combat.show')}>
-        <Text style={styles.chipText}>{`⚔ ${table.title}`}</Text>
+        <Text style={styles.chipText} numberOfLines={1}>{`⚔ ${table.title}`}</Text>
       </Pressable>
     );
   }
@@ -153,6 +153,6 @@ const createStyles = tableStyles((T) => ({
   section: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, marginTop: 4 },
   line: { fontFamily: T.font, color: T.text, fontSize: 13 },
   dealt: { color: T.muted },
-  chip: { position: 'absolute', right: 8, top: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: T.danger, zIndex: Z.combat },
+  chip: { position: 'absolute', right: 8, top: 8, maxWidth: '60%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: T.danger, zIndex: Z.combat },
   chipText: { fontFamily: T.fontMedium, color: T.text, fontSize: 12 },
 }));

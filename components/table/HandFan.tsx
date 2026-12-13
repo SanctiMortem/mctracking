@@ -8,9 +8,8 @@
  * No panel and no buttons of its own: the lifted card's Cast / Discard / More sit in the bottom bar,
  * and the hand strip under the table (now one line, "Hand · 7") closes it.
  */
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
 
 import type { TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
@@ -18,6 +17,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { DraggableCard, useDrag } from './DragLayer';
+import { HandTrack, useHandScroll } from './HandTrack';
 import { tableStyles } from './Sheet';
 import { fanCardWidth, liftScale } from './tableLayout';
 import { Z } from './layers';
@@ -77,15 +77,18 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const contentW = pad * 2 + fanW;
   const mid = (ids.length - 1) / 2;
 
+  // The hand scrolls by its own gestures, not a scroll view (HandTrack.tsx, dragIntent.ts handIntent).
+  const trackW = Math.max(contentW, screenW);
+  const hand = useHandScroll(trackW, screenW);
+  const handScroll = hand.scroll;
+
   // Bring the lifted card into view.
-  const scroll = useRef<ScrollView>(null);
   const index = selected ? ids.indexOf(selected) : -1;
+  const { scrollTo } = hand;
   useEffect(() => {
     if (index < 0) return;
-    const x = pad + index * step - (screenW - cardW) / 2;
-    const t = setTimeout(() => scroll.current?.scrollTo({ x: Math.max(0, x), animated: true }), 30);
-    return () => clearTimeout(t);
-  }, [index, step, screenW, cardW, pad]);
+    scrollTo(pad + index * step - (screenW - cardW) / 2);
+  }, [index, step, screenW, cardW, pad, scrollTo]);
 
   const onTap = useCallback(
     (iid: string) => {
@@ -99,12 +102,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
 
   return (
     <View ref={zoneRef} onLayout={onLayout} style={styles.wrap} pointerEvents="box-none" testID="hand-fan">
-      <ScrollView
-        ref={scroll}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ width: Math.max(contentW, screenW), height: extra + LIFT + cardH + MAX_ARC + 6 }}
-      >
+      <HandTrack hand={hand} width={screenW} trackWidth={trackW} height={extra + LIFT + cardH + MAX_ARC + 6}>
         {ids.map((id, i) => {
           const off = i - mid;
           const lifted = id === sel;
@@ -125,13 +123,13 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
                 },
               ]}
             >
-              <DraggableCard iid={id} width={cardW * 0.7} onTap={onTap} onLongPress={onMore} draggable={!locked} dragUpOnly>
+              <DraggableCard iid={id} width={cardW * 0.7} onTap={onTap} onLongPress={onMore} draggable={!locked} handScroll={handScroll}>
                 <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={lifted ? bigW : cardW} peek large selected={lifted || picked} />
               </DraggableCard>
             </View>
           );
         })}
-      </ScrollView>
+      </HandTrack>
     </View>
   );
 }

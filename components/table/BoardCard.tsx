@@ -3,8 +3,9 @@
  * in DraggableCard. Flat on purpose: no shadows, blurs or running
  * animations (docs/VIRTUAL_TABLE_PLAN.md §3.7).
  */
-import { memo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { memo, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { CardDef, CardInstance } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -14,6 +15,7 @@ import { HitFloat, useCombatLook, useHit } from './combatLook';
 import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
 import { imageSource } from '@/components/ui/imageSource';
+import { halvesOf, layoutOf, type Half } from '@/rules/engine/halves';
 import { tw } from './words';
 
 export const CARD_RATIO = 680 / 488;
@@ -66,9 +68,14 @@ interface Props {
   keywords?: KeywordIcon[];
   /** Types an effect gave it ("Bear" from Beorn), as chips across the top. */
   types?: TypeChip[];
+  /**
+   * A Room on the battlefield (709.5): cover each locked door's half with a big red lock. Large
+   * (inspecting it), the lock is tappable to look at that door.
+   */
+  doors?: boolean;
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types, doors }: Props) {
   const styles = useThemedStyles(createStyles);
   const calm = useCombatLook() === 'calm';
   // Damage just dealt to this card floats over it (calm look; never on a peek or the dragged ghost).
@@ -178,12 +185,54 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           <Text style={[styles.sickText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]}>zZ</Text>
         </View>
       ) : null}
+      {doors && !faceDown && layoutOf(def) === 'room' ? <RoomDoors halves={halvesOf(def)!} chosen={card?.chosen} width={width} radius={radius} tappable={!!large} /> : null}
       {combat ? <CombatBadge combat={combat} width={width} radius={radius} name={face.name} /> : null}
       {hit && calm ? <HitFloat key={hit.key} n={hit.n} size={Math.max(12, Math.min(22, width * 0.28))} /> : null}
       {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
     </View>
   );
 });
+
+/**
+ * A Room's locked doors (709.5), each half covered by a shade and a big red lock. The card picture has
+ * the first door on the bottom half and the second on the top half (the card is printed sideways).
+ * Unlocked doors show as printed. Tappable when large: the shade lifts to show that door, with its cost.
+ */
+export function RoomDoors({ halves, chosen, width, radius, tappable }: { halves: Half[]; chosen: Record<string, string> | undefined; width: number; radius: number; tappable: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  const [looking, setLooking] = useState<number | null>(null);
+  const half = (width * CARD_RATIO) / 2;
+  const lock = Math.max(14, Math.min(56, width * 0.3));
+  return (
+    <>
+      {halves.map((h, door) => {
+        if (chosen?.[`door${door}`] === '1') return null;
+        const seen = looking === door;
+        const words = tw('status.locked', { name: h.name });
+        const where = { top: door === 1 ? 0 : half, height: half, borderTopLeftRadius: door === 1 ? radius : 0, borderTopRightRadius: door === 1 ? radius : 0, borderBottomLeftRadius: door === 0 ? radius : 0, borderBottomRightRadius: door === 0 ? radius : 0 };
+        const inner = (
+          <>
+            {seen ? null : <Feather name="lock" size={lock} style={styles.doorLock} />}
+            {tappable ? (
+              <Text style={[styles.doorText, seen && styles.doorTextSeen]} numberOfLines={2}>
+                {seen ? `${words}${h.manaCost ? ` · ${h.manaCost}` : ''}` : `${words} · ${tw('status.doorLook')}`}
+              </Text>
+            ) : null}
+          </>
+        );
+        return tappable ? (
+          <Pressable key={door} testID={`room-door-${door}`} accessibilityRole="button" accessibilityLabel={words} onPress={() => setLooking(seen ? null : door)} style={[styles.door, !seen && styles.doorShut, seen && styles.doorSeen, where]}>
+            {inner}
+          </Pressable>
+        ) : (
+          <View key={door} testID={`room-door-${door}`} pointerEvents="none" accessibilityLabel={words} style={[styles.door, styles.doorShut, where]}>
+            {inner}
+          </View>
+        );
+      })}
+    </>
+  );
+}
 
 /** An attacker's red frame and badge ("→ Ana", "Blocked by Bear"), or a blocker's badge ("Blocking Cobra"). */
 function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Props['combat']>; width: number; radius: number; name: string }) {
@@ -203,6 +252,12 @@ function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Prop
 }
 
 const createStyles = tableStyles((T) => ({
+  door: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', padding: 4 },
+  doorShut: { backgroundColor: T.overlay, borderWidth: 2, borderColor: T.danger },
+  doorSeen: { justifyContent: 'flex-end', borderWidth: 2, borderColor: T.danger },
+  doorLock: { color: T.danger },
+  doorText: { fontFamily: T.fontMedium, color: T.text, fontSize: 12, textAlign: 'center', marginTop: 4 },
+  doorTextSeen: { backgroundColor: T.panel, color: T.danger, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
   ptWrap: { position: 'absolute', right: 2, bottom: 2, alignItems: 'flex-end', gap: 1 },
   ptBadge: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, alignItems: 'center' },
   ptUp: { backgroundColor: T.online, borderColor: T.online },

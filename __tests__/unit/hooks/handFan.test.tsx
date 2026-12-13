@@ -5,7 +5,14 @@
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
-jest.mock('react-native-gesture-handler', () => ({ ScrollView: require('react-native').ScrollView }));
+jest.mock('react-native-gesture-handler', () => {
+  const chain: Record<string, unknown> = new Proxy({}, { get: () => () => chain });
+  return { Gesture: { Pan: () => chain }, GestureDetector: ({ children }: { children: unknown }) => children };
+});
+jest.mock('@/components/table/HandTrack', () => ({
+  useHandScroll: () => ({ scroll: {}, scrollTo: () => {} }),
+  HandTrack: ({ children }: { children: unknown }) => children,
+}));
 jest.mock('@/components/table/DragLayer', () => {
   const { Pressable } = require('react-native');
   return {

@@ -18,19 +18,21 @@ import {
   useState,
 } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler';
 import Animated, {
+  cancelAnimation,
   runOnJS,
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
+  withDecay,
 } from 'react-native-reanimated';
 
 import type { CardDef, CardInstance } from '@/game';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { FINGERS_FRESH_MS, useCameraFingers, useCameraGestures } from './TableCamera';
-import { dragIntent } from './dragIntent';
+import { clampScroll, dragIntent, handIntent, HOLD_MOVE_PX } from './dragIntent';
 import { Z } from './layers';
 
 export type DropZone = 'battlefield' | 'hand' | 'library' | 'graveyard' | 'exile' | 'command';
@@ -196,9 +198,24 @@ interface DraggableProps {
   onTap?: (iid: string) => void;
   onLongPress?: (iid: string) => void;
   draggable?: boolean;
-  /** Start a drag only on an upward move, so sideways swipes can scroll (the zoomed hand). */
-  dragUpOnly?: boolean;
+  /**
+   * The open hand: this card's gesture also scrolls the hand (handIntent decides scroll or drag, once).
+   * There is no scroll view to compete with the drag.
+   */
+  handScroll?: HandScroll;
 }
+
+/** The open hand's scroll position (HandFan), moved by its cards' gestures and by its own track. */
+export interface HandScroll {
+  offset: SharedValue<number>;
+  max: SharedValue<number>;
+  /** The track's own pan (swipes that start beside the cards): a card's gesture goes first. */
+  track: GestureType | null;
+}
+
+const MODE_NONE = 0;
+const MODE_DRAG = 1;
+const MODE_SCROLL = 2;
 
 /** Tap, long-press and drag for one card. */
 export const DraggableCard = memo(function DraggableCard({
@@ -208,7 +225,7 @@ export const DraggableCard = memo(function DraggableCard({
   onTap,
   onLongPress,
   draggable = true,
-  dragUpOnly = false,
+  handScroll,
 }: DraggableProps) {
   const { dragX, dragY, draggingId, begin, end, cancel } = useDrag();
   // On the table, touching a card is about the card, not moving the table.
@@ -221,6 +238,11 @@ export const DraggableCard = memo(function DraggableCard({
   const downAt = useSharedValue(0);
   // A drag under way that a second finger cut short: it snaps back, it never drops.
   const cut = useSharedValue(false);
+  // The open hand: what this touch turned out to be (drag the card or scroll the hand), and since when
+  // the finger first moved (-1: still).
+  const mode = useSharedValue(MODE_NONE);
+  const movedAt = useSharedValue(-1);
+  const scrollFrom = useSharedValue(0);
 
   const gesture = useMemo(() => {
     // The table's finger count, when fresh (dragIntent): a stale count never blocks a card.
@@ -232,6 +254,8 @@ export const DraggableCard = memo(function DraggableCard({
     // A second finger means a pinch: the card's tap, menu and drag all give way (dragIntent).
     const tap = Gesture.Tap()
       .maxDuration(300)
+      // A finger that travelled is a swipe or a drag, never a tap.
+      .maxDistance(12)
       .onTouchesDown((e, m) => {
         if (e.numberOfTouches > 1 || otherFingers() > 1) m.fail();
       })
@@ -253,8 +277,9 @@ export const DraggableCard = memo(function DraggableCard({
         if (onLongPress) runOnJS(onLongPress)(iid);
       });
     // The drag starts by hand (manualActivation): after a clear move or a short hold, one finger only.
+    const scroller = handScroll ?? null;
     const pan = Gesture.Pan()
-      .enabled(draggable)
+      .enabled(draggable || !!scroller)
       .manualActivation(true)
       .onTouchesDown((e, m) => {
         if (e.numberOfTouches > 1) {
@@ -268,6 +293,10 @@ export const DraggableCard = memo(function DraggableCard({
           return;
         }
         cut.value = false;
+        mode.value = MODE_NONE;
+        movedAt.value = -1;
+        // A finger on the hand stops it gliding, as a scroll view would.
+        if (scroller) cancelAnimation(scroller.offset);
         const f = e.allTouches[0];
         downX.value = f.absoluteX;
         downY.value = f.absoluteY;
@@ -284,33 +313,68 @@ export const DraggableCard = memo(function DraggableCard({
           m.end();
           return;
         }
-        const v = dragIntent({ pointers, elapsedMs: Date.now() - downAt.value, dx: f.absoluteX - downX.value, dy: f.absoluteY - downY.value, upOnly: dragUpOnly });
-        if (v === 'activate' && draggingId.value !== iid) m.activate();
-        else if (v === 'fail') m.fail();
+        const dx = f.absoluteX - downX.value;
+        const dy = f.absoluteY - downY.value;
+        if (scroller) {
+          // Decided once; afterwards the finger only moves what it started moving.
+          if (mode.value !== MODE_NONE) return;
+          const now = Date.now();
+          if (movedAt.value < 0 && Math.sqrt(dx * dx + dy * dy) >= HOLD_MOVE_PX) movedAt.value = now;
+          const stillMs = (movedAt.value < 0 ? now : movedAt.value) - downAt.value;
+          const h = handIntent({ pointers, stillMs, dx, dy });
+          if (h === 'scroll') {
+            mode.value = MODE_SCROLL;
+            m.activate();
+          } else if (h === 'drag' && draggable) {
+            mode.value = MODE_DRAG;
+            m.activate();
+          } else if (h === 'fail' || h === 'drag') m.fail();
+          return;
+        }
+        const v = dragIntent({ pointers, elapsedMs: Date.now() - downAt.value, dx, dy });
+        if (v === 'activate' && draggingId.value !== iid) {
+          mode.value = MODE_DRAG;
+          m.activate();
+        } else if (v === 'fail') m.fail();
       })
       .onStart((e) => {
+        if (mode.value === MODE_SCROLL && scroller) {
+          scrollFrom.value = scroller.offset.value + e.translationX;
+          return;
+        }
         dragX.value = e.absoluteX;
         dragY.value = e.absoluteY;
         draggingId.value = iid;
         runOnJS(begin)(iid, width);
       })
       .onUpdate((e) => {
+        if (mode.value === MODE_SCROLL && scroller) {
+          scroller.offset.value = clampScroll(scrollFrom.value - e.translationX, scroller.max.value);
+          return;
+        }
         if (cut.value) return;
         dragX.value = e.absoluteX;
         dragY.value = e.absoluteY;
       })
       .onEnd((e, success) => {
+        if (mode.value === MODE_SCROLL && scroller) {
+          scroller.offset.value = withDecay({ velocity: -e.velocityX, clamp: [0, Math.max(0, scroller.max.value)] });
+          return;
+        }
         // Only a drag that finished drops the card; one a second finger cut short snaps back (onFinalize).
         if (success && !cut.value) runOnJS(end)(iid, e.absoluteX, e.absoluteY);
       })
       .onFinalize((_e, success) => {
         if (!success && draggingId.value === iid) runOnJS(cancel)();
+        mode.value = MODE_NONE;
       });
     if (cameraGestures.length) {
       for (const g of [pan, long, tap]) g.blocksExternalGesture(...cameraGestures);
     }
+    // The hand's own track waits for the card: a swipe that starts on a card is the card's to decide.
+    if (scroller?.track) pan.blocksExternalGesture(scroller.track);
     return Gesture.Race(pan, Gesture.Exclusive(long, tap));
-  }, [iid, width, draggable, dragUpOnly, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers]);
+  }, [iid, width, draggable, handScroll, onTap, onLongPress, dragX, dragY, draggingId, begin, end, cancel, cameraGestures, downX, downY, downAt, cut, tableFingers, mode, movedAt, scrollFrom]);
 
   const style = useAnimatedStyle(() => ({ opacity: draggingId.value === iid ? 0.3 : 1 }));
 

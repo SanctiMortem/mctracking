@@ -963,6 +963,7 @@
       "locked": "Cerrada: {{name}}",
       "lockedHint": "ábrela por {{cost}} desde el menú de la carta",
       "lockedHintFree": "ábrela desde el menú de la carta",
+      "doorLook": "toca para ver",
       "saddled": "Ensillada",
       "saddledHint": "su habilidad de ensillar se resolvió",
       "exerted": "Agotada",
