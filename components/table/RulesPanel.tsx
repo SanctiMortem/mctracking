@@ -16,7 +16,7 @@ import { Feather } from '@expo/vector-icons';
 
 import { viewerName, shownDef } from '@/game/faceDown';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -1283,7 +1283,7 @@ export function whoActs(state: TableState, snap: RulesControls['snap']): Turn {
  * with what is waiting (someone else's spell, or their turn), or the question whose sheet was closed.
  * The answer is the big button in the bottom bar (Pass, Answer); playing a card is the response.
  */
-export function CallBar({ state, rules }: { state: TableState; rules: RulesControls }) {
+export function CallBar({ state, rules, atTop }: { state: TableState; rules: RulesControls; /** Under the top bar (a phone in portrait), not above the buttons. */ atTop?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
   const called = isCalled(state, snap);
@@ -1295,7 +1295,7 @@ export function CallBar({ state, rules }: { state: TableState; rules: RulesContr
   }, [called, key]);
   if (asked) {
     return (
-      <Pressable style={styles.call} onPress={rules.reopenPrompt} testID="call-answer" accessibilityRole="button" accessibilityLabel={`${snap.pending!.text}. ${tw('bar.tapAnswer')}`}>
+      <Pressable style={[styles.call, atTop && styles.callTop]} onPress={rules.reopenPrompt} testID="call-answer" accessibilityRole="button" accessibilityLabel={`${snap.pending!.text}. ${tw('bar.tapAnswer')}`}>
         <Text style={styles.callTitle} numberOfLines={2}>{snap.pending!.text}</Text>
         <Text style={styles.callSub} numberOfLines={1}>{tw('bar.tapAnswer')}</Text>
       </Pressable>
@@ -1306,8 +1306,8 @@ export function CallBar({ state, rules }: { state: TableState; rules: RulesContr
   const top = items ? snap.stack.items[items - 1] : null;
   const what = top ? `${top.text}${top.controller !== SEAT ? ` (${state.players[top.controller]?.name})` : ''}` : tw('bar.theirTurn', { name: state.players[state.activeSeat]?.name ?? '' });
   return (
-    <View style={styles.call} accessibilityRole="alert">
-      <Text style={styles.callTitle}>{tw('bar.yourPriority')}</Text>
+    <View style={[styles.call, atTop && styles.callTop]} accessibilityRole="alert" testID="call-bar">
+      <Text style={styles.callTitle} numberOfLines={1}>{tw('bar.yourPriority')}</Text>
       <Text style={styles.callSub} numberOfLines={2}>{what}</Text>
     </View>
   );
@@ -1323,6 +1323,9 @@ export function CallBar({ state, rules }: { state: TableState; rules: RulesContr
  */
 export function StackTop({ state, rules, onStack }: { state: TableState; rules: RulesControls; /** Open the stack list (its Remove buttons, what the engine left to you, the history). */ onStack?: () => void }) {
   const styles = useThemedStyles(createStyles);
+  // A phone: the stack card keeps to the left part of the top, the turn words to the right (they never cross).
+  const { width: winW } = useWindowDimensions();
+  const fit = { maxWidth: Math.min(260, Math.round((winW - 24) * 0.55)) };
   const { snap } = rules;
   const top = snap.stack.items[snap.stack.items.length - 1];
   const [folded, setFolded] = useState<string | null>(null);
@@ -1339,7 +1342,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   }, [top, snap.stack.items, snap.stack.history]);
   if (!top) {
     return gone ? (
-      <View style={styles.topWrap} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
+      <View style={[styles.topWrap, fit]} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
     ) : null;
   }
   const card = top.source.iid ? state.cards[top.source.iid] : undefined;
@@ -1358,7 +1361,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   ) : null;
   if (folded === top.id) {
     return (
-      <View style={[styles.topWrap, styles.topFoldedRow]} pointerEvents="box-none">
+      <View style={[styles.topWrap, fit, styles.topFoldedRow]} pointerEvents="box-none">
         <Pressable style={styles.topChipInline} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={`On the stack: ${top.text}. Show`}>
           <Text style={styles.topChipText} numberOfLines={1}>{`Stack: ${top.source.name}${snap.stack.items.length > 1 ? ` +${snap.stack.items.length - 1}` : ''}`}</Text>
         </Pressable>
@@ -1367,7 +1370,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
     );
   }
   return (
-    <View style={styles.topWrap} pointerEvents="box-none">
+    <View style={[styles.topWrap, fit]} pointerEvents="box-none">
       <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
         {/* A tap anywhere on the card shows it large (the Done button or a tap outside comes back). */}
         <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>
@@ -1481,6 +1484,7 @@ const createStyles = (t: AppTheme) => ({
   turnBtnTextBig: { fontSize: 17, fontWeight: '700' as const },
   turnBtnTextCalled: { color: t.colors.onPriority },
   call: { marginHorizontal: 8, marginBottom: 6, minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, justifyContent: 'center' as const, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
+  callTop: { marginTop: 6, marginBottom: 0 },
   callTitle: { color: t.colors.priority, fontSize: 14, fontWeight: '700' as const },
   callSub: { color: t.colors.text.secondary, fontSize: 12 },
   btn: { minHeight: 44, paddingHorizontal: 10, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },

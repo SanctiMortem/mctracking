@@ -158,7 +158,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
             {hidden ? (
               <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={cardW} />
             ) : (
-              <BoardCard def={def} card={card} width={cardW} large peek />
+              <BoardCard def={def} card={card} width={cardW} large peek doors={loc.zone === 'battlefield'} />
             )}
           </View>
         </GestureDetector>

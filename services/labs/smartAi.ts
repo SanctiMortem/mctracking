@@ -23,7 +23,7 @@ The computer already plays sound basics: a land each turn, the best spell it can
 - rules: "cast_before" (cast "card" before "other" when both are in hand), "only_with" (do not cast "card" unless "other" is on its battlefield), "hold_for_response" (keep "card", a counterspell, for the opponent's spell; other is null).
 - mulligan: the land counts to keep in a 7-card opening hand, and the cards worth keeping a hand for.
 - targets: what to remove first among the opponent's permanents, most important first.
-- attack: aggressive, balanced or defensive.
+- attack: aggressive, balanced or defensive. Creatures with defender that the deck lets attack ("as though it didn't have defender", often dealing damage equal to toughness) make it an attacking deck: never defensive. The computer attacks with them whenever the rules allow.
 - ways: other ways to cast a card the deck relies on, with a card that must be out first (or null). The computer can do: ${(Object.keys(WAY_SUPPORT) as (keyof typeof WAY_SUPPORT)[]).filter((w) => WAY_SUPPORT[w].ai).join(', ')}. Use "other" for anything else, and say so in the strategy.
 - strategy: two or three plain sentences for the player: how the computer will play this deck.
 Keep it short: at most 25 cards and 10 rules.`;

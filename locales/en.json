@@ -963,6 +963,7 @@
       "locked": "Locked: {{name}}",
       "lockedHint": "unlock it for {{cost}} from the card's menu",
       "lockedHintFree": "unlock it from the card's menu",
+      "doorLook": "tap to look",
       "saddled": "Saddled",
       "saddledHint": "its saddle ability resolved",
       "exerted": "Exerted",

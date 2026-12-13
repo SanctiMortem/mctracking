@@ -9,7 +9,7 @@
  * plan with nothing usable is rejected, and the game uses the default weights), the deck's content key for
  * the cache, and which "ways to play" the engine and the opponent can carry out today.
  */
-import type { TableDeck } from '@/game/types';
+import type { CardDef, TableDeck } from '@/game/types';
 
 export const PLAN_VERSION = 1;
 
@@ -56,6 +56,8 @@ export interface GamePlan {
   targets: TargetKind[];
   attack: 'aggressive' | 'balanced' | 'defensive';
   ways: PlanWay[];
+  /** What the deck asks that the computer can't do yet, found in the deck itself (not from Claude). */
+  deckGaps?: string[];
 }
 
 const str = { type: 'string' } as const;
@@ -131,6 +133,24 @@ export function deckNames(deck: TableDeck): Map<string, string> {
   return out;
 }
 
+const oracleOf = (d: CardDef) => [d.oracleText ?? '', ...(d.faces ?? []).map((f) => f.oracleText ?? '')].join('\n');
+/** "… can attack as though it didn't have defender" for as long as it's out (Arcades, the Strategist). */
+const LETS_DEFENDERS_ATTACK = /can attack (?:this turn )?as though (?:it|they) didn'?t have defender/i;
+/** The same permission for one turn, from a spell or an ability someone must use first (High Alert's, Assault Formation's). */
+const DEFENDERS_FOR_A_TURN = /creatures?\b[^.]{0,40}\bcan attack this turn as though (?:it|they) didn'?t have defender/i;
+
+/**
+ * What the deck itself says about combat that Claude's posture must agree with, and what the computer
+ * can't do with it yet. Pure.
+ */
+export function deckCombatFacts(deck: TableDeck): { defendersAttack: boolean; forATurn: string[] } {
+  const defs = [...deck.commanders, ...deck.library.map((l) => l.def)];
+  return {
+    defendersAttack: defs.some((d) => LETS_DEFENDERS_ATTACK.test(oracleOf(d))),
+    forATurn: [...new Set(defs.filter((d) => DEFENDERS_FOR_A_TURN.test(oracleOf(d))).map((d) => d.name))],
+  };
+}
+
 /**
  * The deck's content key for the cache: the commanders and the list (names and counts), sorted, hashed.
  * A new deck version with any change gets a new key (the plan is studied again).
@@ -201,10 +221,14 @@ export function validatePlan(raw: unknown, deck: TableDeck): Validated | null {
   const maxLands = Math.max(minLands, clampInt(m.maxLands, 0, 7, 5));
   const wants = (Array.isArray(m.wants) ? m.wants : []).map(known).filter((x): x is string => !!x);
   const targets = [...new Set((Array.isArray(raw.targets) ? raw.targets : []).filter((t): t is TargetKind => TARGET_KINDS.includes(t as TargetKind)))];
-  const attack = raw.attack === 'aggressive' || raw.attack === 'defensive' ? raw.attack : 'balanced';
+  const facts = deckCombatFacts(deck);
+  // A deck whose walls may attack (and hit for their toughness) is an attacking deck: never "defensive".
+  const posture = raw.attack === 'aggressive' || raw.attack === 'defensive' ? raw.attack : 'balanced';
+  const attack = facts.defendersAttack && posture === 'defensive' ? 'balanced' : posture;
+  const deckGaps = facts.forATurn.length ? [`using ${facts.forATurn.join(', ')} first so a creature with defender may attack that turn: it attacks with defenders only while a permanent lets them (Arcades), and does not cast or activate that permission before combat yet`] : [];
   const strategy = typeof raw.strategy === 'string' ? raw.strategy.trim().slice(0, 800) : '';
   if (!strategy || (!cards.length && !ways.length && !rules.length)) return null;
-  return { plan: { v: PLAN_VERSION, strategy, cards, rules, mulligan: { minLands, maxLands, wants }, targets, attack, ways }, unknown: [...unknown] };
+  return { plan: { v: PLAN_VERSION, strategy, cards, rules, mulligan: { minLands, maxLands, wants }, targets, attack, ways, ...(deckGaps.length ? { deckGaps } : {}) }, unknown: [...unknown] };
 }
 
 /** The parts of a plan the computer can't follow yet, in words (shown with the strategy). */
@@ -215,6 +239,7 @@ export function planGaps(plan: GamePlan): string[] {
   for (const [way, cards] of byWay) out.push(`${way.replace('_', ' ')} (${cards.join(', ')}): ${WAY_SUPPORT[way].note}`);
   const holds = plan.rules.filter((r) => r.kind === 'hold_for_response').map((r) => r.card);
   if (holds.length) out.push(`holding ${holds.join(', ')} for a response: it keeps them, but answers only with counterspells today`);
+  out.push(...(plan.deckGaps ?? []));
   return out;
 }
 

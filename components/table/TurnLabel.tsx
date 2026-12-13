@@ -7,7 +7,7 @@
  * it stays sharp at any zoom. Solo shows the step alone.
  */
 import { memo } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { STEPS, type Step, type TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -51,11 +51,13 @@ export function turnLabelWords(state: TableState): { turn: string | null; acting
 
 export const TurnLabel = memo(function TurnLabel({ state, noStep }: { state: TableState; /** Leave the step out (no caller does now: Gabo on the iPad couldn't find the step in landscape). */ noStep?: boolean }) {
   const styles = useThemedStyles(createStyles);
+  // On a phone it keeps to the right part of the top, clear of the stack card on the left.
+  const { width: winW } = useWindowDimensions();
   const all = turnLabelWords(state);
   const words = noStep ? { ...all, step: null } : all;
   if (!words.turn && !words.acting && !words.step) return null;
   return (
-    <View style={styles.wrap} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, words.acting, words.step].filter(Boolean).join(', ')}>
+    <View style={[styles.wrap, { maxWidth: Math.min(240, Math.round((winW - 24) * 0.45)) }]} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, words.acting, words.step].filter(Boolean).join(', ')}>
       {words.turn ? <Text style={[styles.pill, styles.turn]} numberOfLines={1}>{words.turn}</Text> : null}
       {words.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={1}>{words.acting}</Text> : null}
       {words.step ? <Text style={[styles.pill, styles.step]} numberOfLines={2}>{words.step}</Text> : null}

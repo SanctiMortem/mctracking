@@ -21,6 +21,7 @@ import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import type { SeatId, TableState } from '@/game/types';
 import { isPlaceholder } from '@/game/view';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
+import { combatDamageOf } from '@/rules/engine/combat';
 import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
@@ -177,7 +178,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; sources: Map<string, ManaSource[]> } | null = null;
+  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -190,6 +191,16 @@ export class AiPlayer implements Opponent {
   private charsOf(view: TableState): CharsOf {
     const m = this.memoFor(view);
     return (m.chars ??= charsFor(m.ev, this.behaviourOf));
+  }
+
+  /**
+   * The combat damage each creature would deal, as the engine's damage step works it out (its
+   * toughness under Arcades, Doran or High Alert; none under "assigns no combat damage"): the
+   * computer's combat maths never read printed power or a keyword for it.
+   */
+  private combatMaths(view: TableState): (iid: string) => number {
+    const m = this.memoFor(view);
+    return (m.dmg ??= combatDamageOf(m.ev, this.behaviourOf, this.charsOf(view)));
   }
 
   private nameOf(view: TableState, iid: string) {
@@ -734,7 +745,8 @@ export class AiPlayer implements Opponent {
 
   // ── Combat ──
 
-  private P(chars: CharsOf, i: string) { return chars(i)?.power ?? 0; }
+  /** The damage it deals in combat (combatMaths for the table being decided on; power otherwise). */
+  private P(chars: CharsOf, i: string) { return this.memo?.chars === chars && this.memo.dmg ? this.memo.dmg(i) : chars(i)?.power ?? 0; }
   private T(chars: CharsOf, i: string) { return chars(i)?.toughness ?? 0; }
   private kw(chars: CharsOf, i: string, k: string) { return chars(i)?.keywords.includes(k) ?? false; }
 
@@ -757,6 +769,8 @@ export class AiPlayer implements Opponent {
    * be lethal without them.
    */
   attackers(view: TableState, q: Extract<Question, { kind: 'choose_objects' }>, chars: CharsOf): string[] {
+    // The candidates are the engine's legal attackers (a wall under Arcades among them); their damage is the engine's too.
+    this.combatMaths(view);
     const me = view.players[this.seat];
     const w = this.weights;
     const P = (i: string) => this.P(chars, i);
@@ -829,6 +843,7 @@ export class AiPlayer implements Opponent {
    */
   blockers(view: TableState, q: Extract<Question, { kind: 'choose_objects' }>, s: RulesSnapshot, chars: CharsOf): string[] {
     const combat = s.overlay.combat;
+    this.combatMaths(view);
     const me = view.players[this.seat];
     const attackers = (combat?.attackers ?? []).filter((a) => a.defender === this.seat && view.cards[a.iid]).map((a) => a.iid);
     const P = (i: string) => this.P(chars, i);

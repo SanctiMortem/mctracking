@@ -65,6 +65,33 @@ function ctxOf(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Ctx
   };
 }
 
+/**
+ * How much combat damage a creature assigns (510.1a): its power, or its toughness under "assigns
+ * combat damage equal to its toughness rather than its power" (Arcades, Doran, High Alert…), or
+ * none under "assigns no combat damage". The damage step uses this; so does the computer's combat
+ * maths (combatDamageOf), so the two never disagree.
+ */
+function damageAmount(ctx: Ctx, c: Chars, warn: string[]): number {
+  if (staticsOn(ctx, c.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'assign_combat_damage', warn).length > 0) return 0;
+  const byToughness = staticsOn(ctx, c.iid, (s) => s.effect.kind === 'damage_by_toughness', warn).length > 0;
+  return Math.max(0, (byToughness ? c.toughness : c.power) ?? 0);
+}
+
+/** The combat damage each creature would assign right now (damageAmount), for whoever plans combat. */
+export function combatDamageOf(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): (iid: string) => number {
+  const ctx = ctxOf(view, behaviourOf, chars);
+  const memo = new Map<string, number>();
+  return (iid) => {
+    let n = memo.get(iid);
+    if (n === undefined) {
+      const c = ctx.chars(iid);
+      n = c ? damageAmount(ctx, c, []) : 0;
+      memo.set(iid, n);
+    }
+    return n;
+  };
+}
+
 /** Statics of `kind` that apply to `iid` (and are certain), plus uncertain ones as warnings. */
 function staticsOn(ctx: Ctx, iid: string, test: (s: ActiveStatic) => boolean, warn: string[]): ActiveStatic[] {
   const me = ctx.chars(iid);
@@ -829,12 +856,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     if (has(source, 'deathtouch')) return Math.max(0, 1 - (assigned[target] ?? 0)); // 702.2c
     return Math.max(0, t.toughness - (view.overlay.damage[target] ?? 0) - (assigned[target] ?? 0));
   };
-  const amountOf = (c: Chars) => {
-    // "This creature assigns no combat damage this combat" (510.1a: it's in combat but deals none).
-    if (staticsOn(ctx, c.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'assign_combat_damage', plan.warnings).length > 0) return 0;
-    const byToughness = staticsOn(ctx, c.iid, (s) => s.effect.kind === 'damage_by_toughness', plan.warnings).length > 0;
-    return Math.max(0, (byToughness ? c.toughness : c.power) ?? 0);
-  };
+  const amountOf = (c: Chars) => damageAmount(ctx, c, plan.warnings);
   const push = (line: DamageLine) => {
     if (line.amount <= 0) return;
     plan.lines.push(line);

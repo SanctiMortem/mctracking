@@ -170,3 +170,22 @@ describe('the plan\'s mulligan', () => {
     expect(keepable(g.t, 0, PLAN)).toBe(true);
   });
 });
+
+describe('a defenders deck (walls that may attack)', () => {
+  const card = (name: string, typeLine: string, oracleText: string): CardDef => ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: ['W'], power: '0', toughness: '5', manaCost: '{W}', manaValue: 1 });
+  const planner = card('Wall Planner', 'Legendary Creature — Dragon', "Each creature you control with defender assigns combat damage equal to its toughness rather than its power and can attack as though it didn't have defender.");
+  const rally = card('Brief Rally', 'Instant', "Target creature you control with defender can attack this turn as though it didn't have defender.");
+  const wall = card('Tall Wall', 'Creature — Wall', 'Defender');
+  const deckOf = (...extra: CardDef[]): TableDeck => ({ deckId: 'w', name: 'Walls', commanders: [planner], library: [wall, ...extra].map((def) => ({ def, quantity: 4 })) });
+  const raw = { ...RAW, cards: [{ name: 'Wall Planner', role: 'engine', priority: 10 }], rules: [], ways: [], mulligan: { minLands: 3, maxLands: 4, wants: [] }, attack: 'defensive' };
+
+  it('a "defensive" answer becomes balanced: the deck attacks with its walls', () => {
+    expect(validatePlan(raw, deckOf())!.plan.attack).toBe('balanced');
+    expect(validatePlan({ ...raw, attack: 'aggressive' }, deckOf())!.plan.attack).toBe('aggressive');
+  });
+
+  it('says it cannot yet use a one-turn permission before combat', () => {
+    expect(planGaps(validatePlan(raw, deckOf())!.plan)).toEqual([]);
+    expect(planGaps(validatePlan(raw, deckOf(rally))!.plan).join(' ')).toMatch(/Brief Rally.*defender/);
+  });
+});
