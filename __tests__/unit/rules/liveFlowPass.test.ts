@@ -41,6 +41,9 @@ describe('default: the table passes for you on casts and triggers', () => {
     g.act({ kind: 'pass', seat: 0 });
     expect(g.snap.pending).toMatchObject({ seat: 0 });
     g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
+    // It targets the other player: by default they get a stop (pass until something targets me), then it resolves.
+    expect(g.snap.stack.priority).toBe(1);
+    g.act({ kind: 'pass', seat: 1 });
     expect(g.snap.stack.items).toHaveLength(0);
     expect(g.t.players[1].life).toBe(39);
   });
@@ -134,7 +137,7 @@ describe('Pass level: until something targets me', () => {
     expect(g.t.players[1].life).toBe(38);
     // Back to the default level.
     g.act({ kind: 'pass_level', seat: 1, level: 'casts' });
-    expect(g.snap.passLevel).toBeUndefined();
+    expect(g.snap.passLevel).toEqual({ 1: 'casts' });
   });
 });
 

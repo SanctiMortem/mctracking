@@ -26,6 +26,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
 import { addPool, MANA_KEYS, payFromPool, poolText, poolTotal, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
+import { passLevelOf } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard } from './BoardCard';
@@ -190,7 +191,7 @@ type PassMode = 'casts' | 'targeted' | 'next' | 'all';
 export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): PassMode {
   if ((snap.holdAll ?? []).includes(seat)) return 'all';
   if ((snap.holds ?? []).includes(seat)) return 'next';
-  return snap.passLevel?.[String(seat)] === 'targeted' ? 'targeted' : 'casts';
+  return passLevelOf(snap, seat);
 }
 
 /**
@@ -207,7 +208,7 @@ function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boole
   const { snap } = rules;
   const mode = passMode(snap);
   const flow = snap.flow === 'auto';
-  const level = snap.passLevel?.[String(SEAT)] === 'targeted' ? 'targeted' : 'casts';
+  const level = passLevelOf(snap, SEAT);
   const choose = (m: PassMode) => {
     setOpen(false);
     if (m === mode) return;
@@ -216,11 +217,15 @@ function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boole
     if (mode === 'next' || mode === 'all') rules.act({ kind: 'hold', seat: SEAT, on: false });
     if (m !== level) rules.act({ kind: 'pass_level', seat: SEAT, level: m });
   };
-  const options: PassMode[] = flow ? ['casts', 'targeted', 'next', 'all'] : ['casts', 'next', 'all'];
+  const options: PassMode[] = flow ? ['targeted', 'casts', 'next', 'all'] : ['casts', 'next', 'all'];
+  const insets = useSafeAreaInsets();
   return (
     <View>
-      {open ? (
-        <View style={styles.passPop} testID="pass-pop">
+      {/* Its own layer (a Modal), anchored bottom right by the button: inside the bar it was clipped by the
+          right column's turn area (overflow hidden, 2026-12-12) and drew nothing on the iPad. */}
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} supportedOrientations={['portrait', 'landscape']}>
+        <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setOpen(false)} accessibilityLabel="Close" />
+        <View style={[styles.passPop, { right: insets.right + 8, bottom: insets.bottom + 72 }]} testID="pass-pop">
           <Text style={styles.passPopTitle}>{tw('pass.title')}</Text>
           {options.map((m) => (
             <Pressable key={m} onPress={() => choose(m)} accessibilityRole="button" accessibilityState={{ selected: m === mode }} accessibilityLabel={tw(`pass.${m}`)}
@@ -233,15 +238,12 @@ function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boole
             </Pressable>
           ))}
         </View>
-      ) : null}
+      </Modal>
       <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={tw('pass.a11y', { mode: tw(`pass.${mode}`) })} testID="pass-setting"
         style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, (mode === 'next' || mode === 'all') && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
-        <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />
-        {compact ? (
-          <Feather name={PASS_ICON[mode]} size={14} color={theme.colors.text.primary} testID="pass-setting-icon" />
-        ) : (
-          <Text style={styles.passSegText} numberOfLines={1}>{tw(`pass.face.${mode}`)}</Text>
-        )}
+        {/* The setting's name is always on the button (Gabo: only an arrow showed); compact: its icon above it. */}
+        {compact ? <Feather name={PASS_ICON[mode]} size={13} color={theme.colors.text.primary} testID="pass-setting-icon" /> : <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />}
+        <Text style={[styles.passSegText, compact && styles.passSegTextCompact]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} testID="pass-setting-name">{tw(`pass.face.${mode}`)}</Text>
       </Pressable>
     </View>
   );
@@ -1428,8 +1430,9 @@ const createStyles = (t: AppTheme) => ({
   manaPips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 2, justifyContent: 'center' as const },
   turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
   turnBtn: { minWidth: 54, maxWidth: 76, height: 52, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
-  passSeg: { width: 50, height: 52, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
-  passSegCompact: { width: 38 },
+  passSeg: { width: 58, paddingHorizontal: 3, height: 52, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
+  passSegCompact: { width: 46, paddingHorizontal: 2 },
+  passSegTextCompact: { fontSize: 9 },
   turnCompact: { flexShrink: 1, minWidth: 0, gap: 4 },
   turnBtnCompact: { minWidth: 46, maxWidth: 56, paddingHorizontal: 3 },
   turnBtnTextCompact: { fontSize: 11 },

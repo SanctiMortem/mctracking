@@ -54,6 +54,8 @@ describe('table auto-pass on the server', () => {
     const e = table([20, 1]);
     expect(e.state.activeSeat).toBe(0);
     expect(rules(e).flow).toBe('auto');
+    // Since 2026-12-12 a spell aimed at you stops for you by default; Ana picked "pass all, even aimed at me".
+    act(e, 1, { kind: 'pass_level', seat: 1, level: 'casts' });
     act(e, 0, { kind: 'cast', seat: 0, iid: zap(e), targets: { t0: [{ seat: 1 }] }, pay: { self: true } });
     const out = e.handle(0, { kind: 'rules', action: { kind: 'pass', seat: 0 } }).messages.get(1) as ServerMessage;
     expect(rules(e).stack.items).toHaveLength(0);
@@ -80,7 +82,8 @@ describe('table auto-pass on the server', () => {
     const r = send(e, 0, { kind: 'cast', seat: 0, iid: zap(e), targets: { t0: [{ seat: 1 }] }, pay: { self: true } });
     expect(r.t).toBe('reject');
     expect(r.t === 'reject' && r.reason).toMatch(/priority/);
-    // Ana casts at Gabo on her own turn and passes: Gabo is passed for, it resolves, and she has it back.
+    // Ana casts at Gabo on her own turn and passes: Gabo (pass all, even aimed at him) is passed for, it resolves, and she has it back.
+    act(e, 0, { kind: 'pass_level', seat: 0, level: 'casts' });
     act(e, 1, { kind: 'cast', seat: 1, iid: zap(e, 1), targets: { t0: [{ seat: 0 }] }, pay: { self: true } });
     act(e, 1, { kind: 'pass', seat: 1 });
     expect(e.state.players[0].life).toBe(38);

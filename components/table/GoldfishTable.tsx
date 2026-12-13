@@ -1422,7 +1422,8 @@ const createStyles = tableStyles((T) => ({
   leftRail: { alignItems: 'center', backgroundColor: T.panel, borderRightWidth: 1, borderRightColor: T.line },
   rightCol: { paddingLeft: 8, gap: 6, backgroundColor: T.panel, borderLeftWidth: 1, borderLeftColor: T.line },
   // The turn buttons never stick out of the column over the table (they shrink to fit, see TurnButtons compact).
-  rightTurn: { alignItems: 'flex-end', alignSelf: 'stretch', overflow: 'hidden' },
+  // No overflow hidden: it clipped the pass setting's pop-up (the buttons fit the tablet column by width).
+  rightTurn: { alignItems: 'flex-end', alignSelf: 'stretch', maxWidth: '100%' },
   rightCard: { alignItems: 'stretch' },
   zonePop: { position: 'absolute', left: -2, bottom: 54, gap: 6, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: T.panel, borderWidth: 1, borderColor: T.line, zIndex: Z.pop },
   zoneBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingLeft: 6, paddingRight: 8, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
