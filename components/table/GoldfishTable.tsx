@@ -31,6 +31,7 @@ import {
 import { shownDef } from '@/game/faceDown';
 import { opponentOf, useGoldfish, type LogLine, type SoloOpponent, type SoloPersist } from '@/hooks/useGoldfish';
 import { useAiOpponent } from '@/hooks/useAiOpponent';
+import { gameStateText } from './gameStateText';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
@@ -610,7 +611,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       <TokenSheet visible={sheet.kind === 'tokens'} onClose={close} dispatch={dispatch} searchTokens={searchTokens} />
       <TokenArtSheet state={state} defId={sheet.kind === 'token-art' ? sheet.defId : null} dispatch={dispatch} find={findTokenArt} onPlain={tokenArt.keepPlain} onClose={close} />
       <DiceSheet visible={sheet.kind === 'dice'} last={game.lastRoll !== undefined ? game.lastRoll : lastRoll} onRoll={roll} onClose={close} />
-      <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} />
+      <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
 
       <Sheet visible={sheet.kind === 'library'} title="Library" subtitle={`${libSize} cards`} onClose={close}>
         {/* "You may play lands / cast spells from the top of your library": the engine's action for the top card, when a card allows it. */}

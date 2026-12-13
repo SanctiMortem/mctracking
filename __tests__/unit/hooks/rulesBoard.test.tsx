@@ -64,7 +64,9 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   fireEvent.press(screen.getByText('Cast'));
   expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
   fireEvent.press(screen.getByText('Resolve'));
-  expect(screen.getByText(/scry 1/)).toBeTruthy();
+  // The question's sheet, and under it the bar that brings it back if it is ever lost.
+  expect(screen.getAllByText(/scry 1/).length).toBeGreaterThan(0);
+  expect(screen.getByTestId('call-answer')).toBeTruthy();
   act(() => { fireEvent.press(screen.getByText('Done')); });
   expect(screen.queryByTestId('stack-tab')).toBeNull();
   expect(screen.getAllByTestId(/^hand-c[0-9]+$/).length).toBe(handCards.length); // −Opt +1 card

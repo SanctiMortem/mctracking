@@ -29,7 +29,7 @@ import Animated, {
 import type { CardDef, CardInstance } from '@/game';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
-import { useCameraFingers, useCameraGestures } from './TableCamera';
+import { FINGERS_FRESH_MS, useCameraFingers, useCameraGestures } from './TableCamera';
 import { dragIntent } from './dragIntent';
 import { Z } from './layers';
 
@@ -223,14 +223,20 @@ export const DraggableCard = memo(function DraggableCard({
   const cut = useSharedValue(false);
 
   const gesture = useMemo(() => {
+    // The table's finger count, when fresh (dragIntent): a stale count never blocks a card.
+    const otherFingers = () => {
+      'worklet';
+      if (!tableFingers) return 0;
+      return Date.now() - tableFingers.at.value < FINGERS_FRESH_MS ? tableFingers.n.value : 0;
+    };
     // A second finger means a pinch: the card's tap, menu and drag all give way (dragIntent).
     const tap = Gesture.Tap()
       .maxDuration(300)
       .onTouchesDown((e, m) => {
-        if (e.numberOfTouches > 1 || (tableFingers?.value ?? 0) > 1) m.fail();
+        if (e.numberOfTouches > 1 || otherFingers() > 1) m.fail();
       })
       .onTouchesMove((_e, m) => {
-        if ((tableFingers?.value ?? 0) > 1) m.fail();
+        if (otherFingers() > 1) m.fail();
       })
       .onEnd((_e, success) => {
         if (success && onTap) runOnJS(onTap)(iid);
@@ -238,10 +244,10 @@ export const DraggableCard = memo(function DraggableCard({
     const long = Gesture.LongPress()
       .minDuration(350)
       .onTouchesDown((e, m) => {
-        if (e.numberOfTouches > 1 || (tableFingers?.value ?? 0) > 1) m.fail();
+        if (e.numberOfTouches > 1 || otherFingers() > 1) m.fail();
       })
       .onTouchesMove((_e, m) => {
-        if ((tableFingers?.value ?? 0) > 1) m.fail();
+        if (otherFingers() > 1) m.fail();
       })
       .onStart(() => {
         if (onLongPress) runOnJS(onLongPress)(iid);
@@ -269,7 +275,7 @@ export const DraggableCard = memo(function DraggableCard({
       })
       .onTouchesMove((e, m) => {
         const f = e.allTouches[0];
-        const pointers = Math.max(e.numberOfTouches, tableFingers?.value ?? 0);
+        const pointers = Math.max(e.numberOfTouches, otherFingers());
         if (pointers > 1 && draggingId.value === iid) {
           // A second finger elsewhere on the table while dragging: the card goes back, the pinch takes over.
           cut.value = true;

@@ -1,0 +1,95 @@
+/**
+ * Gabo's iPad, 2026-12-12. An untap instant gave Selvala "whenever this creature becomes tapped, it deals damage
+ * equal to its power to up to one target creature"; tapping her for mana again set it off, and its target
+ * question never appeared ("Answer" opened nothing; it showed after a resume). The council records by name,
+ * under made-up card names: the mana ability stays off the stack, the trigger asks for its target, the sheet
+ * says what is asking, it waits for other sheets to close, and a sheet that never appears gives a plain list.
+ */
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { PROMPT_SHOW_MS, QuestionPrompt } from '@/components/table/RulesPanel';
+import { contextLine, promptContext } from '@/components/table/promptContext';
+import type { RulesControls } from '@/hooks/useRulesEngine';
+import { loadCouncilFiles, type CouncilRecord } from '@/rules/behaviour/store';
+import type { CardBehaviour } from '@/rules/behaviour/types';
+import { LiveTable, type CardSpec } from '../rules/liveTable';
+
+const record = (name: string, as: string) => {
+  const r = loadCouncilFiles().flatMap((f) => Object.values(f.records)).find((x) => x.name === name) as CouncilRecord;
+  return { ...r, name: as, faces: r.faces.map((f) => ({ ...f, name: as })) } as unknown as CardBehaviour;
+};
+const CARDS: Record<string, CardSpec> = {
+  Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
+  Matron: ['Legendary Creature — Elf Scout', '', ['2', '3'], 3, '{1}{G}{G}'],
+  Reflex: ['Instant', '', undefined, 1, '{G}'],
+  Bear: ['Creature — Bear', '', ['2', '2']],
+};
+
+function tapUntapTap() {
+  const g = new LiveTable(CARDS, [['Matron', 'Reflex', 'Forest', 'Forest'], ['Bear']], {
+    Matron: record('Selvala, Heart of the Wilds', 'Matron'),
+    Reflex: record("Legolas's Quick Reflexes", 'Reflex'),
+  }).put(0, 'Matron', 'Forest', 'Forest').put(1, 'Bear').act({ kind: 'start' });
+  const m = g.field('Matron')[0];
+  g.act({ kind: 'activate', seat: 0, iid: g.field('Forest')[0], index: 0 });
+  // Her mana ability (605): no stack, no priority; X = the greatest power among her controller's creatures.
+  g.act({ kind: 'activate', seat: 0, iid: m, index: 1 });
+  expect(g.snap.stack.items).toHaveLength(0);
+  expect(g.snap.pool?.['0']).toEqual({ any: 2 });
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Reflex'), targets: { t0: [{ iid: m }] } });
+  for (let i = 0; i < 4 && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+  expect(g.t.cards[m].tapped).toBe(false);
+  // The second time, after the untap: the mana comes at once; the granted trigger goes on the stack and asks.
+  g.act({ kind: 'activate', seat: 0, iid: m, index: 1 });
+  return { g, m };
+}
+
+it('the second tap for mana: mana at once, the granted trigger asks for its up-to-one target, and works', () => {
+  const { g } = tapUntapTap();
+  expect(g.snap.pool?.['0']).toEqual({ any: 2 }); // 1 left + 2 new − the {G} of her cost
+  expect(g.snap.pending?.kind).toBe('targets');
+  expect(g.question).toMatchObject({ kind: 'choose_objects', min: 0, max: 1 });
+  g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear', 1)[0]] });
+  for (let i = 0; i < 4 && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+  expect(g.field('Bear', 1)).toHaveLength(0);
+});
+
+it('the question says what is asking: the trigger, its source, the card that granted it, what it does', () => {
+  const { g } = tapUntapTap();
+  const c = promptContext(g.t, g.snap)!;
+  expect(c).toMatchObject({ kind: 'Triggered ability', source: 'Matron', controller: 'you', grantedBy: 'Reflex' });
+  expect(contextLine(c)).toMatch(/^Triggered ability of Matron \(yours\), given by Reflex: .*damage/);
+});
+
+const controls = (g: LiveTable, over: Partial<RulesControls> = {}) => ({
+  snap: g.snap, act: jest.fn(), catalog: { behaviourOf: g.behaviourOf }, showPrompt: jest.fn(), showPeek: jest.fn(), reopenPrompt: jest.fn(),
+  promptHidden: false, promptBlocked: false, promptNonce: 0, peek: null, abilitiesOf: () => [], ...over,
+} as unknown as RulesControls);
+
+it('while another sheet is open (or just closed) the question waits; the source line opens the card', () => {
+  const { g, m } = tapUntapTap();
+  const blocked = render(<QuestionPrompt state={g.t} rules={controls(g, { promptBlocked: true })} />);
+  expect(screen.queryByTestId('prompt-context')).toBeNull();
+  blocked.unmount();
+  const c = controls(g);
+  render(<QuestionPrompt state={g.t} rules={c} />);
+  fireEvent.press(screen.getByTestId('prompt-context'));
+  expect(c.showPeek).toHaveBeenCalledWith(expect.objectContaining({ iid: m }));
+});
+
+it("a sheet that never appears (no onShow): the same answers as a plain list on the table", () => {
+  jest.useFakeTimers();
+  const { g } = tapUntapTap();
+  const c = controls(g);
+  render(<QuestionPrompt state={g.t} rules={c} />);
+  expect(screen.queryByTestId('plain-answers')).toBeNull();
+  act(() => { jest.advanceTimersByTime(PROMPT_SHOW_MS + 10); });
+  expect(screen.getByTestId('plain-answers')).toBeTruthy();
+  fireEvent.press(screen.getByText('Bear'));
+  expect(c.act).toHaveBeenCalledWith({ kind: 'answer', seat: 0, answer: [g.field('Bear', 1)[0]] });
+  for (const l of ['None', 'Let the engine choose', 'Skip it: continue by hand']) expect(screen.getByText(l)).toBeTruthy();
+  jest.useRealTimers();
+});

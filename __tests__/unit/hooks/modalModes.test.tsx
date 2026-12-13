@@ -34,7 +34,7 @@ import { POST } from '@/app/api/table/records+api';
 import { QuestionPrompt } from '@/components/table/RulesPanel';
 import type { CardDef, TableDeck } from '@/game';
 import { useGoldfish } from '@/hooks/useGoldfish';
-import { useRulesEngine } from '@/hooks/useRulesEngine';
+import { SHEET_SETTLE_MS, useRulesEngine } from '@/hooks/useRulesEngine';
 import { buildCatalog, namesWithoutOracleId, oracleIdsOf, type CouncilRecords } from '@/rules/engine/catalog';
 
 const def = (name: string, typeLine: string, oracleText: string, pt: [string, string] | null, manaCost: string): CardDef =>
@@ -60,7 +60,9 @@ async function game(withBear: boolean) {
     act(() => { r().castOrActivate({ kind: 'cast', iid: resist }); });
     if (r().payAsk) act(() => { r().pay(r().payAsk!, { self: true }); });
   };
-  return { g, r, resist, cast };
+  /** The question waits for the pay sheet's fade-out (iOS drops a Modal presented while another one closes). */
+  const settle = () => act(() => new Promise<void>((res) => setTimeout(res, SHEET_SETTLE_MS + 30)));
+  return { g, r, resist, cast, settle };
 }
 
 it('only a creature out: the artifact and enchantment modes are greyed with why; choosing one is refused; the creature mode goes', async () => {
@@ -69,6 +71,8 @@ it('only a creature out: the artifact and enchantment modes are greyed with why;
   const q = t.r().snap.private['0']?.question as { kind: string; unavailable?: Record<string, string> };
   expect(q.kind).toBe('choose_modes');
   expect(q.unavailable).toEqual({ 0: 'no legal target', 1: 'no legal target' });
+  await t.settle();
+  expect(t.r().promptBlocked).toBe(false);
   render(<QuestionPrompt state={t.g().state} rules={t.r()} />);
   expect(screen.getAllByText("Can't choose: no legal target")).toHaveLength(2);
   // A greyed row doesn't respond to a tap.

@@ -3,7 +3,7 @@
  * library tools, tokens, counters, dice and the game log.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import {
   commanderTax,
@@ -21,6 +21,7 @@ import { BoardCard, faceOf } from './BoardCard';
 import { permanentStatus } from './playerStatus';
 import { artable, cachedTokenArt, tokenArtEvent, type FindTokenArt } from './tokenArt';
 import { tw } from './words';
+import { copyText } from './gameStateText';
 import { tokenArtQuery, tokenFits, type TokenArtResult } from '@/services/tokenArt';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
@@ -727,11 +728,24 @@ export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean
 
 // ─── Log ──────────────────────────────────────────────────────────────────────
 
-export function LogSheet({ visible, log, onClose }: { visible: boolean; log: LogLine[]; onClose: () => void }) {
+export function LogSheet({ visible, log, onClose, copyState }: { visible: boolean; log: LogLine[]; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string }) {
   const styles = useThemedStyles(createStyles);
   const lines = useMemo(() => [...log].reverse(), [log]);
+  const [copied, setCopied] = useState<string | null>(null);
+  const onCopy = async () => {
+    if (!copyState) return;
+    const text = copyState();
+    if (await copyText(text)) { setCopied('Copied: paste it in a message'); return; }
+    try {
+      await Share.share({ message: text });
+      setCopied(null);
+    } catch {
+      setCopied("Couldn't copy it");
+    }
+  };
   return (
     <Sheet visible={visible} title="Game log" subtitle={`${log.length} entries`} onClose={onClose} scroll={false}>
+      {copyState ? <SheetAction label="Copy game state" hint={copied ?? 'the exact position, to send if the game misbehaves'} onPress={onCopy} /> : null}
       <FlatList
         data={lines}
         keyExtractor={(l, i) => `${l.seq}-${i}`}

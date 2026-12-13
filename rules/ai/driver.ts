@@ -150,3 +150,52 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
   }
   return null;
 }
+
+/**
+ * The plain choices only, without asking the opponent and without the "is it my move" guard (the watchdog,
+ * when the table has waited on the computer too long): the engine's default answer or drop the question;
+ * else pass, cancel, move the turn on. Null when the engine accepts none of them.
+ */
+export function aiFallback(state: TableState, seat: SeatId, behaviourOf: BehaviourOf, rng?: Rng): AiStep | null {
+  if (ended(state) || state.players[seat]?.lost) return null;
+  if (state.phase === 'mulligan') {
+    const m = mulliganStep(state, seat, rng);
+    return m ? { events: m.events, action: null, text: m.text, why: 'watchdog: mulligan', shown: false, refused: 0 } : null;
+  }
+  const s = snapshotOf(state);
+  if (!s) return null;
+  const q = s.pending?.seat === seat ? s.private[String(seat)]?.question : undefined;
+  const tries: RulesAction[] = q
+    ? [{ kind: 'answer', seat, answer: defaultAnswer(q) }, { kind: 'cancel', seat }]
+    : [{ kind: 'pass', seat }, { kind: 'cancel', seat }, { kind: 'advance', seat, until: 'next_turn' }];
+  let refused = 0;
+  for (const action of tries) {
+    const ev = tryRun(state, action, behaviourOf, rng);
+    if (ev) return { events: ev, action, text: null, why: `watchdog: ${action.kind}`, shown: false, refused };
+    refused++;
+  }
+  return null;
+}
+
+/** Is the table waiting on the computer (its question, its priority, or its turn with nobody to act)? */
+export function waitsOnComputer(state: TableState, seat: SeatId): boolean {
+  if (ended(state) || state.players[seat]?.lost) return false;
+  if (aiToMove(state, seat)) return true;
+  const s = snapshotOf(state);
+  // Its turn, nobody holding priority, but something left on the stack: nobody is asked to do anything.
+  return !!s && !s.stuck && !s.pending && s.stack.priority === null && state.activeSeat === seat && state.phase !== 'mulligan';
+}
+
+/** One line for the log and for "Copy game state": who the table waits on, and why. */
+export function stallReport(state: TableState, seat: SeatId, last: string | null): string {
+  const s = snapshotOf(state);
+  const top = s?.stack.items.length ? s.stack.items[s.stack.items.length - 1] : null;
+  const q = s?.pending ? s.private[String(s.pending.seat)]?.question : undefined;
+  return [
+    `turn ${state.turn}`, `step ${state.step ?? state.phase}`, `active ${state.activeSeat}`,
+    `waiting on ${waitingOn(state) ?? 'nobody'}`, `priority ${s?.stack.priority ?? 'none'}`,
+    `pending ${s?.pending ? `${s.pending.kind}${q ? `/${q.kind}` : ''} for ${s.pending.seat}` : 'none'}`,
+    `stack ${s?.stack.items.length ?? 0}${top ? ` (top: ${top.text})` : ''}`,
+    `stuck ${s?.stuck ? s.stuck.what : 'no'}`, `computer ${seat}`, `last ai: ${last ?? 'none'}`,
+  ].join(' · ');
+}
