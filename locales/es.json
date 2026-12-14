@@ -1117,6 +1117,61 @@
         "next": "Retener 1",
         "all": "Retener todo"
       }
+    },
+    "mayPlay": {
+      "one_cast": "Puedes lanzar {{name}}",
+      "one_play": "Puedes jugar {{name}}",
+      "many": "Puedes jugar {{n}} cartas de otras zonas",
+      "sheetTitle": "Cartas que puedes jugar",
+      "sheetSub": "un efecto te lo permite · toca una para lanzarla o jugarla",
+      "you": "Tú",
+      "whoCasts": "{{who}} puede lanzarla",
+      "whoPlays": "{{who}} puede jugarla",
+      "free": "sin pagar su coste de maná",
+      "byHand": "permitido a mano",
+      "yours": "tu {{zone}}",
+      "theirs": "{{zone}} de {{name}}",
+      "zone": {
+        "exile": "exilio",
+        "graveyard": "cementerio",
+        "command": "zona de mando",
+        "library": "biblioteca"
+      },
+      "until": {
+        "end_of_turn": "este turno",
+        "until_end_of_your_next_turn": "hasta el final de su próximo turno",
+        "until_your_next_end_step": "hasta su próximo paso final",
+        "until_your_next_turn": "hasta su próximo turno",
+        "permanent": "mientras siga ahí",
+        "rest_of_game": "el resto de la partida",
+        "while_source_on_battlefield": "mientras {{name}} siga",
+        "while_you_control_source": "mientras controle {{name}}"
+      },
+      "untilYou": {
+        "until_end_of_your_next_turn": "hasta el final de tu próximo turno",
+        "until_your_next_end_step": "hasta tu próximo paso final",
+        "until_your_next_turn": "hasta tu próximo turno",
+        "while_you_control_source": "mientras controles {{name}}"
+      },
+      "handMenu": "Déjame jugarla…",
+      "handMenuHint": "a mano: cuando una carta te lo permite y el motor no la conoce",
+      "howLong": "¿Por cuánto tiempo puedes jugarla?",
+      "castIt": "Lanzarla",
+      "playIt": "Jugarla (una tierra, o lanzarla)",
+      "grantTurn": "Este turno",
+      "grantNext": "Hasta el final de mi próximo turno",
+      "grantStay": "Mientras siga ahí",
+      "exileTop": "Exiliar la carta superior…",
+      "exileTopOf": "Exiliar la carta superior de la biblioteca de {{name}}",
+      "exileTopMine": "Exiliar la carta superior de mi biblioteca",
+      "exileTopHint": "a mano: Ragavan, robos de impulso, cartas que el motor no conoce",
+      "faceUp": "Boca arriba",
+      "faceDown": "Boca abajo (solo tú puedes verla)",
+      "noLet": "Solo exiliarla",
+      "letCast": "Puedo lanzarla",
+      "letPlay": "Puedo jugarla (también tierras)",
+      "exileFaceTitle": "¿Boca arriba o boca abajo?",
+      "exileLetTitle": "¿Puedes jugarla?"
     }
   },
   "aiKeys": {

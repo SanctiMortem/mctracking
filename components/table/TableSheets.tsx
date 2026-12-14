@@ -62,9 +62,15 @@ interface CardMenuProps {
   engineActions?: (iid: string) => { label: string; hint?: string; onPress: () => void; disabled?: string }[];
   /** A token's "Change art…": pick another printed token for this kind of token. */
   onChangeArt?: (defId: string) => void;
+  /** Rules engine: who may play this card from where it is, until when ("You may cast it · this turn"). */
+  permissionLines?: (iid: string) => string[];
+  /** Rules engine: "Let me play it…" by hand, for a card in exile or a graveyard (anyone's). */
+  onLetPlay?: (iid: string) => void;
+  /** Rules engine: this phone's player already may play it from where it is. */
+  allowedForMe?: (iid: string) => boolean;
 }
 
-export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt }: CardMenuProps) {
+export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt, permissionLines, onLetPlay, allowedForMe }: CardMenuProps) {
   const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
   // Hideaway (702.75): the card exiled face down under this permanent; only its controller may look.
@@ -97,6 +103,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const targets = allTargets.filter((t) => t.to !== zone || t.to === 'library');
 
   const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
+  const foreign = zone !== 'battlefield' && card.owner !== SEAT && card.controller !== SEAT;
   // An emblem (114) stays in the command zone for the rest of the game: read it, nothing else.
   if (/^Emblem\b/.test(def?.typeLine ?? '')) {
     return (
@@ -112,6 +119,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
       {face.oracleText && !face.imageNormal ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
+      {(permissionLines?.(iid) ?? []).map((line) => <Text key={line} style={styles.permission} testID="card-permission">{line}</Text>)}
 
       {(engineActions?.(iid) ?? []).map((a, i) => (
         <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(); }} />
@@ -188,16 +196,26 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
           : <SheetAction primary label="Cast" hint={tax > 0 ? `tax +${tax}` : 'no tax yet'} onPress={() => move('battlefield')} />
       )}
 
-      {zone === 'exile' && card.faceDown ? (
-        <SheetAction label="Turn face up" onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: false })} />
+      {/* By hand, when a card lets you play this one and the engine doesn't know it (Ragavan-like): the normal cast flow after. */}
+      {onLetPlay && (zone === 'exile' || zone === 'graveyard') && !allowedForMe?.(iid) ? (
+        <SheetAction label={tw('mayPlay.handMenu')} hint={tw('mayPlay.handMenuHint')} onPress={() => { onClose(); onLetPlay(iid); }} />
       ) : null}
 
-      <SectionLabel>Move to</SectionLabel>
-      <ChipRow>
-        {targets.map((t) => (
-          <Chip key={t.label} label={t.label} onPress={() => move(t.to, t.where)} />
-        ))}
-      </ChipRow>
+      {/* Another player's card outside the battlefield (in their exile, say): moved by its owner, not from here. */}
+      {foreign ? null : (
+        <>
+          {zone === 'exile' && card.faceDown ? (
+            <SheetAction label="Turn face up" onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: false })} />
+          ) : null}
+
+          <SectionLabel>Move to</SectionLabel>
+          <ChipRow>
+            {targets.map((t) => (
+              <Chip key={t.label} label={t.label} onPress={() => move(t.to, t.where)} />
+            ))}
+          </ChipRow>
+        </>
+      )}
     </Sheet>
   );
 }
@@ -217,9 +235,15 @@ interface ZoneBrowserProps {
    * foretold card, "you may play it" from exile, lands from the graveyard), shown for the picked card.
    */
   engineActions?: (iid: string) => { label: string; hint?: string; onPress: () => void; disabled?: string }[];
+  /** Rules engine: who may play a card from here, until when — written under the card. */
+  permissionLines?: (iid: string) => string[];
+  /** Rules engine: "Let me play it…" by hand. */
+  onLetPlay?: (iid: string) => void;
+  /** Rules engine: this phone's player may play it (and so may look at it face down, 406.3). */
+  allowedForMe?: (iid: string) => boolean;
 }
 
-export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions }: ZoneBrowserProps) {
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions, permissionLines, onLetPlay, allowedForMe }: ZoneBrowserProps) {
   const readOnly = seat !== SEAT;
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -303,21 +327,27 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
         renderItem={({ item }) => {
           const c = state.cards[item];
           const isSel = selected === item;
+          const allowed = !!allowedForMe?.(item);
+          const lines = permissionLines?.(item) ?? [];
           return (
-            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly ? 'face-down card' : shownDef(state, c)?.name}>
-              <BoardCard def={shownDef(state, c)} card={c} width={cardWidth} peek={!readOnly} selected={isSel} />
+            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly && !allowed ? 'face-down card' : [shownDef(state, c)?.name, ...lines].filter(Boolean).join('. ')}>
+              <BoardCard def={shownDef(state, c)} card={c} width={cardWidth} peek={!readOnly || allowed} selected={isSel} />
+              {lines.length ? <Text style={[styles.permissionTag, { width: cardWidth }]} numberOfLines={2} testID="zone-permission">{lines[0]}</Text> : null}
             </Pressable>
           );
         }}
       />
       {selected && readOnly ? (
         <View style={styles.moveBar}>
-          <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown ? 'Face-down card' : state.defs[state.cards[selected].defId]?.name}</Text>
-          {!state.cards[selected].faceDown && state.defs[state.cards[selected].defId]?.oracleText ? (
+          <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown && !allowedForMe?.(selected) ? 'Face-down card' : state.defs[state.cards[selected].defId]?.name}</Text>
+          {(!state.cards[selected].faceDown || allowedForMe?.(selected)) && state.defs[state.cards[selected].defId]?.oracleText ? (
             <Text style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText}</Text>
           ) : null}
           {statusRows}
           {actionRows}
+          {onLetPlay && (zone === 'exile' || zone === 'graveyard') && !allowedForMe?.(selected) ? (
+            <SheetAction label={tw('mayPlay.handMenu')} hint={tw('mayPlay.handMenuHint')} onPress={() => { const at = selected; onClose(false); onLetPlay(at); }} />
+          ) : null}
         </View>
       ) : selected ? (
         <View style={styles.moveBar}>
@@ -326,6 +356,9 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
           </Text>
           {statusRows}
           {actionRows}
+          {onLetPlay && (zone === 'exile' || zone === 'graveyard') && !allowedForMe?.(selected) ? (
+            <SheetAction label={tw('mayPlay.handMenu')} hint={tw('mayPlay.handMenuHint')} onPress={() => { const at = selected; onClose(false); onLetPlay(at); }} />
+          ) : null}
           <ChipRow>
             {targets.map((t) => (
               <Chip key={t.label} label={t.label} onPress={() => move(selected, t.to, t.where)} />
@@ -764,6 +797,8 @@ export function LogSheet({ visible, log, onClose, copyState }: { visible: boolea
 const createStyles = tableStyles((T) => ({
   preview: { alignItems: 'center', marginBottom: 4 },
   oracle: { fontFamily: T.font, color: T.text, fontSize: 14, lineHeight: 20 },
+  permission: { fontFamily: T.fontMedium, color: T.accent, fontSize: 13, marginBottom: 6 },
+  permissionTag: { fontFamily: T.fontMedium, color: T.accent, fontSize: 10, marginTop: 2 },
   input: {
     fontFamily: T.font,
     minHeight: 44,

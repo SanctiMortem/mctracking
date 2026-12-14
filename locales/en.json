@@ -1117,6 +1117,61 @@
         "next": "Hold 1",
         "all": "Hold all"
       }
+    },
+    "mayPlay": {
+      "one_cast": "You may cast {{name}}",
+      "one_play": "You may play {{name}}",
+      "many": "You may play {{n}} cards from elsewhere",
+      "sheetTitle": "Cards you may play",
+      "sheetSub": "an effect lets you · tap one to cast or play it",
+      "you": "You",
+      "whoCasts": "{{who}} may cast it",
+      "whoPlays": "{{who}} may play it",
+      "free": "without paying its mana cost",
+      "byHand": "allowed by hand",
+      "yours": "your {{zone}}",
+      "theirs": "{{name}}'s {{zone}}",
+      "zone": {
+        "exile": "exile",
+        "graveyard": "graveyard",
+        "command": "command zone",
+        "library": "library"
+      },
+      "until": {
+        "end_of_turn": "this turn",
+        "until_end_of_your_next_turn": "until the end of their next turn",
+        "until_your_next_end_step": "until their next end step",
+        "until_your_next_turn": "until their next turn",
+        "permanent": "while it stays there",
+        "rest_of_game": "for the rest of the game",
+        "while_source_on_battlefield": "while {{name}} stays",
+        "while_you_control_source": "while they control {{name}}"
+      },
+      "untilYou": {
+        "until_end_of_your_next_turn": "until the end of your next turn",
+        "until_your_next_end_step": "until your next end step",
+        "until_your_next_turn": "until your next turn",
+        "while_you_control_source": "while you control {{name}}"
+      },
+      "handMenu": "Let me play it…",
+      "handMenuHint": "by hand: when a card lets you and the engine doesn't know it",
+      "howLong": "How long may you play it?",
+      "castIt": "Cast it",
+      "playIt": "Play it (a land, or cast)",
+      "grantTurn": "This turn",
+      "grantNext": "Until the end of my next turn",
+      "grantStay": "For as long as it stays there",
+      "exileTop": "Exile the top card…",
+      "exileTopOf": "Exile the top card of {{name}}'s library",
+      "exileTopMine": "Exile the top card of my library",
+      "exileTopHint": "by hand: Ragavan, impulse draws, cards the engine doesn't know",
+      "faceUp": "Face up",
+      "faceDown": "Face down (only you may look)",
+      "noLet": "Just exile it",
+      "letCast": "I may cast it",
+      "letPlay": "I may play it (lands too)",
+      "exileFaceTitle": "Face up or face down?",
+      "exileLetTitle": "May you play it?"
     }
   },
   "aiKeys": {

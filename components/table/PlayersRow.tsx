@@ -132,7 +132,7 @@ function Chips({ column, children }: { column: boolean; children: ReactNode }) {
   );
 }
 
-export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch, onZone, onClose }: {
+export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch, onZone, onExileTop, onClose }: {
   state: TableState;
   seat: number | null;
   /** Open straight on reading this commander (from the zone rail). */
@@ -141,6 +141,8 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
   dispatch: (e: TableEvent) => unknown;
   onWatch: (seat: number) => void;
   onZone: (seat: number, zone: 'graveyard' | 'exile') => void;
+  /** Rules engine on: "Exile the top card of their library…" by hand (Ragavan and the like). */
+  onExileTop?: (seat: number) => void;
   onClose: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -164,6 +166,7 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
         <>
           <OpponentStrip state={state} mySeat={seats?.mySeat ?? 0} connected={seats?.connected ?? state.players.map((p) => p.seat)} only={who.seat} onRead={setReading} onZone={(s, zone) => { close(); onZone(s, zone); }} />
           <SheetAction label={tw('players.lookBoard')} onPress={() => { close(); onWatch(who.seat); }} />
+          {onExileTop && !who.lost ? <SheetAction label={tw('mayPlay.exileTopOf', { name: who.name })} hint={tw('mayPlay.exileTopHint')} disabled={!who.zones.library.length} onPress={() => { close(); onExileTop(who.seat); }} /> : null}
           <SectionLabel>{tw('players.cmdr', { name: who.name })}</SectionLabel>
           <CommanderDamageSteppers state={state} seat={who.seat} actor={SEAT} dispatch={dispatch} />
         </>
