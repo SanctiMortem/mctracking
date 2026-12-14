@@ -3079,7 +3079,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "If you cast a spell this way, pay life equal to its mana value rather than paying its mana cost" (118.9).
         const lifeForCost = e.altCosts?.length === 1 && e.altCosts[0].kind === 'pay_life' && typeof e.altCosts[0].amount === 'object' && 'stat' in e.altCosts[0].amount && e.altCosts[0].amount.stat === 'mana_value';
         if (e.altCosts?.length && !lifeForCost) manual('a spell cast this way has another cost: pay it by hand');
-        if (playable.length) out.overlayEvents.push({ type: 'may_play', grant: { iids: playable, seat: who[0], mode: e.mode, until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(e.limit !== undefined ? { limit: e.limit } : {}), ...(lifeForCost ? { lifeForCost: true } : {}) } });
+        const tied = (until === 'while_source_on_battlefield' || until === 'while_you_control_source') && item.source.iid ? { source: item.source.iid } : {};
+        if (playable.length) out.overlayEvents.push({ type: 'may_play', grant: { iids: playable, seat: who[0], mode: e.mode, until, by: me, turn: table.turn, zone: 'exile', ...tied, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(e.limit !== undefined ? { limit: e.limit } : {}), ...(lifeForCost ? { lifeForCost: true } : {}) } });
         if (e.rest) manual(`the cards not played go ${e.rest.replace(/_/g, ' ')} when the time to play them is over — do that by hand`);
         return;
       }
@@ -3094,7 +3095,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who || who.length !== 1 || iids === null) return manual(`may ${e.mode} ${describeSpec(e.what)}`);
         // "A spell cast (by an opponent) this way costs {2} more": part of the permission, added when the cost is worked out (601.2f).
         const more = e.costChange && /^\+(\{[^}]+\})+$/.test(e.costChange) && (e.costChangeFor !== 'opponent' || who[0] !== me) ? e.costChange.slice(1) : undefined;
-        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(more ? { extra: more } : {}) } });
+        // (Where the cards are now: one that leaves that zone is a new object, 400.7, and the permission is over.)
+        const zones = [...new Set(iids.map((x) => zoneNow(x)))];
+        const at = zones.length === 1 && (zones[0] === 'exile' || zones[0] === 'graveyard' || zones[0] === 'hand') ? { zone: zones[0] as 'exile' | 'graveyard' | 'hand' } : {};
+        const tiedTo = (e.until === 'while_source_on_battlefield' || e.until === 'while_you_control_source') && item.source.iid ? { source: item.source.iid } : {};
+        if (iids.length) out.overlayEvents.push({ type: 'may_play', grant: { iids, seat: who[0], mode: e.mode, until: e.until, by: me, turn: table.turn, ...at, ...tiedTo, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(more ? { extra: more } : {}) } });
         if (e.costChange && !more && !(e.costChangeFor === 'opponent' && who[0] === me)) manual(`it costs ${e.costChange.replace(/^\+/, '')} more to cast this way — pay that by hand`);
         return;
       }

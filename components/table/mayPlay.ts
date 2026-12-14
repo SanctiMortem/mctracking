@@ -1,0 +1,99 @@
+/**
+ * Cards a player may play from somewhere other than their hand, as the rules engine allows it: "exile the top card
+ * of that player's library; until end of turn, you may cast that card" (Ragavan), impulse draws, "you may play
+ * cards exiled with this", and permissions given by hand. The table lists them by the hand (they sit in another
+ * player's exile, where nobody would look) and labels the card itself in exile: who may play it, until when.
+ */
+import type { SeatId, TableState, ZoneId } from '@/game';
+import { exiledWithGrant } from '@/rules/engine/restrictions';
+import type { BehaviourOf } from '@/rules/engine/run';
+import type { MayPlay } from '@/rules/state/overlay';
+import { tw } from './words';
+
+export interface Elsewhere {
+  iid: string;
+  /** The zone it is in and whose zone that is. */
+  zone: ZoneId;
+  holder: SeatId;
+  /** Who may play it. */
+  seat: SeatId;
+  mode: 'play' | 'cast';
+  until: string;
+  free?: boolean;
+  byHand?: boolean;
+  /** The permanent the permission lasts with ("while you control this"), when it has one. */
+  source?: string;
+}
+
+const grantsOf = (state: TableState): MayPlay[] => {
+  const g = (state.rules as { overlay?: { mayPlay?: MayPlay[] } } | undefined)?.overlay?.mayPlay;
+  return Array.isArray(g) ? g : [];
+};
+
+function whereIs(state: TableState, iid: string): { zone: ZoneId; holder: SeatId } | null {
+  for (const p of state.players) for (const z of Object.keys(p.zones) as ZoneId[]) if (p.zones[z]?.includes(iid)) return { zone: z, holder: p.seat };
+  return null;
+}
+
+/**
+ * Every permission the engine knows for this card (any seat): the overlay's grants, and "cards exiled with this"
+ * statics for `seat` when a catalog is given. Cards on the battlefield or in a hand are never listed.
+ */
+export function permissionsFor(state: TableState, iid: string, behaviourOf?: BehaviourOf, seats?: SeatId[]): Elsewhere[] {
+  const at = whereIs(state, iid);
+  if (!at || at.zone === 'battlefield' || at.zone === 'hand') return [];
+  const out: Elsewhere[] = grantsOf(state).filter((g) => g.iids?.includes(iid)).map((g) => ({
+    iid, ...at, seat: g.seat, mode: g.mode, until: String(g.until), ...(g.free ? { free: true } : {}), ...(g.byHand ? { byHand: true } : {}), ...(g.source ? { source: g.source } : {}),
+  }));
+  if (behaviourOf && at.zone === 'exile') {
+    const overlay = (state.rules as { overlay?: unknown } | undefined)?.overlay;
+    for (const seat of seats ?? state.players.map((p) => p.seat)) {
+      if (out.some((e) => e.seat === seat) || !overlay) continue;
+      const g = exiledWithGrant({ table: state, overlay: overlay as never }, behaviourOf, seat, iid);
+      if (g) out.push({ iid, ...at, seat, mode: g.mode, until: 'permanent' });
+    }
+  }
+  return out;
+}
+
+/**
+ * The cards `seat` may play from elsewhere: exile (anyone's), graveyards, the command zone. Not its own hand, not the
+ * battlefield, not a library (the top of your own library has its own button on the library sheet).
+ */
+export function playableElsewhere(state: TableState, seat: SeatId, behaviourOf?: BehaviourOf): Elsewhere[] {
+  const seen = new Set<string>();
+  const out: Elsewhere[] = [];
+  const add = (iid: string) => {
+    if (seen.has(iid) || !state.cards[iid]) return;
+    seen.add(iid);
+    const mine = permissionsFor(state, iid, behaviourOf, [seat]).find((e) => e.seat === seat);
+    if (mine && mine.zone !== 'library' && !(mine.zone === 'command' && state.cards[iid].owner === seat && !mine.byHand)) out.push(mine);
+  };
+  // (Warped or plotted this turn: castable only on a later turn, 702.185a / 702.170d — not offered yet.)
+  for (const g of grantsOf(state)) if (g.seat === seat && (g.warped || g.plotted) && (g.turn ?? 0) >= state.turn) for (const iid of g.iids ?? []) seen.add(iid);
+  for (const g of grantsOf(state)) if (g.seat === seat) for (const iid of g.iids ?? []) add(iid);
+  if (behaviourOf) for (const p of state.players) for (const iid of p.zones.exile) add(iid);
+  return out;
+}
+
+/** "this turn", "until the end of your next turn", "while Keeper stays" … (for the player who may play it). */
+export function untilText(state: TableState, e: Pick<Elsewhere, 'until' | 'source' | 'seat'>, viewer?: SeatId): string {
+  const src = e.source ? state.defs[state.cards[e.source]?.defId]?.name ?? tw('status.aCard') : tw('status.aCard');
+  const own = `mayPlay.untilYou.${e.until}`;
+  if (viewer !== undefined && e.seat === viewer) { const w = tw(own, { name: src }); if (w !== own) return w; }
+  const key = `mayPlay.until.${e.until}`;
+  const w = tw(key, { name: src });
+  return w === key ? e.until.replace(/_/g, ' ') : w;
+}
+
+/** "Ana's exile", "your graveyard". */
+export function whereText(state: TableState, e: Pick<Elsewhere, 'zone' | 'holder'>, viewer: SeatId): string {
+  const zone = tw(`mayPlay.zone.${e.zone}`);
+  return e.holder === viewer ? tw('mayPlay.yours', { zone }) : tw('mayPlay.theirs', { name: state.players[e.holder]?.name ?? tw('status.aPlayer'), zone });
+}
+
+/** The label on the card where it lies: "Gabo may cast · this turn" (you: "You may cast"). */
+export function permissionLabel(state: TableState, e: Elsewhere, viewer: SeatId): string {
+  const who = e.seat === viewer ? tw('mayPlay.you') : state.players[e.seat]?.name ?? tw('status.aPlayer');
+  return [tw(e.mode === 'play' ? 'mayPlay.whoPlays' : 'mayPlay.whoCasts', { who }), untilText(state, e, viewer), e.free ? tw('mayPlay.free') : '', e.byHand ? tw('mayPlay.byHand') : ''].filter(Boolean).join(' · ');
+}

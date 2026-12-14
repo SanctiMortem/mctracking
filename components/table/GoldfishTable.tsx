@@ -51,6 +51,8 @@ import { CombatPanel } from './CombatPanel';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
+import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
+import { permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, RulesBar, tableChoices, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
@@ -111,7 +113,11 @@ type SheetState =
   | { kind: 'player'; seat: number; read?: string }
   /** A card from your hand or command zone dropped onto the table, rules engine on: cast it, or put it there by hand. */
   | { kind: 'drop-cast'; iid: string; byHand: TableEvent[] }
-  | { kind: 'token-art'; defId: string };
+  | { kind: 'token-art'; defId: string }
+  /** Rules engine, by hand: exile the top card of this player's library (and maybe play it). */
+  | { kind: 'exile-top'; seat: number }
+  /** Rules engine, by hand: let me play this card from where it is. */
+  | { kind: 'let-play'; iid: string };
 
 interface Props {
   deck: TableDeck;
@@ -236,6 +242,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   }, [table, camera]);
   const unwatch = useCallback(() => setWatching(null), []);
 
+  // "You may cast that card" (Ragavan, impulse draws): which cards, and the words on them, wherever they lie.
+  const elsewhere = useElsewhere(state, rules ?? null);
+  const behaviourOf = rules?.catalog.behaviourOf;
+  const permissionLines = useCallback((iid: string) => (behaviourOf ? permissionsFor(state, iid, behaviourOf).map((e) => permissionLabel(state, e, SEAT)) : []), [state, behaviourOf]);
+  const allowedForMe = useCallback((iid: string) => (behaviourOf ? permissionsFor(state, iid, behaviourOf, [SEAT]).some((e) => e.seat === SEAT) : false), [state, behaviourOf]);
+  const onLetPlay = useMemo(() => (rules ? (iid: string) => setSheet({ kind: 'let-play', iid }) : undefined), [rules]);
+  const elsewhereIds = useMemo(() => new Set(elsewhere.map((e) => e.iid)), [elsewhere]);
+  const handOthers = useMemo(() => elsewhere.map((e) => ({ iid: e.iid, tag: [e.holder === SEAT ? whereText(state, e, SEAT) : state.players[e.holder]?.name ?? '', untilText(state, e, SEAT)].filter(Boolean).join(' · ') })), [elsewhere, state]);
+
   // ── Drops ────────────────────────────────────────────────────────────────
   const onDrop = useCallback(
     (drop: Drop) => {
@@ -243,6 +258,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       const loc = locate(state, drop.iid);
       const card = state.cards[drop.iid];
       if (!loc || !card) return;
+      // A card from elsewhere (the group beside the hand): dropped on the table it is cast or played as the engine
+      // allows; anywhere else nothing happens (it isn't this player's to move).
+      if (rules && elsewhereIds.has(drop.iid)) {
+        if (drop.zone !== 'battlefield') return;
+        const a = rules.cardActions(drop.iid).find((x) => !x.disabled && (x.label.startsWith('Cast') || x.label.startsWith('Play')));
+        if (a) a.onPress(); else setSheet({ kind: 'card', iid: drop.iid });
+        return;
+      }
 
       if (drop.zone !== 'battlefield') {
         if (drop.zone === loc.zone) return;
@@ -287,7 +310,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         go([{ type: 'move', seat: SEAT, iids: [drop.iid], to: 'battlefield', positions: [pos] }]);
       }
     },
-    [state, me, dispatch, camera, myMat, rules],
+    [state, me, dispatch, camera, myMat, rules, elsewhereIds],
   );
 
   // Labs "Combat damage display": calm (default) floats each hit's damage over what was hit.
@@ -428,14 +451,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Landscape only now: the step words and Undo in the right column (Mana is on the rail, the stack on its card).
   const stepLine = (stacked: boolean) => (rules ? <RulesBar state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} undo={{ can: game.canUndo, onPress: game.undo }} stacked={stacked} onlyUndo /> : null);
   // The open hand's lifted card: its buttons go in the bar (Cast or Play, Discard, More).
-  const lifted = handOpen && handSel && !choosingBottom && !mulligan && me.zones.hand.includes(handSel) ? handSel : null;
+  const lifted = handOpen && handSel && !choosingBottom && !mulligan && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) ? handSel : null;
   const cardButtons = lifted ? (
     <HandCardButtons
       main={rules ? (() => {
-        const a = rules.cardActions(lifted).find((x) => x.label === 'Cast' || x.label === 'Play land');
+        const acts = rules.cardActions(lifted);
+        const a = acts.find((x) => x.label === 'Cast' || x.label === 'Play land') ?? (elsewhereIds.has(lifted) ? acts.find((x) => x.label.startsWith('Cast') || x.label.startsWith('Play')) : undefined);
         return a ? { ...a, onPress: () => { a.onPress(); setHandSel(null); } } : null;
       })() : { label: tw('hand.play'), onPress: () => handMove(lifted, 'battlefield') }}
-      onDiscard={() => handMove(lifted, 'graveyard')}
+      onDiscard={elsewhereIds.has(lifted) ? undefined : () => handMove(lifted, 'graveyard')}
       onMore={() => openCard(lifted)}
     />
   ) : null;
@@ -513,9 +537,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
         {/* Phone in portrait: the call ("Your priority", a set-aside question) sits under the top bar, in flow, never over a button (Gabo, 2026-12-13). */}
         {rules && !wide && !tablet ? <CallBar state={state} rules={rules} atTop /> : null}
+        {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && me.zones.hand.includes(handSel) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -551,11 +576,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               width={handW}
               wide={wide}
               rest={sheet.kind !== 'none' || !!(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked))}
+              others={handOthers}
             />
           ) : null}
         </View>
         {/* The table needs this phone (another player's spell, their turn, a question whose sheet was closed): said just above the buttons. */}
         {rules && (wide || tablet) ? <CallBar state={state} rules={rules} /> : null}
+        {rules && (wide || tablet) ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} /> : null}
 
         {mulligan ? (
           <MulliganBar
@@ -613,7 +640,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         onAttachPick={setAttachFrom}
         engineActions={rules?.cardActions}
         onChangeArt={findTokenArt ? (defId) => setSheet({ kind: 'token-art', defId }) : undefined}
+        permissionLines={rules ? permissionLines : undefined}
+        onLetPlay={onLetPlay}
+        allowedForMe={rules ? allowedForMe : undefined}
       />
+      {rules ? <ExileTopSheet state={state} rules={rules} from={sheet.kind === 'exile-top' ? sheet.seat : null} onClose={close} /> : null}
+      {rules ? <LetPlaySheet state={state} rules={rules} iid={sheet.kind === 'let-play' ? sheet.iid : null} onClose={close} /> : null}
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} onTable={(iids) => { const b = cardsBox(stateRef.current, table.mats, iids); if (b) camera.fit(b); setWatching(null); }} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
@@ -629,6 +661,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         commanderDefIds={commanderDefIds}
         dispatch={dispatch}
         engineActions={rules?.cardActions}
+        permissionLines={rules ? permissionLines : undefined}
+        onLetPlay={onLetPlay}
+        allowedForMe={rules ? allowedForMe : undefined}
         onClose={(movedFromLibrary) => setSheet(movedFromLibrary ? { kind: 'shuffle-prompt' } : { kind: 'none' })}
       />
       <LookTop state={state} count={sheet.kind === 'look' ? sheet.count : null} dispatch={dispatch} onClose={close} />
@@ -650,6 +685,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label="Search" hint="tutor" disabled={libSize === 0 || mulligan} onPress={() => openPeek('all', { kind: 'zone', zone: 'library' })} />
         <SheetAction label="Shuffle" disabled={mulligan} onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
         <SheetAction label="Mill…" disabled={libSize === 0 || mulligan} onPress={() => askNumber('Mill how many?', 1, (n) => dispatch({ type: 'mill', seat: SEAT, count: n }))} />
+        {rules ? <SheetAction label={tw('mayPlay.exileTop')} hint={tw('mayPlay.exileTopHint')} disabled={libSize === 0 || mulligan} onPress={() => setSheet({ kind: 'exile-top', seat: SEAT })} /> : null}
         <SheetAction
           label={me.topRevealed ? 'Stop playing with the top revealed' : 'Play with the top card revealed'}
           disabled={mulligan}
@@ -684,7 +720,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         </Sheet>
       ) : null}
       <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
-      <PlayerDetailSheet state={state} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onClose={close} />
+      <PlayerDetailSheet state={state} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onExileTop={rules ? (seat) => setSheet({ kind: 'exile-top', seat }) : undefined} onClose={close} />
 
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
@@ -1192,7 +1228,7 @@ function GameMore({ onPress }: { onPress: () => void }) {
 }
 
 /** The lifted hand card's buttons, in the bar: Cast (or Play land; Play with the engine off), Discard, More. */
-function HandCardButtons({ main, onDiscard, onMore }: { main: { label: string; hint?: string; disabled?: string; onPress: () => void } | null; onDiscard: () => void; onMore: () => void }) {
+function HandCardButtons({ main, onDiscard, onMore }: { main: { label: string; hint?: string; disabled?: string; onPress: () => void } | null; /** None for a card from elsewhere (not yours to discard). */ onDiscard?: () => void; onMore: () => void }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const off = !!main?.disabled;
@@ -1205,9 +1241,11 @@ function HandCardButtons({ main, onDiscard, onMore }: { main: { label: string; h
           <Text style={styles.cardBtnMainText} numberOfLines={1}>{main.label}</Text>
         </Pressable>
       ) : null}
-      <Pressable onPress={onDiscard} accessibilityRole="button" accessibilityLabel={tw('hand.discard')} style={({ pressed }) => [styles.cardBtn, styles.cardBtnIcon, pressed && styles.pressed]}>
-        <Feather name="trash-2" size={18} color={T.text} />
-      </Pressable>
+      {onDiscard ? (
+        <Pressable onPress={onDiscard} accessibilityRole="button" accessibilityLabel={tw('hand.discard')} style={({ pressed }) => [styles.cardBtn, styles.cardBtnIcon, pressed && styles.pressed]}>
+          <Feather name="trash-2" size={18} color={T.text} />
+        </Pressable>
+      ) : null}
       <Pressable onPress={onMore} accessibilityRole="button" accessibilityLabel={tw('hand.more')} style={({ pressed }) => [styles.cardBtn, styles.cardBtnIcon, pressed && styles.pressed]}>
         <Feather name="more-vertical" size={18} color={T.text} />
       </Pressable>

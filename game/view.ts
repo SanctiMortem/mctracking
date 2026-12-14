@@ -47,6 +47,13 @@ function placeholder(seat: SeatId, zone: 'h' | 'l', index: number): string {
 
 type Visibility = 'full' | 'facedown' | 'none';
 
+/** The seats the rules engine lets play this card from where it is ("you may play that card"), from its snapshot. */
+function playersAllowedToPlay(state: TableState, iid: string): SeatId[] {
+  const grants = (state.rules as { overlay?: { mayPlay?: { iids?: string[]; seat?: SeatId }[] } } | undefined)?.overlay?.mayPlay;
+  if (!Array.isArray(grants)) return [];
+  return grants.filter((g) => Array.isArray(g.iids) && g.iids.includes(iid) && typeof g.seat === 'number').map((g) => g.seat as SeatId);
+}
+
 /** How much of a card `viewer` sees, given where it is. */
 function visibility(
   state: TableState,
@@ -65,6 +72,12 @@ function visibility(
       return viewer === holder.seat && peek?.has(card.iid) ? 'full' : 'none';
     default:
       if (!card.faceDown) return 'full';
+      // "Look at the top card of that player's library, then exile it face down; you may play it" (Gonti):
+      // the player allowed to play it looks at it, and only they (406.3) — not its owner.
+      if (zone === 'exile') {
+        const allowed = playersAllowedToPlay(state, card.iid);
+        if (allowed.length) return viewer !== null && allowed.includes(viewer) ? 'full' : 'facedown';
+      }
       // 406.3: exiled face down with nobody allowed to look: hidden from its owner too.
       if (zone === 'exile' && card.unseen) return 'facedown';
       return viewer !== null && (viewer === card.owner || viewer === card.controller) ? 'full' : 'facedown';

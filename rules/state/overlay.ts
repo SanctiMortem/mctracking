@@ -248,6 +248,12 @@ export interface MayPlay {
   extra?: string;
   /** 702.185a: the card was exiled by its own warp ability on turn `turn`: its owner may cast it while it stays exiled, once that turn has ended. */
   warped?: boolean;
+  /** Where the cards were when the permission was given ("that card" in exile): one that leaves that zone is a new object (400.7) and loses it. */
+  zone?: import('@/game/types').ZoneId;
+  /** "For as long as you control this creature": the permanent the permission lasts with (611.2b). */
+  source?: string;
+  /** Given by hand at the table (the "Let me play it" tool), not by a card the engine read. */
+  byHand?: boolean;
   /** 702.170d: the card became plotted on turn `turn`: its owner may cast it free, at sorcery speed, on a later turn. */
   plotted?: boolean;
 }
@@ -660,7 +666,26 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // (400.7a: an effect on a permanent spell waits for the permanent it becomes, and is then an effect like any other.)
     ...(o.effects ? { effects: o.effects.map((x) => (x.spell && here.has(x.iid) ? (({ spell: _s, ...rest }) => rest as Continuous)(x) : x)).filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid) || (!!x.spell && !!table.cards[x.iid])) &&!((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !inPlay.has(x.source)) && !(x.whileCounter && !inPlay.has(x.iid) && here.has(x.iid)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
+    // 400.7: a card that left the zone it was given in ("you may cast that card") is a new object: the permission is gone.
+    // 611.2b: "for as long as you control this" ends when that permanent leaves or changes controller.
+    ...(o.mayPlay ? { mayPlay: pruneMayPlay(o.mayPlay, table, inPlay) } : {}),
   };
+}
+
+function pruneMayPlay(grants: MayPlay[], table: TableState, inPlay: Set<string>): MayPlay[] {
+  const zoneSets = new Map<string, Set<string>>();
+  const inZone = (z: string) => {
+    let set = zoneSets.get(z);
+    if (!set) { set = new Set(table.players.flatMap((p) => (p.zones as Record<string, string[]>)[z] ?? [])); zoneSets.set(z, set); }
+    return set;
+  };
+  const out = grants.map((m) => (m.zone ? { ...m, iids: m.iids.filter((i) => inZone(m.zone!).has(i)) } : m)).filter((m) => {
+    if (!m.iids.length) return false;
+    if (!m.source || (m.until !== 'while_source_on_battlefield' && m.until !== 'while_you_control_source')) return true;
+    if (!inPlay.has(m.source)) return false;
+    return m.until !== 'while_you_control_source' || m.by === undefined || table.cards[m.source]?.controller === m.by;
+  });
+  return out.length === grants.length && out.every((m, i) => m === grants[i]) ? grants : out;
 }
 
 function printed(v: string | null | undefined): number | null {

@@ -185,6 +185,11 @@ export interface RulesSnapshot {
 
 export interface ManaSource { iid: string; typeLine: string; face: number; index: number }
 
+/** How long a permission given by hand lasts: this turn, until the end of the player's next turn, or as long as the card stays where it is. */
+export type HandGrant = 'end_of_turn' | 'until_end_of_your_next_turn' | 'permanent';
+const HAND_GRANTS: readonly HandGrant[] = ['end_of_turn', 'until_end_of_your_next_turn', 'permanent'];
+const grantWords = (g: HandGrant) => (g === 'end_of_turn' ? 'this turn' : g === 'until_end_of_your_next_turn' ? 'until the end of their next turn' : 'for as long as it stays there');
+
 export type RulesAction =
   /** Switch the engine on at this table (from the current turn). `flow`: the table's auto-pass (table games). */
   | { kind: 'start'; flow?: 'auto'; /** Kept by the engine while a start-of-game question is asked: the roll already made (103.1). */ roll?: Extract<TableEvent, { type: 'starting_player' }> }
@@ -226,6 +231,13 @@ export type RulesAction =
    * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
    */
   | { kind: 'put_ability'; seat: SeatId; iid: string; index?: number; face?: number; text?: string }
+  /**
+   * By hand, for a card the engine doesn't know: exile the top card of any player's library (`from`), face up or
+   * face down, and, with `let`, allow `seat` to play it for that long (then it is played with the normal flow).
+   */
+  | { kind: 'exile_top'; seat: SeatId; from: SeatId; faceDown?: boolean; let?: HandGrant; mode?: 'play' | 'cast' }
+  /** By hand: allow `seat` to play / cast this card from where it is (any player's exile or graveyard) for that long. */
+  | { kind: 'let_play'; seat: SeatId; iid: string; mode: 'play' | 'cast'; until: HandGrant }
   /** Solo: resolve the whole stack (every item and what it triggers), stopping at the first question. */
   | { kind: 'resolve_all'; seat: SeatId }
   /** After the engine got stuck: let it run again (from the table as it is now). */
@@ -2042,6 +2054,39 @@ class Live {
   }
 
   /**
+   * By hand: exile the top card of a player's library (face up, or face down: then only the player allowed to play
+   * it may look, 406.3), and maybe allow `seat` to play it. For cards the engine can't read ("exile the top card of
+   * that player's library; you may cast it").
+   */
+  exileTop(seat: SeatId, from: SeatId, faceDown: boolean, until: HandGrant | undefined, mode: 'play' | 'cast') {
+    const p = this.table.players[from];
+    if (!p || p.lost) throw new Error('No such player');
+    const iid = p.zones.library[0];
+    if (!iid) throw new Error(`${p.name}'s library is empty`);
+    if (until !== undefined && !HAND_GRANTS.includes(until)) throw new Error('How long may it be played?');
+    const name = nameOfCard(this.table, iid);
+    this.settleWith(
+      [{ type: 'move', seat: from, iids: [iid], to: 'exile', ...(faceDown ? { faceDown: true, ...(until ? {} : { unseen: true }) } : {}) }],
+      until ? [{ type: 'may_play', grant: { iids: [iid], seat, mode, until, by: seat, turn: this.table.turn, zone: 'exile', byHand: true } }] : [],
+    );
+    const who = this.table.players[seat]?.name ?? 'A player';
+    const whose = from === seat ? 'their' : `${p.name}'s`;
+    this.note(`By hand: ${who} exiled the top card of ${whose} library${faceDown ? ' face down' : `: ${name}`}${until ? ` — ${who} may ${mode} it ${grantWords(until)}` : ''}`);
+  }
+
+  /** By hand: allow `seat` to play / cast a card from where it is (exile or a graveyard, anyone's) for a while. */
+  letPlay(seat: SeatId, iid: string, mode: 'play' | 'cast', until: HandGrant) {
+    const zone = this.zoneOf(iid);
+    if (!this.table.cards[iid] || !zone) throw new Error('That card is not at the table');
+    if (zone !== 'exile' && zone !== 'graveyard' && zone !== 'command') throw new Error('Only a card in exile, a graveyard or the command zone can be given this way');
+    if (!HAND_GRANTS.includes(until)) throw new Error('How long may it be played?');
+    const z = zone as 'exile' | 'graveyard' | 'command';
+    this.settleWith([], [{ type: 'may_play', grant: { iids: [iid], seat, mode, until, by: seat, turn: this.table.turn, zone: z, byHand: true } }]);
+    const who = this.table.players[seat]?.name ?? 'A player';
+    this.note(`By hand: ${who} may ${mode} ${publicName(this.table, iid)} ${grantWords(until)}`);
+  }
+
+  /**
    * Turn a face-down permanent face up (116.2b: a special action, any time you have priority; no stack):
    * its morph / megamorph / disguise cost (702.37e, 702.168d), or a manifested or cloaked creature card's
    * mana cost (701.40b, 701.58c). Megamorph puts a +1/+1 counter on it. "When this is turned face up" triggers.
@@ -3815,6 +3860,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'unlock': live.unlock(action.seat, action.iid, action.door, action.pay); break;
         case 'modify': live.modify(action.seat, action.iids, action.power ?? 0, action.toughness ?? 0, action.keywords ?? [], action.until); break;
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
+        case 'exile_top': live.exileTop(action.seat, action.from, !!action.faceDown, action.let, action.mode ?? 'cast'); break;
+        case 'let_play': live.letPlay(action.seat, action.iid, action.mode, action.until); break;
       }
       live.releaseHeldTriggers();
       live.flushFlex();
@@ -4104,7 +4151,8 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
-    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': case 'unlock': case 'modify': return { ...action, seat: sw(action.seat) };
+    case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': case 'unlock': case 'modify': case 'let_play': return { ...action, seat: sw(action.seat) };
+    case 'exile_top': return { ...action, seat: sw(action.seat), from: sw(action.from) };
   }
 }
 

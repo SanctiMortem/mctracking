@@ -25,6 +25,7 @@ import { combatDamageOf } from '@/rules/engine/combat';
 import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
+import { exiledWithGrant } from '@/rules/engine/restrictions';
 import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
 import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
@@ -384,7 +385,12 @@ export class AiPlayer implements Opponent {
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
     const cands: { iid: string; score: number; why: string; x?: number; alt?: { alt: string; mana: string; label: string }; faceDown?: 'morph' | 'megamorph' | 'disguise' }[] = [];
     const landCount = me.zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
-    const grantedIids = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat).flatMap((m) => m.iids).filter((i) => view.cards[i] && !isPlaceholder(i));
+    // Cards an effect lets it cast from elsewhere: another player's exile (Ragavan-like), its own impulse draws, and
+    // cards "exiled with" a permanent of its that lets it play them. One that is only allowed this turn is used now or lost.
+    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat);
+    const expiring = new Set(grants.filter((m) => m.until === 'end_of_turn').flatMap((m) => m.iids));
+    const exiledWith = view.players.flatMap((p) => p.zones.exile).filter((i) => view.cards[i] && !isPlaceholder(i) && !!exiledWithGrant(ev, this.behaviourOf, this.seat, i));
+    const grantedIids = [...grants.flatMap((m) => m.iids), ...exiledWith].filter((i) => view.cards[i] && !isPlaceholder(i));
     const yard = me.zones.graveyard.filter((i) => this.altsOf(view, i).some((a) => FROM_YARD.has(a.alt)));
     const theirs = this.opponentsCreatures(view, chars);
     const ours = this.myCreatures(view, chars);
@@ -415,8 +421,9 @@ export class AiPlayer implements Opponent {
         }
       }
       if (fromPlan === null) continue;
-      let score = (def.manaValue ?? 0) * w.manaValue + (c.commander ? w.commander : 0) + fromPlan;
+      let score = (def.manaValue ?? 0) * w.manaValue + (c.commander ? w.commander : 0) + fromPlan + (expiring.has(iid) ? 6 : 0);
       let why = permanent ? 'develop the board' : 'spell';
+      if (expiring.has(iid)) why = `${why}, from exile before the permission ends`;
       if (/\bCreature\b/.test(frontType(def.typeLine))) score += (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body;
       if (!permanent) {
         if (kinds.includes('counter_spell')) continue; // only useful as a response, which it doesn't make

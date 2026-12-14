@@ -9,7 +9,7 @@
  * and the hand strip under the table (now one line, "Hand · 7") closes it.
  */
 import { useCallback, useEffect } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import type { TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
@@ -49,11 +49,16 @@ interface Props {
   wide?: boolean;
   /** A question or sheet is up: the lifted card goes back to the size of the others (it would cover them). */
   rest?: boolean;
+  /**
+   * Cards this player may play from elsewhere right now (another player's exile, an impulse draw): a separate group
+   * after the hand, each with its tag ("Ana's · this turn"). Lifted, cast and dragged like a hand card.
+   */
+  others?: { iid: string; tag: string }[];
 }
 
 export { fanCardWidth };
 
-export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false, rest = false }: Props) {
+export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false, rest = false, others = [] }: Props) {
   const styles = useThemedStyles(createStyles);
   const { width: winW, height: screenH } = useWindowDimensions();
   const screenW = width ?? winW;
@@ -61,7 +66,11 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const zoneRef = useCallback((v: View | null) => registerZone('hand', v), [registerZone]);
   const onLayout = useCallback(() => measureZone('hand'), [measureZone]);
 
-  const ids = state.players[seat]?.zones.hand ?? [];
+  const handIds = state.players[seat]?.zones.hand ?? [];
+  // While choosing for the mulligan, only the hand.
+  const extra0 = picks || locked ? [] : others.filter((o) => state.cards[o.iid] && !handIds.includes(o.iid));
+  const ids = [...handIds, ...extra0.map((o) => o.iid)];
+  const tags = new Map(extra0.map((o) => [o.iid, o.tag]));
   const tablet = Math.min(winW, screenH) >= 600;
   const cardW = fanCardWidth(screenW, screenH, wide, tablet);
   const cardH = cardW * CARD_RATIO;
@@ -71,7 +80,10 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const bigW = Math.round(cardW * scale);
   const extra = Math.round(cardW * CARD_RATIO * (scale - 1));
   const step = Math.round(cardW * SHOW);
-  const fanW = cardW + Math.max(0, ids.length - 1) * step;
+  // The group of cards from elsewhere starts a little apart from the hand.
+  const gap = extra0.length && handIds.length ? Math.round(cardW * 0.6) : 0;
+  const xOf = (i: number) => i * step + (i >= handIds.length ? gap : 0);
+  const fanW = cardW + Math.max(0, ids.length - 1) * step + gap;
   // A hand narrower than the table sits in the middle; a wider one scrolls from a small margin.
   const pad = Math.max(10, (screenW - fanW) / 2);
   const contentW = pad * 2 + fanW;
@@ -87,8 +99,8 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const { scrollTo } = hand;
   useEffect(() => {
     if (index < 0) return;
-    scrollTo(pad + index * step - (screenW - cardW) / 2);
-  }, [index, step, screenW, cardW, pad, scrollTo]);
+    scrollTo(pad + index * step + (index >= handIds.length ? gap : 0) - (screenW - cardW) / 2);
+  }, [index, step, screenW, cardW, pad, scrollTo, gap, handIds.length]);
 
   const onTap = useCallback(
     (iid: string) => {
@@ -116,7 +128,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
                 styles.slot,
                 {
                   // The bigger lifted card stays centred on its slot.
-                  left: pad + i * step - (lifted ? (bigW - cardW) / 2 : 0),
+                  left: pad + xOf(i) - (lifted ? (bigW - cardW) / 2 : 0),
                   top: arc + (lifted ? 0 : extra),
                   zIndex: lifted ? 1000 : i,
                   transform: [{ rotate: `${tilt}deg` }],
@@ -125,6 +137,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
             >
               <DraggableCard iid={id} width={cardW * 0.7} onTap={onTap} onLongPress={onMore} draggable={!locked} handScroll={handScroll}>
                 <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={lifted ? bigW : cardW} peek large selected={lifted || picked} />
+                {tags.has(id) ? <View style={styles.elsewhere} pointerEvents="none" testID={`hand-elsewhere-${id}`}><Text style={styles.elsewhereText} numberOfLines={2}>{tags.get(id)}</Text></View> : null}
               </DraggableCard>
             </View>
           );
@@ -134,8 +147,11 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   );
 }
 
-const createStyles = tableStyles(() => ({
+const createStyles = tableStyles((T) => ({
   // Over the bottom of the table: no background, so the board shows around and above the cards.
   wrap: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, zIndex: Z.handFan },
   slot: { position: 'absolute' as const },
+  // A card from elsewhere: a gold tag over its top edge (whose it is, until when).
+  elsewhere: { position: 'absolute' as const, left: 4, right: 4, top: 4, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 6, backgroundColor: T.accent },
+  elsewhereText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 10, textAlign: 'center' as const },
 }));

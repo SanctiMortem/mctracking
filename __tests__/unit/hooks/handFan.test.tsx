@@ -54,4 +54,21 @@ describe('the open hand', () => {
     // Still readable on a phone held upright.
     expect(fanCardWidth(390, 844, false)).toBeGreaterThanOrEqual(110);
   });
+
+  it('cards allowed from elsewhere sit in their own group after the hand, tagged, lifted like a hand card; none while choosing for the mulligan', () => {
+    const t = new LiveTable(CARDS, [['Heal'], ['Heal']]);
+    const mine = t.hand('Heal');
+    const theirs = t.hand('Heal', 1);
+    const onSelect = jest.fn();
+    const others = [{ iid: theirs, tag: 'Ana · this turn' }];
+    const { rerender } = render(<HandFan state={t.t} seat={0} selected={null} picks={null} locked={false} onSelect={onSelect} onPick={jest.fn()} onMore={jest.fn()} others={others} />);
+    expect(screen.getByTestId(`card-${mine}`)).toBeTruthy();
+    expect(screen.getByTestId(`hand-elsewhere-${theirs}`)).toBeTruthy();
+    expect(screen.getByText('Ana · this turn')).toBeTruthy();
+    expect(screen.queryByTestId(`hand-elsewhere-${mine}`)).toBeNull();
+    fireEvent.press(screen.getByTestId(`card-${theirs}`));
+    expect(onSelect).toHaveBeenCalledWith(theirs);
+    rerender(<HandFan state={t.t} seat={0} selected={null} picks={[]} locked onSelect={onSelect} onPick={jest.fn()} onMore={jest.fn()} others={others} />);
+    expect(screen.queryByTestId(`card-${theirs}`)).toBeNull();
+  });
 });
