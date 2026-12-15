@@ -105,6 +105,8 @@ export interface ObjectSpec {
   zone?: Zone;
   /** "with power 4 or greater", "with mana value 3 or less". */
   stat?: { stat: 'power' | 'toughness' | 'mana_value' | /** Its power and toughness added together ("with total power and toughness 5 or less"). */ 'power_and_toughness'; op: Comparison; value: Amount };
+  /** More stat filters that must all hold too ("with power 1 and toughness 1", Pendelhaven). */
+  stats?: { stat: 'power' | 'toughness' | 'mana_value' | 'power_and_toughness'; op: Comparison; value: Amount }[];
   /** States that must hold. */
   is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up' | /** Goaded now (701.15), by an effect or by an Aura that says so. */ 'goaded' | /** Suspected (701.60). */ 'suspected')[];
   /** "with a +1/+1 counter on it". */

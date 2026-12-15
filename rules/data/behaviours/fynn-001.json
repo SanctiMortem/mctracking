@@ -1,0 +1,1105 @@
+{
+ "batch": "fynn-001",
+ "createdAt": "2026-12-15T06:15:00.759Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "ed9cc560-f30b-4b60-a094-ccf93ed656a7": {
+   "name": "Access Tunnel",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Access Tunnel",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ],
+           "stat": {
+            "stat": "power",
+            "op": "<=",
+            "value": 3
+           }
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-04-16",
+     "says": "power over 3 on resolution makes the target illegal",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.what.stat",
+     "equals": {
+      "stat": "power",
+      "op": "<=",
+      "value": 3
+     }
+    },
+    {
+     "ruling": "2021-04-16",
+     "says": "once it resolves the creature stays unblockable for the turn",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].duration",
+     "equals": "end_of_turn"
+    }
+   ],
+   "notes": "Matches the text; power limit sits on the target so it is rechecked on resolution."
+  },
+  "ee8f16ba-cbf0-4286-b26c-d78dd35bee17": {
+   "name": "Ankle Biter",
+   "typeLine": "Creature — Snake",
+   "faces": [
+    {
+     "name": "Ankle Biter",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      }
+     ]
+    }
+   ],
+   "notes": "Single keyword, correct."
+  },
+  "7735eeba-693b-47e2-bd51-414379cf1016": {
+   "name": "Beast Within",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Beast Within",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent"
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "controller_of_target",
+         "amount": 1,
+         "token": {
+          "name": "Beast",
+          "power": "3",
+          "toughness": "3",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Beast"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "the token goes to the target's controller even if the permanent survives",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "controller_of_target"
+    }
+   ],
+   "notes": "Correct: the target's controller gets the token after the destroy, whether or not it was destroyed."
+  },
+  "3abd2342-f783-4871-ac78-1a54b35722c2": {
+   "name": "Biosynthic Burst",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Biosynthic Burst",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "reach",
+          "trample",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Counter, keywords and untap all on the same target; reminder text ignored."
+  },
+  "090018e0-4dcb-4b3c-b4e0-7ba62de0484d": {
+   "name": "Bloated Contaminator",
+   "typeLine": "Creature — Phyrexian Beast",
+   "faces": [
+    {
+     "name": "Bloated Contaminator",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "toxic",
+       "param": "1",
+       "rule": "702.164"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-02-04",
+     "says": "toxic is a static count of poison counters, written as toxic 1",
+     "kind": "field",
+     "path": "faces[0].abilities[1].param",
+     "equals": "1"
+    },
+    {
+     "ruling": "2023-02-04",
+     "says": "only combat damage this creature deals to a player triggers proliferate",
+     "kind": "field",
+     "path": "faces[0].abilities[2].event",
+     "equals": {
+      "on": "deals_combat_damage_to_player",
+      "what": {
+       "quantifier": "this"
+      }
+     }
+    }
+   ],
+   "notes": "Keywords in printed order; combat damage trigger proliferates."
+  },
+  "ab282bb1-900e-40b8-9821-8e2de88927bc": {
+   "name": "Blooming Stinger",
+   "typeLine": "Creature — Plant Scorpion",
+   "faces": [
+    {
+     "name": "Blooming Stinger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "another_target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "keywords": [
+          "deathtouch"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Another target creature you control; correct."
+  },
+  "361b965f-2ce7-49f8-84e7-7325ea0c948d": {
+   "name": "Bow of Nylea",
+   "typeLine": "Legendary Enchantment Artifact",
+   "faces": [
+    {
+     "name": "Bow of Nylea",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "is": [
+          "attacking"
+         ]
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ]
+            },
+            "counter": "+1/+1",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "damage",
+            "to": {
+             "quantifier": "target",
+             "types": [
+              "creature"
+             ],
+             "hasKeyword": "flying"
+            },
+            "amount": 2
+           }
+          ],
+          [
+           {
+            "kind": "gain_life",
+            "who": "you",
+            "amount": 3
+           }
+          ],
+          [
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "up_to_target",
+             "count": 4,
+             "noun": "card",
+             "zone": "graveyard",
+             "controller": "you"
+            },
+            "from": "graveyard",
+            "to": "library_bottom"
+           }
+          ]
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2013-09-15",
+     "says": "exactly one mode is picked as the ability is activated",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].max",
+     "equals": 1
+    }
+   ],
+   "notes": "Static for attackers you control in layer 6; one mode chosen on activation; up to four graveyard cards to the bottom."
+  },
+  "ba922414-878f-4261-9bce-500c5c9e9506": {
+   "name": "Contaminant Grafter",
+   "typeLine": "Creature — Phyrexian Druid",
+   "faces": [
+    {
+     "name": "Contaminant Grafter",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "toxic",
+       "param": "1",
+       "rule": "702.164"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "one_or_more",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "oncePerBatch": true
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "counters": "poison",
+         "on": "any_opponent"
+        },
+        "op": ">=",
+        "right": 3
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "land"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you"
+         },
+         "from": "hand",
+         "to": "battlefield",
+         "optional": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-02-04",
+     "says": "toxic 1 on this creature",
+     "kind": "field",
+     "path": "faces[0].abilities[1].param",
+     "equals": "1"
+    },
+    {
+     "says": "one trigger for the whole batch of combat damage",
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.oncePerBatch",
+     "equals": true
+    }
+   ],
+   "notes": "Kept the optional move for the land step: same as the accepted Growth Spiral and Insidious Fungus records, and a may effect is only needed when there is an if-you-do. Batch trigger and intervening-if poison condition are correct."
+  },
+  "913dbce2-6805-453f-a9c3-64f1cc658627": {
+   "name": "Dragon Sniper",
+   "typeLine": "Creature — Human Archer",
+   "faces": [
+    {
+     "name": "Dragon Sniper",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      }
+     ]
+    }
+   ],
+   "notes": "Three keywords in printed order."
+  },
+  "e996cd67-739c-40f4-b276-0042acf26c71": {
+   "name": "Dryad Arbor",
+   "typeLine": "Land Creature — Forest Dryad",
+   "faces": [
+    {
+     "name": "Dryad Arbor",
+     "abilities": []
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "Forest is its land type, so it has no printed ability of its own",
+     "kind": "field",
+     "path": "faces[0].abilities",
+     "equals": []
+    }
+   ],
+   "notes": "No abilities: the mana comes from the Forest subtype (rule 305.6) and the catalog adds it from the type line, as for other typed lands; the text is reminder only."
+  },
+  "b45fdeab-00cc-4422-af9f-66f30a880a7c": {
+   "name": "Evolution Sage",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Evolution Sage",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "landfall",
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-07-25",
+     "says": "a land entering under your control for any reason triggers it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event",
+     "equals": {
+      "on": "landfall",
+      "who": "you"
+     }
+    }
+   ],
+   "notes": "Landfall for lands you control, then proliferate."
+  },
+  "9e187d43-ae75-4589-81fc-476ae95ba5b9": {
+   "name": "Fang of Shigeki",
+   "typeLine": "Enchantment Creature — Snake Ninja",
+   "faces": [
+    {
+     "name": "Fang of Shigeki",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      }
+     ]
+    }
+   ],
+   "notes": "Single keyword, correct."
+  },
+  "3127ae9b-a7a7-43ec-89d7-688f8445b33d": {
+   "name": "Garruk's Uprising",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Garruk's Uprising",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "atLeast": 1
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "the first ability needs a power 4 or greater creature on trigger and on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[0].condition.what.stat",
+     "equals": {
+      "stat": "power",
+      "op": ">=",
+      "value": 4
+     }
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "only one card is drawn however many big creatures you have",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount",
+     "equals": 1
+    }
+   ],
+   "notes": "Intervening-if on the ETB draw; trample to your creatures; power 4+ entering trigger."
+  },
+  "15679808-baba-4a11-b111-f313ce24197f": {
+   "name": "Glistening Sphere",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Glistening Sphere",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 3,
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "compare",
+        "left": {
+         "counters": "poison",
+         "on": "any_opponent"
+        },
+        "op": ">=",
+        "right": 3
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "three mana all of one colour",
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0].choice",
+     "equals": "any_one_color"
+    }
+   ],
+   "notes": "Enters tapped, ETB proliferate, two mana abilities; the corrupted one is restricted on one opponent's poison count."
+  },
+  "e823639f-1308-47f6-9b51-8fd9a682489a": {
+   "name": "Gnarlwood Dryad",
+   "typeLine": "Creature — Dryad Horror",
+   "faces": [
+    {
+     "name": "Gnarlwood Dryad",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       },
+       "condition": {
+        "kind": "compare",
+        "left": {
+         "distinct": "card_type",
+         "among": {
+          "quantifier": "each",
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        "op": ">=",
+        "right": 4
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Delirium pump in layer 7c counting distinct card types in your graveyard."
+  },
+  "24882fa2-3fe9-4c1b-aa3d-0e6488b9db27": {
+   "name": "Heroic Intervention",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Heroic Intervention",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "controller": "you"
+         },
+         "keywords": [
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-06-23",
+     "says": "only permanents you control as it resolves are affected, for the turn",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].duration",
+     "equals": "end_of_turn"
+    }
+   ],
+   "notes": "One-shot grant to permanents you control at resolution."
+  },
+  "bef3f0a9-4d5c-4469-81df-adbeedeed768": {
+   "name": "Horrid Vigor",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Horrid Vigor",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "deathtouch",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Correct."
+  },
+  "a8a9b103-0cb8-4810-a2d7-42f6a10f80bd": {
+   "name": "Hunter's Talent",
+   "typeLine": "Enchantment — Class",
+   "faces": [
+    {
+     "name": "Hunter's Talent",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "source": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         },
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 2
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you"
+       },
+       "level": 2,
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ]
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "trample"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{G}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "level_up",
+         "to": 3
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "level": 3,
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "atLeast": 1
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-07-26",
+     "says": "the second level ability takes the Class to level 3",
+     "kind": "field",
+     "path": "faces[0].abilities[3].effects[0]",
+     "equals": {
+      "kind": "level_up",
+      "to": 3
+     }
+    },
+    {
+     "ruling": "2024-07-26",
+     "says": "the end-step draw needs a power 4 or greater creature as the step begins",
+     "kind": "field",
+     "path": "faces[0].abilities[4].condition.what.stat",
+     "equals": {
+      "stat": "power",
+      "op": ">=",
+      "value": 4
+     }
+    },
+    {
+     "ruling": "2024-07-26",
+     "says": "the draw works only from level 3",
+     "kind": "field",
+     "path": "faces[0].abilities[4].level",
+     "equals": 3
+    }
+   ],
+   "notes": "Removed level 2 from the level-3 activation: level_up to 3 already means it needs level 2 (the engine checks that), and most accepted Class records leave it off. Kept opponent for the creature you don't control and the Super Combo form of the bite, as accepted earlier."
+  }
+ }
+}

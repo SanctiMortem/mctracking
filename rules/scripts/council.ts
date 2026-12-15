@@ -107,7 +107,14 @@ function exportBatch(db: DatabaseSync, batch: string, n: number) {
     if (b === batch || fs.existsSync(path.join(BEHAVIOURS_DIR, `${b}.json`))) continue;
     for (const c of readJson<{ cards: { oracleId: string }[] }>(path.join(WORK, b, 'input.json'), { cards: [] }).cards) inFlight.add(c.oracleId);
   }
-  const picked = queue(db).filter((q) => !inFlight.has(q.oracleId)).slice(0, n);
+  // `--only "<name>,<name>"` (or a file of names, one per line, after `--only @`): exactly those cards, queued or not
+  // (one deck's pass: the council also confirms readings the reader got complete).
+  const onlyArg = process.argv.indexOf('--only');
+  const only = onlyArg > 0 ? (process.argv[onlyArg + 1].startsWith('@') ? fs.readFileSync(process.argv[onlyArg + 1].slice(1), 'utf8').split('\n') : process.argv[onlyArg + 1].split(',')).map((x) => x.trim()).filter(Boolean) : null;
+  const byName = db.prepare('SELECT oracle_id FROM card_names WHERE name_lower = ?');
+  const picked = only
+    ? only.map((name) => ({ name, oracleId: (byName.get(name.toLowerCase()) as { oracle_id: string } | undefined)?.oracle_id ?? '', why: 'asked for by name' })).filter((q) => q.oracleId && !inFlight.has(q.oracleId)).slice(0, n)
+    : queue(db).filter((q) => !inFlight.has(q.oracleId)).slice(0, n);
   const card = db.prepare('SELECT name, layout, mana_cost, type_line, oracle_text, power, toughness, loyalty, keywords, faces FROM cards WHERE oracle_id = ?');
   const rulings = db.prepare('SELECT published_at, comment FROM rulings WHERE oracle_id = ? ORDER BY published_at');
   const tags = db.prepare('SELECT t.label FROM card_tags ct JOIN tags t ON t.tag_id = ct.tag_id WHERE ct.oracle_id = ?');
@@ -240,7 +247,7 @@ function main() {
   }
   if (cmd === 'export') return exportBatch(db, arg, Number(arg2 ?? 25));
   if (cmd === 'accept') return accept(db, arg);
-  throw new Error('Usage: council.ts coverage | queue | export <batch> [n] | validate <file> | diff <batch> | accept <batch>');
+  throw new Error('Usage: council.ts coverage | queue | export <batch> [n] [--only names|@file] | validate <file> | diff <batch> | accept <batch>');
 }
 
 main();
