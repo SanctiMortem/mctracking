@@ -38,6 +38,7 @@ const OBJECT_SPEC: Fields = {
   owner: `'you'|'opponent'|'any'|'that_player'|'target_player'?`,
   zone: 'Zone?',
   stat: 'StatFilter?',
+  stats: 'StatFilter[]?',
   is: `'tapped'|'untapped'|'attacking'|'blocking'|'token'|'nontoken'|'commander'|'face_down'|'enchanted'|'equipped'|'modified'|'historic'|'face_up'|'goaded'|'suspected'[]?`,
   hasCounter: 'string?', hasKeyword: 'string?', noCounters: 'boolean?', lacksCounter: 'string?', lacksKeyword: 'string?', castFrom: 'Zone[]?', notCastFrom: 'Zone[]?',
   attackedThisTurn: 'boolean?', hasXInCost: 'boolean?', orPlayer: `'any'|'opponent'|'that_player'|'you'?`,

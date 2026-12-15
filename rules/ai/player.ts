@@ -26,6 +26,7 @@ import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
 import { exiledWithGrant } from '@/rules/engine/restrictions';
+import { toxicValue } from '@/rules/engine/keywordAbilities';
 import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
 import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
@@ -764,6 +765,27 @@ export class AiPlayer implements Opponent {
     return !this.kw(chars, a, 'unblockable');
   }
 
+  /**
+   * Poison counters `a` gives the player it hits with combat damage: infect (its damage, 702.90b), toxic N (702.164c),
+   * and its controller's triggers "whenever a creature you control [with deathtouch] deals combat damage to a player,
+   * that player gets N poison counters" (Fynn, the Fangbearer).
+   */
+  private poisonOf(view: TableState, chars: CharsOf, a: string): number {
+    const c = chars(a);
+    if (!c) return 0;
+    let n = (c.keywords.includes('infect') ? this.P(chars, a) : 0) + toxicValue(view, { iid: a, keywords: c.keywords });
+    const owner = view.cards[a]?.controller;
+    for (const p of view.players[owner ?? -1]?.zones.battlefield ?? []) {
+      for (const ab of this.bOf(view, p)?.faces[view.cards[p]?.faceIndex ?? 0]?.abilities ?? []) {
+        if (ab.kind !== 'triggered' || ab.event.on !== 'deals_combat_damage_to_player') continue;
+        const what = ab.event.what as { quantifier?: string; hasKeyword?: string } | undefined;
+        if (what?.quantifier === 'this' ? p !== a : what?.hasKeyword && !c.keywords.includes(what.hasKeyword.toLowerCase())) continue;
+        for (const e of ab.effects) if (e.kind === 'add_counters' && e.counter === 'poison' && typeof e.amount === 'number') n += e.amount;
+      }
+    }
+    return n;
+  }
+
   /** Does `x` kill `y` in a fight between them? */
   private kills(chars: CharsOf, x: string, y: string) {
     return this.P(chars, x) > 0 && (this.P(chars, x) >= this.T(chars, y) || this.kw(chars, x, 'deathtouch'));
@@ -787,30 +809,40 @@ export class AiPlayer implements Opponent {
     const cands = q.among.filter((iid) => P(iid) > 0 && !utility(iid)).sort((a, b) => P(b) - P(a));
     if (!cands.length) { this.lastWhy = 'attack with nobody (no attacker worth sending)'; return []; }
     const opps = view.players.filter((p) => p.seat !== this.seat && !p.lost);
-    const target = [...opps].sort((a, b) => a.life - b.life)[0];
+    const poisonPer = new Map(cands.map((i) => [i, this.poisonOf(view, chars, i)]));
+    const poisons = [...poisonPer.values()].some((n) => n > 0);
+    // A poison deck goes for the player closest to ten poison counters (704.5c); otherwise the lowest life.
+    const target = [...opps].sort((a, b) => (poisons ? (b.poison ?? 0) - (a.poison ?? 0) : 0) || a.life - b.life)[0];
     if (!target) return [];
     const theirs = this.opponentsCreatures(view, chars);
     const blockers = theirs.filter((b) => view.cards[b]?.controller === target.seat && !view.cards[b]?.tapped);
 
-    // Lethal through the best blocks: each blocker stops the biggest attacker it can block.
-    const through = (list: string[]) => {
+    // Lethal through the best blocks: each blocker stops the biggest attacker it can block. Life damage and poison
+    // counters both count (infect damage is poison, not life); trample with deathtouch needs only 1 on a blocker (702.2c).
+    const hit = (a: string, n: number) => (this.kw(chars, a, 'infect') ? { dmg: 0, poison: n > 0 ? (poisonPer.get(a) ?? 0) - P(a) + n : 0 } : { dmg: n, poison: n > 0 ? poisonPer.get(a) ?? 0 : 0 });
+    const reach = (list: string[]) => {
       const free = new Set(blockers);
-      let dmg = 0;
+      let dmg = 0, poison = 0;
+      const add = (x: { dmg: number; poison: number }) => { dmg += x.dmg; poison += x.poison; };
       for (const a of list) {
         const b = [...free].find((x) => this.canBlock(chars, x, a));
         const menace = this.kw(chars, a, 'menace');
         if (b && (!menace || free.size >= 2)) {
           free.delete(b);
           if (menace) { const b2 = [...free].find((x) => x !== b && this.canBlock(chars, x, a)); if (b2) free.delete(b2); }
-          if (this.kw(chars, a, 'trample')) dmg += Math.max(0, P(a) - this.T(chars, b));
+          if (this.kw(chars, a, 'trample')) add(hit(a, Math.max(0, P(a) - (this.kw(chars, a, 'deathtouch') ? 1 : this.T(chars, b)))));
           continue;
         }
-        dmg += P(a);
+        add(hit(a, P(a)));
       }
-      return dmg;
+      return { dmg, poison };
     };
-    if (through(cands) >= target.life) {
-      this.lastWhy = `all in: lethal through the best blocks (${through(cands)} ≥ ${target.life}) with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`;
+    const through = (list: string[]) => reach(list).dmg;
+    const all = reach(cands);
+    if (all.dmg >= target.life || (all.poison > 0 && (target.poison ?? 0) + all.poison >= 10)) {
+      this.lastWhy = all.dmg >= target.life
+        ? `all in: lethal through the best blocks (${all.dmg} ≥ ${target.life}) with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`
+        : `all in: ten poison through the best blocks (${target.poison ?? 0} + ${all.poison}) with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`;
       return cands;
     }
 
@@ -888,6 +920,17 @@ export class AiPlayer implements Opponent {
       if (!b) continue;
       block(b, a);
       left -= kw(a, 'trample') ? Math.min(P(a), T(b)) : P(a);
+    }
+    // Poison (704.5c): chump the attackers that would bring this player to ten poison counters, most poison first.
+    const poisonIn = (a: string) => this.poisonOf(view, chars, a);
+    let poisonLeft = attackers.filter((a) => ![...plan.values()].includes(a) || kw(a, 'trample')).reduce((n, a) => n + poisonIn(a), 0);
+    for (const a of attackers.filter((x) => ![...plan.values()].includes(x) && poisonIn(x) > 0).sort((x, y) => poisonIn(y) - poisonIn(x))) {
+      if ((me.poison ?? 0) + poisonLeft < 10) break;
+      if (kw(a, 'menace')) continue;
+      const b = [...free].filter((x) => this.canBlock(chars, x, a)).sort((x, y) => val(x) - val(y))[0];
+      if (!b) continue;
+      block(b, a);
+      if (!kw(a, 'trample')) poisonLeft -= poisonIn(a);
     }
     this.plannedBlocks = plan;
     this.lastWhy = plan.size ? `block: ${[...plan].map(([b, a]) => `${this.nameOf(view, b)} → ${this.nameOf(view, a)}`).join(', ')} (incoming ${incoming}, life ${me.life})` : `no blocks (incoming ${incoming}, life ${me.life})`;

@@ -1,0 +1,1002 @@
+{
+ "batch": "fynn-002",
+ "createdAt": "2026-12-15T06:17:03.484Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "7b740cd6-e07d-4273-8a7f-e084bdaf0f1c": {
+   "name": "Infectious Bite",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Infectious Bite",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "source": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         },
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that",
+           "types": [
+            "creature"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": "each_opponent",
+         "counter": "poison",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writer's record confirmed: bite with the chosen creature as source and its power as amount (as Super Combo); 'you don't control' is opponent-controlled; every opponent gets one poison counter."
+  },
+  "9fb8cd81-403a-4988-8f1c-b8eccf8abd9c": {
+   "name": "Karn's Bastion",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Karn's Bastion",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].name",
+     "equals": "proliferate",
+     "ruling": "2023-02-04",
+     "says": "second ability proliferates; you pick which permanents and players get counters"
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "ca204b66-8d0c-431a-8d34-282f7c2d17da": {
+   "name": "Lightning Greaves",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Lightning Greaves",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "haste",
+         "shroud"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{0}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.keywords",
+     "equals": [
+      "haste",
+      "shroud"
+     ],
+     "ruling": "2020-08-07",
+     "says": "equipped creature has shroud, so it can't be targeted, even by other equip abilities"
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "07fb2903-b239-43d0-864b-c4437b7a5230": {
+   "name": "Mirkwood Spider",
+   "typeLine": "Creature — Spider",
+   "faces": [
+    {
+     "name": "Mirkwood Spider",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "keywords": [
+          "deathtouch"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "5502741a-e3b9-454e-8121-4360a6db6750": {
+   "name": "Mirrex",
+   "typeLine": "Land — Sphere",
+   "faces": [
+    {
+     "name": "Mirrex",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "enteredThisTurn": true
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Phyrexian Mite",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact",
+           "creature",
+           "Phyrexian",
+           "Mite"
+          ],
+          "keywords": [
+           "toxic 1"
+          ],
+          "abilities": [
+           {
+            "kind": "static",
+            "effect": {
+             "kind": "cant",
+             "what": {
+              "quantifier": "this"
+             },
+             "action": "block"
+            }
+           }
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].token.keywords",
+     "equals": [
+      "toxic 1"
+     ],
+     "ruling": "2023-02-04",
+     "says": "the Mite has toxic 1: one poison counter per combat damage to a player"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].restriction",
+     "equals": {
+      "kind": "that_is",
+      "what": {
+       "quantifier": "this",
+       "enteredThisTurn": true
+      }
+     },
+     "says": "any-colour mana only the turn the land entered"
+    }
+   ],
+   "notes": "Confirmed: second mana ability gated on this land entering this turn, still a mana ability; Mite token as earlier accepted records write it."
+  },
+  "09dd85aa-47bc-4713-a9b9-8b52ff2285ed": {
+   "name": "Misty Rainforest",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Misty Rainforest",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Forest",
+           "Island"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "7d6f6ee4-77c2-4986-91c7-7dee962fc1a7": {
+   "name": "Moss Viper",
+   "typeLine": "Creature — Snake",
+   "faces": [
+    {
+     "name": "Moss Viper",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      }
+     ]
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "a4f99939-4b70-41ee-ad38-2dda56dbc9ce": {
+   "name": "Narnam Renegade",
+   "typeLine": "Creature — Elf Warrior",
+   "faces": [
+    {
+     "name": "Narnam Renegade",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": 1,
+        "condition": {
+         "kind": "this_turn",
+         "event": {
+          "on": "leaves",
+          "what": {
+           "quantifier": "a",
+           "noun": "permanent",
+           "controller": "you"
+          }
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.condition.event.what",
+     "equals": {
+      "quantifier": "a",
+      "noun": "permanent",
+      "controller": "you"
+     },
+     "ruling": "2017-02-09",
+     "says": "any permanent you controlled leaving counts, tokens included, for any reason, to any zone"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.amount",
+     "equals": 1,
+     "ruling": "2017-02-09",
+     "says": "only one counter however many permanents left"
+    }
+   ],
+   "notes": "Confirmed: revolt is an ability word, so no keyword; condition is any permanent you controlled leaving this turn."
+  },
+  "8c1fe337-375a-4add-93b6-0ac39ed72b4f": {
+   "name": "Natural Order",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Natural Order",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "types": [
+           "creature"
+          ],
+          "colors": [
+           "green"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].additionalCosts[0]",
+     "equals": {
+      "kind": "sacrifice",
+      "what": {
+       "quantifier": "a",
+       "colors": [
+        "green"
+       ],
+       "types": [
+        "creature"
+       ]
+      }
+     },
+     "ruling": "2016-06-08",
+     "says": "sacrificing exactly one green creature is a cost paid on casting"
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "78826359-fe63-44ad-adc4-a17ffcd710e4": {
+   "name": "Nature's Lore",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Nature's Lore",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Forest"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.subtypes",
+     "equals": [
+      "Forest"
+     ],
+     "ruling": "2022-12-08",
+     "says": "any land card with the Forest type, basic or not"
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "f8263274-8cb4-4eab-b541-c7655b555830": {
+   "name": "Nightshade Dryad",
+   "typeLine": "Creature — Dryad",
+   "faces": [
+    {
+     "name": "Nightshade Dryad",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "032b8a0d-491a-4a12-ab9f-689010054d5b": {
+   "name": "Prismatic Vista",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Prismatic Vista",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "b685757b-521e-4353-a233-97052359723d": {
+   "name": "Questing Beast",
+   "typeLine": "Legendary Creature — Beast",
+   "faces": [
+    {
+     "name": "Questing Beast",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked",
+        "by": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "stat": {
+          "stat": "power",
+          "op": "<=",
+          "value": 2
+         }
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "action": "have_combat_damage_prevented"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        },
+        "player": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "planeswalker"
+          ],
+          "controller": "that_player"
+         },
+         "amount": {
+          "ref": "that_much"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[4].effect.action",
+     "equals": "have_combat_damage_prevented",
+     "ruling": "2019-10-04",
+     "says": "your creatures' combat damage can't be prevented by prevention effects"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[5].effects[0].to",
+     "equals": {
+      "quantifier": "target",
+      "types": [
+       "planeswalker"
+      ],
+      "controller": "that_player"
+     },
+     "ruling": "2019-10-04",
+     "says": "targets a planeswalker of the opponent dealt damage; none means nothing happens"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[5].event.player",
+     "equals": "opponent",
+     "says": "only combat damage to an opponent sets it off"
+    }
+   ],
+   "notes": "Confirmed: trigger only on combat damage to an opponent (no planeswalker), the follow-up damage is noncombat to a planeswalker that player controls; prevention lock covers combat damage from all your creatures."
+  },
+  "f29dc596-2121-4421-8463-15f6c2e8b9b3": {
+   "name": "Rogue's Passage",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Rogue's Passage",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "target",
+           "types": [
+            "creature"
+           ]
+          },
+          "action": "be_blocked"
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].rule.action",
+     "equals": "be_blocked",
+     "ruling": "2018-12-07",
+     "says": "only stops new blocks; a creature already blocked stays blocked"
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "4e07a0b3-f340-4ed1-a8a9-c25fe6f37fb3": {
+   "name": "Saryth, the Viper's Fang",
+   "typeLine": "Legendary Creature — Human Warlock",
+   "faces": [
+    {
+     "name": "Saryth, the Viper's Fang",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "is": [
+          "tapped"
+         ],
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "deathtouch"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "is": [
+          "untapped"
+         ],
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "hexproof"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "another_target",
+          "controller": "you",
+          "anyTypes": [
+           "creature",
+           "land"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what.quantifier",
+     "equals": "another_each",
+     "ruling": "2021-09-24",
+     "says": "grants work whatever Saryth's own tapped state; Saryth itself is excluded"
+    }
+   ],
+   "notes": "Writer's record checked against text and rulings; no change."
+  },
+  "cadf7be1-4a74-4163-bb2f-6bfbbb557973": {
+   "name": "Siege Behemoth",
+   "typeLine": "Creature — Beast",
+   "faces": [
+    {
+     "name": "Siege Behemoth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "hexproof",
+       "rule": "702.11"
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "that_is",
+        "what": {
+         "quantifier": "this",
+         "is": [
+          "attacking"
+         ]
+        }
+       },
+       "effect": {
+        "kind": "assign_as_unblocked",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.what",
+     "equals": {
+      "quantifier": "each",
+      "types": [
+       "creature"
+      ],
+      "controller": "you"
+     },
+     "ruling": "2014-11-07",
+     "says": "choice is made per creature just before it assigns damage"
+    }
+   ],
+   "notes": "Confirmed: while this attacks, each creature you control may assign damage as though unblocked; the option is per creature."
+  }
+ }
+}

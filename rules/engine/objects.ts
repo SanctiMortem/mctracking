@@ -150,7 +150,7 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
-  'controller', 'owner', 'is', 'stat', 'hasCounter', 'noCounters', 'lacksCounter', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
+  'controller', 'owner', 'is', 'stat', 'stats', 'hasCounter', 'noCounters', 'lacksCounter', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
   'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn', 'ofChosen', 'notOfChosen',
   // "a permanent or player": the object part is checked here; the player part by the caller.
   'orPlayer',
@@ -279,13 +279,13 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     }
     if (!['token', 'nontoken', 'tapped', 'untapped', 'commander'].includes(i)) return dunno(`"${i}"`);
   }
-  if (spec.stat) {
+  for (const st of [...(spec.stat ? [spec.stat] : []), ...(spec.stats ?? [])]) {
     // A number, or one worked out from the table ("power less than this creature's power", "mana value X or less").
-    const v = typeof spec.stat.value === 'number' ? spec.stat.value : p.amount ? p.amount(spec.stat.value) : null;
+    const v = typeof st.value === 'number' ? st.value : p.amount ? p.amount(st.value) : null;
     // (208.1, 613.4: "total power and toughness": the two current values of that one creature, added.)
-    const got = spec.stat.stat === 'power_and_toughness' ? (obj.power === undefined || obj.toughness === undefined ? undefined : obj.power + obj.toughness) : spec.stat.stat === 'power' ? obj.power : spec.stat.stat === 'toughness' ? obj.toughness : obj.manaValue;
-    if (v === null || got === undefined) return dunno(v === null ? `the number its ${spec.stat.stat.replace(/_/g, ' ')} is compared with` : `its ${spec.stat.stat.replace(/_/g, ' ')}`);
-    if (!compare(got, spec.stat.op, v)) return false;
+    const got = st.stat === 'power_and_toughness' ? (obj.power === undefined || obj.toughness === undefined ? undefined : obj.power + obj.toughness) : st.stat === 'power' ? obj.power : st.stat === 'toughness' ? obj.toughness : obj.manaValue;
+    if (v === null || got === undefined) return dunno(v === null ? `the number its ${st.stat.replace(/_/g, ' ')} is compared with` : `its ${st.stat.replace(/_/g, ' ')}`);
+    if (!compare(got, st.op, v)) return false;
   }
   if (spec.hasKeywordAny) {
     if (!obj.keywords) return dunno('its keywords');

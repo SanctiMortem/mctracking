@@ -2448,11 +2448,24 @@ class Live {
         if (!ok) throw new Error(`${b.name}: activate only if ${conditionWords(a.restriction)} (602.5b)`);
       }
     }
+    // 602.2b with 601.2b / 700.2a: a modal activated ability's modes are chosen as it is activated (Cankerbloom, Bow of
+    // Nylea); a mode whose required target has no legal choice can't be chosen.
+    let modes: number[] | undefined;
+    const modal = !byHand && !a.isManaAbility ? a.effects.find((e) => e.kind === 'choose_modes') : undefined;
+    if (modal && modal.kind === 'choose_modes') {
+      const options = modeWords(this.table.defs[card.defId]?.oracleText, modal.modes);
+      const unavailable = this.unavailableModes(b, face, index, iid, seat, modal.modes.length);
+      const free = modal.modes.length - Object.keys(unavailable).length;
+      if (free < modal.min) throw new Error(`${b.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 602.2b)`);
+      const picked = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${this.table.players[seat]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${b.name}`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
+      modes = [...new Set(picked.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]))];
+    }
+    const withModes = modes ? { modes } : {};
     // 602.2b with 601.2c: targets before costs, when a cost takes a permanent away (it may be the target).
     const given = targets;
-    if (!byHand && !a.isManaAbility) targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...(x !== undefined ? { cast: { x } } : {}) }), a.costs, targets);
+    if (!byHand && !a.isManaAbility) targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...withModes, ...(x !== undefined ? { cast: { x } } : {}) }), a.costs, targets);
     const chosenFirst = targets === given ? [] : Object.entries(targets).flatMap(([k, v]) => (given[k]?.length ? [] : v.flatMap((t) => ('iid' in t ? [t.iid] : []))));
-    let item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...(x !== undefined ? { cast: { x } } : {}) }), ...(byHand ? { origin: 'player' as const } : {}) };
+    let item: NewItem = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...withModes, ...(x !== undefined ? { cast: { x } } : {}) }), ...(byHand ? { origin: 'player' as const } : {}) };
     // 602.2b: the costs are paid as it's activated; the ability exists even if its source is gone by then.
     // (A mana ability with a mana cost of its own, a Signet's {1}: the sources picked for that cost are tapped
     // first too — but not when this ability is itself being tapped as one of another cost's sources.)

@@ -1,0 +1,71 @@
+{
+ "batch": "fynn-004",
+ "createdAt": "2026-12-15T06:20:37.957Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "f70e72e1-9abe-485b-9fea-e8b35352f5b3": {
+   "name": "Pendelhaven",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Pendelhaven",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "stat": {
+           "stat": "power",
+           "op": "==",
+           "value": 1
+          },
+          "stats": [
+           {
+            "stat": "toughness",
+            "op": "==",
+            "value": 1
+           }
+          ]
+         },
+         "power": 1,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Reviewed draft from fynn-002 completed with the new stats list: toughness 1 alongside power 1."
+  }
+ }
+}

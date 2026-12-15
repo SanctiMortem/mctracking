@@ -5,6 +5,7 @@
  *
  *   npx tsx rules/scripts/ai-sim.ts --games 40 --turns 30
  *   npx tsx rules/scripts/ai-sim.ts --decks "Kaalia,Beorn" --games 10
+ *   npx tsx rules/scripts/ai-sim.ts --decks "Infect it,Beorn,Tuvasa,Dragons" --vs --games 24   # the first deck against each other
  *
  * Needs (gitignored, local): rules/data/generated/app-decks.json and the Scryfall oracle bulk file.
  */
@@ -18,6 +19,7 @@ const opt = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return
 const GAMES = Number(opt('games', '20'));
 const TURNS = Number(opt('turns', '30'));
 const FROM = Number(opt('seed', '1'));
+const VS = args.includes('--vs');
 const only = opt('decks', '').split(',').map((s) => s.trim()).filter(Boolean);
 
 const all = appDecks();
@@ -28,7 +30,10 @@ const results: (SimResult & { seed: number; decks: string[]; ms: number })[] = [
 for (let g = 0; g < GAMES; g++) {
   const seed = FROM + g;
   // Two decks per game, walking the pool so every deck plays (a mirror when the pool has one deck).
-  const a = pool[g % pool.length], b = pool[(g * 7 + 3) % pool.length];
+  // `--vs`: the first deck plays each of the others in turn, on alternating seats.
+  const [a, b] = VS && pool.length > 1
+    ? (() => { const o = pool[1 + (Math.floor(g / 2) % (pool.length - 1))]; return g % 2 ? [o, pool[0]] : [pool[0], o]; })()
+    : [pool[g % pool.length], pool[(g * 7 + 3) % pool.length]];
   const catalog = buildCatalog([a, b].map((s, seat) => ({ seat, defs: [...s.deck.commanders, ...s.deck.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
   // The engine's own shuffles and dice use Math.random: seeded too, so a seed replays the same game.
   const real = Math.random;

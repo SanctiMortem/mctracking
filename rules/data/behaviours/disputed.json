@@ -1464,6 +1464,12 @@
    "name": "Worldsoul's Rage",
    "batch": "night2-009",
    "missing": "move choosing cards across two zones (hand and/or graveyard)"
+  },
+  {
+   "oracleId": "af23d348-adc9-451e-af08-bf9b1986c591",
+   "name": "Planewide Celebration",
+   "batch": "fynn-002",
+   "missing": "same mode chosen more than once"
   }
  ]
 }

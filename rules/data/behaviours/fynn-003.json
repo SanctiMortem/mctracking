@@ -1,0 +1,1017 @@
+{
+ "batch": "fynn-003",
+ "createdAt": "2026-12-15T06:15:01.835Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "c9739382-9fe0-4d24-b58e-1e45a88491b6": {
+   "name": "Smell Fear",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Smell Fear",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        },
+        {
+         "kind": "fight",
+         "a": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "b": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "controller": "opponent",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "The creature to fight is an optional second target.",
+     "path": "faces[0].abilities[0].effects[1].b.quantifier",
+     "equals": "up_to_target",
+     "ruling": "2021-06-18"
+    },
+    {
+     "kind": "field",
+     "says": "Proliferate happens first and still happens when the fight does not.",
+     "path": "faces[0].abilities[0].effects[0].name",
+     "equals": "proliferate",
+     "ruling": "2021-06-18"
+    }
+   ],
+   "notes": "Checked against the text and rulings; unchanged. A creature you don't control is written as an opponent's creature: in a Commander free-for-all every other player is an opponent, and this is how earlier batches wrote it. Second target is optional (up to one)."
+  },
+  "1e6a24be-8281-41c1-a5ba-b68f0ef1d7b8": {
+   "name": "Snakeskin Veil",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Snakeskin Veil",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "hexproof"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; unchanged."
+  },
+  "6ad8011d-3471-4369-9d68-b264cc027487": {
+   "name": "Sol Ring",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Sol Ring",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; unchanged. Mana written as printed, as earlier batches did."
+  },
+  "95be5f72-1f81-4ec6-9bd9-f0b07bfc874b": {
+   "name": "Surrak and Goreclaw",
+   "typeLine": "Legendary Creature — Human Bear",
+   "faces": [
+    {
+     "name": "Surrak and Goreclaw",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "is": [
+          "nontoken"
+         ],
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "says": "A creature entering under your control sets off the counter-and-haste trigger.",
+     "face": 0,
+     "ability": 2,
+     "event": {
+      "kind": "enters",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Checked against the text; unchanged. Trigger is for other nontoken creatures you control."
+  },
+  "c8b143ad-43ec-4e0d-a440-e348daa31391": {
+   "name": "Swiftfoot Boots",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Swiftfoot Boots",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "hexproof",
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{1}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Haste comes only from being equipped, so it goes away when the Boots move.",
+     "path": "faces[0].abilities[0].effect.what.quantifier",
+     "equals": "equipped",
+     "ruling": "2018-03-16"
+    }
+   ],
+   "notes": "Checked against the text and ruling; unchanged."
+  },
+  "bb2b324c-970a-4920-884e-c92ba49669f0": {
+   "name": "Tamiyo's Safekeeping",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Tamiyo's Safekeeping",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "noun": "permanent"
+         },
+         "keywords": [
+          "hexproof",
+          "indestructible"
+         ],
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; unchanged. Any permanent you control, not only creatures."
+  },
+  "c0ef21d5-f4bf-4417-b701-d98c2dbbaa43": {
+   "name": "Thirsting Roots",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Thirsting Roots",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "search_library",
+            "who": "you",
+            "what": {
+             "quantifier": "a",
+             "count": 1,
+             "noun": "card",
+             "zone": "library",
+             "controller": "you",
+             "supertypes": [
+              "basic"
+             ],
+             "types": [
+              "land"
+             ]
+            },
+            "shuffle": true,
+            "to": "hand",
+            "reveal": true
+           }
+          ],
+          [
+           {
+            "kind": "keyword_action",
+            "name": "proliferate",
+            "who": "you",
+            "rule": "701.34"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Exactly one of the two modes is chosen.",
+     "path": "faces[0].abilities[0].effects[0].max",
+     "equals": 1
+    }
+   ],
+   "notes": "Checked against the text and rulings; unchanged. One mode only; the land is revealed."
+  },
+  "1b882a0e-0ede-4d1a-bd1a-9b7cffbcde8e": {
+   "name": "Three Visits",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Three Visits",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Forest"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Any card with the Forest subtype can be found, not only one named Forest.",
+     "path": "faces[0].abilities[0].effects[0].what.subtypes",
+     "equals": [
+      "Forest"
+     ],
+     "ruling": "2009-10-01"
+    }
+   ],
+   "notes": "Checked against the text and rulings; unchanged. Any card with the Forest land type, not only basic Forests."
+  },
+  "f55334d9-1ec2-4667-bf28-5a0384d6f053": {
+   "name": "Thunderfoot Baloth",
+   "typeLine": "Creature — Beast",
+   "faces": [
+    {
+     "name": "Thunderfoot Baloth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "is": [
+          "commander"
+         ],
+         "owner": "you"
+        },
+        "atLeast": 1
+       },
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "is": [
+          "commander"
+         ],
+         "owner": "you"
+        },
+        "atLeast": 1
+       },
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "is": [
+          "commander"
+         ],
+         "owner": "you"
+        },
+        "atLeast": 1
+       },
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Only your own commander counts, not another player's.",
+     "path": "faces[0].abilities[1].condition.what.owner",
+     "equals": "you",
+     "ruling": "2014-11-07"
+    },
+    {
+     "kind": "field",
+     "says": "The bonus needs your commander on the battlefield under your control.",
+     "path": "faces[0].abilities[2].condition.what.is",
+     "equals": [
+      "commander"
+     ],
+     "ruling": "2014-11-07"
+    }
+   ],
+   "notes": "Checked against the text and lieutenant rulings; unchanged. Only your own commander on the battlefield under your control counts; three statics share the same condition."
+  },
+  "6e42da0c-151e-468d-91cb-5a5b117a9298": {
+   "name": "Tyrranax Rex",
+   "typeLine": "Creature — Phyrexian Dinosaur",
+   "faces": [
+    {
+     "name": "Tyrranax Rex",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "ward",
+       "param": "{4}",
+       "rule": "702.21"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "keyword",
+       "name": "toxic",
+       "param": "4",
+       "rule": "702.164"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Toxic gives four poison counters whatever the damage amount.",
+     "path": "faces[0].abilities[4].param",
+     "equals": "4",
+     "ruling": "2023-02-04"
+    }
+   ],
+   "notes": "Checked against the text and rulings; unchanged. Keywords in printed order; can't be countered works on the stack."
+  },
+  "05d1e797-bda2-4411-a546-919493768650": {
+   "name": "Unnatural Restoration",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Unnatural Restoration",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "notTypes": [
+           "instant",
+           "sorcery"
+          ]
+         },
+         "to": "hand"
+        },
+        {
+         "kind": "keyword_action",
+         "name": "proliferate",
+         "who": "you",
+         "rule": "701.34"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Proliferate follows the return and may choose nothing.",
+     "path": "faces[0].abilities[0].effects[1].name",
+     "equals": "proliferate",
+     "ruling": "2023-02-04"
+    }
+   ],
+   "notes": "Checked against the text; unchanged. Permanent card written as not instant and not sorcery (rule 110.4), as earlier batches did; a kindred instant or sorcery is excluded either way."
+  },
+  "eafd7ba5-691d-4f8d-94bb-70a5612245a1": {
+   "name": "Venerated Rotpriest",
+   "typeLine": "Creature — Phyrexian Druid",
+   "faces": [
+    {
+     "name": "Venerated Rotpriest",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "toxic",
+       "param": "1",
+       "rule": "702.164"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "becomes_target",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "by": "spell"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": "target_opponent",
+         "counter": "poison",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "triggers",
+     "says": "A creature you control becoming a spell's target sets it off.",
+     "face": 0,
+     "ability": 1,
+     "event": {
+      "kind": "becomes_target",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    },
+    {
+     "kind": "field",
+     "says": "Toxic 1 gives one poison counter regardless of damage.",
+     "path": "faces[0].abilities[0].param",
+     "equals": "1",
+     "ruling": "2023-02-04"
+    }
+   ],
+   "notes": "Checked against the text and rulings; unchanged. Any spell counts, yours or an opponent's."
+  },
+  "67d60b24-d429-4ded-90d9-06e49f28c396": {
+   "name": "Verdant Catacombs",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Verdant Catacombs",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Swamp",
+           "Forest"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; unchanged."
+  },
+  "71c52bf5-2a5d-488e-8b15-7ef290e4b77d": {
+   "name": "War Room",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "War Room",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": {
+          "ref": "commander_identity_colors"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Life paid is the colour count of your commanders' identity, so a colourless commander means 0 life.",
+     "path": "faces[0].abilities[1].costs[2].amount.ref",
+     "equals": "commander_identity_colors",
+     "ruling": "2020-11-10"
+    }
+   ],
+   "notes": "Checked against the text, rulings and rule 903.4f; unchanged. The life paid is the number of colours in your commanders' identity. Without a commander that number is undefined and the cost is unpayable by rule 903.4f, so the ruling follows from the cost itself and needs no restriction; in Commander every player has one."
+  },
+  "e30b4eb8-6393-486a-9f8e-970ad2351d8a": {
+   "name": "Wasteland Viper",
+   "typeLine": "Creature — Snake",
+   "faces": [
+    {
+     "name": "Wasteland Viper",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "target",
+          "is": [
+           "attacking"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "power": 1,
+         "toughness": 2,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "deathtouch"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "zone": "hand"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "The ability is activated from the hand.",
+     "path": "faces[0].abilities[1].zone",
+     "equals": "hand"
+    }
+   ],
+   "notes": "Checked against the text and rule 207.2c; unchanged. Bloodrush is an ability word, not a keyword, so it is an activated ability from the hand with discard-this as a cost; it targets any attacking creature."
+  },
+  "29737a60-3ebd-40d9-b935-c4f54b90d45d": {
+   "name": "Windswept Heath",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Windswept Heath",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Forest",
+           "Plains"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; unchanged."
+  },
+  "6587a463-a108-4854-b6d1-944e89b8c8a4": {
+   "name": "Wooded Foothills",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Wooded Foothills",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Mountain",
+           "Forest"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Checked against the text; unchanged."
+  },
+  "8dd5f5af-d2d8-4356-8617-8381081b930c": {
+   "name": "Yavimaya, Cradle of Growth",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Yavimaya, Cradle of Growth",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "add_types",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ]
+        },
+        "subtypes": [
+         "Forest"
+        ],
+        "layer": "4"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "kind": "field",
+     "says": "Only the land type is added; names, other subtypes and supertypes stay.",
+     "path": "faces[0].abilities[0].effect.layer",
+     "equals": "4",
+     "ruling": "2021-06-18"
+    }
+   ],
+   "notes": "Checked against the text and rulings; unchanged. Every land on the battlefield, itself included, gains the Forest type in layer 4 and so taps for green."
+  }
+ }
+}
