@@ -245,6 +245,14 @@ export default function StatsScreen() {
           onPress={() => router.push('/stats/matchup')}
         />
 
+        {/* Leaderboards — one ranking at a time from a dropdown (fastest win, most kills, …). */}
+        <MatchupCallout
+          icon="award"
+          title={t('stats.leaderboards')}
+          subtitle={t('stats.leaderboardsHint')}
+          onPress={() => router.push({ pathname: '/stats/leaderboards', params: allParams })}
+        />
+
         {/* THE STANDINGS — Player Ranking */}
         {playerRows.length > 0 && (
           <View style={styles.section}>

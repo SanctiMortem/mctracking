@@ -601,7 +601,9 @@
       "dmgUnit": "dmg",
       "lifeUnit": "life",
       "commanderDamage": "commander damage"
-    }
+    },
+    "leaderboards": "Leaderboards",
+    "leaderboardsHint": "Fastest win, most kills, biggest hits and more"
   },
   "joinLayout": {
     "title": "Set up your view",
@@ -1327,5 +1329,102 @@
     "reviewSampleHint": "For App Review: see an AI recap without connecting any key.",
     "reviewSampleNote": "For App Review. This sample shows what the app writes after a recorded match, with made-up players. Real recaps need the user's own Anthropic and Deepgram keys, which we never provide.",
     "reviewSampleUnavailable": "The sample isn't available right now."
+  },
+  "leaderboards": {
+    "eyebrow": "THE RECORD BOOK",
+    "title": "Leaderboards",
+    "subtitle": "Pick a stat, see who leads it.",
+    "pick": "Choose a ranking",
+    "decks": "Decks",
+    "players": "Players",
+    "failed": "Couldn't load the leaderboards. Try again in a moment.",
+    "empty_one": "Nobody qualifies yet.",
+    "empty_other": "Nobody qualifies yet — a deck needs at least {{count}} games (or wins) for this one.",
+    "unitTurn": "T{{value}}",
+    "unitPerGame": "{{value}}/g",
+    "sample": {
+      "games_one": "{{count}} game",
+      "games_other": "{{count}} games",
+      "wins_one": "{{count}} win",
+      "wins_other": "{{count}} wins",
+      "killGames_one": "killed in {{count}} game",
+      "killGames_other": "killed in {{count}} games",
+      "turns_one": "{{count}} turn",
+      "turns_other": "{{count}} turns"
+    },
+    "noteKills": "Kills use \"Killed by\" when it was marked ({{marked}} of {{total}}). Otherwise the kill goes to the commander that dealt 21, or to whoever's turn it was. Players still alive at the end count as killed by the winner.",
+    "noteDamage": "Life and poison don't record who dealt them, so they count for whoever's turn it was. Damage on your own turn isn't counted.",
+    "groups": {
+      "winning": "Winning",
+      "killing": "Killing",
+      "damage": "Damage",
+      "turns": "Turns"
+    },
+    "boards": {
+      "most_wins": {
+        "title": "Most wins",
+        "hint": "Total games won"
+      },
+      "win_rate": {
+        "title": "Win rate",
+        "hint": "Share of games won (5+ games)"
+      },
+      "fastest_win": {
+        "title": "Fastest win",
+        "hint": "Average turn they win on (2+ wins)"
+      },
+      "most_played": {
+        "title": "Most played",
+        "hint": "Games played"
+      },
+      "most_kills": {
+        "title": "Most kills",
+        "hint": "Players eliminated, wins or not"
+      },
+      "kills_per_game": {
+        "title": "Kills per game",
+        "hint": "Average eliminations per game (5+ games)"
+      },
+      "earliest_kill": {
+        "title": "Most aggressive",
+        "hint": "Average turn of their first kill, even when they lose"
+      },
+      "first_to_die": {
+        "title": "First to die",
+        "hint": "Times they were the first one out"
+      },
+      "biggest_hit": {
+        "title": "Biggest hit",
+        "hint": "Most life one opponent lost in one go on their turn"
+      },
+      "damage_per_game": {
+        "title": "Damage per game",
+        "hint": "Life opponents lose on their turns, per game"
+      },
+      "biggest_commander_hit": {
+        "title": "Biggest commander hit",
+        "hint": "Most commander damage in one hit"
+      },
+      "commander_damage": {
+        "title": "Commander damage",
+        "hint": "Total commander damage dealt"
+      },
+      "poison_given": {
+        "title": "Poison given",
+        "hint": "Poison counters opponents got on their turns"
+      },
+      "life_gained": {
+        "title": "Life gained",
+        "hint": "Life gained per game"
+      },
+      "longest_turns": {
+        "title": "Longest turns",
+        "hint": "Average time per turn"
+      },
+      "quickest_turns": {
+        "title": "Quickest turns",
+        "hint": "Average time per turn, fastest first"
+      }
+    }
   }
 }

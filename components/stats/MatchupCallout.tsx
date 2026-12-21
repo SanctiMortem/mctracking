@@ -3,6 +3,7 @@
  * head-to-head matchup screen. Crossed-swords Feather icon on the left,
  * title + subtitle, chevron on the right.
  */
+import type { ComponentProps } from 'react';
 import { TouchableOpacity, View, Text } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 
@@ -14,15 +15,17 @@ interface MatchupCalloutProps {
   title: string;
   subtitle: string;
   onPress: () => void;
+  /** Feather icon name; default crossed swords (crosshair). */
+  icon?: ComponentProps<typeof Feather>['name'];
 }
 
-export function MatchupCallout({ title, subtitle, onPress }: MatchupCalloutProps) {
+export function MatchupCallout({ title, subtitle, onPress, icon = 'crosshair' }: MatchupCalloutProps) {
   const styles = useThemedStyles(createStyles);
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
       <View style={styles.iconBox}>
-        <Feather name="crosshair" size={22} style={styles.icon} />
+        <Feather name={icon} size={22} style={styles.icon} />
       </View>
       <View style={styles.body}>
         <Text style={styles.title}>{title}</Text>

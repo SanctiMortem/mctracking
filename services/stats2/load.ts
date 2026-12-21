@@ -46,7 +46,7 @@ export interface LoadedStats {
   matches: MatchInput[];
   players: Map<string, EntityInfo & { accountUserId: string | null }>;
   decks: Map<string, EntityInfo & { archived: boolean; commanderIds: string[]; colors: Color[] }>;
-  commanders: Map<string, EntityInfo & { colors: Color[] }>;
+  commanders: Map<string, EntityInfo & { colors: Color[]; artCrop: string | null }>;
 }
 
 /** Same rule as `personalMatchScope` in services/stats.ts, so both agree with History. */
@@ -160,7 +160,7 @@ export async function loadStatsMatches(scope: StatsScope, options: LoadOptions =
     : [];
 
   const commanderMap: LoadedStats['commanders'] = new Map(
-    commanderRows.map((c) => [c.id, { name: c.name, deleted: c.deletedAt !== null, colors: toColors(c.colorIdentity) }]),
+    commanderRows.map((c) => [c.id, { name: c.name, deleted: c.deletedAt !== null, colors: toColors(c.colorIdentity), artCrop: c.artCrop ?? null }]),
   );
   const deckMap: LoadedStats['decks'] = new Map(
     deckRows.map((d) => {

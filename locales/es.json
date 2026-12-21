@@ -601,7 +601,9 @@
       "dmgUnit": "dmg",
       "lifeUnit": "vida",
       "commanderDamage": "daño de commander"
-    }
+    },
+    "leaderboards": "Clasificaciones",
+    "leaderboardsHint": "Victoria más rápida, más muertes, golpes más grandes y más"
   },
   "joinLayout": {
     "title": "Configura tu vista",
@@ -1327,5 +1329,102 @@
     "reviewSampleHint": "Para la revisión de la tienda: ve un resumen con IA sin conectar ninguna clave.",
     "reviewSampleNote": "Para la revisión de la tienda. Esta muestra enseña lo que la app escribe después de una partida grabada, con jugadores inventados. Los resúmenes reales usan las claves propias de Anthropic y Deepgram del usuario; nunca damos claves.",
     "reviewSampleUnavailable": "La muestra no está disponible ahora."
+  },
+  "leaderboards": {
+    "eyebrow": "EL LIBRO DE RÉCORDS",
+    "title": "Clasificaciones",
+    "subtitle": "Elige una estadística y mira quién va primero.",
+    "pick": "Elige una clasificación",
+    "decks": "Mazos",
+    "players": "Jugadores",
+    "failed": "No se pudieron cargar las clasificaciones. Inténtalo en un momento.",
+    "empty_one": "Nadie califica todavía.",
+    "empty_other": "Nadie califica todavía: hacen falta al menos {{count}} partidas (o victorias) para esta.",
+    "unitTurn": "T{{value}}",
+    "unitPerGame": "{{value}}/p",
+    "sample": {
+      "games_one": "{{count}} partida",
+      "games_other": "{{count}} partidas",
+      "wins_one": "{{count}} victoria",
+      "wins_other": "{{count}} victorias",
+      "killGames_one": "mató en {{count}} partida",
+      "killGames_other": "mató en {{count}} partidas",
+      "turns_one": "{{count}} turno",
+      "turns_other": "{{count}} turnos"
+    },
+    "noteKills": "Las muertes usan «Muerto por» cuando se marcó ({{marked}} de {{total}}). Si no, la muerte va al commander que hizo 21, o a quien tenía el turno. Quienes seguían vivos al final cuentan como muertos por el ganador.",
+    "noteDamage": "La vida y el veneno no registran quién los hizo, así que cuentan para quien tenía el turno. El daño en tu propio turno no cuenta.",
+    "groups": {
+      "winning": "Ganar",
+      "killing": "Matar",
+      "damage": "Daño",
+      "turns": "Turnos"
+    },
+    "boards": {
+      "most_wins": {
+        "title": "Más victorias",
+        "hint": "Partidas ganadas"
+      },
+      "win_rate": {
+        "title": "Porcentaje de victorias",
+        "hint": "Partidas ganadas de las jugadas (5+ partidas)"
+      },
+      "fastest_win": {
+        "title": "Victoria más rápida",
+        "hint": "Turno promedio en que gana (2+ victorias)"
+      },
+      "most_played": {
+        "title": "Más jugado",
+        "hint": "Partidas jugadas"
+      },
+      "most_kills": {
+        "title": "Más muertes",
+        "hint": "Jugadores eliminados, gane o no"
+      },
+      "kills_per_game": {
+        "title": "Muertes por partida",
+        "hint": "Eliminaciones promedio por partida (5+ partidas)"
+      },
+      "earliest_kill": {
+        "title": "Más agresivo",
+        "hint": "Turno promedio de su primera muerte, aunque pierda"
+      },
+      "first_to_die": {
+        "title": "Primero en morir",
+        "hint": "Veces que fue el primero en salir"
+      },
+      "biggest_hit": {
+        "title": "Golpe más grande",
+        "hint": "Más vida que perdió un rival de una vez en su turno"
+      },
+      "damage_per_game": {
+        "title": "Daño por partida",
+        "hint": "Vida que pierden los rivales en sus turnos, por partida"
+      },
+      "biggest_commander_hit": {
+        "title": "Golpe de commander más grande",
+        "hint": "Más daño de commander en un golpe"
+      },
+      "commander_damage": {
+        "title": "Daño de commander",
+        "hint": "Daño de commander total"
+      },
+      "poison_given": {
+        "title": "Veneno dado",
+        "hint": "Contadores de veneno que recibieron los rivales en sus turnos"
+      },
+      "life_gained": {
+        "title": "Vida ganada",
+        "hint": "Vida ganada por partida"
+      },
+      "longest_turns": {
+        "title": "Turnos más largos",
+        "hint": "Tiempo promedio por turno"
+      },
+      "quickest_turns": {
+        "title": "Turnos más rápidos",
+        "hint": "Tiempo promedio por turno, el más rápido primero"
+      }
+    }
   }
 }

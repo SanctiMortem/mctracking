@@ -378,6 +378,7 @@ function AuthGate() {
       <Stack.Screen name="stats/decks" options={{ headerShown: false }} />
       <Stack.Screen name="stats/players" options={{ headerShown: false }} />
       <Stack.Screen name="stats/commanders" options={{ headerShown: false }} />
+      <Stack.Screen name="stats/leaderboards" options={{ headerShown: false }} />
       <Stack.Screen name="groups/index" options={{ title: t('groups.title') }} />
       <Stack.Screen name="groups/[id]" options={{ title: t('groups.podDetail') }} />
       <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
