@@ -9,9 +9,10 @@
  *
  * - A life_change or poison_change row only says who LOST life, never who
  *   dealt it. We credit it to the ACTIVE player: the player whose turn it was.
- *   The active player at time t is the owner of the next turn_passed event
- *   after t (that player was playing the turn that just ended); after the last
- *   turn_passed it is the match winner. A hit on your own turn is not credited.
+ *   A turn_passed event marks the START of its owner's turn (the tracker writes
+ *   one for the very first turn too, with no duration), so the active player at
+ *   time t is the owner of the last turn_passed at or before t. Before the first
+ *   one nobody is active. A hit on your own turn is not credited.
  *   This counts combat and most burn correctly; damage dealt on someone
  *   else's turn (instants, triggers) goes to whoever's turn it was.
  * - commander_damage rows carry the source commander, so commander boards are
@@ -21,8 +22,12 @@
  *   recorded. A self-inflicted death ("self") is nobody's kill. Losers still
  *   alive when the match ended are counted as killed by the winner on the
  *   winner's last turn.
- * - "Turn N" is the active player's own turn count (their Nth turn = round N).
+ * - "Turn N" is the active player's own turn count (their Nth turn = round N):
+ *   the number of their turn_passed events so far. A win on turn N = the
+ *   winner's Nth turn_passed. Same count as the home screen's "Avg win turn".
  *   Only matches with turn timers and at least one recorded pass are used.
+ * - The duration on a turn_passed belongs to the OUTGOING player: the owner of
+ *   the previous turn_passed in that match.
  */
 import { matchOutcome, type EventKind, type MatchInput } from './types';
 
@@ -178,14 +183,18 @@ export function matchFacts(m: LeaderMatch): MatchFacts {
   const hasTurns = passes.length > 0;
   const hasEvents = events.length > 0;
 
-  // Index of the first pass at or after each event → the active player.
+  // Owner of the last pass at or before t → the active player.
   const activeAt = (t: number): string | null => {
-    for (const p of passes) if (p.at.getTime() >= t) return p.participationId;
-    return winnerId;
+    let active: string | null = null;
+    for (const p of passes) {
+      if (p.at.getTime() > t) break;
+      active = p.participationId;
+    }
+    return active;
   };
-  // The active player's own turn count at time t (their Nth turn).
+  // The seat's own turn count at time t (their Nth turn), at least 1.
   const turnOf = (seatId: string, t: number): number =>
-    passes.filter((p) => p.participationId === seatId && p.at.getTime() < t).length + 1;
+    Math.max(1, passes.filter((p) => p.participationId === seatId && p.at.getTime() <= t).length);
 
   // Commander id → attacker seat (the seat whose deck has that commander).
   const cmdOwner = new Map<string, string>();
@@ -207,14 +216,17 @@ export function matchFacts(m: LeaderMatch): MatchFacts {
     }
   };
 
+  let lastPassOwner: string | null = null;
   for (const e of events) {
     if (!seatIds.has(e.participationId)) continue;
     const t = e.at.getTime();
     if (e.type === 'turn_passed') {
-      if (typeof e.turnDurationSeconds === 'number' && e.turnDurationSeconds > 0) {
-        add(e.participationId, 'turnSeconds', e.turnDurationSeconds);
-        add(e.participationId, 'timedTurns', 1);
+      // The duration is the turn that just ENDED: the previous pass's owner.
+      if (lastPassOwner && typeof e.turnDurationSeconds === 'number' && e.turnDurationSeconds > 0) {
+        add(lastPassOwner, 'turnSeconds', e.turnDurationSeconds);
+        add(lastPassOwner, 'timedTurns', 1);
       }
+      lastPassOwner = e.participationId;
       continue;
     }
     if (e.type === 'commander_damage') {
@@ -270,7 +282,10 @@ export function matchFacts(m: LeaderMatch): MatchFacts {
       creditKill(winnerId, end, false);
     }
   }
-  if (winnerId && hasTurns) seat(winnerId).winTurn = turnOf(winnerId, Number.MAX_SAFE_INTEGER);
+  // A winner with no recorded turn of their own has no win turn (the home
+  // screen's "Avg win turn" skips these wins too).
+  const winnerPasses = winnerId ? passes.filter((p) => p.participationId === winnerId).length : 0;
+  if (winnerId && winnerPasses > 0) seat(winnerId).winTurn = winnerPasses;
 
   return { seats, hasEvents, hasTurns, kills, killsMarked };
 }

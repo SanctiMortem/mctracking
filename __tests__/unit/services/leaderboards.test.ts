@@ -46,14 +46,16 @@ function match(seats: string[], winner: string | null, events: Ev[] = []): Leade
 }
 
 describe('leaderboards', () => {
-  it('credits life loss to the player whose turn it is, and the winner after the last pass', () => {
+  // A turn_passed marks the START of its owner's turn (turn 1 included).
+  it('credits life loss to the player whose turn it is; the win turn is the winner\'s Nth turn', () => {
     const m = match(['a', 'b', 'c'], 'a', [
-      ['b', 'life_change', 5, -7], // a's turn
-      ['a', 'turn_passed', 10],
-      ['c', 'life_change', 15, -3], // b's turn
-      ['b', 'turn_passed', 20],
-      ['c', 'turn_passed', 30],
-      ['c', 'life_change', 35, -40], // a's 2nd turn (after last pass → winner)
+      ['a', 'turn_passed', 1], // a's turn 1
+      ['b', 'life_change', 5, -7],
+      ['b', 'turn_passed', 10], // b's turn 1
+      ['c', 'life_change', 15, -3],
+      ['c', 'turn_passed', 20],
+      ['a', 'turn_passed', 30], // a's turn 2
+      ['c', 'life_change', 35, -40],
     ]);
     const f = matchFacts(m);
     expect(f.seats.get(`${m.id}-a`)!.damageDealt).toBe(47);
@@ -62,23 +64,43 @@ describe('leaderboards', () => {
     expect(f.seats.get(`${m.id}-a`)!.winTurn).toBe(2);
   });
 
-  it('never credits a hit taken on your own turn', () => {
+  it('never credits a hit taken on your own turn, nor one before the first turn', () => {
     const m = match(['a', 'b'], null, [
+      ['b', 'life_change', 2, -5], // before anyone's turn started
+      ['a', 'turn_passed', 3],
       ['a', 'life_change', 5, -10],
-      ['a', 'turn_passed', 10],
     ]);
-    expect(matchFacts(m).seats.get(`${m.id}-a`)!.damageDealt).toBeUndefined();
+    const f = matchFacts(m);
+    expect(f.seats.get(`${m.id}-a`)!.damageDealt).toBeUndefined();
+    expect(f.seats.get(`${m.id}-b`)!.damageDealt).toBeUndefined();
+  });
+
+  it('no win turn when the winner never had a recorded turn', () => {
+    const m = match(['a', 'b'], 'a', [['b', 'turn_passed', 1]]);
+    expect(matchFacts(m).seats.get(`${m.id}-a`)!.winTurn).toBeUndefined();
+  });
+
+  it('a turn duration belongs to the player whose turn just ended', () => {
+    const m = match(['a', 'b'], null, [
+      ['a', 'turn_passed', 1, 0, { turnDurationSeconds: null }],
+      ['b', 'turn_passed', 90, 0, { turnDurationSeconds: 89 }],
+      ['a', 'turn_passed', 120, 0, { turnDurationSeconds: 30 }],
+    ]);
+    const f = matchFacts(m);
+    expect(f.seats.get(`${m.id}-a`)!.turnSeconds).toBe(89);
+    expect(f.seats.get(`${m.id}-b`)!.turnSeconds).toBe(30);
+    expect(f.seats.get(`${m.id}-a`)!.timedTurns).toBe(1);
   });
 
   it('kill order: marked killer, then 21 commander damage, then the active player', () => {
     const m = match(['a', 'b', 'c', 'd'], null, [
-      ['a', 'turn_passed', 10], // b's turn next
+      ['a', 'turn_passed', 1],
+      ['b', 'turn_passed', 10], // b's turn
       ['c', 'player_died', 12, 0, { killerParticipationId: 'X', deathCause: 'opponent' }],
       ['d', 'commander_damage', 13, 21, { commanderIdSource: 'cmd-a' }],
       ['d', 'player_died', 14],
-      ['b', 'turn_passed', 20],
     ]);
-    m.events[1].killerParticipationId = `${m.id}-a`;
+    m.events[2].killerParticipationId = `${m.id}-a`;
     const f = matchFacts(m);
     expect(f.seats.get(`${m.id}-a`)!.kills).toBe(2); // marked + commander lethal
     expect(f.seats.get(`${m.id}-b`)!.kills).toBeUndefined();
@@ -89,9 +111,11 @@ describe('leaderboards', () => {
 
   it('a self-inflicted death is nobody’s kill; losers still alive go to the winner', () => {
     const m = match(['a', 'b', 'c'], 'a', [
-      ['a', 'turn_passed', 10],
+      ['a', 'turn_passed', 1],
+      ['b', 'turn_passed', 10],
       ['b', 'player_died', 12, 0, { deathCause: 'self' }],
-      ['b', 'turn_passed', 20],
+      ['c', 'turn_passed', 15],
+      ['a', 'turn_passed', 20], // a's turn 2: the game ends here
     ]);
     const f = matchFacts(m);
     expect(f.kills).toBe(1);
@@ -107,7 +131,7 @@ describe('leaderboards', () => {
     const r = buildLeaderboards([fast(4), fast(6), slow(12), slow(14), slow(2)]);
     const rows = r.decks.fastest_win;
     expect(rows.map((x) => x.id)).toEqual(['deck-a', 'deck-b']);
-    expect(rows[0].value).toBe(3.5); // turns 3 and 4
+    expect(rows[0].value).toBe(2.5); // a's 2nd and 3rd turn_passed
     expect(r.decks.win_rate).toEqual([{ id: 'deck-a', value: 40, sample: 5 }, { id: 'deck-b', value: 60, sample: 5 }].sort((x, y) => y.value - x.value));
   });
 
