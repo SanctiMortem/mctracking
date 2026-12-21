@@ -1379,15 +1379,15 @@
       },
       "most_kills": {
         "title": "Most kills",
-        "hint": "Players eliminated, wins or not"
+        "hint": "Kills marked with \"Killed by\" in the tracker"
       },
       "kills_per_game": {
         "title": "Kills per game",
-        "hint": "Average eliminations per game (5+ games)"
+        "hint": "Estimated eliminations per game (5+ games)"
       },
       "earliest_kill": {
         "title": "Most aggressive",
-        "hint": "Average turn of their first kill, even when they lose"
+        "hint": "Average turn of their first kill (estimated), even when they lose"
       },
       "first_to_die": {
         "title": "First to die",
@@ -1424,7 +1424,14 @@
       "quickest_turns": {
         "title": "Quickest turns",
         "hint": "Average time per turn, fastest first"
+      },
+      "estimated_kills": {
+        "title": "Estimated kills",
+        "hint": "Every death credited to someone, marked or not"
       }
-    }
+    },
+    "markedCount_one": "{{count}} marked",
+    "markedCount_other": "{{count}} marked",
+    "emptyMarked": "No kills marked yet. Use \"Killed by\" when a player dies in the tracker."
   }
 }

@@ -1379,15 +1379,15 @@
       },
       "most_kills": {
         "title": "Más muertes",
-        "hint": "Jugadores eliminados, gane o no"
+        "hint": "Muertes marcadas con «Muerto por» en el tracker"
       },
       "kills_per_game": {
         "title": "Muertes por partida",
-        "hint": "Eliminaciones promedio por partida (5+ partidas)"
+        "hint": "Eliminaciones estimadas por partida (5+ partidas)"
       },
       "earliest_kill": {
         "title": "Más agresivo",
-        "hint": "Turno promedio de su primera muerte, aunque pierda"
+        "hint": "Turno promedio de su primera muerte (estimado), aunque pierda"
       },
       "first_to_die": {
         "title": "Primero en morir",
@@ -1424,7 +1424,14 @@
       "quickest_turns": {
         "title": "Turnos más rápidos",
         "hint": "Tiempo promedio por turno, el más rápido primero"
+      },
+      "estimated_kills": {
+        "title": "Muertes estimadas",
+        "hint": "Cada muerte acreditada a alguien, marcada o no"
       }
-    }
+    },
+    "markedCount_one": "{{count}} marcada",
+    "markedCount_other": "{{count}} marcadas",
+    "emptyMarked": "Aún no hay muertes marcadas. Usa «Muerto por» cuando un jugador muere en el tracker."
   }
 }

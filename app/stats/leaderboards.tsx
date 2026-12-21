@@ -33,7 +33,7 @@ type Kind = 'decks' | 'players';
 /** Dropdown sections, in order. Every BoardId appears once. */
 const GROUPS: { key: string; boards: BoardId[] }[] = [
   { key: 'winning', boards: ['most_wins', 'win_rate', 'fastest_win', 'most_played'] },
-  { key: 'killing', boards: ['most_kills', 'kills_per_game', 'earliest_kill', 'first_to_die'] },
+  { key: 'killing', boards: ['most_kills', 'estimated_kills', 'kills_per_game', 'earliest_kill', 'first_to_die'] },
   {
     key: 'damage',
     boards: ['biggest_hit', 'damage_per_game', 'biggest_commander_hit', 'commander_damage', 'poison_given', 'life_gained'],
@@ -51,7 +51,7 @@ const SAMPLE: Partial<Record<BoardId, 'wins' | 'killGames' | 'turns'>> = {
 
 /** Boards whose numbers are credited by whose turn it was (shown under the list). */
 const CREDIT_NOTE: Partial<Record<BoardId, 'kills' | 'damage'>> = {
-  most_kills: 'kills',
+  estimated_kills: 'kills',
   kills_per_game: 'kills',
   earliest_kill: 'kills',
   biggest_hit: 'damage',
@@ -174,7 +174,9 @@ export default function LeaderboardsScreen() {
         </View>
       ) : rows.length === 0 ? (
         <View style={styles.center}>
-          <Text style={styles.empty}>{t('leaderboards.empty', { count: def?.minSample ?? 1 })}</Text>
+          <Text style={styles.empty}>{boardId === 'most_kills'
+              ? t('leaderboards.emptyMarked')
+              : t('leaderboards.empty', { count: def?.minSample ?? 1 })}</Text>
           {footer}
         </View>
       ) : (
@@ -212,7 +214,13 @@ export default function LeaderboardsScreen() {
                   <View style={styles.subRow}>
                     {deck ? <ManaIdentityRow colors={deck.colors} size="sm" gap={2} /> : null}
                     <Text style={styles.sub} numberOfLines={1}>
-                      {[deck?.owner, sampleText(item.sample)].filter(Boolean).join(' · ')}
+                      {[
+                        deck?.owner,
+                        item.marked !== undefined ? t('leaderboards.markedCount', { count: item.marked }) : null,
+                        sampleText(item.sample),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </Text>
                   </View>
                 </View>

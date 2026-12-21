@@ -17,7 +17,9 @@
  *   else's turn (instants, triggers) goes to whoever's turn it was.
  * - commander_damage rows carry the source commander, so commander boards are
  *   exact (the attacker is the seat whose deck has that commander).
- * - A kill goes, in order, to: the killer marked with "Killed by"; the seat
+ * - "Most kills" counts ONLY kills marked with "Killed by" (exact).
+ *   "Estimated kills" (and kills per game, most aggressive) credit every death:
+ *   a kill goes, in order, to: the killer marked with "Killed by"; the seat
  *   whose commander dealt the victim 21+; the active player when the death was
  *   recorded. A self-inflicted death ("self") is nobody's kill. Losers still
  *   alive when the match ended are counted as killed by the winner on the
@@ -51,6 +53,7 @@ export type BoardId =
   | 'fastest_win'
   | 'earliest_kill'
   | 'most_kills'
+  | 'estimated_kills'
   | 'kills_per_game'
   | 'biggest_hit'
   | 'damage_per_game'
@@ -81,6 +84,7 @@ export const BOARDS: readonly BoardDef[] = [
   { id: 'fastest_win', unit: 'turn', ascending: true, minSample: 2 },
   { id: 'earliest_kill', unit: 'turn', ascending: true, minSample: 2 },
   { id: 'most_kills', unit: 'count', ascending: false, minSample: 1 },
+  { id: 'estimated_kills', unit: 'count', ascending: false, minSample: 1 },
   { id: 'kills_per_game', unit: 'per_game', ascending: false, minSample: 5 },
   { id: 'biggest_hit', unit: 'damage', ascending: false, minSample: 1 },
   { id: 'damage_per_game', unit: 'per_game', ascending: false, minSample: 3 },
@@ -99,6 +103,8 @@ export interface BoardRow {
   value: number;
   /** What the value was computed from: games, wins, kills or turns (board-dependent). */
   sample: number;
+  /** estimated_kills only: how many of `value` were marked with "Killed by". */
+  marked?: number;
 }
 
 export type Boards = Record<BoardId, BoardRow[]>;
@@ -128,6 +134,7 @@ interface Acc {
   winTurns: number[];
   firstKillTurns: number[];
   kills: number;
+  markedKills: number;
   biggestHit: number;
   damageDealt: number;
   biggestCmdHit: number;
@@ -141,7 +148,7 @@ interface Acc {
 
 function newAcc(): Acc {
   return {
-    games: 0, wins: 0, eventGames: 0, winTurns: [], firstKillTurns: [], kills: 0, biggestHit: 0,
+    games: 0, wins: 0, eventGames: 0, winTurns: [], firstKillTurns: [], kills: 0, markedKills: 0, biggestHit: 0,
     damageDealt: 0, biggestCmdHit: 0, cmdDamage: 0, poisonGiven: 0, lifeGained: 0, firstDeaths: 0,
     turnSeconds: 0, timedTurns: 0,
   };
@@ -207,6 +214,7 @@ export function matchFacts(m: LeaderMatch): MatchFacts {
 
   const creditKill = (killer: string, t: number, marked: boolean) => {
     add(killer, 'kills', 1);
+    if (marked) add(killer, 'markedKills', 1);
     kills += 1;
     if (marked) killsMarked += 1;
     if (hasTurns) {
@@ -293,13 +301,14 @@ export function matchFacts(m: LeaderMatch): MatchFacts {
 // ─── All matches → boards ────────────────────────────────────────────────────
 
 function boardsFrom(accs: Map<string, Acc>): Boards {
-  const pick: Record<BoardId, (a: Acc) => { value: number; sample: number } | null> = {
+  const pick: Record<BoardId, (a: Acc) => { value: number; sample: number; marked?: number } | null> = {
     most_wins: (a) => (a.wins > 0 ? { value: a.wins, sample: a.games } : null),
     win_rate: (a) => ({ value: round1((a.wins / a.games) * 100), sample: a.games }),
     fastest_win: (a) => (a.winTurns.length ? { value: round1(avg(a.winTurns)), sample: a.winTurns.length } : null),
     earliest_kill: (a) =>
       a.firstKillTurns.length ? { value: round1(avg(a.firstKillTurns)), sample: a.firstKillTurns.length } : null,
-    most_kills: (a) => (a.kills > 0 ? { value: a.kills, sample: a.eventGames } : null),
+    most_kills: (a) => (a.markedKills > 0 ? { value: a.markedKills, sample: a.eventGames } : null),
+    estimated_kills: (a) => (a.kills > 0 ? { value: a.kills, sample: a.eventGames, marked: a.markedKills } : null),
     kills_per_game: (a) => (a.eventGames ? { value: round1(a.kills / a.eventGames), sample: a.eventGames } : null),
     biggest_hit: (a) => (a.biggestHit > 0 ? { value: a.biggestHit, sample: a.eventGames } : null),
     damage_per_game: (a) =>
@@ -355,6 +364,7 @@ export function buildLeaderboards(matches: LeaderMatch[]): LeaderboardsResult {
         if (s.winTurn !== undefined) a.winTurns.push(s.winTurn);
         if (s.firstKillTurn !== undefined) a.firstKillTurns.push(s.firstKillTurn);
         a.kills += s.kills ?? 0;
+        a.markedKills += s.markedKills ?? 0;
         a.biggestHit = Math.max(a.biggestHit, s.biggestHit ?? 0);
         a.damageDealt += s.damageDealt ?? 0;
         a.biggestCmdHit = Math.max(a.biggestCmdHit, s.biggestCmdHit ?? 0);

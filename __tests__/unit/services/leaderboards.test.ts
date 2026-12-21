@@ -92,6 +92,18 @@ describe('leaderboards', () => {
     expect(f.seats.get(`${m.id}-a`)!.timedTurns).toBe(1);
   });
 
+  it('most kills counts only marked kills; estimated kills counts all, with the marked share', () => {
+    const m = match(['a', 'b', 'c'], null, [
+      ['a', 'turn_passed', 1],
+      ['b', 'player_died', 5, 0, { deathCause: 'opponent' }],
+      ['c', 'player_died', 6],
+    ]);
+    m.events[1].killerParticipationId = `${m.id}-a`;
+    const r = buildLeaderboards([m]);
+    expect(r.decks.most_kills).toEqual([{ id: 'deck-a', value: 1, sample: 1 }]);
+    expect(r.decks.estimated_kills).toEqual([{ id: 'deck-a', value: 2, sample: 1, marked: 1 }]);
+  });
+
   it('kill order: marked killer, then 21 commander damage, then the active player', () => {
     const m = match(['a', 'b', 'c', 'd'], null, [
       ['a', 'turn_passed', 1],
