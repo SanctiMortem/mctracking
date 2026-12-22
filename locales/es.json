@@ -1065,6 +1065,18 @@
       "theirItem": "{{name}} de {{who}}",
       "ability": "habilidad"
     },
+    "away": {
+      "title": "{{name}} no está",
+      "hostWait": "La mesa le espera. En {{s}} s podrás seguir la partida por esa persona.",
+      "hostHint": "Eres el anfitrión: puedes seguir la partida por esa persona (todos lo leen en las notas).",
+      "othersWait": "La mesa le espera. En {{s}} s el anfitrión podrá seguir la partida por esa persona.",
+      "othersReady": "La mesa le espera. El anfitrión puede seguir la partida por esa persona.",
+      "do": {
+        "pass": "Pasar por {{name}}",
+        "answer": "Que el motor responda por {{name}}",
+        "cancel": "Deshacer el lanzamiento a medias de {{name}}"
+      }
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",

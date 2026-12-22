@@ -411,6 +411,34 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     }
     g.ws.close(); n.ws.close();
   }
+
+  // ── Away (A-11): Ana's phone closes while the table waits on her; after the wait the host, only the host, passes for her ──
+  {
+    const [g, n] = await seated([deck(0), deck(1)], 'w');
+    const sh = g.view.players[0].zones.hand.find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === 'Shock');
+    await g.act({ kind: 'rules', action: { kind: 'cast', seat: 0, iid: sh, targets: { t0: [{ seat: 1 }] }, pay: { self: true } } });
+    await g.act({ kind: 'rules', action: { kind: 'pass', seat: 0 } });
+    await new Promise((r) => setTimeout(r, 150));
+    check(n.view.rules?.stack?.priority === 1, '[away] the table waits on Ana (her priority, Shock on the stack)');
+    const own = await n.act({ kind: 'rules', action: { kind: 'act_for', seat: 1, for: 0 } });
+    check(own.t === 'reject', `[away] Ana's phone can't act for the host (${own.reason})`);
+    const here = await g.act({ kind: 'rules', action: { kind: 'act_for', seat: 0, for: 1 } });
+    check(here.t === 'reject' && /at the table/.test(here.reason), `[away] nobody acts for Ana while she is here (${here.reason})`);
+    const seen = g.wait((m) => m.t === 'presence' && Array.isArray(m.away) && m.away.includes(1));
+    n.ws.close();
+    check(!!(await seen.catch(() => null)), "[away] the host's phone hears that Ana is away");
+    let r = await g.act({ kind: 'rules', action: { kind: 'act_for', seat: 0, for: 1 } });
+    const wait = r.t === 'reject' ? Number(/wait (\d+) s/.exec(r.reason)?.[1] ?? 0) : 0;
+    check(r.t === 'update' || wait > 0, `[away] too soon is refused with the time left (${r.reason ?? 'no wait set'})`);
+    if (r.t === 'reject' && wait > 0 && wait <= 65) {
+      await new Promise((res) => setTimeout(res, wait * 1000 + 300));
+      r = await g.act({ kind: 'rules', action: { kind: 'act_for', seat: 0, for: 1 } });
+    }
+    await new Promise((res) => setTimeout(res, 150));
+    check(r.t === 'update' && g.view.players[1].life === 38, `[away] the host passed for Ana: Shock resolved (${g.view.players[1].life})`);
+    check((g.view.rules?.notes ?? []).some((x: string) => /passed priority for P1, who is away/.test(x)), '[away] the notes say who passed for whom');
+    g.ws.close();
+  }
   console.log(fails ? `${fails} FAILED` : 'ALL GOOD');
   process.exit(fails ? 1 : 0);
 })();

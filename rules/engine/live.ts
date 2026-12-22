@@ -243,7 +243,12 @@ export type RulesAction =
   /** After the engine got stuck: let it run again (from the table as it is now). */
   | { kind: 'resume'; seat: SeatId }
   /** Drop the choice being asked mid-action: the action doesn't happen (a move made by hand happens as it was made). */
-  | { kind: 'cancel'; seat: SeatId };
+  | { kind: 'cancel'; seat: SeatId }
+  /**
+   * A table game only (rules/engine/actFor.ts): the host (`seat`) passes priority or gives the engine's plain
+   * answer for `for`, a seat that has been away for a while (its phone closed). Handled by the table server.
+   */
+  | { kind: 'act_for'; seat: SeatId; for: SeatId };
 
 /**
  * How the mana of a cost is paid (601.2g-h): these mana sources are tapped first (their mana goes
@@ -3721,6 +3726,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     return { events: [], error: stuckWords(current.stuck.what) };
   }
   if (action.kind === 'resume') return { events: [], error: 'The rules engine is running' };
+  if (action.kind === 'act_for') return { events: [], error: 'Only the table host can act for a player who is away, at a table game' };
   // Everyone is out (a solo game you lost): nothing for the engine to do; moves by hand still go.
   // 104.1 / 104.2a: at a table of two or more the game is over at once when one player is left (a solo table: when its player lost).
   if (current && table.players.length && (table.players.every((p) => p.lost) || (table.players.length > 1 && table.players.filter((p) => !p.lost).length <= 1)) && action.kind !== 'manual' && action.kind !== 'start') return { events: [], error: 'The game is over' };
@@ -4166,6 +4172,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
     case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': case 'unlock': case 'modify': case 'let_play': return { ...action, seat: sw(action.seat) };
     case 'exile_top': return { ...action, seat: sw(action.seat), from: sw(action.from) };
+    case 'act_for': return { ...action, seat: sw(action.seat), for: sw(action.for) };
   }
 }
 

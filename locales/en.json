@@ -1065,6 +1065,18 @@
       "theirItem": "{{who}}'s {{name}}",
       "ability": "ability"
     },
+    "away": {
+      "title": "{{name}} is away",
+      "hostWait": "The table waits on them. In {{s}} s you can move the game on for them.",
+      "hostHint": "You are the host: you can move the game on for them (everyone reads it in the notes).",
+      "othersWait": "The table waits on them. In {{s}} s the host can move the game on for them.",
+      "othersReady": "The table waits on them. The host can move the game on for them.",
+      "do": {
+        "pass": "Pass for {{name}}",
+        "answer": "Let the engine answer for {{name}}",
+        "cancel": "Take back {{name}}'s unfinished cast"
+      }
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",

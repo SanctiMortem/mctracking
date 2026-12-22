@@ -31,6 +31,8 @@ const SEAT = 0;
 export interface TableSeats {
   mySeat: number;
   connected: number[];
+  /** Seats whose phone closed or went to the background (server numbering). */
+  away?: number[];
 }
 
 interface Props {
