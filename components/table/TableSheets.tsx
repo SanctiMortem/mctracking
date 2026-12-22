@@ -205,7 +205,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       ) : null}
 
       {/* Time counters on a suspended card, void counters (122.1): counters on your card in exile too. */}
-      {zone === 'exile' && !foreign ? <SheetAction label="Counters…" hint="time (suspend), void" onPress={() => { onClose(); onCounters(iid); }} /> : null}
+      {zone === 'exile' && !foreign ? <SheetAction label={tw('byHand.countersExile')} hint={tw('byHand.countersExileHint')} onPress={() => { onClose(); onCounters(iid); }} /> : null}
       {onByHand ? <SheetAction label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { onClose(); onByHand(iid); }} /> : null}
 
       {/* Another player's card outside the battlefield (in their exile, say): moved by its owner, not from here. */}

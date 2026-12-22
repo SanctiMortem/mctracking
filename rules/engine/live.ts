@@ -16,7 +16,7 @@
  */
 import { publicName } from '@/game/faceDown';
 import { twinsAmong } from '@/game/tokenGroups';
-import { swapEventSeats } from '@/game/view';
+import { canSee, swapEventSeats } from '@/game/view';
 import { faceUpCost } from './faceDown';
 import { byHand, type HandEdit } from './byHand';
 import { apply, commanderTax } from '@/game/core';
@@ -2661,7 +2661,8 @@ class Live {
     const where = this.zoneOf(iid);
     // Never a way to learn another player's hidden card.
     if ((where === 'hand' || where === 'library') && card.owner !== seat) throw new Error('That card is hidden');
-    if (card.faceDown && card.controller !== seat && index !== undefined) throw new Error('A face-down permanent has no abilities (708.2)');
+    // (Nor a face-down card this seat may not look at: the item would name it. Free words name it "Face-down …".)
+    if (card.faceDown && index !== undefined && (card.controller !== seat || !canSee(this.table, iid, seat))) throw new Error('A face-down card has no abilities (708.2)');
     const def = card.faceDown ? { ...this.table.defs[card.defId], name: publicName(this.table, iid), oracleId: null } : this.table.defs[card.defId];
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     const f = face ?? card.faceIndex;

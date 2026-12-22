@@ -6,6 +6,25 @@
  */
 import { locate } from './core';
 import type { SeatId, TableEvent, TableState } from './types';
+import { canSee } from './view';
+
+/**
+ * A face-down card `seat` may not look at (another player's morph, a card exiled face down that only someone
+ * else may play, one nobody may look at, 406.3): turning it, revealing it or making it a copy would say what
+ * it is (or whether it has a back face), and so would taking it out of exile by hand. Never by hand.
+ */
+function blindTo(state: TableState, event: TableEvent, seat: SeatId): string | null {
+  const ids: string[] = event.type === 'flip' || event.type === 'transform' || event.type === 'become_copy' ? [event.iid]
+    : event.type === 'reveal' || event.type === 'move' ? event.iids : [];
+  for (const iid of ids) {
+    const c = state.cards[iid];
+    if (!c?.faceDown || canSee(state, iid, seat)) continue;
+    // (A face-down permanent may still be moved: it is revealed to everyone as it leaves the battlefield, 708.9.)
+    if (event.type === 'move' && locate(state, iid)?.zone !== 'exile') continue;
+    return 'That card is face down';
+  }
+  return null;
+}
 
 // Life and poison: anyone may change anyone's (damage). Next turn: the engine picks the seat.
 // begin_turn names the next active player; the current one sends it.
@@ -17,6 +36,8 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
   if (!ANY_SEAT.has(event.type) && event.seat !== seat) return 'That is not your seat';
   // Next turn names the next player, but only the player whose turn it is ends it.
   if (event.type === 'next_turn' && state.phase === 'playing' && seat !== state.activeSeat) return 'Only the active player ends the turn';
+  const blind = blindTo(state, event, seat);
+  if (blind) return blind;
 
   const mine = (iid: string, opts: { battlefield?: boolean; anyController?: boolean } = {}) => {
     const loc = locate(state, iid);
@@ -151,6 +172,8 @@ export function validateByHand(state: TableState, event: TableEvent, seat: SeatI
   const iids: string[] = 'iids' in event ? event.iids : 'iid' in event ? [event.iid] : [];
   const theirs = iids.filter((iid) => { const c = state.cards[iid]; return !c || (c.owner !== seat && c.controller !== seat); });
   if (!theirs.length) return validate(state, event, seat);
+  const blind = blindTo(state, event, seat);
+  if (blind) return blind;
   for (const iid of theirs) {
     const loc = locate(state, iid);
     const card = state.cards[iid];

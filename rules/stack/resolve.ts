@@ -236,9 +236,11 @@ export function stackItemFrom(input: {
     else optional = true; // asked first on resolution; targets stay where they are
   }
   // Modes are chosen when the item is put on the stack (700.2a); keep only the chosen ones (and which, for every phone to read).
+  // (608.2c: the chosen modes are followed in the card's order, whatever order they were picked in.)
   const modal = !!input.modes && effects.some((e) => e.kind === 'choose_modes');
+  const chosenModes = [...(input.modes ?? [])].sort((x, y) => x - y);
   effects = effects.flatMap((e) =>
-    e.kind === 'choose_modes' ? (input.modes ?? []).flatMap((m) => e.modes[m] ?? []) : [e],
+    e.kind === 'choose_modes' ? chosenModes.flatMap((m) => e.modes[m] ?? []) : [e],
   );
   // An ability that works from another zone ("remove a time counter from this" on a suspended card): "this" in its
   // counter effects is the card where the ability works, for as long as it stays there (400.7).
@@ -259,7 +261,7 @@ export function stackItemFrom(input: {
     origin: 'engine',
     ...(input.context ? { context: input.context } : {}),
     ...(input.cast ? { cast: input.cast } : {}),
-    ...(input.modes?.length ? { modes: [...input.modes].sort((x, y) => x - y) } : {}),
+    ...(modal && chosenModes.length ? { modes: chosenModes } : {}),
     // Intervening "if": checked again on resolution (603.4).
     // ("Whenever this attacks while …" is checked only as it triggers: not carried along.)
     ...(ability.kind === 'triggered' && ability.condition !== undefined && !ability.conditionOnTrigger ? { condition: ability.condition } : {}),

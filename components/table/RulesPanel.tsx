@@ -1101,11 +1101,11 @@ function PlainNumber({ answer }: { answer: (a: Answer) => void }) {
   return (
     <>
       <View style={styles.stepper} testID="plain-number">
-        <Pressable onPress={() => setN((v) => Math.max(0, v - 1))} disabled={n <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel="Minus 1" style={[styles.stepBtn, n <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
-        <Text style={styles.stepperValue} accessibilityLabel={`Number ${n}`}>{n}</Text>
-        <Pressable onPress={() => setN((v) => v + 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Plus 1" style={styles.stepBtn}><Text style={styles.btnText}>+</Text></Pressable>
+        <Pressable onPress={() => setN((v) => Math.max(0, v - 1))} disabled={n <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.minus')} style={[styles.stepBtn, n <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+        <Text style={styles.stepperValue} accessibilityLabel={tw('number.value', { n })}>{n}</Text>
+        <Pressable onPress={() => setN((v) => v + 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.plus')} style={styles.stepBtn}><Text style={styles.btnText}>+</Text></Pressable>
       </View>
-      <Row primary label={`OK · ${n}`} onPress={() => answer(n)} />
+      <Row primary label={tw('number.ok', { n })} onPress={() => answer(n)} />
     </>
   );
 }

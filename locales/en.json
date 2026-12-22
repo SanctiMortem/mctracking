@@ -1417,7 +1417,9 @@
       "engineOffTitle": "Switch the rules engine off?",
       "engineOffSubtitle": "The table stays as it is and everything is done by hand from now on.",
       "engineOffConfirm": "Switch it off",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "countersExile": "Counters…",
+      "countersExileHint": "time (suspend), void"
     },
     "libraryTop": {
       "read": "Look at the top card: {{name}}",
@@ -1543,6 +1545,12 @@
       "poweredUp": "Power-up used",
       "poweredUpHint": "its power-up ability was activated",
       "faceDownMine": "Your face-down card: tap to see which one"
+    },
+    "number": {
+      "minus": "Minus 1",
+      "plus": "Plus 1",
+      "value": "Number {{n}}",
+      "ok": "OK · {{n}}"
     }
   },
   "aiKeys": {
