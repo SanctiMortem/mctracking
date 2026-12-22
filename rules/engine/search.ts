@@ -12,7 +12,7 @@
  */
 import { shuffleEvent, type Rng } from '@/game/actions';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
-import type { ObjectSpec } from '../behaviour/types';
+import type { Amount, ObjectSpec } from '../behaviour/types';
 import { fitsObject, objInfo } from './objects';
 
 export interface Candidates {
@@ -22,8 +22,11 @@ export interface Candidates {
   unsure: string[];
 }
 
-/** `everyType`: cards an effect makes every creature type off the battlefield (Maskwood Nexus: a "Wolf card" search finds an Elf). */
-export function searchCandidates(table: TableState, seat: SeatId, spec: ObjectSpec, zones: ZoneId[] = ['library'], everyType?: Set<string>): Candidates {
+/**
+ * `everyType`: cards an effect makes every creature type off the battlefield (Maskwood Nexus: a "Wolf card" search finds an Elf).
+ * `amount`: works out a number the words name ("mana value less than the sacrificed creature's"), as the resolving item sees it.
+ */
+export function searchCandidates(table: TableState, seat: SeatId, spec: ObjectSpec, zones: ZoneId[] = ['library'], everyType?: Set<string>, amount?: (a: Amount) => number | null): Candidates {
   const out: Candidates = { fit: [], unsure: [] };
   // The cards are the player's own: "controller you" in a search means "in your library".
   const filter: ObjectSpec = { ...spec, quantifier: 'a', count: undefined, controller: undefined, owner: undefined, zone: undefined, noun: spec.noun === 'card' ? undefined : spec.noun };
@@ -32,7 +35,7 @@ export function searchCandidates(table: TableState, seat: SeatId, spec: ObjectSp
       const base = objInfo(table, iid);
       if (!base) continue;
       const o = everyType?.has(iid) ? { ...base, allCreatureTypes: true } : base;
-      const m = fitsObject(filter, o, { controller: seat });
+      const m = fitsObject(filter, o, { controller: seat, ...(amount ? { amount } : {}) });
       if (m === true) out.fit.push(iid);
       else if (m === null) out.unsure.push(iid);
     }
