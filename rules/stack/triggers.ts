@@ -670,6 +670,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
           if (!memory) caveats.push('only once each turn');
           else if (memory.fired[key] || (firedNow.has(key) && !joins)) return;
         }
+        // "You may …. Do this only once each turn" as the whole ability: once it was done this turn, the ability
+        // has nothing left to do and doesn't trigger again (ruling on Riveteers Ascendancy).
+        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[`may:${l.iid}:${face}:${index}`] ?? 0) > 0) return;
         // Intervening "if" (603.4): checked when it would trigger.
         if (a.condition !== undefined) {
           const ok = opts.condition ? opts.condition(a.condition, l, context) : null;

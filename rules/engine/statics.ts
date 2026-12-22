@@ -97,7 +97,9 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
     // 611.2b: "for as long as you control [its source]": over once that player doesn't.
     if (e.until === 'while_you_control_source' && e.source && e.by !== undefined && table.cards[e.source] && table.cards[e.source].controller !== e.by) continue;
     const made = e.source ? table.cards[e.source] : undefined;
-    out.push({ sourceIid: e.iid, controller: table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(made ? { sourceName: table.defs[made.defId]?.name } : {}) });
+    // "… attacks you / a player other than you if able" (508.1d): "you" is the effect's controller, not the creature's.
+    const ruleBy = e.rule.kind === 'must' && (e.rule as { whom?: string }).whom && e.by !== undefined ? e.by : undefined;
+    out.push({ sourceIid: e.iid, controller: ruleBy ?? table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(made ? { sourceName: table.defs[made.defId]?.name } : {}) });
   }
   // Static abilities a permanent was given along with a new shape ("becomes an Equipment … with 'Equipped
   // creature gets +3/+3'"): its own from then on, though it lost the others (so: kept like an effect's rule).

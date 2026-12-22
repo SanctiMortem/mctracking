@@ -57,7 +57,7 @@ export function ruleWords(rule: StaticEffect | undefined, about: 'player' | 'per
       if (a === 'life_change') return "Life total can't change";
       if (a === 'gain_life') return "Can't gain life";
       if (a === 'lose_life') return "Can't lose life";
-      if (a === 'cast_spells') return "Can't cast spells";
+      if (a === 'cast_spells') { const named = (rule as { what?: { named?: string[] } }).what?.named; return named?.length ? `Can't cast spells named ${named.join(' or ')}` : "Can't cast spells"; }
       if (a === 'activate_abilities') return "Can't activate abilities";
       if (a === 'lose') return "Can't lose the game";
       if (a === 'win') return "Can't win the game";

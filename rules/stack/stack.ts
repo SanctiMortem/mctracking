@@ -56,6 +56,8 @@ export interface StackItem {
   optional?: boolean;
   /** For a spell: how it was cast (X, kicker, from where, for free, mana spent). */
   cast?: CastInfo;
+  /** A modal spell or ability: the modes chosen as it was put on the stack (700.2a), by number, in the card's order. */
+  modes?: number[];
   /**
    * A copy of a spell (707.10): it wasn't cast, it isn't the card. As it resolves the card stays put;
    * a copy of a permanent spell becomes a token (707.10f).

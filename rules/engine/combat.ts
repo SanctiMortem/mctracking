@@ -244,7 +244,7 @@ function attackRequirements(ctx: Ctx, iid: string, warn: string[]): AttackRequir
   }
   for (const s of staticsOn(ctx, iid, (s) => s.effect.kind === 'must' && s.effect.action === 'attack', warn)) {
     if (s.effect.kind !== 'must') continue;
-    const src = s.sourceIid === iid ? '508.1d' : ctx.name(s.sourceIid);
+    const src = s.sourceIid === iid && !s.sourceName ? '508.1d' : s.sourceName ?? ctx.name(s.sourceIid);
     out.push({ words: `${n} attacks each combat if able (${src})`, ok: () => true });
     const whom = s.effect.whom;
     if (whom === 'you') out.push({ words: `${n} must attack ${seatName(ctx.view, s.controller)} if able (${src})`, ok: (o) => !o.planeswalker && o.defender === s.controller });

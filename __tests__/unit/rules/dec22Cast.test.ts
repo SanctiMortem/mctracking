@@ -11,6 +11,8 @@ import { altCosts } from '@/rules/engine/altCosts';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { charsFor } from '@/rules/engine/characteristics';
 import { spellCost } from '@/rules/engine/costs';
+import { attackChoices, declareAttackers } from '@/rules/engine/combat';
+import { playerBadges } from '@/components/table/playerStatus';
 import { LiveTable, type CardSpec } from './liveTable';
 
 const notes = (g: LiveTable) => [...(g.snap.notes ?? []), ...(g.snap.recent ?? [])].join('\n');
@@ -130,4 +132,171 @@ describe('blitz (702.152a) and Henzie-style "blitz costs you pay cost {1} less p
   });
 });
 
-void apply;
+describe('one-shot "must attack" rules (508.1d): whose "you", and creatures that arrive later (Kardur, Doomscourge ruling)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
+    Peak: ['Basic Land — Mountain', '({T}: Add {R}.)'],
+    Warlord: ['Legendary Creature — Demon', '', ['4', '3'], 4, '{4}'],
+    Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+    Cub: ['Creature — Bear', '', ['1', '1'], 1, '{G}'],
+  };
+  const records = {
+    // "When this enters, until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able."
+    Warlord: rec('Warlord', 'Legendary Creature — Demon', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'rule', rule: { kind: 'must', what: { quantifier: 'each', types: ['creature'], controller: 'opponent' }, action: 'attack', whom: 'opponent' }, duration: 'until_your_next_turn' }] }], ['4', '3']),
+  };
+  const setup = () => {
+    const g = new LiveTable(CARDS, [['Warlord', 'Peak', 'Peak', 'Peak', 'Peak'], ['Bear', 'Cub'], ['Bear']], records);
+    g.put(0, 'Peak', 'Peak', 'Peak', 'Peak').put(1, 'Bear').put(2, 'Bear');
+    g.act({ kind: 'start' });
+    tap(g, 4);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Warlord') });
+    settle(g);
+    expect(g.field('Warlord')).toHaveLength(1);
+    // A creature that arrives after the trigger resolved.
+    const cub = g.hand('Cub', 1);
+    const e = { type: 'move' as const, seat: 1, iids: [cub], to: 'battlefield' as const };
+    g.t = apply(g.t, e); g.log.push(e);
+    run(g, () => g.t.turn === 2 && g.t.step === 'main1');
+    expect(g.t.activeSeat).toBe(1);
+    return { g, bear: g.field('Bear', 1)[0], cub };
+  };
+
+  it("the attackers must attack a player other than the effect's controller, and later creatures are bound too", () => {
+    const { g, bear, cub } = setup();
+    const v = view(g);
+    const choices = attackChoices(v, g.behaviourOf);
+    for (const iid of [bear, cub]) expect(choices.find((c) => c.iid === iid)?.must.join(' ')).toMatch(/must attack an opponent of Gabo/);
+    // Attacking Gabo, or staying home, is refused with the reason; attacking Cara is fine.
+    expect(declareAttackers(v, g.behaviourOf, [{ iid: bear, defender: 0 }, { iid: cub, defender: 2 }]).problems.join(' ')).toMatch(/Bear must attack an opponent of Gabo/);
+    expect(declareAttackers(v, g.behaviourOf, [{ iid: bear, defender: 2 }]).problems.join(' ')).toMatch(/Cub/);
+    expect(declareAttackers(v, g.behaviourOf, [{ iid: bear, defender: 2 }, { iid: cub, defender: 2 }]).problems).toEqual([]);
+  });
+
+  it("it ends at the start of its controller's next turn", () => {
+    const { g, bear } = setup();
+    run(g, () => g.t.turn === 4 && g.t.step === 'main1');
+    expect(g.t.activeSeat).toBe(0);
+    expect(attackChoices(view(g), g.behaviourOf).find((c) => c.iid === bear)).toBeUndefined();
+  });
+});
+
+describe('"can\'t cast spells with the same name as that creature" (Reflector Mage shape)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
+    Peak: ['Basic Land — Mountain', '({T}: Add {R}.)'],
+    Mirror: ['Creature — Human Wizard', '', ['2', '3'], 3, '{3}'],
+    Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+    Cub: ['Creature — Bear', '', ['1', '1'], 1, '{G}'],
+  };
+  const records = {
+    Mirror: rec('Mirror', 'Creature — Human Wizard', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [
+      { kind: 'bounce', what: { quantifier: 'target', types: ['creature'], controller: 'opponent' }, to: 'hand' },
+      { kind: 'rule', rule: { kind: 'cant', who: 'owner_of_target', what: { quantifier: 'each', noun: 'spell', sameNameAs: 'that' }, action: 'cast_spells' }, duration: 'until_your_next_turn' },
+    ] }], ['2', '3']),
+  };
+
+  it("the returned card's name is remembered: only that name is refused, and the player's status says so", () => {
+    const g = new LiveTable(CARDS, [['Mirror', 'Peak', 'Peak', 'Peak'], ['Bear', 'Cub', 'Forest', 'Forest', 'Forest']], records);
+    g.put(0, 'Peak', 'Peak', 'Peak').put(1, 'Bear', 'Forest', 'Forest', 'Forest');
+    g.act({ kind: 'start' });
+    const bear = g.field('Bear', 1)[0];
+    tap(g, 3);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Mirror') });
+    for (let i = 0; i < 40 && (g.snap.stack.items.length || g.snap.pending); i++) {
+      const q = g.question;
+      if (q?.kind === 'choose_objects') answer(g, [bear]);
+      else if (q) answer(g, q.kind === 'may' ? false : 0);
+      else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    }
+    expect(zoneOf(g, bear)).toBe('hand');
+    expect((g.snap.overlay.playerEffects ?? []).find((e) => e.seat === 1)?.rule).toMatchObject({ kind: 'cant', what: { named: ['Bear'] } });
+    expect(playerBadges(g.t, 1).map((b) => b.line).join(' ')).toMatch(/Can't cast spells named Bear/);
+    run(g, () => g.t.turn === 2 && g.t.step === 'main1');
+    for (const f of g.field('Forest', 1)) g.act({ kind: 'activate', seat: 1, iid: f, index: 0 });
+    expect(g.refusal({ kind: 'cast', seat: 1, iid: bear })).toMatch(/can't cast|Mirror/i);
+    // Another name goes through, with no by-hand question.
+    g.act({ kind: 'cast', seat: 1, iid: g.hand('Cub', 1) });
+    expect(g.question).toBeUndefined();
+    expect(g.stackNames()).toContain('Cub');
+  });
+});
+
+describe('"you may …, do this only once each turn" as the whole trigger stops triggering once done (Riveteers Ascendancy ruling)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
+    Rise: ['Enchantment', '', undefined, 3, '{3}'],
+    Altar: ['Artifact', '', undefined, 1, '{1}'],
+    Ogre: ['Creature — Ogre', '', ['3', '3'], 3, '{3}'],
+    Brute: ['Creature — Ogre', '', ['5', '5'], 5, '{5}'],
+    Cub: ['Creature — Bear', '', ['1', '1'], 1, '{G}'],
+  };
+  const records = {
+    Rise: rec('Rise', 'Enchantment', [{ kind: 'triggered', event: { on: 'sacrifices', who: 'you', what: { quantifier: 'a', types: ['creature'] } }, effects: [{ kind: 'may', who: 'you', oncePerTurn: true, effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'target', noun: 'card', types: ['creature'], zone: 'graveyard', controller: 'you', stat: { stat: 'mana_value', op: '<', value: { stat: 'mana_value', of: { quantifier: 'that' } } } }, to: 'battlefield', tapped: true }] }] }]),
+    Altar: rec('Altar', 'Artifact', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'gain_life', who: 'you', amount: 1 }], isManaAbility: false }]),
+  };
+
+  it('after the return, the next sacrifice that turn puts no trigger on the stack', () => {
+    const g = new LiveTable(CARDS, [['Rise', 'Altar', 'Ogre', 'Brute', 'Cub'], []], records);
+    g.put(0, 'Rise', 'Altar', 'Ogre', 'Brute');
+    const cub = g.hand('Cub');
+    const e = { type: 'move' as const, seat: 0, iids: [cub], to: 'graveyard' as const };
+    g.t = apply(g.t, e); g.log.push(e);
+    g.act({ kind: 'start' });
+    const altar = g.field('Altar')[0];
+    const brute = g.field('Brute')[0];
+    const ogre = g.field('Ogre')[0];
+    g.act({ kind: 'activate', seat: 0, iid: altar, index: 0 });
+    for (let i = 0; i < 20 && g.snap.pending; i++) { const q = g.question; if (!q) break; answer(g, q.kind === 'choose_objects' ? [brute] : 0); }
+    expect(zoneOf(g, brute)).toBe('graveyard');
+    expect(g.stackNames()).toContain('Rise');
+    for (let i = 0; i < 40 && (g.snap.stack.items.length || g.snap.pending); i++) {
+      const q = g.question;
+      if (q) answer(g, q.kind === 'may' ? true : q.kind === 'choose_objects' ? [cub] : 0);
+      else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    }
+    expect(zoneOf(g, cub)).toBe('battlefield');
+    // A second sacrifice the same turn: no Rise trigger.
+    g.act({ kind: 'activate', seat: 0, iid: altar, index: 0 });
+    for (let i = 0; i < 5 && g.snap.pending; i++) { const q = g.question; if (!q) break; answer(g, q.kind === 'choose_objects' ? [ogre] : 0); }
+    expect(zoneOf(g, ogre)).toBe('graveyard');
+    expect(g.stackNames()).not.toContain('Rise');
+  });
+});
+
+describe('kicker with a non-mana cost (Primal Growth shape), engine path', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
+    Grow: ['Sorcery', '', undefined, 2, '{1}{G}'],
+    Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  };
+  const records = {
+    Grow: rec('Grow', 'Sorcery', [
+      { kind: 'keyword', name: 'kicker', cost: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }] },
+      { kind: 'spell', effects: [{ kind: 'if', condition: { kind: 'kicked' }, then: [{ kind: 'gain_life', who: 'you', amount: 5 }], else: [{ kind: 'gain_life', who: 'you', amount: 1 }] }] },
+    ]),
+  };
+  it('asked, the sacrifice is charged, and the spell is kicked', () => {
+    const g = new LiveTable(CARDS, [['Grow', 'Bear', 'Forest', 'Forest'], []], records);
+    g.put(0, 'Bear', 'Forest', 'Forest');
+    g.act({ kind: 'start' });
+    for (const f of g.field('Forest')) g.act({ kind: 'activate', seat: 0, iid: f, index: 0 });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Grow') });
+    expect(g.question?.kind).toBe('pay');
+    answer(g, true);
+    if (g.question?.kind === 'choose_objects') answer(g, [g.field('Bear')[0]]);
+    expect(g.field('Bear')).toEqual([]);
+    expect(notes(g)).not.toMatch(/by hand/);
+    settle(g);
+    expect(g.t.players[0].life).toBe(45);
+  });
+  it('kicked with nothing to sacrifice: refused with the reason', () => {
+    const g = new LiveTable(CARDS, [['Grow', 'Forest', 'Forest'], []], records);
+    g.put(0, 'Forest', 'Forest');
+    g.act({ kind: 'start' });
+    for (const f of g.field('Forest')) g.act({ kind: 'activate', seat: 0, iid: f, index: 0 });
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Grow'), info: { kicked: 1 } })).toBeTruthy();
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Grow'), info: { kicked: 0 } });
+    settle(g);
+    expect(g.t.players[0].life).toBe(41);
+  });
+});
