@@ -13,6 +13,8 @@ import type { BehaviourOf, EngineView } from './run';
 import { freeCast, grantedAltCosts } from './restrictions';
 import { activeStatics } from './statics';
 import { fitsObject, objInfo } from './objects';
+import { castsThisTurn } from '../stack/triggers';
+import { conditionWords } from '../stack/words';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
@@ -26,7 +28,7 @@ export interface AltCost {
   own?: boolean;
 }
 
-const describeCost = (c: Cost): string => {
+export const describeCost = (c: Cost): string => {
   if (c.kind === 'tap_other') return `tap ${typeof c.what.count === 'number' ? c.what.count : 'a'} untapped ${c.what.hasKeyword ? `${c.what.hasKeyword} ` : ''}creature${c.what.count === 1 ? '' : 's'}`;
   if (c.kind === 'pay_life') return `pay ${c.amount} life`;
   if (c.kind === 'sacrifice') return `sacrifice ${typeof c.what.count === 'number' && c.what.count > 1 ? c.what.count : 'a'} ${(c.what.types ?? ['permanent']).join(' ')}${typeof c.what.count === 'number' && c.what.count > 1 ? 's' : ''}`;
@@ -41,7 +43,14 @@ const describeCost = (c: Cost): string => {
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak', 'blitz', 'spectacle', 'surge'] as const;
+
+/** 702.137a spectacle: an opponent of `seat` lost life this turn. 702.117a surge: `seat` cast another spell this turn (a teammate's never applies here: no teams). */
+function lostLifeThisTurn(view: EngineView, seat: SeatId): boolean {
+  const m = view.overlay.memory;
+  return !!m && m.turn === view.table.turn && m.events.some((e) => e.kind === 'life' && e.seat !== seat && e.delta < 0);
+}
+const castThisTurn = (view: EngineView, seat: SeatId): boolean => castsThisTurn(view.overlay.memory, view.table.turn, seat).length > 0;
 
 /** 702.103b: what a spell cast bestowed targets: it is an Aura with enchant creature. */
 export const BESTOW_TARGET: ObjectSpec = { quantifier: 'target', types: ['creature'] };
@@ -84,6 +93,20 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       const mana = a.param && MANA.test(a.param.trim()) ? a.param.trim() : null;
       const inYard = !!view.table.players[seat]?.zones.graveyard.includes(iid);
       const inHand = !!view.table.players[seat]?.zones.hand.includes(iid);
+      const inCommand = !!view.table.players[seat]?.zones.command.includes(iid);
+      // 702.152a: blitz, for this cost instead of the mana cost: haste, "when it dies, draw a card", sacrificed at the next end step.
+      if (k === 'blitz' && (inHand || inCommand)) {
+        const costs = mana ? [{ kind: 'mana' as const, mana }] : keywordCost(a);
+        if (costs) {
+          const rest = costs.filter((c) => c.kind !== 'mana');
+          const m = costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
+          out.push({ alt: 'blitz', label: `Blitz ${m}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''}`, mana: m, costs: rest });
+        }
+      }
+      // 702.137a: spectacle, for this cost if an opponent lost life this turn.
+      if (k === 'spectacle' && mana && (inHand || inCommand) && lostLifeThisTurn(view, seat)) out.push({ alt: 'spectacle', label: `Spectacle ${mana}`, mana, costs: [] });
+      // 702.117a: surge, for this cost if you cast another spell this turn.
+      if (k === 'surge' && mana && (inHand || inCommand) && castThisTurn(view, seat)) out.push({ alt: 'surge', label: `Surge ${mana}`, mana, costs: [] });
       if (k === 'overload' && mana) out.push({ alt: 'overload', label: `Overload ${mana}`, mana, costs: [] });
       if (k === 'dash' && mana) out.push({ alt: 'dash', label: `Dash ${mana}`, mana, costs: [] });
       // 702.34a: flashback, cast from the graveyard for this cost (mana, or the record's worded cost:
@@ -178,6 +201,19 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       }
     }
   }
+  // 702.152a with 601.3e: "each creature spell you cast with mana value 4 or greater has blitz; the blitz cost is equal to
+  // its mana cost": the card in the hand (or command zone) is judged as the spell it would be.
+  if (def?.manaCost && (view.table.players[seat]?.zones.hand.includes(iid) || view.table.players[seat]?.zones.command.includes(iid))) {
+    const me = objInfo(view.table, iid);
+    for (const s of me ? activeStatics(view, behaviourOf) : []) {
+      const e = s.effect;
+      if (e.kind !== 'grant_all' || e.what.noun !== 'spell' || e.keywordCost !== 'its_mana_cost' || s.controller !== seat || !e.keywords.some((k) => k.toLowerCase() === 'blitz')) continue;
+      if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
+      if (out.some((o) => o.alt === 'blitz' && o.mana === def.manaCost)) continue;
+      const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+      out.push({ alt: 'blitz', label: `Blitz ${def.manaCost} (${from})`, mana: def.manaCost, costs: [] });
+    }
+  }
   // 118.9: "you may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast" (a permanent gives its controller's spells the cost).
   if (!view.table.players[seat]?.zones.battlefield.includes(iid)) for (const g of grantedAltCosts(view, behaviourOf, seat, iid)) {
     if (g.costs === 'free') continue;
@@ -204,4 +240,34 @@ export function overloaded(effects: Effect[]): Effect[] {
     return out;
   };
   return swap(effects) as Effect[];
+}
+
+/**
+ * Why `seat` can't cast this card with the way of casting `alt` right now, as a player would say it ("free only
+ * while you control a commander", "only from your graveyard"); null when the engine can't say more.
+ */
+export function altCostWhyNot(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, alt: string): string | null {
+  const card = view.table.cards[iid];
+  const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
+  if (!card || !b) return null;
+  const zones = view.table.players[seat]?.zones;
+  const abilities = b.faces[card.faceIndex]?.abilities ?? b.faces[0].abilities;
+  if (alt === 'other') {
+    const own = abilities.find((a) => a.kind === 'static' && a.effect.kind === 'alt_cost' && (a.zone ?? 'stack') === 'stack' && !a.effect.what);
+    const e = own?.kind === 'static' && own.effect.kind === 'alt_cost' ? own.effect : undefined;
+    if (e?.condition !== undefined) return `${e.costs === 'free' ? 'free' : 'that cost'} only while ${conditionWords(e.condition)}`;
+    return null;
+  }
+  const kw = abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === alt);
+  if (!kw) return `it has no ${alt}`;
+  const fromYard = ['flashback', 'escape', 'retrace', 'disturb'];
+  if (fromYard.includes(alt) && !zones?.graveyard.includes(iid)) return `${alt} works only from your graveyard`;
+  if ((alt === 'warp' || alt === 'sneak') && !zones?.hand.includes(iid)) return `${alt} works only from your hand`;
+  if (alt === 'blitz' && !zones?.hand.includes(iid) && !zones?.command.includes(iid)) return 'blitz works only from your hand or the command zone';
+  if (alt === 'spectacle') return 'spectacle only after an opponent lost life this turn';
+  if (alt === 'surge') return 'surge only after you cast another spell this turn';
+  if (alt === 'sneak') return 'sneak only in your declare blockers step, with an unblocked attacker to return';
+  if (alt === 'foretell') return card.faceDown ? 'only on a later turn than the one it was foretold' : 'it has to be foretold first (exiled face down from your hand)';
+  if (alt === 'miracle') return 'miracle is cast as you draw it, by hand';
+  return null;
 }

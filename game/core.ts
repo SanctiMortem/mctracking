@@ -809,6 +809,17 @@ export function apply(state: TableState, event: TableEvent): TableState {
       // Log only: the server shows the cards to that seat alone.
       break;
 
+    case 'hand_note':
+      // Log only: what was done by hand, and by whom.
+      break;
+
+    case 'commander_casts': {
+      const p = d.player(event.seat);
+      const n = Math.max(0, (p.commanderCasts[event.defId] ?? 0) + event.delta);
+      if (n) p.commanderCasts[event.defId] = n; else delete p.commanderCasts[event.defId];
+      break;
+    }
+
     default: {
       const never: never = event;
       throw new TableError(`Unknown event ${(never as { type: string }).type}`);

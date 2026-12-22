@@ -1,0 +1,886 @@
+{
+ "batch": "dec22-006",
+ "createdAt": "2026-12-22T20:51:07.072Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "98aa9424-5912-4bd6-9300-b3972a31d8af": {
+   "name": "Noble Hierarch",
+   "typeLine": "Creature — Human Druid",
+   "faces": [
+    {
+     "name": "Noble Hierarch",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "exalted",
+       "rule": "702.83"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{W}",
+          "{U}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Exalted keyword plus a three-colour mana ability."
+  },
+  "e9b6a394-691c-425a-9307-76d8edc7375e": {
+   "name": "Otawara, Soaring City",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Otawara, Soaring City",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{3}{U}"
+        },
+        {
+         "kind": "discard",
+         "amount": 1,
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "creature",
+           "enchantment",
+           "planeswalker"
+          ]
+         },
+         "to": "hand"
+        }
+       ],
+       "isManaAbility": false,
+       "costChange": {
+        "delta": "-{1}",
+        "per": {
+         "countOf": {
+          "quantifier": "each",
+          "controller": "you",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       },
+       "zone": "hand"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-02-18",
+     "says": "discarding the card is part of the cost",
+     "kind": "field",
+     "path": "faces[0].abilities[1].costs[1]",
+     "equals": {
+      "kind": "discard",
+      "amount": 1,
+      "what": {
+       "quantifier": "this"
+      }
+     }
+    }
+   ],
+   "notes": "Channel written as an ability activated from hand, as the accepted channel lands."
+  },
+  "5ac8e01c-b0a7-4855-a122-1cd26b07c4a5": {
+   "name": "Overflowing Basin",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Overflowing Basin",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Filter: {1} and tap for both colours."
+  },
+  "709d2f10-1585-48c3-9058-ddd5f62f0452": {
+   "name": "Overgrown Farmland",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Overgrown Farmland",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{W}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Slowland: two or more other lands."
+  },
+  "975ec9a3-6f20-4177-8211-82526e092538": {
+   "name": "Overgrown Tomb",
+   "typeLine": "Land — Swamp Forest",
+   "faces": [
+    {
+     "name": "Overgrown Tomb",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Shockland."
+  },
+  "d683d985-9888-4d21-8b5f-69e69ce4a03b": {
+   "name": "Path to Exile",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Path to Exile",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "search_library",
+         "who": "controller_of_target",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "optional": true,
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-01-27",
+     "says": "the exiled creature's controller does the search",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "controller_of_target"
+    },
+    {
+     "ruling": "2026-01-27",
+     "says": "the search is optional; no search, no shuffle",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].optional",
+     "equals": true
+    }
+   ],
+   "notes": "Search by the target's controller, in their own library, optional; style of the accepted Boseiju record."
+  },
+  "a13cbac0-4c76-4970-b61e-5f4e020ee95c": {
+   "name": "Phyrexian Delver",
+   "typeLine": "Creature — Phyrexian Zombie",
+   "faces": [
+    {
+     "name": "Phyrexian Delver",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "battlefield"
+        },
+        {
+         "kind": "lose_life",
+         "who": "you",
+         "amount": {
+          "stat": "mana_value",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Reanimate the target, then lose life equal to that card's mana value."
+  },
+  "c7a15ca4-085f-4d92-8387-c3711c04c8fa": {
+   "name": "Plateau",
+   "typeLine": "Land — Mountain Plains",
+   "faces": [
+    {
+     "name": "Plateau",
+     "abilities": []
+    }
+   ],
+   "notes": "Only reminder text: the mana comes from its basic land types."
+  },
+  "6eabebdf-c1a3-4789-a67f-859f0957c5df": {
+   "name": "Pond Prophet",
+   "typeLine": "Creature — Frog Advisor",
+   "faces": [
+    {
+     "name": "Pond Prophet",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "ETB draw."
+  },
+  "5330e24a-8568-446e-840a-594cd08bd1bc": {
+   "name": "Prairie Stream",
+   "typeLine": "Land — Plains Island",
+   "faces": [
+    {
+     "name": "Prairie Stream",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2015-08-25",
+     "says": "only basic lands count, not other lands with basic types",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.supertypes",
+     "equals": [
+      "basic"
+     ]
+    }
+   ],
+   "notes": "Enters tapped unless two or more basic lands."
+  },
+  "495348d7-bc11-4209-8b0f-72db2e6c6993": {
+   "name": "Primeval Herald",
+   "typeLine": "Creature — Elf Scout",
+   "faces": [
+    {
+     "name": "Primeval Herald",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Trample; enters-or-attacks optional basic land search."
+  },
+  "84b2d0f6-ad98-4a71-a3d5-645b0f2db6c6": {
+   "name": "Rally the Galadhrim",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Rally the Galadhrim",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "target",
+           "controller": "you",
+           "types": [
+            "creature"
+           ]
+          }
+         }
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "conspire",
+       "rule": "702.78"
+      }
+     ]
+    }
+   ],
+   "notes": "Token copy of target creature you control, as Kiki-Jiki; conspire kept as a keyword."
+  },
+  "8539f295-5d58-4436-a73a-b9277c4c7795": {
+   "name": "Rampant Growth",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Rampant Growth",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Basic land to the battlefield tapped, shuffle."
+  },
+  "032ec6e2-6cc3-4a97-9cc7-3233f5e11904": {
+   "name": "Reclamation Sage",
+   "typeLine": "Creature — Elf Shaman",
+   "faces": [
+    {
+     "name": "Reclamation Sage",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Whole effect optional."
+  },
+  "c23e5b80-08d2-4e24-9908-fe2aa4f30f6f": {
+   "name": "Reliquary Tower",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Reliquary Tower",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "no_max_hand_size",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "No maximum hand size; colourless mana."
+  },
+  "2550099d-b3e2-4eb6-9f36-0fc412828ca6": {
+   "name": "Rivendell",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Rivendell",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "legendary"
+          ],
+          "types": [
+           "creature"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{U}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "supertypes": [
+          "legendary"
+         ],
+         "types": [
+          "creature"
+         ]
+        },
+        "atLeast": 1
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Enters tapped unless a legendary creature; scry restricted the same way."
+  },
+  "185c70c1-8403-4ae5-b45d-3679d4ee092a": {
+   "name": "Rockfall Vale",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Rockfall Vale",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Slowland: two or more other lands."
+  },
+  "45181cb8-2090-4471-ba90-e5a8f04d525f": {
+   "name": "Sacred Foundry",
+   "typeLine": "Land — Mountain Plains",
+   "faces": [
+    {
+     "name": "Sacred Foundry",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Shockland."
+  },
+  "703243f0-8cb3-420f-958f-5fd4bde30293": {
+   "name": "Savannah",
+   "typeLine": "Land — Forest Plains",
+   "faces": [
+    {
+     "name": "Savannah",
+     "abilities": []
+    }
+   ],
+   "notes": "Only reminder text: the mana comes from its basic land types."
+  },
+  "2ae77795-6a80-498b-bf69-6fd612f601e4": {
+   "name": "Seaside Citadel",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Seaside Citadel",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{W}",
+          "{U}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Tapland, three colours."
+  },
+  "7ff007cb-c994-4643-a6d4-c58e030514e1": {
+   "name": "Seedguide Ash",
+   "typeLine": "Creature — Treefolk Druid",
+   "faces": [
+    {
+     "name": "Seedguide Ash",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 3,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Forest"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "upTo": true,
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Optional dies trigger; up to three Forests tapped."
+  }
+ }
+}

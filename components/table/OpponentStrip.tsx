@@ -23,6 +23,7 @@ import { poolText, poolTotal } from '@/rules/engine/mana';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { tw } from './words';
 import { PlayerBadges } from './PlayerBadges';
+import { LibraryTopCard, shownTop } from './libraryTop';
 
 interface Props {
   state: TableState;
@@ -91,6 +92,15 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
               {p.poison > 0 ? <Stat value={p.poison} label="poison" /> : null}
               <Stat value={p.zones.hand.length} label="hand" />
               <Stat value={p.zones.library.length} label="library" />
+              {shownTop(state, p.seat) ? (() => {
+                // 401.5: they play with the top card revealed: drawn here for everyone; a tap reads it.
+                const t = shownTop(state, p.seat)!;
+                return (
+                  <Pressable onPress={() => (onRead ? onRead(t.iid) : setRead(t.iid))} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('libraryTop.theirs', { name: p.name, card: state.defs[state.cards[t.iid].defId]?.name ?? '' })} testID={`revealed-top-${p.seat}`} style={styles.stat}>
+                    <LibraryTopCard state={state} top={t} width={22} />
+                  </Pressable>
+                );
+              })() : null}
               <Stat value={p.zones.battlefield.length} label="in play" />
               {p.zones.phased?.length ? <Stat value={p.zones.phased.length} label="phased" /> : null}
               <Stat value={p.zones.graveyard.length} label="grave" onPress={onZone ? () => onZone(p.seat, 'graveyard') : undefined} a11y={`${p.name}'s graveyard`} />
@@ -118,7 +128,7 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
       })}
     </ScrollView>
     {read && state.cards[read] ? (
-      <Sheet visible title={state.defs[state.cards[read].defId]?.name ?? 'Commander'} subtitle={`${state.players[state.cards[read].owner]?.name ?? ''}'s commander`} onClose={() => setRead(null)}>
+      <Sheet visible title={state.defs[state.cards[read].defId]?.name ?? 'Commander'} subtitle={state.cards[read].commander ? `${state.players[state.cards[read].owner]?.name ?? ''}'s commander` : tw('libraryTop.revealedHint')} onClose={() => setRead(null)}>
         <View style={styles.readCard}><BoardCard def={state.defs[state.cards[read].defId]} card={state.cards[read]} width={260} large /></View>
         {state.defs[state.cards[read].defId]?.oracleText ? <Text style={styles.readText}>{state.defs[state.cards[read].defId]!.oracleText}</Text> : null}
       </Sheet>

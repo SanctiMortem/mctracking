@@ -309,6 +309,24 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     return (a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat]) ?? null;
   }
   if ('aggregate' in a) {
+    // "The total power of those creatures" on a "one or more … die" trigger: each of them as it last was on the
+    // battlefield (608.2h), the ones still there as they are now.
+    const ids = a.among.quantifier === 'that' ? env.context?.iids ?? (env.context?.iid ? [env.context.iid] : null) : null;
+    if (ids) {
+      const onField = (iid: string) => env.table.players.some((p) => p.zones.battlefield.includes(iid));
+      const key = a.stat === 'mana_value' ? 'manaValue' : a.stat;
+      // (Its last-known information first: one that died and came back since is a new object, 400.7 — Ojer Kaslem
+      // returned as a land has no power, the creature that died had.)
+      const vals = ids.map((iid) => {
+        const l = env.context?.lkis?.[iid] ?? (iid === env.context?.iid ? env.context?.lki : undefined);
+        if (l) return (l as Record<string, number | undefined>)[key];
+        if (onField(iid)) { const o = info(env, iid); return o ? (o as unknown as Record<string, number | undefined>)[key] : undefined; }
+        return undefined;
+      });
+      if (vals.some((v) => v === undefined)) return null;
+      const nums = vals as number[];
+      return a.aggregate === 'greatest' ? (nums.length ? Math.max(...nums) : 0) : nums.reduce((x, y) => x + y, 0);
+    }
     const objs = a.among.zone && a.among.zone !== 'battlefield' ? offBattlefield(a.among, env, pick) : each(a.among);
     if (objs.includes(null)) return null;
     const vals = (objs as ObjInfo[]).map((o) => (a.stat === 'power' ? o.power : a.stat === 'toughness' ? o.toughness : o.manaValue));
@@ -524,7 +542,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       // (Back in a hand or library the card has a new id: only what it was is known.)
       const seen = o ?? (lki && env.context?.player !== undefined ? { name: '', controller: env.context.player, owner: env.context.player, typeLine: '' } : null);
       if (!seen) return null;
-      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}) } : seen;
+      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}) } : seen;
       return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     }
     case 'this_turn': {
@@ -567,4 +585,26 @@ function notCast(env: CondEnv): false | null {
   const card = env.table.cards[iid];
   if (card?.isToken) return false;
   return env.overlay?.entered?.[iid] && env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? false : null;
+}
+
+/**
+ * For the words a question shows (never for the rules): every amount inside `x` the engine can work out now
+ * replaced by its number ("mana value less than its mana value" → "less than 5", "deal damage equal to its
+ * power" → "deal 7 damage"). Amounts it can't work out stay as they are.
+ */
+export function withKnownAmounts<T>(x: T, env: CondEnv): T {
+  const isAmount = (o: Record<string, unknown>) => 'countOf' in o || ('counters' in o && 'on' in o) || ('stat' in o && 'of' in o) || 'aggregate' in o || 'devotion' in o || 'countPlayers' in o;
+  const walk = (v: unknown, depth: number): unknown => {
+    if (!v || typeof v !== 'object' || depth > 12) return v;
+    if (Array.isArray(v)) return v.map((y) => walk(y, depth + 1));
+    const o = v as Record<string, unknown>;
+    if (isAmount(o)) {
+      try { const n = evalAmount(o as never, env); if (typeof n === 'number') return n; } catch { /* words only */ }
+      return v;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, y] of Object.entries(o)) out[k] = walk(y, depth + 1);
+    return out;
+  };
+  return walk(x, 0) as T;
 }

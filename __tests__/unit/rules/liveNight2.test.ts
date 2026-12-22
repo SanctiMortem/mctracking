@@ -145,7 +145,7 @@ describe('firebending (702.189)', () => {
     const g = new LiveTable(CARDS, [['Bender'], ['Bear']], records).put(0, 'Bender').act({ kind: 'start' });
     toAttack(g, ['Bender']);
     settle(g);
-    expect(notes(g)).toMatch(/adds R2 .*until end of combat/);
+    expect(notes(g)).toMatch(/adds {R}{R} .*until end of combat/);
     expect(tied(g)).toHaveLength(0);
   });
 

@@ -13,6 +13,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { commandersOf } from './OpponentStrip';
+import { LibraryTopCard, shownTop } from './libraryTop';
 import { tableStyles, useTableColors } from './Sheet';
 import { tw } from './words';
 import { Z } from './layers';
@@ -23,6 +24,7 @@ export const ZoneRail = memo(function ZoneRail({ state, seat, onZone, onCommande
   state: TableState;
   seat: number;
   onZone: (seat: number, zone: 'graveyard' | 'exile') => void;
+  /** Read a card of theirs large: a commander, or their revealed top card. */
   onCommander: (seat: number, iid: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -34,11 +36,19 @@ export const ZoneRail = memo(function ZoneRail({ state, seat, onZone, onCommande
     return id && state.cards[id] ? <BoardCard def={state.defs[state.cards[id].defId]} card={state.cards[id]} width={W} /> : null;
   };
   const cmdrs = commandersOf(state, seat).slice(0, 2);
+  const revealed = shownTop(state, seat);
   return (
     <View style={styles.rail} testID={`zone-rail-${seat}`} accessibilityLabel={tw('rail.label', { name: p.name })}>
-      <Item label={tw('bar.library')} count={p.zones.library.length} a11y={tw('rail.library', { name: p.name, n: p.zones.library.length })}>
-        {p.zones.library.length ? <CardBack width={W} /> : null}
-      </Item>
+      {revealed ? (
+        // 401.5: they play with the top card revealed: everyone sees it; a tap reads it.
+        <Item label={tw('bar.library')} count={p.zones.library.length} a11y={tw('libraryTop.theirs', { name: p.name, card: state.defs[state.cards[revealed.iid].defId]?.name ?? '' })} onPress={() => onCommander(seat, revealed.iid)}>
+          <LibraryTopCard state={state} top={revealed} width={W} />
+        </Item>
+      ) : (
+        <Item label={tw('bar.library')} count={p.zones.library.length} a11y={tw('rail.library', { name: p.name, n: p.zones.library.length })}>
+          {p.zones.library.length ? <CardBack width={W} /> : null}
+        </Item>
+      )}
       <Item label={tw('bar.graveyard')} count={p.zones.graveyard.length} icon="trash-2" a11y={tw('rail.graveyard', { name: p.name, n: p.zones.graveyard.length })} onPress={() => onZone(seat, 'graveyard')}>
         {topOf('graveyard')}
       </Item>

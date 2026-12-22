@@ -118,7 +118,7 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
     const k = e.factor ?? 2;
     mine = scale(mine, k);
     factor *= k;
-    why.push(`${name(r.sourceIid)}: ×${k}`);
+    why.push(`${name(r.sourceIid)} makes it ${k === 2 ? 'twice' : k === 3 ? 'three times' : `${k} times`} as much`);
   }
   const pools: Record<string, ManaPool> = { [String(seat)]: mine };
   // Triggered mana abilities (605.1b, 605.4a): resolved at once, no stack.
@@ -139,7 +139,7 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
         const who = a.effects.some((e) => e.kind === 'add_mana' && (e.who === 'that_player' || e.who === 'its_controller')) ? seat : card.controller;
         pools[String(who)] = addPool(pools[String(who)], extra);
         extras[String(who)] = addPool(extras[String(who)], extra);
-        why.push(`${name(src)}: +${poolTotal(extra)}`);
+        why.push(`${name(src)} adds ${poolTotal(extra)} more`);
       }
     }
   }

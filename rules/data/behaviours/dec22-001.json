@@ -1,0 +1,1023 @@
+{
+ "batch": "dec22-001",
+ "createdAt": "2026-12-22T20:51:02.312Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "2f497352-c812-48c4-a922-cc311bcdcdc6": {
+   "name": "Arboreal Alliance",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Arboreal Alliance",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treefolk",
+          "power": "X",
+          "toughness": "X",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Treefolk"
+          ],
+          "sizeAmount": "X"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "one_or_more",
+         "subtypes": [
+          "Elf"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "populate",
+         "who": "you",
+         "rule": "701.36"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-03",
+     "says": "one trigger for the whole attack however many Elves attack",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.quantifier",
+     "equals": "one_or_more"
+    },
+    {
+     "ruling": "2023-11-03",
+     "says": "the Treefolk is X by X, so 0/0 when X is 0 or the card was not cast",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].token.sizeAmount",
+     "equals": "X"
+    },
+    {
+     "ruling": "2024-01-12",
+     "says": "populate is the keyword action, no target",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].name",
+     "equals": "populate"
+    }
+   ],
+   "notes": "Writer right except the token: power/toughness \"X\" alone is never worked out by the engine (resolve.ts create_token reads sizeAmount); added sizeAmount \"X\" (the X paid, 107.3m)."
+  },
+  "ef71ef07-8a35-41ec-a851-d95e9e3a221b": {
+   "name": "Bilbo's Gambit",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Bilbo's Gambit",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "gift",
+       "param": "a Treasure",
+       "rule": "702.174"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell"
+         },
+         "to": "hand"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "gift_promised"
+         },
+         "then": [
+          {
+           "kind": "rule",
+           "rule": {
+            "kind": "cant",
+            "who": "each_player",
+            "action": "cast_spells"
+           },
+           "duration": "end_of_turn"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-06-29",
+     "says": "gift a Treasure: the chosen opponent gets a Treasure before the other effects",
+     "kind": "field",
+     "path": "faces[0].abilities[0].param",
+     "equals": "a Treasure"
+    },
+    {
+     "ruling": "2026-06-29",
+     "says": "the cast-lock applies only if the gift was promised",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].condition",
+     "equals": {
+      "kind": "gift_promised"
+     }
+    }
+   ],
+   "notes": "Agreed with the writer. Engine gap: bounce of a target SPELL to hand is not handled in resolve.ts (only exile of a spell has the stack branch); the bounce currently does nothing."
+  },
+  "f8b9dd54-0837-47f4-ad14-7a0322d46d5f": {
+   "name": "Birthing Pod",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Birthing Pod",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}{G/P}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "zone": "library",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": {
+            "sum": [
+             1,
+             {
+              "stat": "mana_value",
+              "of": {
+               "quantifier": "that"
+              }
+             }
+            ]
+           }
+          }
+         },
+         "to": "battlefield",
+         "shuffle": true
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2011-06-01",
+     "says": "mana value of the sacrificed creature (a token is 0, a copy uses what it copies) plus one",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.stat",
+     "equals": {
+      "stat": "mana_value",
+      "op": "==",
+      "value": {
+       "sum": [
+        1,
+        {
+         "stat": "mana_value",
+         "of": {
+          "quantifier": "that"
+         }
+        }
+       ]
+      }
+     }
+    },
+    {
+     "ruling": "2011-06-01",
+     "says": "Phyrexian green in the activation cost, paid with G or 2 life",
+     "kind": "field",
+     "path": "faces[0].abilities[0].costs[0].mana",
+     "equals": "{1}{G/P}"
+    }
+   ],
+   "notes": "Agreed. that = the creature sacrificed as the cost, with last-known mana value (live.ts sets context.iid + lki from paid costs; resolve.ts search_library resolves the stat amount). Same shape as Oswald Fiddlebender."
+  },
+  "37a5ab64-12e4-4aad-9a09-46a26fe9953b": {
+   "name": "Birthing Ritual",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Birthing Ritual",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ]
+        },
+        "atLeast": 1
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 7,
+         "rest": "stay"
+        },
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "dig",
+           "who": "you",
+           "amount": 7,
+           "take": {
+            "upTo": 1,
+            "optional": true,
+            "what": {
+             "quantifier": "a",
+             "noun": "card",
+             "types": [
+              "creature"
+             ],
+             "stat": {
+              "stat": "mana_value",
+              "op": "<=",
+              "value": {
+               "sum": [
+                1,
+                {
+                 "stat": "mana_value",
+                 "of": {
+                  "quantifier": "that"
+                 }
+                }
+               ]
+              }
+             }
+            },
+            "to": "battlefield"
+           },
+           "rest": "bottom_random"
+          }
+         ],
+         "ifNot": [
+          {
+           "kind": "dig",
+           "who": "you",
+           "amount": 7,
+           "rest": "bottom_random"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "does not trigger unless you control a creature (rechecked on resolution)",
+     "kind": "field",
+     "path": "faces[0].abilities[0].condition",
+     "equals": {
+      "kind": "controls",
+      "who": "you",
+      "what": {
+       "quantifier": "a",
+       "types": [
+        "creature"
+       ]
+      },
+      "atLeast": 1
+     }
+    },
+    {
+     "ruling": "2024-06-07",
+     "says": "X uses the sacrificed creature as it last existed, plus one",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].ifDo[0].take.what.stat.value",
+     "equals": {
+      "sum": [
+       1,
+       {
+        "stat": "mana_value",
+        "of": {
+         "quantifier": "that"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "ruling": "2024-06-07",
+     "says": "the creature put onto the battlefield is optional, the rest go to the bottom at random",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].ifDo[0].take.optional",
+     "equals": true
+    }
+   ],
+   "notes": "Agreed: look (dig rest stay) before the sacrifice choice so the player sees the cards, then the same seven are taken from in ifDo or all bottomed in ifNot. Engine gaps: (1) after a sacrifice EFFECT, that is not the sacrificed creature in amounts (resolve.ts amount() reads context.iid, which sacrifice does not set); (2) dig take.what stat amounts are not evaluated (search.ts searchCandidates gets no amount), so every creature card is offered as unsure and the limit is not enforced."
+  },
+  "cc4bc5d7-ed37-4a80-a5e7-eb68c255cbef": {
+   "name": "Bladewing, Deathless Tyrant",
+   "typeLine": "Legendary Creature — Dragon Skeleton",
+   "faces": [
+    {
+     "name": "Bladewing, Deathless Tyrant",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "haste",
+       "rule": "702.10"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "orPlaneswalker": true,
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "noun": "card",
+           "types": [
+            "creature"
+           ],
+           "zone": "graveyard",
+           "controller": "you"
+          }
+         },
+         "token": {
+          "name": "Zombie Knight",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "black"
+          ],
+          "types": [
+           "creature",
+           "Zombie",
+           "Knight"
+          ],
+          "keywords": [
+           "menace"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-09-09",
+     "says": "creature cards in your graveyard counted on resolution, including ones that died in that damage step",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].amount",
+     "equals": {
+      "countOf": {
+       "quantifier": "each",
+       "noun": "card",
+       "types": [
+        "creature"
+       ],
+       "zone": "graveyard",
+       "controller": "you"
+      }
+     }
+    },
+    {
+     "ruling": "2022-09-09",
+     "says": "triggers on combat damage to a player or a planeswalker",
+     "kind": "field",
+     "path": "faces[0].abilities[2].event.orPlaneswalker",
+     "equals": true
+    }
+   ],
+   "notes": "Agreed with the writer."
+  },
+  "290323d7-d8cb-4706-87d9-b920a4e2f680": {
+   "name": "Daemogoth Woe-Eater",
+   "typeLine": "Creature — Demon",
+   "faces": [
+    {
+     "name": "Daemogoth Woe-Eater",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "sacrifice",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "sacrifices",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "discard",
+         "who": "each_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-04-16",
+     "says": "triggers whenever you sacrifice it, its own upkeep trigger included",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event",
+     "equals": {
+      "on": "sacrifices",
+      "who": "you",
+      "what": {
+       "quantifier": "this"
+      }
+     }
+    },
+    {
+     "ruling": "2021-04-16",
+     "says": "the upkeep sacrifice is not optional and may pick this creature",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what",
+     "equals": {
+      "quantifier": "a",
+      "types": [
+       "creature"
+      ]
+     }
+    }
+   ],
+   "notes": "Agreed. sacrificed is a look-back event (triggers.ts LOOKS_BACK), so the card sees its own sacrifice."
+  },
+  "92cda790-7907-47d1-8e5a-d3364c1e881f": {
+   "name": "Danny Pink",
+   "typeLine": "Legendary Creature — Human Soldier Advisor",
+   "faces": [
+    {
+     "name": "Danny Pink",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "mentor",
+       "rule": "702.134"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [],
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "counter_placed",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          "firstTimeEachTurn": true,
+          "effects": [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         }
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Agreed: mentor keyword; granted trigger uses firstTimeEachTurn (18f), counter of any kind. Mentor rulings concern the keyword only."
+  },
+  "9b7d037f-3269-4e3b-9744-a977acb69c67": {
+   "name": "Incinerator of the Guilty",
+   "typeLine": "Creature — Dragon",
+   "faces": [
+    {
+     "name": "Incinerator of the Guilty",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "choose",
+           "who": "you",
+           "choice": "number"
+          },
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "any_number",
+            "noun": "card",
+            "zone": "graveyard",
+            "controller": "you",
+            "totalManaValue": {
+             "op": ">=",
+             "value": {
+              "ref": "number_chosen"
+             }
+            }
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reflexive",
+           "amount": {
+            "ref": "number_chosen"
+           },
+           "effects": [
+            {
+             "kind": "damage",
+             "to": {
+              "quantifier": "each",
+              "anyTypes": [
+               "creature",
+               "planeswalker"
+              ],
+              "controller": "that_player"
+             },
+             "amount": {
+              "ref": "that_much"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-02-02",
+     "says": "evidence can be collected only with cards totalling at least X",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].effects[1].what.totalManaValue",
+     "equals": {
+      "op": ">=",
+      "value": {
+       "ref": "number_chosen"
+      }
+     }
+    },
+    {
+     "ruling": "2024-02-02",
+     "says": "collecting evidence is a choice",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "may"
+    }
+   ],
+   "notes": "Collect evidence X as choose a number + exile any number from your graveyard with total mana value >= it (same exile shape as collect-evidence costs: Detective's Phoenix); no keyword_action collect_evidence exists in the engine. Changed: the reflexive now carries X (amount number_chosen, damage that_much): a reflexive trigger resolves with a fresh tally, so number_chosen inside it was null. Engine gaps: totalManaValue is not enforced on an exile EFFECT (resolve.ts NOT_PER_OBJECT ignores it), and collect evidence events are not emitted."
+  },
+  "26747bdc-6bd4-4218-ae83-bd46c7668880": {
+   "name": "Kethek, Crucible Goliath",
+   "typeLine": "Legendary Creature — Phyrexian Beast",
+   "faces": [
+    {
+     "name": "Kethek, Crucible Goliath",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "another",
+            "types": [
+             "creature"
+            ]
+           }
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "reveal_until",
+           "who": "you",
+           "until": {
+            "quantifier": "a",
+            "noun": "card",
+            "types": [
+             "creature"
+            ],
+            "notSupertypes": [
+             "legendary"
+            ],
+            "stat": {
+             "stat": "mana_value",
+             "op": "<",
+             "value": {
+              "stat": "mana_value",
+              "of": {
+               "quantifier": "that"
+              }
+             }
+            }
+           },
+           "to": "battlefield",
+           "rest": "bottom_random"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-02-04",
+     "says": "mana value compared with the sacrificed creature (X counts as 0)",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].ifDo[0].until.stat",
+     "equals": {
+      "stat": "mana_value",
+      "op": "<",
+      "value": {
+       "stat": "mana_value",
+       "of": {
+        "quantifier": "that"
+       }
+      }
+     }
+    },
+    {
+     "ruling": "2023-02-04",
+     "says": "only another creature can be sacrificed",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].effects[0].what.quantifier",
+     "equals": "another"
+    }
+   ],
+   "notes": "Agreed: may sacrifice + ifDo reveal_until (convention 6). Engine gaps: that after a sacrifice effect is not the sacrificed creature in amounts (context.iid not set by sacrifice), and reveal_until filters go through search.ts without amount, so the first nonlegendary creature card is unsure and the whole reveal goes manual."
+  },
+  "15fbb7b1-c62d-4f82-9f35-2c10299779f4": {
+   "name": "Lurking Predators",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Lurking Predators",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "reveal",
+         "who": "you",
+         "what": "top_of_library"
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "that",
+           "noun": "card",
+           "types": [
+            "creature"
+           ]
+          }
+         },
+         "then": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "library",
+           "to": "battlefield"
+          }
+         ],
+         "else": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "move",
+             "what": {
+              "quantifier": "that"
+             },
+             "from": "library",
+             "to": "library_bottom"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-10-01",
+     "says": "a revealed creature card must be put onto the battlefield",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].then",
+     "equals": [
+      {
+       "kind": "move",
+       "what": {
+        "quantifier": "that"
+       },
+       "from": "library",
+       "to": "battlefield"
+      }
+     ]
+    },
+    {
+     "ruling": "2009-10-01",
+     "says": "otherwise you may bottom it; if not it stays on top",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].else[0].kind",
+     "equals": "may"
+    }
+   ],
+   "notes": "Agreed with the writer."
+  },
+  "7f89c0ee-b914-406c-8a3f-98424a52ae14": {
+   "name": "Mirri's Guile",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Mirri's Guile",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 3,
+         "rest": "top_any_order"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Agreed: whole ability optional, look at three, back in any order."
+  },
+  "65259ba4-956d-46a3-abd9-791d02015b41": {
+   "name": "Mists of Lórien",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Mists of Lórien",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "replicate",
+       "param": "{U}",
+       "rule": "702.56"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ]
+         },
+         "to": "hand"
+        },
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "each",
+          "noun": "permanent",
+          "notTypes": [
+           "land"
+          ],
+          "notThat": true,
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": {
+            "stat": "mana_value",
+            "of": {
+             "quantifier": "that"
+            }
+           }
+          }
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-03",
+     "says": "mana value of the target compared (X counts as 0)",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].what.stat",
+     "equals": {
+      "stat": "mana_value",
+      "op": "==",
+      "value": {
+       "stat": "mana_value",
+       "of": {
+        "quantifier": "that"
+       }
+      }
+     }
+    },
+    {
+     "ruling": "2023-11-03",
+     "says": "the other permanents are untargeted: only the one target can make it fizzle",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].what.quantifier",
+     "equals": "each"
+    }
+   ],
+   "notes": "Agreed. Engine: that = the spell's first target, mana value read from the table object as it was before the spell resolved (resolve.ts amount(): objInfo of firstTargetIid), so the battlefield value; the target already moved to hand is out of the each pool."
+  }
+ }
+}

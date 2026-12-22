@@ -22,6 +22,10 @@ import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage
 import { OpponentStrip } from './OpponentStrip';
 import { SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
 import { turnMarks } from './turnMarks';
+import type { BehaviourOf } from '@/rules/engine/run';
+import { playerBadges } from './playerStatus';
+import { chipBadges, shortChip } from './playerInfo';
+import { PlayerTurnRow } from './PlayerTurnRow';
 import { tw } from './words';
 import { snapshotOf } from '@/rules/engine/live';
 
@@ -31,6 +35,8 @@ const SEAT = 0;
 export interface TableSeats {
   mySeat: number;
   connected: number[];
+  /** Seats whose phone closed or went to the background (server numbering). */
+  away?: number[];
 }
 
 interface Props {
@@ -88,6 +94,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
                   <Text style={styles.life}>{p.life}</Text>
                 </View>
                 {calm && hits.get(`seat:${p.seat}`) ? <HitFloat key={hits.get(`seat:${p.seat}`)!.key} n={hits.get(`seat:${p.seat}`)!.n} /> : null}
+                <ChipBadges state={state} seat={p.seat} />
                 <View style={styles.line}>
                   <Text style={styles.small} numberOfLines={1}>{p.poison > 0 ? tw('players.poison', { n: p.poison }) : tw('players.cards', { n: hand })}</Text>
                   {p.lost ? <Text style={styles.small}>{tw('players.lost')}</Text>
@@ -123,6 +130,20 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
 });
 
 /** One player's details, from a second tap on their chip: everything the wide strip used to show, and the commander damage steppers. */
+/** S-10: an opponent's monarch, initiative, counters and effects on their chip, a few glyphs and "+N"; the details sheet has the words. */
+function ChipBadges({ state, seat }: { state: TableState; seat: number }) {
+  const styles = useThemedStyles(createStyles);
+  const all = playerBadges(state, seat);
+  if (!all.length) return null;
+  const { shown, more } = chipBadges(all);
+  return (
+    <View style={styles.line} testID={`chip-badges-${seat}`} accessible accessibilityLabel={all.map((b) => b.line).join('; ')}>
+      {shown.map((b) => <Text key={b.key} style={styles.badge} numberOfLines={1}>{shortChip(b)}</Text>)}
+      {more ? <Text style={styles.badge}>{`+${more}`}</Text> : null}
+    </View>
+  );
+}
+
 /** The chips: a sideways scroll in portrait; in the landscape column they wrap, two to a line. */
 function Chips({ column, children }: { column: boolean; children: ReactNode }) {
   const styles = useThemedStyles(createStyles);
@@ -132,8 +153,10 @@ function Chips({ column, children }: { column: boolean; children: ReactNode }) {
   );
 }
 
-export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch, onZone, onExileTop, onClose }: {
+export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch, onZone, onExileTop, onByHand, onClose, behaviourOf }: {
   state: TableState;
+  /** Rules engine on: lands left and the maximum hand size in the "This turn" row. */
+  behaviourOf?: BehaviourOf;
   seat: number | null;
   /** Open straight on reading this commander (from the zone rail). */
   read?: string;
@@ -143,6 +166,8 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
   onZone: (seat: number, zone: 'graveyard' | 'exile') => void;
   /** Rules engine on: "Exile the top card of their library…" by hand (Ragavan and the like). */
   onExileTop?: (seat: number) => void;
+  /** Rules engine on: "By hand…" for this player (ByHandSheet.tsx: life, poison, counters, monarch, turns, effects). */
+  onByHand?: (seat: number) => void;
   onClose: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -164,9 +189,11 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
         </>
       ) : (
         <>
+          <PlayerTurnRow state={state} seat={who.seat} behaviourOf={behaviourOf} />
           <OpponentStrip state={state} mySeat={seats?.mySeat ?? 0} connected={seats?.connected ?? state.players.map((p) => p.seat)} only={who.seat} onRead={setReading} onZone={(s, zone) => { close(); onZone(s, zone); }} />
           <SheetAction label={tw('players.lookBoard')} onPress={() => { close(); onWatch(who.seat); }} />
           {onExileTop && !who.lost ? <SheetAction label={tw('mayPlay.exileTopOf', { name: who.name })} hint={tw('mayPlay.exileTopHint')} disabled={!who.zones.library.length} onPress={() => { close(); onExileTop(who.seat); }} /> : null}
+          {onByHand ? <SheetAction label={tw('byHand.playerMenu')} hint={tw('byHand.playerMenuHint')} onPress={() => { close(); onByHand(who.seat); }} /> : null}
           <SectionLabel>{tw('players.cmdr', { name: who.name })}</SectionLabel>
           <CommanderDamageSteppers state={state} seat={who.seat} actor={SEAT} dispatch={dispatch} />
         </>
@@ -199,6 +226,7 @@ const createStyles = tableStyles((T) => ({
   life: { fontFamily: T.fontNumber, color: T.text, fontSize: 17, lineHeight: 22, flexShrink: 0 },
   small: { flex: 1, fontFamily: T.font, color: T.muted, fontSize: 11 },
   tagTurn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 11 },
+  badge: { fontFamily: T.fontMedium, color: T.text, fontSize: 10, maxWidth: 52 },
   tagAct: { fontFamily: T.fontMedium, color: T.priority, fontSize: 11 },
   lifeChip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingHorizontal: 9, minHeight: 44, borderRadius: 22, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line, overflow: 'hidden' as const },
   lifeValue: { fontFamily: T.fontNumber, color: T.text, fontSize: 20 },

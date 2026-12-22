@@ -246,6 +246,29 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     const dz = await manual(g, [{ type: 'move', seat: 0, iids: [bear], to: 'graveyard', destroy: true }]);
     await new Promise((r) => setTimeout(r, 200));
     check(dz.t === 'update' && n.view.players[0].zones.graveyard.includes(bear), '[destroy] a move marked destroy reaches the graveyard on the other phone');
+    // By hand on another player's things (rules action by_hand, game/validate.ts validateByHand): allowed, logged with who did it; never a hidden card.
+    const byHand = (p: Phone, events: unknown[], edit?: unknown) => p.act({ kind: 'rules', action: { kind: 'by_hand', seat: p.seat, events, ...(edit ? { edit } : {}) } });
+    const bear2 = g.view.players[0].zones.hand[0];
+    await manual(g, [{ type: 'move', seat: 0, iids: [bear2], to: 'battlefield' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    const tapIt = await byHand(n, [{ type: 'tap', seat: 1, iids: [bear2], tapped: true }, { type: 'counter', seat: 1, iid: bear2, kind: '-1/-1', delta: 1 }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(tapIt.t === 'update' && g.view.cards[bear2]?.tapped && g.view.cards[bear2]?.counters?.['-1/-1'] === 1, `[by hand] Ana taps Gabo's Bear and puts a -1/-1 counter on it (${tapIt.reason ?? 'ok'})`);
+    check(g.lines.some((l) => /^By hand: tapped P0's Bear/.test(l)), `[by hand] Gabo's log says Ana did it ("${g.lines.find((l) => /By hand/.test(l))}")`);
+    const hidden = await byHand(n, [{ type: 'move', seat: 1, iids: [g.view.players[0].zones.hand[0]], to: 'graveyard' }]);
+    check(hidden.t === 'reject', `[by hand] Ana can't touch a card in Gabo's hand (${hidden.reason})`);
+    const steal = await byHand(n, [], { what: 'control', iid: bear2, to: 1, until: 'end_of_turn' });
+    await new Promise((r) => setTimeout(r, 200));
+    check(steal.t === 'update' && g.view.cards[bear2]?.controller === 1, `[by hand] Ana gains control of the Bear until end of turn (${steal.reason ?? 'ok'})`);
+    const life = await byHand(n, [{ type: 'life', seat: 0, delta: -2 }, { type: 'designation', seat: 0, which: 'monarch' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(life.t === 'update' && g.view.monarch === 0, `[by hand] Ana makes Gabo the monarch and takes 2 life (${life.reason ?? 'ok'})`);
+    const exiled = g.view.players[0].zones.hand[0];
+    await manual(g, [{ type: 'move', seat: 0, iids: [exiled], to: 'exile' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    const time = await manual(g, [{ type: 'counter', seat: 0, iid: g.view.players[0].zones.exile[0], kind: 'time', delta: 3 }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(time.t === 'update' && n.view.cards[n.view.players[0].zones.exile[0]]?.counters?.time === 3, `[suspend] Gabo puts 3 time counters on his card in exile (${time.reason ?? 'ok'})`);
     g.ws.close(); n.ws.close();
   }
   // ── Auto-pass, waiting info and commander damage: creature decks, no instants anywhere ──
@@ -399,7 +422,11 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     if (shocks().length < 2) check(false, '[flow] Gabo has two Shocks in hand');
     else {
       await shock();
-      check(!n.view.rules?.stack?.items?.length && n.view.players[1].life === 38, `[flow] Ana was passed for: Shock resolved (${n.view.players[1].life})`);
+      // Targeted by default: a spell aimed at Ana stops her even on auto-pass (2026-12 "stop when something targets you").
+      check(n.view.rules?.stack?.priority === 1 && n.view.rules?.stack?.items?.length === 1, '[flow] a Shock aimed at Ana stops her (targeted)');
+      await n.act({ kind: 'rules', action: { kind: 'pass', seat: 1 } });
+      await new Promise((r) => setTimeout(r, 200));
+      check(!n.view.rules?.stack?.items?.length && n.view.players[1].life === 38, `[flow] her Pass resolved Shock (${n.view.players[1].life})`);
       await n.act({ kind: 'rules', action: { kind: 'hold', seat: 1, mode: 'all' } });
       await new Promise((r) => setTimeout(r, 150));
       check(JSON.stringify(g.view.rules?.holdAll) === '[1]', "[flow] Ana's Hold: All is public on Gabo's phone");
@@ -409,6 +436,62 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
       await new Promise((r) => setTimeout(r, 200));
       check(n.view.players[1].life === 36 && !g.view.rules?.holdAll, '[flow] her Pass resolved it and ended Hold: All');
     }
+    g.ws.close(); n.ws.close();
+  }
+
+  // ── Away (A-11): Ana's phone closes while the table waits on her; after the wait the host, only the host, passes for her ──
+  {
+    const [g, n] = await seated([deck(0), deck(1)], 'w');
+    const sh = g.view.players[0].zones.hand.find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === 'Shock');
+    await g.act({ kind: 'rules', action: { kind: 'cast', seat: 0, iid: sh, targets: { t0: [{ seat: 1 }] }, pay: { self: true } } });
+    await g.act({ kind: 'rules', action: { kind: 'pass', seat: 0 } });
+    await new Promise((r) => setTimeout(r, 150));
+    check(n.view.rules?.stack?.priority === 1, '[away] the table waits on Ana (her priority, Shock on the stack)');
+    const own = await n.act({ kind: 'rules', action: { kind: 'act_for', seat: 1, for: 0 } });
+    check(own.t === 'reject', `[away] Ana's phone can't act for the host (${own.reason})`);
+    const here = await g.act({ kind: 'rules', action: { kind: 'act_for', seat: 0, for: 1 } });
+    check(here.t === 'reject' && /at the table/.test(here.reason), `[away] nobody acts for Ana while she is here (${here.reason})`);
+    const seen = g.wait((m) => m.t === 'presence' && Array.isArray(m.away) && m.away.includes(1));
+    n.ws.close();
+    check(!!(await seen.catch(() => null)), "[away] the host's phone hears that Ana is away");
+    let r = await g.act({ kind: 'rules', action: { kind: 'act_for', seat: 0, for: 1 } });
+    const wait = r.t === 'reject' ? Number(/wait (\d+) s/.exec(r.reason)?.[1] ?? 0) : 0;
+    check(r.t === 'update' || wait > 0, `[away] too soon is refused with the time left (${r.reason ?? 'no wait set'})`);
+    if (r.t === 'reject' && wait > 0 && wait <= 65) {
+      await new Promise((res) => setTimeout(res, wait * 1000 + 300));
+      r = await g.act({ kind: 'rules', action: { kind: 'act_for', seat: 0, for: 1 } });
+    }
+    await new Promise((res) => setTimeout(res, 150));
+    check(r.t === 'update' && g.view.players[1].life === 38, `[away] the host passed for Ana: Shock resolved (${g.view.players[1].life})`);
+    check((g.view.rules?.notes ?? []).some((x: string) => /passed priority for P1, who is away/.test(x)), '[away] the notes say who passed for whom');
+    g.ws.close();
+  }
+
+  // ── Hidden and linked cards (2026-12-22): "look at the top card of your library any time", a top card revealed ──
+  {
+    const seer = card('Root Seer', 'Creature — Elf Druid', 'You may look at the top card of your library any time.\nYou may play lands from the top of your library.');
+    const glade = card('Mossy Glade', 'Land', '{T}: Add {G}.');
+    const stone = card('Grey Stone', 'Artifact', '');
+    const mine = { deckId: 'lt0', name: 'LT0', commanders: [], library: [{ def: seer, quantity: 2 }, { def: glade, quantity: 2 }, { def: stone, quantity: 30 }] };
+    const [g, n] = await seated([mine, deck(1)], 'lt');
+    const named = (name: string) => [...g.view.players[0].zones.hand, ...g.view.players[0].zones.battlefield].find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === name);
+    const topOn = (p: Phone) => { const iid = p.view.players[0].zones.library[0]; return p.view.cards[iid] ? p.view.defs[p.view.cards[iid].defId]?.name : null; };
+    check(topOn(g) === null, '[look top] without the permanent, Gabo\'s top card is hidden from him');
+    let s1 = named('Root Seer');
+    // Root Seer onto the battlefield by hand (from the hand, or found in the library by a search peek).
+    if (!s1) { await g.act({ kind: 'peek', what: 'all' }); s1 = g.view.players[0].zones.library.find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === 'Root Seer'); }
+    const put = await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [s1], to: 'battlefield' }] } });
+    await g.act({ kind: 'peek', what: null });
+    await new Promise((r) => setTimeout(r, 150));
+    check(put.t === 'update' && JSON.stringify(g.view.rules?.lookTop) === '[0]', `[look top] Root Seer out: the engine lets Gabo look (${put.reason ?? JSON.stringify(g.view.rules?.lookTop)})`);
+    const first = topOn(g);
+    check(!!first && topOn(n) === null, `[look top] Gabo's phone gets his top card (${first}), Ana's does not`);
+    await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'draw', seat: 0, count: 1 }] } });
+    await new Promise((r) => setTimeout(r, 150));
+    check(!!topOn(g) && topOn(n) === null && !g.view.cards[g.view.players[0].zones.library[1]], `[look top] after a draw: the new top only (${topOn(g)})`);
+    await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'top_revealed', seat: 0, on: true }] } });
+    await new Promise((r) => setTimeout(r, 150));
+    check(!!topOn(n) && topOn(n) === topOn(g), `[top revealed] Ana's phone gets Gabo's revealed top card (${topOn(n)})`);
     g.ws.close(); n.ws.close();
   }
   console.log(fails ? `${fails} FAILED` : 'ALL GOOD');

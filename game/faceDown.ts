@@ -1,10 +1,10 @@
 /**
  * Face-down cards' public names (708.2, 708.5): everyone but the controller sees "Face-down creature 1",
  * "Face-down creature 2" … in every shared line: the log, the engine's notes and questions, the stack,
- * the combat lines. Numbered by the order the cards came into the game (stable while they stay face
- * down); the board shows the controller the real card.
+ * the combat lines. Numbered by the order the cards came into the game among the face-down cards of the
+ * same zone (the same number on every phone); the board shows the controller the real card.
  */
-import type { CardDef, TableState } from './types';
+import type { CardDef, TableState, ZoneId } from './types';
 import { HIDDEN_DEF_ID } from './view';
 
 /**
@@ -17,17 +17,37 @@ export const FACE_DOWN_COPY_DEF: CardDef = {
 };
 
 const order = (iid: string) => Number(iid.replace(/\D/g, '')) || 0;
+const byOrder = (a: string, b: string) => order(a) - order(b) || a.localeCompare(b);
 
-/** The face-down cards at the table now (on the battlefield, or a face-down spell waiting in a hand). */
-function faceDownCards(state: TableState): string[] {
-  return Object.keys(state.cards).filter((iid) => state.cards[iid]?.faceDown).sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+/** Where the card is (its zone), or null. */
+function zoneOf(state: TableState, iid: string): ZoneId | 'phased' | null {
+  for (const p of state.players) for (const z of Object.keys(p.zones) as ZoneId[]) if (p.zones[z]?.includes(iid)) return z;
+  return null;
 }
 
-/** "Face-down creature 2", or null when the card isn't face down. */
+/**
+ * The face-down cards in these zones, every player's, in the order they came into the game. Every phone has
+ * the same list (the battlefield and exile are tracked by everyone, face down or not), so the numbers match
+ * from phone to phone; a face-down spell waits in its caster's hand, which only that phone has, so it is
+ * never counted.
+ */
+function faceDownIn(state: TableState, zones: (ZoneId | 'phased')[]): string[] {
+  return state.players.flatMap((p) => zones.flatMap((z) => (z === 'phased' ? p.zones.phased : p.zones[z]) ?? [])).filter((iid) => state.cards[iid]?.faceDown).sort(byOrder);
+}
+
+/**
+ * "Face-down creature 2" on the battlefield, "Face-down spell" on the stack (its card waits in the hand),
+ * "Face-down card 1" in exile (hideaway, foretell: not a creature there); null when the card isn't face down.
+ */
 export function faceDownName(state: TableState, iid: string): string | null {
   if (!state.cards[iid]?.faceDown) return null;
-  const n = faceDownCards(state).indexOf(iid) + 1;
-  return `Face-down creature ${n || 1}`;
+  const zone = zoneOf(state, iid);
+  if (zone === 'battlefield' || zone === 'phased') return `Face-down creature ${faceDownIn(state, ['battlefield', 'phased']).indexOf(iid) + 1 || 1}`;
+  // A face-down spell: its card waits where it was cast from (a hand, the command zone) while it is on the stack.
+  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null } }[] } } | undefined)?.stack?.items ?? [];
+  if (zone === 'hand' || zone === 'command' || stack.some((i) => i.kind === 'spell' && i.source.iid === iid)) return 'Face-down spell';
+  if (zone === 'exile') return `Face-down card ${faceDownIn(state, ['exile']).indexOf(iid) + 1 || 1}`;
+  return 'Face-down card';
 }
 
 /**

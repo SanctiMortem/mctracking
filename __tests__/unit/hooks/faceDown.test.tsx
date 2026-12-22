@@ -45,7 +45,7 @@ describe('face-down: morph / megamorph / disguise (solo)', () => {
     act(() => cast.onPress());
     expect(t.pool()).toEqual({});
     expect(t.g().state.cards[den].faceDown).toBe(true);
-    expect(t.r().snap.stack.items.map((i) => i.source.name)).toEqual(['Face-down creature 1']);
+    expect(t.r().snap.stack.items.map((i) => i.source.name)).toEqual(['Face-down spell']);
     act(() => { t.r().act({ kind: 'pass', seat: 0 }); });
     expect(t.g().state.players[0].zones.battlefield).toContain(den);
     expect(t.g().state.cards[den].faceDown).toBe(true);
@@ -112,7 +112,7 @@ describe('face-down at a table: only its controller knows', () => {
     run(0, { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [den], to: 'hand' }, { type: 'move', seat: 0, iids: forests, to: 'battlefield' }] });
     anaSaw.length = 0;
     run(0, { kind: 'cast', seat: 0, iid: den, info: { faceDown: 'megamorph' }, pay: { sources: forests.map((iid) => ({ iid, index: 0 })) } });
-    expect(snapshotOf(e.view(1))!.stack.items.map((i) => i.source.name)).toEqual(['Face-down creature 1']);
+    expect(snapshotOf(e.view(1))!.stack.items.map((i) => i.source.name)).toEqual(['Face-down spell']);
     run(0, { kind: 'pass', seat: 0 });
     run(1, { kind: 'pass', seat: 1 });
     expect(e.state.players[0].zones.battlefield).toContain(den);

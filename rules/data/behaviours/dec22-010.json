@@ -1,0 +1,432 @@
+{
+ "batch": "dec22-010",
+ "createdAt": "2026-12-22T23:30:00.000Z",
+ "by": "engine fixer (casting/costs/combat/statics), vocabulary 18j",
+ "records": {
+  "5320f5a6-8066-47d4-aa0a-4c879f39d413": {
+   "name": "Henzie \"Toolbox\" Torre",
+   "typeLine": "Legendary Creature — Devil Rogue",
+   "faces": [
+    {
+     "name": "Henzie \"Toolbox\" Torre",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "stat": {
+          "stat": "mana_value",
+          "op": ">=",
+          "value": 4
+         }
+        },
+        "keywords": [
+         "blitz"
+        ],
+        "keywordCost": "its_mana_cost",
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "controller": "you"
+        },
+        "delta": "-{1}",
+        "per": {
+         "ref": "commander_casts"
+        },
+        "who": "you",
+        "onlyAlt": "blitz"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Blitz granted to creature spells of mana value 4+ at their mana cost (altCosts reads grant_all with noun spell and keywordCost); the commander-cast discount is a cost_change scoped to blitz (onlyAlt, 18j) counted by commander_casts."
+  },
+  "4232995b-68c0-4514-8cde-bc62b9d1cbaa": {
+   "name": "Galactus, Devourer of Worlds",
+   "typeLine": "Legendary Creature — Elder Alien",
+   "faces": [
+    {
+     "name": "Galactus, Devourer of Worlds",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "must",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "attack",
+        "whom": "opponent_most_life"
+       },
+       "condition": {
+        "kind": "not",
+        "of": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "named": [
+           "Silver Surfer, Galactus's Herald"
+          ]
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Insatiable Hunger: must attack, whom opponent_most_life (18j; ties are the attacker's choice); off while you control the named herald."
+  },
+  "70ac902e-1eb5-4f83-a5a6-00ac89cfe50f": {
+   "name": "Void Winnower",
+   "typeLine": "Creature — Eldrazi",
+   "faces": [
+    {
+     "name": "Void Winnower",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_opponent",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "manaValueParity": "even"
+        },
+        "action": "cast_spells"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "opponent",
+         "manaValueParity": "even"
+        },
+        "action": "block"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Parity of mana value as a filter (manaValueParity, 18j), on spells (can't cast) and on blockers; zero is even."
+  },
+  "5ade11c0-41dd-4b6a-9f5b-c5903a3a0d7f": {
+   "name": "Elesh Norn, Mother of Machines",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Elesh Norn, Mother of Machines",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "triggers",
+        "plus": 1,
+        "who": "you",
+        "cause": {
+         "on": "enters",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent"
+         }
+        },
+        "filter": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "you"
+        }
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "no_triggers",
+        "cause": {
+         "on": "enters",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent"
+         }
+        },
+        "whose": "opponent"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Second static is no_triggers (18j): an entering permanent sets off no ability of an opponent's permanent; the doubling half unchanged from the reviewed draft."
+  },
+  "c0adbddc-b070-4c5f-afe0-0474c72a9251": {
+   "name": "Gemstone Caverns",
+   "typeLine": "Legendary Land",
+   "faces": [
+    {
+     "name": "Gemstone Caverns",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "opening_hand",
+        "optional": true,
+        "notStartingPlayer": true,
+        "withCounters": {
+         "counter": "luck",
+         "amount": 1
+        },
+        "exileFromHand": 1
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "that_is",
+          "what": {
+           "quantifier": "this",
+           "hasCounter": "luck"
+          }
+         },
+         "then": [
+          {
+           "kind": "add_mana",
+           "produces": [],
+           "amount": 1,
+           "choice": "any_color"
+          }
+         ],
+         "else": [
+          {
+           "kind": "add_mana",
+           "produces": [
+            "{C}"
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Opening hand: only when not the starting player, with a luck counter, then exile a card from hand (opening_hand fields, 18j). The engine asks after the roll for who goes first."
+  },
+  "a3292406-3f49-42d6-a547-e43dd5797f84": {
+   "name": "Savage Lands",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Savage Lands",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "The real land (the earlier dec22-006 entry under this name was a theme-colour card, not the land)."
+  },
+  "11765eaf-87a1-48bd-90c1-7a5f21be5918": {
+   "name": "Roxanne, Starfall Savant",
+   "typeLine": "Legendary Creature — Cat Wizard",
+   "faces": [
+    {
+     "name": "Roxanne, Starfall Savant",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "enters",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "attacks",
+          "what": {
+           "quantifier": "this"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Meteorite",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "artifact"
+          ],
+          "tapped": true,
+          "abilities": [
+           {
+            "kind": "triggered",
+            "event": {
+             "on": "enters",
+             "what": {
+              "quantifier": "this"
+             }
+            },
+            "effects": [
+             {
+              "kind": "damage",
+              "to": "any_target",
+              "amount": 2
+             }
+            ]
+           },
+           {
+            "kind": "activated",
+            "costs": [
+             {
+              "kind": "tap"
+             }
+            ],
+            "effects": [
+             {
+              "kind": "add_mana",
+              "produces": [],
+              "amount": 1,
+              "choice": "any_color"
+             }
+            ],
+            "isManaAbility": true
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "artifact"
+         ],
+         "is": [
+          "token"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "that_land_produced"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The extra mana on tapping an artifact token is the existing that_land_produced choice (one of the kinds the tapped permanent made; any type when it made several)."
+  }
+ }
+}

@@ -20,7 +20,7 @@
  */
 import { conditionWords } from './words';
 import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
-import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
+import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, StaticEffect, TriggerEvent } from '../behaviour/types';
 import { defIdOf, enchantedPlayerOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
 import { tick } from '../engine/budget';
@@ -46,6 +46,8 @@ export type GameEvent =
    * `counts` by kind when it got several kinds at once.
    */
   | { kind: 'counter_placed'; obj: ObjInfo; counter: string; amount: number; by: SeatId; counts?: Record<string, number> }
+  /** The last counter of a kind was removed from an object (702.62a: "when the last time counter is removed from this card"). */
+  | { kind: 'last_counter_removed'; obj: ObjInfo; counter: string }
   /** A face-down permanent was turned face up (708.8, 116.2b). */
   | { kind: 'turned_face_up'; obj: ObjInfo }
   /** 709.5h: a Room's door got its unlocked designation (as it entered, or by the special action). */
@@ -131,6 +133,8 @@ export interface Detection {
   /** Ability keys that triggered and matching-event counts, to add to the turn memory. */
   fired: string[];
   seen: Record<string, number>;
+  /** Triggers a static ability stopped ("permanents entering don't cause abilities … to trigger"), said once per event. */
+  stopped?: string[];
 }
 
 export interface Listener {
@@ -498,6 +502,9 @@ export function matches(
       if (w !== true) return w;
       return te.what ? fits(te.what, ev.obj) : true;
     }
+    case 'last_counter_removed':
+      if (ev.kind !== 'last_counter_removed' || ev.counter !== te.counter) return false;
+      return te.what.quantifier === 'this' ? ev.obj.iid === listener.iid : fits(te.what, ev.obj);
     case 'chapter': {
       // 714.2b: lore counters on this Saga reached (or passed) one of the chapter numbers.
       if (ev.kind !== 'counter_placed' || ev.obj.iid !== listener.iid) return false;
@@ -554,10 +561,11 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'damage': return { player: ev.toSeat ?? ev.toObj?.controller, iid: ev.toObj?.iid ?? ev.source.iid, amount: ev.amount };
     case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
     case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
+    case 'last_counter_removed': return { player: ev.obj.owner ?? ev.obj.controller, iid: ev.obj.iid };
     case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
     case 'cycled': return { player: ev.seat, iid: ev.obj.iid, ...(ev.x !== undefined ? { x: ev.x } : {}) }; // 107.3e
-    case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined ? { lki: { power: ev.obj.power, ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}) } } : {}) };
+    case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined ? { lki: { power: ev.obj.power, ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}) };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
     case 'room': return { player: ev.seat };
@@ -574,7 +582,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
       player: ev.obj.controller, iid: ev.obj.iid,
       // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
       ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard' || ev.kind === 'to_command') && (ev.obj.power !== undefined || ev.obj.manaValue !== undefined)
-        ? { lki: { ...(ev.obj.power !== undefined ? { power: ev.obj.power } : {}), ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}), ...(ev.obj.keywords?.length ? { keywords: ev.obj.keywords } : {}) } } : {}),
+        ? { lki: { ...(ev.obj.power !== undefined ? { power: ev.obj.power } : {}), ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}), ...(ev.obj.keywords?.length ? { keywords: ev.obj.keywords } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}),
     };
   }
 }
@@ -616,10 +624,19 @@ export interface DetectOptions {
  * `lookBack` / `lookForward`: listeners just before and just after the batch.
  */
 export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookForward: Listener[], opts: DetectOptions = {}): Detection {
-  const out: Detection = { triggered: [], unsure: [], fired: [], seen: {} };
+  const out: Detection = { triggered: [], unsure: [], fired: [], seen: {}, stopped: [] };
   const memory = opts.memory;
   const batchFired = new Map<string, Triggered>(); // "one or more": once per batch
   const firedNow = new Set<string>();
+  // Static abilities that stop triggers (see below), found once for the batch.
+  const quiet: { by: Listener; effect: Extract<StaticEffect, { kind: 'no_triggers' }> }[] = [];
+  const looked = new Set<string>();
+  for (const p of [...lookForward, ...lookBack]) {
+    if (p.zone !== 'battlefield' || !p.behaviour || looked.has(p.iid)) continue;
+    looked.add(p.iid);
+    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) if (a.kind === 'static' && a.effect.kind === 'no_triggers' && (a.zone ?? 'battlefield') === 'battlefield') quiet.push({ by: p, effect: a.effect });
+  }
+  const seats = [...new Set([...lookForward, ...lookBack].map((l) => l.controller))];
 
   for (const ev of withDerived(events)) {
     const back = LOOKS_BACK(ev);
@@ -628,8 +645,27 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       ...lookForward.filter((l) => l.zone !== 'battlefield'),
       ...(opts.spell && ev.kind === 'cast' && ev.iid === opts.spell.iid ? [opts.spell] : []),
     ];
+    // "Permanents entering don't cause abilities of permanents your opponents control to trigger" (Elesh Norn, Mother of
+    // Machines): the controllers whose permanents this event triggers nothing of.
+    const silenced = new Map<SeatId, Listener>();
+    for (const q of quiet) {
+      if (!matches(q.effect.cause, ev, { iid: q.by.iid, controller: q.by.controller })) continue;
+      for (const seat of seats) if ((q.effect.whose === 'any' || (q.effect.whose === 'you') === (seat === q.by.controller)) && !silenced.has(seat)) silenced.set(seat, q.by);
+    }
     for (const l of listeners) {
       if (!l.behaviour) continue;
+      const stopper = l.zone === 'battlefield' ? silenced.get(l.controller) : undefined;
+      if (stopper) {
+        // Said, so the player sees why nothing happened: each of this permanent's abilities that would have triggered.
+        l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability) => {
+          if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield') return;
+          if (matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined) !== true) return;
+          const why = ev.kind === 'enters' ? `${ev.obj.name || 'a permanent'} entering` : ev.kind === 'dies' ? `${ev.obj.name || 'a creature'} dying` : 'that event';
+          const line = `${stopper.behaviour?.name ?? 'A static ability'} stops ${l.behaviour!.name}'s triggered ability: ${why} doesn't cause it to trigger`;
+          if (!out.stopped!.includes(line)) out.stopped!.push(line);
+        }));
+        continue;
+      }
       l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability, index) => {
         if (a.kind !== 'triggered') return;
         // 712.8: only the face it has now (up on the battlefield, the front elsewhere, the one being cast).
@@ -670,6 +706,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
           if (!memory) caveats.push('only once each turn');
           else if (memory.fired[key] || (firedNow.has(key) && !joins)) return;
         }
+        // "You may …. Do this only once each turn" as the whole ability: once it was done this turn, the ability
+        // has nothing left to do and doesn't trigger again (ruling on Riveteers Ascendancy).
+        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[`may:${l.iid}:${face}:${index}`] ?? 0) > 0) return;
         // Intervening "if" (603.4): checked when it would trigger.
         if (a.condition !== undefined) {
           const ok = opts.condition ? opts.condition(a.condition, l, context) : null;
@@ -681,14 +720,19 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (what?.quantifier === 'one_or_more') {
           const prev = batchFired.get(batchKey);
           // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
-          if (prev) { prev.context.amount = (prev.context.amount ?? 1) + 1; if (context.iid) prev.context.iids = [...(prev.context.iids ?? []), context.iid]; delete prev.context.iid; return; }
+          if (prev) {
+            prev.context.amount = (prev.context.amount ?? 1) + 1;
+            if (context.iid) { prev.context.iids = [...(prev.context.iids ?? []), context.iid]; if (context.lki) prev.context.lkis = { ...(prev.context.lkis ?? {}), [context.iid]: context.lki }; }
+            delete prev.context.iid;
+            return;
+          }
         }
         const times = 1 + additionalTimes(ev, l, back ? lookBack : lookForward, opts.doubles);
         firedNow.add(key);
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
           tick('triggered abilities');
-          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1, ...(context.iid ? { iids: [context.iid] } : {}) } : {}) }, caveats };
+          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1, ...(context.iid ? { iids: [context.iid], ...(context.lki ? { lkis: { [context.iid]: context.lki } } : {}) } : {}) } : {}) }, caveats };
           if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(batchKey, t);
           out.triggered.push(t);
         }

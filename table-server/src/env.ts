@@ -16,6 +16,8 @@ export interface Env {
   PUSH_OFF?: string;
   /** Another address for the Expo push API (a local fake in tests). Default: Expo's. */
   PUSH_URL?: string;
+  /** How long (ms) a seat must be away before the host may act for it; default 60 s (rules/engine/actFor.ts). Short in .dev.vars for the smoke test. */
+  ACT_FOR_WAIT_MS?: string;
   /** Only if "enhanced push security" is turned on for the Expo project. */
   EXPO_ACCESS_TOKEN?: string;
 }

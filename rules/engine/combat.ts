@@ -244,11 +244,18 @@ function attackRequirements(ctx: Ctx, iid: string, warn: string[]): AttackRequir
   }
   for (const s of staticsOn(ctx, iid, (s) => s.effect.kind === 'must' && s.effect.action === 'attack', warn)) {
     if (s.effect.kind !== 'must') continue;
-    const src = s.sourceIid === iid ? '508.1d' : ctx.name(s.sourceIid);
+    const src = s.sourceIid === iid && !s.sourceName ? '508.1d' : s.sourceName ?? ctx.name(s.sourceIid);
     out.push({ words: `${n} attacks each combat if able (${src})`, ok: () => true });
     const whom = s.effect.whom;
     if (whom === 'you') out.push({ words: `${n} must attack ${seatName(ctx.view, s.controller)} if able (${src})`, ok: (o) => !o.planeswalker && o.defender === s.controller });
     if (whom === 'opponent') out.push({ words: `${n} must attack an opponent of ${seatName(ctx.view, s.controller)} if able (${src})`, ok: (o) => !o.planeswalker && o.defender !== s.controller });
+    // "Attacks an opponent with the most life among your opponents if able": any of them when tied (the attacker chooses).
+    if (whom === 'opponent_most_life') {
+      const opps = table.players.filter((p) => p.seat !== s.controller && !p.lost);
+      const most = Math.max(...opps.map((p) => p.life));
+      const top = opps.filter((p) => p.life === most).map((p) => p.seat);
+      out.push({ words: `${n} must attack ${top.length > 1 ? `one of ${top.map((x) => seatName(ctx.view, x)).join(', ')} (most life among ${seatName(ctx.view, s.controller)}'s opponents)` : `${seatName(ctx.view, top[0])} (most life among ${seatName(ctx.view, s.controller)}'s opponents)`} if able (${src})`, ok: (o) => !o.planeswalker && top.includes(o.defender) });
+    }
   }
   return out;
 }
@@ -525,6 +532,26 @@ export function blockRestriction(view: EngineView, behaviourOf: BehaviourOf, blo
 export function blockChoices(view: EngineView, behaviourOf: BehaviourOf, defender: SeatId, chars?: CharsOf): Map<string, string[]> {
   const combat = view.overlay.combat;
   return combat ? ableBlockers(ctxOf(view, behaviourOf, chars), combat, [defender], []) : new Map();
+}
+
+/**
+ * The untapped creatures of `defender` that can block none of the attackers, each with why (the first attacker's
+ * reason: "Bear can't block (Void Winnower)"), so the block question can show them greyed out with the reason.
+ */
+export function blockersLeftOut(view: EngineView, behaviourOf: BehaviourOf, defender: SeatId, chars?: CharsOf): Map<string, string> {
+  const combat = view.overlay.combat;
+  const out = new Map<string, string>();
+  if (!combat) return out;
+  const ctx = ctxOf(view, behaviourOf, chars);
+  const able = ableBlockers(ctx, combat, [defender], []);
+  const ats = combat.attackers.filter((a) => defendingSeat(ctx, a) === defender);
+  for (const iid of view.table.players[defender]?.zones.battlefield ?? []) {
+    const c = ctx.chars(iid);
+    if (!c || !isCreature(c) || c.tapped || able.has(iid) || !ats.length) continue;
+    const why = pairProblem(ctx, combat, iid, ats[0].iid, []);
+    if (why) out.set(iid, why);
+  }
+  return out;
 }
 
 /** How many attackers a creature may block: one, plus "can block an additional creature"; Infinity for "any number". */

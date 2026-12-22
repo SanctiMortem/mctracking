@@ -191,7 +191,7 @@ describe('B13a-06 (702.24a): cumulative upkeep whose cost is not a payment', () 
     const it = g.field('Brazier')[0];
     expect(g.t.cards[it].counters?.age).toBe(1);
     expect(asked.join('\n')).toMatch(/cumulative upkeep — add \{R\} for Brazier \(1 age counter\), or sacrifice it/);
-    expect(notes(g)).toMatch(/Brazier: Gabo adds R/);
+    expect(notes(g)).toMatch(/Brazier: Gabo adds {R} /);
     asked.length = 0;
     upkeep(g, true, asked); settle(g, (q) => { asked.push(q.text); return true; });
     expect(g.t.cards[it].counters?.age).toBe(2);

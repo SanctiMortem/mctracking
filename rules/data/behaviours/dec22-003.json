@@ -1,0 +1,1008 @@
+{
+ "batch": "dec22-003",
+ "createdAt": "2026-12-22T20:51:04.111Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "fb220f46-f8b8-4804-baa4-e7d50b4871f7": {
+   "name": "Aether Channeler",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Aether Channeler",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "create_token",
+            "who": "you",
+            "amount": 1,
+            "token": {
+             "name": "Bird",
+             "power": "1",
+             "toughness": "1",
+             "colors": [
+              "white"
+             ],
+             "types": [
+              "creature",
+              "Bird"
+             ],
+             "keywords": [
+              "flying"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "bounce",
+            "what": {
+             "quantifier": "another_target",
+             "noun": "permanent",
+             "notTypes": [
+              "land"
+             ]
+            },
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "draw",
+            "who": "you",
+            "amount": 1
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "234a734b-ba28-4f1b-9d01-3c3e7d516590": {
+   "name": "An Offer You Can't Refuse",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "An Offer You Can't Refuse",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "notTypes": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "controller_of_target",
+         "amount": 2,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-04-29",
+     "says": "the countered spell's controller gets the Treasures, even if the spell could not be countered",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "controller_of_target"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "23467047-6dba-4498-b783-1ebc4f74b8c2": {
+   "name": "Ancient Tomb",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Ancient Tomb",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}"
+         ]
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "695eea46-1535-48c5-bbb6-0b8379e77bfc": {
+   "name": "Arasta of the Endless Web",
+   "typeLine": "Legendary Enchantment Creature — Spider",
+   "faces": [
+    {
+     "name": "Arasta of the Endless Web",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell",
+         "anyTypes": [
+          "instant",
+          "sorcery"
+         ]
+        },
+        "who": "opponent"
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Spider",
+          "power": "1",
+          "toughness": "2",
+          "colors": [
+           "green"
+          ],
+          "types": [
+           "creature",
+           "Spider"
+          ],
+          "keywords": [
+           "reach"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-01-24",
+     "says": "triggers on an opponent casting the spell, so it resolves first even if the spell is countered",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.on",
+     "equals": "cast"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "0bc7f093-bef0-4f1a-852c-4b75ebf54838": {
+   "name": "Arcane Signet",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Arcane Signet",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "commander_identity"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "only colours of your commander's identity, never colourless",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].choice",
+     "equals": "commander_identity"
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "no colourless fallback",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].produces",
+     "equals": []
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "a91a3266-cadd-47a0-9b20-160307f14c07": {
+   "name": "Archaeomancer",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Archaeomancer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ]
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "c5acf2a5-40f4-433d-a74d-1cb56c521464": {
+   "name": "Arid Mesa",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Arid Mesa",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Mountain",
+           "Plains"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "4d18bcba-a346-445e-a182-6cc30b7e066d": {
+   "name": "Ashnod's Altar",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Ashnod's Altar",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}",
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "ac10d218-f9a6-4058-9cda-a15ca1b0b7b5": {
+   "name": "Assassin's Trophy",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Assassin's Trophy",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "controller": "opponent",
+          "noun": "permanent"
+         }
+        },
+        {
+         "kind": "search_library",
+         "who": "controller_of_target",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "optional": true,
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-10-05",
+     "says": "the search is the controller's choice; no search, no shuffle",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].optional",
+     "equals": true
+    },
+    {
+     "ruling": "2018-10-05",
+     "says": "the permanent's controller searches, even if it was not destroyed",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "controller_of_target"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "8d03d050-391c-4311-8c42-4ee632d40fdc": {
+   "name": "Aura Shards",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Aura Shards",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "a",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "216cb26e-8da9-478b-bfbc-8030f7adee72": {
+   "name": "Avacyn, Angel of Hope",
+   "typeLine": "Legendary Creature — Angel",
+   "faces": [
+    {
+     "name": "Avacyn, Angel of Hope",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "noun": "permanent"
+        },
+        "keywords": [
+         "indestructible"
+        ],
+        "layer": "6"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "other permanents you control, not Avacyn herself (she has her own keyword)",
+     "kind": "field",
+     "path": "faces[0].abilities[3].effect.what.quantifier",
+     "equals": "another_each"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "13ff3222-91cb-4796-a34e-899ed817694c": {
+   "name": "Badlands",
+   "typeLine": "Land — Swamp Mountain",
+   "faces": [
+    {
+     "name": "Badlands",
+     "abilities": []
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2008-10-01",
+     "says": "its mana comes from its two basic land types, not printed abilities",
+     "kind": "field",
+     "path": "faces[0].abilities",
+     "equals": []
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "b76d1ae6-ad1d-4bac-b4c3-2e03e0e84d9b": {
+   "name": "Bayou",
+   "typeLine": "Land — Swamp Forest",
+   "faces": [
+    {
+     "name": "Bayou",
+     "abilities": []
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2008-10-01",
+     "says": "its mana comes from its two basic land types, not printed abilities",
+     "kind": "field",
+     "path": "faces[0].abilities",
+     "equals": []
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "d3a0b660-358c-41bd-9cd2-41fbf3491b1a": {
+   "name": "Birds of Paradise",
+   "typeLine": "Creature — Bird",
+   "faces": [
+    {
+     "name": "Birds of Paradise",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "7a2484a9-04fd-41a0-8224-610c1c07ed10": {
+   "name": "Blasphemous Act",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Blasphemous Act",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "this"
+        },
+        "delta": "-{1}",
+        "per": {
+         "countOf": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": 13
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "the reduction counts every creature on the battlefield as the cost is worked out",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.per",
+     "equals": {
+      "countOf": {
+       "quantifier": "each",
+       "types": [
+        "creature"
+       ]
+      }
+     }
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "a cost reduction applied while casting",
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "e580a229-e800-4746-9d37-c32fcef8de28": {
+   "name": "Blightstep Pathway // Searstep Pathway",
+   "typeLine": "Land // Land",
+   "faces": [
+    {
+     "name": "Blightstep Pathway",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    },
+    {
+     "name": "Searstep Pathway",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "43985bbc-a0f6-4812-984e-392bc8562633": {
+   "name": "Blood Crypt",
+   "typeLine": "Land — Swamp Mountain",
+   "faces": [
+    {
+     "name": "Blood Crypt",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-10-05",
+     "says": "paying 2 life is what keeps it untapped",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unlessPays",
+     "equals": [
+      {
+       "kind": "pay_life",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57": {
+   "name": "Bloodstained Mire",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Bloodstained Mire",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Swamp",
+           "Mountain"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "04b7362d-0490-4cb0-b5d7-2a7732f659ce": {
+   "name": "Bojuka Bog",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Bojuka Bog",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "noun": "graveyard",
+          "owner": "target_player"
+         }
+        }
+       ]
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "20283c4a-f1f0-42f0-bc08-6da87474426b": {
+   "name": "Breeding Pool",
+   "typeLine": "Land — Forest Island",
+   "faces": [
+    {
+     "name": "Breeding Pool",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-10-05",
+     "says": "paying 2 life is what keeps it untapped",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unlessPays",
+     "equals": [
+      {
+       "kind": "pay_life",
+       "amount": 2
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "dcb7e046-f01b-497c-88e5-57794eb30ce5": {
+   "name": "Canopy Vista",
+   "typeLine": "Land — Forest Plains",
+   "faces": [
+    {
+     "name": "Canopy Vista",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2015-08-25",
+     "says": "only basic lands count, not other lands of this cycle",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.supertypes",
+     "equals": [
+      "basic"
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "dfac0258-e148-4d7d-8ded-fc2466d9caa6": {
+   "name": "Cinder Glade",
+   "typeLine": "Land — Mountain Forest",
+   "faces": [
+    {
+     "name": "Cinder Glade",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2015-08-25",
+     "says": "only basic lands count, not other lands of this cycle",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.supertypes",
+     "equals": [
+      "basic"
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  }
+ }
+}

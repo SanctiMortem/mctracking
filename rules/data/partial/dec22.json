@@ -1,0 +1,58 @@
+{
+ "drafts": {
+  "7b03910a-2ca7-40cb-9c71-1c2cc856a287": {
+   "name": "Archpriest of Shadows",
+   "faces": [
+    {
+     "name": "Archpriest of Shadows",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "backup",
+       "param": "1",
+       "rule": "702.165"
+      },
+      {
+       "kind": "keyword",
+       "name": "deathtouch",
+       "rule": "702.2"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "any_of",
+        "events": [
+         {
+          "on": "deals_combat_damage_to_player",
+          "what": {
+           "quantifier": "this"
+          }
+         },
+         {
+          "on": "unparsed",
+          "text": "combat damage to a battle"
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

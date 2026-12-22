@@ -23,11 +23,26 @@ function cardName(state: TableState, iid: string): string {
   return publicName(state, iid);
 }
 
-function names(state: TableState, iids: string[]): string {
-  const list = iids.map((id) => cardName(state, id));
-  if (list.length <= 3) return list.join(', ');
+/**
+ * Cards in words: hidden ones counted ("3 cards", not "a card, a card, a card"), identical tokens grouped
+ * ("3 Egg tokens"); long lists cut after three names unless `all` (a reveal is shown whole, 701.20).
+ */
+function names(state: TableState, iids: string[], all = false): string {
+  const groups: { name: string; n: number; token: boolean }[] = [];
+  for (const id of iids) {
+    const name = cardName(state, id);
+    const token = !!state.cards[id]?.isToken && !state.cards[id]?.faceDown;
+    const g = (name === 'a card' || token) ? groups.find((x) => x.name === name && x.token === token) : undefined;
+    if (g) g.n += 1;
+    else groups.push({ name, n: 1, token });
+  }
+  const list = groups.map((g) => (g.name === 'a card' ? (g.n === 1 ? 'a card' : `${g.n} cards`) : g.token && g.n > 1 ? `${g.n} ${g.name} tokens` : g.name));
+  if (all || list.length <= 3) return list.join(', ');
   return `${list.slice(0, 3).join(', ')} and ${list.length - 3} more`;
 }
+
+/** "a Spirit token", "an Egg token" (the article by the sound of the first letter). */
+const article = (word: string) => (/^[aeiou]/i.test(word) && !/^(uni|use|usu|eu|one)/i.test(word) ? 'an' : 'a');
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -106,7 +121,7 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Moved ${cardName(before, event.iid)}`;
     case 'token_create':
       return event.count === 1
-        ? `Created a ${event.def.name} token`
+        ? `Created ${article(event.def.name)} ${event.def.name} token`
         : `Created ${event.count} ${event.def.name} tokens`;
     case 'token_art':
       return ''; // looks only: no log line
@@ -119,7 +134,7 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'step':
       return STEP_NAMES[event.step];
     case 'reveal':
-      return `Revealed ${names(before, event.iids)}`;
+      return `Revealed ${names(before, event.iids, true)}`;
     case 'become_copy':
       return event.of === null
         ? `${cardName(before, event.iid)} is no longer a copy`
@@ -186,6 +201,13 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Looked at the top ${plural(event.count, 'card')} of the library`;
     case 'search':
       return 'Searched the library';
+    case 'hand_note':
+      return event.text;
+    case 'commander_casts': {
+      const was = before.players[event.seat]?.commanderCasts[event.defId] ?? 0;
+      const now = Math.max(0, was + event.delta);
+      return `Commander tax of ${before.defs[event.defId]?.name ?? 'a commander'} set by hand: ${2 * now}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
+    }
   }
 }
 

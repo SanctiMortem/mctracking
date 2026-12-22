@@ -1,0 +1,31 @@
+{
+ "batch": "dec22-008",
+ "createdAt": "2026-12-22T20:51:09.589Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "f7e7b78c-c769-4720-8585-1874773eb342": {
+   "name": "Ziatora's Proving Ground",
+   "typeLine": "Land — Swamp Mountain Forest",
+   "faces": [
+    {
+     "name": "Ziatora's Proving Ground",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{3}",
+       "rule": "702.29"
+      }
+     ]
+    }
+   ],
+   "notes": "Mana ability is reminder text from its land types; enters tapped, cycling {3}."
+  }
+ }
+}

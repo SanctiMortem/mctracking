@@ -161,10 +161,26 @@ export function splitHalves(def: CardDef | undefined): { name: string; manaCost:
 
 /** Records by card name, for cards whose oracle id the deck didn't carry (older card rows). */
 const byNameCache = new WeakMap<CouncilRecords, Map<string, [string, CouncilRecords[string]]>>();
+/**
+ * Card name (lower case) → oracle id of its record. Two records can share a name (a real card and an art or
+ * theme card printed with it, "Savage Lands"): the one with rules (abilities) wins, so a deck card matched by
+ * name gets the playable card.
+ */
+export function recordNames(records: CouncilRecords): Map<string, string> {
+  const out = new Map<string, string>();
+  const empty = (id: string) => !(records[id]?.faces ?? []).some((f) => f.abilities?.length);
+  for (const [id, r] of Object.entries(records)) {
+    const k = r.name.toLowerCase();
+    const prev = out.get(k);
+    if (!prev || (empty(prev) && !empty(id))) out.set(k, id);
+  }
+  return out;
+}
+
 function recordFor(def: CardDef, records: CouncilRecords): [string, CouncilRecords[string]] | null {
   if (def.oracleId && records[def.oracleId]) return [def.oracleId, records[def.oracleId]];
   let names = byNameCache.get(records);
-  if (!names) { names = new Map(Object.entries(records).map(([id, r]) => [r.name.toLowerCase(), [id, r] as [string, CouncilRecords[string]]])); byNameCache.set(records, names); }
+  if (!names) { names = new Map([...recordNames(records)].map(([k, id]) => [k, [id, records[id]] as [string, CouncilRecords[string]]])); byNameCache.set(records, names); }
   return names.get(def.name.toLowerCase()) ?? null;
 }
 

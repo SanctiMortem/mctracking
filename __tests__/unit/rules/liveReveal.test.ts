@@ -9,6 +9,7 @@ import type { TableState } from '@/game';
 import { snapshotOf, swapSnapshotSeats } from '@/rules/engine/live';
 import { describeEvent } from '@/game';
 import { playsBetween } from '@/components/table/PlayFeed';
+import { revealBetween } from '@/components/table/reveals';
 import { LiveTable, type CardSpec } from './liveTable';
 
 const CARDS: Record<string, CardSpec> = {
@@ -45,10 +46,11 @@ describe('reveal lands at a live table', () => {
     expect(ana.cards[g.hand('Swamp')]).toBeDefined();
     expect(ana.players[0].zones.hand.every((i) => i.startsWith('?'))).toBe(true);
     expect(describeEvent(g.t, { type: 'reveal', seat: 0, iids: [g.hand('Swamp')] })).toBe('Revealed Swamp');
-    // Ana's play feed: on her phone she's seat 0 and Gabo is seat 1.
-    const plays = playsBetween(anaPhone(before), anaPhone(g.t));
-    expect(plays.map((p) => p.caption)).toContain('Gabo revealed Swamp');
-    expect(plays.find((p) => p.caption === 'Gabo revealed Swamp')?.iid).toBe(g.hand('Swamp'));
+    // Ana's phone: one reveal entry by the play feed (reveals.tsx), kept until she dismisses it; on her phone she's seat 0 and Gabo is seat 1.
+    const shown = revealBetween(anaPhone(before), anaPhone(g.t));
+    expect(shown).toMatchObject({ who: 'Gabo', cards: [expect.objectContaining({ iid: g.hand('Swamp') })] });
+    expect(shown?.cards[0].def?.name).toBe('Swamp');
+    expect(playsBetween(anaPhone(before), anaPhone(g.t)).some((p) => /revealed/.test(p.caption))).toBe(false);
     // The next engine step forgets it: the card is hidden again.
     g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
     expect(g.snap.revealed).toBeUndefined();

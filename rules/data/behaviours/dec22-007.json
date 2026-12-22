@@ -1,0 +1,992 @@
+{
+ "batch": "dec22-007",
+ "createdAt": "2026-12-22T20:51:08.210Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "bcc6eece-75ea-494c-b33a-d4477d504e0b": {
+   "name": "Sink into Stupor // Soporific Springs",
+   "typeLine": "Instant // Land",
+   "faces": [
+    {
+     "name": "Sink into Stupor",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "controller": "opponent",
+          "anyOf": [
+           {
+            "quantifier": "target",
+            "noun": "spell",
+            "controller": "opponent"
+           },
+           {
+            "quantifier": "target",
+            "noun": "permanent",
+            "notTypes": [
+             "land"
+            ],
+            "controller": "opponent"
+           }
+          ]
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Soporific Springs",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "the spell is returned, not countered, so it works on an uncounterable spell",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "bounce"
+    }
+   ],
+   "notes": "Writer's anyOf kept; the opponent-control restriction is repeated inside each alternative, since the engine judges a stack alternative by its own filter (resolve.ts stackAlts drops the outer controller). Back face: pay-3-life shock-style entry and a printed {T}: Add {U}."
+  },
+  "65986c1b-8e51-4604-b685-d82fa7d1263a": {
+   "name": "Skullclamp",
+   "typeLine": "Artifact — Equipment",
+   "faces": [
+    {
+     "name": "Skullclamp",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 1,
+        "toughness": -1,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "equipped",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "equip",
+       "param": "{1}",
+       "rule": "702.6"
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "390f1b56-264e-4336-83be-dc1fe79bfdcf": {
+   "name": "Smoldering Marsh",
+   "typeLine": "Land — Swamp Mountain",
+   "faces": [
+    {
+     "name": "Smoldering Marsh",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2015-08-25",
+     "says": "only lands that are basic count, not other lands with basic land types",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.supertypes",
+     "equals": [
+      "basic"
+     ]
+    }
+   ],
+   "notes": "Mana ability is reminder text from its land types; condition counts basic lands only."
+  },
+  "00c0543c-2a1f-4425-8283-4062d74a1637": {
+   "name": "Solemn Simulacrum",
+   "typeLine": "Artifact Creature — Golem",
+   "faces": [
+    {
+     "name": "Solemn Simulacrum",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "92019547-f6db-4ea6-8356-d0a90ace5662": {
+   "name": "Soulherder",
+   "typeLine": "Creature — Spirit",
+   "faces": [
+    {
+     "name": "Soulherder",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "leaves",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ]
+        },
+        "to": [
+         "exile"
+        ]
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "another_target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-06-14",
+     "says": "a creature exiled from the battlefield triggers it even if it then moves on to another zone",
+     "kind": "field",
+     "path": "faces[0].abilities[0].event.to",
+     "equals": [
+      "exile"
+     ]
+    },
+    {
+     "ruling": "2019-06-14",
+     "says": "a creature leaving the battlefield sets off the first ability",
+     "kind": "triggers",
+     "face": 0,
+     "ability": 0,
+     "event": {
+      "kind": "leaves",
+      "types": [
+       "creature"
+      ]
+     },
+     "expect": true
+    }
+   ],
+   "notes": "Exiled from the battlefield = leaves with to exile. End-step flicker optional (whole effect is 'you may'), another target creature you control, returns under its owner's control as on Ephemerate."
+  },
+  "3123ec89-8e95-4761-ba17-747ec667509f": {
+   "name": "Spara's Headquarters",
+   "typeLine": "Land — Forest Plains Island",
+   "faces": [
+    {
+     "name": "Spara's Headquarters",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "cycling",
+       "param": "{3}",
+       "rule": "702.29"
+      }
+     ]
+    }
+   ],
+   "notes": "Mana ability is reminder text from its land types."
+  },
+  "16052b52-ade1-406f-a06b-ce7ea607fb63": {
+   "name": "Stomping Ground",
+   "typeLine": "Land — Mountain Forest",
+   "faces": [
+    {
+     "name": "Stomping Ground",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "a2a380d8-4df7-4357-862c-ed3fb795db6c": {
+   "name": "Sundering Growth",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Sundering Growth",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "keyword_action",
+         "name": "populate",
+         "who": "you",
+         "rule": "701.36"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "5ad0b405-cca4-475e-985c-4d7e3599d87e": {
+   "name": "Sundown Pass",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Sundown Pass",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}",
+          "{W}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "8ddfc283-c9b4-41a5-af88-cf0068e986cc": {
+   "name": "Swan Song",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Swan Song",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "anyTypes": [
+           "enchantment",
+           "instant",
+           "sorcery"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "controller_of_target",
+         "amount": 1,
+         "token": {
+          "name": "Bird",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "blue"
+          ],
+          "types": [
+           "creature",
+           "Bird"
+          ],
+          "keywords": [
+           "flying"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2013-09-15",
+     "says": "the spell's controller gets the Bird even if the spell can't be countered",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "controller_of_target"
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "b1544f21-7e98-461b-aed5-e748b0168c52": {
+   "name": "Swords to Plowshares",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Swords to Plowshares",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "gain_life",
+         "who": "controller_of_target",
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-12-08",
+     "says": "life gained uses the creature's power as it last existed on the battlefield",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].amount",
+     "equals": {
+      "stat": "power",
+      "of": {
+       "quantifier": "that"
+      }
+     }
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "22e3cf1d-3559-4ce1-954c-8dc815342979": {
+   "name": "Taiga",
+   "typeLine": "Land — Mountain Forest",
+   "faces": [
+    {
+     "name": "Taiga",
+     "abilities": []
+    }
+   ],
+   "notes": "Only reminder text; mana comes from its basic land types."
+  },
+  "f413a83d-a40d-434c-b20a-4c707c0527fa": {
+   "name": "Temple Garden",
+   "typeLine": "Land — Forest Plains",
+   "faces": [
+    {
+     "name": "Temple Garden",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "afaef788-34d1-460b-b884-9d7ae6ddeb18": {
+   "name": "Toxic Deluge",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Toxic Deluge",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "power": {
+          "multiply": "X",
+          "by": -1
+         },
+         "toughness": {
+          "multiply": "X",
+          "by": -1
+         },
+         "duration": "end_of_turn"
+        }
+       ],
+       "additionalCosts": [
+        {
+         "kind": "pay_life",
+         "amount": "X"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-08-07",
+     "says": "X is chosen and paid in life even when cast without paying its mana cost",
+     "kind": "field",
+     "path": "faces[0].abilities[0].additionalCosts",
+     "equals": [
+      {
+       "kind": "pay_life",
+       "amount": "X"
+      }
+     ]
+    },
+    {
+     "ruling": "2020-08-07",
+     "says": "only creatures there on resolution shrink, later ones are not affected",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "pump"
+    }
+   ],
+   "notes": "One-shot -X/-X (pump), X paid as life as an additional cost."
+  },
+  "5b2ffb53-86b7-4665-a5c7-b85b035b6c81": {
+   "name": "Urabrask the Hidden",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Urabrask the Hidden",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "keywords": [
+         "haste"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "what": {
+         "quantifier": "each",
+         "controller": "opponent",
+         "types": [
+          "creature"
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-11-17",
+     "says": "Urabrask gives haste to itself too",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.what",
+     "equals": {
+      "quantifier": "each",
+      "controller": "you",
+      "types": [
+       "creature"
+      ]
+     }
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "dbf0ad03-ab31-49d2-89b1-05b45948a61f": {
+   "name": "Vorinclex, Voice of Hunger",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Vorinclex, Voice of Hunger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ],
+         "controller": "you"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "that_land_produced"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "tapped_for_mana",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "land"
+         ],
+         "controller": "opponent"
+        }
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "what": {
+           "quantifier": "that"
+          },
+          "action": "untap"
+         },
+         "duration": "until_controllers_next_untap"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2017-11-17",
+     "says": "adds one mana of only one of the types the land made, your choice",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].choice",
+     "equals": "that_land_produced"
+    },
+    {
+     "ruling": "2017-11-17",
+     "says": "the land stays tapped through its controller's next untap step even if Vorinclex has left",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].duration",
+     "equals": "until_controllers_next_untap"
+    }
+   ],
+   "notes": "Three printed abilities. Second is a triggered mana ability (engine/manaBoost.ts handles that_land_produced). Third: rule cant untap on that land until its controller's next untap step, as on Wall of Frost."
+  },
+  "06ef46c6-00ba-40e6-b866-d0095ab83749": {
+   "name": "Wave Goodbye",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Wave Goodbye",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "lacksCounter": "+1/+1"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "lacksCounter '+1/+1' exists in types.ts and is honoured by fitsObject."
+  },
+  "8973bd99-20f8-4867-90ef-50392147ee1b": {
+   "name": "Wood Elves",
+   "typeLine": "Creature — Elf Scout",
+   "faces": [
+    {
+     "name": "Wood Elves",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Forest"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "c9fe1383-1331-4a58-a45a-3320250221a9": {
+   "name": "Woodland Cemetery",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Woodland Cemetery",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Swamp",
+           "Forest"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "34515b16-c9a4-4f98-8c77-416a7a523407": {
+   "name": "Wrath of God",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Wrath of God",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ]
+         },
+         "noRegenerate": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  },
+  "7da0e5de-3e4c-420a-8685-991206100b9d": {
+   "name": "Zetalpa, Primal Dawn",
+   "typeLine": "Legendary Creature — Elder Dinosaur",
+   "faces": [
+    {
+     "name": "Zetalpa, Primal Dawn",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "double strike",
+       "rule": "702.4"
+      },
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      }
+     ]
+    }
+   ],
+   "notes": "Matches the card text; kept as the writer had it."
+  }
+ }
+}

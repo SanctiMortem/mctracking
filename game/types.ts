@@ -183,7 +183,7 @@ export interface CastInfo {
   /** Times kicked: 1 for kicker, more for multikicker (702.33). */
   kicked?: number;
   /** An alternative or additional cost it was cast with. */
-  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak';
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak' | /** 702.62a: cast from exile as its last time counter was removed. */ 'suspend';
   /** Without paying its mana cost (118.9). */
   free?: boolean;
   /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */
@@ -227,6 +227,10 @@ export interface CastInfo {
   altCost?: string;
   /** Rules engine: an effect gave it split second as it was cast (702.61a); the engine's word, never the phone's. */
   splitSecond?: boolean;
+  /** Replicate (702.56a): how many times its replicate cost was paid (absent: not asked yet). */
+  replicated?: number;
+  /** Squad (702.157a): how many times its squad cost was paid (absent: not asked yet). */
+  squad?: number;
   /** Offspring (702.175a): whether its offspring cost was paid as it was cast (absent: the engine didn't ask). */
   offspring?: boolean;
   /** Rules engine: cast for its sneak cost (702.190b): what the unblocked creature returned to pay it was attacking. */
@@ -410,6 +414,14 @@ export type TableEvent =
    */
   | { type: 'starting_player'; seat: SeatId; rounds: [SeatId, number][][] }
   | { type: 'next_turn'; seat: SeatId }
+  /**
+   * Rules engine, by hand (rules/engine/byHand.ts): the game log's line for something a player did by hand to
+   * another player's things or turn ("By hand, on Ana's Grizzly Bears: destroyed"); `seat` did it. Changes
+   * nothing. Written by the engine, never sent by a phone. Names public things only.
+   */
+  | { type: 'hand_note'; seat: SeatId; text: string }
+  /** A correction by hand of how many times a commander was cast from the command zone (903.8: its tax is 2 × this). */
+  | { type: 'commander_casts'; seat: SeatId; defId: string; delta: number }
   // Multiplayer log entries (Phase 2): nothing changes on the board, but the
   // table records that a seat looked at its library. The server alone knows
   // which cards were seen; it keeps them out of every message.

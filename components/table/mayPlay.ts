@@ -5,7 +5,8 @@
  * player's exile, where nobody would look) and labels the card itself in exile: who may play it, until when.
  */
 import type { SeatId, TableState, ZoneId } from '@/game';
-import { exiledWithGrant } from '@/rules/engine/restrictions';
+import { altCosts } from '@/rules/engine/altCosts';
+import { exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { MayPlay } from '@/rules/state/overlay';
 import { tw } from './words';
@@ -23,6 +24,29 @@ export interface Elsewhere {
   byHand?: boolean;
   /** The permanent the permission lasts with ("while you control this"), when it has one. */
   source?: string;
+  /**
+   * Not a grant but the card's own way (public, 702.143 / 715.4): foretold (face down in its owner's exile,
+   * cast for its foretell cost from the turn after: `fromTurn`), or on an adventure (its owner may cast the
+   * permanent from exile).
+   */
+  kind?: 'foretold' | 'adventure';
+  fromTurn?: number;
+}
+
+/** "Foretold" / "On an adventure": the card's own permission to be cast from its owner's exile (public). */
+function ownWay(state: TableState, iid: string, at: { zone: ZoneId; holder: SeatId }): Elsewhere | null {
+  const card = state.cards[iid];
+  if (!card || at.zone !== 'exile' || at.holder !== card.owner) return null;
+  const turn = Number(card.chosen?.foretoldTurn);
+  if (card.faceDown && card.chosen?.foretoldTurn !== undefined && Number.isFinite(turn)) {
+    return { iid, ...at, seat: card.owner, mode: 'cast', until: 'permanent', kind: 'foretold', fromTurn: turn + 1 };
+  }
+  const away = (state.rules as { adventures?: unknown } | undefined)?.adventures;
+  if (Array.isArray(away) && away.includes(iid) && !card.faceDown) {
+    const land = /\bLand\b/.test((state.defs[card.defId]?.typeLine ?? '').split(' — ')[0]);
+    return { iid, ...at, seat: card.owner, mode: land ? 'play' : 'cast', until: 'permanent', kind: 'adventure' };
+  }
+  return null;
 }
 
 const grantsOf = (state: TableState): MayPlay[] => {
@@ -45,6 +69,8 @@ export function permissionsFor(state: TableState, iid: string, behaviourOf?: Beh
   const out: Elsewhere[] = grantsOf(state).filter((g) => g.iids?.includes(iid)).map((g) => ({
     iid, ...at, seat: g.seat, mode: g.mode, until: String(g.until), ...(g.free ? { free: true } : {}), ...(g.byHand ? { byHand: true } : {}), ...(g.source ? { source: g.source } : {}),
   }));
+  const own = ownWay(state, iid, at);
+  if (own && !out.some((e) => e.seat === own.seat)) out.push(own);
   if (behaviourOf && at.zone === 'exile') {
     const overlay = (state.rules as { overlay?: unknown } | undefined)?.overlay;
     for (const seat of seats ?? state.players.map((p) => p.seat)) {
@@ -72,12 +98,16 @@ export function playableElsewhere(state: TableState, seat: SeatId, behaviourOf?:
   // (Warped or plotted this turn: castable only on a later turn, 702.185a / 702.170d — not offered yet.)
   for (const g of grantsOf(state)) if (g.seat === seat && (g.warped || g.plotted) && (g.turn ?? 0) >= state.turn) for (const iid of g.iids ?? []) seen.add(iid);
   for (const g of grantsOf(state)) if (g.seat === seat) for (const iid of g.iids ?? []) add(iid);
+  // Foretold and on-an-adventure cards in your own exile (their own permission, no grant).
+  for (const iid of state.players[seat]?.zones.exile ?? []) add(iid);
   if (behaviourOf) for (const p of state.players) for (const iid of p.zones.exile) add(iid);
   return out;
 }
 
 /** "this turn", "until the end of your next turn", "while Keeper stays" … (for the player who may play it). */
-export function untilText(state: TableState, e: Pick<Elsewhere, 'until' | 'source' | 'seat'>, viewer?: SeatId): string {
+export function untilText(state: TableState, e: Pick<Elsewhere, 'until' | 'source' | 'seat' | 'kind' | 'fromTurn'>, viewer?: SeatId): string {
+  if (e.kind === 'adventure') return tw('mayPlay.onAdventure');
+  if (e.kind === 'foretold') return (e.fromTurn ?? 0) > state.turn ? tw('mayPlay.foretoldLater') : tw('mayPlay.foretold');
   const src = e.source ? state.defs[state.cards[e.source]?.defId]?.name ?? tw('status.aCard') : tw('status.aCard');
   const own = `mayPlay.untilYou.${e.until}`;
   if (viewer !== undefined && e.seat === viewer) { const w = tw(own, { name: src }); if (w !== own) return w; }
@@ -96,4 +126,24 @@ export function whereText(state: TableState, e: Pick<Elsewhere, 'zone' | 'holder
 export function permissionLabel(state: TableState, e: Elsewhere, viewer: SeatId): string {
   const who = e.seat === viewer ? tw('mayPlay.you') : state.players[e.seat]?.name ?? tw('status.aPlayer');
   return [tw(e.mode === 'play' ? 'mayPlay.whoPlays' : 'mayPlay.whoCasts', { who }), untilText(state, e, viewer), e.free ? tw('mayPlay.free') : '', e.byHand ? tw('mayPlay.byHand') : ''].filter(Boolean).join(' · ');
+}
+
+/**
+ * Your graveyard cards the engine knows you may cast or play from there: flashback, escape, retrace, disturb,
+ * jump-start-like alternative costs, abilities that work from the graveyard (unearth, embalm, eternalize),
+ * and "you may play lands / cast … from your graveyard" statics. Shown as a count on the graveyard pile.
+ */
+export function graveyardCastables(state: TableState, seat: SeatId, behaviourOf: BehaviourOf): string[] {
+  const overlay = (state.rules as { overlay?: unknown } | undefined)?.overlay;
+  if (!overlay) return [];
+  const view = { table: state, overlay: overlay as never };
+  return (state.players[seat]?.zones.graveyard ?? []).filter((iid) => {
+    const card = state.cards[iid];
+    if (!card) return false;
+    const b = behaviourOf(card.copyOf ?? card.defId);
+    if (b?.faces[0]?.abilities.some((a) => a.kind === 'activated' && a.zone === 'graveyard')) return true;
+    if (altCosts(view, behaviourOf, seat, iid).some((a) => ['flashback', 'escape', 'retrace', 'disturb'].includes(a.alt))) return true;
+    const land = /\bLand\b/.test((state.defs[card.defId]?.typeLine ?? '').split(' — ')[0]);
+    return !!playFrom(view, behaviourOf, seat, iid, land ? 'land' : 'cast');
+  });
 }

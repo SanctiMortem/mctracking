@@ -53,11 +53,11 @@ for (let seed = from; seed <= to; seed++) {
     try { r = rulesStep(t, a, catalog.behaviourOf); } catch (e) { errors.push(`THROWN ${a.kind}: ${(e as Error).message}`); return false; }
     const ms = performance.now() - t0;
     steps++;
-    const k = `${a.kind}${'iid' in a ? ` ${t.defs[t.cards[a.iid]?.defId]?.name}` : ''}${a.kind === 'answer' ? ` ${snapshotOf(t)?.pending?.text?.slice(0, 60)}` : ''}`;
+    const k = `${a.kind}${'iid' in a ? ` ${t.defs[t.cards[a.iid ?? '']?.defId]?.name}` : ''}${a.kind === 'answer' ? ` ${snapshotOf(t)?.pending?.text?.slice(0, 60)}` : ''}`;
     kinds.set(k, (kinds.get(k) ?? 0) + 1);
     maxMs = Math.max(maxMs, ms);
     if (process.env.SAVESLOW && ms > 700 && !savedSlow) { savedSlow = true; require('node:fs').writeFileSync(process.env.SAVESLOW, JSON.stringify({ table: t, action: a, ms })); console.log('SAVED slow step', Math.round(ms), 'ms'); }
-    if (ms > 250) slow.push(`${Math.round(ms)}ms turn ${t.turn} ${t.step} ${a.kind}${'iid' in a ? ` ${t.defs[t.cards[a.iid]?.defId]?.name}` : ''}`);
+    if (ms > 250) slow.push(`${Math.round(ms)}ms turn ${t.turn} ${t.step} ${a.kind}${'iid' in a ? ` ${t.defs[t.cards[a.iid ?? '']?.defId]?.name}` : ''}`);
     if (r.error) { refusals++; lastRefusal = `${a.kind}: ${r.error}`; return false; }
     const was = snapshotOf(t);
     for (const e of r.events as TableEvent[]) t = apply(t, e);

@@ -9,7 +9,7 @@
  */
 import { Feather } from '@expo/vector-icons';
 import { useCallback, useMemo, useRef } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 
@@ -22,7 +22,12 @@ import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
 import { MANA_FONT, splitGlyph } from './cardIcons';
 import { tableStyles, useTableColors } from './Sheet';
 import { ZONE_LABEL } from './TableSheets';
+import { LinkedCards, LinkHolderLine } from './LinkedCards';
+import { lookUnder, seesFace } from './linked';
+import type { SourcedLine } from './layered';
+import { SourcedLines } from './SourcedLines';
 import { Z } from './layers';
+import { actionIcon, buttonLabel } from './focusActions';
 
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
 
@@ -44,6 +49,14 @@ interface Props {
   iconLines?: (iid: string) => string[];
   /** Rules engine on: "Cast" / "Play land" for a card in hand or the command zone, in place of moving it by hand (that's in More). */
   engineMain?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void } | null;
+  /** Rules engine on: "By hand…" for any card shown (anyone's, ByHandSheet.tsx), for what the engine missed. */
+  onByHand?: (iid: string) => void;
+  /** Rules engine on: its other actions as buttons (Turn face up, Unlock, Equip, Crew…; in a graveyard or exile all of them, before the by-hand moves). A-16, focusActions.ts. */
+  engineMore?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void }[];
+  /** Show a card large on top (CardPeek): a linked card (the hideaway card under it, the cards exiled with it). */
+  onPeek?: (iid: string) => void;
+  /** What it is now against the printed card, each difference with its cause (layers, statics, control, token maker). */
+  sourced?: (iid: string) => SourcedLine[];
 }
 
 /** The cards you step through from this one, in the order you see them. */
@@ -58,10 +71,12 @@ interface Action {
   icon: keyof typeof Feather.glyphMap;
   primary?: boolean;
   hint?: string;
+  /** Greyed: the engine says it can't be done now (the hint says why). */
+  disabled?: boolean;
   run: () => void;
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain }: Props) {
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, sourced }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -97,7 +112,8 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   const realName = card.copyOf && def?.id === card.copyOf ? state.defs[card.defId]?.name : undefined;
   const mine = loc.seat === mySeat;
   // Never show another player's hidden card.
-  const hidden = !mine && (card.faceDown || loc.zone === 'hand' || loc.zone === 'library');
+  // (A face-down card: whoever the view lets look at it, its controller, or a hideaway card's permanent's controller, 702.75a.)
+  const hidden = loc.zone === 'hand' || loc.zone === 'library' ? !mine : !!card.faceDown && !seesFace(state, iid, mySeat);
   const face = faceOf(def, card.faceIndex);
   const owner = state.players[loc.seat]?.name ?? '';
 
@@ -110,12 +126,16 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   };
 
   const actions: Action[] = [];
+  // The engine's other buttons (A-16): named by what they do, greyed with why when not now.
+  const more = mine && !locked && engineMore ? engineMore(iid) : [];
+  const pushMore = (primaryFirst = false) => more.forEach((m, k) => actions.push({ label: buttonLabel(m), icon: actionIcon(m.label), primary: primaryFirst && k === 0 && !m.disabled, hint: m.disabled, disabled: !!m.disabled, run: () => { if (!m.disabled) { m.onPress(); onFocus(null); } } }));
   if (mine && !locked) {
     switch (loc.zone) {
       case 'hand': {
         const main = engineMain ? engineMain(iid) : undefined;
         if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled, run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
         else if (main === undefined) actions.push({ label: 'Play', icon: 'play', primary: true, run: () => move('battlefield') });
+        pushMore();
         actions.push({ label: 'Discard', icon: 'trash-2', run: () => move('graveyard') });
         break;
       }
@@ -124,6 +144,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         // it isn't a plain tap that leaves the ability to be done by hand.
         const main = engineMain ? engineMain(iid) : undefined;
         if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled, run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
+        pushMore();
         actions.push({
           label: card.tapped ? 'Untap' : main ? 'Just tap' : 'Tap',
           icon: 'rotate-cw',
@@ -138,20 +159,28 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         const main = engineMain ? engineMain(iid) : undefined;
         if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled ?? (tax > 0 ? `tax +${tax}` : undefined), run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
         else if (main === undefined) actions.push({ label: 'Cast', icon: 'play', primary: true, hint: tax > 0 ? `tax +${tax}` : undefined, run: () => move('battlefield') });
+        pushMore();
         break;
       }
       case 'graveyard':
       case 'exile':
-        actions.push({ label: 'To hand', icon: 'corner-down-left', primary: true, run: () => move('hand') });
+        // The rules first (flashback, escape, unearth, a card you may play), then the moves by hand that skip them.
+        pushMore(true);
+        actions.push({ label: 'To hand', icon: 'corner-down-left', primary: !more.some((m) => !m.disabled), run: () => move('hand') });
         actions.push({ label: 'To battlefield', icon: 'play', run: () => move('battlefield') });
         break;
       default:
         break;
     }
   }
+  // Hideaway (702.75a): the card hidden under it, one tap away for whoever controls the permanent now
+  // (a stolen one too: it may sit on its owner's side of the table).
+  const under = loc.zone === 'battlefield' && onPeek ? lookUnder(state, iid, mySeat) : null;
+  if (under) actions.splice(actions[0]?.primary && actions[0].icon === 'play' ? 1 : 0, 0, { label: tw('linked.look'), icon: 'eye', hint: tw('linked.onlyYou'), run: () => onPeek!(under) });
 
   return (
-    <View style={styles.panel}>
+    // The panel keeps to its height (a small phone): the words and buttons beside the card scroll when there are many.
+    <View style={[styles.panel, { maxHeight }]}>
       <View style={styles.cardColumn}>
         <GestureDetector gesture={swipe}>
           <View style={{ width: cardW, height: cardW * CARD_RATIO }}>
@@ -164,7 +193,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         </GestureDetector>
       </View>
 
-      <View style={styles.side}>
+      <ScrollView style={styles.side} contentContainerStyle={styles.sideContent} showsVerticalScrollIndicator={false} testID="focus-side">
         <View style={styles.header}>
           <View style={styles.titleBlock}>
             <Text style={styles.name} numberOfLines={2}>{hidden ? 'Hidden card' : face.name}</Text>
@@ -182,6 +211,10 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         </View>
 
         {!hidden && face.typeLine ? <Text style={styles.type} numberOfLines={2}>{face.typeLine}</Text> : null}
+
+        {!hidden && loc.zone === 'battlefield' && sourced ? <SourcedLines lines={sourced(iid)} onSource={(x) => onFocus(x)} /> : null}
+        {loc.zone === 'battlefield' && onPeek ? <LinkedCards state={state} host={iid} viewer={mySeat} onOpen={onPeek} /> : null}
+        {loc.zone === 'exile' ? <LinkHolderLine state={state} iid={iid} viewer={mySeat} onHost={(h) => onFocus(h)} /> : null}
 
         {!hidden && loc.zone === 'battlefield' && ptLines?.(iid)?.length ? (
           <View style={styles.pt} accessibilityLabel="Power and toughness">
@@ -206,7 +239,8 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
               key={a.label}
               onPress={a.run}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.action, a.primary && styles.actionPrimary, pressed && styles.pressed]}
+              accessibilityState={{ disabled: !!a.disabled }}
+              style={({ pressed }) => [styles.action, a.primary && styles.actionPrimary, pressed && styles.pressed, a.disabled && { opacity: 0.5 }]}
             >
               <Feather name={a.icon} size={15} color={a.primary ? T.onAccent : T.text} />
               <Text style={[styles.actionText, a.primary && styles.actionTextPrimary]} numberOfLines={1}>
@@ -221,6 +255,12 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
               <Text style={styles.actionText}>More</Text>
             </Pressable>
           ) : null}
+          {onByHand && !hidden && !locked ? (
+            <Pressable onPress={() => onByHand(iid)} accessibilityRole="button" testID="focus-by-hand" style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+              <Feather name="tool" size={15} color={T.text} />
+              <Text style={styles.actionText}>{tw('byHand.menu')}</Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {list.length > 1 ? (
@@ -233,7 +273,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
             </Pressable>
           </View>
         ) : null}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -253,7 +293,8 @@ const createStyles = tableStyles((T) => ({
     zIndex: Z.details,
   },
   cardColumn: { alignItems: 'center' as const, justifyContent: 'center' as const },
-  side: { flex: 1, minWidth: 0, gap: 8 },
+  side: { flex: 1, minWidth: 0 },
+  sideContent: { gap: 8, flexGrow: 1 },
   header: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 6 },
   titleBlock: { flex: 1, minWidth: 0 },
   name: { fontFamily: T.fontTitle, color: T.text, fontSize: 16 },

@@ -48,7 +48,7 @@ const card = (name: string, typeLine: string, oracleText: string): CardDef =>
 const CARDS = [card('Opt', 'Instant', 'Scry 1.\nDraw a card.')];
 const deck: TableDeck = { deckId: 'd', name: 'Test', commanders: [], library: [{ def: CARDS[0], quantity: 40 }] };
 
-it('renders the rules bar, opens the stack, casts from the card menu and asks the scry question', () => {
+it('renders the rules bar, opens the stack, casts from the card menu and asks the scry question', async () => {
   render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: CARDS }], {})} />);
   fireEvent.press(screen.getByText('Keep'));
   expect(screen.getByText(/^Turn 1 · Main 1( ·|$)/)).toBeTruthy();
@@ -67,7 +67,9 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   // The question's sheet, and under it the bar that brings it back if it is ever lost.
   expect(screen.getAllByText(/scry 1/).length).toBeGreaterThan(0);
   expect(screen.getByTestId('call-answer')).toBeTruthy();
-  act(() => { fireEvent.press(screen.getByText('Done')); });
+  // The card menu closed on Cast a moment ago: the question waits for that close to settle (A-14, sheetSettle.ts).
+  const done = await screen.findByText('Done', {}, { timeout: 2000 });
+  act(() => { fireEvent.press(done); });
   expect(screen.queryByTestId('stack-tab')).toBeNull();
   expect(screen.getAllByTestId(/^hand-c[0-9]+$/).length).toBe(handCards.length); // −Opt +1 card
 });

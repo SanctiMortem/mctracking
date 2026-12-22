@@ -42,7 +42,7 @@ const PREDICTED: ReadonlySet<TableEvent['type']> = new Set([
 const RETRY_MS = [500, 1000, 2000, 4000, 8000, 15000];
 
 type ControlMessage =
-  | { t: 'presence'; connected: number[] }
+  | { t: 'presence'; connected: number[]; away?: number[] }
   | { t: 'replaced' }
   | { t: 'dup'; ack: string }
   | { t: 'pong' }
@@ -65,6 +65,8 @@ export interface SharedTable extends BoardGame {
   mySeat: number;
   /** Seats with a phone connected, in server numbering. */
   connected: number[];
+  /** Seats whose phone closed or went to the background, in server numbering (the host may act for them after a wait). */
+  away: number[];
   ready: boolean;
   /** Push for this seat (build 1.1.0+): sent now and again after every reconnect. */
   setPush: (reg: PushRegistration | null) => void;
@@ -84,6 +86,7 @@ export function useSharedTable(url: string | null): SharedTable {
   const [message, setMessage] = useState<string | null>(null);
   const [seats, setSeats] = useState<Omit<SeatInfo, 'userId'>[]>([]);
   const [connected, setConnected] = useState<number[]>([]);
+  const [away, setAway] = useState<number[]>([]);
   const [log, setLog] = useState<ServerLogLine[]>([]);
   const [canUndo, setCanUndo] = useState(false);
   const [lastRoll, setLastRoll] = useState<string | null>(null);
@@ -174,6 +177,7 @@ export function useSharedTable(url: string | null): SharedTable {
           break;
         case 'presence':
           setConnected(msg.connected);
+          setAway(Array.isArray(msg.away) ? msg.away : []);
           break;
         case 'replaced':
           stopped.current = true;
@@ -370,6 +374,7 @@ export function useSharedTable(url: string | null): SharedTable {
     seats,
     mySeat: mySeat.current,
     connected,
+    away,
     setPush,
   };
 }

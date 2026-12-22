@@ -1,0 +1,86 @@
+{
+ "batch": "dec22-009",
+ "createdAt": "2026-12-22T23:00:00.000Z",
+ "by": "engine fixer: blocked dec22 drafts completed with convention 18i vocabulary",
+ "records": {
+  "f6771d32-395e-4832-b33d-cbc12dff1516": {
+   "name": "Thranduil, Sindarin Liege // Silvan Rally",
+   "typeLine": "Legendary Creature — Elf Noble // Sorcery — Adventure",
+   "faces": [
+    {
+     "name": "Thranduil, Sindarin Liege",
+     "abilities": [
+      { "kind": "static", "effect": { "kind": "pump_all", "what": { "quantifier": "another_each", "controller": "you", "subtypes": ["Elf"] }, "power": 1, "toughness": 1, "layer": "7c" } },
+      { "kind": "triggered", "event": { "on": "landfall", "who": "you" }, "effects": [ { "kind": "create_token", "who": "you", "amount": 1, "token": { "name": "Elf", "power": "1", "toughness": "1", "colors": ["green"], "types": ["creature", "Elf"] } } ] }
+     ]
+    },
+    {
+     "name": "Silvan Rally",
+     "abilities": [
+      { "kind": "spell", "effects": [
+       { "kind": "mill", "who": "you", "amount": 4 },
+       { "kind": "move", "what": { "quantifier": "one_of_those", "count": 2, "min": 0, "noun": "card", "types": ["land"], "zone": "graveyard" }, "from": "graveyard", "to": "hand" }
+      ] }
+     ]
+    }
+   ],
+   "checks": [],
+   "notes": "Council draft (dec22) completed: the adventure keeps its mill; 'up to two land cards from among them' is one_of_those with count 2 and min 0 over the cards milled this way (convention 18i)."
+  },
+  "eba7ef08-f444-4d23-92b8-29d2ac08b156": {
+   "name": "Chaos Defiler",
+   "typeLine": "Artifact Creature — Demon Construct",
+   "faces": [
+    {
+     "name": "Chaos Defiler",
+     "abilities": [
+      { "kind": "keyword", "name": "trample", "rule": "702.19" },
+      { "kind": "triggered", "event": { "on": "any_of", "events": [ { "on": "enters", "what": { "quantifier": "this" } }, { "on": "dies", "what": { "quantifier": "this" } } ] }, "effects": [
+       { "kind": "for_each", "of": "each_opponent", "effects": [ { "kind": "choose", "who": "you", "choice": "object", "what": { "quantifier": "chosen", "noun": "permanent", "notTypes": ["land"], "controller": "that_player" } } ] },
+       { "kind": "destroy", "what": { "quantifier": "chosen_this_way", "noun": "permanent" }, "random": true }
+      ] }
+     ]
+    }
+   ],
+   "checks": [],
+   "notes": "Council draft (dec22) completed: you choose one nonland permanent per opponent (not targeted), then one of the chosen is destroyed at random: destroy chosen_this_way with random (convention 18i)."
+  },
+  "0fb9a8a2-4331-4259-9460-a37397554962": {
+   "name": "Bringer of the Last Gift",
+   "typeLine": "Creature — Vampire Demon",
+   "faces": [
+    {
+     "name": "Bringer of the Last Gift",
+     "abilities": [
+      { "kind": "keyword", "name": "flying", "rule": "702.9" },
+      { "kind": "triggered", "event": { "on": "enters", "what": { "quantifier": "this" } }, "condition": { "kind": "was_cast" }, "effects": [
+       { "kind": "sacrifice", "who": "each_player", "what": { "quantifier": "another_each", "types": ["creature"] } },
+       { "kind": "return_from_graveyard", "what": { "quantifier": "each", "noun": "card", "types": ["creature"], "zone": "graveyard", "notPutThereThisWay": true }, "to": "battlefield" }
+      ] }
+     ]
+    }
+   ],
+   "checks": [],
+   "notes": "Council draft (dec22) completed: every creature card in every graveyard returns under its owner's control except the ones this same sacrifice put there: notPutThereThisWay (convention 18i)."
+  },
+  "39f4bf0e-47d5-4ae8-a504-71acda849850": {
+   "name": "Kozilek, the Broken Reality",
+   "typeLine": "Legendary Creature — Eldrazi",
+   "faces": [
+    {
+     "name": "Kozilek, the Broken Reality",
+     "abilities": [
+      { "kind": "triggered", "event": { "on": "cast", "what": { "quantifier": "this" }, "who": "you" }, "zone": "stack", "effects": [
+       { "kind": "target", "who": "target_player", "upTo": 2 },
+       { "kind": "for_each", "of": "target_player", "effects": [ { "kind": "keyword_action", "name": "manifest", "who": "that_player", "what": { "quantifier": "a", "noun": "card", "zone": "hand" }, "amount": 2, "rule": "701.40" } ] },
+       { "kind": "draw", "who": "you", "amount": { "ref": "manifested_this_way" } }
+      ] },
+      { "kind": "static", "effect": { "kind": "pump_all", "what": { "quantifier": "another_each", "controller": "you", "colors": ["colorless"], "types": ["creature"] }, "power": 3, "toughness": 2, "layer": "7c" } }
+     ]
+    }
+   ],
+   "checks": [],
+   "notes": "Night2 draft completed: up to two target players (target with upTo 2), each manifests two cards from hand one at a time (701.40e), you draw one per card manifested (ref manifested_this_way) (convention 18i)."
+  }
+ }
+}

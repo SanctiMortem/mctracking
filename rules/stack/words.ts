@@ -19,14 +19,31 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const noun = s.is?.includes('commander') ? 'commander' : s.types?.length ? s.types.join(' ') : s.anyTypes?.length ? s.anyTypes.join(' or ') : s.noun ?? (s.subtypes?.length ? '' : 'permanent');
   // "Bears": a subtype on its own is the noun.
   if (s.subtypes?.length) bits.push(noun || !many ? s.subtypes.join(' or ') : s.subtypes.map(plural).join(' or '));
-  if (noun) bits.push(many ? plural(noun) : noun);
+  // ("Creature cards from a graveyard": with a zone the plural is on "cards".)
+  const zoned = (s.zone === 'hand' && s.controller === 'you') || s.zone === 'graveyard' || s.zone === 'library' || s.zone === 'exile';
+  if (noun) bits.push(many && !zoned ? plural(noun) : noun);
   const who = s.controller === 'you' ? ' you control' : s.controller === 'opponent' ? ' an opponent controls' : '';
   const stats = [...(s.stat ? [s.stat] : []), ...(s.stats ?? [])];
-  const stat = stats.length ? ` with ${stats.map((st) => `${st.stat === 'power_and_toughness' ? 'total power and toughness' : st.stat.replace('_', ' ')} ${st.op} ${amountWords(st.value)}`).join(' and ')}` : '';
+  const stat = stats.length ? ` with ${stats.map((st) => `${st.stat === 'power_and_toughness' ? 'total power and toughness' : st.stat.replace('_', ' ')} ${compareWords(st.op, amountWords(st.value))}`).join(' and ')}` : '';
   const body = `${bits.join(' ')}`.trim();
   const q = many ? '' : s.quantifier === 'each' || s.quantifier === 'another_each' ? 'each ' : s.quantifier === 'another' ? 'another ' : /target/.test(s.quantifier) ? 'target ' : /^[aeiou]/i.test(body) ? 'an ' : 'a ';
-  const where = s.zone === 'hand' && s.controller === 'you' ? ' card from your hand' : s.zone === 'graveyard' ? ' card from a graveyard' : '';
-  return `${q}${body}${where}${where ? '' : who}${stat}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').trim();
+  const card = many ? 'cards' : 'card';
+  const yours = s.controller === 'you' || s.owner === 'you';
+  const where = s.zone === 'hand' && s.controller === 'you' ? ` ${card} from your hand` : s.zone === 'graveyard' ? ` ${card} from ${yours ? 'your' : 'a'} graveyard` : s.zone === 'library' || s.zone === 'exile' ? ` ${card}` : '';
+  return `${q}${body}${where}${where ? '' : who}${stat}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').replace(/\bcard cards\b/, 'cards').trim();
+}
+
+/** "less than 5", "3 or less", "4 or greater": a limit as the card words it. */
+export function compareWords(op: string, v: string): string {
+  switch (op) {
+    case '<': return `less than ${v}`;
+    case '<=': return `${v} or less`;
+    case '>': return `greater than ${v}`;
+    case '>=': return `${v} or greater`;
+    case '==': return v;
+    case '!=': return `other than ${v}`;
+    default: return `${op} ${v}`;
+  }
 }
 
 /** "3", "X", "the number of creatures you control", "its power", "that much". */
@@ -62,7 +79,9 @@ export function conditionWords(c: Condition): string {
   switch (k.kind) {
     case 'controls': {
       const x = c as Extract<Condition, { kind: 'controls' }>;
-      const n = x.atLeast !== undefined ? `${x.atLeast} or more ` : x.fewerThan !== undefined ? `fewer than ${x.fewerThan} ` : x.exactly !== undefined ? `exactly ${x.exactly} ` : '';
+      // "You control a legendary creature" (not "1 or more legendary creatures").
+      if (x.atLeast === 1) return `${x.who === 'you' ? 'you control' : `${String(x.who).replace(/_/g, ' ')} controls`} ${specWords({ ...x.what, quantifier: 'a', controller: undefined })}`;
+      const n =x.atLeast !== undefined ? `${x.atLeast} or more ` : x.fewerThan !== undefined ? `fewer than ${x.fewerThan} ` : x.exactly !== undefined ? `exactly ${x.exactly} ` : '';
       return `${x.who === 'you' ? 'you control' : `${String(x.who).replace(/_/g, ' ')} controls`} ${n}${specWords({ ...x.what, quantifier: 'a', controller: undefined }, !!n)}`.replace(/ a /, ' ');
     }
     case 'compare': {
@@ -77,8 +96,43 @@ export function conditionWords(c: Condition): string {
     case 'or': return (k.of as Condition[]).map(conditionWords).join(' or ');
     case 'that_is': return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })}`;
     case 'turn': return k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
-    case 'this_turn': return `${String((k.event as { on?: string })?.on ?? 'it').replace(/_/g, ' ')} happened this turn`;
+    case 'this_turn': return `${pastEventWords(k.event as Record<string, unknown> | undefined)} this turn`;
     default: return k.kind.replace(/_/g, ' ');
+  }
+}
+
+/**
+ * An event that happened, as a player says it ("you attacked with two or more creatures", "a creature died",
+ * "you gained life"), for "only if … this turn" (602.5b) and "if … this turn" conditions.
+ */
+export function pastEventWords(ev: Record<string, unknown> | undefined): string {
+  if (!ev) return 'it happened';
+  const on = String(ev.on ?? '');
+  const who = ev.who === undefined || ev.who === 'you' ? 'you' : ev.who === 'opponent' || ev.who === 'an_opponent' ? 'an opponent' : String(ev.who).replace(/_/g, ' ');
+  const what = (fallback: string) => (ev.what && typeof ev.what === 'object' ? specWords({ ...(ev.what as ObjectSpec), quantifier: 'a' }) : fallback);
+  const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  switch (on) {
+    case 'attack_declared': {
+      const min = typeof ev.min === 'number' ? ev.min : 1;
+      return min > 1 ? `${who} attacked with ${NUM[min] ?? min} or more creatures` : `${who} attacked`;
+    }
+    case 'attacks': return `${what('a creature')} attacked`;
+    case 'cast': return `${who} cast ${what('a spell')}`;
+    case 'enters': return `${what('a permanent')} entered the battlefield`;
+    case 'dies': return `${what('a creature')} died`;
+    case 'leaves': return `${what('a permanent')} left the battlefield`;
+    case 'put_into_graveyard': return `${what('a card')} was put into a graveyard${ev.from ? ` from ${String(ev.from).replace(/_/g, ' ')}` : ''}`;
+    case 'sacrifices': return `${who} sacrificed ${what('a permanent')}`;
+    case 'gains_life': return `${who} gained life`;
+    case 'loses_life': return `${who} lost life`;
+    case 'token_created': return `${who} created a token`;
+    case 'draws': return `${who} drew a card`;
+    case 'keyword_action': {
+      const n = String(ev.name ?? '').replace(/_/g, ' ');
+      return `${who} ${!n ? 'did that' : /bend$/.test(n) ? n.replace(/bend$/, 'bent') : /e$/.test(n) ? `${n}d` : `${n}ed`}`;
+    }
+    case 'step': return `${String(ev.whose ?? '') === 'your' ? 'your' : 'the'} ${ev.step === 'end_combat' ? 'end of combat' : String(ev.step ?? 'step').replace(/_/g, ' ')} step began`;
+    default: return `${on.replace(/_/g, ' ') || 'it'} happened`;
   }
 }
 
@@ -107,7 +161,7 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
   const who = whoWords(x.who);
   const all = (list: unknown) => ((list as import('../behaviour/types').Effect[] | undefined) ?? []).map(effectWords).join(', then ');
   switch (x.kind) {
-    case 'move': return `put ${what} ${x.to === 'battlefield' ? 'onto the battlefield' : x.to === 'hand' ? 'into your hand' : `into the ${String(x.to).replace(/_/g, ' ')}`}${x.tapped ? ' tapped' : ''}${x.attacking ? ' and attacking' : ''}`;
+    case 'move': return `put ${what} ${x.to === 'battlefield' ? 'onto the battlefield' : x.to === 'hand' ? 'into your hand' : x.to === 'library_bottom' ? "on the bottom of its owner's library" : x.to === 'library_top' ? "on top of its owner's library" : `into the ${String(x.to).replace(/_/g, ' ')}`}${x.tapped ? ' tapped' : ''}${x.attacking ? ' and attacking' : ''}`;
     case 'draw': return `${who}draw ${amountWords(n)} card${s}`;
     case 'mill': return `${who}mill ${amountWords(n)} card${s}`;
     case 'discard': return `${who}discard ${n === ('hand' as unknown) ? 'your hand' : `${amountWords(n)} card${s}`}`;
@@ -132,7 +186,7 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'damage': return `deal ${amountWords(n)} damage to ${typeof x.to === 'object' ? specWords(x.to as ObjectSpec) : String(x.to).replace(/_/g, ' ')}`;
     // (A card in a library has no controller, 108.4: "a basic land card", never "a basic land you control".)
     case 'search_library': return `${who}search your library for ${x.what && typeof x.what === 'object' && (x.what as ObjectSpec).quantifier !== 'that' ? specWords({ ...(x.what as ObjectSpec), controller: undefined, zone: undefined }).replace(/( card)?$/, ' card') : what}`;
-    case 'return_from_graveyard': return `return ${what}${/ from a graveyard\b/.test(what) ? '' : ' from a graveyard'} to ${x.to === 'battlefield' ? 'the battlefield' : `your ${String(x.to)}`}`;
+    case 'return_from_graveyard': return `return ${what}${/ from (a|your) graveyard\b/.test(what) || what === 'it' ? '' : ' from a graveyard'} to ${x.to === 'battlefield' ? 'the battlefield' : `your ${String(x.to)}`}`;
     case 'add_mana': return `add ${((x.produces as string[]) ?? []).join(x.choice === 'one_of' ? ' or ' : '') || (x.choice ? `mana (${String(x.choice).replace(/_/g, ' ')})` : 'mana')}`;
     case 'keyword_action':
       // "Suspect one of them": the action with what it is done to.
@@ -143,7 +197,9 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'extra_turn': return `${who}take an extra turn`;
     case 'end_turn': return 'end the turn';
     case 'may': return `${who}may ${all(x.effects)}`;
-    case 'if': return all(x.then);
+    // "If its mana value is at most 3, return it to the battlefield; otherwise return it to your hand."
+    case 'if': return (x.else as unknown[] | undefined)?.length ? `if ${conditionWords(x.condition as Condition)}, ${all(x.then)}; otherwise ${all(x.else)}` : all(x.then);
+    case 'choose': return `choose ${what || 'one'}`;
     case 'for_each': return `for each ${typeof x.of === 'object' ? specWords({ ...(x.of as ObjectSpec), quantifier: 'a' }).replace(/^an? /, '') : String(x.of).replace(/^each_/, '').replace(/_/g, ' ')}: ${all(x.effects)}`;
     case 'unparsed': return String(x.text ?? 'what the card says');
     case 'pay': return `pay ${((x.costs as { kind: string; amount?: number; mana?: string }[]) ?? []).map((c) => (c.kind === 'pay_life' ? `${c.amount} life` : c.kind === 'mana' ? String(c.mana) : c.kind.replace(/_/g, ' '))).join(', ')}`;

@@ -1,0 +1,1015 @@
+{
+ "batch": "dec22-005",
+ "createdAt": "2026-12-22T20:51:05.919Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "da4bf807-93f3-41b7-8bfd-aa63a551754e": {
+   "name": "Galadhrim Brigade",
+   "typeLine": "Creature — Elf Soldier",
+   "faces": [
+    {
+     "name": "Galadhrim Brigade",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "squad",
+       "param": "{1}{G}",
+       "rule": "702.157"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "subtypes": [
+          "Elf"
+         ]
+        },
+        "power": 1,
+        "toughness": 1,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2023-11-03",
+     "says": "squad cost may be paid any number of times, one copy each",
+     "kind": "field",
+     "path": "faces[0].abilities[0].name",
+     "equals": "squad"
+    }
+   ],
+   "notes": "Squad kept as a keyword; anthem is other Elves you control, layer 7c."
+  },
+  "edad60c6-80de-4033-af1b-a703ac332983": {
+   "name": "Goblin Bombardment",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Goblin Bombardment",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Free sacrifice cost, any target."
+  },
+  "f1750962-a87c-49f6-b731-02ae971ac6ea": {
+   "name": "Hallowed Fountain",
+   "typeLine": "Land — Plains Island",
+   "faces": [
+    {
+     "name": "Hallowed Fountain",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 2
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Shockland: basic-type mana is intrinsic; pay 2 life or enters tapped."
+  },
+  "e2a37967-4212-4553-9f77-bcb613405807": {
+   "name": "Haunted Ridge",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Haunted Ridge",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{R}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Slowland: two or more other lands, same as accepted precedents."
+  },
+  "461b3f2f-fcee-4160-abfa-061f8b6a784f": {
+   "name": "Hengegate Pathway // Mistgate Pathway",
+   "typeLine": "Land // Land",
+   "faces": [
+    {
+     "name": "Hengegate Pathway",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{W}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    },
+    {
+     "name": "Mistgate Pathway",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{U}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "One face per side, each a plain mana ability."
+  },
+  "86fb3749-37d6-48a6-8524-71e996850307": {
+   "name": "High Market",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "High Market",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Two abilities as printed; second is not a mana ability."
+  },
+  "fb5a3403-7f0b-406c-8c4f-d693be010ca6": {
+   "name": "Hinterland Harbor",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Hinterland Harbor",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Forest",
+           "Island"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{U}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Checkland: Forest or Island by subtype, as the castle precedents."
+  },
+  "312be209-dba5-4e6c-938e-1287642f67d4": {
+   "name": "Hivespine Wolverine",
+   "typeLine": "Creature — Elemental Wolverine",
+   "faces": [
+    {
+     "name": "Hivespine Wolverine",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "modes": [
+          [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "target",
+             "controller": "you",
+             "types": [
+              "creature"
+             ]
+            },
+            "counter": "+1/+1",
+            "amount": 1
+           }
+          ],
+          [
+           {
+            "kind": "fight",
+            "a": {
+             "quantifier": "this"
+            },
+            "b": {
+             "quantifier": "target",
+             "is": [
+              "token"
+             ],
+             "types": [
+              "creature"
+             ]
+            }
+           }
+          ],
+          [
+           {
+            "kind": "destroy",
+            "what": {
+             "quantifier": "target",
+             "anyTypes": [
+              "artifact",
+              "enchantment"
+             ]
+            }
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "One mode chosen on trigger; each mode's target as printed."
+  },
+  "439bf6d1-bd65-474b-a70c-7fdd446de4bb": {
+   "name": "Honest Rutstein",
+   "typeLine": "Legendary Creature — Human Warlock",
+   "faces": [
+    {
+     "name": "Honest Rutstein",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "hand"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "types": [
+          "creature"
+         ]
+        },
+        "delta": "-{1}",
+        "who": "you"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-04-12",
+     "says": "reduction is one generic mana only",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effect.delta",
+     "equals": "-{1}"
+    }
+   ],
+   "notes": "ETB regrowth targets a creature card in your graveyard; creature spells you cast cost one generic less."
+  },
+  "c8de43a3-ebd3-4000-b343-a6ffed11d34d": {
+   "name": "Ignoble Hierarch",
+   "typeLine": "Creature — Goblin Shaman",
+   "faces": [
+    {
+     "name": "Ignoble Hierarch",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "exalted",
+       "rule": "702.83"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{R}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Exalted keyword plus a three-colour mana ability."
+  },
+  "bc14356c-3a1a-47af-9a6e-2b449de0331f": {
+   "name": "Kardur, Doomscourge",
+   "typeLine": "Legendary Creature — Demon Berserker",
+   "faces": [
+    {
+     "name": "Kardur, Doomscourge",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "must",
+          "what": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "opponent"
+          },
+          "action": "attack",
+          "whom": "opponent"
+         },
+         "duration": "until_your_next_turn"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "a",
+         "is": [
+          "attacking"
+         ],
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 1
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-02-05",
+     "says": "must attack a player other than Kardur's controller if able",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].rule.whom",
+     "equals": "opponent"
+    },
+    {
+     "ruling": "2021-02-05",
+     "says": "any attacking creature dying triggers it, whoever controls it",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what",
+     "equals": {
+      "quantifier": "a",
+      "is": [
+       "attacking"
+      ],
+      "types": [
+       "creature"
+      ]
+     }
+    }
+   ],
+   "notes": "Checker: the writer's unparsed 'attack a player other than you' is `must.whom: opponent` (types.ts: attacks an opponent of the source's controller; combat.ts enforces defender != that player, not a planeswalker). Engine caveats, not record faults: a one-shot rule is applied per affected permanent and statics.ts gives it the affected creature's controller, so whom would be read from the wrong player; and the set is locked at resolution while the ruling says creatures entering later are bound too."
+  },
+  "cf631c93-b7fb-4e4f-b405-3778c15b1117": {
+   "name": "Kokusho, the Evening Star",
+   "typeLine": "Legendary Creature — Dragon Spirit",
+   "faces": [
+    {
+     "name": "Kokusho, the Evening Star",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": 5
+        },
+        {
+         "kind": "gain_life",
+         "who": "you",
+         "amount": {
+          "ref": "life_lost_this_way"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Gain equals the total life actually lost."
+  },
+  "68954295-54e3-4303-a6bc-fc4547a4e3a3": {
+   "name": "Llanowar Elves",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Llanowar Elves",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Plain mana ability."
+  },
+  "32116127-cf96-4a1b-8896-a1ebc087b597": {
+   "name": "Llanowar Wastes",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Llanowar Wastes",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2015-06-22",
+     "says": "the damage is part of the mana ability and uses no stack",
+     "kind": "field",
+     "path": "faces[0].abilities[1].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Painland: the coloured ability deals 1 to you."
+  },
+  "d51831b1-7394-456e-a1de-6787a59f5932": {
+   "name": "Lush Portico",
+   "typeLine": "Land — Forest Plains",
+   "faces": [
+    {
+     "name": "Lush Portico",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "surveil",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Enters tapped, then surveil 1 on entering."
+  },
+  "67a3541c-8408-40c8-b44f-90035b860f57": {
+   "name": "Man-o'-War",
+   "typeLine": "Creature — Jellyfish",
+   "faces": [
+    {
+     "name": "Man-o'-War",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-06-14",
+     "says": "it may (and must, if alone) target itself",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what",
+     "equals": {
+      "quantifier": "target",
+      "types": [
+       "creature"
+      ]
+     }
+    }
+   ],
+   "notes": "Any creature, itself included."
+  },
+  "d0ee5bdc-2b69-4b73-9a20-ffcc18783b29": {
+   "name": "Mana Confluence",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Mana Confluence",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "pay_life",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Tap and pay 1 life, any colour."
+  },
+  "0310dfdb-0498-488d-9f1a-279f8239e024": {
+   "name": "Meren of Clan Nel Toth",
+   "typeLine": "Legendary Creature — Human Shaman",
+   "faces": [
+    {
+     "name": "Meren of Clan Nel Toth",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "another",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": "you",
+         "counter": "experience",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "types": [
+           "creature"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "stat": "mana_value",
+           "of": {
+            "quantifier": "that"
+           }
+          },
+          "op": "<=",
+          "right": {
+           "counters": "experience",
+           "on": "you"
+          }
+         },
+         "then": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "that"
+           },
+           "to": "battlefield"
+          }
+         ],
+         "else": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "that"
+           },
+           "to": "hand"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2015-11-04",
+     "says": "mana value at most the experience count goes to the battlefield",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].condition.op",
+     "equals": "<="
+    },
+    {
+     "ruling": "2015-11-04",
+     "says": "the hand is only for a card above the count, no choice",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].else[0].to",
+     "equals": "hand"
+    }
+   ],
+   "notes": "Experience trigger: another creature you control dies, you get a counter (player counter). End step: target chosen in a choose step then compared, as Cosmic Rebirth; no choice between zones."
+  },
+  "a3ec6b5d-08ec-4ae0-b1db-c4b87a1849c7": {
+   "name": "Momentary Blink",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Momentary Blink",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "controller": "you",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "that"
+         },
+         "from": "exile",
+         "to": "battlefield",
+         "underControlOf": "its_owner"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "flashback",
+       "param": "{3}{U}",
+       "rule": "702.34"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "flashback cost replaces the mana cost",
+     "kind": "field",
+     "path": "faces[0].abilities[1].param",
+     "equals": "{3}{U}"
+    }
+   ],
+   "notes": "Exile then return under the owner's control; flashback keyword after the spell, as printed."
+  },
+  "6d4e558e-9109-4918-a082-fdcbaffd516b": {
+   "name": "Nature's Claim",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Nature's Claim",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         }
+        },
+        {
+         "kind": "gain_life",
+         "who": "controller_of_target",
+         "amount": 4
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "the target's controller gains 4 even if it survives",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].who",
+     "equals": "controller_of_target"
+    }
+   ],
+   "notes": "Life goes to the controller of the target."
+  }
+ }
+}

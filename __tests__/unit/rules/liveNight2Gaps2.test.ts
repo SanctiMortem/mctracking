@@ -13,7 +13,7 @@
  *  - 601.2f: a cost reduction of the card's own that looks at its targets is said, not dropped.
  *  - 508.4: a permanent put onto the battlefield attacking may attack a planeswalker.
  *  - 305.2b / 305.3 / 101.2: an effect that says to play a land when that player can't play one.
- *  - 702.62a: suspend is not run by the engine, and it says so.
+ *  - 702.62a: suspend (now run by the engine).
  */
 import { apply, type CardDef } from '@/game';
 import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
@@ -417,15 +417,15 @@ describe('an effect that says to play a land when that player can\'t (305.2b, 30
   });
 });
 
-describe('suspend is not run by the engine, and it says so (702.62a)', () => {
+describe('suspend is run by the engine (702.62a; was a by-hand note, dec22Playtest has the whole flow)', () => {
   const CARDS = { ...BASE, Sleeper: ['Creature — Beast', '', ['9', '7']] as CardSpec };
   const records = { Sleeper: rec('Sleeper', 'Creature — Beast', [{ kind: 'keyword', name: 'suspend', param: '3—{R}' }], ['9', '7']) };
-  it('casting a card with suspend from the hand says how to suspend it by hand instead', () => {
+  it('casting a card with suspend from the hand is an ordinary cast: no by-hand note (suspending it is its own action)', () => {
     const g = new LiveTable(CARDS, [['Sleeper'], ['Bear']], records).act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Sleeper') });
-    expect(notes(g)).toMatch(/Sleeper: the engine doesn't run suspend 3—\{R\} .*by hand.*\(702\.62a\)/);
+    expect(notes(g)).not.toMatch(/suspend/);
   });
-  it('a suspended card is named at its owner\'s upkeep, with what to do', () => {
+  it('a card exiled with time counters by hand loses one at its owner\'s upkeep', () => {
     const g = new LiveTable(CARDS, [['Sleeper'], ['Bear']], records);
     const iid = g.hand('Sleeper');
     setup(g, 0, [iid], 'exile');
@@ -433,6 +433,6 @@ describe('suspend is not run by the engine, and it says so (702.62a)', () => {
     g.act({ kind: 'start' });
     expect(g.t.cards[iid].counters.time).toBe(2);
     run(g, () => g.t.turn === 3 && g.t.step === 'main1');
-    expect(notes(g)).toMatch(/Sleeper is suspended with 2 time counters: the engine doesn't run suspend — remove one by hand now \(702\.62a\)/);
+    expect(g.t.cards[iid].counters.time).toBe(1);
   });
 });
