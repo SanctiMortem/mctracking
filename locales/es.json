@@ -1431,6 +1431,8 @@
     "reveal": {
       "one": "{{who}} reveló {{name}}",
       "many": "{{who}} reveló {{n}} cartas",
+      "oneMine": "Revelaste {{name}}",
+      "manyMine": "Revelaste {{n}} cartas",
       "open": "Ver las cartas",
       "dismiss": "Quitar las cartas reveladas",
       "sub": "cartas públicas · toca una para leerla",

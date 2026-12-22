@@ -33,9 +33,9 @@ import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
 import { evalCondition } from './conditions';
 import type { UsedShield } from './replace';
-import { conditionWords, effectWords } from '../stack/words';
+import { conditionWords, effectWords, specWords } from '../stack/words';
 import { unknownNote } from './unknown';
-import { evalAmount } from './conditions';
+import { evalAmount, withKnownAmounts } from './conditions';
 import { charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
@@ -822,9 +822,19 @@ class Live {
     for (const seat of [...this.stack.mustOrder]) {
       const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
       let ids = mine.map((x) => x.id);
+      // Each told apart by what it does (with the numbers known now) when two have the same name, and by what set it
+      // off when that isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla entered)").
+      const label = (x: StackItem) => {
+        const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
+        const twin = mine.some((y) => y !== x && y.text === x.text);
+        const does = twin ? x.effects.map((e) => effectWords(withKnownAmounts(e, env))).filter(Boolean).join(', then ') : '';
+        const iid = x.context?.iid;
+        const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
+        return `${x.text}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
+      };
       // Identical triggers (same ability, same targets): any order is the same, so don't ask.
       if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
-        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: x.text })), text: `${this.table.players[seat]?.name}: order your triggers` }) as string[];
+        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x) })), text: `${this.table.players[seat]?.name}: order your triggers` }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
@@ -1169,7 +1179,19 @@ class Live {
     // Two parts of one spell or ability that would ask the very same question (two modes, 700.2): each says what its target is for.
     const twin = targetSlots(item.effects).some((s) => s.effectIndex !== slot.effectIndex && (s.kind === 'object' && s.spec ? groupWords(s.spec) : '') === (spec ? group : ''));
     const part = twin && item.effects[slot.effectIndex] ? ` — ${effectWords(item.effects[slot.effectIndex])}` : '';
-    const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${part}${group ? ` (${group})` : ''}`;
+    // What is chosen and what for, with every number the engine knows now ("a creature card with mana value less
+    // than 5 from your graveyard"; "deal 7 damage to any target"), and what the trigger is about when that isn't its source.
+    const env = { table: this.table, overlay: this.snap.overlay, controller: item.controller, sourceIid: item.source.iid, ...(item.context ? { context: item.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), ...(item.cast ? { cast: item.cast } : {}) };
+    const what = slot.kind === 'object' && spec ? specWords(withKnownAmounts(spec, env)) : slot.kind === 'any' ? 'any target' : '';
+    const eff = item.effects[slot.effectIndex];
+    // ("Choose target …" on its own says nothing: what the following parts do with it.)
+    const does = part || !eff ? '' : eff.kind === 'choose' ? item.effects.slice(slot.effectIndex + 1).map((x) => effectWords(withKnownAmounts(x, env))).filter(Boolean).join(', then ') : effectWords(withKnownAmounts(eff, env));
+    const about = item.kind === 'triggered' && item.context?.iid && item.context.iid !== item.source.iid && this.table.cards[item.context.iid] ? publicName(this.table, item.context.iid) : '';
+    // ("Deal 4 damage to target creature" already says what the target is: said once.)
+    const inDoes = !!what && does.includes(what);
+    const why = [inDoes ? '' : does, about && `for ${about}`].filter(Boolean).join('; ');
+    const head = part || (inDoes ? ` — ${does}` : what ? ` — ${what}` : '');
+    const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}`;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
   }
@@ -1352,11 +1374,15 @@ class Live {
       const who = this.table.players[seat]?.name;
       let life = 0;
       const kept: string[][] = [];
+      let nth = 0;
       for (const h of parts.hybrid) {
         if (!h.includes('life')) { kept.push(h); continue; }
         const colour = h.find((x) => x !== 'life');
+        nth += 1;
+        // (Two or more symbols: each question says which one it is.)
+        const which = phyrexian.length > 1 ? ` (${nth} of ${phyrexian.length})` : '';
         // (119.4, 119.8: not offered to a player who can't pay that life.)
-        if (!cantPayLife(this.view, this.behaviourOf, seat, life + 2) && this.choose({ kind: 'pay', seat, costs: '2 life', text: `${who}: ${what} — pay 2 life for {${colour}/P} instead of {${colour}}? (107.4f)` }) === true) life += 2;
+        if (!cantPayLife(this.view, this.behaviourOf, seat, life + 2) && this.choose({ kind: 'pay', seat, costs: '2 life', text: `${who}: ${what} — pay 2 life for {${colour}/P}${which} instead of {${colour}}? (107.4f)` }) === true) life += 2;
         else kept.push(h.filter((x) => x !== 'life'));
       }
       parts = { ...parts, hybrid: kept };
@@ -4122,7 +4148,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries| and found (no|only \d+) /i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

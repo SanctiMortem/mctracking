@@ -31,12 +31,12 @@ import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } f
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, creatureTypes, defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
-import { evalAmount, evalCondition } from '../engine/conditions';
+import { evalAmount, evalCondition, withKnownAmounts } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef, tokenTypeLine } from '../engine/tokens';
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
-import { amountWords, conditionWords, effectWords, optionWords, specWords } from './words';
+import { amountWords, compareWords, conditionWords, effectWords, optionWords, specWords } from './words';
 import { tick } from '../engine/budget';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
@@ -57,6 +57,13 @@ type WhoLike = Who | 'any_target' | 'target_player_or_planeswalker';
 
 /** 701.66a: "Earthbend N" targets a land you control, whether or not the record spells it out. */
 export const EARTHBEND_TARGET: ObjectSpec = { quantifier: 'target', types: ['land'], controller: 'you' };
+
+/** "Choose a number, then exile cards from your graveyard with total mana value that number or more": collect evidence X (701.59a). */
+function collectsEvidence(effects: Effect[]): boolean {
+  const flat = (list: Effect[]): Effect[] => list.flatMap((x) => [x, ...(x.kind === 'may' ? flat(x.effects) : x.kind === 'if' ? flat([...x.then, ...(x.else ?? [])]) : [])]);
+  const all = flat(effects);
+  return all.some((x) => x.kind === 'choose' && x.choice === 'number') && all.some((x) => x.kind === 'exile' && x.what.zone === 'graveyard' && x.what.totalManaValue?.op === '>=' && JSON.stringify(x.what.totalManaValue.value) === JSON.stringify({ ref: 'number_chosen' }));
+}
 
 function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'keyword_action' && e.name.toLowerCase() === 'earthbend' && !e.what) return EARTHBEND_TARGET;
@@ -1004,6 +1011,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** Set while an "enters with N counters" amount is worked out: how many of this item's table events came before the object entered. */
   let enteringAt: number | undefined;
   let manaSpentSaid: number | null | undefined;
+  /** For the words of a question only: every amount known now as its number. */
+  const knownAmounts = <T,>(x: T): T => withKnownAmounts(x, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   const amount = (a: Amount): number | null => {
     if (typeof a === 'number') return a;
     // "the number of oil counters on this", counting the ones this item already put there (608.2c).
@@ -2611,14 +2620,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const topCards = limit ? new Set((zonesOf(seat).library ?? []).slice(0, limit.top)) : null;
         if (limit) out.manual.push(limit.top > 0 ? `${seatName(seat)} searches only the top ${limit.top} cards of the library (${limit.source})` : `${seatName(seat)} can't search libraries (${limit.source})`);
         const still = (x: string) => zonesToSearch.includes(zoneNow(x) as ZoneId) && (zoneNow(x) !== 'library' || !topCards || topCards.has(x));
-        const c = { fit: all.fit.filter(still), unsure: all.unsure.filter(still) };
+        // "With total mana value 6 or less": a card that alone is over the limit can never be one of them (not offered).
+        const canFit = (x: string) => !tmv || tmvLimit === undefined || !(tmv.op === '<=' || tmv.op === '<') || (() => { const mv = objInfo(table, x)?.manaValue; return mv === undefined || (tmv.op === '<=' ? mv <= tmvLimit : mv < tmvLimit); })();
+        const c = { fit: all.fit.filter(still).filter(canFit), unsure: all.unsure.filter(still).filter(canFit) };
         const to = e.to === 'library_top' ? 'library' : e.to;
         if (anyNumber) n = c.fit.length + c.unsure.length;
         // 701.23d: a search for simply "a card" / "three cards" (no stated quality) must find that many, or as many as there are.
         const must = !e.upTo && !anyNumber && (e.what.noun ?? 'card') === 'card' && Object.keys(e.what).every((k) => ['quantifier', 'count', 'noun', 'zone', 'owner', 'controller'].includes(k)) ? Math.min(n, c.fit.length + c.unsure.length) : 0;
         const total = tmv && tmvLimit !== undefined ? choiceTotal([...c.fit, ...c.unsure], tmv.op, tmvLimit) : undefined;
         const kindWords = `${describeSpec(e.what).split(' ')[0]} ${[...(e.what.supertypes ?? []), ...(e.what.subtypes?.length ? [orList(e.what.subtypes)] : []), describeSpec(e.what).replace(/^\S+ /, '')].join(' ')}`;
-        const searchText = anyNumber ? `any number of ${searchWords(2, true, kindWords).replace(/^up to two /, '')}` : searchWords(n, !!e.upTo, kindWords);
+        // "with mana value 4" (Birthing Pod: 1 plus the sacrificed creature's), said with its number.
+        const statLimit = e.what.stat ? (typeof e.what.stat.value === 'number' ? e.what.stat.value : st) : undefined;
+        const statText = e.what.stat && statLimit !== undefined && statLimit !== null && !/ with (mana value|power|toughness)/.test(kindWords) ? ` with ${e.what.stat.stat === 'power_and_toughness' ? 'total power and toughness' : e.what.stat.stat.replace('_', ' ')} ${compareWords(e.what.stat.op, String(statLimit))}` : '';
+        const searchText = (anyNumber ? `any number of ${searchWords(2, true, kindWords).replace(/^up to two /, '')}` : searchWords(n, !!e.upTo, kindWords)) + statText;
         const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, ...(must > 0 ? { min: must } : {}), to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), ...(total ? { total } : {}), text: `${seatName(seat)}: search for ${searchText}${total ? ` with ${totalWords(total)}` : ''}` });
         if (a === undefined) return manual(`search your library for ${describeSpec(e.what)} → ${e.to.replace('_', ' ')}${e.tapped ? ' tapped' : ''}${e.shuffle ? ', then shuffle' : ''}`);
         let picked = (a as string[]).filter((iid) => c.fit.includes(iid) || c.unsure.includes(iid)).slice(0, n);
@@ -2835,7 +2849,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         })) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         // The question is addressed to the asked player by name: what "that player" does is said plainly ("discard your hand").
         const selfWords = e.who === 'you' ? '' : `${String(e.who).replace(/_/g, ' ')}: `;
-        const a = ask({ kind: 'may', seat: who[0], text: `${seatName(who[0])}: ${item.source.name} — ${e.effects.map(effectWords).map((w) => (selfWords && w.startsWith(selfWords) ? w.slice(selfWords.length) : w)).join(', then ')}?${onceKey ? ' (only once each turn)' : ''}` });
+        // "Put it on the bottom?": "it" named when it is one card everyone may see (revealed by this item, or in a public
+        // zone); every number the engine knows now said as a number ("mana value less than 5").
+        const thatEff = e.effects.find((x) => objectOf(x)?.quantifier === 'that');
+        const thatSpec = thatEff ? { ...objectOf(thatEff)!, zone: objectOf(thatEff)!.zone ?? ((thatEff as { from?: Zone }).from) } : null;
+        const thatOne = thatSpec ? (() => { const r = objects(thatSpec, i); return r && r.length === 1 ? r[0] : null; })() : null;
+        const shownNow = thatOne && (out.tableEvents.some((ev) => ev.type === 'reveal' && ev.iids.includes(thatOne)) || ['battlefield', 'graveyard', 'exile'].includes(zoneNow(thatOne) ?? '')) && !table.cards[thatOne]?.faceDown;
+        const itWords = (w: string) => (shownNow ? w.replace(/\bit\b/, publicName(table, thatOne!)) : w);
+        const a = ask({ kind: 'may', seat: who[0], text: collectsEvidence(e.effects) ? `${seatName(who[0])}: ${item.source.name} — collect evidence X (choose X, then exile cards from your graveyard with total mana value X or more)?` : `${seatName(who[0])}: ${item.source.name} — ${e.effects.map((x) => itWords(effectWords(knownAmounts(x)))).map((w) => (selfWords && w.startsWith(selfWords) ? w.slice(selfWords.length) : w)).join(', then ')}?${onceKey ? ' (only once each turn)' : ''}` });
         if (a === undefined) return manual(`${seatName(who[0])} may: ${e.effects.map(effectWords).join(', then ')}`);
         tally.did = a === true;
         if (a && onceKey) out.overlayEvents.push({ type: 'seen', key: onceKey, turn: table.turn });
@@ -3055,6 +3076,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         if (unsureHere) { manual(`${who.length > 1 ? `${seatName(seat)}: ` : ''}reveal until ${describeSpec(e.until)} (the engine can't judge one of the cards)`); continue; }
         const revealed = lib.slice(0, k);
+        // The whole library went by without (enough of) what was looked for: said, not left to be inferred.
+        if (hits.length < want) out.manual.push(`${item.source.name}: ${seatName(seat)} revealed ${revealed.length ? `all ${revealed.length} card${revealed.length === 1 ? '' : 's'} of the library` : 'nothing (the library is empty)'} and found ${hits.length ? `only ${hits.length}` : 'no'} ${specWords({ ...e.until, quantifier: 'a', zone: undefined, noun: e.until.noun ?? 'card' }, true)}`);
         if (!revealed.length) continue;
         out.tableEvents.push({ type: 'reveal', seat, iids: revealed });
         let put = hits;
@@ -3797,7 +3820,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         if (e.choice === 'number') {
-          const a = ask({ kind: 'number', seat, text: `${seatName(seat)}: ${item.source.name} — choose a number` });
+          // Collect evidence X (701.59a), written "choose a number; exile cards with total mana value that number or more":
+          // the question says so, with what the graveyard holds.
+          const text = collectsEvidence(item.effects)
+            ? `${seatName(seat)}: ${item.source.name} — collect evidence X: choose X, then exile cards from your graveyard with total mana value X or more (your graveyard's cards add up to ${zonesOf(seat).graveyard.filter((x) => zoneNow(x) === 'graveyard').reduce((n, x) => n + (objInfo(table, x)?.manaValue ?? 0), 0)})`
+            : `${seatName(seat)}: ${item.source.name} — choose a number`;
+          const a = ask({ kind: 'number', seat, text });
           if (typeof a !== 'number') return manual('choose a number');
           tally.number_chosen = a;
           return;

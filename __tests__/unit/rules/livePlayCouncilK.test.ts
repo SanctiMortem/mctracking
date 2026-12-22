@@ -189,12 +189,12 @@ describe('PC-81: the words of the questions (608.2d, 601.2c, 700.2)', () => {
     expect(names(g, 'graveyard', 1)).toEqual(['Troll']);
   });
 
-  it('a spell with one target keeps the short question', () => {
+  it('a spell with one target: the question says what the target is and what for', () => {
     const g = table(CARDS, [['Fork'], ['Troll']], RECORDS);
     g.put(1, 'Troll');
     g.act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Fork'), pay: { self: true } });
     if (g.question?.kind === 'choose_modes') g.act({ kind: 'answer', seat: 0, answer: ['0'] as never });
-    expect(g.question?.text).toBe('Gabo: choose a target for Fork');
+    expect(g.question?.text).toBe('Gabo: choose a target for Fork — deal 4 damage to target creature');
   });
 });

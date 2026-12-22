@@ -583,3 +583,25 @@ function notCast(env: CondEnv): false | null {
   if (card?.isToken) return false;
   return env.overlay?.entered?.[iid] && env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? false : null;
 }
+
+/**
+ * For the words a question shows (never for the rules): every amount inside `x` the engine can work out now
+ * replaced by its number ("mana value less than its mana value" → "less than 5", "deal damage equal to its
+ * power" → "deal 7 damage"). Amounts it can't work out stay as they are.
+ */
+export function withKnownAmounts<T>(x: T, env: CondEnv): T {
+  const isAmount = (o: Record<string, unknown>) => 'countOf' in o || ('counters' in o && 'on' in o) || ('stat' in o && 'of' in o) || 'aggregate' in o || 'devotion' in o || 'countPlayers' in o;
+  const walk = (v: unknown, depth: number): unknown => {
+    if (!v || typeof v !== 'object' || depth > 12) return v;
+    if (Array.isArray(v)) return v.map((y) => walk(y, depth + 1));
+    const o = v as Record<string, unknown>;
+    if (isAmount(o)) {
+      try { const n = evalAmount(o as never, env); if (typeof n === 'number') return n; } catch { /* words only */ }
+      return v;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, y] of Object.entries(o)) out[k] = walk(y, depth + 1);
+    return out;
+  };
+  return walk(x, 0) as T;
+}

@@ -90,7 +90,7 @@ function Phone({ e, seat, version }: { e: TableEngine; seat: number; version: nu
 
 beforeEach(() => { logs[0] = []; logs[1] = []; });
 
-it('a revealed hand of seven: every card reaches the other phone in one reveal, not Ana\'s own', () => {
+it('a revealed hand of seven: every card reaches every phone in one reveal, Ana\'s own too', () => {
   const e = table();
   const before = [phoneView(e.view(0), 0), phoneView(e.view(1), 1)];
   const hand = e.state.players[1].zones.hand;
@@ -99,7 +99,7 @@ it('a revealed hand of seven: every card reaches the other phone in one reveal, 
   const r = revealBetween(before[0], e.view(0));
   expect(r?.cards.map((c) => c.iid)).toEqual(hand);
   expect(r?.who).toBe('Ana');
-  expect(revealBetween(before[1], phoneView(e.view(1), 1))).toBeNull();
+  expect(revealBetween(before[1], phoneView(e.view(1), 1))?.cards).toHaveLength(7);
 });
 
 it('on Gabo\'s phone: one entry, a sheet with all seven, kept after the step; dismissed with Done; the log line reopens it', () => {
@@ -138,10 +138,11 @@ it('on Gabo\'s phone: one entry, a sheet with all seven, kept after the step; di
   jest.useRealTimers();
 });
 
-it("Ana's own phone has no entry for her reveal", () => {
+it("Ana's own phone has an entry for her own reveal, in her words", () => {
   const e = table();
   const view = render(<Phone e={e} seat={1} version={0} />);
   send(e, 1, { kind: 'manual', seat: 1, events: [{ type: 'reveal', seat: 1, iids: e.state.players[1].zones.hand }] });
   view.rerender(<Phone e={e} seat={1} version={1} />);
-  expect(screen.queryByTestId('reveal-entry')).toBeNull();
+  expect(screen.getByTestId('reveal-entry')).toBeTruthy();
+  expect(screen.getByText('You revealed 7 cards')).toBeTruthy();
 });
