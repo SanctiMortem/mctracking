@@ -1760,6 +1760,7 @@ class Live {
     // first), spree (702.172: each chosen mode's own cost); offering (702.48) takes a sacrificed permanent's cost off.
     const extras: ExtraCost[] = [];
     let replicated = 0;
+    let conspired = false;
     // 601.2b/f, 601.2h: the non-mana part of a chosen additional cost (a kicker that sacrifices a creature), paid with the other costs.
     const chosenCosts: Cost[] = [];
     const offered: TableEvent[] = [];
@@ -1789,6 +1790,22 @@ class Live {
           replicated = Math.max(0, Math.min(99, Math.floor(Number(cast.replicated ?? this.choose({ kind: 'number', seat, text: `${who}: ${def.name} — replicate ${m}: pay it how many times? (One copy for each; 0 for none) (702.56a)` })) || 0)));
           cast.replicated = replicated;
           if (replicated) extras.push({ mana: m.repeat(replicated), label: replicated > 1 ? `replicate ${replicated} times` : 'replicate' });
+        }
+      }
+      // 702.78a: conspire: as an additional cost, you may tap two untapped creatures you control that each share a
+      // colour with it; when you cast it, if you did, a cast trigger copies it (new targets allowed).
+      if (kw('conspire') && !duringResolution) {
+        const chars = charsFor(this.view, this.behaviourOf);
+        const able = (this.table.players[seat]?.zones.battlefield ?? []).filter((x) => {
+          const o = chars(x) ?? objInfo(this.table, x);
+          return !this.table.cards[x].tapped && !!o && /\bCreature\b/i.test(o.typeLine.split(' — ')[0]) && (o.colors ?? []).some((c) => castColors.includes(c));
+        });
+        if (able.length < 2) { if (castColors.length) this.note(`${def.name}: conspire not possible — you don't control two untapped creatures that share a colour with it (702.78a)`); }
+        else {
+          const a = this.choose({ kind: 'choose_objects', seat, among: able, min: 0, max: 2, none: 'No conspire', text: `${who}: ${def.name} — conspire: tap two untapped creatures you control that share a colour with it to copy it? (702.78a)` }) as string[];
+          const picked = [...new Set(a)].filter((x) => able.includes(x));
+          if (picked.length === 1) throw new Error(`${def.name}: conspire taps two creatures, not one (702.78a)`);
+          if (picked.length === 2) { offered.push({ type: 'tap', seat, iids: picked, tapped: true }); conspired = true; }
         }
       }
       // 702.157a: squad: paid any number of times as it is cast; as it enters, one token copy of it for each.
@@ -2037,6 +2054,8 @@ class Live {
     }
     // 702.56a: "When you cast this spell, if a replicate cost was paid for it, copy it for each time … was paid."
     if (replicated > 0) { const t = stormTrigger(topItem(this.stack)!, replicated); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — replicate ×${replicated}` }] }); }
+    // 702.78a: "When you cast this spell, if its conspire cost was paid, copy it."
+    if (conspired) { const t = stormTrigger(topItem(this.stack)!, 1); this.stack = applyStack(this.stack, { type: 'trigger', items: [{ ...t, text: `${def.name} — conspire` }] }); }
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));

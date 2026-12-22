@@ -3946,7 +3946,8 @@ export function stormTrigger(spell: StackItem, spellsBefore: number): NewItem {
   return {
     kind: 'triggered', controller: spell.controller,
     source: { ...spell.source }, ability: null,
-    effects: [{ kind: 'copy_spell', what: { quantifier: 'that' }, times: spellsBefore }],
+    // 702.40a storm, 702.56a replicate (and conspire, 702.78a): "you may choose new targets for the copies" (707.10c).
+    effects: [{ kind: 'copy_spell', what: { quantifier: 'that' }, times: spellsBefore, newTargets: true }],
     targets: {}, text: `${spell.source.name} — storm ×${spellsBefore}`, origin: 'engine',
     context: { player: spell.controller, stackId: spell.id },
   };

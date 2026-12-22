@@ -5,7 +5,7 @@
  *          ability; greyed in the question with why, refused if sent anyway; simultaneous triggers each choose in
  *          turn; with every mode used the trigger is removed (700.2b, 603.3c); a chip on the card lists them.
  */
-import type { CardDef } from '@/game';
+import { apply, type CardDef } from '@/game';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { permanentStatus } from '@/components/table/playerStatus';
@@ -125,6 +125,18 @@ describe('PG-06: rebound (702.88a)', () => {
     expect(g.snap.overlay.delayed ?? []).toEqual([]);
   });
 
+  it('not cast from the hand (from the graveyard, by the player\'s word): no rebound', () => {
+    const g = new LiveTable(CARDS, [['Echo'], ['Cub']], records);
+    const echo = g.hand('Echo');
+    g.t = apply(g.t, { type: 'move', seat: 0, iids: [echo], to: 'graveyard' });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: echo, pay: { self: true } });
+    drive(g, (x) => (x.kind === 'may' ? true : undefined));
+    expect(g.t.players[0].life).toBe(42);
+    expect(zones(g)).toEqual({ gy: 1, ex: 0 });
+    expect(g.snap.overlay.delayed ?? []).toEqual([]);
+  });
+
   it('declined at the upkeep: it stays in exile', () => {
     const g = new LiveTable(CARDS, [['Echo'], ['Cub']], records).act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Echo'), pay: { self: true } }); drive(g);
@@ -133,5 +145,63 @@ describe('PG-06: rebound (702.88a)', () => {
     drive(g, (x) => (x.kind === 'may' ? false : undefined));
     expect(g.t.players[0].life).toBe(42);
     expect(zones(g)).toEqual({ gy: 0, ex: 1 });
+  });
+});
+
+describe('PG-05 conspire (702.78a), PG-02 new targets for replicate copies (707.10c)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    ...BASE,
+    Nudge: ['Sorcery', 'Conspire', undefined, 1, '{G}'],
+    Twin: ['Sorcery', 'Replicate {G}', undefined, 1, '{G}'],
+    Crow: ['Creature — Bird', '', ['1', '1'], 1, '{U}'],
+  };
+  const grow: Effect = { kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: 1 } as Effect;
+  const records = {
+    Nudge: rec('Nudge', 'Sorcery', [{ kind: 'keyword', name: 'conspire' } as Ability, { kind: 'spell', effects: [grow] }]),
+    Twin: rec('Twin', 'Sorcery', [{ kind: 'keyword', name: 'replicate', param: '{G}' } as Ability, { kind: 'spell', effects: [grow] }]),
+  };
+  /** Green Bear, Elf, Nudge; blue Crow. */
+  const colours = (g: LiveTable) => { g.t = { ...g.t, defs: Object.fromEntries(Object.entries(g.t.defs).map(([k, d]) => [k, { ...d, colors: d.name === 'Crow' ? ['U'] : ['Bear', 'Elf', 'Nudge', 'Twin', 'Ox'].includes(d.name) ? ['G'] : d.colors }])) }; return g; };
+  const counters = (g: LiveTable, name: string) => g.field(name).map((x) => g.t.cards[x].counters['+1/+1'] ?? 0);
+
+  it('conspire: offered with the creatures that share a colour; two tapped, the copy may take a new target', () => {
+    const g = colours(new LiveTable(CARDS, [['Nudge', 'Bear', 'Elf', 'Crow', 'Ox'], ['Cub']], records)).put(0, 'Bear', 'Elf', 'Crow', 'Ox').act({ kind: 'start' });
+    const [bear, elf, ox] = [g.field('Bear')[0], g.field('Elf')[0], g.field('Ox')[0]];
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Nudge'), pay: { self: true }, targets: { t0: [{ iid: bear }] } } as never);
+    const ask = q(g) as unknown as { kind: string; among: string[]; text: string };
+    expect(ask.kind).toBe('choose_objects');
+    expect(ask.text).toMatch(/conspire: tap two untapped creatures you control that share a colour with it/);
+    // The blue Crow doesn't share a colour with the green spell.
+    expect(ask.among.sort()).toEqual([bear, elf, ox].sort());
+    expect(refused(g, [elf])).toMatch(/conspire taps two creatures, not one/);
+    answer(g, [elf, ox]);
+    expect(g.t.cards[elf].tapped && g.t.cards[ox].tapped).toBe(true);
+    expect(g.snap.stack.items.map((i) => i.text)).toContain('Nudge — conspire');
+    // The copy is made: its controller may give it a new target (the Ox).
+    drive(g, (x) => (x.kind === 'choose_objects' ? [ox] : undefined));
+    expect(counters(g, 'Bear')).toEqual([1]);
+    expect(counters(g, 'Ox')).toEqual([1]);
+  });
+
+  it('conspire declined: no copy', () => {
+    const g = colours(new LiveTable(CARDS, [['Nudge', 'Bear', 'Elf'], ['Cub']], records)).put(0, 'Bear', 'Elf').act({ kind: 'start' });
+    const bear = g.field('Bear')[0];
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Nudge'), pay: { self: true }, targets: { t0: [{ iid: bear }] } } as never);
+    answer(g, []);
+    drive(g);
+    expect(counters(g, 'Bear')).toEqual([1]);
+    expect(g.t.cards[g.field('Elf')[0]].tapped).toBeFalsy();
+  });
+
+  it('replicate twice: each copy is offered a new target', () => {
+    const g = colours(new LiveTable(CARDS, [['Twin', 'Bear', 'Elf', 'Ox'], ['Cub']], records)).put(0, 'Bear', 'Elf', 'Ox').act({ kind: 'start' });
+    const [bear, elf, ox] = [g.field('Bear')[0], g.field('Elf')[0], g.field('Ox')[0]];
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Twin'), pay: { self: true }, targets: { t0: [{ iid: bear }] } } as never);
+    answer(g, 2);
+    const asked: string[] = [];
+    const picks = [elf, ox];
+    drive(g, (x) => (x.kind === 'choose_objects' ? (asked.push((x as unknown as { text: string }).text), [picks[asked.length - 1]]) : undefined));
+    expect(asked).toEqual([expect.stringMatching(/new target for copy 1 of Twin/), expect.stringMatching(/new target for copy 2 of Twin/)]);
+    expect([...counters(g, 'Bear'), ...counters(g, 'Elf'), ...counters(g, 'Ox')]).toEqual([1, 1, 1]);
   });
 });
