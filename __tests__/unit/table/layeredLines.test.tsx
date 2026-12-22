@@ -36,9 +36,9 @@ const CARDS: Record<string, CardSpec> = {
   Taunt: ['Enchantment — Aura', '', undefined, 1, '{R}'],
 };
 const RECORDS = {
-  Shackle: rec('Shackle', 'Enchantment — Aura', [{ kind: 'static', effect: { kind: 'cant', what: ENCHANTED, action: 'attack' } }] as Ability[]),
-  Teapot: rec('Teapot', 'Enchantment — Aura', [{ kind: 'static', effect: { kind: 'animate', what: ENCHANTED, setTypes: ['Artifact'], colors: ['blue'], name: 'Kettle', loseAbilities: true, layer: '4' } }] as Ability[]),
-  Taunt: rec('Taunt', 'Enchantment — Aura', [{ kind: 'static', effect: { kind: 'goaded', what: ENCHANTED } }] as Ability[]),
+  Shackle: rec('Shackle', 'Enchantment — Aura', [{ kind: 'static', effect: { kind: 'cant', what: ENCHANTED, action: 'attack' } }] as unknown as Ability[]),
+  Teapot: rec('Teapot', 'Enchantment — Aura', [{ kind: 'static', effect: { kind: 'animate', what: ENCHANTED, setTypes: ['Artifact'], colors: ['blue'], name: 'Kettle', loseAbilities: true, layer: '4' } }] as unknown as Ability[]),
+  Taunt: rec('Taunt', 'Enchantment — Aura', [{ kind: 'static', effect: { kind: 'goaded', what: ENCHANTED } }] as unknown as Ability[]),
 };
 const GREEN = (g: LiveTable) => { for (const iid of Object.keys(g.t.cards)) if (['Bear', 'Wolf'].includes(g.t.defs[g.t.cards[iid].defId]?.name)) g.t = { ...g.t, defs: { ...g.t.defs, [g.t.cards[iid].defId]: { ...g.t.defs[g.t.cards[iid].defId], colors: ['G'] } } }; };
 
