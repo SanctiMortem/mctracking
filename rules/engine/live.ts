@@ -22,7 +22,7 @@ import { byHand, type HandEdit } from './byHand';
 import { apply, commanderTax } from '@/game/core';
 import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
-import { applyOverlay, emptyOverlay, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
@@ -434,7 +434,7 @@ function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]):
   if (picks.some((n) => !Number.isInteger(n) || n < 0 || n >= q.options.length)) return 'There is no such mode (700.2a)';
   if (new Set(picks).size !== picks.length) return "The same mode can't be chosen twice (700.2d)";
   const un = picks.find((n) => q.unavailable?.[String(n)]);
-  if (un !== undefined) return `"${q.options[un]}" has ${q.unavailable![String(un)]}, choose another mode (700.2a, 601.2c)`;
+  if (un !== undefined) return q.unavailable![String(un)] === 'no legal target' ? `"${q.options[un]}" has no legal target, choose another mode (700.2a, 601.2c)` : `"${q.options[un]}" can't be chosen: ${q.unavailable![String(un)]}, choose another mode (700.2)`;
   if (picks.length < q.min || picks.length > q.max) return `Choose ${q.min === q.max ? q.min : `${q.min} to ${q.max}`} mode${q.max === 1 ? '' : 's'} (700.2a)`;
   return null;
 }
@@ -780,8 +780,9 @@ class Live {
       const ab = t.behaviour.faces[t.face]?.abilities[t.index];
       const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
       if (!modal || modal.kind !== 'choose_modes' || modal.min <= 0) return true;
-      if (modal.modes.length - Object.keys(this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length)).length >= modal.min) return true;
-      this.note(`${t.behaviour.name}: no mode has a legal target, so the trigger does nothing (700.2a, 603.3c)`);
+      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
+      if (modal.modes.length - Object.keys(unavailable).length >= modal.min) return true;
+      this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
       return false;
     });
     if (!triggered.length) return;
@@ -806,10 +807,19 @@ class Live {
       // 700.2a: a mode with no legal target can't be chosen (shown greyed, with why).
       const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
       const free = modal.modes.length - Object.keys(unavailable).length;
-      if (free < modal.min) return [];
+      if (free < modal.min) {
+        // 700.2b, 603.3c: no mode chosen (simultaneous triggers of one Galadriel past the third): removed, below.
+        this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
+        noMode.add(t);
+        return [];
+      }
       const a = this.choose({ kind: 'choose_modes', seat: t.controller, options, min: modal.min, max: modal.max, text: `${this.table.players[t.controller]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${t.behaviour.name}'s trigger`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
-      return a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]);
+      const picked = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]))];
+      // 700.2b: each of several simultaneous triggers of one permanent chooses in turn; the next sees these as used.
+      this.rememberModes(t.behaviour, t.face, t.index, t.sourceIid, picked, options);
+      return picked;
     };
+    const noMode = new Set<Triggered>();
     // Object targets are left unset here: they're asked once the trigger is on the stack (603.3d).
     // "Target player" may be you; "target opponent" may not (115.1).
     const anyPlayer = (t: Triggered, slot: TargetSlot) => {
@@ -817,7 +827,10 @@ class Live {
       const eff = ab && 'effects' in ab ? (ab.effects as unknown[])[slot.effectIndex] : undefined;
       return !JSON.stringify(eff ?? {}).includes('target_opponent');
     };
-    this.stack = applyStack(this.stack, { type: 'trigger', items: triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? (anyPlayer(t, slot) ? `which players (up to ${slot.max})?` : `which opponents (up to ${slot.max})?`) : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max) : undefined), modesOf) });
+    const built = triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? (anyPlayer(t, slot) ? `which players (up to ${slot.max})?` : `which opponents (up to ${slot.max})?`) : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max) : undefined), modesOf);
+    const items = built.filter((_, k) => !noMode.has(triggered[k]));
+    if (!items.length) return;
+    this.stack = applyStack(this.stack, { type: 'trigger', items });
     // 603.3b: in APNAP order, each player puts their own simultaneous triggers on the stack in the order they choose.
     for (const seat of [...this.stack.mustOrder]) {
       const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
@@ -1413,7 +1426,14 @@ class Live {
    */
   private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo): Record<string, string> {
     const out: Record<string, string> = {};
+    // "Choose one that hasn't been chosen this turn": modes this permanent's ability already used this turn (400.7: this object only).
+    const ab = b.faces[face]?.abilities[index];
+    const modal = ab && 'effects' in ab ? (ab.effects as Effect[]).find((e) => e.kind === 'choose_modes') : undefined;
+    if (!cast && sourceIid && modal?.kind === 'choose_modes' && modal.notChosenThisTurn) {
+      for (const m of this.modesUsed(sourceIid, face, index)) out[String(m)] = 'already chosen this turn';
+    }
     for (let m = 0; m < count; m++) {
+      if (out[String(m)]) continue;
       const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid, controller, targets: {}, modes: [m], ...(cast ? { cast } : {}) }), id: '__mode' } as StackItem;
       for (const slot of targetSlots(item.effects)) {
         if (slot.kind === 'player' || slot.min <= 0) continue;
@@ -1421,6 +1441,25 @@ class Live {
       }
     }
     return out;
+  }
+
+  /** The modes of this permanent's ability chosen this turn ("that hasn't been chosen this turn"). */
+  private modesUsed(iid: string, face: number, index: number): number[] {
+    return modesUsedThisTurn(this.snap.overlay, this.table.turn, iid, `${face}:${index}`).flatMap((u) => u.modes);
+  }
+  /** Remember the modes chosen for a "that hasn't been chosen this turn" ability of a permanent. */
+  private rememberModes(b: CardBehaviour, face: number, index: number, iid: string | null, modes: number[], words: string[]) {
+    const ab = b.faces[face]?.abilities[index];
+    const modal = ab && 'effects' in ab ? (ab.effects as Effect[]).find((e) => e.kind === 'choose_modes') : undefined;
+    if (!iid || !modes.length || modal?.kind !== 'choose_modes' || !modal.notChosenThisTurn) return;
+    this.snap = { ...this.snap, overlay: withModesUsed(this.snap.overlay, this.table.turn, iid, `${face}:${index}`, modes, modes.map((m) => words[m])) };
+  }
+  /** Why a modal ability has too few modes left: all chosen this turn, or they need targets. */
+  private noModesWhy(unavailable: Record<string, string>): string {
+    const vals = Object.values(unavailable);
+    if (vals.length && vals.every((v) => v === 'already chosen this turn')) return 'every mode was already chosen this turn';
+    if (vals.some((v) => v === 'already chosen this turn')) return 'the modes left were chosen this turn or have no legal target';
+    return 'no mode has a legal target';
   }
 
   private checkTiming(seat: SeatId, iid: string, what: TimedAction) {
@@ -2519,9 +2558,11 @@ class Live {
       const options = modeWords(this.table.defs[card.defId]?.oracleText, modal.modes);
       const unavailable = this.unavailableModes(b, face, index, iid, seat, modal.modes.length);
       const free = modal.modes.length - Object.keys(unavailable).length;
+      if (free < modal.min && Object.values(unavailable).includes('already chosen this turn')) throw new Error(`${b.name}: ${this.noModesWhy(unavailable)} (700.2a, 602.2b)`);
       if (free < modal.min) throw new Error(`${b.name}: ${modal.min > 1 ? `${modal.min} of its modes need` : 'every mode needs'} a legal target and ${free ? `only ${free} has one` : 'none has one'} (700.2a, 602.2b)`);
       const picked = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: modal.max, text: `${this.table.players[seat]?.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} for ${b.name}`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
       modes = [...new Set(picked.map(Number).filter((n) => n >= 0 && n < modal.modes.length && !unavailable[String(n)]))];
+      this.rememberModes(b, face, index, iid, modes, options);
     }
     const withModes = modes ? { modes } : {};
     // 602.2b with 601.2c: targets before costs, when a cost takes a permanent away (it may be the target).

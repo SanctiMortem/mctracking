@@ -29,6 +29,13 @@ export interface Pump {
 export interface RulesOverlay {
   /** 606.3: loyalty abilities activated this turn, per planeswalker (`entered`: which time it's been on the battlefield). */
   loyaltyUsed?: Record<string, { turn: number; n: number; entered: number }>;
+  /**
+   * "Choose one that hasn't been chosen this turn" (Galadriel, Light of Valinor): the modes of each ability of a
+   * permanent chosen this turn, by permanent, then `face:index`; `words` are the modes as shown. Kept for that
+   * permanent only (`entered`: which time it's been on the battlefield): one that left and came back is a new
+   * object with no memory of them (400.7). Whoever chose them doesn't matter.
+   */
+  modesUsed?: Record<string, { turn: number; entered: number; used: Record<string, { modes: number[]; words: string[] }> }>;
   /** Damage marked on each permanent this turn. */
   damage: Record<string, number>;
   /** Permanents dealt damage by a source with deathtouch since the last check (704.5h). */
@@ -615,6 +622,7 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
     ...(o.stamps ? { stamps: keep(o.stamps) } : {}),
     ...(o.controlSince ? { controlSince: keep(o.controlSince) } : {}),
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
+    ...(o.modesUsed ? { modesUsed: keep(o.modesUsed) } : {}),
     ...(o.combat ? { combat } : {}),
   };
 }
@@ -658,6 +666,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     ...(o.baseController ? { baseController: keep(o.baseController) } : {}),
     ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
     ...(o.castOf ? { castOf: keep(o.castOf) } : {}),
+    ...(o.modesUsed ? { modesUsed: keep(o.modesUsed) } : {}),
     // A card that left exile is no longer "the exiled card" (400.7).
     ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([k]) => inExile.has(k))) } : {}),
     // 611.2b: "for as long as …" ends when its source leaves; effects on objects that left are gone (400.7).
@@ -724,4 +733,24 @@ export function currentPT(card: CardInstance, def: CardDef, o?: RulesOverlay): {
   let power = p + c, toughness = t + c;
   for (const x of o?.pumps ?? []) if (x.iid === card.iid) { power += x.power; toughness += x.toughness; }
   return { power, toughness };
+}
+
+/**
+ * "Choose one that hasn't been chosen this turn": the modes of this permanent's ability (`face:index`) chosen this
+ * turn, with their words; none for a permanent that left and came back since (400.7) or on a later turn.
+ */
+export function modesUsedThisTurn(o: Partial<RulesOverlay> | undefined, turn: number, iid: string, key?: string): { modes: number[]; words: string[] }[] {
+  const u = o?.modesUsed?.[iid];
+  if (!u || u.turn !== turn || u.entered !== (o?.entered?.[iid]?.seq ?? 0)) return [];
+  return key === undefined ? Object.values(u.used) : u.used[key] ? [u.used[key]] : [];
+}
+
+/** Remember that these modes of this permanent's ability were chosen this turn. */
+export function withModesUsed(o: RulesOverlay, turn: number, iid: string, key: string, modes: number[], words: string[]): RulesOverlay {
+  const was = modesUsedThisTurn(o, turn, iid);
+  const entered = o.entered?.[iid]?.seq ?? 0;
+  const prev = was.length ? o.modesUsed![iid].used : {};
+  const cur = prev[key] ?? { modes: [], words: [] };
+  const add = modes.map((m, i) => [m, words[i] ?? `mode ${m + 1}`] as const).filter(([m]) => !cur.modes.includes(m));
+  return { ...o, modesUsed: { ...(o.modesUsed ?? {}), [iid]: { turn, entered, used: { ...prev, [key]: { modes: [...cur.modes, ...add.map((x) => x[0])], words: [...cur.words, ...add.map((x) => x[1])] } } } } };
 }

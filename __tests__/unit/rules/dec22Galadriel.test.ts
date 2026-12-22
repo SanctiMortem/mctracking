@@ -1,0 +1,99 @@
+/**
+ * The Galadriel playtest (dec22), at the live table with made-up cards:
+ *
+ *  - PG-01 "choose one that hasn't been chosen this turn": per permanent (a new object after a flicker, 400.7), per
+ *          ability; greyed in the question with why, refused if sent anyway; simultaneous triggers each choose in
+ *          turn; with every mode used the trigger is removed (700.2b, 603.3c); a chip on the card lists them.
+ */
+import type { CardDef } from '@/game';
+import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
+import { behaviourFor } from '@/rules/engine/catalog';
+import { permanentStatus } from '@/components/table/playerStatus';
+import { LiveTable, type CardSpec } from './liveTable';
+
+const rec = (name: string, typeLine: string, abilities: Ability[], pt?: [string, string]): CardBehaviour =>
+  behaviourFor({ id: name, name, typeLine, oracleText: '', imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null } as CardDef, { [name]: { name, faces: [{ name, abilities }] } })!;
+const spell = (name: string, typeLine: string, effects: Effect[]) => rec(name, typeLine, [{ kind: 'spell', effects }]);
+const answer = (g: LiveTable, a: unknown) => g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: a } as never);
+const refused = (g: LiveTable, a: unknown) => g.refusal({ kind: 'answer', seat: g.snap.pending!.seat, answer: a } as never);
+const notes = (g: LiveTable) => (g.snap.recent ?? []).join('\n');
+const q = (g: LiveTable) => g.question as { kind: string; unavailable?: Record<string, string>; options?: string[] } | undefined;
+/** Pass until the stack is empty, answering each question with `pick` (undefined: stop there). */
+const drive = (g: LiveTable, pick: (q: NonNullable<ReturnType<typeof q>>) => unknown = () => undefined) => {
+  for (let i = 0; i < 60; i++) {
+    if (g.snap.pending) { const a = pick(q(g)!); if (a === undefined) return g; answer(g, a); continue; }
+    if (!g.snap.stack.items.length) return g;
+    g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+  }
+  return g;
+};
+
+const BASE: Record<string, CardSpec> = {
+  Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
+  Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  Cub: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  Elf: ['Creature — Elf', '', ['1', '1'], 1, '{G}'],
+  Ox: ['Creature — Ox', '', ['2', '2'], 2, '{1}{G}'],
+};
+
+describe('PG-01: choose one that hasn\'t been chosen this turn', () => {
+  const LADY_TEXT = 'Whenever another creature you control enters, choose one that hasn\'t been chosen this turn —\n• You gain 1 life.\n• You gain 2 life.\n• You gain 3 life.';
+  const CARDS: Record<string, CardSpec> = {
+    ...BASE,
+    Lady: ['Legendary Creature — Elf', LADY_TEXT, ['3', '3'], 5, '{3}{G}{G}'],
+    Muster: ['Sorcery', '', undefined, 2, '{1}{W}'],
+    Blink: ['Instant', '', undefined, 1, '{W}'],
+  };
+  const records = {
+    Lady: rec('Lady', 'Legendary Creature — Elf', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'another', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'choose_modes', min: 1, max: 1, notChosenThisTurn: true, modes: [[{ kind: 'gain_life', who: 'you', amount: 1 }], [{ kind: 'gain_life', who: 'you', amount: 2 }], [{ kind: 'gain_life', who: 'you', amount: 3 }]] }] } as Ability], ['3', '3']),
+    Muster: spell('Muster', 'Sorcery', [{ kind: 'create_token', who: 'you', amount: 2, token: { name: 'Soldier', power: '1', toughness: '1', types: ['creature', 'Soldier'] } } as Effect]),
+    Blink: spell('Blink', 'Instant', [{ kind: 'exile', what: { quantifier: 'target', types: ['creature'], controller: 'you' } }, { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'you' }]),
+  };
+  const setup = (...hand: string[]) => new LiveTable(CARDS, [['Lady', ...hand], ['Cub']], records).put(0, 'Lady').act({ kind: 'start' });
+  const cast = (g: LiveTable, name: string, extra: object = {}) => g.act({ kind: 'cast', seat: 0, iid: g.hand(name), pay: { self: true }, ...extra } as never);
+
+  it('a mode used this turn is greyed with why, refused if sent anyway; all three used: the trigger is removed', () => {
+    const g = setup('Bear', 'Elf', 'Ox', 'Cub');
+    cast(g, 'Bear'); drive(g, () => ['0']);
+    expect(g.t.players[0].life).toBe(41);
+    cast(g, 'Elf'); drive(g);
+    expect(q(g)).toMatchObject({ kind: 'choose_modes', unavailable: { 0: 'already chosen this turn' } });
+    expect(refused(g, ['0'])).toMatch(/can't be chosen: already chosen this turn/);
+    answer(g, ['1']); drive(g);
+    expect(g.t.players[0].life).toBe(43);
+    // The card says which modes were used this turn.
+    const chip = permanentStatus(g.t, g.field('Lady')[0], 0).find((c) => /Chosen this turn/.test(c.name));
+    expect(chip?.name).toBe('Chosen this turn: You gain 1 life · You gain 2 life');
+    cast(g, 'Ox'); drive(g);
+    expect(q(g)?.unavailable).toEqual({ 0: 'already chosen this turn', 1: 'already chosen this turn' });
+    answer(g, ['2']); drive(g);
+    expect(g.t.players[0].life).toBe(46);
+    // The fourth creature: nothing left to choose; nobody is asked, the life total doesn't move, a note says why.
+    cast(g, 'Cub'); drive(g);
+    expect(g.snap.pending).toBeFalsy();
+    expect(g.t.players[0].life).toBe(46);
+    expect(notes(g)).toMatch(/Lady: every mode was already chosen this turn, so the trigger is removed/);
+  });
+
+  it('two creatures entering together: the second trigger must choose a different mode', () => {
+    const g = setup('Muster');
+    cast(g, 'Muster');
+    const seen: (Record<string, string> | undefined)[] = [];
+    drive(g, (x) => (x.kind === 'choose_modes' ? (seen.push(x.unavailable), [String(seen.length - 1)]) : x.kind === 'order_items' ? undefined : undefined));
+    expect(seen).toEqual([undefined, { 0: 'already chosen this turn' }]);
+    expect(g.t.players[0].life).toBe(43);
+  });
+
+  it('a new object after a flicker remembers nothing', () => {
+    const g = setup('Bear', 'Blink', 'Elf');
+    cast(g, 'Bear'); drive(g, () => ['0']);
+    cast(g, 'Blink', { targets: { t0: [{ iid: g.field('Lady')[0] }] } }); drive(g);
+    // Lady came back: a new object, so no mode of hers is used (and the chip is gone).
+    expect(permanentStatus(g.t, g.field('Lady')[0], 0).some((c) => /Chosen this turn/.test(c.name))).toBe(false);
+    cast(g, 'Elf'); drive(g);
+    expect(q(g)).toMatchObject({ kind: 'choose_modes' });
+    expect(q(g)?.unavailable).toBeUndefined();
+    answer(g, ['0']); drive(g);
+    expect(g.t.players[0].life).toBe(42);
+  });
+});

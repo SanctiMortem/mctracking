@@ -14,7 +14,7 @@
  */
 import type { SeatId, TableState } from '@/game';
 import type { StaticEffect } from '@/rules/behaviour/types';
-import type { Continuous, MayPlay, PlayerEffect, RulesOverlay } from '@/rules/state/overlay';
+import { modesUsedThisTurn, type Continuous, type MayPlay, type PlayerEffect, type RulesOverlay } from '@/rules/state/overlay';
 
 import { viewerName } from '@/game/faceDown';
 import { halvesOf, layoutOf } from '@/rules/engine/halves';
@@ -204,6 +204,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     else if (CHOICE_KEYS.includes(k)) out.push({ name: title(v), source: CHOSEN_WORDS[k] ?? `chosen ${k.replace(/_/g, ' ')}` });
     // Anything else is an engine note with no words yet: kept off the card rather than shown raw.
   }
+  // "Choose one that hasn't been chosen this turn" (Galadriel): the modes this permanent already used this turn.
+  if (onField) for (const u of modesUsedThisTurn(o, state.turn, iid)) if (u.words.length) out.push({ name: tw('status.modesUsed', { modes: u.words.map((w) => w.replace(/\.$/, '')).join(' · ') }), source: tw('status.modesUsedHint'), until: UNTIL_WORDS.end_of_turn });
   doors?.forEach((h, door) => {
     const open = card.chosen?.[`door${door}`] === '1';
     out.push(open ? { name: tw('status.unlocked', { name: h.name }), source: tw('status.unlockedHint') } : { name: tw('status.locked', { name: h.name }), source: h.manaCost ? tw('status.lockedHint', { cost: h.manaCost }) : tw('status.lockedHintFree') });

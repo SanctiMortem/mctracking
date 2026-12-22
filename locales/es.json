@@ -971,6 +971,8 @@
       "doorLook": "toca para ver",
       "saddled": "Ensillada",
       "saddledHint": "su habilidad de ensillar se resolvió",
+      "modesUsed": "Elegidos este turno: {{modes}}",
+      "modesUsedHint": "estos modos no se pueden volver a elegir este turno",
       "exerted": "Agotada",
       "exertedHint": "no se enderezará en el próximo paso de enderezar de su controlador",
       "exiledWith": "Exiliada con {{name}}",

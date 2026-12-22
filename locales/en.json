@@ -971,6 +971,8 @@
       "doorLook": "tap to look",
       "saddled": "Saddled",
       "saddledHint": "its saddle ability resolved",
+      "modesUsed": "Chosen this turn: {{modes}}",
+      "modesUsedHint": "these modes can't be chosen again this turn",
       "exerted": "Exerted",
       "exertedHint": "it won't untap in its controller's next untap step",
       "exiledWith": "Exiled with {{name}}",
