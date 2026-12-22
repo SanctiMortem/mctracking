@@ -155,7 +155,7 @@ const HANDLED = new Set([
   // "a permanent or player": the object part is checked here; the player part by the caller.
   'orPlayer',
   'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
-  'sameNameAs', 'notNamed', 'manaCostIn', 'notController', 'createdWith', 'nthThisTurn', 'manaSpentFrom', 'attachedWith',
+  'sameNameAs', 'notNamed', 'manaCostIn', 'manaValueParity', 'notController', 'createdWith', 'nthThisTurn', 'manaSpentFrom', 'attachedWith',
   'notSharesCreatureTypeWith',
   // How many, not which: the caller counts ("one or two targets", "up to X").
   'min', 'countAmount',
@@ -286,6 +286,11 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     const got = st.stat === 'power_and_toughness' ? (obj.power === undefined || obj.toughness === undefined ? undefined : obj.power + obj.toughness) : st.stat === 'power' ? obj.power : st.stat === 'toughness' ? obj.toughness : obj.manaValue;
     if (v === null || got === undefined) return dunno(v === null ? `the number its ${st.stat.replace(/_/g, ' ')} is compared with` : `its ${st.stat.replace(/_/g, ' ')}`);
     if (!compare(got, st.op, v)) return false;
+  }
+  // 202.3: "with even (odd) mana values"; zero is even.
+  if (spec.manaValueParity) {
+    if (obj.manaValue === undefined) return dunno('its mana value');
+    if ((obj.manaValue % 2 === 0) !== (spec.manaValueParity === 'even')) return false;
   }
   if (spec.hasKeywordAny) {
     if (!obj.keywords) return dunno('its keywords');

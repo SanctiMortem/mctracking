@@ -20,7 +20,7 @@
  */
 import { conditionWords } from './words';
 import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
-import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, TriggerEvent } from '../behaviour/types';
+import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, StaticEffect, TriggerEvent } from '../behaviour/types';
 import { defIdOf, enchantedPlayerOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
 import { tick } from '../engine/budget';
@@ -620,6 +620,15 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   const memory = opts.memory;
   const batchFired = new Map<string, Triggered>(); // "one or more": once per batch
   const firedNow = new Set<string>();
+  // Static abilities that stop triggers (see below), found once for the batch.
+  const quiet: { by: Listener; effect: Extract<StaticEffect, { kind: 'no_triggers' }> }[] = [];
+  const looked = new Set<string>();
+  for (const p of [...lookForward, ...lookBack]) {
+    if (p.zone !== 'battlefield' || !p.behaviour || looked.has(p.iid)) continue;
+    looked.add(p.iid);
+    for (const f of p.face !== undefined ? [p.behaviour.faces[p.face]].filter(Boolean) : p.behaviour.faces) for (const a of f.abilities) if (a.kind === 'static' && a.effect.kind === 'no_triggers' && (a.zone ?? 'battlefield') === 'battlefield') quiet.push({ by: p, effect: a.effect });
+  }
+  const seats = [...new Set([...lookForward, ...lookBack].map((l) => l.controller))];
 
   for (const ev of withDerived(events)) {
     const back = LOOKS_BACK(ev);
@@ -628,8 +637,16 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       ...lookForward.filter((l) => l.zone !== 'battlefield'),
       ...(opts.spell && ev.kind === 'cast' && ev.iid === opts.spell.iid ? [opts.spell] : []),
     ];
+    // "Permanents entering don't cause abilities of permanents your opponents control to trigger" (Elesh Norn, Mother of
+    // Machines): the controllers whose permanents this event triggers nothing of.
+    const silenced = new Set<SeatId>();
+    for (const q of quiet) {
+      if (!matches(q.effect.cause, ev, { iid: q.by.iid, controller: q.by.controller })) continue;
+      for (const seat of seats) if (q.effect.whose === 'any' || (q.effect.whose === 'you') === (seat === q.by.controller)) silenced.add(seat);
+    }
     for (const l of listeners) {
       if (!l.behaviour) continue;
+      if (l.zone === 'battlefield' && silenced.has(l.controller)) continue;
       l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability, index) => {
         if (a.kind !== 'triggered') return;
         // 712.8: only the face it has now (up on the battlefield, the front elsewhere, the one being cast).
@@ -670,6 +687,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
           if (!memory) caveats.push('only once each turn');
           else if (memory.fired[key] || (firedNow.has(key) && !joins)) return;
         }
+        // "You may …. Do this only once each turn" as the whole ability: once it was done this turn, the ability
+        // has nothing left to do and doesn't trigger again (ruling on Riveteers Ascendancy).
+        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[`may:${l.iid}:${face}:${index}`] ?? 0) > 0) return;
         // Intervening "if" (603.4): checked when it would trigger.
         if (a.condition !== undefined) {
           const ok = opts.condition ? opts.condition(a.condition, l, context) : null;

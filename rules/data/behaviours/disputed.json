@@ -68,12 +68,6 @@
    "missing": "targeted player must be an opponent (conditional target restriction)"
   },
   {
-   "oracleId": "5320f5a6-8066-47d4-aa0a-4c879f39d413",
-   "name": "Henzie \"Toolbox\" Torre",
-   "batch": "dec22-005",
-   "missing": "cost reduction for blitz costs only"
-  },
-  {
    "oracleId": "da6e24a4-8adc-41a1-b5eb-3e31dc1250c9",
    "name": "Kang the Conqueror",
    "batch": "top-017",
@@ -198,12 +192,6 @@
    "name": "Myriad Landscape",
    "batch": "top-021",
    "missing": "searched cards must share a land type"
-  },
-  {
-   "oracleId": "c0adbddc-b070-4c5f-afe0-0474c72a9251",
-   "name": "Gemstone Caverns",
-   "batch": "dec22-005",
-   "missing": "opening hand only if not the starting player, with a luck counter and exiling a card from hand"
   },
   {
    "oracleId": "ac2173f9-f223-440a-9231-fd98762bdc6f",
@@ -468,12 +456,6 @@
    "name": "Necromancy",
    "batch": "top-024",
    "missing": "becomes an Aura attached to the returned creature; flash with sacrifice at cleanup"
-  },
-  {
-   "oracleId": "5ade11c0-41dd-4b6a-9f5b-c5903a3a0d7f",
-   "name": "Elesh Norn, Mother of Machines",
-   "batch": "dec22-004",
-   "missing": "stops triggers"
   },
   {
    "oracleId": "cbe3a4e7-5dbe-4f58-8ee6-a1762b65acfd",
@@ -870,12 +852,6 @@
    "name": "Smuggler's Share",
    "batch": "top-034",
    "missing": "count of opponents meeting a this-turn threshold"
-  },
-  {
-   "oracleId": "70ac902e-1eb5-4f83-a5a6-00ac89cfe50f",
-   "name": "Void Winnower",
-   "batch": "dec22-007",
-   "missing": "even/odd mana value filter (parity of mana value)"
   },
   {
    "oracleId": "cce643fb-cd88-457c-8f13-c203554df675",
@@ -1334,12 +1310,6 @@
    "missing": "play permission open only in turns you attacked with a token"
   },
   {
-   "oracleId": "11765eaf-87a1-48bd-90c1-7a5f21be5918",
-   "name": "Roxanne, Starfall Savant",
-   "batch": "night2-007",
-   "missing": "mana of a type the tapped permanent produced"
-  },
-  {
    "oracleId": "44443716-8356-40cd-a879-35264b29108c",
    "name": "Scheming Silvertongue // Sign in Blood",
    "batch": "night2-007",
@@ -1440,12 +1410,6 @@
    "name": "Archpriest of Shadows",
    "batch": "dec22-001",
    "missing": "combat damage to a battle"
-  },
-  {
-   "oracleId": "4232995b-68c0-4514-8cde-bc62b9d1cbaa",
-   "name": "Galactus, Devourer of Worlds",
-   "batch": "dec22-001",
-   "missing": "must attack an opponent with the most life"
   }
  ]
 }

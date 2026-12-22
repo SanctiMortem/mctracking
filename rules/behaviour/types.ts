@@ -110,6 +110,8 @@ export interface ObjectSpec {
   stat?: { stat: 'power' | 'toughness' | 'mana_value' | /** Its power and toughness added together ("with total power and toughness 5 or less"). */ 'power_and_toughness'; op: Comparison; value: Amount };
   /** More stat filters that must all hold too ("with power 1 and toughness 1", Pendelhaven). */
   stats?: { stat: 'power' | 'toughness' | 'mana_value' | 'power_and_toughness'; op: Comparison; value: Amount }[];
+  /** "With even mana values" / "odd" (zero is even): the object's or spell's mana value (202.3). */
+  manaValueParity?: 'even' | 'odd';
   /** States that must hold. */
   is?: ('tapped' | 'untapped' | 'attacking' | 'blocking' | 'token' | 'nontoken' | 'commander' | 'face_down' | 'enchanted' | 'equipped' | 'modified' | 'historic' | /** Not face down (708). */ 'face_up' | /** Goaded now (701.15), by an effect or by an Aura that says so. */ 'goaded' | /** Suspected (701.60). */ 'suspected')[];
   /** "with a +1/+1 counter on it". */
@@ -582,7 +584,7 @@ export type StaticEffect =
   | { kind: 'grant_all'; removeAll?: boolean; keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6'; /** With `keywordCost`: what the granted keyword costs besides ("… plus exile three other cards from your graveyard"). */ keywordExtraCosts?: Cost[] }
   | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
   | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }
-  | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}"; '' when only `extraCosts` apply. */ delta: string; /** Non-mana costs added ("costs 3 life more"). */ extraCosts?: Cost[]; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition; /** "This effect reduces only the amount of colored mana you pay": a coloured reduction never comes off the generic part (otherwise 118.7c). */ coloredOnly?: boolean; /** "Each spell that would cost less than N mana to cast costs N" (applied last, 601.2f). */ minimum?: number }
+  | { kind: 'cost_change'; what: ObjectSpec; /** "-{1}", "+{2}", "-{X}"; '' when only `extraCosts` apply. */ delta: string; /** Non-mana costs added ("costs 3 life more"). */ extraCosts?: Cost[]; who?: 'you' | 'opponent' | 'any'; /** Applies once per … */ per?: Amount; condition?: Condition; /** "This effect reduces only the amount of colored mana you pay": a coloured reduction never comes off the generic part (otherwise 118.7c). */ coloredOnly?: boolean; /** "Each spell that would cost less than N mana to cast costs N" (applied last, 601.2f). */ minimum?: number; /** "Blitz costs you pay cost {1} less": the change applies only to a spell cast for this alternative cost (601.2f, 118.9). */ onlyAlt?: 'blitz' | 'dash' | 'flashback' | 'escape' | 'evoke' | 'overload' | 'warp' | 'bestow' | 'foretell' | 'disturb' | 'spectacle' | 'surge' }
   | {
       kind: 'cant';
       /** Objects restricted; or use `who` for players. */
@@ -629,7 +631,7 @@ export type StaticEffect =
    * creatures able to block it do so". `whom`: "attacks you each combat if able" (the source's
    * controller), "attacks an opponent of yours".
    */
-  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked'; all?: boolean; whom?: 'you' | 'opponent' }
+  | { kind: 'must'; what: ObjectSpec; action: 'attack' | 'block' | 'be_blocked'; all?: boolean; /** Attacks you / an opponent of yours / an opponent with the most life among your opponents (ties: the attacker's choice among them). */ whom?: 'you' | 'opponent' | 'opponent_most_life' }
   /** "can block an additional creature each combat"; 'any': "can block any number of creatures". */
   | { kind: 'extra_block'; what: ObjectSpec; amount: number | 'any' }
   /** "You may cast … without paying their mana costs" as a standing permission. */
@@ -675,6 +677,8 @@ export type StaticEffect =
   /** "You may activate abilities of creatures you control as though they had haste." */
   | { kind: 'activate_as_though_haste'; what: ObjectSpec }
   | { kind: 'legend_rule_off'; what: ObjectSpec }
+  /** "Permanents entering don't cause abilities of permanents your opponents control to trigger": events of this kind (`cause`) trigger no ability of the permanents of `whose` (relative to this static's controller). */
+  | { kind: 'no_triggers'; cause: TriggerEvent; whose: 'opponent' | 'you' | 'any' }
   | { kind: 'grant_player'; who: Who; keywords: string[] }
   /** "Untap all permanents you control during each other player's untap step." */
   | { kind: 'untap_during'; what: ObjectSpec; when: 'each_other_untap_step' }
@@ -709,7 +713,7 @@ export type ReplacementEffect =
   /** "Lands you control enter untapped." */
   | { kind: 'enters_untapped'; what: ObjectSpec }
   /** "If this is in your opening hand, you may begin the game with it on the battlefield." */
-  | { kind: 'opening_hand'; optional: boolean }
+  | { kind: 'opening_hand'; optional: boolean; /** "… and you're not the starting player" (103.6a with 103.1). */ notStartingPlayer?: boolean; /** It begins the game with these counters on it. */ withCounters?: { counter: string; amount: number }; /** "If you do, exile a card from your hand." */ exileFromHand?: number }
   /** A player searching a library looks only at its top N cards. */
   | { kind: 'search_limit'; who: 'you' | 'opponent' | 'any'; top: number }
   | { kind: 'turned_face_up_with_counters'; counter: string; amount: Amount }

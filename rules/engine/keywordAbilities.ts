@@ -257,6 +257,11 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     const cost = keywordCost(k);
     return cost ? [activated('ninjutsu', cost, [], { zone: 'hand' }), activated('ninjutsu', cost, [], { zone: 'command' })] : [];
   },
+  // 702.107a: "[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a sorcery."
+  outlast: (k) => {
+    const cost = keywordCost(k);
+    return cost ? [activated('outlast', [...cost, { kind: 'tap' }], [{ kind: 'add_counters', what: THIS, counter: '+1/+1', amount: 1 }], { timing: 'sorcery' })] : [];
+  },
   // 702.84a: "[Cost]: Return this card from your graveyard to the battlefield. It gains haste. Exile it at
   // the beginning of the next end step. If it would leave the battlefield, exile it instead of putting it
   // anywhere else. Activate only as a sorcery."

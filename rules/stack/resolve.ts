@@ -258,6 +258,7 @@ export function stackItemFrom(input: {
     origin: 'engine',
     ...(input.context ? { context: input.context } : {}),
     ...(input.cast ? { cast: input.cast } : {}),
+    ...(input.modes?.length ? { modes: [...input.modes].sort((x, y) => x - y) } : {}),
     // Intervening "if": checked again on resolution (603.4).
     // ("Whenever this attacks while …" is checked only as it triggers: not carried along.)
     ...(ability.kind === 'triggered' && ability.condition !== undefined && !ability.conditionOnTrigger ? { condition: ability.condition } : {}),
@@ -3338,13 +3339,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // 601.2f: a cost change's "who" says whose spells it is about (yours, your opponents', everyone's): nobody is chosen.
           const who = e.rule.kind === 'cost_change' && (ruleWho as string) === 'opponent' ? opponents : e.rule.kind === 'cost_change' && (ruleWho as string) === 'any' ? live : players(ruleWho, i);
           if (!who) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')} (who?)`);
-          for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { ...e.rule, who: 'you' } as never, until: e.duration, by: me, turn: table.turn, source: item.source.name, ...(e.next ? { next: true } : {}) } });
+          // "… can't cast spells with the same name as that creature": the name is the one it had now (Reflector Mage), kept on the rule.
+          const thatName = aboutSpells && (what as ObjectSpec).sameNameAs === 'that' ? (() => { const t = firstTargetIid() ?? context.iid; const c = t ? table.cards[t] : undefined; return c && !c.faceDown ? table.defs[c.defId]?.name : undefined; })() : undefined;
+          const rule = thatName ? { ...e.rule, what: { ...(what as ObjectSpec), sameNameAs: undefined, named: [thatName] } } : e.rule;
+          if (aboutSpells && (what as ObjectSpec).sameNameAs === 'that' && !thatName) return manual(`${e.rule.kind.replace(/_/g, ' ')} spells with that name (which name?)`);
+          for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { ...rule, who: 'you' } as never, until: e.duration, by: me, turn: table.turn, source: item.source.name, ...(e.next ? { next: true } : {}) } });
           return;
         }
         if (!what || typeof what !== 'object') return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
         // 611.2c: an untargeted "creatures can't block this turn" changes no characteristic and no controller: a rule
         // of the game for its duration, so it also binds the ones that arrive later. Kept like a rule about a player.
-        if (e.rule.kind === 'cant' && (e.rule.action === 'block' || e.rule.action === 'attack') && what.quantifier === 'each' && e.duration !== 'until_controllers_next_untap' && !/"(target|that|chosen)/.test(JSON.stringify(what))) {
+        // (Also "creatures your opponents control attack each combat if able", ruling on Kardur, Doomscourge.)
+        if (((e.rule.kind === 'cant' && (e.rule.action === 'block' || e.rule.action === 'attack')) || (e.rule.kind === 'must' && e.rule.action === 'attack')) && what.quantifier === 'each' && e.duration !== 'until_controllers_next_untap' && !/"(target|that|chosen)/.test(JSON.stringify(what))) {
           out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, rule: e.rule as never, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
           return;
         }

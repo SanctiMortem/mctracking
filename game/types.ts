@@ -227,6 +227,10 @@ export interface CastInfo {
   altCost?: string;
   /** Rules engine: an effect gave it split second as it was cast (702.61a); the engine's word, never the phone's. */
   splitSecond?: boolean;
+  /** Replicate (702.56a): how many times its replicate cost was paid (absent: not asked yet). */
+  replicated?: number;
+  /** Squad (702.157a): how many times its squad cost was paid (absent: not asked yet). */
+  squad?: number;
   /** Offspring (702.175a): whether its offspring cost was paid as it was cast (absent: the engine didn't ask). */
   offspring?: boolean;
   /** Rules engine: cast for its sneak cost (702.190b): what the unblocked creature returned to pay it was attacking. */

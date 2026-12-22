@@ -788,17 +788,6 @@
    ],
    "notes": "Shockland."
   },
-  "0c451330-1154-474d-8b69-626420a7ec75": {
-   "name": "Savage Lands",
-   "typeLine": "Card",
-   "faces": [
-    {
-     "name": "Savage Lands",
-     "abilities": []
-    }
-   ],
-   "notes": "The input is a theme-colour card with no rules text; empty record (the real Savage Lands land may need its own entry)."
-  },
   "703243f0-8cb3-420f-958f-5fd4bde30293": {
    "name": "Savannah",
    "typeLine": "Land — Forest Plains",

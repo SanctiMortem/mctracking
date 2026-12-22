@@ -523,6 +523,21 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
           <Text style={styles.hint}>{`total ${ask.total}`}</Text>
         </View>
       ) : null}
+      {/* 601.2b: optional additional costs, announced here so the total below includes them (kicker, squad, …). */}
+      {(ask.extras ?? []).map((o) => (
+        <View key={`extra-${o.key}`} style={styles.payLine} accessibilityLabel={`${o.label}: paid ${o.count} ${o.count === 1 ? 'time' : 'times'}`}>
+          {o.max === 1 ? (
+            <Row label={o.count ? `✓ ${o.label}` : o.label} hint={o.count ? 'paid: tap to not pay it' : o.other.length ? 'tap to pay it; you choose as it is cast' : 'tap to pay it'} onPress={() => rules.setPayExtra(o.key, o.count ? 0 : 1)} />
+          ) : (
+            <>
+              <Text style={styles.payNames} numberOfLines={1}>{o.label}</Text>
+              <Row label="−" disabled={o.count <= 0} onPress={() => rules.setPayExtra(o.key, o.count - 1)} />
+              <Text style={styles.payCount}>{`× ${o.count}`}</Text>
+              <Row label="+" disabled={o.count >= o.max} onPress={() => rules.setPayExtra(o.key, o.count + 1)} />
+            </>
+          )}
+        </View>
+      ))}
       <View style={styles.payHead}>
         {/* With X chosen, the pips show what's paid: {X}{G} at X=3 as {3}{G}. */}
         <CostPips cost={ask.x !== undefined ? ask.cost.replace(/\{X\}/gi, ask.x ? `{${ask.x}}` : '') || '{0}' : ask.cost} size={26} />

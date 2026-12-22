@@ -3,12 +3,14 @@
  * at a table (rules engine, Labs). Cards without one are read on the phone from their text.
  */
 import RECORDS from '@/rules/data/records.json';
+import { recordNames, type CouncilRecords } from '@/rules/engine/catalog';
 import { getAuth } from '@/services/auth';
 
 const ALL = RECORDS as Record<string, { name: string; faces: unknown }>;
 const MAX = 800;
 /** Card name (lower case) → oracle id, for cards a deck has without an oracle id. */
-const BY_NAME = new Map(Object.entries(ALL).map(([id, r]) => [r.name.toLowerCase(), id]));
+/** (A real card wins over an art or theme card of the same name: rules/engine/catalog.ts.) */
+const BY_NAME = recordNames(ALL as unknown as CouncilRecords);
 
 export async function POST(req: Request) {
   const { userId } = await getAuth(req);
