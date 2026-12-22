@@ -410,6 +410,14 @@ export type TableEvent =
    */
   | { type: 'starting_player'; seat: SeatId; rounds: [SeatId, number][][] }
   | { type: 'next_turn'; seat: SeatId }
+  /**
+   * Rules engine, by hand (rules/engine/byHand.ts): the game log's line for something a player did by hand to
+   * another player's things or turn ("By hand, on Ana's Grizzly Bears: destroyed"); `seat` did it. Changes
+   * nothing. Written by the engine, never sent by a phone. Names public things only.
+   */
+  | { type: 'hand_note'; seat: SeatId; text: string }
+  /** A correction by hand of how many times a commander was cast from the command zone (903.8: its tax is 2 × this). */
+  | { type: 'commander_casts'; seat: SeatId; defId: string; delta: number }
   // Multiplayer log entries (Phase 2): nothing changes on the board, but the
   // table records that a seat looked at its library. The server alone knows
   // which cards were seen; it keeps them out of every message.

@@ -231,7 +231,7 @@ function step(seat: SeatId, action: RulesAction | { kind: 'events'; events: Tabl
   const ms = performance.now() - t0;
   timings.push(ms);
   const rej = [...messages.values()].find((m) => m.t === 'reject') as { reason: string } | undefined;
-  const words = 'events' in action ? action.events.map((e) => e.type).join(',') : actionWords(before, action);
+  const words = 'events' in action ? (action.events ?? []).map((e) => e.type).join(',') : actionWords(before, action);
   const rec: StepRecord = { n: steps.length + 1, turn: before.turn, step: before.step, active: before.activeSeat, seat, action: words, why, result: rej ? `REFUSED: ${rej.reason}` : 'ok', lines: [], notes: [], life: before.players.map((p) => p.life) };
   if (ms > 250) slow.push({ ms: Math.round(ms), turn: before.turn, step: before.step, seat, action: words });
   const key = `${before.turn}:${before.step === 'declare_attackers' ? before.step : ''}`;

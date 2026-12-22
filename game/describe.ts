@@ -186,6 +186,13 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Looked at the top ${plural(event.count, 'card')} of the library`;
     case 'search':
       return 'Searched the library';
+    case 'hand_note':
+      return event.text;
+    case 'commander_casts': {
+      const was = before.players[event.seat]?.commanderCasts[event.defId] ?? 0;
+      const now = Math.max(0, was + event.delta);
+      return `Commander tax of ${before.defs[event.defId]?.name ?? 'a commander'} set by hand: ${2 * now}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
+    }
   }
 }
 
