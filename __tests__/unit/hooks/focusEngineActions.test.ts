@@ -40,7 +40,8 @@ function setup() {
 }
 const libCard = (r: ReturnType<typeof setup>['result'], name: string) => {
   const s = r.current.game.state;
-  return s.players[0].zones.library.find((i) => s.defs[s.cards[i].defId].name === name)!;
+  // The shuffle may have dealt both copies into the opening hand: look there too.
+  return [...s.players[0].zones.library, ...s.players[0].zones.hand].find((i) => s.defs[s.cards[i].defId].name === name)!;
 };
 
 it("a modal double-faced card's Cast <face> is the main button (it used to be only under More)", () => {
