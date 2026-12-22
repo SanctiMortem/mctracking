@@ -197,3 +197,64 @@ describe('2: a gift that sets off a trigger (702.174j, 603.3)', () => {
     expect(names(g, 1, 'exile')).toEqual(['Host']);
   });
 });
+
+describe('3: "when this dies, if it\'s not a token, create a token that\'s a copy of it, except it\'s an artifact"', () => {
+  const CARDS: Record<string, CardSpec> = { ...BASE, Tyrant: ['Creature — Dinosaur', '', ['6', '6'], 7, '{5}{G}{G}'], Doom: ['Instant', '', undefined, 1, '{B}'] };
+  const records = {
+    Tyrant: rec('Tyrant', 'Creature — Dinosaur', [
+      { kind: 'keyword', name: 'trample' },
+      { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, condition: { kind: 'that_is', what: { quantifier: 'this', is: ['nontoken'] } }, effects: [
+        { kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' }, exceptions: { addTypes: ['artifact'] } } } as Effect,
+      ] },
+    ], ['6', '6']),
+    // "Destroy target creature."
+    Doom: rec('Doom', 'Instant', [{ kind: 'spell', effects: [{ kind: 'destroy', what: { quantifier: 'target', types: ['creature'] } }] }]),
+  };
+  const kill = (g: LiveTable, iid: string) => {
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Doom'), targets: { t0: [{ iid }] }, pay: { self: true } });
+    settle(g);
+  };
+
+  it('the card dies: a token copy of it, an artifact too, with its abilities; nothing by hand', () => {
+    const g = new LiveTable(CARDS, [['Tyrant', 'Doom'], []], records).put(0, 'Tyrant').act({ kind: 'start' });
+    kill(g, g.field('Tyrant')[0]);
+    expect(names(g, 0, 'graveyard')).toContain('Tyrant');
+    const [tok] = g.field('Tyrant');
+    expect(tok).toBeDefined();
+    expect(g.t.cards[tok].isToken).toBe(true);
+    expect(g.snap.notes.join('\n')).not.toMatch(/by hand/);
+    const chars = (require('@/rules/engine/characteristics') as typeof import('@/rules/engine/characteristics')).charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(tok)!;
+    expect(chars.typeLine).toMatch(/Artifact/);
+    expect(chars.typeLine).toMatch(/Creature/);
+    expect(chars.keywords).toContain('trample');
+    expect([chars.power, chars.toughness]).toEqual([6, 6]);
+    expect(g.replayed()).toEqual(g.t);
+  });
+
+  it('the card is back in its hand before the trigger resolves (a new object, 400.7): the copy is of the card as it last was', () => {
+    const g = new LiveTable(CARDS, [['Tyrant', 'Doom'], []], records).put(0, 'Tyrant').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Doom'), targets: { t0: [{ iid: g.field('Tyrant')[0] }] }, pay: { self: true } });
+    for (let i = 0; i < 4 && !g.stackNames().includes('Tyrant'); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.stackNames()).toEqual(['Tyrant']);
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.find(0, 'Tyrant', 'graveyard')], to: 'hand' }] });
+    settle(g);
+    expect(names(g, 0, 'hand')).toContain('Tyrant');
+    const [tok] = g.field('Tyrant');
+    expect(tok).toBeDefined();
+    expect(g.t.cards[tok].isToken).toBe(true);
+    const chars = (require('@/rules/engine/characteristics') as typeof import('@/rules/engine/characteristics')).charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(tok)!;
+    expect(chars.typeLine).toMatch(/Artifact/);
+    expect(g.snap.notes.join('\n')).not.toMatch(/token copies/);
+  });
+
+  it('the token copy dies: it is a token, so nothing more', () => {
+    const g = new LiveTable(CARDS, [['Tyrant', 'Doom', 'Doom'], []], records).put(0, 'Tyrant').act({ kind: 'start' });
+    kill(g, g.field('Tyrant')[0]);
+    const [tok] = g.field('Tyrant');
+    kill(g, tok);
+    expect(g.field('Tyrant')).toHaveLength(0);
+    // 603.4 / 704.5d: the token is gone, but it was a token: the "if" is false, nothing is left to do by hand.
+    expect(g.snap.notes.join('\n')).not.toMatch(/token cop|by hand/);
+    expect(g.snap.stack.history.filter((h) => h.item.source.name === 'Tyrant')).toHaveLength(1);
+  });
+});

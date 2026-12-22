@@ -87,7 +87,7 @@ export interface TriggerContext {
    * The object as it last was on the battlefield (608.2h, last known information): "draw cards equal
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
-  lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean };
+  lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
   /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
   srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[] };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
