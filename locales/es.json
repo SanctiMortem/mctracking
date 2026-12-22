@@ -1096,6 +1096,23 @@
       "be_regenerated": "No puede regenerarse",
       "assign_combat_damage": "No asigna daño de combate"
     },
+    "notes": {
+      "chosenPlayers": "jugadores elegidos",
+      "bestowed": "Otorgada",
+      "bestowedHint": "un Aura lanzada con otorgar: vuelve a ser criatura si queda sin anexar",
+      "foretold": "Presagiada en el turno {{n}}",
+      "foretoldReady": "puede lanzarse por su coste de presagio",
+      "foretoldWait": "puede lanzarse por su coste de presagio desde el próximo turno",
+      "castBy": "Lanzada por {{name}}",
+      "castByHint": "no su propietario",
+      "prepared": "Preparada",
+      "preparedHint": "su preparación está lista",
+      "exhausted": "Habilidad de agotar usada",
+      "exhaustedHint": "una habilidad de agotar solo puede activarse una vez",
+      "poweredUp": "Potenciación usada",
+      "poweredUpHint": "se activó su habilidad de potenciación",
+      "faceDownMine": "Tu carta boca abajo: toca para ver cuál es"
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",

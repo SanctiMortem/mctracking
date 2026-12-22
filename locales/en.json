@@ -1096,6 +1096,23 @@
       "be_regenerated": "Can't be regenerated",
       "assign_combat_damage": "Assigns no combat damage"
     },
+    "notes": {
+      "chosenPlayers": "chosen players",
+      "bestowed": "Bestowed",
+      "bestowedHint": "an Aura cast with bestow: a creature again if it becomes unattached",
+      "foretold": "Foretold on turn {{n}}",
+      "foretoldReady": "may be cast for its foretell cost",
+      "foretoldWait": "may be cast for its foretell cost from the next turn",
+      "castBy": "Cast by {{name}}",
+      "castByHint": "not its owner",
+      "prepared": "Prepared",
+      "preparedHint": "its preparation is ready",
+      "exhausted": "Exhaust ability used",
+      "exhaustedHint": "an exhaust ability can be activated only once",
+      "poweredUp": "Power-up used",
+      "poweredUpHint": "its power-up ability was activated",
+      "faceDownMine": "Your face-down card: tap to see which one"
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",

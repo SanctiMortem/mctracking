@@ -18,7 +18,7 @@ import { shownDef } from '@/game/faceDown';
 import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
-import { permanentStatus } from './playerStatus';
+import { chosenSubtitle, permanentStatus } from './playerStatus';
 import { hostName, linkHolder, seesFace } from './linked';
 import { artable, cachedTokenArt, tokenArtEvent, type FindTokenArt } from './tokenArt';
 import { tw } from './words';
@@ -115,7 +115,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   }
 
   return (
-    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${Object.entries(card.chosen ?? {}).map(([k, v]) => (k === 'level' ? ` · level ${v}` : k === 'suspected' ? ' · suspected' : k === 'player' ? ` · chose ${state.players[Number(v)]?.name ?? 'a player'}` : k === 'players' ? ` · chose ${v.split(',').map((s) => state.players[Number(s)]?.name ?? 'a player').join(' and ')}` : k === 'prepared' ? (v === '1' ? ' · prepared' : '') : k === 'castBy' || k === 'exiledWith' || k === 'createdWith' ? '' : ` · chose ${v}`)).join('')}`} onClose={onClose}>
+    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${chosenSubtitle(state, card)}`} onClose={onClose}>
       <View style={styles.preview}>
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
