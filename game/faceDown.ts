@@ -43,7 +43,9 @@ export function faceDownName(state: TableState, iid: string): string | null {
   if (!state.cards[iid]?.faceDown) return null;
   const zone = zoneOf(state, iid);
   if (zone === 'battlefield' || zone === 'phased') return `Face-down creature ${faceDownIn(state, ['battlefield', 'phased']).indexOf(iid) + 1 || 1}`;
-  if (zone === 'hand') return 'Face-down spell';
+  // A face-down spell: its card waits where it was cast from (a hand, the command zone) while it is on the stack.
+  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null } }[] } } | undefined)?.stack?.items ?? [];
+  if (zone === 'hand' || zone === 'command' || stack.some((i) => i.kind === 'spell' && i.source.iid === iid)) return 'Face-down spell';
   if (zone === 'exile') return `Face-down card ${faceDownIn(state, ['exile']).indexOf(iid) + 1 || 1}`;
   return 'Face-down card';
 }

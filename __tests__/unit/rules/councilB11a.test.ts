@@ -332,7 +332,7 @@ describe('708: face-down permanents', () => {
     const cmd = commander(g, 'Lurker');
     g.act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: cmd, info: { faceDown: 'morph' } as never, pay: { self: true } });
-    expect(g.stackNames()).toEqual(['Face-down creature 1']);
+    expect(g.stackNames()).toEqual(['Face-down spell']);
     settle(g, first);
     const on = g.t.players[0].zones.battlefield.find((x) => g.t.cards[x].commander)!;
     expect(g.t.cards[on].faceDown).toBe(true);
