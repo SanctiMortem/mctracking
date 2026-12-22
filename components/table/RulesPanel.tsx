@@ -932,12 +932,12 @@ export function pickOnTable(snap: RulesControls['snap'], iid: string): boolean {
   return true;
 }
 
-export function QuestionPrompt({ state, rules, onTable }: { state: TableState; rules: RulesControls; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void }) {
+export function QuestionPrompt({ state, rules, onTable, held }: { state: TableState; rules: RulesControls; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void; /** A board sheet (card menu, zone browser, stack list) is closing: wait for it (A-14, sheetSettle.ts). */ held?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
   // Waits for every other engine sheet to be gone (rules.promptBlocked): iOS drops a Modal presented meanwhile.
-  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek;
+  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek && !held;
   const ctx = useMemo(() => (pending?.seat === SEAT ? promptContext(state, rules.snap, SEAT) : null), [state, rules.snap, pending]);
   // The plain list on the table is for a sheet that is NOT on screen, and the only sure sign of that is the
   // player pressing Answer (or the call bar) while the sheet counts as shown: a sheet on screen covers those.
@@ -1001,6 +1001,8 @@ function plainOptions(state: TableState, q: Question | undefined): PlainOption[]
   const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? 'You' : state.players[Number(id.slice(1))]?.name ?? id) : nameOf(state, id));
   switch (q.kind) {
     case 'may': return [{ label: 'Yes', answer: true }, { label: 'No', answer: false }];
+    // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
+    case 'pay': return [{ label: `Pay ${q.costs}`, answer: true }, { label: "Don't pay", answer: false }];
     case 'choose_option': return q.options.map((o, i) => ({ label: o, answer: i }));
     case 'choose_objects': return [
       ...(q.min <= 1 && q.max >= 1 ? q.among.map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
@@ -1050,6 +1052,7 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
         </View>
         <ScrollView contentContainerStyle={styles.body}>
           {about}
+          {q?.kind === 'number' ? <PlainNumber answer={answer} /> : null}
           {plainOptions(state, q).map((o, i) => (o.iid
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
@@ -1058,6 +1061,22 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
         </ScrollView>
       </View>
     </View>
+  );
+}
+
+/** A number on the table (A-15): − n + and OK, no keyboard needed. */
+function PlainNumber({ answer }: { answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [n, setN] = useState(0);
+  return (
+    <>
+      <View style={styles.stepper} testID="plain-number">
+        <Pressable onPress={() => setN((v) => Math.max(0, v - 1))} disabled={n <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel="Minus 1" style={[styles.stepBtn, n <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+        <Text style={styles.stepperValue} accessibilityLabel={`Number ${n}`}>{n}</Text>
+        <Pressable onPress={() => setN((v) => v + 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Plus 1" style={styles.stepBtn}><Text style={styles.btnText}>+</Text></Pressable>
+      </View>
+      <Row primary label={`OK · ${n}`} onPress={() => answer(n)} />
+    </>
   );
 }
 
