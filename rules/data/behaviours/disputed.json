@@ -1262,12 +1262,6 @@
    "missing": "trigger on a permanent destroyed by an opponent's spell or ability"
   },
   {
-   "oracleId": "39f4bf0e-47d5-4ae8-a504-71acda849850",
-   "name": "Kozilek, the Broken Reality",
-   "batch": "night2-005",
-   "missing": "up to N target players; number of cards manifested this way"
-  },
-  {
    "oracleId": "2cb1c213-b3f2-4433-8f89-6a3b4c3d2795",
    "name": "Kroxa, Titan of Death's Hunger",
    "batch": "night2-005",
@@ -1448,28 +1442,10 @@
    "missing": "combat damage to a battle"
   },
   {
-   "oracleId": "0fb9a8a2-4331-4259-9460-a37397554962",
-   "name": "Bringer of the Last Gift",
-   "batch": "dec22-001",
-   "missing": "cards that were not put into the graveyard by this effect"
-  },
-  {
-   "oracleId": "eba7ef08-f444-4d23-92b8-29d2ac08b156",
-   "name": "Chaos Defiler",
-   "batch": "dec22-001",
-   "missing": "destroy one of the chosen permanents at random"
-  },
-  {
    "oracleId": "4232995b-68c0-4514-8cde-bc62b9d1cbaa",
    "name": "Galactus, Devourer of Worlds",
    "batch": "dec22-001",
    "missing": "must attack an opponent with the most life"
-  },
-  {
-   "oracleId": "f6771d32-395e-4832-b33d-cbc12dff1516",
-   "name": "Thranduil, Sindarin Liege // Silvan Rally",
-   "batch": "dec22-002",
-   "missing": "choose up to N cards from among the milled cards"
   }
  ]
 }

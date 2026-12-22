@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-15",
-  "records": 1713,
-  "cardsWithChecks": 1078,
+  "generatedAt": "2026-12-22",
+  "records": 1848,
+  "cardsWithChecks": 1143,
   "tally": {
     "field": {
-      "pass": 1623,
+      "pass": 1722,
       "fail": 0,
       "cannot": 0
     },
     "triggers": {
-      "pass": 156,
+      "pass": 157,
       "fail": 0,
       "cannot": 7
     },

@@ -1003,52 +1003,6 @@
     }
    ]
   },
-  "39f4bf0e-47d5-4ae8-a504-71acda849850": {
-   "name": "Kozilek, the Broken Reality",
-   "faces": [
-    {
-     "name": "Kozilek, the Broken Reality",
-     "abilities": [
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "cast",
-        "what": {
-         "quantifier": "this"
-        },
-        "who": "you"
-       },
-       "zone": "stack",
-       "effects": [
-        {
-         "kind": "unparsed",
-         "text": "up to two target players each manifest two cards from hand; you draw one per card manifested"
-        }
-       ]
-      },
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "pump_all",
-        "what": {
-         "quantifier": "another_each",
-         "controller": "you",
-         "colors": [
-          "colorless"
-         ],
-         "types": [
-          "creature"
-         ]
-        },
-        "power": 3,
-        "toughness": 2,
-        "layer": "7c"
-       }
-      }
-     ]
-    }
-   ]
-  },
   "2cb1c213-b3f2-4433-8f89-6a3b4c3d2795": {
    "name": "Kroxa, Titan of Death's Hunger",
    "faces": [
