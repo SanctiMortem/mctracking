@@ -158,12 +158,14 @@ async function main() {
   // Names for deck lookup. First come, first kept, so: full names of real cards, then their face
   // names, then everything else. Otherwise an art-series card or a token ("Storm-Kiln Artist //
   // Storm-Kiln Artist", no rules text) can claim a real card's name.
-  const EXTRAS = new Set(['art_series', 'token', 'double_faced_token', 'emblem', 'planar', 'scheme', 'vanguard']);
-  const real = cards.filter((c) => !EXTRAS.has(c.layout ?? ''));
+  const EXTRAS = new Set(['art_series', 'token', 'double_faced_token', 'emblem', 'planar', 'scheme', 'vanguard', 'front_card']);
+  // (A theme-colour or art "card" printed with a land's name, type line "Card", layout front_card, is not that land: Savage Lands.)
+  const extra = (c: ScryCard) => EXTRAS.has(c.layout ?? '') || /^Card( \/\/ Card)*$/.test(c.type_line ?? '');
+  const real = cards.filter((c) => !extra(c));
   for (const c of real) insName.run(c.name.toLowerCase(), c.oracle_id);
   for (const c of real) for (const f of c.card_faces ?? []) insName.run(f.name.toLowerCase(), c.oracle_id);
   for (const c of cards) {
-    if (!EXTRAS.has(c.layout ?? '')) continue;
+    if (!extra(c)) continue;
     insName.run(c.name.toLowerCase(), c.oracle_id);
     for (const f of c.card_faces ?? []) insName.run(f.name.toLowerCase(), c.oracle_id);
   }

@@ -8,7 +8,7 @@
 import { apply, type CardDef } from '@/game';
 import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
 import { altCosts } from '@/rules/engine/altCosts';
-import { behaviourFor } from '@/rules/engine/catalog';
+import { behaviourFor, recordNames } from '@/rules/engine/catalog';
 import { charsFor } from '@/rules/engine/characteristics';
 import { spellCost } from '@/rules/engine/costs';
 import { attackChoices, blockRestriction, declareAttackers } from '@/rules/engine/combat';
@@ -298,6 +298,17 @@ describe('kicker with a non-mana cost (Primal Growth shape), engine path', () =>
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Grow'), info: { kicked: 0 } });
     settle(g);
     expect(g.t.players[0].life).toBe(41);
+  });
+});
+
+describe('a name shared by a real card and an art or theme card (Savage Lands)', () => {
+  it('matching by name picks the record with rules, whatever the order', () => {
+    const land = { name: 'Dusk Moor', faces: [{ name: 'Dusk Moor', abilities: [{ kind: 'replacement', effect: { kind: 'enters_tapped' } }] }] };
+    const art = { name: 'Dusk Moor', faces: [{ name: 'Dusk Moor', abilities: [] }] };
+    expect(recordNames({ a: art, b: land } as never).get('dusk moor')).toBe('b');
+    expect(recordNames({ b: land, a: art } as never).get('dusk moor')).toBe('b');
+    const def = { id: 'x', name: 'Dusk Moor', typeLine: 'Land' } as CardDef;
+    expect(behaviourFor(def, { a: art, b: land } as never)?.oracleId).toBe('b');
   });
 });
 
