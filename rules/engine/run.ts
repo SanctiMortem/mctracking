@@ -530,8 +530,8 @@ export function detectAndRemember(
     // A repeating one ("whenever … this turn") triggers for every such event; the others once.
     const hits = events.filter((e) => delayedMatches(dl, e, table));
     if (!hits.length) continue;
-    const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (delayed)`, source: 'reader', version: 1, schema: 1,
-      faces: [{ name: `${dl.sourceName} (delayed)`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
+    const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, source: 'reader', version: 1, schema: 1,
+      faces: [{ name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
     for (const ev of dl.repeats ? hits : hits.slice(0, 1)) {
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);

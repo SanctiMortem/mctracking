@@ -265,6 +265,8 @@ export interface Delayed {
   /** The card whose effect made it (for its name; "until this leaves" watches it). */
   source: string | null;
   sourceName: string;
+  /** What it is, for its name on the stack and in "order your triggers" ("blitz: sacrifice it"); "delayed" when unset. */
+  label?: string;
   event: TriggerEvent;
   effects: Effect[];
   /** What "it" / "them" means: the objects the creating effect was about. */

@@ -97,3 +97,47 @@ describe('PH-02: a token as big as the total power of the creatures that died (6
     expect(notes(g)).not.toMatch(/Mold token\(s\)/);
   });
 });
+
+describe('PH-03: a blitzed creature another player took is not sacrificed by them (603.7d, 701.21a)', () => {
+  const CARDS: Record<string, CardSpec> = { ...BASE, Racer: ['Creature — Goblin', '', ['3', '1'], 3, '{2}{R}'], Grab: ['Instant', '', undefined, 1, '{R}'], Ping: ['Instant', '', undefined, 1, '{R}'] };
+  const records = {
+    Racer: rec('Racer', 'Creature — Goblin', [{ kind: 'keyword', name: 'blitz', param: '{R}' }], ['3', '1']),
+    // "Gain control of target creature until end of turn."
+    Grab: spell('Grab', 'Instant', [{ kind: 'gain_control', what: { quantifier: 'target', types: ['creature'] }, duration: 'end_of_turn' }]),
+    Ping: spell('Ping', 'Instant', [{ kind: 'gain_life', who: 'you', amount: 1 }]),
+  };
+  const play = (steal: boolean) => {
+    const g = new LiveTable(CARDS, [['Racer', 'Ping'], ['Grab']], records).act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Racer'), info: { alt: 'blitz' }, pay: { self: true } } as never);
+    settle(g);
+    const racer = g.field('Racer')[0];
+    if (steal) {
+      g.act({ kind: 'cast', seat: 0, iid: g.hand('Ping'), pay: { self: true } });
+      g.act({ kind: 'pass', seat: 0 });
+      g.act({ kind: 'cast', seat: 1, iid: g.hand('Grab', 1), targets: { t0: [{ iid: racer }] }, pay: { self: true } });
+      settle(g);
+      expect(g.t.cards[racer].controller).toBe(1);
+    }
+    const hands = [g.t.players[0].zones.hand.length, g.t.players[1].zones.hand.length];
+    g.act({ kind: 'advance', seat: 0, until: 'end' } as never);
+    settle(g);
+    return { g, racer, hands };
+  };
+
+  it('kept by its caster: sacrificed at the end step, and they draw', () => {
+    const { g, racer, hands } = play(false);
+    expect(g.t.players[0].zones.graveyard).toContain(racer);
+    expect(g.t.players[0].zones.hand.length).toBe(hands[0] + 1);
+    // The trigger says what it is.
+    expect(g.snap.stack.history.some((h) => h.item.source.name === 'Racer (blitz: sacrifice it)')).toBe(true);
+  });
+
+  it('taken by an opponent: nothing is sacrificed and nobody draws; a note says why', () => {
+    const { g, racer, hands } = play(true);
+    expect(g.t.players[0].zones.battlefield).toContain(racer);
+    // Nobody drew for it (the opponent's own draw step came next: one card); it came back at cleanup.
+    expect([g.t.players[0].zones.hand.length, g.t.players[1].zones.hand.length]).toEqual([hands[0], hands[1] + 1]);
+    expect(g.t.cards[racer].controller).toBe(0);
+    expect(notes(g)).toMatch(/Racer: Gabo doesn't control it, so the engine doesn't sacrifice it \(701\.21a\)/);
+  });
+});

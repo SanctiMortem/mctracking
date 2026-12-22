@@ -2108,6 +2108,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (iids === null) { manual(`${seatName(seat)} sacrifices ${describeSpec(e.what)}`); continue; }
           // Its controller as this item's own effects left it ("exchange control …, then sacrifice that creature").
           const mine = iids.filter((iid) => (controlNow[iid] ?? table.cards[iid].controller) === seat && !ctx.rules?.cantSacrifice(iid));
+          // 701.21a: "sacrifice it" by a player who no longer controls it (a blitzed creature someone took): nothing happens.
+          if (keep) for (const iid of iids) if (!mine.includes(iid) && zoneNow(iid) === 'battlefield' && (controlNow[iid] ?? table.cards[iid].controller) !== seat) out.manual.push(`${publicName(table, iid)}: ${seatName(seat)} doesn't control it, so the engine doesn't sacrifice it (701.21a)`);
           // Marked as sacrificed (701.21), for "whenever you sacrifice …".
           moveEach(mine, 'graveyard', undefined, { sacrifice: true });
           sacrificedNow.push(...mine);
