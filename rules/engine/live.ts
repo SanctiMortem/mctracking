@@ -87,7 +87,7 @@ const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 
 /** What the engine is waiting for. The full question (it may show hidden cards) is in `private[seat]`. */
 export type Pending =
-  | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string }
+  | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string; /** Triggers its gift set off (702.174j), waiting for the resolution to finish (603.3). */ held?: Triggered[] }
   | { kind: 'step'; seat: SeatId; answers: Answer[]; text: string }
   | {
       kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string;
@@ -442,7 +442,7 @@ function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]):
 class Live {
   table: TableState;
   snap: RulesSnapshot;
-  constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private readonly replay: Answer[] = []) {
+  constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private readonly replay: Answer[] = [], /** The step's random source (shuffles in a resolution): a seeded one replays the same game. */ readonly rng: Rng = defaultRng) {
     this.table = table;
     this.snap = { ...snap, notes: [], private: {} };
   }
@@ -2783,7 +2783,7 @@ class Live {
     // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
     const given = answer === WITHDRAWN ? p.answers : [...p.answers, answer];
     if (p.kind === 'combat') { this.nextStep([], {}, given); return; }
-    if (p.kind === 'resolve') this.resolveTop(given);
+    if (p.kind === 'resolve') this.resolveTop(given, p.held);
     else this.nextStep(given);
   }
 
@@ -2799,7 +2799,7 @@ class Live {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, defaultRng), memory: this.snap.overlay.memory, rules: this.rules,
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
@@ -2826,9 +2826,11 @@ class Live {
     this.settleWith(r.tableEvents, r.overlayEvents, r.gameEvents ?? [], r.copies);
   }
 
-  resolveTop(answers: Answer[]) {
+  resolveTop(answers: Answer[], held: Triggered[] = []) {
     const top = topItem(this.stack);
     if (!top) return;
+    /** What the gift set off (below): put on the stack once the spell has finished resolving (603.3), never under it. */
+    const giftHeld: Triggered[] = [...held];
     /** How many items are under the one resolving: a spell this resolution casts goes right above them. */
     const under = this.stack.items.length - 1;
     // "the number of times this ability has resolved this turn" (this time included): counted once per resolution.
@@ -2845,7 +2847,7 @@ class Live {
     const ctx = () => ({
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields, used: usedShields }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, defaultRng), memory: this.snap.overlay.memory, rules: this.rules,
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
@@ -2855,10 +2857,16 @@ class Live {
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
     });
     // 702.174j: an instant or sorcery whose gift was promised gives the gift first, before its other instructions.
-    if (!answers.length && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) this.giveGift(top, top.cast.gift);
+    // (It is part of the resolution: what it triggers waits until the spell is done, 603.3 — held as during a payment.)
+    if (!answers.length && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) {
+      const before = this.heldTriggers.length;
+      this.paying++;
+      try { this.giveGift(top, top.cast.gift); } finally { this.paying--; }
+      giftHeld.push(...this.heldTriggers.splice(before));
+    }
     const r = resolveItem(this.table, top, ctx());
     if (r.outcome === 'needs_answer') {
-      this.ask({ kind: 'resolve', seat: r.question!.seat, itemId: top.id, answers, text: r.question!.text }, r.question!);
+      this.ask({ kind: 'resolve', seat: r.question!.seat, itemId: top.id, answers, text: r.question!.text, ...(giftHeld.length ? { held: giftHeld } : {}) }, r.question!);
       return;
     }
     this.note(...r.manual.map(asInstruction));
@@ -3113,7 +3121,7 @@ class Live {
       const to = this.exiledOffStack(gone) ? 'exile' : 'graveyard';
       if (iid && this.zoneOf(iid) && this.zoneOf(iid) !== to) this.settleWith([{ type: 'move', seat: this.table.cards[iid].owner, iids: [iid], to, resolved: true }], []);
     }
-    if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles), []);
+    if (r.shuffles?.length) this.settleWith(shuffleEvents(this.table, r.shuffles, this.rng), []);
     // 106.3: mana a resolving spell or ability adds (Dark Ritual) goes into that player's floating mana.
     for (const m of r.mana ?? []) {
       // Counted for the player who gets it ("target player adds …": `who` is settled by now).
@@ -3141,9 +3149,11 @@ class Live {
     });
     // 702.85a: cascade's rest go to the bottom in a random order (recorded in the move, so a replay is the same).
     for (const b of bottoms) {
-      const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), defaultRng);
+      const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), this.rng);
       if (iids.length) this.settleWith([{ type: 'move', seat: b.seat, iids, to: 'library', where: 'bottom', random: true }], []);
     }
+    // 603.3: the gift's triggers go on the stack now that the spell is done.
+    if (giftHeld.length) this.pushTriggers(giftHeld);
     // 725.2d-f: the combat phase was ended: nobody gets priority, the game goes straight to the next phase.
     if ((this.snap.overlay.combatEnded || this.snap.overlay.turnEnded) && !casts.length) this.autoPass();
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
@@ -3170,7 +3180,7 @@ class Live {
         // Not cast after all (an additional cost it couldn't pay, 601.2h): discover puts it into the hand, cascade on the bottom with the rest, in a random order.
         if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
         if (c.otherwise === 'bottom_random') {
-          const iids = shuffled([...(bottoms.find((x) => x.seat === c.seat)?.iids ?? []), c.iid].filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), defaultRng);
+          const iids = shuffled([...(bottoms.find((x) => x.seat === c.seat)?.iids ?? []), c.iid].filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), this.rng);
           this.settleWith([{ type: 'move', seat: c.seat, iids, to: 'library', where: 'bottom' }], []);
         }
       }
@@ -3940,7 +3950,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const prior = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table);
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
-  const live = new Live(table, prior, behaviourOf, [...answers]);
+  const live = new Live(table, prior, behaviourOf, [...answers], rng);
   const lead: TableEvent[] = [];
   let rolled: Extract<TableEvent, { type: 'starting_player' }> | undefined;
   const onStackBefore = new Set(prior.stack.items.map((i) => i.id));

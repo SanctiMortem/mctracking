@@ -35,6 +35,7 @@ import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
 import type { Opponent, Rng, Weights } from './types';
 import { NORMAL } from './weights';
 import { faceUpCost } from '@/rules/engine/faceDown';
+import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
@@ -59,6 +60,17 @@ export function withoutPlaceholders(view: TableState): TableState {
 /** Anything the engine can't read in these abilities or effects: the opponent leaves such cards alone. */
 export function hasUnread(x: unknown): boolean {
   return JSON.stringify(x ?? null).includes('"unparsed"');
+}
+
+/** Does a spell need a spell or ability on the stack as a target (a required target slot that can only be one)? */
+export function needsStackTarget(effects: Effect[]): boolean {
+  const stacky = (sp: unknown): boolean => {
+    const o = sp as { noun?: string; anyOf?: unknown[] } | undefined;
+    if (!o) return false;
+    if (o.anyOf?.length) return o.anyOf.every(stacky);
+    return o.noun === 'spell' || o.noun === 'ability' || o.noun === 'spell_or_ability';
+  };
+  try { return targetSlots(effects).some((t) => t.kind === 'object' && (t.min ?? 1) > 0 && stacky(t.spec)); } catch { return false; }
 }
 
 /** The refusal key of an action (what not to try again this turn). */
@@ -259,9 +271,9 @@ export class AiPlayer implements Opponent {
   }
 
   /** The payment for casting `iid`: sources to tap, null when it can't be paid, 'none' when nothing is to pay. */
-  payFor(view: TableState, iid: string, x = 0): { sources: { iid: string; index: number }[] } | 'none' | null {
+  payFor(view: TableState, iid: string, x = 0, alt?: { mana: string; label: string; alt?: string }): { sources: { iid: string; index: number }[] } | 'none' | null {
     const s = snapOf(view)!;
-    const sc = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x);
+    const sc = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null);
     if (!sc || !costTotal(sc.parts)) return 'none';
     if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
     const got = suggestSources(s.pool?.[String(this.seat)], sc.parts, this.manaSources(view));
@@ -336,11 +348,9 @@ export class AiPlayer implements Opponent {
     // 4b. With a plan: turn a face-down creature face up when it can pay (any time it has priority, 702.37e).
     const up = this.faceUp(view);
     if (up) return up;
-    // 5. Creatures' abilities, in main 2 only (creatures are kept for combat).
-    if (view.step === 'main2') {
-      const other = this.activations(view, s, chars, false);
-      if (other) return other;
-    }
+    // 5. Creatures' abilities: those that tap the creature in main 2 only (creatures are kept for combat); the others any main phase.
+    const other = this.activations(view, s, chars, false, view.step === 'main2' ? undefined : 'untapped_creatures');
+    if (other) return other;
     return null;
   }
 
@@ -409,7 +419,13 @@ export class AiPlayer implements Opponent {
       // Alternative costs: the ones that cast a card from the graveyard (the plain cost otherwise); with a plan,
       // also overload and dash where the plan says so (when it can pay, else the plain cost).
       const planAlt = !inYard && this.plan ? this.altsOf(view, iid).find((a) => (a.alt === 'overload' || a.alt === 'dash') && this.planWay(view, iid, a.alt) && !a.costs.length && this.payForAbility(view, iid, a.mana) !== null) : undefined;
-      const altPick = inYard ? this.altsOf(view, iid).find((a) => FROM_YARD.has(a.alt) && a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind))) : planAlt;
+      // Blitz (702.152a: haste, a card when it dies, sacrificed at the next end step): when the plain cost is out of
+      // reach this turn, or when its hasty swing alone is lethal to an opponent.
+      const blitz = !inYard && !planAlt && /\bCreature\b/.test(frontType(def.typeLine)) && me.zones.hand.concat(me.zones.command).includes(iid)
+        ? this.altsOf(view, iid).find((a) => a.alt === 'blitz' && !a.costs.length && this.payFor(view, iid, 0, a) !== null) : undefined;
+      const lethalNow = (Number(def.power) || 0) >= Math.min(...view.players.filter((p) => p.seat !== this.seat && !p.lost).map((p) => p.life));
+      const blitzPick = blitz && (lethalNow || this.payFor(view, iid) === null) ? blitz : undefined;
+      const altPick = inYard ? this.altsOf(view, iid).find((a) => FROM_YARD.has(a.alt) && a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind))) : planAlt ?? blitzPick;
       if (inYard && !altPick) continue;
       const kinds = this.kinds(effects);
       // The plan (Smart AI): its priorities and sequencing; null = not now.
@@ -428,6 +444,8 @@ export class AiPlayer implements Opponent {
       if (/\bCreature\b/.test(frontType(def.typeLine))) score += (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body;
       if (!permanent) {
         if (kinds.includes('counter_spell')) continue; // only useful as a response, which it doesn't make
+        // A spell that must target a spell or ability (bounce / redirect / copy one): nothing on the stack, no legal target (601.2c).
+        if (!snapOf(view)?.stack.items.length && needsStackTarget(effects)) continue;
         if (this.isWipe(effects)) {
           if (theirs.length < ours.length + w.wipeMargin) continue;
           score += 5; why = `board wipe: they have ${theirs.length} creatures, I have ${ours.length}`;
@@ -446,8 +464,8 @@ export class AiPlayer implements Opponent {
       } else if (/\b(Aura|Equipment)\b/.test(def.typeLine ?? '') && !ours.length) continue;
       if (landCount < w.rampUntil && (kinds.includes('search') || kinds.includes('add_mana') || (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility))) { score += w.ramp; why = `${why}, mana first`; }
       if (altPick) {
-        if (this.payForAbility(view, iid, altPick.mana === '{0}' ? '' : altPick.mana) === null) continue;
-        cands.push({ iid, score: score + (planAlt ? 4 : 0) + this.jitter(5), why: `${why}, ${altPick.label}`, alt: altPick });
+        if ((altPick.alt === 'blitz' ? this.payFor(view, iid, 0, altPick) : this.payForAbility(view, iid, altPick.mana === '{0}' ? '' : altPick.mana)) === null) continue;
+        cands.push({ iid, score: score + (planAlt ? 4 : 0) + (blitzPick && lethalNow ? 20 : 0) + this.jitter(5), why: `${why}, ${altPick.label}`, alt: altPick });
         continue;
       }
       let x: number | undefined;
@@ -467,7 +485,8 @@ export class AiPlayer implements Opponent {
       return { kind: 'cast', seat: this.seat, iid: best.iid, info: { faceDown: best.faceDown } as never, ...(pay && pay !== 'none' ? { pay } : {}) };
     }
     if (best.alt) {
-      const pay = this.payForAbility(view, best.iid, best.alt.mana === '{0}' ? '' : best.alt.mana);
+      // (Blitz: the cost as the engine counts it, with "blitz costs cost {1} less" changes.)
+      const pay = best.alt.alt === 'blitz' ? this.payFor(view, best.iid, 0, best.alt) : this.payForAbility(view, best.iid, best.alt.mana === '{0}' ? '' : best.alt.mana);
       this.lastWhy = `cast ${this.nameOf(view, best.iid)} (${best.why})`;
       return { kind: 'cast', seat: this.seat, iid: best.iid, info: { alt: best.alt.alt } as never, ...(pay && pay !== 'none' ? { pay } : {}) };
     }
@@ -544,7 +563,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Activated abilities worth using: equip in main 1; others once a turn. Never one the engine can't read. */
-  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature'): RulesAction | null {
+  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'untapped_creatures'): RulesAction | null {
     const landCount = view.players[this.seat].zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
     const ev = this.ev(view);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
@@ -576,12 +595,16 @@ export class AiPlayer implements Opponent {
         if (isEquip && (!creatures.length || (c.attachedTo && creatures.includes(c.attachedTo)))) continue;
         const isCreature = this.isCreature(chars, iid);
         if (only === 'noncreature' && isCreature) continue;
+        if (only === 'untapped_creatures' && isCreature && a.costs.some((x) => x.kind === 'tap')) continue;
         const selfSac = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
         const isLand = isLandLine(view.defs[c.defId]?.typeLine);
         // A land that sacrifices itself: only to fetch another, while lands are still wanted.
         if (selfSac && isLand && !(kindsA.includes('search') && landCount < 9)) continue;
-        // Costs that give up something (another permanent, cards, life): not by the computer.
-        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) continue;
+        // Costs that give up something (another permanent, cards, life): not by the computer, except one
+        // 0-power token (an Egg, a fodder token) fed to an outlet whose effect does something.
+        const fodderOk = (x: (typeof a.costs)[number]) => x.kind === 'sacrifice' && x.what.quantifier !== 'this' && !!a.effects.length && this.fodderFor(view, chars, x.what as never, iid) !== null;
+        if (a.costs.filter((x) => x.kind === 'sacrifice' && x.what.quantifier !== 'this').length > 1) continue;
+        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x))) continue;
         if (selfSac && isCreature) continue;
         if (kindsA.includes('explore') && !creatures.length) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
@@ -602,6 +625,22 @@ export class AiPlayer implements Opponent {
         this.lastWhy = `activate ${this.nameOf(view, iid)}${isEquip ? ' (equip)' : ''}${x !== undefined ? ` with X=${x}` : ''}`;
         return { kind: 'activate', seat: this.seat, iid, index, face: c.faceIndex, ...(x !== undefined ? { x } : {}), ...(pay !== 'none' ? { pay } : {}) };
       }
+    }
+    return null;
+  }
+
+  /**
+   * A token of mine with power 0 that a sacrifice cost of `spec` ("sacrifice a creature", "sacrifice another
+   * artifact") can take: the plain fodder, nothing else. Null when there is none, or the cost asks for more.
+   */
+  private fodderFor(view: TableState, chars: CharsOf, spec: { quantifier: string; count?: unknown; types?: string[] } & Record<string, unknown>, source: string): string | null {
+    if (!['a', 'another'].includes(spec.quantifier) || (spec.count !== undefined && spec.count !== 1)) return null;
+    if (Object.keys(spec).some((k) => !['quantifier', 'count', 'types', 'controller', 'noun'].includes(k))) return null;
+    for (const iid of view.players[this.seat].zones.battlefield) {
+      const c = view.cards[iid];
+      const ch = chars(iid);
+      if (!c || !c.isToken || c.controller !== this.seat || iid === source || !ch || (ch.power ?? 0) !== 0) continue;
+      if ((spec.types ?? []).every((t) => new RegExp(`\\b${t}\\b`, 'i').test(ch.typeLine ?? ''))) return iid;
     }
     return null;
   }
@@ -627,7 +666,8 @@ export class AiPlayer implements Opponent {
     const chars = this.charsOf(view);
     const me = view.players[this.seat];
     const val = (iid: string) => this.value(view, chars, iid);
-    const ctl = (iid: string) => view.cards[iid]?.controller;
+    // A player in the list ("any target"): `p<seat>` is that player, so the computer never counts itself as theirs.
+    const ctl = (iid: string) => (/^p\d+$/.test(iid) ? Number(iid.slice(1)) : view.cards[iid]?.controller);
     const set = (w: string) => { this.lastWhy = w; };
     switch (q.kind) {
       case 'may': { set('yes'); return true; }
@@ -668,8 +708,10 @@ export class AiPlayer implements Opponent {
       case 'search': {
         const isLand = (i: string) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine);
         const lands = me.zones.battlefield.filter(isLand).length;
-        const ranked = [...q.among, ...q.unsure].sort((a, b) => (lands < 5 ? Number(isLand(b)) - Number(isLand(a)) : 0) || (view.defs[view.cards[b]?.defId]?.manaValue ?? 0) - (view.defs[view.cards[a]?.defId]?.manaValue ?? 0));
-        const pick = ranked.slice(0, q.max);
+        // (`among` holds the unsure cards too.)
+        const ranked = [...new Set([...q.among, ...q.unsure])].sort((a, b) => (lands < 5 ? Number(isLand(b)) - Number(isLand(a)) : 0) || (view.defs[view.cards[b]?.defId]?.manaValue ?? 0) - (view.defs[view.cards[a]?.defId]?.manaValue ?? 0));
+        // A limit on the total mana value (Protean Hulk): the best creatures that fit; worth by card, the biggest first.
+        const pick = q.total ? pickWithinTotal(ranked, q.total, q.max, (i) => val(i) + (view.defs[view.cards[i]?.defId]?.manaValue ?? 0)) : ranked.slice(0, Math.max(q.max, q.min ?? 0));
         set(`find ${pick.map((t) => this.nameOf(view, t)).join(', ') || 'nothing'}`);
         return pick;
       }
@@ -682,7 +724,9 @@ export class AiPlayer implements Opponent {
           const opps = q.among.filter((a) => a !== `p${this.seat}`);
           const pick = helpful && q.among.includes(`p${this.seat}`) ? `p${this.seat}` : [...opps].sort((a, b) => (view.players[Number(a.slice(1))]?.life ?? 0) - (view.players[Number(b.slice(1))]?.life ?? 0))[0] ?? q.among[0];
           set(`player ${view.players[Number(pick.slice(1))]?.name}`);
-          return q.min === 0 && q.max === 0 ? [] : [pick];
+          if (q.max === 0) return [];
+          // "Which players (up to two)" and the like: as many as asked, the chosen one first.
+          return [pick, ...q.among.filter((a) => a !== pick && a !== `p${this.seat}`), ...q.among.filter((a) => a === `p${this.seat}` && a !== pick)].slice(0, Math.max(1, q.min));
         }
         if (/attack .*with which creatures/i.test(q.text)) return this.attackers(view, q, chars);
         if (/block with which creatures/i.test(q.text)) return this.blockers(view, q, s, chars);

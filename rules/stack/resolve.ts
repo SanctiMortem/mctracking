@@ -2292,6 +2292,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
             return;
           }
+          // "A copy of it" about this card when it has moved on since (back in a hand or library it is a new object,
+          // 400.7): the copy uses its copiable values as it last existed (707.2, 608.2h), the printed card's.
+          if (!src.length && q === 'this' && !e.token.attacking && item.kind !== 'spell' && item.source.oracleId && !item.copy) {
+            const was = Object.values(table.defs).find((d) => d.oracleId === item.source.oracleId && d.name === item.source.name);
+            if (was) {
+              for (const seat of who) {
+                out.tableEvents.push({ type: 'token_create', seat, def: was, count: n, ...(e.token.tapped ? { tapped: true } : {}) });
+                if (e.token.exceptions && Object.keys(e.token.exceptions).length) (out.copies ??= []).push({ defId: was.id, seat, exceptions: e.token.exceptions });
+                lastAffected = '@created';
+              }
+              if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
+              return;
+            }
+          }
           if (!src.length) return manual(`create ${n} token copies of ${describeSpec(e.token.copyOf)}`);
           for (const iid of src) {
             const card = table.cards[iid];
