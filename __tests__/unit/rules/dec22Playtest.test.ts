@@ -70,3 +70,30 @@ describe('PH-01: one target opponent for every part that names it', () => {
     expect(g.t.players[2].life).toBe(40);
   });
 });
+
+describe('PH-02: a token as big as the total power of the creatures that died (608.2h)', () => {
+  // "Whenever one or more nontoken creatures you control die, create a green Fungus X/X token, where X is the total power of those creatures."
+  const SPORE = rec('Sporepit', 'Legendary Artifact', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'one_or_more', types: ['creature'], is: ['nontoken'], controller: 'you' } }, effects: [
+    { kind: 'create_token', who: 'you', amount: 1, token: { name: 'Mold', power: 'X', toughness: 'X', sizeAmount: { aggregate: 'total', stat: 'power', among: { quantifier: 'that' } }, colors: ['green'], types: ['creature', 'Fungus'] } },
+  ] }]);
+  const WIPE = spell('Wipe', 'Sorcery', [{ kind: 'destroy', what: { quantifier: 'each', types: ['creature'] } }]);
+  const SNIPE = spell('Snipe', 'Instant', [{ kind: 'destroy', what: { quantifier: 'target', types: ['creature'] } }]);
+  const CARDS: Record<string, CardSpec> = { ...BASE, Sporepit: ['Legendary Artifact', '', undefined, 3, '{3}'], Wipe: ['Sorcery', '', undefined, 4, '{2}{W}{W}'], Snipe: ['Instant', '', undefined, 2, '{1}{B}'] };
+  const records = { Sporepit: SPORE, Wipe: WIPE, Snipe: SNIPE };
+  const mold = (g: LiveTable) => g.field('Mold').map((i) => g.t.defs[g.t.cards[i].defId]);
+
+  it('one creature dies: its power as it last was', () => {
+    const g = new LiveTable(CARDS, [['Sporepit', 'Giant', 'Snipe']], records).put(0, 'Sporepit', 'Giant').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Snipe'), targets: { t0: [{ iid: g.field('Giant')[0] }] }, pay: { self: true } });
+    settle(g);
+    expect(mold(g).map((d) => `${d.power}/${d.toughness}`)).toEqual(['4/4']);
+  });
+
+  it('several die together: one token, the total of their powers', () => {
+    const g = new LiveTable(CARDS, [['Sporepit', 'Giant', 'Bear', 'Elf', 'Wipe']], records).put(0, 'Sporepit', 'Giant', 'Bear', 'Elf').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Wipe'), pay: { self: true } });
+    settle(g);
+    expect(mold(g).map((d) => `${d.power}/${d.toughness}`)).toEqual(['7/7']);
+    expect(notes(g)).not.toMatch(/Mold token\(s\)/);
+  });
+});

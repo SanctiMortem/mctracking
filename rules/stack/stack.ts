@@ -88,6 +88,8 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean };
+  /** For a "one or more" batch: each object's last known information, by the iid in `iids` (608.2h: "the total power of those creatures"). */
+  lkis?: Record<string, NonNullable<TriggerContext['lki']>>;
   /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
   srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[] };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */

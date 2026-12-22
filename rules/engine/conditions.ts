@@ -309,6 +309,21 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     return (a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat]) ?? null;
   }
   if ('aggregate' in a) {
+    // "The total power of those creatures" on a "one or more … die" trigger: each of them as it last was on the
+    // battlefield (608.2h), the ones still there as they are now.
+    const ids = a.among.quantifier === 'that' ? env.context?.iids ?? (env.context?.iid ? [env.context.iid] : null) : null;
+    if (ids) {
+      const onField = (iid: string) => env.table.players.some((p) => p.zones.battlefield.includes(iid));
+      const key = a.stat === 'mana_value' ? 'manaValue' : a.stat;
+      const vals = ids.map((iid) => {
+        if (onField(iid)) { const o = info(env, iid); return o ? (o as unknown as Record<string, number | undefined>)[key] : undefined; }
+        const l = env.context?.lkis?.[iid] ?? (iid === env.context?.iid ? env.context?.lki : undefined);
+        return l ? (l as Record<string, number | undefined>)[key] : undefined;
+      });
+      if (vals.some((v) => v === undefined)) return null;
+      const nums = vals as number[];
+      return a.aggregate === 'greatest' ? (nums.length ? Math.max(...nums) : 0) : nums.reduce((x, y) => x + y, 0);
+    }
     const objs = a.among.zone && a.among.zone !== 'battlefield' ? offBattlefield(a.among, env, pick) : each(a.among);
     if (objs.includes(null)) return null;
     const vals = (objs as ObjInfo[]).map((o) => (a.stat === 'power' ? o.power : a.stat === 'toughness' ? o.toughness : o.manaValue));

@@ -2340,7 +2340,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         // "an X/1 … where X is the number of oil counters on this" (Urabrask's Forge): the size counted now.
         const size = e.token.sizeAmount !== undefined ? amount(e.token.sizeAmount) : undefined;
-        if (!who || n === null || e.token.copyOf || size === null) return manual(`create ${amountWords(e.amount)} ${e.token.name} token(s)`);
+        if (!who || n === null || e.token.copyOf || size === null) return manual(`create ${amountWords(e.amount)} ${e.token.name} token(s)${size === null && e.token.sizeAmount !== undefined ? ` (its power and toughness: ${amountWords(e.token.sizeAmount)})` : ''}`);
         // Treasure, Food, Clue… (111.10): the engine knows their abilities.
         const pre = !e.token.power && predefinedTokenDef(e.token.name);
         if (pre) {

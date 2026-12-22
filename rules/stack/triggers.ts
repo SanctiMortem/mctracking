@@ -701,14 +701,19 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (what?.quantifier === 'one_or_more') {
           const prev = batchFired.get(batchKey);
           // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
-          if (prev) { prev.context.amount = (prev.context.amount ?? 1) + 1; if (context.iid) prev.context.iids = [...(prev.context.iids ?? []), context.iid]; delete prev.context.iid; return; }
+          if (prev) {
+            prev.context.amount = (prev.context.amount ?? 1) + 1;
+            if (context.iid) { prev.context.iids = [...(prev.context.iids ?? []), context.iid]; if (context.lki) prev.context.lkis = { ...(prev.context.lkis ?? {}), [context.iid]: context.lki }; }
+            delete prev.context.iid;
+            return;
+          }
         }
         const times = 1 + additionalTimes(ev, l, back ? lookBack : lookForward, opts.doubles);
         firedNow.add(key);
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
           tick('triggered abilities');
-          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1, ...(context.iid ? { iids: [context.iid] } : {}) } : {}) }, caveats };
+          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1, ...(context.iid ? { iids: [context.iid], ...(context.lki ? { lkis: { [context.iid]: context.lki } } : {}) } : {}) } : {}) }, caveats };
           if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(batchKey, t);
           out.triggered.push(t);
         }
