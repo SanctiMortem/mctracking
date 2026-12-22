@@ -23,9 +23,10 @@ const spell = (name: string, typeLine: string, effects: Effect[]) => rec(name, t
 const answer = (g: LiveTable, a: unknown) => g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: a } as never);
 const refused = (g: LiveTable, a: unknown) => g.refusal({ kind: 'answer', seat: g.snap.pending!.seat, answer: a } as never);
 const notes = (g: LiveTable) => (g.snap.recent ?? []).join('\n');
-const q = (g: LiveTable) => g.question as { kind: string; unavailable?: Record<string, string>; options?: string[] } | undefined;
+type Q = { kind: string; unavailable?: Record<string, string>; options?: string[] };
+const q = (g: LiveTable) => g.question as Q | undefined;
 /** Pass until the stack is empty, answering each question with `pick` (undefined: stop there). */
-const drive = (g: LiveTable, pick: (q: NonNullable<ReturnType<typeof q>>) => unknown = () => undefined) => {
+const drive = (g: LiveTable, pick: (x: Q) => unknown = () => undefined) => {
   for (let i = 0; i < 60; i++) {
     if (g.snap.pending) { const a = pick(q(g)!); if (a === undefined) return g; answer(g, a); continue; }
     if (!g.snap.stack.items.length) return g;
