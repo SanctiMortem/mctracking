@@ -57,6 +57,7 @@ import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, M
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
 import { LibraryTopCard, shownTop } from './libraryTop';
+import { useSeatView } from './seatView';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { TurnLabel } from './TurnLabel';
@@ -162,7 +163,9 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens, findToke
   const versus = !!(opponent ?? opponentOf(persist?.saved?.state));
   // LABS "Smart AI": the new game's plan, or a resumed game's (kept on this phone with it).
   useAiOpponent(solo, versus ? catalog ?? null : null, versus ? 1 : null, opponent?.plan ?? plan ?? null);
-  const { game, rules } = useRulesEngine(solo, catalog ?? null);
+  const engine = useRulesEngine(solo, catalog ?? null);
+  // Against the computer the phone holds both seats' hidden cards: the board gets seat 0's view only, as at a table game.
+  const { game, rules } = useSeatView(engine.game, engine.rules, versus);
   return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} />;
 }
 

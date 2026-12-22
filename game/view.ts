@@ -213,6 +213,11 @@ function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer): NonN
   return { ...rules, private: mine === undefined ? {} : { [String(viewer)]: mine } };
 }
 
+/** An engine snapshot as `viewer` may see it (only its own question): for a phone that holds the whole game (solo against the computer). */
+export function snapshotFor<T extends object>(snap: T, viewer: Viewer): T {
+  return rulesFor(snap as unknown as NonNullable<TableState['rules']>, viewer) as unknown as T;
+}
+
 // ─── Events ───────────────────────────────────────────────────────────────────
 
 /**
