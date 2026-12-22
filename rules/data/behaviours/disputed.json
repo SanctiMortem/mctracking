@@ -70,8 +70,8 @@
   {
    "oracleId": "5320f5a6-8066-47d4-aa0a-4c879f39d413",
    "name": "Henzie \"Toolbox\" Torre",
-   "batch": "top-017",
-   "missing": "cost reduction for a keyword cost"
+   "batch": "dec22-005",
+   "missing": "cost reduction for blitz costs only"
   },
   {
    "oracleId": "da6e24a4-8adc-41a1-b5eb-3e31dc1250c9",
@@ -90,12 +90,6 @@
    "name": "Marina Vendrell",
    "batch": "top-017",
    "missing": "lock or unlock a Room door"
-  },
-  {
-   "oracleId": "0310dfdb-0498-488d-9f1a-279f8239e024",
-   "name": "Meren of Clan Nel Toth",
-   "batch": "top-018",
-   "missing": "counters on a player as an amount"
   },
   {
    "oracleId": "e4625704-1d52-44e4-804f-2f45644d76ac",
@@ -208,8 +202,8 @@
   {
    "oracleId": "c0adbddc-b070-4c5f-afe0-0474c72a9251",
    "name": "Gemstone Caverns",
-   "batch": "top-021",
-   "missing": "opening-hand start with condition, counter and follow-up cost"
+   "batch": "dec22-005",
+   "missing": "opening hand only if not the starting player, with a luck counter and exiling a card from hand"
   },
   {
    "oracleId": "ac2173f9-f223-440a-9231-fd98762bdc6f",
@@ -452,12 +446,6 @@
    "missing": "trigger: land produces mana of a given colour"
   },
   {
-   "oracleId": "bc14356c-3a1a-47af-9a6e-2b449de0331f",
-   "name": "Kardur, Doomscourge",
-   "batch": "top-024",
-   "missing": "must attack a player other than you"
-  },
-  {
    "oracleId": "cb1afab6-b9c8-4b9c-840b-24106523a783",
    "name": "Kodama of the East Tree",
    "batch": "top-024",
@@ -484,8 +472,8 @@
   {
    "oracleId": "5ade11c0-41dd-4b6a-9f5b-c5903a3a0d7f",
    "name": "Elesh Norn, Mother of Machines",
-   "batch": "top-024",
-   "missing": "entering permanents don't cause opponents' triggers"
+   "batch": "dec22-004",
+   "missing": "stops triggers"
   },
   {
    "oracleId": "cbe3a4e7-5dbe-4f58-8ee6-a1762b65acfd",
@@ -704,12 +692,6 @@
    "missing": "cost reduction for activated abilities of other permanents"
   },
   {
-   "oracleId": "06ef46c6-00ba-40e6-b866-d0095ab83749",
-   "name": "Wave Goodbye",
-   "batch": "top-029",
-   "missing": "filter: without a given counter kind"
-  },
-  {
    "oracleId": "c066f921-e349-45d1-8ec3-0955d10bbf19",
    "name": "Lae'zel, Vlaakith's Champion",
    "batch": "top-029",
@@ -892,8 +874,8 @@
   {
    "oracleId": "70ac902e-1eb5-4f83-a5a6-00ac89cfe50f",
    "name": "Void Winnower",
-   "batch": "top-034",
-   "missing": "filter: even or odd mana value"
+   "batch": "dec22-007",
+   "missing": "even/odd mana value filter (parity of mana value)"
   },
   {
    "oracleId": "cce643fb-cd88-457c-8f13-c203554df675",
@@ -936,12 +918,6 @@
    "name": "Extraplanar Lens",
    "batch": "top-035",
    "missing": "land sharing a name with the exiled card tapped for mana"
-  },
-  {
-   "oracleId": "92019547-f6db-4ea6-8356-d0a90ace5662",
-   "name": "Soulherder",
-   "batch": "top-036",
-   "missing": "exiled-from-battlefield trigger"
   },
   {
    "oracleId": "3bed1944-58dc-4679-9aee-7be4d94fb55c",
@@ -1176,12 +1152,6 @@
    "name": "Seize the Spotlight",
    "batch": "top-038",
    "missing": "all opponents choose first, then effects grouped by choice"
-  },
-  {
-   "oracleId": "dbf0ad03-ab31-49d2-89b1-05b45948a61f",
-   "name": "Vorinclex, Voice of Hunger",
-   "batch": "top-038",
-   "missing": "add mana of a type the land produced; doesn't untap during next untap step"
   },
   {
    "oracleId": "3ea060d8-449c-4a5e-8883-b45bd7707b5b",
@@ -1470,6 +1440,36 @@
    "name": "Planewide Celebration",
    "batch": "fynn-002",
    "missing": "same mode chosen more than once"
+  },
+  {
+   "oracleId": "7b03910a-2ca7-40cb-9c71-1c2cc856a287",
+   "name": "Archpriest of Shadows",
+   "batch": "dec22-001",
+   "missing": "combat damage to a battle"
+  },
+  {
+   "oracleId": "0fb9a8a2-4331-4259-9460-a37397554962",
+   "name": "Bringer of the Last Gift",
+   "batch": "dec22-001",
+   "missing": "cards that were not put into the graveyard by this effect"
+  },
+  {
+   "oracleId": "eba7ef08-f444-4d23-92b8-29d2ac08b156",
+   "name": "Chaos Defiler",
+   "batch": "dec22-001",
+   "missing": "destroy one of the chosen permanents at random"
+  },
+  {
+   "oracleId": "4232995b-68c0-4514-8cde-bc62b9d1cbaa",
+   "name": "Galactus, Devourer of Worlds",
+   "batch": "dec22-001",
+   "missing": "must attack an opponent with the most life"
+  },
+  {
+   "oracleId": "f6771d32-395e-4832-b33d-cbc12dff1516",
+   "name": "Thranduil, Sindarin Liege // Silvan Rally",
+   "batch": "dec22-002",
+   "missing": "choose up to N cards from among the milled cards"
   }
  ]
 }

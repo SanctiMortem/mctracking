@@ -10,7 +10,6 @@ The two writers read the card differently and the rulings did not settle it. Pic
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
-- **Vorinclex, Voice of Hunger** — add mana of a type the land produced; doesn't untap during next untap step
 - **Curse of Opulence** — additional effect for each opponent attacking the same player
 - **Nicol Bolas, the Ravager // Nicol Bolas, the Arisen** — all but the bottom card of a library
 - **Seize the Spotlight** — all opponents choose first, then effects grouped by choice
@@ -28,6 +27,7 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Necromancy** — becomes an Aura attached to the returned creature; flash with sacrifice at cleanup
 - **Birgi, God of Storytelling // Harnfel, Horn of Bounty** — boast twice each turn
 - **Unable to Scream** — cant action: be turned face up
+- **Bringer of the Last Gift** — cards that were not put into the graveyard by this effect
 - **Case of the Locked Hothouse** — Case solved state
 - **Chandra, Acolyte of Flame** — cast a card now paying its costs
 - **Conduit of Worlds** — cast a card now paying its costs
@@ -38,8 +38,10 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Sylvan Library** — choose among cards drawn this turn
 - **Flame of Anor** — choose more modes on a condition (not all)
 - **Sower of Discord** — choose two players as enters
+- **Thranduil, Sindarin Liege // Silvan Rally** — choose up to N cards from among the milled cards
 - **Eerie Ultimatum** — chosen cards must have different names
 - **Leyline of the Guildpact** — colour-setting static (is all colors, layer 5)
+- **Archpriest of Shadows** — combat damage to a battle
 - **Comet Storm** — computed number of targets
 - **Kroxa, Titan of Death's Hunger** — condition "it escaped"; players who did not discard a nonland card this way
 - **Spinerock Knoll** — condition on damage dealt to a player this turn
@@ -67,8 +69,8 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Thespian's Stage** — copy that keeps this ability
 - **Soul Partition** — cost change by who casts
 - **Throne of Eldraine** — cost payable only with mana of the chosen colour
-- **Henzie "Toolbox" Torre** — cost reduction for a keyword cost
 - **Forensic Gadgeteer** — cost reduction for activated abilities of other permanents
+- **Henzie "Toolbox" Torre** — cost reduction for blitz costs only
 - **Training Grounds** — cost reduction with a minimum of one mana
 - **Braid of Fire** — cost that adds mana
 - **Thran Power Suit** — count of Auras and Equipment attached to a creature
@@ -78,7 +80,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Cut a Deal** — count of players who did something this way
 - **Thousand-Year Storm** — count of spells cast before this one this turn
 - **Force of Negation** — countered spell goes to another zone instead of graveyard
-- **Meren of Clan Nel Toth** — counters on a player as an amount
 - **Vraska, Betrayal's Sting** — counters up to a total (difference of amounts)
 - **Lethal Scheme** — creatures that convoked this spell
 - **Angel's Grace** — damage cannot reduce life total below 1
@@ -87,6 +88,7 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Master of Barbs** — damage trigger once per batch
 - **Summon: Fenrir** — delayed 'next spell you cast this turn' trigger; that permanent enters with an extra counter
 - **Magus Lucea Kane** — delayed trigger that expires at end of turn
+- **Chaos Defiler** — destroy one of the chosen permanents at random
 - **Expressive Iteration** — dig split across three destinations
 - **Wandering Archaic // Explore the Vastlands** — dig taking one card of each of two kinds
 - **Planar Genesis** — dig with a fallback take when the optional one is declined
@@ -95,17 +97,16 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Ajani, Nacatl Pariah // Ajani, Nacatl Avenger** — each player keeps one permanent of each type, sacrifices the rest
 - **Ezuri's Predation** — each token fights a different creature
 - **Frostcliff Siege** — entering choice between named modes gating abilities
-- **Elesh Norn, Mother of Machines** — entering permanents don't cause opponents' triggers
 - **Vesuva** — enters tapped as a copy
 - **Xantcha, Sleeper Agent** — enters under an opponent's control; any player may activate
 - **Undead Sprinter** — enters with a counter only if cast by its own permission
 - **Woe Strider** — enters with counters only if it escaped
 - **Forge Anew** — equip abilities at instant timing; alternative cost for first equip each turn
 - **Uro, Titan of Nature's Wrath** — escaped condition
+- **Void Winnower** — even/odd mana value filter (parity of mana value)
 - **Ram Through** — excess damage redirected to controller
 - **Tree of Perdition** — exchange life total with a stat
 - **Calix, Destiny's Hand** — exile until another target permanent leaves
-- **Soulherder** — exiled-from-battlefield trigger
 - **Twinning Staff** — extra copy when a spell is copied
 - **Lae'zel, Vlaakith's Champion** — extra counters on your permanents or yourself
 - **Cloud, Midgar Mercenary** — extra trigger for own and attached Equipment's abilities
@@ -113,8 +114,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Cybership** — face-down permanents with set characteristics
 - **Kor Spiritdancer** — filter: attached to this (count of Auras/Equipment on it)
 - **Sage's Reverie** — filter: Aura attached to a creature
-- **Void Winnower** — filter: even or odd mana value
-- **Wave Goodbye** — filter: without a given counter kind
 - **Call the Spirit Dragons** — for each colour, act on a permanent of that colour
 - **Underworld Breach** — grant a keyword with a computed cost to cards in a zone
 - **Jace's Archivist** — greatest number of cards one player discarded this way
@@ -139,7 +138,7 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Averna, the Chaos Bloom** — modify how cascade resolves
 - **Battle Angels of Tyr** — more than each other player
 - **Worldsoul's Rage** — move choosing cards across two zones (hand and/or graveyard)
-- **Kardur, Doomscourge** — must attack a player other than you
+- **Galactus, Devourer of Worlds** — must attack an opponent with the most life
 - **Bigger on the Inside** — next spell a player casts gains a keyword
 - **Archway of Innovation** — next spell you cast gains a keyword
 - **Mistrise Village** — next spell you cast this turn gets a property
@@ -154,7 +153,7 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **As Foretold** — once-per-turn alternative cost for spells you cast
 - **Michelangelo, Improviser** — one of each type from hand at once
 - **Muldrotha, the Gravetide** — one play per permanent type each turn
-- **Gemstone Caverns** — opening-hand start with condition, counter and follow-up cost
+- **Gemstone Caverns** — opening hand only if not the starting player, with a luck counter and exiling a card from hand
 - **Mangara, the Diplomat** — opponent attacks you with N or more creatures
 - **Trouble in Pairs** — opponent attacks you with N or more creatures; skip extra turns
 - **Fact or Fiction** — opponent splits cards into two piles
@@ -221,6 +220,7 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Witness Protection** — static animate that sets the name
 - **Reidane, God of the Worthy // Valkmira, Protector's Shield** — static prevention of a fixed amount; player becomes target trigger
 - **The Ur-Dragon** — static working from two zones (eminence)
+- **Elesh Norn, Mother of Machines** — stops triggers
 - **Call the Coppercoats** — strive (cost more per target) and any number of target players
 - **Twinflame** — strive: extra cost per target beyond the first
 - **Bolas's Citadel** — structured alternative cost on casting from a zone (life equal to mana value)

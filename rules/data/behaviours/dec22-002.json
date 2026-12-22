@@ -1,0 +1,1164 @@
+{
+ "batch": "dec22-002",
+ "createdAt": "2026-12-22T20:51:03.210Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "3b5ff623-c44e-4f2d-8ab7-ee6b11f1deee": {
+   "name": "Outcaster Trailblazer",
+   "typeLine": "Creature — Human Druid",
+   "faces": [
+    {
+     "name": "Outcaster Trailblazer",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "another",
+         "types": [
+          "creature"
+         ],
+         "controller": "you",
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         }
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "plot",
+       "param": "{2}{G}",
+       "rule": "702.170"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-04-12",
+     "says": "the mana comes from a trigger that uses the stack",
+     "kind": "field",
+     "path": "faces[0].abilities[0].kind",
+     "equals": "triggered"
+    },
+    {
+     "ruling": "2024-04-12",
+     "says": "power is judged as it enters, counters and statics included",
+     "kind": "field",
+     "path": "faces[0].abilities[1].event.what.stat",
+     "equals": {
+      "stat": "power",
+      "op": ">=",
+      "value": 4
+     }
+    }
+   ],
+   "notes": "Writer right: three abilities, plot as a keyword."
+  },
+  "b01649b8-b0b5-4cf6-aea7-291f3407859e": {
+   "name": "Oviya, Automech Artisan",
+   "typeLine": "Legendary Creature — Human Artificer",
+   "faces": [
+    {
+     "name": "Oviya, Automech Artisan",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "is": [
+          "attacking"
+         ],
+         "attackingWhom": "opponent"
+        },
+        "keywords": [
+         "trample"
+        ],
+        "layer": "6"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "a",
+            "noun": "card",
+            "zone": "hand",
+            "controller": "you",
+            "anyOf": [
+             {
+              "quantifier": "a",
+              "noun": "card",
+              "types": [
+               "creature"
+              ]
+             },
+             {
+              "quantifier": "a",
+              "noun": "card",
+              "subtypes": [
+               "Vehicle"
+              ]
+             }
+            ]
+           },
+           "from": "hand",
+           "to": "battlefield"
+          }
+         ],
+         "ifDo": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "that_is",
+            "what": {
+             "quantifier": "that",
+             "types": [
+              "artifact"
+             ]
+            }
+           },
+           "then": [
+            {
+             "kind": "add_counters",
+             "what": {
+              "quantifier": "that"
+             },
+             "counter": "+1/+1",
+             "amount": 2
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-02-07",
+     "says": "whether it is an artifact is judged once it is on the battlefield",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].ifDo[0].condition",
+     "equals": {
+      "kind": "that_is",
+      "what": {
+       "quantifier": "that",
+       "types": [
+        "artifact"
+       ]
+      }
+     }
+    }
+   ],
+   "notes": "Writer right. Counters are put on after it enters (not enters-with), so add_counters under an if on the battlefield object, not move.withCounters."
+  },
+  "3cbdf37b-7fe3-4791-b33c-8591158b0ce5": {
+   "name": "Primal Growth",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Primal Growth",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "kicker",
+       "cost": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "rule": "702.33"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "kicked"
+         },
+         "then": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "count": 2,
+            "noun": "card",
+            "zone": "library",
+            "controller": "you",
+            "supertypes": [
+             "basic"
+            ],
+            "types": [
+             "land"
+            ]
+           },
+           "to": "battlefield",
+           "upTo": true,
+           "shuffle": true
+          }
+         ],
+         "else": [
+          {
+           "kind": "search_library",
+           "who": "you",
+           "what": {
+            "quantifier": "a",
+            "count": 1,
+            "noun": "card",
+            "zone": "library",
+            "controller": "you",
+            "supertypes": [
+             "basic"
+            ],
+            "types": [
+             "land"
+            ]
+           },
+           "to": "battlefield",
+           "shuffle": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-11-08",
+     "says": "paying the kicker cost makes it kicked",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].condition",
+     "equals": {
+      "kind": "kicked"
+     }
+    },
+    {
+     "ruling": "2024-11-08",
+     "says": "the kicker is a sacrifice, not mana",
+     "kind": "field",
+     "path": "faces[0].abilities[0].cost",
+     "equals": [
+      {
+       "kind": "sacrifice",
+       "what": {
+        "quantifier": "a",
+        "types": [
+         "creature"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Writer right; shape matches Entish Restoration. Kicker cost is structured (18e)."
+  },
+  "10180e2f-90c5-4d41-ba44-16b14948f923": {
+   "name": "Protean Hulk",
+   "typeLine": "Creature — Beast",
+   "faces": [
+    {
+     "name": "Protean Hulk",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "any_number",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "types": [
+           "creature"
+          ],
+          "totalManaValue": {
+           "op": "<=",
+           "value": 6
+          }
+         },
+         "to": "battlefield",
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2018-03-16",
+     "says": "any number of cards as long as their mana values add up to 6 or less",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.totalManaValue",
+     "equals": {
+      "op": "<=",
+      "value": 6
+     }
+    },
+    {
+     "ruling": "2018-03-16",
+     "says": "no fixed count of cards",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "any_number"
+    }
+   ],
+   "notes": "Writer right; same shape as Nissa, Who Shakes the World."
+  },
+  "b5f5d6e3-e72e-40a5-a5c7-410617b6f933": {
+   "name": "Rampant Rejuvenator",
+   "typeLine": "Creature — Plant Hydra",
+   "faces": [
+    {
+     "name": "Rampant Rejuvenator",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "counter": "+1/+1",
+        "amount": 2
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "countAmount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "this"
+          }
+         },
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "to": "battlefield",
+         "upTo": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-02-18",
+     "says": "X is its power as it last existed on the battlefield",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].countAmount",
+     "equals": {
+      "stat": "power",
+      "of": {
+       "quantifier": "this"
+      }
+     }
+    }
+   ],
+   "notes": "Writer right."
+  },
+  "87424e20-00ab-4f6d-a905-1955897b358e": {
+   "name": "Ravenous Amulet",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Ravenous Amulet",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 1
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "soul",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{4}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "lose_life",
+         "who": "each_opponent",
+         "amount": {
+          "counters": "soul",
+          "on": {
+           "quantifier": "this"
+          }
+         }
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "Writer right; no rulings."
+  },
+  "5398362d-c45e-4d56-a622-8be1124730b9": {
+   "name": "Reflector Mage",
+   "typeLine": "Creature — Human Wizard",
+   "faces": [
+    {
+     "name": "Reflector Mage",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "bounce",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "controller": "opponent"
+         },
+         "to": "hand"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "cant",
+          "who": "owner_of_target",
+          "what": {
+           "quantifier": "each",
+           "noun": "spell",
+           "sameNameAs": "that"
+          },
+          "action": "cast_spells"
+         },
+         "duration": "until_your_next_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2016-01-22",
+     "says": "only spells with the returned creature name are stopped",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].rule.what.sameNameAs",
+     "equals": "that"
+    },
+    {
+     "ruling": "2016-01-22",
+     "says": "it stops casting spells, not playing lands",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].rule.action",
+     "equals": "cast_spells"
+    }
+   ],
+   "notes": "Writer right. owner_of_target, not its_owner: on this enters trigger its_owner resolves to the object the trigger is about (the Mage), owner_of_target reads the bounced target."
+  },
+  "2ae71e86-4400-4a30-9077-4d57a43e7395": {
+   "name": "Risen Reef",
+   "typeLine": "Creature — Elemental",
+   "faces": [
+    {
+     "name": "Risen Reef",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this_or_another",
+         "controller": "you",
+         "subtypes": [
+          "Elemental"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "dig",
+         "who": "you",
+         "amount": 1,
+         "take": {
+          "upTo": 1,
+          "what": {
+           "quantifier": "a",
+           "noun": "card",
+           "types": [
+            "land"
+           ]
+          },
+          "to": "battlefield",
+          "tapped": true,
+          "optional": true
+         },
+         "rest": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2019-07-12",
+     "says": "a card not put onto the battlefield goes to hand",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].rest",
+     "equals": "hand"
+    }
+   ],
+   "notes": "Writer right."
+  },
+  "71f3168d-9eeb-4570-8437-a3ffc39667e9": {
+   "name": "Riveteers Ascendancy",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Riveteers Ascendancy",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "sacrifices",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ]
+        }
+       },
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "oncePerTurn": true,
+         "effects": [
+          {
+           "kind": "return_from_graveyard",
+           "what": {
+            "quantifier": "target",
+            "noun": "card",
+            "types": [
+             "creature"
+            ],
+            "zone": "graveyard",
+            "controller": "you",
+            "stat": {
+             "stat": "mana_value",
+             "op": "<",
+             "value": {
+              "stat": "mana_value",
+              "of": {
+               "quantifier": "that"
+              }
+             }
+            }
+           },
+           "to": "battlefield",
+           "tapped": true
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-04-29",
+     "says": "once each turn per instance of the ability, counted when you return a card",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].oncePerTurn",
+     "equals": true
+    },
+    {
+     "ruling": "2022-04-29",
+     "says": "the return is optional each time",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "may"
+    }
+   ],
+   "notes": "Writer right; may.oncePerTurn as on Donal, Herald of Wings. that is the sacrificed creature (last known mana value). Small gap: per ruling the ability stops triggering after a return; here it triggers and does nothing."
+  },
+  "3aeba3c2-5517-4870-8802-29b0fa70ffae": {
+   "name": "Semester's End",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Semester's End",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "any_number_target",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "that"
+           },
+           "from": "exile",
+           "to": "battlefield",
+           "underControlOf": "its_owner",
+           "withCounters": [
+            {
+             "counter": "+1/+1",
+             "amount": 1,
+             "if": {
+              "quantifier": "that",
+              "types": [
+               "creature"
+              ]
+             }
+            },
+            {
+             "counter": "loyalty",
+             "amount": 1,
+             "if": {
+              "quantifier": "that",
+              "types": [
+               "planeswalker"
+              ]
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-04-16",
+     "says": "the +1/+1 counter depends on being a creature as it returns",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].effects[0].withCounters[0].if",
+     "equals": {
+      "quantifier": "that",
+      "types": [
+       "creature"
+      ]
+     }
+    },
+    {
+     "ruling": "2021-04-16",
+     "says": "the loyalty counter depends on being a planeswalker as it returns",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[1].effects[0].withCounters[1].if",
+     "equals": {
+      "quantifier": "that",
+      "types": [
+       "planeswalker"
+      ]
+     }
+    }
+   ],
+   "notes": "Writer right; Eerie Interlude pattern with enters-with counters (the text says enters with)."
+  },
+  "7ad6be4e-5c3c-4633-a641-beb06e4129b9": {
+   "name": "Shields of Velis Vel",
+   "typeLine": "Kindred Instant — Shapeshifter",
+   "faces": [
+    {
+     "name": "Shields of Velis Vel",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "changeling",
+       "rule": "702.73"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "target",
+         "who": "target_player"
+        },
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "that_player"
+         },
+         "power": 0,
+         "toughness": 1,
+         "duration": "end_of_turn"
+        },
+        {
+         "kind": "rule",
+         "rule": {
+          "kind": "add_types",
+          "what": {
+           "quantifier": "each",
+           "types": [
+            "creature"
+           ],
+           "controller": "that_player"
+          },
+          "subtypes": "every_creature_type",
+          "layer": "4"
+         },
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "says": "one target player for both parts",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0]",
+     "equals": {
+      "kind": "target",
+      "who": "target_player"
+     }
+    }
+   ],
+   "notes": "Changed: writer had controller target_player on both effects, which the engine reads as two separate player targets (one slot per effect). One target is declared first and both effects name that_player, as Invasion of Gobakhan does."
+  },
+  "58b0c737-0a84-4f9a-b3b7-300c5de43874": {
+   "name": "Studious First-Year // Rampant Growth",
+   "typeLine": "Creature — Bear Wizard // Sorcery",
+   "faces": [
+    {
+     "name": "Studious First-Year",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_prepared"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Rampant Growth",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "to": "battlefield",
+         "tapped": true,
+         "shuffle": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2026-03-20",
+     "says": "entering prepared is what makes the prepare spell castable",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.kind",
+     "equals": "enters_prepared"
+    }
+   ],
+   "notes": "Writer right; same as Variable Chaser."
+  },
+  "79d46e09-2548-440f-9c02-3c3dc39a0cd1": {
+   "name": "Sundial of the Infinite",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Sundial of the Infinite",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{1}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "end_turn"
+        }
+       ],
+       "isManaAbility": false,
+       "restriction": {
+        "kind": "turn",
+        "whose": "your"
+       }
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2011-09-22",
+     "says": "only during your own turn",
+     "kind": "field",
+     "path": "faces[0].abilities[0].restriction",
+     "equals": {
+      "kind": "turn",
+      "whose": "your"
+     }
+    },
+    {
+     "ruling": "2011-09-22",
+     "says": "the stack is exiled and the turn goes to cleanup",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "end_turn"
+    }
+   ],
+   "notes": "Writer right."
+  },
+  "8b119b69-4794-443e-aa13-747c125b5b1b": {
+   "name": "Treeshaker Chimera",
+   "typeLine": "Creature — Chimera",
+   "faces": [
+    {
+     "name": "Treeshaker Chimera",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "must",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_blocked",
+        "all": true
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dies",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 3
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-01-24",
+     "says": "every creature able to block it must block it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.all",
+     "equals": true
+    }
+   ],
+   "notes": "Writer right."
+  },
+  "1ae29791-aa7c-4050-bf72-dd0f739b11b8": {
+   "name": "Will of the Abzan",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Will of the Abzan",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 1,
+         "allIf": {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "a",
+           "is": [
+            "commander"
+           ]
+          },
+          "atLeast": 1
+         },
+         "modes": [
+          [
+           {
+            "kind": "target",
+            "who": "target_opponent",
+            "anyNumber": true
+           },
+           {
+            "kind": "for_each",
+            "of": "target_opponent",
+            "effects": [
+             {
+              "kind": "sacrifice",
+              "who": "that_player",
+              "what": {
+               "quantifier": "a",
+               "types": [
+                "creature"
+               ],
+               "stat": {
+                "stat": "power",
+                "op": "==",
+                "value": {
+                 "aggregate": "greatest",
+                 "stat": "power",
+                 "among": {
+                  "quantifier": "each",
+                  "types": [
+                   "creature"
+                  ],
+                  "controller": "that_player"
+                 }
+                }
+               }
+              }
+             },
+             {
+              "kind": "lose_life",
+              "who": "that_player",
+              "amount": 3
+             }
+            ]
+           }
+          ],
+          [
+           {
+            "kind": "return_from_graveyard",
+            "what": {
+             "quantifier": "target",
+             "noun": "card",
+             "types": [
+              "creature"
+             ],
+             "zone": "graveyard",
+             "controller": "you"
+            },
+            "to": "battlefield"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2025-04-04",
+     "says": "any commander counts, not only yours",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].allIf",
+     "equals": {
+      "kind": "controls",
+      "who": "you",
+      "what": {
+       "quantifier": "a",
+       "is": [
+        "commander"
+       ]
+      },
+      "atLeast": 1
+     }
+    },
+    {
+     "says": "any number of target opponents, none included",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].modes[0][0]",
+     "equals": {
+      "kind": "target",
+      "who": "target_opponent",
+      "anyNumber": true
+     }
+    }
+   ],
+   "notes": "Sacrifice filter rewritten to the Soul Shatter / Flare of Malice shape (== greatest, no controller). Meaning kept; engine does not yet resolve for_each over target_opponent (see report)."
+  }
+ }
+}

@@ -1,0 +1,1043 @@
+{
+ "batch": "dec22-004",
+ "createdAt": "2026-12-22T20:51:05.006Z",
+ "by": "council: 2 writers + checker",
+ "records": {
+  "0895c9b7-ae7d-4bb3-af17-3b75deb50a25": {
+   "name": "Command Tower",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Command Tower",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "commander_identity"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-11-10",
+     "says": "only colours of your commander's identity, never colourless",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].choice",
+     "equals": "commander_identity"
+    },
+    {
+     "ruling": "2020-11-10",
+     "says": "no colourless fallback",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].produces",
+     "equals": []
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "b33656ae-3473-4223-845f-f9147f87678b": {
+   "name": "Commercial District",
+   "typeLine": "Land — Mountain Forest",
+   "faces": [
+    {
+     "name": "Commercial District",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "surveil",
+         "who": "you",
+         "amount": 1
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "8b755881-a72d-4e21-a369-d2924eb4585a": {
+   "name": "Cultivate",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Cultivate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 2,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "supertypes": [
+           "basic"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "upTo": true,
+         "to": "battlefield",
+         "tapped": true,
+         "reveal": true,
+         "restTo": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2010-08-15",
+     "says": "with only one land found, it goes onto the battlefield tapped",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].to",
+     "equals": "battlefield"
+    },
+    {
+     "ruling": "2010-08-15",
+     "says": "the second land found goes to hand",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].restTo",
+     "equals": "hand"
+    },
+    {
+     "says": "up to two, so finding fewer is allowed",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].upTo",
+     "equals": true
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "868e6e68-4367-4073-a864-235d5961ae56": {
+   "name": "Darkbore Pathway // Slitherbore Pathway",
+   "typeLine": "Land // Land",
+   "faces": [
+    {
+     "name": "Darkbore Pathway",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    },
+    {
+     "name": "Slitherbore Pathway",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "0456ec64-2c81-4763-a352-8ff64a4c3d6b": {
+   "name": "Deadly Rollick",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Deadly Rollick",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": "free",
+        "condition": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent",
+          "is": [
+           "commander"
+          ]
+         },
+         "atLeast": 1
+        }
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "any commander you control enables the free cast",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.condition.what.is",
+     "equals": [
+      "commander"
+     ]
+    },
+    {
+     "says": "works while the spell is being cast",
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "f6d24565-5b32-4eff-b2e0-6e2c25516ff0": {
+   "name": "Deathcap Glade",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Deathcap Glade",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "another",
+          "types": [
+           "land"
+          ]
+         },
+         "atLeast": 2
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{G}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "82cdd612-3322-4372-810f-1ff106ea8e6a": {
+   "name": "Dragonlord Dromoka",
+   "typeLine": "Legendary Creature — Elder Dragon",
+   "faces": [
+    {
+     "name": "Dragonlord Dromoka",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_countered"
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "keyword",
+       "name": "lifelink",
+       "rule": "702.15"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_opponent",
+        "action": "cast_spells",
+        "during": "your_turn"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "63398c02-6fb1-481d-9d9f-81063532fbc0": {
+   "name": "Dragonskull Summit",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Dragonskull Summit",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unless": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Swamp",
+           "Mountain"
+          ]
+         },
+         "atLeast": 1
+        }
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}",
+          "{R}"
+         ],
+         "choice": "one_of"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-10-01",
+     "says": "checks land types, basic or not, not names",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.unless.what.subtypes",
+     "equals": [
+      "Swamp",
+      "Mountain"
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "958d71ff-c9f7-46f0-96ca-79e7f4d65a16": {
+   "name": "Elesh Norn, Grand Cenobite",
+   "typeLine": "Legendary Creature — Phyrexian Praetor",
+   "faces": [
+    {
+     "name": "Elesh Norn, Grand Cenobite",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "vigilance",
+       "rule": "702.20"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "another_each",
+         "controller": "you",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": 2,
+        "toughness": 2,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "each",
+         "controller": "opponent",
+         "types": [
+          "creature"
+         ]
+        },
+        "power": -2,
+        "toughness": -2,
+        "layer": "7c"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "20347559-95a9-4689-bb79-c5bb3809b719": {
+   "name": "Elves of Deep Shadow",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Elves of Deep Shadow",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        },
+        {
+         "kind": "damage",
+         "to": "you",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "3f3b2c10-21f8-4e13-be83-4ef3fa36e123": {
+   "name": "Elvish Mystic",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Elvish Mystic",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "872ef617-7cdb-4a7a-85f5-efc9e12bece5": {
+   "name": "Elvish Piper",
+   "typeLine": "Creature — Elf Shaman",
+   "faces": [
+    {
+     "name": "Elvish Piper",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "may",
+         "who": "you",
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "a",
+            "zone": "hand",
+            "controller": "you",
+            "noun": "card",
+            "types": [
+             "creature"
+            ]
+           },
+           "from": "hand",
+           "to": "battlefield"
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2007-05-01",
+     "says": "putting the card in is optional on resolution",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].kind",
+     "equals": "may"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "6b0e23cf-7d68-4329-86db-7adc26abd86b": {
+   "name": "Elvish Spirit Guide",
+   "typeLine": "Creature — Elf Spirit",
+   "faces": [
+    {
+     "name": "Elvish Spirit Guide",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "this"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true,
+       "zone": "hand"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2022-12-08",
+     "says": "a mana ability activated from the hand",
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "hand"
+    },
+    {
+     "ruling": "2022-12-08",
+     "says": "a mana ability",
+     "kind": "field",
+     "path": "faces[0].abilities[0].isManaAbility",
+     "equals": true
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "30b24e8e-3b0e-4d8e-90f3-f66eb7c1858c": {
+   "name": "Eternal Witness",
+   "typeLine": "Creature — Human Shaman",
+   "faces": [
+    {
+     "name": "Eternal Witness",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "optional": true,
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card"
+         },
+         "to": "hand"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "7973820b-fdaf-46ec-9e3e-d4c0e77b5067": {
+   "name": "Fanatic of Rhonas",
+   "typeLine": "Creature — Snake Druid",
+   "faces": [
+    {
+     "name": "Fanatic of Rhonas",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{G}",
+          "{G}",
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true,
+       "restriction": {
+        "kind": "controls",
+        "who": "you",
+        "what": {
+         "quantifier": "a",
+         "stat": {
+          "stat": "power",
+          "op": ">=",
+          "value": 4
+         },
+         "types": [
+          "creature"
+         ]
+        },
+        "atLeast": 1
+       }
+      },
+      {
+       "kind": "keyword",
+       "name": "eternalize",
+       "param": "{2}{G}{G}",
+       "rule": "702.129"
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2024-06-07",
+     "says": "eternalize is kept as the keyword with its cost",
+     "kind": "field",
+     "path": "faces[0].abilities[2].param",
+     "equals": "{2}{G}{G}"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "495e52e6-4c2b-4574-9474-eadbdcc8b4ac": {
+   "name": "Farseek",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Farseek",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "search_library",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "count": 1,
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "subtypes": [
+           "Plains",
+           "Island",
+           "Swamp",
+           "Mountain"
+          ],
+          "types": [
+           "land"
+          ]
+         },
+         "shuffle": true,
+         "to": "battlefield",
+         "tapped": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2021-03-19",
+     "says": "any land with one of the four types, nonbasic included",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.subtypes",
+     "equals": [
+      "Plains",
+      "Island",
+      "Swamp",
+      "Mountain"
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "053a69d8-2b5e-4f14-8b02-ca405891dc4a": {
+   "name": "Fell the Profane // Fell Mire",
+   "typeLine": "Instant // Land",
+   "faces": [
+    {
+     "name": "Fell the Profane",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "anyTypes": [
+           "creature",
+           "planeswalker"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Fell Mire",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "95560508-7ac9-4be9-8a3f-3c7d5b52807b": {
+   "name": "Fellwar Stone",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Fellwar Stone",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "opponent_lands_could_produce"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2009-10-01",
+     "says": "colours opponents' lands could make; never colourless",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].choice",
+     "equals": "opponent_lands_could_produce"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "d09c9cba-fdd2-479b-ad5d-d05181c3e3f9": {
+   "name": "Fierce Guardianship",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Fierce Guardianship",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "alt_cost",
+        "costs": "free",
+        "condition": {
+         "kind": "controls",
+         "who": "you",
+         "what": {
+          "quantifier": "a",
+          "noun": "permanent",
+          "is": [
+           "commander"
+          ]
+         },
+         "atLeast": 1
+        }
+       },
+       "zone": "stack"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "counter_spell",
+         "what": {
+          "quantifier": "target",
+          "noun": "spell",
+          "notTypes": [
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "ruling": "2020-04-17",
+     "says": "any commander you control enables the free cast",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effect.condition.what.is",
+     "equals": [
+      "commander"
+     ]
+    },
+    {
+     "says": "works while the spell is being cast",
+     "kind": "field",
+     "path": "faces[0].abilities[0].zone",
+     "equals": "stack"
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "dc974eb4-72b9-4213-887b-8ee684b93420": {
+   "name": "Flooded Grove",
+   "typeLine": "Land",
+   "faces": [
+    {
+     "name": "Flooded Grove",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{G/U}"
+        },
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}",
+          "{U}"
+         ],
+         "amount": 2,
+         "choice": "any_combination"
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  },
+  "df317532-7d36-40fd-938f-e972749c8792": {
+   "name": "Fyndhorn Elves",
+   "typeLine": "Creature — Elf Druid",
+   "faces": [
+    {
+     "name": "Fyndhorn Elves",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{G}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ],
+   "notes": "Single writer; checked independently against the text and rulings; no change."
+  }
+ }
+}
