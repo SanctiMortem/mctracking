@@ -192,7 +192,7 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
     }
     // ("Return it unless target opponent pays 3 life": the player the whole effect names, when its branch names none.)
     const w = TARGET_WHO.has(whoOf(e) ?? '') ? whoOf(e) : whoOf(top) ?? whoOf(e);
-    if (w === 'target_player' || w === 'target_opponent') out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : { min: 1, max: 1 }) });
+    if (w === 'target_player' || w === 'target_opponent') out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : e.kind === 'target' && e.upTo ? { min: 0, max: e.upTo } : { min: 1, max: 1 }) });
     if (w === 'any_target' || w === 'target_player_or_planeswalker') {
       // "up to two targets", "divided as you choose among any number of targets" (each gets at least 1, 601.2d).
       const n = e.kind === 'damage' && typeof e.targets === 'number' ? e.targets : e.kind === 'damage' && e.divided && typeof e.amount === 'number' ? e.amount : 1;
@@ -592,7 +592,7 @@ const FITS_KEYS = new Set([
   'notSharesCreatureTypeWith',
 ]);
 /** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
-const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'totalPower', 'differentControllers']);
+const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'totalPower', 'differentControllers', 'notPutThereThisWay']);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -1042,6 +1042,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('ref' in a) {
       if (a.ref === 'that_much' || a.ref === 'mana_produced') return context.amount ?? null;
       // "If you put +1/+1 counters on five Dragons this way": the different permanents this resolution gave counters.
+      if (a.ref === 'manifested_this_way') return manifestedHere.length;
       if (a.ref === 'permanents_countered_this_way') return new Set(out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.delta > 0 ? [ev.iid] : []))).size;
       // Windfall: the most cards any one player discarded as this resolved.
       if (a.ref === 'greatest_discarded_this_way') return Math.max(0, ...Object.values(tally.discardedBy));
@@ -1261,6 +1262,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (known.some((v) => v === null)) { manual(`${item.source.name}: the engine doesn't know the mana value of every card chosen — check by hand that they keep to ${totalWords(t)}`); return; }
     if (!compareNums(sum, t.op, t.value)) throw new Error(`${item.source.name}: their mana values add up to ${sum}; they must have ${totalWords(t)}`);
   };
+  /** Every object this item's own "choose" effects chose so far: "the chosen permanents". */
+  const chosenThisWay: string[] = [];
   /** What this item's own sacrifice effects took so far (not its costs): "the sacrificed creature" for later instructions. */
   const sacrificedNow: string[] = [];
   /** Cards this item exiled as it resolved (607.2a): "the cards exiled this way", and linked to its source if that's a permanent. */
@@ -1422,21 +1425,31 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // "If an ability of an artifact, creature or planeswalker is countered this way, that permanent …".
     if (spec.quantifier === 'source_of_that') return counteredSources.filter((x) => inZone(x) && fits(x, { ...spec, quantifier: 'a', zone }, me));
     // "Put a deathtouch counter on either of them": one of the objects the effect before acted on.
+    // "Destroy one of the chosen permanents": what this item's own "choose" effects chose (still there).
+    if (spec.quantifier === 'chosen_this_way') return chosenThisWay.filter((x) => inZone(x) && fits(x, { ...spec, quantifier: 'a', zone }, me));
     if (spec.quantifier === 'one_of_those') {
       // The objects the effect before acted on; on a "one or more … enter" trigger with nothing before, the ones that entered.
-      const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => zoneNow(x) === zone && (!spec.notThis || x !== item.source.iid));
-      if (those.length <= 1) return those;
-      const a = ask({ kind: 'choose_objects', seat: chooser, among: those, min: 1, max: 1, text: `${seatName(chooser)}: ${item.source.name} — ${verb} which of them?` });
+      // ("Up to two land cards from among the cards milled this way": only those that fit, up to `count`; `min: 0` = up to.)
+      const { quantifier: _q, count: _c, min: _m, zone: _z, noun: _n, notThis: _t, ...filter } = spec;
+      void _q; void _c; void _m; void _z; void _n; void _t;
+      const filtered = Object.keys(filter).length > 0;
+      const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => zoneNow(x) === zone && (!spec.notThis || x !== item.source.iid) && (!filtered || fits(x, { ...filter, quantifier: 'a', zone } as ObjectSpec, chooser)));
+      const n = typeof spec.count === 'number' ? spec.count : 1;
+      const least = Math.min(spec.min ?? 1, n);
+      if (those.length <= least) return those;
+      if (n === 1 && least === 1 && those.length <= 1) return those;
+      const a = ask({ kind: 'choose_objects', seat: chooser, among: those, min: Math.min(least, those.length), max: Math.min(n, those.length), text: `${seatName(chooser)}: ${item.source.name} — ${verb} ${n === 1 ? 'which of them' : `${least === 0 ? 'up to ' : ''}${n} of them${filtered ? ` (${specWords({ ...filter, quantifier: 'a' } as ObjectSpec, true)})` : ''}`}?` });
       if (a === undefined) return null;
       // The later "one of them" effects still mean the same set (the first pick doesn't narrow it).
-      const picked = (a as string[]).filter((x) => those.includes(x)).slice(0, 1);
+      const picked = (a as string[]).filter((x) => those.includes(x)).slice(0, n);
       keepAffected = those;
       return picked;
     }
     // (601.2a: a spell's card waits in the zone it was cast from while it is on the stack — this one too: it isn't there.)
     const spellCards = zone === 'battlefield' || zone === 'library' ? null : new Set([...(item.kind === 'spell' && item.source.iid && !moved[item.source.iid] ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid && !moved[it.source.iid] ? [it.source.iid] : []))]);
-    const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone && !spellCards?.has(iid))
-      .concat(Object.entries(moved).filter(([iid, z]) => z === zone && zoneOf(table, iid)?.zone !== zone).map(([iid]) => iid));
+    // "That weren't put there this way": not the cards this resolution itself moved into that zone.
+    const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone && !spellCards?.has(iid) && !(spec.notPutThereThisWay && moved[iid] === zone))
+      .concat(spec.notPutThereThisWay ? [] : Object.entries(moved).filter(([iid, z]) => z === zone && zoneOf(table, iid)?.zone !== zone).map(([iid]) => iid));
     if (spec.quantifier === 'each' || spec.quantifier === 'another_each') {
       const there = pool.filter((iid) => fits(iid, { ...spec, zone }, me) && !(spec.quantifier === 'another_each' && iid === item.source.iid));
       // 608.2c / 611.2c: the tokens this very resolution made are among "each …" for what follows (for the
@@ -1897,14 +1910,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         const n = amountOrChosen(e.amount);
         if (!who || n === null) return manual(`${e.kind} ${amountWords(e.amount)} (choose who / how many)`);
+        const milled: string[] = [];
         for (const seat of who) {
           if (!hasCards(seat)) continue;
           out.tableEvents.push({ type: e.kind, seat, count: n });
           // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
           for (const iid of library[seat].slice(0, n)) moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard';
+          if (e.kind === 'mill') milled.push(...library[seat].slice(0, n).filter((x) => !table.cards[x]?.isToken));
           library[seat] = library[seat].slice(n);
           if (e.kind === 'draw') { tally.cards_drawn_this_way += n; tally.drawnBy[seat] = (tally.drawnBy[seat] ?? 0) + n; didBy[seat] = n > 0; }
         }
+        // "… from among the cards milled this way": those cards are what this item acted on (608.2c).
+        if (milled.length) lastAffected = milled;
         return;
       }
       case 'discard': {
@@ -2026,8 +2043,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'destroy': {
-        const iids = objects(e.what, i);
+        let iids = objects(e.what, i);
         if (iids === null) return manual('destroy (choose which)');
+        // "Destroy one of them at random": a die everyone sees picks which (the table rolls; the engine has no dice).
+        if (e.random && iids.length > 1) {
+          const list = iids;
+          const r = ask({ kind: 'roll', seat: me, sides: list.length, text: `${seatName(me)}: ${item.source.name} — roll to destroy one of ${list.length} at random: ${list.map((x, k) => `${k + 1} ${publicName(table, x)}`).join(', ')}` });
+          if (typeof r !== 'number') return manual(`destroy one of ${list.map((x) => publicName(table, x)).join(', ')} at random`);
+          const k = Math.min(list.length, Math.max(1, Math.floor(r))) - 1;
+          out.tableEvents.push({ type: 'dice', seat: me, sides: list.length, result: k + 1 });
+          out.manual.push(`${item.source.name}: rolled ${k + 1} of ${list.length} — the engine destroys ${publicName(table, list[k])}, picked at random`);
+          iids = [list[k]];
+        }
         if (!ctx.keywordsOf && iids.length > 1) return manual('destroy each matching permanent (check indestructible)');
         // 701.8: destroyed (regeneration may replace it, 701.15; "can't be regenerated" stops that).
         const dying = iids.filter((iid) => !kw(iid).includes('indestructible'));
@@ -2601,7 +2628,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // that permanent is a new object, not the card this is about; nothing happens to it.
         if (thatNow === 'battlefield' && to === 'battlefield') { if (e.optional) tally.did = false; return; }
         // 401.4: several cards put on top together: their owner chooses the order, by the order they are picked in (said in the question).
-        const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, e.to === 'library_top' && typeof e.what.count === 'number' && e.what.count > 1 ? 'put back on top of the library (the last one you pick ends on top):' : e.to === 'library_bottom' ? 'put on the bottom of the library' : e.to === 'library_top' ? 'put on top of the library' : `put onto ${String(to)}`, !!e.optional);
+        const iids = objects({ ...e.what, ...(from ? { zone: from } : {}) }, i, me, e.to === 'library_top' && typeof e.what.count === 'number' && e.what.count > 1 ? 'put back on top of the library (the last one you pick ends on top):' : e.to === 'library_bottom' ? 'put on the bottom of the library' : e.to === 'library_top' ? 'put on top of the library' : to === 'hand' ? 'put into the hand' : to === 'battlefield' ? 'put onto the battlefield' : `put into ${String(to)}`, !!e.optional);
         if (iids === null) return manual(`move ${describeSpec(e.what)} to ${e.to.replace(/_/g, ' ')}`);
         // "You may put it onto the battlefield": "it" is no choice among cards, so the "may" itself is asked (608.2d).
         if (e.optional && e.what.quantifier === 'that' && iids.length) {
@@ -3701,7 +3728,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!e.what) return manual('choose an object');
           const picked = objects(TARGETED_OBJECT.has(e.what.quantifier) ? e.what : { ...e.what, quantifier: 'chosen' }, i, seat, 'choose');
           if (picked === null) return manual(`choose ${describeSpec(e.what)}`);
-          if (picked.length) { context.iid = picked[0]; context.iids = picked; lastAffected = picked; }
+          if (picked.length) { context.iid = picked[0]; context.iids = picked; lastAffected = picked; chosenThisWay.push(...picked.filter((x) => !chosenThisWay.includes(x))); }
           // Nothing to choose: "it" in the effects after this is nothing (not an object chosen earlier).
           else { delete context.iid; delete context.iids; lastAffected = []; }
           return;

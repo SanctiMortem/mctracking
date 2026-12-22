@@ -296,3 +296,99 @@ describe('"each player reveals until a nonland card; you may cast the cards exil
     expect(names(g, 1, 'exile')).toEqual(['Forest']);
   });
 });
+
+describe('convention 18i vocabulary', () => {
+  const CARDS: Record<string, CardSpec> = {
+    ...BASE, Island: ['Basic Land — Island', '({T}: Add {U}.)'], Rally: ['Sorcery', '', undefined, 3, '{2}{G}'], Defiler: ['Artifact', ''], Bringer: ['Artifact', ''],
+    Broken: ['Creature — Eldrazi', '', ['9', '9'], 9, '{9}'],
+  };
+  const records = {
+    // "Mill four cards, then put up to two land cards from among them into your hand."
+    Rally: spell('Rally', 'Sorcery', [{ kind: 'mill', who: 'you', amount: 4 }, { kind: 'move', what: { quantifier: 'one_of_those', count: 2, min: 0, noun: 'card', types: ['land'], zone: 'graveyard' }, from: 'graveyard', to: 'hand' }]),
+    // "For each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random."
+    Defiler: tool('Defiler', [
+      { kind: 'for_each', of: 'each_opponent', effects: [{ kind: 'choose', who: 'you', choice: 'object', what: { quantifier: 'chosen', noun: 'permanent', notTypes: ['land'], controller: 'that_player' } }] },
+      { kind: 'destroy', what: { quantifier: 'chosen_this_way', noun: 'permanent' }, random: true },
+    ]),
+    // "Each player sacrifices all creatures they control, then returns the creature cards in their graveyard that weren't put there this way."
+    Bringer: tool('Bringer', [
+      { kind: 'sacrifice', who: 'each_player', what: { quantifier: 'each', types: ['creature'] } },
+      { kind: 'return_from_graveyard', what: { quantifier: 'each', noun: 'card', types: ['creature'], zone: 'graveyard', notPutThereThisWay: true }, to: 'battlefield' },
+    ]),
+    // "When you cast this spell, up to two target players each manifest two cards from their hands. You draw a card for each card manifested this way."
+    Broken: rec('Broken', 'Creature — Eldrazi', [{ kind: 'triggered', event: { on: 'cast', what: { quantifier: 'this' }, who: 'you' }, zone: 'stack', effects: [
+      { kind: 'target', who: 'target_player', upTo: 2 },
+      { kind: 'for_each', of: 'target_player', effects: [{ kind: 'keyword_action', name: 'manifest', who: 'that_player', what: { quantifier: 'a', noun: 'card', zone: 'hand' }, amount: 2, rule: '701.40' }] },
+      { kind: 'draw', who: 'you', amount: { ref: 'manifested_this_way' } },
+    ] } as Ability], ['9', '9']),
+  };
+
+  it('one_of_those with count 2 and min 0: up to two land cards from among the cards milled this way', () => {
+    const g = toLibrary(new LiveTable(CARDS, [['Rally', 'Bear', 'Island', 'Elf'], []], records), 0, 'Bear', 'Island', 'Elf').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Rally'), pay: { self: true } });
+    settle(g);
+    const q = g.question!;
+    expect(q.kind).toBe('choose_objects');
+    if (q.kind !== 'choose_objects') return;
+    // Milled: Bear, Island, Elf and a Forest — the two lands are offered, up to two, none required.
+    expect(q.among.map((x) => name(g, x)).sort()).toEqual(['Forest', 'Island']);
+    expect([q.min, q.max]).toEqual([0, 2]);
+    answer(g, q.among);
+    settle(g);
+    expect(names(g, 0, 'hand').sort()).toEqual(['Forest', 'Island']);
+    expect(names(g, 0, 'graveyard').sort()).toEqual(['Bear', 'Elf', 'Rally']);
+  });
+
+  it('chosen_this_way + random: one permanent per opponent chosen, one of them destroyed by a die everyone sees', () => {
+    const g = new LiveTable(CARDS, [['Defiler'], ['Bear', 'Golem'], ['Giant']], records).put(0, 'Defiler').put(1, 'Bear', 'Golem').put(2, 'Giant').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Defiler')[0], index: 0 });
+    settle(g);
+    answer(g, [g.field('Golem', 1)[0]]); // seat 1 has two: the controller chooses
+    settle(g);
+    const q = g.question!;
+    expect(q.kind).toBe('roll');
+    if (q.kind !== 'roll') return;
+    expect(q.sides).toBe(2);
+    expect(q.text).toMatch(/1 Golem, 2 Giant/);
+    answer(g, 2);
+    settle(g);
+    expect(g.field('Giant', 2)).toHaveLength(0);
+    expect(g.field('Golem', 1)).toHaveLength(1);
+    expect(g.log.some((e) => e.type === 'dice' && e.sides === 2 && e.result === 2)).toBe(true);
+    expect(notes(g)).toMatch(/picked at random/);
+    expect(notes(g)).not.toMatch(/by hand/);
+  });
+
+  it('notPutThereThisWay: the creature cards already in the graveyards return, the ones just sacrificed stay', () => {
+    const g = toGraveyard(new LiveTable(CARDS, [['Bringer', 'Bear', 'Giant'], ['Cub', 'Elf']], records).put(0, 'Bringer', 'Bear').put(1, 'Cub'), 0, 'Giant');
+    toGraveyard(g, 1, 'Elf').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Bringer')[0], index: 0 });
+    settle(g);
+    expect(g.field('Giant')).toHaveLength(1);
+    expect(g.field('Elf', 1)).toHaveLength(1);
+    expect(names(g, 0, 'graveyard')).toEqual(['Bear']);
+    expect(names(g, 1, 'graveyard')).toEqual(['Cub']);
+  });
+
+  it('target upTo 2 on a cast trigger: each manifests two from hand, you draw one per card manifested', () => {
+    const g = new LiveTable(CARDS, [['Broken', 'Bear', 'Elf'], ['Cub', 'Golem', 'Giant'], ['Rite']], records).act({ kind: 'start' });
+    const hand0 = g.t.players[0].zones.hand.length;
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Broken'), pay: { self: true } });
+    // The trigger's targets: up to two players, chosen together.
+    const q = g.question!;
+    expect(q.kind).toBe('choose_objects');
+    if (q.kind !== 'choose_objects') return;
+    expect([q.min, q.max]).toEqual([0, 2]);
+    answer(g, ['p0', 'p1']);
+    for (let k = 0; k < 12 && g.snap.stack.items.some((x) => x.kind === 'triggered'); k++) {
+      if (g.snap.pending) { const p = g.question as { among?: string[] }; answer(g, p.among ? [p.among[0]] : true); } else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    }
+    const down = (seat: number) => g.t.players[seat].zones.battlefield.filter((x) => g.t.cards[x].faceDown);
+    expect(down(0)).toHaveLength(2);
+    expect(down(1)).toHaveLength(2);
+    expect(g.t.players[1].zones.hand).toHaveLength(1);
+    expect(g.t.players[2].zones.battlefield).toHaveLength(0);
+    // Broken still waits on the stack (its card counted in hand), Bear and Elf manifested, four drawn.
+    expect(g.t.players[0].zones.hand.length).toBe(hand0 - 2 + 4);
+  });
+});
