@@ -68,9 +68,11 @@ interface CardMenuProps {
   onLetPlay?: (iid: string) => void;
   /** Rules engine: this phone's player already may play it from where it is. */
   allowedForMe?: (iid: string) => boolean;
+  /** Rules engine: "By hand…" (ByHandSheet.tsx): marks, counters in exile, control, effects, a trigger from any zone. */
+  onByHand?: (iid: string) => void;
 }
 
-export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt, permissionLines, onLetPlay, allowedForMe }: CardMenuProps) {
+export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCounters, onAttachPick, engineActions, onChangeArt, permissionLines, onLetPlay, allowedForMe, onByHand }: CardMenuProps) {
   const styles = useThemedStyles(createStyles);
   const width = useCardWidth(300);
   // Hideaway (702.75): the card exiled face down under this permanent; only its controller may look.
@@ -201,6 +203,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
         <SheetAction label={tw('mayPlay.handMenu')} hint={tw('mayPlay.handMenuHint')} onPress={() => { onClose(); onLetPlay(iid); }} />
       ) : null}
 
+      {/* Time counters on a suspended card, void counters (122.1): counters on your card in exile too. */}
+      {zone === 'exile' && !foreign ? <SheetAction label="Counters…" hint="time (suspend), void" onPress={() => { onClose(); onCounters(iid); }} /> : null}
+      {onByHand ? <SheetAction label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { onClose(); onByHand(iid); }} /> : null}
+
       {/* Another player's card outside the battlefield (in their exile, say): moved by its owner, not from here. */}
       {foreign ? null : (
         <>
@@ -241,9 +247,11 @@ interface ZoneBrowserProps {
   onLetPlay?: (iid: string) => void;
   /** Rules engine: this phone's player may play it (and so may look at it face down, 406.3). */
   allowedForMe?: (iid: string) => boolean;
+  /** Rules engine: "By hand…" for the picked card (anyone's: counters in exile, moves, a trigger). */
+  onByHand?: (iid: string) => void;
 }
 
-export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions, permissionLines, onLetPlay, allowedForMe }: ZoneBrowserProps) {
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions, permissionLines, onLetPlay, allowedForMe, onByHand }: ZoneBrowserProps) {
   const readOnly = seat !== SEAT;
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -299,9 +307,9 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
   // "You may play it this turn", a chosen name…: what the engine remembers about the picked card.
   const status = selected ? permanentStatus(state, selected).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')) : [];
   const statusRows = status.map((line) => <Text key={line} style={styles.empty}>{line}</Text>);
-  const actionRows = actions.map((a, i) => (
+  const actionRows = [...actions.map((a, i) => (
     <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(false); }} />
-  ));
+  )), ...(onByHand && selected && zone !== 'library' ? [<SheetAction key="by-hand" label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { const at = selected; onClose(false); onByHand(at); }} />] : [])];
 
   return (
     <Sheet visible title={title} subtitle={`${state.players[seat]?.zones[zone].length ?? 0} cards${readOnly ? ' · newest first · tap to read' : ''}`} onClose={close} scroll={false}>

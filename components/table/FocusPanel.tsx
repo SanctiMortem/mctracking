@@ -44,6 +44,8 @@ interface Props {
   iconLines?: (iid: string) => string[];
   /** Rules engine on: "Cast" / "Play land" for a card in hand or the command zone, in place of moving it by hand (that's in More). */
   engineMain?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void } | null;
+  /** Rules engine on: "By hand…" for any card shown (anyone's, ByHandSheet.tsx), for what the engine missed. */
+  onByHand?: (iid: string) => void;
 }
 
 /** The cards you step through from this one, in the order you see them. */
@@ -61,7 +63,7 @@ interface Action {
   run: () => void;
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain }: Props) {
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -219,6 +221,12 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
             <Pressable onPress={() => onMore(iid)} accessibilityRole="button" style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
               <Feather name="more-horizontal" size={15} color={T.text} />
               <Text style={styles.actionText}>More</Text>
+            </Pressable>
+          ) : null}
+          {onByHand && !hidden && !locked ? (
+            <Pressable onPress={() => onByHand(iid)} accessibilityRole="button" testID="focus-by-hand" style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+              <Feather name="tool" size={15} color={T.text} />
+              <Text style={styles.actionText}>{tw('byHand.menu')}</Text>
             </Pressable>
           ) : null}
         </View>

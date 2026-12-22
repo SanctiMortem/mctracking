@@ -377,7 +377,7 @@ export function CardPeek({ state, rules }: { state: TableState; rules: RulesCont
   );
 }
 
-export function StackSheet({ visible, state, rules, onClose }: { visible: boolean; state: TableState; rules: RulesControls; onClose: () => void }) {
+export function StackSheet({ visible, state, rules, onClose, onFix }: { visible: boolean; state: TableState; rules: RulesControls; onClose: () => void; /** "By hand…" on an item (targets, controller) or 'new' (an item with no card): ByHandSheet.tsx. */ onFix?: (id: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
   const items = [...snap.stack.items].reverse();
@@ -405,9 +405,11 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
               </>
             ) : null}
             <Row label="Remove" hint="it shouldn't be there" danger onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_remove', seat: SEAT, id: it.id, reason: 'removed by hand' } })} />
+            {onFix ? <Row label={tw('byHand.stackFix')} hint={tw('byHand.stackFixHint')} onPress={() => onFix(it.id)} /> : null}
           </View>
         </View>
       ))}
+      {onFix ? <Row label={tw('byHand.stackAdd')} onPress={() => onFix('new')} /> : null}
       {snap.notes.length ? (
         <>
           <Text style={styles.section}>Left to you</Text>
@@ -709,7 +711,8 @@ export function ModifySheet({ state, rules, visible, onClose, dispatch }: { stat
   const targets = which === 'mine' ? mine : which === 'all' ? all : picked;
   const apply = () => {
     if (!targets.length) return;
-    if (mode === 'counters') dispatch(targets.map((iid) => ({ type: 'counter' as const, seat: state.cards[iid].controller, iid, kind, delta: n })));
+    // Through the engine's by-hand action: a table server allows counters on another player's creature there, with a log line (rules/engine/byHand.ts).
+    if (mode === 'counters') rules.act({ kind: 'by_hand', seat: SEAT, events: targets.map((iid) => ({ type: 'counter' as const, seat: SEAT, iid, kind, delta: n })) });
     else rules.act({ kind: 'modify', seat: SEAT, iids: targets, ...(mode === 'pump' ? { power: pt[0], toughness: pt[1] } : { keywords: kw }), until });
     onClose();
   };
