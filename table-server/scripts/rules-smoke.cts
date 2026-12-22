@@ -422,7 +422,11 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     if (shocks().length < 2) check(false, '[flow] Gabo has two Shocks in hand');
     else {
       await shock();
-      check(!n.view.rules?.stack?.items?.length && n.view.players[1].life === 38, `[flow] Ana was passed for: Shock resolved (${n.view.players[1].life})`);
+      // Targeted by default: a spell aimed at Ana stops her even on auto-pass (2026-12 "stop when something targets you").
+      check(n.view.rules?.stack?.priority === 1 && n.view.rules?.stack?.items?.length === 1, '[flow] a Shock aimed at Ana stops her (targeted)');
+      await n.act({ kind: 'rules', action: { kind: 'pass', seat: 1 } });
+      await new Promise((r) => setTimeout(r, 200));
+      check(!n.view.rules?.stack?.items?.length && n.view.players[1].life === 38, `[flow] her Pass resolved Shock (${n.view.players[1].life})`);
       await n.act({ kind: 'rules', action: { kind: 'hold', seat: 1, mode: 'all' } });
       await new Promise((r) => setTimeout(r, 150));
       check(JSON.stringify(g.view.rules?.holdAll) === '[1]', "[flow] Ana's Hold: All is public on Gabo's phone");
