@@ -62,6 +62,17 @@ export function hasUnread(x: unknown): boolean {
   return JSON.stringify(x ?? null).includes('"unparsed"');
 }
 
+/** Does a spell need a spell or ability on the stack as a target (a required target slot that can only be one)? */
+export function needsStackTarget(effects: Effect[]): boolean {
+  const stacky = (sp: unknown): boolean => {
+    const o = sp as { noun?: string; anyOf?: unknown[] } | undefined;
+    if (!o) return false;
+    if (o.anyOf?.length) return o.anyOf.every(stacky);
+    return o.noun === 'spell' || o.noun === 'ability' || o.noun === 'spell_or_ability';
+  };
+  try { return targetSlots(effects).some((t) => t.kind === 'object' && (t.min ?? 1) > 0 && stacky(t.spec)); } catch { return false; }
+}
+
 /** The refusal key of an action (what not to try again this turn). */
 export function refusalKey(a: RulesAction): string {
   return a.kind === 'cast' ? `cast:${a.iid}` : a.kind === 'activate' ? `act:${a.iid}:${a.index}` : a.kind === 'play_land' ? `land:${a.iid}` : a.kind;
@@ -429,6 +440,8 @@ export class AiPlayer implements Opponent {
       if (/\bCreature\b/.test(frontType(def.typeLine))) score += (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body;
       if (!permanent) {
         if (kinds.includes('counter_spell')) continue; // only useful as a response, which it doesn't make
+        // A spell that must target a spell or ability (bounce / redirect / copy one): nothing on the stack, no legal target (601.2c).
+        if (!snapOf(view)?.stack.items.length && needsStackTarget(effects)) continue;
         if (this.isWipe(effects)) {
           if (theirs.length < ours.length + w.wipeMargin) continue;
           score += 5; why = `board wipe: they have ${theirs.length} creatures, I have ${ours.length}`;
@@ -628,7 +641,8 @@ export class AiPlayer implements Opponent {
     const chars = this.charsOf(view);
     const me = view.players[this.seat];
     const val = (iid: string) => this.value(view, chars, iid);
-    const ctl = (iid: string) => view.cards[iid]?.controller;
+    // A player in the list ("any target"): `p<seat>` is that player, so the computer never counts itself as theirs.
+    const ctl = (iid: string) => (/^p\d+$/.test(iid) ? Number(iid.slice(1)) : view.cards[iid]?.controller);
     const set = (w: string) => { this.lastWhy = w; };
     switch (q.kind) {
       case 'may': { set('yes'); return true; }

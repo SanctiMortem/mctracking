@@ -258,3 +258,34 @@ describe('3: "when this dies, if it\'s not a token, create a token that\'s a cop
     expect(g.snap.stack.history.filter((h) => h.item.source.name === 'Tyrant')).toHaveLength(1);
   });
 });
+
+describe('PH-06: "any target" damage is never aimed at the computer itself', () => {
+  const CARDS: Record<string, CardSpec> = { ...BASE, Martyr: ['Creature — Human', '', ['1', '1'], 1, '{R}'], Doom: ['Instant', '', undefined, 1, '{B}'] };
+  const records = {
+    // "When this dies, it deals 2 damage to any target."
+    Martyr: rec('Martyr', 'Creature — Human', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'damage', to: 'any_target', amount: 2 } as Effect] }], ['1', '1']),
+    Doom: rec('Doom', 'Instant', [{ kind: 'spell', effects: [{ kind: 'destroy', what: { quantifier: 'target', types: ['creature'] } }] }]),
+  };
+  const run = (oppCreature: boolean) => {
+    const g = new LiveTable(CARDS, [['Martyr', 'Bear', 'Doom'], oppCreature ? ['Elf'] : []], records).put(0, 'Martyr', 'Bear');
+    if (oppCreature) g.put(1, 'Elf');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Doom'), targets: { t0: [{ iid: g.field('Martyr')[0] }] }, pay: { self: true } });
+    for (let i = 0; i < 6 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.snap.pending?.seat).toBe(0);
+    const p = new AiPlayer(0, g.behaviourOf, { rng: rngOf(2) });
+    const a = p.decide(viewFor(g.t, 0)) as { kind: string; answer: string[] };
+    expect(a.kind).toBe('answer');
+    return { g, picked: a.answer };
+  };
+  it('no creature of theirs: the opponent, never itself or its own creature', () => {
+    const { g, picked } = run(false);
+    expect(picked).toEqual(['p1']);
+    expect(picked).not.toContain(g.field('Bear')[0]);
+  });
+  it('with a creature of theirs: that creature or the opponent, never its own side', () => {
+    const { g, picked } = run(true);
+    expect(picked).toHaveLength(1);
+    expect(['p1', g.field('Elf', 1)[0]]).toContain(picked[0]);
+  });
+});
