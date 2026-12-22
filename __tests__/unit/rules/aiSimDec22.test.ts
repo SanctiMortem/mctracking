@@ -305,6 +305,47 @@ describe('PH-05: the computer blitzes', () => {
   });
 });
 
+describe('PA-09: a 0-power token fed to a sacrifice outlet', () => {
+  const CARDS: Record<string, CardSpec> = { ...BASE, Altar: ['Artifact', ''], Nest: ['Artifact', ''] };
+  const records = {
+    // "Sacrifice a creature: you gain 2 life."
+    Altar: rec('Altar', 'Artifact', [{ kind: 'activated', isManaAbility: false, costs: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'gain_life', who: 'you', amount: 2 }] } as Ability]),
+    // "{T}: create a 0/1 Egg creature token." (setup for the fodder)
+    Nest: rec('Nest', 'Artifact', [{ kind: 'activated', isManaAbility: false, costs: [{ kind: 'tap' }], effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Egg', power: '0', toughness: '1', types: ['creature', 'Egg'] } } as Effect] } as Ability]),
+  };
+  const egg = () => {
+    const g = new LiveTable(CARDS, [['Altar', 'Nest', 'Bear'], []], records).put(0, 'Altar', 'Nest', 'Bear').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Nest')[0], index: 0 });
+    settle(g);
+    expect(g.field('Egg')).toHaveLength(1);
+    return g;
+  };
+
+  it('with an Egg: it activates the outlet and gives up the Egg, never the Bear', () => {
+    const g = egg();
+    const p = new AiPlayer(0, g.behaviourOf, { rng: rngOf(1) });
+    let used = false;
+    for (let i = 0; i < 12 && g.field('Egg').length; i++) {
+      const st = aiStep(g.t, 0, p, g.behaviourOf);
+      if (!st) break;
+      if (st.action?.kind === 'activate' && st.action.iid === g.field('Altar')[0]) used = true;
+      for (const e of st.events) g.t = (require('@/game') as typeof import('@/game')).apply(g.t, e);
+      if (st.action?.kind === 'pass' && !g.snap.stack.items.length) break;
+    }
+    expect(used).toBe(true);
+    settle(g);
+    expect(g.field('Egg')).toHaveLength(0);
+    expect(g.field('Bear')).toHaveLength(1);
+    expect(g.t.players[0].life).toBe(42);
+  });
+
+  it('without a 0-power token: the outlet is left alone', () => {
+    const g = new LiveTable(CARDS, [['Altar', 'Bear'], []], records).put(0, 'Altar', 'Bear').act({ kind: 'start' });
+    const a = new AiPlayer(0, g.behaviourOf, { rng: rngOf(1) }).decide(viewFor(g.t, 0));
+    expect(a).not.toMatchObject({ kind: 'activate', iid: g.field('Altar')[0] });
+  });
+});
+
 describe('PH-06: "any target" damage is never aimed at the computer itself', () => {
   const CARDS: Record<string, CardSpec> = { ...BASE, Martyr: ['Creature — Human', '', ['1', '1'], 1, '{R}'], Doom: ['Instant', '', undefined, 1, '{B}'] };
   const records = {

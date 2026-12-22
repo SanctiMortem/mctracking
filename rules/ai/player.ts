@@ -348,11 +348,9 @@ export class AiPlayer implements Opponent {
     // 4b. With a plan: turn a face-down creature face up when it can pay (any time it has priority, 702.37e).
     const up = this.faceUp(view);
     if (up) return up;
-    // 5. Creatures' abilities, in main 2 only (creatures are kept for combat).
-    if (view.step === 'main2') {
-      const other = this.activations(view, s, chars, false);
-      if (other) return other;
-    }
+    // 5. Creatures' abilities: those that tap the creature in main 2 only (creatures are kept for combat); the others any main phase.
+    const other = this.activations(view, s, chars, false, view.step === 'main2' ? undefined : 'untapped_creatures');
+    if (other) return other;
     return null;
   }
 
@@ -565,7 +563,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Activated abilities worth using: equip in main 1; others once a turn. Never one the engine can't read. */
-  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature'): RulesAction | null {
+  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'untapped_creatures'): RulesAction | null {
     const landCount = view.players[this.seat].zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
     const ev = this.ev(view);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
@@ -597,12 +595,16 @@ export class AiPlayer implements Opponent {
         if (isEquip && (!creatures.length || (c.attachedTo && creatures.includes(c.attachedTo)))) continue;
         const isCreature = this.isCreature(chars, iid);
         if (only === 'noncreature' && isCreature) continue;
+        if (only === 'untapped_creatures' && isCreature && a.costs.some((x) => x.kind === 'tap')) continue;
         const selfSac = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
         const isLand = isLandLine(view.defs[c.defId]?.typeLine);
         // A land that sacrifices itself: only to fetch another, while lands are still wanted.
         if (selfSac && isLand && !(kindsA.includes('search') && landCount < 9)) continue;
-        // Costs that give up something (another permanent, cards, life): not by the computer.
-        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) continue;
+        // Costs that give up something (another permanent, cards, life): not by the computer, except one
+        // 0-power token (an Egg, a fodder token) fed to an outlet whose effect does something.
+        const fodderOk = (x: (typeof a.costs)[number]) => x.kind === 'sacrifice' && x.what.quantifier !== 'this' && !!a.effects.length && this.fodderFor(view, chars, x.what, iid) !== null;
+        if (a.costs.filter((x) => x.kind === 'sacrifice' && x.what.quantifier !== 'this').length > 1) continue;
+        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x))) continue;
         if (selfSac && isCreature) continue;
         if (kindsA.includes('explore') && !creatures.length) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
@@ -623,6 +625,22 @@ export class AiPlayer implements Opponent {
         this.lastWhy = `activate ${this.nameOf(view, iid)}${isEquip ? ' (equip)' : ''}${x !== undefined ? ` with X=${x}` : ''}`;
         return { kind: 'activate', seat: this.seat, iid, index, face: c.faceIndex, ...(x !== undefined ? { x } : {}), ...(pay !== 'none' ? { pay } : {}) };
       }
+    }
+    return null;
+  }
+
+  /**
+   * A token of mine with power 0 that a sacrifice cost of `spec` ("sacrifice a creature", "sacrifice another
+   * artifact") can take: the plain fodder, nothing else. Null when there is none, or the cost asks for more.
+   */
+  private fodderFor(view: TableState, chars: CharsOf, spec: { quantifier: string; count?: unknown; types?: string[] } & Record<string, unknown>, source: string): string | null {
+    if (!['a', 'another'].includes(spec.quantifier) || (spec.count !== undefined && spec.count !== 1)) return null;
+    if (Object.keys(spec).some((k) => !['quantifier', 'count', 'types', 'controller', 'noun'].includes(k))) return null;
+    for (const iid of view.players[this.seat].zones.battlefield) {
+      const c = view.cards[iid];
+      const ch = chars(iid);
+      if (!c || !c.isToken || c.controller !== this.seat || iid === source || !ch || (ch.power ?? 0) !== 0) continue;
+      if ((spec.types ?? []).every((t) => new RegExp(`\\b${t}\\b`, 'i').test(ch.typeLine ?? ''))) return iid;
     }
     return null;
   }
