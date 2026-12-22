@@ -1433,6 +1433,8 @@
     "reveal": {
       "one": "{{who}} revealed {{name}}",
       "many": "{{who}} revealed {{n}} cards",
+      "oneMine": "You revealed {{name}}",
+      "manyMine": "You revealed {{n}} cards",
       "open": "Show the cards",
       "dismiss": "Dismiss the revealed cards",
       "sub": "public cards · tap one to read it",

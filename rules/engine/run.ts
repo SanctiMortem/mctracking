@@ -335,7 +335,13 @@ export function applyTableEvents(
       let j = i;
       while (j < events.length && events[j].type === 'counter') j++;
       const run = events.slice(i, j) as Extract<TableEvent, { type: 'counter' }>[];
+      const t0 = t;
       for (const c of run) t = applyRecorded(t, c);
+      // 702.62a: the last counter of a kind removed ("when the last time counter is removed from this card").
+      for (const key of new Set(run.filter((c) => c.delta < 0).map((c) => `${c.iid}\u0000${c.kind}`))) {
+        const [iid, kind] = key.split('\u0000');
+        if ((t0.cards[iid]?.counters?.[kind] ?? 0) > 0 && (t.cards[iid]?.counters?.[kind] ?? 0) === 0 && t.cards[iid]) happened.push({ kind: 'last_counter_removed', obj: info(t, iid)!, counter: kind });
+      }
       // One "counters were put" event per permanent for the run (Voja: X counters on each creature is one
       // trigger per creature, "that much" = all it got), by kind too when it got several kinds.
       const per = new Map<string, { by: SeatId; counts: Record<string, number> }>();
@@ -532,8 +538,8 @@ export function detectAndRemember(
     // A repeating one ("whenever … this turn") triggers for every such event; the others once.
     const hits = events.filter((e) => delayedMatches(dl, e, table));
     if (!hits.length) continue;
-    const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (delayed)`, source: 'reader', version: 1, schema: 1,
-      faces: [{ name: `${dl.sourceName} (delayed)`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
+    const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, source: 'reader', version: 1, schema: 1,
+      faces: [{ name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
     for (const ev of dl.repeats ? hits : hits.slice(0, 1)) {
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);

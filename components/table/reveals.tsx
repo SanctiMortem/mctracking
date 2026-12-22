@@ -30,10 +30,13 @@ export interface Reveal {
   seqTo: number;
 }
 
-/** A new reveal by another player between two states (seat 0 is this phone), or null. */
+/**
+ * A new reveal between two states (seat 0 is this phone), or null. The revealer's own phone gets it too (701.20:
+ * revealed to all players): "reveal until a creature card" shows its owner the whole run as well.
+ */
 export function revealBetween(before: TableState, after: TableState): Reveal | null {
   const shown = snapshotOf(after)?.revealed;
-  if (!shown || shown.n === snapshotOf(before)?.revealed?.n || shown.seat === 0) return null;
+  if (!shown || shown.n === snapshotOf(before)?.revealed?.n) return null;
   const cards = shown.iids.flatMap((iid) => {
     const card = after.cards[iid];
     return card && !card.faceDown ? [{ iid, card, def: shownDef(after, card) }] : [];
@@ -47,7 +50,7 @@ export function revealCurrent(state: TableState, r: Reveal | null): boolean {
   return !!r && snapshotOf(state)?.revealed?.n === r.n;
 }
 
-/** The latest reveal by another player, kept until dismissed; the sheet's open state. */
+/** The latest reveal (by anyone, this phone's own too), kept until dismissed; the sheet's open state. */
 export function useReveals(state: TableState, on: boolean) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [open, setOpen] = useState(false);
@@ -64,7 +67,8 @@ export function useReveals(state: TableState, on: boolean) {
 }
 
 function title(r: Reveal): string {
-  return r.cards.length === 1 ? tw('reveal.one', { who: r.who, name: r.cards[0].def?.name ?? tw('status.aCard') }) : tw('reveal.many', { who: r.who, n: r.cards.length });
+  const mine = r.seat === 0;
+  return r.cards.length === 1 ? tw(mine ? 'reveal.oneMine' : 'reveal.one', { who: r.who, name: r.cards[0].def?.name ?? tw('status.aCard') }) : tw(mine ? 'reveal.manyMine' : 'reveal.many', { who: r.who, n: r.cards.length });
 }
 
 /** The entry by the play feed: stays until dismissed; a tap opens the sheet. */

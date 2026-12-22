@@ -33,9 +33,9 @@ import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
 import { evalCondition } from './conditions';
 import type { UsedShield } from './replace';
-import { conditionWords, effectWords } from '../stack/words';
+import { conditionWords, effectWords, specWords } from '../stack/words';
 import { unknownNote } from './unknown';
-import { evalAmount } from './conditions';
+import { evalAmount, withKnownAmounts } from './conditions';
 import { charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords } from './replace';
@@ -57,7 +57,7 @@ import type { Ability, CardBehaviour, Cost, Effect, ObjectSpec } from '../behavi
 import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
 import { applyPayHelp, offeringChoices, payHelps, spellCost, unlockCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
-import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
+import { attackChoices, blockChoices, blockersLeftOut, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
@@ -836,9 +836,19 @@ class Live {
     for (const seat of [...this.stack.mustOrder]) {
       const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
       let ids = mine.map((x) => x.id);
+      // Each told apart by what it does (with the numbers known now) when two have the same name, and by what set it
+      // off when that isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla entered)").
+      const label = (x: StackItem) => {
+        const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
+        const twin = mine.some((y) => y !== x && y.text === x.text);
+        const does = twin ? x.effects.map((e) => effectWords(withKnownAmounts(e, env))).filter(Boolean).join(', then ') : '';
+        const iid = x.context?.iid;
+        const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
+        return `${x.text}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
+      };
       // Identical triggers (same ability, same targets): any order is the same, so don't ask.
       if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
-        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: x.text })), text: `${this.table.players[seat]?.name}: order your triggers` }) as string[];
+        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x) })), text: `${this.table.players[seat]?.name}: order your triggers` }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
@@ -1183,7 +1193,19 @@ class Live {
     // Two parts of one spell or ability that would ask the very same question (two modes, 700.2): each says what its target is for.
     const twin = targetSlots(item.effects).some((s) => s.effectIndex !== slot.effectIndex && (s.kind === 'object' && s.spec ? groupWords(s.spec) : '') === (spec ? group : ''));
     const part = twin && item.effects[slot.effectIndex] ? ` — ${effectWords(item.effects[slot.effectIndex])}` : '';
-    const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${part}${group ? ` (${group})` : ''}`;
+    // What is chosen and what for, with every number the engine knows now ("a creature card with mana value less
+    // than 5 from your graveyard"; "deal 7 damage to any target"), and what the trigger is about when that isn't its source.
+    const env = { table: this.table, overlay: this.snap.overlay, controller: item.controller, sourceIid: item.source.iid, ...(item.context ? { context: item.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), ...(item.cast ? { cast: item.cast } : {}) };
+    const what = slot.kind === 'object' && spec ? specWords(withKnownAmounts(spec, env)) : slot.kind === 'any' ? 'any target' : '';
+    const eff = item.effects[slot.effectIndex];
+    // ("Choose target …" on its own says nothing: what the following parts do with it.)
+    const does = part || !eff ? '' : eff.kind === 'choose' ? item.effects.slice(slot.effectIndex + 1).map((x) => effectWords(withKnownAmounts(x, env))).filter(Boolean).join(', then ') : effectWords(withKnownAmounts(eff, env));
+    const about = item.kind === 'triggered' && item.context?.iid && item.context.iid !== item.source.iid && this.table.cards[item.context.iid] ? publicName(this.table, item.context.iid) : '';
+    // ("Deal 4 damage to target creature" already says what the target is: said once.)
+    const inDoes = !!what && does.includes(what);
+    const why = [inDoes ? '' : does, about && `for ${about}`].filter(Boolean).join('; ');
+    const head = part || (inDoes ? ` — ${does}` : what ? ` — ${what}` : '');
+    const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}`;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
   }
@@ -1267,6 +1289,8 @@ class Live {
       else this.addMana(entry.seat, mana);
     }
     for (const [seat, extra] of Object.entries(boosted?.extra ?? {})) this.addMana(Number(seat), extra);
+    // Why the pool holds more than the land makes (106.12b, 605.1b): said ("Savannah: Vorinclex makes it twice as much").
+    if (boosted?.why.length) this.note(`${entry.name}: ${boosted.why.join('; ')}`);
   }
 
   /** Settle what the sources tapped for this cost make (see `flex`), by what the cost still needs. */
@@ -1366,11 +1390,15 @@ class Live {
       const who = this.table.players[seat]?.name;
       let life = 0;
       const kept: string[][] = [];
+      let nth = 0;
       for (const h of parts.hybrid) {
         if (!h.includes('life')) { kept.push(h); continue; }
         const colour = h.find((x) => x !== 'life');
+        nth += 1;
+        // (Two or more symbols: each question says which one it is.)
+        const which = phyrexian.length > 1 ? ` (${nth} of ${phyrexian.length})` : '';
         // (119.4, 119.8: not offered to a player who can't pay that life.)
-        if (!cantPayLife(this.view, this.behaviourOf, seat, life + 2) && this.choose({ kind: 'pay', seat, costs: '2 life', text: `${who}: ${what} — pay 2 life for {${colour}/P} instead of {${colour}}? (107.4f)` }) === true) life += 2;
+        if (!cantPayLife(this.view, this.behaviourOf, seat, life + 2) && this.choose({ kind: 'pay', seat, costs: '2 life', text: `${who}: ${what} — pay 2 life for {${colour}/P}${which} instead of {${colour}}? (107.4f)` }) === true) life += 2;
         else kept.push(h.filter((x) => x !== 'life'));
       }
       parts = { ...parts, hybrid: kept };
@@ -2040,9 +2068,6 @@ class Live {
       const permanentSpell = this.isPermanentCard(iid, face) && !asAdventure;
       if (b && idx < 0 && !enchant && !onlyKeywords && !permanentSpell && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
       else if (!permanentSpell && !asAdventure) this.sayIfUnknown(iid, b);
-      // 702.62a: suspend isn't run by the engine: said as the card is cast from the hand (the moment it could be suspended instead).
-      const suspend = !duringResolution && !cast.free && (cast.from ?? 'hand') === 'hand' ? b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'suspend') : undefined;
-      if (suspend && suspend.kind === 'keyword') this.note(`${def.name}: the engine doesn't run suspend${suspend.param ? ` ${suspend.param}` : ''} — to suspend it instead of casting it, undo this, pay its suspend cost and exile it from your hand with its time counters by hand; at each of your upkeeps remove one, and when the last is removed you may cast it without paying its mana cost (702.62a)`);
     }
     // 702.94a: miracle isn't run by the engine (which card was drawn is hidden from the table): said as the card is cast
     // from the hand for its mana cost, the public moment the cheaper cast was passed over.
@@ -2557,6 +2582,18 @@ class Live {
       this.note(`${this.table.players[seat]?.name} foretold a card: it can be cast for its foretell cost on a later turn (702.143a)`);
       return;
     }
+    if (a.keyword === 'suspend') {
+      // 702.62a, 116.2f: a special action, when you could begin to cast it from your hand: pay the suspend cost, exile
+      // it face up with N time counters. No stack.
+      if (!byHand) this.checkTiming(seat, iid, { kind: 'cast' });
+      const cost = a.costs.find((c) => c.kind === 'mana');
+      const n = a.effects[0]?.kind === 'add_counters' && typeof a.effects[0].amount === 'number' ? a.effects[0].amount : 0;
+      this.tapSources(seat, pay);
+      if (cost && cost.kind === 'mana') this.payMana(seat, cost.mana, 0, `Suspend ${b.name}`, { self: pay?.self, short: pay?.short });
+      this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile' }, ...(n ? [{ type: 'counter' as const, seat, iid, kind: 'time', delta: n }] : [])], []);
+      this.note(`${this.table.players[seat]?.name} suspended ${b.name} with ${n} time counter${n === 1 ? '' : 's'}: one is removed at each of their upkeeps; when the last is removed they may cast it without paying its mana cost${/\bCreature\b/.test(this.table.defs[card.defId]?.typeLine ?? '') ? ', and it has haste' : ''} (702.62a)`);
+      return;
+    }
     // 107.3 / 602.2b: X in an ability's cost is chosen as it's activated (on the pay sheet, else asked);
     // the ability's effects use the same X.
     const needsX = !a.isManaAbility && a.costs.some((c) => /"X"|\{X\}/.test(JSON.stringify(c)));
@@ -2864,6 +2901,7 @@ class Live {
       try { this.giveGift(top, top.cast.gift); } finally { this.paying--; }
       giftHeld.push(...this.heldTriggers.splice(before));
     }
+    const tableBefore = this.table;
     const r = resolveItem(this.table, top, ctx());
     if (r.outcome === 'needs_answer') {
       this.ask({ kind: 'resolve', seat: r.question!.seat, itemId: top.id, answers, text: r.question!.text, ...(giftHeld.length ? { held: giftHeld } : {}) }, r.question!);
@@ -3034,8 +3072,19 @@ class Live {
     const said: string[] = [];
     const sign = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
     const until = (d: unknown) => (d === 'end_of_turn' ? ' until end of turn' : d === 'permanent' ? '' : ` (${String(d).replace(/_/g, ' ')})`);
+    // (A token that died meanwhile is named as it was, not "a card".)
+    // (One made by this same resolution and gone already: by the kind of token it made, when it made one kind.)
+    const madeKinds = [...new Set(r.tableEvents.flatMap((ev) => (ev.type === 'token_create' && !ev.notCreated ? [ev.def.name] : [])))];
+    const nameNow = (iid: string) => (this.table.cards[iid] ? publicName(this.table, iid) : tableBefore.cards[iid] ? publicName(tableBefore, iid) : madeKinds.length === 1 ? `${madeKinds[0]} token` : 'a token');
+    // A pump to many at once (a −X/−X sweeper): one line per change, its objects listed ("A, B and Egg ×2 get −1/−1").
+    const pumps = new Map<string, string[]>();
+    for (const ev of r.overlayEvents) if (ev.type === 'pump') { const k = `${sign(ev.power)}/${sign(ev.toughness)}${until(ev.until)}`; pumps.set(k, [...(pumps.get(k) ?? []), nameNow(ev.iid)]); }
+    for (const [k, list] of pumps) {
+      const counted = [...new Set(list)].map((x) => { const n = list.filter((y) => y === x).length; return n > 1 ? `${x} ×${n}` : x; });
+      const words = counted.length > 1 ? `${counted.slice(0, -1).join(', ')} and ${counted[counted.length - 1]}` : counted[0];
+      said.push(`${words} ${list.length > 1 ? 'get' : 'gets'} ${k}`);
+    }
     for (const ev of r.overlayEvents) {
-      if (ev.type === 'pump') said.push(`${nameOfCard(this.table, ev.iid)} gets ${sign(ev.power)}/${sign(ev.toughness)}${until(ev.until)}`);
       if (ev.type === 'effect' && ev.effect.kind === 'grant' && ev.effect.keywords.length) said.push(`${nameOfCard(this.table, ev.effect.iid)} gains ${ev.effect.keywords.join(', ')}${until(ev.effect.until)}`);
       // A rule about a player ("can't cast spells this turn", "your life total can't change") or keywords they gain.
       // "The next face-down creature spell you cast this turn costs {3} less": said, so everyone knows it is waiting.
@@ -3061,7 +3110,7 @@ class Live {
     }
     // 702.185a: warped, the permanent is exiled at the beginning of the next end step (its owner may cast it on a later turn).
     if (top.kind === 'spell' && top.cast?.alt === 'warp' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
-      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:warp`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'exile', what: { quantifier: 'that' } }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:warp`, controller: top.controller, source: src, sourceName: top.source.name, label: 'warp: exile it', event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'exile', what: { quantifier: 'that' } }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
       this.note(`${top.source.name} was warped: it is exiled at the next end step, and its owner may cast it from exile on a later turn (702.185a)`);
     }
     // 702.175a: "When this permanent enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1."
@@ -3091,15 +3140,21 @@ class Live {
     // 702.109a: dashed, it has haste and returns to its owner's hand at the beginning of the next end step.
     if (top.kind === 'spell' && top.cast?.alt === 'dash' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       let o = applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'permanent', by: top.controller, turn: this.table.turn, source: src } });
-      o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:dash`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'bounce', what: { quantifier: 'that' }, to: 'hand' }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
+      o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:dash`, controller: top.controller, source: src, sourceName: top.source.name, label: 'dash: return it', event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'bounce', what: { quantifier: 'that' }, to: 'hand' }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
       this.snap = { ...this.snap, overlay: o };
+    }
+    // 702.62a: a creature spell cast as its last time counter was removed has haste for as long as its caster controls it.
+    if (top.kind === 'spell' && top.cast?.alt === 'suspend' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved' && /\bCreature\b/.test(charsFor(this.view, this.behaviourOf)(src)?.typeLine ?? '')) {
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'while_you_control_source', by: top.controller, turn: this.table.turn, source: src } }) };
+      this.note(`${top.source.name} was cast with suspend: it has haste for as long as it stays under its caster's control (702.62a)`);
     }
     // 702.152a: blitzed, it has haste and "when this is put into a graveyard from the battlefield, draw a card", and it is
     // sacrificed at the beginning of the next end step.
     if (top.kind === 'spell' && top.cast?.alt === 'blitz' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       const draw: Ability = { kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'draw', who: 'you', amount: 1 }] };
       let o = applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], abilities: [draw], until: 'permanent', by: top.controller, turn: this.table.turn, source: src } });
-      o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:blitz`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'sacrifice', who: 'its_controller', what: { quantifier: 'that' } }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
+      // 603.7d, 701.21a: the caster's delayed trigger; they sacrifice it only if they still control it.
+      o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:blitz`, controller: top.controller, source: src, sourceName: top.source.name, label: 'blitz: sacrifice it', event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'sacrifice', who: 'you', what: { quantifier: 'that' } }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
       this.snap = { ...this.snap, overlay: o };
       this.note(`${top.source.name} was blitzed: it has haste and "when it dies, draw a card", and it is sacrificed at the beginning of the next end step (702.152a)`);
     }
@@ -3276,13 +3331,6 @@ class Live {
     if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; this.nextStep([]); return; }
     const triggered = r.advance.step === 'upkeep' ? [...(this.snap.held ?? []), ...r.triggered] : r.triggered;
     if (r.advance.step === 'upkeep') this.snap = { ...this.snap, held: [] };
-    // 702.62a: suspend isn't run by the engine: a face-up exiled card with suspend and time counters is said at its owner's upkeep.
-    if (r.advance.step === 'upkeep') for (const iid of this.table.players[this.table.activeSeat]?.zones.exile ?? []) {
-      const c = this.table.cards[iid];
-      const time = c?.counters?.time ?? 0;
-      if (!c || c.faceDown || time <= 0 || !this.behaviourOf(c.copyOf ?? c.defId)?.faces[0]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'suspend')) continue;
-      this.note(`${nameOfCard(this.table, iid)} is suspended with ${time} time counter${time === 1 ? '' : 's'}: the engine doesn't run suspend — remove one by hand now${time === 1 ? ', then you may cast it without paying its mana cost (a creature cast this way has haste)' : ''} (702.62a)`);
-    }
     this.pushTriggers(triggered);
     // Prevention effects that do something for the damage they prevented in this step (615.5).
     this.runPendingThen();
@@ -3630,7 +3678,8 @@ class Live {
       for (let attempt = 0; attempt < 3; attempt++) {
         const mine: BlockDecl[] = [];
         const again = problems.length ? `Not allowed: ${[...new Set(problems)].join('; ')}. ` : '';
-        const blockers = (this.askCombat({ kind: 'choose_objects', seat: asker, among: theirs, min: 0, max: theirs.length, none: 'No blocks', text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+        const left = Object.fromEntries(blockersLeftOut(this.view, this.behaviourOf, d, chars));
+        const blockers = (this.askCombat({ kind: 'choose_objects', seat: asker, among: theirs, min: 0, max: theirs.length, none: 'No blocks', ...(Object.keys(left).length ? { left } : {}), text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
         // Identical tokens blocking (one pile) that could each block any of the same attackers, one at a time: one
         // question, how many block each attacker.
         const split = new Set<string>();
@@ -4208,7 +4257,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards); nothing there could be put/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards); nothing there could be put| and found (no|only \d+) | leaves the stack and returns to /i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

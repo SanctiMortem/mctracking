@@ -122,7 +122,8 @@ describe('PC-10: a "when you do" trigger is ordered together with the other trig
     const q = g.question;
     expect(q?.kind).toBe('order_items');
     if (q?.kind !== 'order_items') return;
-    expect(q.items.map((x) => x.label.replace(/ \(trigger\)$/, '')).sort()).toEqual(['Hoarder', 'Marshal (when you do)']);
+    // (Each label also names what set it off: the discarded card.)
+    expect(q.items.map((x) => x.label.replace(/ \(Forest\)$/, '').replace(/ \(trigger\)$/, '')).sort()).toEqual(['Hoarder', 'Marshal (when you do)']);
   });
 
   it.each([[0, 1], [1, 0]])('the order chosen is the order on the stack (%i, %i)', (a, b) => {
