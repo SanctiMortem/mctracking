@@ -1189,6 +1189,14 @@
       "revealedHint": "revelada: todos la ven",
       "theirs": "Carta de arriba de {{name}}, revelada: {{card}}. Leerla",
       "revealedLabel": "arriba"
+    },
+    "reveal": {
+      "one": "{{who}} reveló {{name}}",
+      "many": "{{who}} reveló {{n}} cartas",
+      "open": "Ver las cartas",
+      "dismiss": "Quitar las cartas reveladas",
+      "sub": "cartas públicas · toca una para leerla",
+      "done": "Listo"
     }
   },
   "aiKeys": {

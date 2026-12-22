@@ -43,6 +43,7 @@ import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './c
 import { ptOf, type PtView } from './pt';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
+import { RevealSheet, revealCurrent, useReveals } from './reveals';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { isEmblem, permanentStatus } from './playerStatus';
 import { turnMarks } from './turnMarks';
@@ -82,6 +83,8 @@ import {
 } from './TableSheets';
 
 const SEAT = 0;
+/** The log sheet closes before the reveal sheet opens (iOS drops a Modal shown while another is being dismissed). */
+const REVEAL_REOPEN_MS = 350;
 
 /** Landscape (wider than tall): the zones down a left rail, the players, step and turn buttons down a right column. */
 const LEFT_RAIL_W = 64;
@@ -367,6 +370,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
+  // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
+  const reveals = useReveals(state, state.players.length > 1);
+  const revealLine = useCallback((l: LogLine) => revealCurrent(state, reveals.reveal) && !!reveals.reveal && l.seq > reveals.reveal.seqFrom && l.seq <= reveals.reveal.seqTo && /\breveal/i.test(l.text), [state, reveals.reveal]);
   const toggleTap = useCallback((iid: string) => {
     const c = stateRef.current.cards[iid];
     if (c) dispatch({ type: 'tap', seat: SEAT, iids: [iid], tapped: !c.tapped });
@@ -565,7 +571,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
           {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
-          <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
+          <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} reveal={reveals.reveal} onReveal={() => reveals.setOpen(true)} onDismissReveal={reveals.dismiss} />
           {/* The closed hand: a small arc in the table's bottom-left corner, beside the commander. */}
           {handOpen ? null : handStrip}
           {/* The open hand floats over the bottom of the table: the table keeps its size, so the camera doesn't move. */}
@@ -678,7 +684,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       <TokenSheet visible={sheet.kind === 'tokens'} onClose={close} dispatch={dispatch} searchTokens={searchTokens} />
       <TokenArtSheet state={state} defId={sheet.kind === 'token-art' ? sheet.defId : null} dispatch={dispatch} find={findTokenArt} onPlain={tokenArt.keepPlain} onClose={close} />
       <DiceSheet visible={sheet.kind === 'dice'} last={game.lastRoll !== undefined ? game.lastRoll : lastRoll} onRoll={roll} onClose={close} />
-      <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
+      <RevealSheet reveal={reveals.reveal} visible={reveals.open && sheet.kind === 'none'} onClose={() => reveals.setOpen(false)} onDismiss={reveals.dismiss} />
+      <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} revealLine={revealLine} onRevealLine={() => { close(); setTimeout(() => reveals.setOpen(true), REVEAL_REOPEN_MS); }} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
 
       <Sheet visible={sheet.kind === 'library'} title="Library" subtitle={`${libSize} cards`} onClose={close}>
         {/* Your top card, when you may see it (revealed, or "look at the top card any time"): read it large. */}

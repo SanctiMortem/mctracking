@@ -40,8 +40,16 @@ import { TableEngine, type ServerMessage } from '@/game/engine';
 import { swapSeats } from '@/game/view';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { buildCatalog } from '@/rules/engine/catalog';
-import { type RulesAction } from '@/rules/engine/live';
+import { snapshotOf, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
 import { rulesPlug } from '@/rules/engine/server';
+
+/** What seat `seat`'s phone holds (useSharedTable): its own seat shown as seat 0, the engine's snapshot swapped too. */
+function phoneView(v: TableState, seat: number): TableState {
+  const s = swapSeats(v, seat, 0);
+  const snap = snapshotOf(v);
+  return snap ? { ...s, rules: swapSnapshotSeats(snap, seat, 0) as unknown as TableState['rules'] } : s;
+}
+
 
 function seeded(seed = 7) {
   let s = seed;
@@ -75,7 +83,7 @@ const find = (e: TableEngine, name: string) => [...e.state.players[0].zones.hand
 
 /** One phone: its seat's view (its own seat shown as seat 0), the engine's controls, the board. */
 function Phone({ e, seat, out }: { e: TableEngine; seat: number; out: { state?: TableState } }) {
-  const viewOf = () => swapSeats(e.view(seat), 0, seat);
+  const viewOf = () => phoneView(e.view(seat), seat);
   const [state, setState] = useState(viewOf);
   out.state = state;
   const game: BoardGame = {
@@ -119,7 +127,7 @@ describe('the top card of your own library at a table game, on the phone', () =>
     const top = e.state.players[0].zones.library[0];
     const name = e.state.defs[e.state.cards[top].defId].name;
     // Ana's board: her own seat is 0, Gabo's is 1.
-    const v = swapSeats(e.view(1), 0, 1);
+    const v = phoneView(e.view(1), 1);
     const onCommander = jest.fn();
     const rail = render(<ZoneRail state={v} seat={1} onZone={() => {}} onCommander={onCommander} />);
     expect(rail.getByTestId('library-top-revealed')).toBeTruthy();
@@ -133,7 +141,7 @@ describe('the top card of your own library at a table game, on the phone', () =>
     strip.unmount();
     // Without the switch: a card back and a count, as before.
     send(e, 0, { kind: 'manual', seat: 0, events: [{ type: 'top_revealed', seat: 0, on: false }] });
-    const hidden = render(<ZoneRail state={swapSeats(e.view(1), 0, 1)} seat={1} onZone={() => {}} onCommander={onCommander} />);
+    const hidden = render(<ZoneRail state={phoneView(e.view(1), 1)} seat={1} onZone={() => {}} onCommander={onCommander} />);
     expect(hidden.queryByTestId('library-top-revealed')).toBeNull();
   });
 });

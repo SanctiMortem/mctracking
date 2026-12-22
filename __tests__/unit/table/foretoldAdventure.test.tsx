@@ -20,8 +20,18 @@ import { MayPlayBar } from '@/components/table/MayPlayBar';
 import { graveyardCastables, permissionLabel, permissionsFor, playableElsewhere, untilText } from '@/components/table/mayPlay';
 import { ZoneBrowser } from '@/components/table/TableSheets';
 import { swapSeats } from '@/game/view';
+import type { TableState } from '@/game';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
+import { snapshotOf, swapSnapshotSeats } from '@/rules/engine/live';
 import { JudgeTable, type Spec } from '../rules/judgeSimTable';
+
+/** What seat `seat`'s phone holds (useSharedTable): its own seat shown as seat 0, the engine's snapshot swapped too. */
+function phoneView(v: TableState, seat: number): TableState {
+  const s = swapSeats(v, seat, 0);
+  const snap = snapshotOf(v);
+  return snap ? { ...s, rules: swapSnapshotSeats(snap, seat, 0) as unknown as TableState['rules'] } : s;
+}
+
 
 const CARDS: Record<string, Spec> = {
   'Omen Jolt': ['Instant', '{2}{R}', null, 'Foretell {R}\nOmen Jolt deals 3 damage to any target.'],
@@ -42,7 +52,7 @@ const name = (v: ReturnType<JudgeTable['view']>, iid: string) => (v.cards[iid] ?
 
 /** Seat `seat`'s phone: its view (its own seat as seat 0), the engine's controls. */
 function usePhone(g: JudgeTable, seat: number) {
-  const viewOf = () => swapSeats(g.view(seat), 0, seat);
+  const viewOf = () => phoneView(g.view(seat), seat);
   const [state, setState] = useState(viewOf);
   const game: BoardGame = { state, log: [], canUndo: false, undo: () => {}, dispatch: () => false, rules: (a) => { const ok = !g.refusal(seat, a); if (ok) g.act(seat, a); setState(viewOf()); return ok; } };
   return useRulesEngine(game, g.catalog);
@@ -129,7 +139,7 @@ describe('on an adventure, and the graveyard count', () => {
     const { g } = table();
     const spark = g.find(0, 'Grave Spark', 'graveyard')[0];
     expect(graveyardCastables(g.view(0), 0, g.catalog.behaviourOf)).toEqual([spark]);
-    const ana = swapSeats(g.view(1), 0, 1);
+    const ana = phoneView(g.view(1), 1);
     expect(graveyardCastables(ana, 0, g.catalog.behaviourOf)).toEqual([]);
     void act;
   });
