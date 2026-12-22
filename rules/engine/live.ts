@@ -16,7 +16,9 @@
  */
 import { publicName } from '@/game/faceDown';
 import { twinsAmong } from '@/game/tokenGroups';
+import { swapEventSeats } from '@/game/view';
 import { faceUpCost } from './faceDown';
+import { byHand, type HandEdit } from './byHand';
 import { apply, commanderTax } from '@/game/core';
 import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
@@ -230,7 +232,7 @@ export type RulesAction =
    * Put an ability on the stack by hand, for anything the engine missed: the `index`th ability of
    * the card's record (resolved by the engine), or free `text` (resolved by the players). No costs.
    */
-  | { kind: 'put_ability'; seat: SeatId; iid: string; index?: number; face?: number; text?: string }
+  | { kind: 'put_ability'; seat: SeatId; /** None: a free-text item with no card (`text` says what it does). */ iid?: string; index?: number; face?: number; text?: string }
   /**
    * By hand, for a card the engine doesn't know: exile the top card of any player's library (`from`), face up or
    * face down, and, with `let`, allow `seat` to play it for that long (then it is played with the normal flow).
@@ -238,6 +240,12 @@ export type RulesAction =
   | { kind: 'exile_top'; seat: SeatId; from: SeatId; faceDown?: boolean; let?: HandGrant; mode?: 'play' | 'cast' }
   /** By hand: allow `seat` to play / cast this card from where it is (any player's exile or graveyard) for that long. */
   | { kind: 'let_play'; seat: SeatId; iid: string; mode: 'play' | 'cast'; until: HandGrant }
+  /**
+   * By hand, for what the engine missed (rules/engine/byHand.ts): table events on anyone's public things (another
+   * player's permanent, their life, the monarch…; the server checks them with `validateByHand`) and/or one change
+   * beside the table (`edit`: control, ending an effect, extra turns, skips…). The log says who did it.
+   */
+  | { kind: 'by_hand'; seat: SeatId; events?: TableEvent[]; edit?: HandEdit }
   /** Solo: resolve the whole stack (every item and what it triggers), stopping at the first question. */
   | { kind: 'resolve_all'; seat: SeatId }
   /** After the engine got stuck: let it run again (from the table as it is now). */
@@ -2629,10 +2637,22 @@ class Live {
   }
 
   /** "Put a trigger on the stack" from a card's menu: the escape hatch for what the engine missed. */
-  putAbility(seat: SeatId, iid: string, index?: number, face?: number, text?: string) {
+  putAbility(seat: SeatId, iid: string | undefined, index?: number, face?: number, text?: string) {
+    // No card (a delayed trigger whose source is gone, an emblem the table doesn't have, anything): free text only.
+    if (!iid) {
+      const words = text?.trim().slice(0, 300);
+      if (!words) throw new Error('Say what it does');
+      const item: NewItem = { kind: 'manual', controller: seat, source: { iid: null, oracleId: null, name: words.slice(0, 60) }, ability: null, effects: [], targets: {}, text: words, origin: 'player' };
+      this.stack = applyStack(this.stack, { type: 'fix_add', seat, item, reason: 'put on the stack by hand' });
+      return;
+    }
     const card = this.table.cards[iid];
     if (!card) throw new Error('That card is not at the table');
-    const def = this.table.defs[card.defId];
+    const where = this.zoneOf(iid);
+    // Never a way to learn another player's hidden card.
+    if ((where === 'hand' || where === 'library') && card.owner !== seat) throw new Error('That card is hidden');
+    if (card.faceDown && card.controller !== seat && index !== undefined) throw new Error('A face-down permanent has no abilities (708.2)');
+    const def = card.faceDown ? { ...this.table.defs[card.defId], name: publicName(this.table, iid), oracleId: null } : this.table.defs[card.defId];
     const b = this.behaviourOf(card.copyOf ?? card.defId);
     const f = face ?? card.faceIndex;
     // 708.2: a face-down permanent has no abilities (free text still goes on the stack by hand).
@@ -3779,6 +3799,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     }
     // Moves by hand happen as they are; the engine doesn't follow them while it's stuck.
     if (action.kind === 'manual') return { events: action.events };
+    if (action.kind === 'by_hand' && !action.edit && action.events?.length) return { events: action.events };
     return { events: [], error: stuckWords(current.stuck.what) };
   }
   if (action.kind === 'resume') return { events: [], error: 'The rules engine is running' };
@@ -3815,7 +3836,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   }
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
-  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'fix', 'start', 'answer'].includes(action.kind) && !((action.kind === 'hold' || action.kind === 'pass_level') && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
+  if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !((action.kind === 'hold' || action.kind === 'pass_level') && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
   return runStep(table, action, behaviourOf, [], current, rng);
 }
 
@@ -3936,6 +3957,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'put_ability': live.putAbility(action.seat, action.iid, action.index, action.face, action.text); break;
         case 'exile_top': live.exileTop(action.seat, action.from, !!action.faceDown, action.let, action.mode ?? 'cast'); break;
         case 'let_play': live.letPlay(action.seat, action.iid, action.mode, action.until); break;
+        case 'by_hand': if (prior.pending) { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; } byHand(live, action.seat, action.events, action.edit); live.reaskCombat(); break;
       }
       live.releaseHeldTriggers();
       live.flushFlex();
@@ -4124,7 +4146,13 @@ Live.prototype.settleManual = function settleManual(this: Live, events: TableEve
   me.byHand = true;
   try { me.settleWith(events, []); } finally { me.byHand = false; }
 };
-interface Live { settleManual(events: TableEvent[]): void }
+// The "By hand" sheets (rules/engine/byHand.ts): table events and changes beside the table, settled like a move made by hand.
+Live.prototype.settleByHand = function settleByHand(this: Live, events: TableEvent[], overlay: OverlayEvent[]) {
+  const me = this as unknown as { settleWith: (e: TableEvent[], o: OverlayEvent[]) => void; byHand?: boolean };
+  me.byHand = true;
+  try { me.settleWith(events, overlay); } finally { me.byHand = false; }
+};
+interface Live { settleManual(events: TableEvent[]): void; settleByHand(events: TableEvent[], overlay: OverlayEvent[]): void }
 
 /** The spell items on the stack whose cards are `iid` (for marking the card in hand). */
 export function onStack(table: TableState): Set<string> {
@@ -4224,7 +4252,26 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
     case 'pass': case 'hold': case 'pass_level': return { ...action, seat: sw(action.seat) };
     case 'answer': return { ...action, seat: sw(action.seat), answer: swapPlayerIds(action.answer, a, b) as Answer };
     case 'advance': return { ...action, seat: sw(action.seat), ...(action.attackers ? { attackers: action.attackers.map((x) => ({ ...x, defender: sw(x.defender) })) } : {}) };
-    case 'fix': return { ...action, seat: sw(action.seat), event: { ...action.event, ...('seat' in action.event ? { seat: sw(action.event.seat) } : {}) } as StackEvent };
+    case 'fix': {
+      const e = action.event;
+      // The seats a fix names besides its maker: a new controller, who gets priority, players targeted.
+      const more = e.type === 'fix_controller' ? { controller: sw(e.controller) } : e.type === 'fix_priority' ? { to: sw(e.to) } : e.type === 'fix_targets' ? { targets: swapTargets(e.targets, a, b) } : {};
+      return { ...action, seat: sw(action.seat), event: { ...e, ...('seat' in e ? { seat: sw(e.seat) } : {}), ...more } as StackEvent };
+    }
+    case 'by_hand': {
+      const ed = action.edit;
+      const edit: HandEdit | undefined = !ed ? undefined
+        : ed.what === 'control' ? { ...ed, to: sw(ed.to) }
+        : ed.what === 'extra_turn' || ed.what === 'skip' || ed.what === 'city_blessing' ? { ...ed, who: sw(ed.who) }
+        : ed.what === 'forget_order' ? { ...ed, key: ed.key.replace(/\|(-?\d+)$/, (_m, s: string) => `|${sw(Number(s))}`) }
+        : ed;
+      // A player chosen for a card ("choose an opponent") is a seat number too.
+      const evs = action.events?.map((e) => {
+        const x = swapEventSeats(e, a, b);
+        return x.type === 'choose' && (x.key === 'player' || x.key === 'opponent') && x.value !== null && /^\d+$/.test(x.value) ? { ...x, value: String(sw(Number(x.value))) } : x;
+      });
+      return { ...action, seat: sw(action.seat), ...(evs ? { events: evs } : {}), ...(edit ? { edit } : {}) };
+    }
     case 'play_land': case 'cancel': case 'put_ability': case 'activate_many': case 'resume': case 'resolve_all': case 'turn_face_up': case 'unlock': case 'modify': case 'let_play': return { ...action, seat: sw(action.seat) };
     case 'exile_top': return { ...action, seat: sw(action.seat), from: sw(action.from) };
   }

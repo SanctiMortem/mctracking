@@ -854,7 +854,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       });
     }
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.
-    if (zone === 'battlefield') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
+    // From any public zone (a graveyard trigger, a card in exile, the command zone); never from a hand or a library.
+    if (zone !== 'hand' && zone !== 'library') out.push({ label: 'Put a trigger on the stack', hint: 'for anything the engine missed', onPress: () => setAbilityPicker(iid) });
     return out;
   }, [catalog, act, dispatch, castOrActivate, floatSources, turnFaceUp, unlockDoor]);
 

@@ -65,6 +65,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { SectionLabel, SheetAction, Sheet, tableStyles, useTableColors } from './Sheet';
 import { firstRollWords } from './firstRoll';
+import { CardByHandSheet, PlayerByHandSheet, StackByHandSheet } from './ByHandSheet';
 import { useTokenArt, type FindTokenArt } from './tokenArt';
 import {
   CardMenu,
@@ -117,7 +118,12 @@ type SheetState =
   /** Rules engine, by hand: exile the top card of this player's library (and maybe play it). */
   | { kind: 'exile-top'; seat: number }
   /** Rules engine, by hand: let me play this card from where it is. */
-  | { kind: 'let-play'; iid: string };
+  | { kind: 'let-play'; iid: string }
+  /** Rules engine, by hand (ByHandSheet.tsx): a card (anyone's), a player, a stack item ('new': one with no card); switching the engine off. */
+  | { kind: 'hand-card'; iid: string }
+  | { kind: 'hand-player'; seat: number }
+  | { kind: 'hand-stack'; id: string }
+  | { kind: 'engine-off' };
 
 interface Props {
   deck: TableDeck;
@@ -248,6 +254,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const permissionLines = useCallback((iid: string) => (behaviourOf ? permissionsFor(state, iid, behaviourOf).map((e) => permissionLabel(state, e, SEAT)) : []), [state, behaviourOf]);
   const allowedForMe = useCallback((iid: string) => (behaviourOf ? permissionsFor(state, iid, behaviourOf, [SEAT]).some((e) => e.seat === SEAT) : false), [state, behaviourOf]);
   const onLetPlay = useMemo(() => (rules ? (iid: string) => setSheet({ kind: 'let-play', iid }) : undefined), [rules]);
+  const onByHand = useMemo(() => (rules ? (iid: string) => setSheet({ kind: 'hand-card', iid }) : undefined), [rules]);
   const elsewhereIds = useMemo(() => new Set(elsewhere.map((e) => e.iid)), [elsewhere]);
   const handOthers = useMemo(() => elsewhere.map((e) => ({ iid: e.iid, tag: [e.holder === SEAT ? whereText(state, e, SEAT) : state.players[e.holder]?.name ?? '', untilText(state, e, SEAT)].filter(Boolean).join(' · ') })), [elsewhere, state]);
 
@@ -555,6 +562,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
               iconLines={(iid) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
+              onByHand={onByHand}
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
@@ -643,10 +651,15 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         permissionLines={rules ? permissionLines : undefined}
         onLetPlay={onLetPlay}
         allowedForMe={rules ? allowedForMe : undefined}
+        onByHand={onByHand}
       />
       {rules ? <ExileTopSheet state={state} rules={rules} from={sheet.kind === 'exile-top' ? sheet.seat : null} onClose={close} /> : null}
       {rules ? <LetPlaySheet state={state} rules={rules} iid={sheet.kind === 'let-play' ? sheet.iid : null} onClose={close} /> : null}
-      {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
+      {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} onFix={(id) => setSheet({ kind: 'hand-stack', id })} /> : null}
+      {/* Mounted only while open: a table render stays as cheap as before. */}
+      {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={rules} iid={sheet.iid} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={rules} seat={sheet.seat} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={rules} id={sheet.id} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} onTable={(iids) => { const b = cardsBox(stateRef.current, table.mats, iids); if (b) camera.fit(b); setWatching(null); }} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
@@ -664,6 +677,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         permissionLines={rules ? permissionLines : undefined}
         onLetPlay={onLetPlay}
         allowedForMe={rules ? allowedForMe : undefined}
+        onByHand={onByHand}
         onClose={(movedFromLibrary) => setSheet(movedFromLibrary ? { kind: 'shuffle-prompt' } : { kind: 'none' })}
       />
       <LookTop state={state} count={sheet.kind === 'look' ? sheet.count : null} dispatch={dispatch} onClose={close} />
@@ -702,6 +716,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         onClose={close}
       >
         <SheetAction label="Counters and effects…" hint="energy, experience, rad; the monarch, emblems, effects on you" onPress={() => setSheet({ kind: 'badges' })} />
+        {rules ? <SheetAction label={tw('byHand.playerMenu')} hint={tw('byHand.playerMenuHint')} onPress={() => setSheet({ kind: 'hand-player', seat: SEAT })} /> : null}
         {enemyCommanders(state, SEAT).length || commanderDamageLines(state, SEAT).length ? (
           <>
             <SectionLabel>Commander damage you took</SectionLabel>
@@ -720,7 +735,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         </Sheet>
       ) : null}
       <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
-      <PlayerDetailSheet state={state} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onExileTop={rules ? (seat) => setSheet({ kind: 'exile-top', seat }) : undefined} onClose={close} />
+      <PlayerDetailSheet state={state} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onExileTop={rules ? (seat) => setSheet({ kind: 'exile-top', seat }) : undefined} onByHand={rules ? (seat) => setSheet({ kind: 'hand-player', seat }) : undefined} onClose={close} />
 
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
@@ -738,10 +753,19 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {game.restart ? (
           <SheetAction label="New game" hint="reshuffle, new hand" danger onPress={() => { game.restart?.(); setBottomPicks([]); close(); }} />
         ) : null}
+        {rules && (!game.rules || game.rulesHost) ? <SheetAction label={tw('byHand.engineOff')} hint={tw('byHand.engineOffHint')} onPress={() => setSheet({ kind: 'engine-off' })} /> : null}
         {rules && state.players.length > 1 && !mulligan && !me.lost ? <SheetAction label={tw('concede.menu')} hint={tw('concede.menuHint')} danger onPress={() => setSheet({ kind: 'concede' })} /> : null}
         {onEnd ? <SheetAction label="End the game…" hint="pick the winner, for everyone" onPress={() => { close(); onEnd(); }} /> : null}
         <SheetAction label="Leave the table" hint={onEnd ? 'come back later' : undefined} onPress={() => { close(); onExit(); }} />
       </Sheet>
+
+      {/* The host switches the rules engine off for everyone (a table game: only seat 0 may, server.ts). */}
+      {sheet.kind === 'engine-off' ? (
+        <Sheet visible title={tw('byHand.engineOffTitle')} subtitle={tw('byHand.engineOffSubtitle')} onClose={close}>
+          <SheetAction danger label={tw('byHand.engineOffConfirm')} onPress={() => { rules?.act({ kind: 'stop' }); close(); }} />
+          <SheetAction label={tw('byHand.cancel')} onPress={close} />
+        </Sheet>
+      ) : null}
 
       {/* 104.3a: a player may concede at any time; the engine then follows 800.4 (everything they own leaves with them). */}
       <Sheet visible={sheet.kind === 'concede'} title={tw('concede.title')} subtitle={tw('concede.subtitle')} onClose={close}>

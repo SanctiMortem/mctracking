@@ -5,6 +5,7 @@
  */
 import { defaultRng, type Rng } from '@/game/actions';
 import { apply } from '@/game/core';
+import { validateByHand } from '@/game/validate';
 import type { RulesPlug } from '@/game/engine';
 import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Question } from '../stack/resolve';
@@ -12,7 +13,7 @@ import type { TableCatalog } from './catalog';
 import { rulesStep, snapshotOf, type RulesAction } from './live';
 
 /** Every action a seat takes for itself (all of `RulesAction` but start and stop): a phone can't send one in another seat's name. */
-const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'pass_level', 'exile_top', 'let_play']);
+const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'pass_level', 'exile_top', 'let_play', 'by_hand']);
 const HOST_ACTIONS = new Set(['start', 'stop']);
 
 function isAction(a: unknown): a is RulesAction {
@@ -42,6 +43,18 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng): RulesPl
       if (SEAT_ACTIONS.has(a.kind) && (a as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       if ((a.kind === 'start' || a.kind === 'stop') && seat !== 0) return { events: [], error: 'Only the table host switches the rules engine' };
       if (a.kind === 'fix' && (a.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
+      // By hand on anyone's public things (another player's permanent, their life…): checked here, one by one, against
+      // the table as each leaves it; never anything hidden (game/validate.ts validateByHand). The log says who did it.
+      if (a.kind === 'by_hand') {
+        const evs = a.events ?? [];
+        if (!Array.isArray(evs) || evs.length > 50) return { events: [], error: 'Too much at once' };
+        let check = state;
+        for (const e of evs) {
+          const why = validateByHand(check, e, seat);
+          if (why) return { events: [], error: why };
+          try { check = apply(check, e); } catch (err) { return { events: [], error: (err as Error).message }; }
+        }
+      }
       // Moves by hand as the server checked them (its own shuffle order and dice).
       const action: RulesAction = a.kind === 'manual' ? { ...a, events: manual } : a;
       const r = rulesStep(state, action, catalog.behaviourOf, rng);

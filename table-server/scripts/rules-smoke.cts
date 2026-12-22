@@ -246,6 +246,29 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     const dz = await manual(g, [{ type: 'move', seat: 0, iids: [bear], to: 'graveyard', destroy: true }]);
     await new Promise((r) => setTimeout(r, 200));
     check(dz.t === 'update' && n.view.players[0].zones.graveyard.includes(bear), '[destroy] a move marked destroy reaches the graveyard on the other phone');
+    // By hand on another player's things (rules action by_hand, game/validate.ts validateByHand): allowed, logged with who did it; never a hidden card.
+    const byHand = (p: Phone, events: unknown[], edit?: unknown) => p.act({ kind: 'rules', action: { kind: 'by_hand', seat: p.seat, events, ...(edit ? { edit } : {}) } });
+    const bear2 = g.view.players[0].zones.hand[0];
+    await manual(g, [{ type: 'move', seat: 0, iids: [bear2], to: 'battlefield' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    const tapIt = await byHand(n, [{ type: 'tap', seat: 1, iids: [bear2], tapped: true }, { type: 'counter', seat: 1, iid: bear2, kind: '-1/-1', delta: 1 }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(tapIt.t === 'update' && g.view.cards[bear2]?.tapped && g.view.cards[bear2]?.counters?.['-1/-1'] === 1, `[by hand] Ana taps Gabo's Bear and puts a -1/-1 counter on it (${tapIt.reason ?? 'ok'})`);
+    check(g.lines.some((l) => /^By hand: tapped P0's Bear/.test(l)), `[by hand] Gabo's log says Ana did it ("${g.lines.find((l) => /By hand/.test(l))}")`);
+    const hidden = await byHand(n, [{ type: 'move', seat: 1, iids: [g.view.players[0].zones.hand[0]], to: 'graveyard' }]);
+    check(hidden.t === 'reject', `[by hand] Ana can't touch a card in Gabo's hand (${hidden.reason})`);
+    const steal = await byHand(n, [], { what: 'control', iid: bear2, to: 1, until: 'end_of_turn' });
+    await new Promise((r) => setTimeout(r, 200));
+    check(steal.t === 'update' && g.view.cards[bear2]?.controller === 1, `[by hand] Ana gains control of the Bear until end of turn (${steal.reason ?? 'ok'})`);
+    const life = await byHand(n, [{ type: 'life', seat: 0, delta: -2 }, { type: 'designation', seat: 0, which: 'monarch' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(life.t === 'update' && g.view.monarch === 0, `[by hand] Ana makes Gabo the monarch and takes 2 life (${life.reason ?? 'ok'})`);
+    const exiled = g.view.players[0].zones.hand[0];
+    await manual(g, [{ type: 'move', seat: 0, iids: [exiled], to: 'exile' }]);
+    await new Promise((r) => setTimeout(r, 200));
+    const time = await manual(g, [{ type: 'counter', seat: 0, iid: g.view.players[0].zones.exile[0], kind: 'time', delta: 3 }]);
+    await new Promise((r) => setTimeout(r, 200));
+    check(time.t === 'update' && n.view.cards[n.view.players[0].zones.exile[0]]?.counters?.time === 3, `[suspend] Gabo puts 3 time counters on his card in exile (${time.reason ?? 'ok'})`);
     g.ws.close(); n.ws.close();
   }
   // ── Auto-pass, waiting info and commander damage: creature decks, no instants anywhere ──
