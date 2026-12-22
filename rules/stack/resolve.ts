@@ -65,6 +65,12 @@ function collectsEvidence(effects: Effect[]): boolean {
   return all.some((x) => x.kind === 'choose' && x.choice === 'number') && all.some((x) => x.kind === 'exile' && x.what.zone === 'graveyard' && x.what.totalManaValue?.op === '>=' && JSON.stringify(x.what.totalManaValue.value) === JSON.stringify({ ref: 'number_chosen' }));
 }
 
+/** "Put onto the battlefield" + "a creature card": "put a creature card onto the battlefield" (the object before where it goes). */
+function verbWith(verb: string, what: string): string {
+  const m = /^put ((?:onto|into|on) [^:]*)$/.exec(verb);
+  return m ? `put ${what} ${m[1]}` : `${verb} ${what}`;
+}
+
 function objectOf(e: Effect): ObjectSpec | null {
   if (e.kind === 'keyword_action' && e.name.toLowerCase() === 'earthbend' && !e.what) return EARTHBEND_TARGET;
   // "Create a token that's a copy of target creature" (Kiki-Jiki): the target is the copied object.
@@ -331,7 +337,7 @@ export function triggerItems(
 export type Question =
   | { kind: 'may'; seat: SeatId; text: string }
   | { kind: 'pay'; seat: SeatId; costs: string; text: string }
-  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal }
+  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
   | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string }
@@ -1494,7 +1500,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const least = Math.min(spec.min ?? 1, n);
       if (those.length <= least) return those;
       if (n === 1 && least === 1 && those.length <= 1) return those;
-      const a = ask({ kind: 'choose_objects', seat: chooser, among: those, min: Math.min(least, those.length), max: Math.min(n, those.length), text: `${seatName(chooser)}: ${item.source.name} — ${verb} ${n === 1 ? 'which of them' : `${least === 0 ? 'up to ' : ''}${n} of them${filtered ? ` (${specWords({ ...filter, quantifier: 'a' } as ObjectSpec, true)})` : ''}`}?` });
+      const a = ask({ kind: 'choose_objects', seat: chooser, among: those, min: Math.min(least, those.length), max: Math.min(n, those.length), text: `${seatName(chooser)}: ${item.source.name} — ${verbWith(verb, n === 1 ? 'which of them' : `${least === 0 ? 'up to ' : ''}${n} of them${filtered ? ` (${specWords({ ...filter, quantifier: 'a' } as ObjectSpec, true)})` : ''}`)}?` });
       if (a === undefined) return null;
       // The later "one of them" effects still mean the same set (the first pick doesn't narrow it).
       const picked = (a as string[]).filter((x) => those.includes(x)).slice(0, n);
@@ -1529,7 +1535,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const tmvLimit = spec.totalManaValue ? amount(spec.totalManaValue.value) : undefined;
       if (tmvLimit === null) return null;
       const total = spec.totalManaValue && tmvLimit !== undefined ? choiceTotal(among, spec.totalManaValue.op, tmvLimit) : undefined;
-      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, ...(total ? { total } : {}), text: `${seatName(chooser)}: ${item.source.name} — ${verb} ${spec.quantifier === 'any_number' ? 'any number of' : min === 0 ? 'up to ' : ''}${spec.quantifier !== 'any_number' && n === 1 ? specWords({ ...spec, quantifier: 'a', controller: undefined, totalManaValue: undefined }) : `${spec.quantifier === 'any_number' ? '' : n} ${specWords({ ...spec, quantifier: 'a', controller: undefined, totalManaValue: undefined }, true)}`}${total ? ` with ${totalWords(total)}` : ''}`.replace(/ {2,}/g, ' ') });
+      const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, ...(total ? { total } : {}), text: `${seatName(chooser)}: ${item.source.name} — ${verbWith(verb, `${spec.quantifier === 'any_number' ? 'any number of' : min === 0 ? 'up to ' : ''}${spec.quantifier !== 'any_number' && n === 1 ? specWords({ ...spec, quantifier: 'a', controller: undefined, totalManaValue: undefined }) : `${spec.quantifier === 'any_number' ? '' : n} ${specWords({ ...spec, quantifier: 'a', controller: undefined, totalManaValue: undefined }, true)}`}${total ? ` with ${totalWords(total)}` : ''}`)}`.replace(/ {2,}/g, ' ') });
       if (a === undefined) return null;
       const picked = (a as string[]).filter((x) => among.includes(x)).slice(0, n);
       // (Choosing none is always allowed: then it isn't done, 701.59a.)
@@ -2217,6 +2223,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (card && table.cards[card] && zoneNow(card) !== 'battlefield') {
               // (A spell's card waits in the zone it was cast from: cast from the hand, it is already there.)
               if (!(to === 'hand' && zoneNow(card) === 'hand')) out.tableEvents.push({ type: 'move', seat: table.cards[card].owner, iids: [card], to, ...(where ? { where } : {}), resolved: true });
+              // (The table log shows no move then: said, so everyone sees the spell went back.)
+              else out.manual.push(`${it.source.name} leaves the stack and returns to ${seatName(table.cards[card].owner)}'s hand`);
               moved[card] = to;
               if (to === 'exile' && !exiledNow.includes(card)) exiledNow.push(card);
               lastAffected = [card];

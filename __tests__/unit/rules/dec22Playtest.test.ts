@@ -358,4 +358,66 @@ describe('what the player is shown: questions say what is chosen, with the numbe
     settle(g);
     expect(notes(g)).toMatch(/revealed all \d+ cards of the library and found no creature cards?/);
   });
+
+  it('PA-08: a pump to many is one short line, tokens that died named as they were', () => {
+    const s = spell('Spell', 'Sorcery', [
+      { kind: 'create_token', who: 'you', amount: 2, token: { name: 'Egg', power: '0', toughness: '1', types: ['creature', 'Egg'] } },
+      { kind: 'pump', what: { quantifier: 'each', types: ['creature'] }, power: -1, toughness: -1, duration: 'end_of_turn' },
+    ] as Effect[]);
+    const g = new LiveTable(CARDS, [['Spell', 'Bear'], ['Elf']], { Spell: s }).put(0, 'Bear').put(1, 'Elf').act({ kind: 'start' });
+    ask(g);
+    settle(g);
+    expect(notes(g)).toMatch(/Spell: Bear, Elf and Egg token ×2 get −1\/−1 until end of turn/);
+    expect(notes(g)).not.toMatch(/a card gets/);
+  });
+
+  it('PA-10: "put a creature card onto the battlefield", the object before where it goes', () => {
+    const g = table(spell('Spell', 'Sorcery', [{ kind: 'move', what: { quantifier: 'a', noun: 'card', types: ['creature'], zone: 'hand' }, from: 'hand', to: 'battlefield' } as Effect]), [], 'library');
+    expect(ask(g)?.text).toMatch(/put a creature( card)? .*onto the battlefield/);
+  });
+});
+
+describe('PA-07: creatures that cannot block are shown with the reason', () => {
+  it('the block question lists them aside, each with why', () => {
+    const CARDS: Record<string, CardSpec> = { ...BASE, Flyer: ['Creature — Bird', '', ['2', '2'], 2, '{1}{W}'], Spider: ['Creature — Spider', '', ['1', '3'], 2, '{1}{G}'] };
+    const FLYER = rec('Flyer', 'Creature — Bird', [{ kind: 'keyword', name: 'flying', rule: '702.9' } as Ability], ['2', '2']);
+    const SPIDER = rec('Spider', 'Creature — Spider', [{ kind: 'keyword', name: 'reach', rule: '702.17' } as Ability], ['1', '3']);
+    const g = new LiveTable(CARDS, [['Flyer'], ['Bear', 'Spider']], { Flyer: FLYER, Spider: SPIDER }).put(0, 'Flyer').put(1, 'Bear', 'Spider').act({ kind: 'start' });
+    g.act({ kind: 'pass', seat: 0 });
+    for (let i = 0; i < 4 && g.snap.pending && g.snap.pending.seat === 0; i++) {
+      const q = g.question as { kind: string; among?: string[] };
+      answer(g, q.kind === 'choose_objects' ? [g.field('Flyer')[0]] : q.among?.[0]);
+    }
+    for (let i = 0; i < 6 && !(g.snap.pending?.seat === 1); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    const q = g.question as { kind: string; among: string[]; left?: Record<string, string> };
+    expect(q.kind).toBe('choose_objects');
+    expect(q.among).toEqual(g.field('Spider', 1));
+    const bear = g.field('Bear', 1)[0];
+    expect(Object.keys(q.left ?? {})).toEqual([bear]);
+    expect(q.left![bear]).toMatch(/flying/);
+  });
+});
+
+describe('PA-04: extra mana from tapping a land is said', () => {
+  it('"whenever you tap a land for mana, add one more": a note says who added it', () => {
+    const BOOST = rec('Booster', 'Creature — Beast', [{ kind: 'triggered', event: { on: 'tapped_for_mana', what: { quantifier: 'a', types: ['land'], controller: 'you' } }, effects: [{ kind: 'add_mana', produces: ['{G}'] }] } as Ability], ['3', '3']);
+    const g = new LiveTable({ ...BASE, Booster: ['Creature — Beast', '', ['3', '3'], 3, '{2}{G}'] }, [['Booster', 'Forest'], ['Elf']], { Booster: BOOST }).put(0, 'Booster', 'Forest').act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Forest')[0], index: 0 });
+    expect(g.snap.pool?.['0']?.G).toBe(2);
+    expect(notes(g)).toMatch(/Forest: Booster adds 1 more/);
+  });
+});
+
+describe("PA-05: a spell returned to its owner's hand is said", () => {
+  it("\"return target spell to its owner's hand\": a note names it", () => {
+    const BACK = spell('Back', 'Instant', [{ kind: 'bounce', what: { quantifier: 'target', noun: 'spell' }, to: 'hand' } as Effect]);
+    const g = new LiveTable({ ...BASE, Back: ['Instant', '', undefined, 1, '{U}'] }, [['Bear', 'Back'], ['Elf']], { Back: BACK }).act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: { self: true } });
+    const id = g.snap.stack.items[0].id;
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Back'), targets: { t0: [{ stackId: id }] }, pay: { self: true } } as never);
+    for (let i = 0; i < 6 && g.snap.stack.items.some((x) => x.source.name === 'Back'); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(names(g, 0, 'hand')).toContain('Bear');
+    expect(notes(g)).toMatch(/Bear leaves the stack and returns to Gabo's hand/);
+    expect(notes(g)).not.toMatch(/returns to Gabo's hand — do it by hand/);
+  });
 });

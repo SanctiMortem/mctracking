@@ -534,6 +534,26 @@ export function blockChoices(view: EngineView, behaviourOf: BehaviourOf, defende
   return combat ? ableBlockers(ctxOf(view, behaviourOf, chars), combat, [defender], []) : new Map();
 }
 
+/**
+ * The untapped creatures of `defender` that can block none of the attackers, each with why (the first attacker's
+ * reason: "Bear can't block (Void Winnower)"), so the block question can show them greyed out with the reason.
+ */
+export function blockersLeftOut(view: EngineView, behaviourOf: BehaviourOf, defender: SeatId, chars?: CharsOf): Map<string, string> {
+  const combat = view.overlay.combat;
+  const out = new Map<string, string>();
+  if (!combat) return out;
+  const ctx = ctxOf(view, behaviourOf, chars);
+  const able = ableBlockers(ctx, combat, [defender], []);
+  const ats = combat.attackers.filter((a) => defendingSeat(ctx, a) === defender);
+  for (const iid of view.table.players[defender]?.zones.battlefield ?? []) {
+    const c = ctx.chars(iid);
+    if (!c || !isCreature(c) || c.tapped || able.has(iid) || !ats.length) continue;
+    const why = pairProblem(ctx, combat, iid, ats[0].iid, []);
+    if (why) out.set(iid, why);
+  }
+  return out;
+}
+
 /** How many attackers a creature may block: one, plus "can block an additional creature"; Infinity for "any number". */
 function blockCapacity(ctx: Ctx, blocker: string, warn: string[]): number {
   let n = 1;

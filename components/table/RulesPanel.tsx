@@ -1190,15 +1190,17 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const capped = total && (total.op === '<=' || total.op === '<');
       const over = (id: string) => !!capped && !picked.includes(id) && !totalOk(sum + (total!.of[id] ?? 0), total!.op, total!.value);
       const totalBad = !!total && picked.length > 0 && !totalOk(sum, total.op, total.value);
+      // Shown greyed out, with why they can't be chosen (creatures that can't block).
+      const left = (q.kind === 'choose_objects' && q.left) || {};
       return (
         <>
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : total && max === among.length ? (min > 0 ? `Choose at least ${min}` : 'Choose any number') : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
           {total ? <Text style={styles.hint} testID="choice-total">{`Total mana value: ${sum} (${totalLimitWords(total.op, total.value)})`}</Text> : null}
-          <CardChoices engine={engine} ids={shown} state={state} picked={shown.filter((id) => inPile(id) > 0)}
-            onToggle={(id) => (pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
+          <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
+            onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
-            {...(capped ? { disabledOf: over } : {})}
-            hintOf={(id) => (pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+            {...(capped || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) } : {})}
+            hintOf={(id) => (left[id] ? left[id] : pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
             <View style={styles.stepper} testID="pile-stepper">
