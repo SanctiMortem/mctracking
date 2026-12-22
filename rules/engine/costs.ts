@@ -69,7 +69,7 @@ function reduceBy(parts: CostParts, mana: string): number {
   return costTotal(off) - (generic - g);
 }
 
-export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string } | null, extras: ExtraCost[] = [], as: { /** Cast face down (702.37c): a 2/2 creature spell with no name, colour or abilities, for {3}. */ faceDown?: boolean; /** A spell that isn't the card as printed (a copy of a prepare spell, 723.3c): what it is, for the cost changes that look at it. */ spell?: { name: string; typeLine: string; manaValue: number } } = {}): SpellCost | null {
+export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string; /** Which alternative cost (blitz, dash, …): for changes that apply only to it. */ alt?: string } | null, extras: ExtraCost[] = [], as: { /** Cast face down (702.37c): a 2/2 creature spell with no name, colour or abilities, for {3}. */ faceDown?: boolean; /** A spell that isn't the card as printed (a copy of a prepare spell, 723.3c): what it is, for the cost changes that look at it. */ spell?: { name: string; typeLine: string; manaValue: number } } = {}): SpellCost | null {
   const { table, overlay } = view;
   const card = table.cards[iid];
   const def = card ? table.defs[card.defId] : undefined;
@@ -115,8 +115,10 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const unsure: string[] = [];
   let minimum = 0;
   let minimumFrom = '';
-  const consider = (e: { what: unknown; delta: string; per?: unknown; condition?: unknown; who?: string; coloredOnly?: boolean; minimum?: number }, sourceIid: string, controller: SeatId, self: boolean) => {
+  const consider = (e: { what: unknown; delta: string; per?: unknown; condition?: unknown; who?: string; coloredOnly?: boolean; minimum?: number; onlyAlt?: string }, sourceIid: string, controller: SeatId, self: boolean) => {
     if (e.who === 'opponent' ? controller === seat : e.who !== 'any' && controller !== seat) return;
+    // "Blitz costs you pay cost {1} less": only a spell cast for that alternative cost (601.2f, 118.9).
+    if (e.onlyAlt && e.onlyAlt !== alt?.alt) return;
     const d = deltaOf(e.delta);
     if ((d === null && !e.minimum) || !me) return;
     const fits = self ? true : fitsObject({ ...(e.what as object), quantifier: 'a', zone: undefined, noun: undefined } as never, me, { controller, sourceIid });

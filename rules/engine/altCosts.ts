@@ -13,6 +13,7 @@ import type { BehaviourOf, EngineView } from './run';
 import { freeCast, grantedAltCosts } from './restrictions';
 import { activeStatics } from './statics';
 import { fitsObject, objInfo } from './objects';
+import { castsThisTurn } from '../stack/triggers';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
@@ -41,7 +42,14 @@ const describeCost = (c: Cost): string => {
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak', 'blitz', 'spectacle', 'surge'] as const;
+
+/** 702.137a spectacle: an opponent of `seat` lost life this turn. 702.117a surge: `seat` cast another spell this turn (a teammate's never applies here: no teams). */
+function lostLifeThisTurn(view: EngineView, seat: SeatId): boolean {
+  const m = view.overlay.memory;
+  return !!m && m.turn === view.table.turn && m.events.some((e) => e.kind === 'life' && e.seat !== seat && e.delta < 0);
+}
+const castThisTurn = (view: EngineView, seat: SeatId): boolean => castsThisTurn(view.overlay.memory, view.table.turn, seat).length > 0;
 
 /** 702.103b: what a spell cast bestowed targets: it is an Aura with enchant creature. */
 export const BESTOW_TARGET: ObjectSpec = { quantifier: 'target', types: ['creature'] };
@@ -84,6 +92,20 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       const mana = a.param && MANA.test(a.param.trim()) ? a.param.trim() : null;
       const inYard = !!view.table.players[seat]?.zones.graveyard.includes(iid);
       const inHand = !!view.table.players[seat]?.zones.hand.includes(iid);
+      const inCommand = !!view.table.players[seat]?.zones.command.includes(iid);
+      // 702.152a: blitz, for this cost instead of the mana cost: haste, "when it dies, draw a card", sacrificed at the next end step.
+      if (k === 'blitz' && (inHand || inCommand)) {
+        const costs = mana ? [{ kind: 'mana' as const, mana }] : keywordCost(a);
+        if (costs) {
+          const rest = costs.filter((c) => c.kind !== 'mana');
+          const m = costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
+          out.push({ alt: 'blitz', label: `Blitz ${m}${rest.length ? ` and ${rest.map(describeCost).join(', ')}` : ''}`, mana: m, costs: rest });
+        }
+      }
+      // 702.137a: spectacle, for this cost if an opponent lost life this turn.
+      if (k === 'spectacle' && mana && (inHand || inCommand) && lostLifeThisTurn(view, seat)) out.push({ alt: 'spectacle', label: `Spectacle ${mana}`, mana, costs: [] });
+      // 702.117a: surge, for this cost if you cast another spell this turn.
+      if (k === 'surge' && mana && (inHand || inCommand) && castThisTurn(view, seat)) out.push({ alt: 'surge', label: `Surge ${mana}`, mana, costs: [] });
       if (k === 'overload' && mana) out.push({ alt: 'overload', label: `Overload ${mana}`, mana, costs: [] });
       if (k === 'dash' && mana) out.push({ alt: 'dash', label: `Dash ${mana}`, mana, costs: [] });
       // 702.34a: flashback, cast from the graveyard for this cost (mana, or the record's worded cost:
@@ -176,6 +198,19 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
         const mana = a.kind === 'keyword' && a.name.toLowerCase() === 'warp' && a.param && MANA.test(a.param.trim()) ? a.param.trim() : null;
         if (mana && !out.some((o) => o.alt === 'warp' && o.mana === mana)) out.push({ alt: 'warp', label: `Warp ${mana} (${from})`, mana, costs: [] });
       }
+    }
+  }
+  // 702.152a with 601.3e: "each creature spell you cast with mana value 4 or greater has blitz; the blitz cost is equal to
+  // its mana cost": the card in the hand (or command zone) is judged as the spell it would be.
+  if (def?.manaCost && (view.table.players[seat]?.zones.hand.includes(iid) || view.table.players[seat]?.zones.command.includes(iid))) {
+    const me = objInfo(view.table, iid);
+    for (const s of me ? activeStatics(view, behaviourOf) : []) {
+      const e = s.effect;
+      if (e.kind !== 'grant_all' || e.what.noun !== 'spell' || e.keywordCost !== 'its_mana_cost' || s.controller !== seat || !e.keywords.some((k) => k.toLowerCase() === 'blitz')) continue;
+      if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
+      if (out.some((o) => o.alt === 'blitz' && o.mana === def.manaCost)) continue;
+      const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+      out.push({ alt: 'blitz', label: `Blitz ${def.manaCost} (${from})`, mana: def.manaCost, costs: [] });
     }
   }
   // 118.9: "you may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast" (a permanent gives its controller's spells the cost).
