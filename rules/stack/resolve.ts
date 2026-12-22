@@ -1441,6 +1441,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       // "Exile any number of target permanents, then return those cards": every card the effect before moved there.
       if (!context.iid && zone !== 'battlefield' && Array.isArray(lastAffected) && lastAffected.length > 1 && lastAffected.every((x) => moved[x] === zone)) return lastAffected.filter((x) => inZone(x));
+      // "If that's another creature, it gains …" (backup, 702.165a): not when "that" is this object itself.
+      if (spec.notThis && that === item.source.iid) return [];
       return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
     }
     // "Put a +1/+1 counter on enchanted creature" (an Aura's or Equipment's own ability): what it is attached to now.
@@ -2425,7 +2427,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         if (iids === null || e.keywordCost) return manual(`gains ${e.keywords.join(', ') || 'an ability'} ${e.duration.replace(/_/g, ' ')}`);
         // "It gains …" that found nothing while this item's own target is still there: said, never dropped silently.
-        if (!iids.length && e.what.quantifier === 'that' && legalTargets().some((x) => zoneNow(x) === 'battlefield')) return manual(`gains ${e.keywords.join(', ') || 'an ability'} ${e.duration.replace(/_/g, ' ')} (the engine can't tell which permanent "it" is)`);
+        if (!iids.length && e.what.quantifier === 'that' && !(e.what.notThis && legalTargets().includes(item.source.iid ?? '')) && legalTargets().some((x) => zoneNow(x) === 'battlefield')) return manual(`gains ${e.keywords.join(', ') || 'an ability'} ${e.duration.replace(/_/g, ' ')} (the engine can't tell which permanent "it" is)`);
         // "Protection from the color of your choice" / "from the chosen color": the colour chosen as this resolves.
         const CHOICE = /the (?:chosen )?(color|colour|creature type|card type)(?: of your choice)?$/i;
         const keywords: string[] = [];

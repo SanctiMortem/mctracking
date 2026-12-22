@@ -303,8 +303,24 @@ export function expandFace(abilities: Ability[], face: KeywordFace): Ability[] {
     if (a.kind === 'triggered' && a.event.on === 'cycles' && a.event.what?.quantifier === 'this' && (a.zone === undefined || a.zone === 'hand')) { changed = true; return { ...a, zone: 'graveyard' as const }; }
     return a;
   });
-  const extra = abilities.flatMap((a) => (a.kind === 'keyword' ? keywordAbilities(a, face) : []));
+  const extra = abilities.flatMap((a, i) => (a.kind !== 'keyword' ? [] : a.name.toLowerCase() === 'backup' ? backup(a, abilities.slice(i + 1)) : keywordAbilities(a, face)));
   return extra.length || changed ? [...fixed, ...extra] : abilities;
+}
+
+/**
+ * 702.165a: "Backup N" means "When this creature enters, put N +1/+1 counters on target creature. If that's another
+ * creature, it also gains the non-backup abilities of this creature printed below this one until end of turn."
+ * `below`: the abilities printed after it (702.165c: only printed ones; 702.165d: fixed as it triggers).
+ */
+function backup(k: KeywordAbility, below: Ability[]): Ability[] {
+  const n = numberOf(k);
+  if (n === null) return [];
+  const printed = below.filter((a) => !(a.kind === 'keyword' && a.name.toLowerCase() === 'backup'));
+  const keywords = printed.flatMap((a) => (a.kind === 'keyword' ? [`${a.name.toLowerCase()}${a.param ? ` ${a.param}` : ''}`] : []));
+  const others = printed.filter((a) => a.kind !== 'keyword');
+  const effects: Effect[] = [{ kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: n }];
+  if (keywords.length || others.length) effects.push({ kind: 'grant', what: { quantifier: 'that', notThis: true }, keywords, ...(others.length ? { abilities: others } : {}), duration: 'end_of_turn' });
+  return [triggered({ on: 'enters', what: THIS }, effects)];
 }
 
 /**

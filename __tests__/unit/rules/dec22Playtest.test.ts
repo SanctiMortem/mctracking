@@ -7,6 +7,7 @@ import type { CardDef } from '@/game';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { targetSlots } from '@/rules/stack/resolve';
+import { charsFor } from '@/rules/engine/characteristics';
 import { LiveTable, type CardSpec } from './liveTable';
 
 const rec = (name: string, typeLine: string, abilities: Ability[], pt?: [string, string]): CardBehaviour =>
@@ -139,5 +140,46 @@ describe('PH-03: a blitzed creature another player took is not sacrificed by the
     expect([g.t.players[0].zones.hand.length, g.t.players[1].zones.hand.length]).toEqual([hands[0], hands[1] + 1]);
     expect(g.t.cards[racer].controller).toBe(0);
     expect(notes(g)).toMatch(/Racer: Gabo doesn't control it, so the engine doesn't sacrifice it \(701\.21a\)/);
+  });
+});
+
+describe('PH-04: backup N (702.165a)', () => {
+  // Flying (printed before backup: not given), backup 1, deathtouch, "whenever this deals combat damage to a player, you gain 2 life".
+  const SQUIRE = rec('Squire', 'Creature — Human Knight', [
+    { kind: 'keyword', name: 'flying' },
+    { kind: 'keyword', name: 'backup', param: '1' },
+    { kind: 'keyword', name: 'deathtouch' },
+    { kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what: { quantifier: 'this' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 2 }] },
+  ], ['2', '2']);
+  const CARDS: Record<string, CardSpec> = { ...BASE, Squire: ['Creature — Human Knight', '', ['2', '2'], 3, '{2}{B}'] };
+  const kws = (g: LiveTable, iid: string) => (charsFor({ table: g.t, overlay: g.snap.overlay } as never, g.behaviourOf)(iid)?.keywords ?? []).map((k) => k.toLowerCase());
+  const cast = (pick: 'Bear' | 'Squire') => {
+    const g = new LiveTable(CARDS, [['Squire', 'Bear'], ['Elf']], { Squire: SQUIRE }).put(0, 'Bear').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Squire'), pay: { self: true } });
+    settle(g);
+    for (let i = 0; i < 4 && g.snap.pending; i++) { const q = g.question as { among: string[] }; answer(g, [pick === 'Bear' ? g.field('Bear')[0] : g.field('Squire')[0]].filter((x) => q.among.includes(x))); settle(g); }
+    return g;
+  };
+
+  it('on another creature: the counter, and the abilities printed below backup until end of turn', () => {
+    const g = cast('Bear');
+    const bear = g.field('Bear')[0];
+    expect(g.t.cards[bear].counters['+1/+1']).toBe(1);
+    expect(kws(g, bear)).toContain('deathtouch');
+    expect(kws(g, bear)).not.toContain('flying');
+    // The given trigger works: the Bear hits a player and its controller gains 2.
+    g.act({ kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: bear, defender: 1 }] } as never);
+    settle(g);
+    g.act({ kind: 'advance', seat: 0, until: 'main2' } as never);
+    settle(g);
+    expect(g.t.players[1].life).toBe(37);
+    expect(g.t.players[0].life).toBe(42);
+  });
+
+  it('on itself: only the counter', () => {
+    const g = cast('Squire');
+    const sq = g.field('Squire')[0];
+    expect(g.t.cards[sq].counters['+1/+1']).toBe(1);
+    expect(notes(g)).not.toMatch(/backup|can't tell/);
   });
 });
