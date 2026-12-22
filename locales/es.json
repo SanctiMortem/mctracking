@@ -1176,7 +1176,12 @@
       "letCast": "Puedo lanzarla",
       "letPlay": "Puedo jugarla (también tierras)",
       "exileFaceTitle": "¿Boca arriba o boca abajo?",
-      "exileLetTitle": "¿Puedes jugarla?"
+      "exileLetTitle": "¿Puedes jugarla?",
+      "onAdventure": "En una aventura",
+      "foretold": "Presagiada",
+      "foretoldLater": "Presagiada · desde el próximo turno",
+      "foretoldWait": "Presagiada este turno: lánzala desde tu próximo turno (702.143a)",
+      "graveyardCastable": "{{n}} que puedes lanzar o jugar desde tu cementerio"
     },
     "libraryTop": {
       "read": "Mirar la carta de arriba: {{name}}",

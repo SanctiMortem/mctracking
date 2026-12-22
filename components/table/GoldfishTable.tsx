@@ -52,7 +52,7 @@ import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from '
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
-import { permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
+import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, RulesBar, tableChoices, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
@@ -253,6 +253,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const allowedForMe = useCallback((iid: string) => (behaviourOf ? permissionsFor(state, iid, behaviourOf, [SEAT]).some((e) => e.seat === SEAT) : false), [state, behaviourOf]);
   const onLetPlay = useMemo(() => (rules ? (iid: string) => setSheet({ kind: 'let-play', iid }) : undefined), [rules]);
   const elsewhereIds = useMemo(() => new Set(elsewhere.map((e) => e.iid)), [elsewhere]);
+  // Flashback, escape, unearth, "you may play lands from your graveyard": a count on the graveyard pile.
+  const gyCastable = useMemo(() => (behaviourOf && rules ? graveyardCastables(state, SEAT, behaviourOf).length : 0), [state, behaviourOf, rules ? 1 : 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const handOthers = useMemo(() => elsewhere.map((e) => ({ iid: e.iid, tag: [e.holder === SEAT ? whereText(state, e, SEAT) : state.players[e.holder]?.name ?? '', untilText(state, e, SEAT)].filter(Boolean).join(' · ') })), [elsewhere, state]);
 
   // ── Drops ────────────────────────────────────────────────────────────────
@@ -472,11 +474,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The right column of a phone in landscape is narrow too: the compact buttons fit it.
   const turnArea = <TurnArea compact={narrow || (wide && !isTablet(winW, winH))} small={!lifted || wide} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
-    <Piles state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
+    <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
   // Portrait: one button for your zones; Library, Graveyard and Exile pop out above it in a line
   // (on a tap, and on their own while you drag a card).
-  const zoneButton = <ZonePop compact={narrow} state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
+  const zoneButton = <ZonePop gyCastable={gyCastable} compact={narrow} state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
   // The width the hand has: the whole screen in portrait, the middle in landscape.
   const tablet = isTablet(winW, winH);
   const rightW = tablet ? RIGHT_COL_TABLET_W : RIGHT_COL_W;
@@ -1115,7 +1117,7 @@ const FieldCard = memo(function FieldCard({
  * Your library, graveyard and exile, small, still drop targets, then More. A row in the portrait
  * bottom bar; a column down the left rail in landscape.
  */
-function Piles({ state, vertical, extra, onLibrary, onZone, onMore }: { state: TableState; vertical: boolean; /** Under More (the landscape rail): Mana. */ extra?: ReactNode; onLibrary: () => void; onZone: (zone: ZoneId) => void; onMore: () => void }) {
+function Piles({ state, vertical, extra, onLibrary, onZone, onMore, gyCastable = 0 }: { state: TableState; vertical: boolean; /** Under More (the landscape rail): Mana. */ extra?: ReactNode; onLibrary: () => void; onZone: (zone: ZoneId) => void; onMore: () => void; /** Graveyard cards you may cast or play from there. */ gyCastable?: number }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width, height } = useWindowDimensions();
@@ -1139,7 +1141,7 @@ function Piles({ state, vertical, extra, onLibrary, onZone, onMore }: { state: T
             <CardBack width={pileW} />
           ) : null}
         </Pile>
-        <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={() => onZone('graveyard')} emptyIcon="trash-2">
+        <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={() => onZone('graveyard')} emptyIcon="trash-2" castable={gyCastable}>
           {gy ? <BoardCard def={shownDef(state, state.cards[gy])} card={state.cards[gy]} width={pileW} /> : null}
         </Pile>
         <Pile zone="exile" label={tw('bar.exile')} count={me.zones.exile.length} width={pileW} onPress={() => onZone('exile')} emptyIcon="slash">
@@ -1175,7 +1177,7 @@ function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true, comp
  * in a line, each with its top card and count (tap one to look into it); they also pop out on their
  * own while you drag a card, as drop targets.
  */
-function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onLibrary: () => void; onZone: (zone: ZoneId) => void; /** Narrow bar: the card and its count only (the words are in the accessibility label and the piles). */ compact?: boolean }) {
+function ZonePop({ state, onLibrary, onZone, compact, gyCastable = 0 }: { state: TableState; onLibrary: () => void; onZone: (zone: ZoneId) => void; /** Narrow bar: the card and its count only (the words are in the accessibility label and the piles). */ compact?: boolean; /** Graveyard cards you may cast or play from there. */ gyCastable?: number }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { draggingId } = useDrag() as ReturnType<typeof useDrag> & { draggingId?: { value: string } };
@@ -1202,7 +1204,7 @@ function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onL
       {shown ? (
         <View style={styles.zonePop} testID="zone-pop">
           <Pile zone="exile" label={tw('bar.exile')} count={me.zones.exile.length} width={pileW} onPress={pick(() => onZone('exile'))} emptyIcon="slash">{top('exile')}</Pile>
-          <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={pick(() => onZone('graveyard'))} emptyIcon="trash-2">{top('graveyard')}</Pile>
+          <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={pick(() => onZone('graveyard'))} emptyIcon="trash-2" castable={gyCastable}>{top('graveyard')}</Pile>
           <Pile zone="library" label={tw('bar.library')} count={me.zones.library.length} width={pileW} onPress={pick(onLibrary)}>
             {libTop ? <LibraryTopCard state={state} top={libTop} width={pileW} /> : me.zones.library.length ? <CardBack width={pileW} /> : null}
           </Pile>
@@ -1218,7 +1220,7 @@ function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onL
         {compact ? null : <View style={styles.zoneBtnText}>
           <Text style={styles.zoneBtnLabel}>{tw('bar.zones')}</Text>
           <Text style={styles.zoneBtnCounts} numberOfLines={1}>
-            <Feather name="trash-2" size={10} color={T.muted} />{` ${me.zones.graveyard.length}  `}<Feather name="slash" size={10} color={T.muted} />{` ${me.zones.exile.length}`}
+            <Feather name="trash-2" size={10} color={T.muted} />{` ${me.zones.graveyard.length}`}{gyCastable ? <Text style={{ color: T.accent }}>{` ⚡${gyCastable}`}</Text> : null}{'  '}<Feather name="slash" size={10} color={T.muted} />{` ${me.zones.exile.length}`}
           </Text>
         </View>}
       </Pressable>
@@ -1270,6 +1272,7 @@ function Pile({
   width,
   onPress,
   emptyIcon,
+  castable = 0,
   children,
 }: {
   zone: DropZone;
@@ -1278,18 +1281,26 @@ function Pile({
   width: number;
   onPress: () => void;
   emptyIcon?: keyof typeof Feather.glyphMap;
+  /** Cards in it you may cast or play from there (flashback, escape, …): a small gold count. */
+  castable?: number;
   children: ReactNode;
 }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef(zone);
   return (
-    <Pressable ref={z.ref} onLayout={z.onLayout} onPress={onPress} style={[styles.pile, { width: Math.max(46, width + 8) }]} accessibilityRole="button" accessibilityLabel={`${label}, ${count} cards`}>
+    <Pressable ref={z.ref} onLayout={z.onLayout} onPress={onPress} style={[styles.pile, { width: Math.max(46, width + 8) }]} accessibilityRole="button" accessibilityLabel={`${label}, ${count} cards${castable ? `. ${tw('mayPlay.graveyardCastable', { n: castable })}` : ''}`}>
       <View style={[styles.pileSlot, { width, height: width * CARD_RATIO }]}>
         {children ?? (emptyIcon ? <Feather name={emptyIcon} size={Math.round(width * 0.38)} color={T.muted} /> : null)}
         {count > 0 ? (
           <View style={styles.pileCount}>
             <Text style={styles.pileCountText}>{count}</Text>
+          </View>
+        ) : null}
+        {castable > 0 ? (
+          <View style={styles.pileCastable} testID={`${zone}-castable`} pointerEvents="none">
+            <Feather name="zap" size={9} color={T.accent} />
+            <Text style={styles.pileCastableText}>{castable}</Text>
           </View>
         ) : null}
       </View>
@@ -1561,6 +1572,8 @@ const createStyles = tableStyles((T) => ({
     borderColor: T.line,
   },
   pileCountText: { fontFamily: T.fontMedium, color: T.text, fontSize: 10 },
+  pileCastable: { position: 'absolute', bottom: -6, left: -8, minWidth: 20, height: 18, paddingHorizontal: 3, borderRadius: 9, flexDirection: 'row', gap: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: T.raised, borderWidth: 1, borderColor: T.accent },
+  pileCastableText: { fontFamily: T.fontMedium, color: T.accent, fontSize: 10 },
   pileSlot: {
     borderRadius: 6,
     borderWidth: 1,

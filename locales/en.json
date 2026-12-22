@@ -1176,7 +1176,12 @@
       "letCast": "I may cast it",
       "letPlay": "I may play it (lands too)",
       "exileFaceTitle": "Face up or face down?",
-      "exileLetTitle": "May you play it?"
+      "exileLetTitle": "May you play it?",
+      "onAdventure": "On an adventure",
+      "foretold": "Foretold",
+      "foretoldLater": "Foretold · from next turn",
+      "foretoldWait": "Foretold this turn: cast it from your next turn (702.143a)",
+      "graveyardCastable": "{{n}} you may cast or play from your graveyard"
     },
     "libraryTop": {
       "read": "Look at the top card: {{name}}",
