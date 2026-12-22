@@ -41,7 +41,7 @@ import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, c
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
-import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
+import { ALT_KINDS, altCosts, altCostWhyNot, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
@@ -54,7 +54,7 @@ import { activationKey, activationProblem, hasFlash, restrictionHolds, timingPro
 import { canAct } from './autopass';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo } from './objects';
 import type { Ability, CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
-import { bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
+import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
 import { applyPayHelp, offeringChoices, payHelps, spellCost, unlockCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, blockChoices, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
@@ -685,6 +685,7 @@ class Live {
     const d = detectAndRemember(this.view, events, ls, ls, this.behaviourOf);
     this.snap = { ...this.snap, overlay: d.overlay };
     this.sayUnsure(d.unsure);
+    if (d.stopped) this.note(...d.stopped);
     this.pushTriggers(d.triggered);
   }
 
@@ -1216,7 +1217,7 @@ class Live {
     // Tapped to pay a cost right now: the player knows what it is; said only when it's left floating.
     if (quiet) return;
     const strings = [only ? `only for ${only}` : entry.only ? `for ${entry.only}` : '', onSpent ? 'its ability triggers when it pays for the spell the card names' : '', e.grantsSpell?.cantBeCountered ? "a spell it pays for can't be countered" : '', e.persists ? `it stays ${e.persists === 'end_of_turn' ? 'until end of turn' : e.persists === 'this_combat' ? 'until end of combat' : String(e.persists).replace(/_/g, ' ')}` : '', e.grantsSpell?.entersWith ? `a spell it pays for${e.grantsSpell.entersWith.ifSpell?.is?.includes('commander') ? ', if it is your commander,' : ''} enters with extra ${e.grantsSpell.entersWith.counter} counters` : ''].filter(Boolean);
-    this.note(`${source}: ${this.table.players[seat]?.name} adds ${poolText(mana)} (${strings.join('; ')})`);
+    this.note(`${source}: ${addsWords(this.table.players[seat]?.name, mana)}${strings.length ? ` (${strings.join('; ')})` : ''}`);
   }
 
   private static tiedTo(e: Extract<Effect, { kind: 'add_mana' }>): boolean { return !!(e.spendOn || e.spendOnly || e.grantsSpell || e.persists || e.spendOnFaceUp || e.notSpendOn); }
@@ -1849,7 +1850,10 @@ class Live {
       // "You may spend mana as though it were mana of any type to cast it": its cost, payable with any mana.
       : grant?.anyManaType && !cast.free && !cast.alt && def.manaCost ? { alt: 'other' as const, label: def.name, mana: anyTypeCost(def.manaCost), costs: [] } : undefined;
     if (cast.alt === 'foretell' && !duringResolution && card.chosen?.foretoldTurn === String(this.table.turn)) throw new Error(`${def.name}: it was foretold this turn — it can be cast for its foretell cost only on a later turn (702.143a)`);
-    if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) throw new Error(`${def.name}: it can't be cast that way now`);
+    if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) {
+      const why = altCostWhyNot(this.view, this.behaviourOf, seat, iid, cast.alt);
+      throw new Error(`${def.name}: it can't be cast that way now${why ? ` — ${why}` : ''}`);
+    }
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
     // 118.9: "if the … cost was paid": the card's own alternative cost is the one being paid (the engine's word, never the phone's).
     delete cast.ownAlt;
@@ -3119,7 +3123,7 @@ class Live {
       for (const part of y) made = addPool(made, this.pickYield(m.seat, top.source.name, part.made, undefined));
       if (!poolTotal(made)) continue;
       if (Live.tiedTo(e)) this.addTied(m.seat, made, e, top.source.iid ?? undefined, top.source.name);
-      else { this.addMana(m.seat, made); this.note(`${top.source.name}: ${this.table.players[m.seat]?.name} adds ${poolText(made)} (floating until the end of the step)`); }
+      else { this.addMana(m.seat, made); this.note(`${top.source.name}: ${addsWords(this.table.players[m.seat]?.name, made)} (floating until the end of the ${this.table.step === 'main1' || this.table.step === 'main2' ? 'phase' : 'step'})`); }
     }
     // A card an effect casts as it resolves that can't be cast after all (601.2c: no legal target; "can't cast
     // spells") isn't cast: cascade puts it on the bottom with the rest (702.85a), discover into the hand (701.57a).
@@ -4193,7 +4197,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries/i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards); nothing there could be put/i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

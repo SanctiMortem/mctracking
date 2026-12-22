@@ -4,12 +4,17 @@
  *  - PG-01 "choose one that hasn't been chosen this turn": per permanent (a new object after a flicker, 400.7), per
  *          ability; greyed in the question with why, refused if sent anyway; simultaneous triggers each choose in
  *          turn; with every mode used the trigger is removed (700.2b, 603.3c); a chip on the card lists them.
+ *  - PG-06 rebound (702.88a): exiled as it resolves, a coming-up delayed trigger, cast free at the next upkeep.
+ *  - PG-05 conspire (702.78a) and PG-02 new targets for storm / replicate / conspire copies (707.10c).
+ *  - PG-03 a trigger a static ability stops is said; PG-04 mana notes in symbols; PG-07 no empty "take up to 0"
+ *          question; PG-08 refusal reasons in a player's words.
  */
 import { apply, type CardDef } from '@/game';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { permanentStatus } from '@/components/table/playerStatus';
 import { pendingAll } from '@/components/table/pending';
+import { addsWords, manaWords } from '@/rules/engine/mana';
 import { LiveTable, type CardSpec } from './liveTable';
 
 const rec = (name: string, typeLine: string, abilities: Ability[], pt?: [string, string]): CardBehaviour =>
@@ -145,6 +150,64 @@ describe('PG-06: rebound (702.88a)', () => {
     drive(g, (x) => (x.kind === 'may' ? false : undefined));
     expect(g.t.players[0].life).toBe(42);
     expect(zones(g)).toEqual({ gy: 0, ex: 1 });
+  });
+});
+
+describe('PG-03 / PG-04 / PG-07 / PG-08: what the table is told', () => {
+  const CARDS: Record<string, CardSpec> = {
+    ...BASE,
+    Matron: ['Creature — Human', '', ['4', '7'], 4, '{2}{W}{W}'],
+    Greeter: ['Creature — Elf', '', ['1', '1'], 1, '{G}'],
+    Lady: ['Legendary Creature — Elf', '', ['3', '3'], 5, '{3}{G}{G}'],
+    Peek: ['Sorcery', '', undefined, 1, '{G}'],
+    Tower: ['Land', ''],
+    Ward: ['Instant', '', undefined, 3, '{2}{U}'],
+  };
+  const records = {
+    // "Permanents entering don't cause abilities of permanents your opponents control to trigger."
+    Matron: rec('Matron', 'Creature — Human', [{ kind: 'static', effect: { kind: 'no_triggers', cause: { on: 'enters', what: { quantifier: 'a', noun: 'permanent' } }, whose: 'opponent' } } as Ability], ['4', '7']),
+    Greeter: rec('Greeter', 'Creature — Elf', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] } as Ability], ['1', '1']),
+    // Whenever another creature you control enters, add {G}{G}{G}.
+    Lady: rec('Lady', 'Legendary Creature — Elf', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'another', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'add_mana', produces: ['{G}', '{G}', '{G}'] }] } as Ability], ['3', '3']),
+    // "Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. Otherwise put it into your hand."
+    Peek: spell('Peek', 'Sorcery', [{ kind: 'dig', who: 'you', amount: 1, take: { upTo: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] }, to: 'battlefield', tapped: true, optional: true }, rest: 'hand' } as Effect]),
+    // "{T}: Draw a card. Activate only if you attacked with two or more creatures this turn."
+    Tower: rec('Tower', 'Land', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'draw', who: 'you', amount: 1 }], isManaAbility: false, restriction: { kind: 'this_turn', event: { on: 'attack_declared', who: 'you', min: 2 } } } as Ability]),
+    // "If you control a commander, you may cast this spell without paying its mana cost."
+    Ward: rec('Ward', 'Instant', [{ kind: 'static', zone: 'stack', effect: { kind: 'alt_cost', costs: 'free', condition: { kind: 'controls', who: 'you', what: { quantifier: 'a', noun: 'permanent', is: ['commander'] }, atLeast: 1 } } } as Ability, { kind: 'spell', effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]),
+  };
+
+  it('PG-03: a trigger a static stops is said, naming both cards', () => {
+    const g = new LiveTable(CARDS, [['Greeter'], ['Matron']], records).put(1, 'Matron').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Greeter'), pay: { self: true } }); drive(g);
+    expect(g.t.players[0].life).toBe(40);
+    expect(notes(g)).toMatch(/Matron stops Greeter's triggered ability: Greeter entering doesn't cause it to trigger/);
+  });
+
+  it('PG-04: mana is said in symbols, with the right verb', () => {
+    const g = new LiveTable(CARDS, [['Lady', 'Bear'], ['Cub']], records).put(0, 'Lady').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: { self: true } }); drive(g);
+    expect(notes(g)).toMatch(/Lady: Gabo adds \{G\}\{G\}\{G\} \(floating until the end of the phase\)/);
+    expect(manaWords({ C: 8 })).toBe('8 colourless');
+    expect(manaWords({ U: 1, any: 2 })).toBe('{U} and 2 mana of any type');
+    expect(addsWords('You', { G: 1 })).toBe('You add {G}');
+  });
+
+  it('PG-07: nothing to take: no question, and the table is told where the card went (not which card)', () => {
+    const g = new LiveTable(CARDS, [['Peek', 'Cub'], ['Ox']], records);
+    g.t = apply(g.t, { type: 'move', seat: 0, iids: [g.hand('Cub')], to: 'library', where: 'top' });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Peek'), pay: { self: true } }); drive(g);
+    expect(g.snap.pending).toBeFalsy();
+    expect(g.t.players[0].zones.hand.map((x) => g.t.defs[g.t.cards[x].defId].name)).toContain('Cub');
+    expect(notes(g)).toMatch(/Peek: Gabo looked at the top card; nothing there could be put onto the battlefield, so it goes to their hand/);
+    expect(notes(g)).not.toMatch(/Cub|do it by hand/);
+  });
+
+  it('PG-08: refusals say the reason as a player would', () => {
+    const g = new LiveTable(CARDS, [['Tower', 'Ward'], ['Cub']], records).put(0, 'Tower').act({ kind: 'start' });
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: g.field('Tower')[0], index: 0 })).toMatch(/Tower: activate only if you attacked with two or more creatures this turn \(602\.5b\)/);
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Ward'), info: { alt: 'other' }, pay: { self: true } } as never)).toMatch(/Ward: it can't be cast that way now — free only while you control a commander/);
   });
 });
 

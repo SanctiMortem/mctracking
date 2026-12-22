@@ -131,6 +131,8 @@ export interface Detection {
   /** Ability keys that triggered and matching-event counts, to add to the turn memory. */
   fired: string[];
   seen: Record<string, number>;
+  /** Triggers a static ability stopped ("permanents entering don't cause abilities … to trigger"), said once per event. */
+  stopped?: string[];
 }
 
 export interface Listener {
@@ -616,7 +618,7 @@ export interface DetectOptions {
  * `lookBack` / `lookForward`: listeners just before and just after the batch.
  */
 export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookForward: Listener[], opts: DetectOptions = {}): Detection {
-  const out: Detection = { triggered: [], unsure: [], fired: [], seen: {} };
+  const out: Detection = { triggered: [], unsure: [], fired: [], seen: {}, stopped: [] };
   const memory = opts.memory;
   const batchFired = new Map<string, Triggered>(); // "one or more": once per batch
   const firedNow = new Set<string>();
@@ -639,14 +641,25 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
     ];
     // "Permanents entering don't cause abilities of permanents your opponents control to trigger" (Elesh Norn, Mother of
     // Machines): the controllers whose permanents this event triggers nothing of.
-    const silenced = new Set<SeatId>();
+    const silenced = new Map<SeatId, Listener>();
     for (const q of quiet) {
       if (!matches(q.effect.cause, ev, { iid: q.by.iid, controller: q.by.controller })) continue;
-      for (const seat of seats) if (q.effect.whose === 'any' || (q.effect.whose === 'you') === (seat === q.by.controller)) silenced.add(seat);
+      for (const seat of seats) if ((q.effect.whose === 'any' || (q.effect.whose === 'you') === (seat === q.by.controller)) && !silenced.has(seat)) silenced.set(seat, q.by);
     }
     for (const l of listeners) {
       if (!l.behaviour) continue;
-      if (l.zone === 'battlefield' && silenced.has(l.controller)) continue;
+      const stopper = l.zone === 'battlefield' ? silenced.get(l.controller) : undefined;
+      if (stopper) {
+        // Said, so the player sees why nothing happened: each of this permanent's abilities that would have triggered.
+        l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability) => {
+          if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield') return;
+          if (matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined) !== true) return;
+          const why = ev.kind === 'enters' ? `${ev.obj.name || 'a permanent'} entering` : ev.kind === 'dies' ? `${ev.obj.name || 'a creature'} dying` : 'that event';
+          const line = `${stopper.behaviour?.name ?? 'A static ability'} stops ${l.behaviour!.name}'s triggered ability: ${why} doesn't cause it to trigger`;
+          if (!out.stopped!.includes(line)) out.stopped!.push(line);
+        }));
+        continue;
+      }
       l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability, index) => {
         if (a.kind !== 'triggered') return;
         // 712.8: only the face it has now (up on the battlefield, the front elsewhere, the one being cast).

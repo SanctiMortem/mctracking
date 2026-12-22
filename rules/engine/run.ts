@@ -436,6 +436,8 @@ export interface Detected {
   overlay: RulesOverlay;
   triggered: Triggered[];
   unsure: string[];
+  /** Triggers a static ability stopped (Elesh Norn, Mother of Machines), in words for the log. */
+  stopped?: string[];
 }
 
 const STEP_ORDER = ['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat', 'main2', 'end', 'cleanup'];
@@ -546,7 +548,7 @@ export function detectAndRemember(
   if (leftNow.length) next = applyOverlay(next, { type: 'delayed_forget', iids: leftNow });
   // The monarch, the initiative and dungeon rooms (724, 725, 309.4c): triggers no card carries.
   fired.push(...inherentTriggers(table, events));
-  return { overlay: next, triggered: [...d.triggered, ...fired], unsure: d.unsure };
+  return { overlay: next, triggered: [...d.triggered, ...fired], unsure: d.unsure, ...(d.stopped?.length ? { stopped: d.stopped } : {}) };
 }
 
 /**
@@ -734,6 +736,7 @@ export function settle(
     }
     out.triggered.push(...d.triggered);
     out.unsure.push(...d.unsure);
+    if (d.stopped) out.notes.push(...d.stopped);
     out.happened.push(...extra, ...happened);
     if (backNow.length) batch(backNow, []);
   };

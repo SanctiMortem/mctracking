@@ -14,6 +14,7 @@ import { freeCast, grantedAltCosts } from './restrictions';
 import { activeStatics } from './statics';
 import { fitsObject, objInfo } from './objects';
 import { castsThisTurn } from '../stack/triggers';
+import { conditionWords } from '../stack/words';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
@@ -239,4 +240,34 @@ export function overloaded(effects: Effect[]): Effect[] {
     return out;
   };
   return swap(effects) as Effect[];
+}
+
+/**
+ * Why `seat` can't cast this card with the way of casting `alt` right now, as a player would say it ("free only
+ * while you control a commander", "only from your graveyard"); null when the engine can't say more.
+ */
+export function altCostWhyNot(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, alt: string): string | null {
+  const card = view.table.cards[iid];
+  const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
+  if (!card || !b) return null;
+  const zones = view.table.players[seat]?.zones;
+  const abilities = b.faces[card.faceIndex]?.abilities ?? b.faces[0].abilities;
+  if (alt === 'other') {
+    const own = abilities.find((a) => a.kind === 'static' && a.effect.kind === 'alt_cost' && (a.zone ?? 'stack') === 'stack' && !a.effect.what);
+    const e = own?.kind === 'static' && own.effect.kind === 'alt_cost' ? own.effect : undefined;
+    if (e?.condition !== undefined) return `${e.costs === 'free' ? 'free' : 'that cost'} only while ${conditionWords(e.condition)}`;
+    return null;
+  }
+  const kw = abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === alt);
+  if (!kw) return `it has no ${alt}`;
+  const fromYard = ['flashback', 'escape', 'retrace', 'disturb'];
+  if (fromYard.includes(alt) && !zones?.graveyard.includes(iid)) return `${alt} works only from your graveyard`;
+  if ((alt === 'warp' || alt === 'sneak') && !zones?.hand.includes(iid)) return `${alt} works only from your hand`;
+  if (alt === 'blitz' && !zones?.hand.includes(iid) && !zones?.command.includes(iid)) return 'blitz works only from your hand or the command zone';
+  if (alt === 'spectacle') return 'spectacle only after an opponent lost life this turn';
+  if (alt === 'surge') return 'surge only after you cast another spell this turn';
+  if (alt === 'sneak') return 'sneak only in your declare blockers step, with an unblocked attacker to return';
+  if (alt === 'foretell') return card.faceDown ? 'only on a later turn than the one it was foretold' : 'it has to be foretold first (exiled face down from your hand)';
+  if (alt === 'miracle') return 'miracle is cast as you draw it, by hand';
+  return null;
 }

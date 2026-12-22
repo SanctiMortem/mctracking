@@ -37,7 +37,7 @@ describe('"Activate only if …" and "only once each turn" (602.5b, R16)', () =>
   it('refused until a token was created this turn', () => {
     const g = new LiveTable(CARDS, [['Idol', 'Maker']], { Idol: IDOL }).put(0, 'Idol').act({ kind: 'start' });
     const [idol] = g.field('Idol');
-    expect(g.refusal({ kind: 'activate', seat: 0, iid: idol, index: 0 })).toMatch(/Idol: activate only if token created happened this turn \(602\.5b\)/);
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: idol, index: 0 })).toMatch(/Idol: activate only if you created a token this turn \(602\.5b\)/);
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Maker') }).act({ kind: 'pass', seat: 0 });
     g.act({ kind: 'activate', seat: 0, iid: idol, index: 0 }).act({ kind: 'pass', seat: 0 });
     expect(life(g)).toBe(41);
