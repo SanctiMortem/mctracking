@@ -20,6 +20,7 @@ import { viewerName } from '@/game/faceDown';
 import { halvesOf, layoutOf } from '@/rules/engine/halves';
 
 import type { TypeChip } from './cardIcons';
+import { effectWords } from './playerInfo';
 import { tw } from './words';
 
 export interface PlayerBadge {
@@ -95,12 +96,16 @@ export function playerBadges(state: TableState, seat: SeatId): PlayerBadge[] {
   }
   for (const e of (o.playerEffects ?? []) as PlayerEffect[]) {
     if (e.seat !== seat) continue;
-    const what = [
+    // S-13: the next spell's keywords, double damage, entering tapped and cost changes in words (playerInfo.ts).
+    const more = effectWords(e);
+    const own = [
       e.keywords?.length ? e.keywords.map(title).join(', ') : '',
-      e.rule ? ruleWords(e.rule, 'player') : '',
+      e.rule && e.rule.kind !== 'cost_change' ? ruleWords(e.rule, 'player') : '',
       e.extraLands ? `May play ${e.extraLands} more land${e.extraLands === 1 ? '' : 's'}` : '',
-    ].filter(Boolean).join(' · ') || 'An effect';
-    out.push({ key: `p:${e.seq}`, chip: what.length > 22 ? `${what.slice(0, 21)}…` : what, line: [what, e.source ? `from ${e.source}` : '', untilWords(e.until)].filter(Boolean).join(' · ') });
+    ].filter(Boolean);
+    const what = [...own, more?.line ?? ''].filter(Boolean).join(' · ') || 'An effect';
+    const chip = more && !own.length ? more.chip : what;
+    out.push({ key: `p:${e.seq}`, chip: chip.length > 22 ? `${chip.slice(0, 21)}…` : chip, line: [what, e.source ? `from ${e.source}` : '', untilWords(e.until)].filter(Boolean).join(' · ') });
   }
   // 615: damage that would be dealt to this player is prevented (a shield from a resolved spell or ability).
   for (const e of (o.effects ?? []) as Continuous[]) {

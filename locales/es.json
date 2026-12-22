@@ -1077,6 +1077,33 @@
         "cancel": "Deshacer el lanzamiento a medias de {{name}}"
       }
     },
+    "playerInfo": {
+      "less": "{{n}} menos",
+      "more": "{{n}} más",
+      "nextChip": "siguiente",
+      "nextSpell": "El siguiente hechizo que lance este turno tiene {{kws}}",
+      "double": "El daño que recibe se duplica",
+      "doubleToo": "El daño que reciben él y sus permanentes se duplica",
+      "times": "El daño que recibe se multiplica por {{n}}",
+      "timesToo": "El daño que reciben él y sus permanentes se multiplica por {{n}}",
+      "tappedChip": "entra girado",
+      "entersTapped": "{{what}} que controla entran girados",
+      "permanents": "Permanentes",
+      "spell": "hechizo",
+      "costs": "Los hechizos {{what}} que lanza cuestan {{d}}",
+      "nextCosts": "El siguiente {{what}} que lance cuesta {{d}}",
+      "costChange": "Sus hechizos {{what}} cuestan otra cantidad",
+      "thisTurn": "Este turno",
+      "spells": "{{n}} hechizos lanzados este turno ({{all}} en la mesa)",
+      "gained": "Ganó {{n}} vidas este turno",
+      "lost": "Perdió {{n}} vidas este turno",
+      "died": "{{n}} de sus criaturas murieron este turno ({{all}} en la mesa)",
+      "attackedChip": "atacó",
+      "attacked": "Atacó este turno",
+      "lands": "Le quedan {{left}} de {{total}} tierras por jugar este turno",
+      "maxHand": "Tamaño máximo de mano {{n}}",
+      "noMaxHand": "Sin tamaño máximo de mano"
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",

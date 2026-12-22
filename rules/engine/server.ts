@@ -54,6 +54,7 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
       // The host moves the game on for a seat that has been away a while (rules/engine/actFor.ts): checked here, then run in that seat's name.
       let note: string | null = null;
       let forSeat: SeatId | null = null;
+      let act: RulesAction = a;
       if (a.kind === 'act_for') {
         if ((a as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
         const who = (a as { for?: unknown }).for;
@@ -65,11 +66,11 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence
         if ('error' in inner) return { events: [], error: inner.error };
         note = actForNote(state, seat, who, inner.what, snap0?.pending?.text);
         forSeat = who;
-        a = inner.action;
+        act = inner.action;
       }
-      if (a.kind === 'fix' && (a.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
+      if (act.kind === 'fix' && (act.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       // Moves by hand as the server checked them (its own shuffle order and dice).
-      const action: RulesAction = a.kind === 'manual' ? { ...a, events: manual } : a;
+      const action: RulesAction = act.kind === 'manual' ? { ...act, events: manual } : act;
       const r = rulesStep(state, action, catalog.behaviourOf, rng);
       if (r.error) return { events: [], error: r.error };
       // Acting for an away seat: said in the engine's notes on the last snapshot, for every phone.

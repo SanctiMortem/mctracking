@@ -87,7 +87,7 @@ describe('a real exchange: Bolt, Counterspell in response', () => {
     expect(shouldResolve(s)).toBe(true);
 
     const r = resolveItem(t, topItem(s)!, { onStack: s.items.map((i) => i.id) });
-    expect(r.stackEvents).toEqual([{ type: 'counter', id: boltId, by: 1 }]);
+    expect(r.stackEvents).toEqual([{ type: 'counter', id: boltId, by: 1, with: 'Counterspell' }]);
     s = applyStack(s, { type: 'resolve', id: topItem(s)!.id, outcome: r.outcome as 'resolved' });
     for (const e of r.stackEvents) s = applyStack(s, e);
     expect(s.items).toEqual([]);

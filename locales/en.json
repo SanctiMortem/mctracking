@@ -1077,6 +1077,33 @@
         "cancel": "Take back {{name}}'s unfinished cast"
       }
     },
+    "playerInfo": {
+      "less": "{{n}} less",
+      "more": "{{n}} more",
+      "nextChip": "next",
+      "nextSpell": "The next spell they cast this turn has {{kws}}",
+      "double": "Damage dealt to them is doubled",
+      "doubleToo": "Damage dealt to them and their permanents is doubled",
+      "times": "Damage dealt to them is multiplied by {{n}}",
+      "timesToo": "Damage dealt to them and their permanents is multiplied by {{n}}",
+      "tappedChip": "enters tapped",
+      "entersTapped": "{{what}} they control enter tapped",
+      "permanents": "Permanents",
+      "spell": "spell",
+      "costs": "{{what}} spells they cast cost {{d}}",
+      "nextCosts": "The next {{what}} they cast costs {{d}}",
+      "costChange": "Their {{what}} spells cost a different amount",
+      "thisTurn": "This turn",
+      "spells": "{{n}} spells cast this turn ({{all}} at the table)",
+      "gained": "Gained {{n}} life this turn",
+      "lost": "Lost {{n}} life this turn",
+      "died": "{{n}} of their creatures died this turn ({{all}} at the table)",
+      "attackedChip": "attacked",
+      "attacked": "Attacked this turn",
+      "lands": "{{left}} of {{total}} lands left to play this turn",
+      "maxHand": "Maximum hand size {{n}}",
+      "noMaxHand": "No maximum hand size"
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",
