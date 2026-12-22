@@ -42,7 +42,7 @@ import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, la
 import { ALT_KINDS, altCosts, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
-import { grantedListeners, grantedSpellKeywords, withAllGranted } from './keywordAbilities';
+import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
 import { activeStatics, choiceAllows, covers, levelOf } from './statics';
 import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
@@ -1683,6 +1683,8 @@ class Live {
     // first), spree (702.172: each chosen mode's own cost); offering (702.48) takes a sacrificed permanent's cost off.
     const extras: ExtraCost[] = [];
     let replicated = 0;
+    // 601.2b/f, 601.2h: the non-mana part of a chosen additional cost (a kicker that sacrifices a creature), paid with the other costs.
+    const chosenCosts: Cost[] = [];
     const offered: TableEvent[] = [];
     // (118.9d, 601.2f: "without paying its mana cost" waives the mana cost only: a chosen kicker, escalate or spree cost is still paid.)
     {
@@ -1690,8 +1692,15 @@ class Live {
       const mana = (p?: string) => (p && /^(\{[^}]+\})+$/.test(p.trim()) ? p.trim() : null);
       if (kicker?.kind === 'keyword' && cast.kicked) {
         const m = mana(kicker.param);
-        if (m) extras.push({ mana: m.repeat(cast.kicked), label: cast.kicked > 1 ? `kicked ${cast.kicked} times` : 'kicker' });
-        else this.note(`${def.name}: pay the kicker cost by hand (${kicker.param ?? 'see the card'})`);
+        // A kicker cost in the record's own terms ("Kicker—Sacrifice a creature", "{1}, pay 2 life"): mana on the total, the rest paid with the other costs.
+        const kc = m ? null : keywordCost(kicker);
+        const label = cast.kicked > 1 ? `kicked ${cast.kicked} times` : 'kicker';
+        if (m) extras.push({ mana: m.repeat(cast.kicked), label });
+        else if (kc) {
+          const km = kc.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+          if (km) extras.push({ mana: km.repeat(cast.kicked), label });
+          for (let i = 0; i < cast.kicked; i++) chosenCosts.push(...kc.filter((c) => c.kind !== 'mana'));
+        } else this.note(`${def.name}: pay the kicker cost by hand (${kicker.param ?? 'see the card'})`);
       }
       if (cast.offspring && offspringMana) extras.push({ mana: offspringMana, label: 'offspring' });
       // 702.56a: replicate: its cost may be paid any number of times as it is cast; a cast trigger copies it once for each.
@@ -1700,8 +1709,23 @@ class Live {
         const m = mana(rep.param);
         if (!m) this.note(`${def.name}: the engine can't charge its replicate cost (${rep.param ?? 'see the card'}) — pay it and copy the spell by hand, once for each time you paid it (702.56a)`);
         else {
-          replicated = Math.max(0, Math.min(99, Math.floor(Number(this.choose({ kind: 'number', seat, text: `${who}: ${def.name} — replicate ${m}: pay it how many times? (One copy for each; 0 for none) (702.56a)` })) || 0)));
+          replicated = Math.max(0, Math.min(99, Math.floor(Number(cast.replicated ?? this.choose({ kind: 'number', seat, text: `${who}: ${def.name} — replicate ${m}: pay it how many times? (One copy for each; 0 for none) (702.56a)` })) || 0)));
+          cast.replicated = replicated;
           if (replicated) extras.push({ mana: m.repeat(replicated), label: replicated > 1 ? `replicate ${replicated} times` : 'replicate' });
+        }
+      }
+      // 702.157a: squad: paid any number of times as it is cast; as it enters, one token copy of it for each.
+      const squad = kw('squad');
+      if (squad && !duringResolution) {
+        const m = mana(squad.param);
+        const sc = m ? [{ kind: 'mana' as const, mana: m }] : keywordCost(squad);
+        if (!sc) this.note(`${def.name}: the engine can't charge its squad cost (${squad.param ?? 'see the card'}) — pay it by hand and, when it enters, create a token copy of it for each time you paid it (702.157a)`);
+        else {
+          const n = Math.max(0, Math.min(30, Math.floor(Number(cast.squad ?? this.choose({ kind: 'number', seat, text: `${who}: ${def.name} — squad ${squad.param ?? ''}: pay it how many times? (One token copy for each as it enters; 0 for none) (702.157a)` })) || 0)));
+          cast.squad = n;
+          const sm = sc.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+          if (n && sm) extras.push({ mana: sm.repeat(n), label: n > 1 ? `squad ${n} times` : 'squad' });
+          for (let i = 0; i < n; i++) chosenCosts.push(...sc.filter((c) => c.kind !== 'mana'));
         }
       }
       const esc = mana(kw('escalate')?.param);
@@ -1752,7 +1776,7 @@ class Live {
     if (altPick?.alt === 'foretell' && card.faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: false }], []);
     // 601.2c: targets before costs, when a cost takes a permanent away (it may be the target).
     const given = targets;
-    if (!duringResolution && b && idx >= 0 && spell?.kind === 'spell' && cast.alt !== 'overload' && cast.half !== 'fuse') targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }), [...(spell.additionalCosts ?? []), ...(altPick?.costs ?? [])], targets);
+    if (!duringResolution && b && idx >= 0 && spell?.kind === 'spell' && cast.alt !== 'overload' && cast.half !== 'fuse') targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }), [...(spell.additionalCosts ?? []), ...(altPick?.costs ?? []), ...chosenCosts], targets);
     const chosenFirst = targets === given ? [] : Object.entries(targets).flatMap(([k, v]) => (given[k]?.length ? [] : v.flatMap((t) => ('iid' in t ? [t.iid] : []))));
     const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name, undefined, undefined, undefined, pay?.sources) : [];
     // The mana spent to cast it (601.2h), for "if no mana was spent to cast it" (Satoru): the cost the
@@ -1768,7 +1792,8 @@ class Live {
     // (601.2f, 118.9d: also for a spell an effect casts "without paying its mana cost": only the mana cost is waived.
     // One that can't be paid then means the spell isn't cast, 601.2h.)
     let additional: TableEvent[] = [];
-    try { additional = spell?.kind === 'spell' && spell.additionalCosts?.length ? this.payCosts(seat, iid, spell.additionalCosts, def.name, undefined, cast.x, undefined, pay?.sources) : []; }
+    const toPay = [...(spell?.kind === 'spell' ? spell.additionalCosts ?? [] : []), ...chosenCosts];
+    try { additional = toPay.length ? this.payCosts(seat, iid, toPay, def.name, undefined, cast.x, undefined, pay?.sources) : []; }
     catch (err) {
       if (!duringResolution || err instanceof AskNeeded) throw err;
       this.note(`${def.name} isn't cast: its additional cost can't be paid (${(err as Error).message.replace(`${def.name}: `, '')}) (601.2h)`);
@@ -2905,6 +2930,11 @@ class Live {
     if (top.kind === 'spell' && top.cast?.offspring && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
       const name = `${top.source.name} (offspring)`;
       this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `offspring:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' }, exceptions: { power: 1, toughness: 1 } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'offspring' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] }]);
+    }
+    // 702.157a: "When this creature enters, if its squad cost was paid, create a token that's a copy of it for each time its squad cost was paid."
+    if (top.kind === 'spell' && top.cast?.squad && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
+      const name = `${top.source.name} (squad)`;
+      this.pushTriggers([{ sourceIid: src, controller: top.controller, behaviour: { oracleId: `squad:${src}`, name, source: 'reader', version: 1, schema: 1, faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'create_token', who: 'you', amount: top.cast.squad, token: { name: 'copy', types: [], copyOf: { quantifier: 'this' } } }] }] }] } as unknown as CardBehaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'squad' }, copy: 0, context: { player: top.controller, iid: src }, caveats: [] }]);
     }
     // 702.160a: cast prototyped, the permanent has the prototype's mana cost, colour and size: copiable values (a copy of it has them too).
     if (top.kind === 'spell' && top.cast?.alt === 'prototype' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {

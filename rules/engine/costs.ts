@@ -6,9 +6,10 @@
  * "{3}", "− 1 (Goblin Electromancer)", "= {2}". What the engine can't count stays out (the player
  * can still pay less: a shortfall is noted, never blocked).
  */
-import { grantedSpellKeywords } from './keywordAbilities';
+import { grantedSpellKeywords, keywordCost } from './keywordAbilities';
 import { commanderTax } from '@/game/core';
-import type { SeatId } from '@/game/types';
+import type { CastInfo, SeatId } from '@/game/types';
+import { describeCost } from './altCosts';
 import { evalAmount, evalCondition } from './conditions';
 import { costTotal, parseCost, type CostParts } from './mana';
 import { defIdOf, fitsObject, hasType, objInfo } from './objects';
@@ -38,6 +39,52 @@ const deltaOf = (d: string): { sign: 1 | -1; mana: string } | null => {
 
 /** A cost added as the spell is cast (kicker, escalate, a spree mode), or taken off it (offering: the sacrificed permanent's mana cost). */
 export interface ExtraCost { mana: string; label: string; reduce?: boolean }
+
+/**
+ * 601.2b: the optional additional costs a player announces as they cast this card, for the pay sheet: kicker
+ * (702.33a), multikicker (702.33c), offspring (702.175a), replicate (702.56a), squad (702.157a). `mana`: what
+ * each payment adds to the total; `other`: the rest of it in words ("sacrifice a creature"), paid as the spell
+ * is cast; `max`: 1 for a cost paid once at most.
+ */
+export interface OptionalCost { key: 'kicker' | 'multikicker' | 'offspring' | 'replicate' | 'squad'; label: string; mana: string; other: string[]; max: number }
+
+export function optionalCosts(view: EngineView, behaviourOf: BehaviourOf, iid: string): OptionalCost[] {
+  const card = view.table.cards[iid];
+  const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
+  const out: OptionalCost[] = [];
+  for (const a of b?.faces[0]?.abilities ?? []) {
+    if (a.kind !== 'keyword') continue;
+    const k = a.name.toLowerCase() as OptionalCost['key'];
+    if (!['kicker', 'multikicker', 'offspring', 'replicate', 'squad'].includes(k) || out.some((o) => o.key === k)) continue;
+    const costs = keywordCost(a);
+    if (!costs) continue;
+    const mana = costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+    // (Offspring and replicate are charged by the engine only when they are plain mana.)
+    if ((k === 'offspring' || k === 'replicate') && costs.some((c) => c.kind !== 'mana')) continue;
+    const other = costs.filter((c) => c.kind !== 'mana').map(describeCost);
+    const name = k === 'multikicker' ? 'Multikicker' : `${k[0].toUpperCase()}${k.slice(1)}`;
+    out.push({ key: k, label: `${name} ${[mana, ...other].filter(Boolean).join(', ')}`.trim(), mana, other, max: k === 'kicker' || k === 'offspring' ? 1 : 20 });
+  }
+  return out;
+}
+
+/** The extra mana of the optional costs chosen (count per key), for `spellCost`. */
+export function optionalExtras(opts: OptionalCost[], counts: Partial<Record<OptionalCost['key'], number>>): ExtraCost[] {
+  return opts.flatMap((o) => { const n = Math.min(o.max, counts[o.key] ?? 0); return n && o.mana ? [{ mana: o.mana.repeat(n), label: n > 1 ? `${o.key} ×${n}` : o.key }] : []; });
+}
+
+/** What the cast says about them (the engine then doesn't ask again): kicked, offspring, replicated, squad. */
+export function optionalInfo(opts: OptionalCost[], counts: Partial<Record<OptionalCost['key'], number>>): Partial<CastInfo> {
+  const out: Partial<CastInfo> = {};
+  for (const o of opts) {
+    const n = Math.min(o.max, counts[o.key] ?? 0);
+    if (o.key === 'kicker' || o.key === 'multikicker') out.kicked = n;
+    if (o.key === 'offspring') out.offspring = n > 0;
+    if (o.key === 'replicate') out.replicated = n;
+    if (o.key === 'squad') out.squad = n;
+  }
+  return out;
+}
 
 /** "for artifacts", "for Vulcans" (affinity, 702.41a): the permanents counted. */
 function affinityCount(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, param: string): number | null {
