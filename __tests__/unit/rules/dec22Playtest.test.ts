@@ -97,6 +97,26 @@ describe('PH-02: a token as big as the total power of the creatures that died (6
     expect(mold(g).map((d) => `${d.power}/${d.toughness}`)).toEqual(['7/7']);
     expect(notes(g)).not.toMatch(/Mold token\(s\)/);
   });
+
+  it('one of them came back before the trigger resolved: its power as it died, not as the new object (400.7, 608.2h)', () => {
+    // "When this dies, return it to the battlefield"; pumped +2/+2 before the wipe, it comes back a plain 4/4.
+    const PHOENIX = rec('Phoenix', 'Creature — Phoenix', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'battlefield' }] } as Ability], ['4', '4']);
+    const GROW = spell('Grow', 'Instant', [{ kind: 'pump', what: { quantifier: 'target', types: ['creature'] }, power: 2, toughness: 2, duration: 'end_of_turn' } as Effect]);
+    const g = new LiveTable({ ...CARDS, Phoenix: ['Creature — Phoenix', '', ['4', '4'], 4, '{3}{R}'], Grow: ['Instant', '', undefined, 1, '{G}'] }, [['Sporepit', 'Phoenix', 'Bear', 'Grow', 'Wipe']], { ...records, Phoenix: PHOENIX, Grow: GROW }).put(0, 'Sporepit', 'Phoenix', 'Bear').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Grow'), targets: { t0: [{ iid: g.field('Phoenix')[0] }] }, pay: { self: true } });
+    settle(g);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Wipe'), pay: { self: true } });
+    settle(g);
+    // The Sporepit trigger first on the stack: it resolves after the Phoenix is back.
+    for (let i = 0; i < 4 && g.snap.pending; i++) {
+      const q = g.question as { kind: string; items?: { id: string; label: string }[] };
+      answer(g, q.kind === 'order_items' ? [...q.items!].sort((a, b) => Number(!/Sporepit/.test(a.label)) - Number(!/Sporepit/.test(b.label))).map((x) => x.id) : true);
+      settle(g);
+    }
+    expect(g.field('Phoenix')).toHaveLength(1);
+    expect(mold(g).map((d) => `${d.power}/${d.toughness}`)).toEqual(['8/8']);
+    expect(notes(g)).not.toMatch(/do it by hand/);
+  });
 });
 
 describe('PH-03: a blitzed creature another player took is not sacrificed by them (603.7d, 701.21a)', () => {
