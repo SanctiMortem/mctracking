@@ -1177,6 +1177,13 @@
       "letPlay": "Puedo jugarla (también tierras)",
       "exileFaceTitle": "¿Boca arriba o boca abajo?",
       "exileLetTitle": "¿Puedes jugarla?"
+    },
+    "libraryTop": {
+      "read": "Mirar la carta de arriba: {{name}}",
+      "mineHint": "solo tú la ves (una carta te deja mirarla en cualquier momento)",
+      "revealedHint": "revelada: todos la ven",
+      "theirs": "Carta de arriba de {{name}}, revelada: {{card}}. Leerla",
+      "revealedLabel": "arriba"
     }
   },
   "aiKeys": {

@@ -56,6 +56,7 @@ import { permissionLabel, permissionsFor, untilText, whereText } from './mayPlay
 import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, RulesBar, tableChoices, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
+import { LibraryTopCard, shownTop } from './libraryTop';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { TurnLabel } from './TurnLabel';
@@ -675,6 +676,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
 
       <Sheet visible={sheet.kind === 'library'} title="Library" subtitle={`${libSize} cards`} onClose={close}>
+        {/* Your top card, when you may see it (revealed, or "look at the top card any time"): read it large. */}
+        {rules && !mulligan && shownTop(state, SEAT) ? (() => {
+          const t = shownTop(state, SEAT)!;
+          const name = shownDef(state, state.cards[t.iid])?.name ?? '';
+          return <SheetAction label={tw('libraryTop.read', { name })} hint={t.revealed ? tw('libraryTop.revealedHint') : tw('libraryTop.mineHint')} onPress={() => { close(); rules.showPeek({ iid: t.iid, caption: t.revealed ? tw('libraryTop.revealedHint') : tw('libraryTop.mineHint') }); }} />;
+        })() : null}
         {/* "You may play lands / cast spells from the top of your library": the engine's action for the top card, when a card allows it. */}
         {rules && libSize > 0 && !mulligan && state.cards[me.zones.library[0]] ? rules.cardActions(me.zones.library[0]).map((a, i) => (
           <SheetAction key={`top-${i}`} primary={!a.disabled} disabled={!!a.disabled} label={`${a.label} ${state.defs[state.cards[me.zones.library[0]].defId]?.name ?? 'the top card'}`} hint={a.hint} onPress={() => { a.onPress(); close(); }} />
@@ -1116,15 +1123,15 @@ function Piles({ state, vertical, extra, onLibrary, onZone, onMore }: { state: T
     const list = me.zones[zone];
     return list.length ? list[list.length - 1] : null;
   };
-  const libTop = me.zones.library[0];
+  const libTop = shownTop(state, SEAT);
   const gy = top('graveyard');
   const ex = top('exile');
   return (
     <View style={vertical ? styles.pilesColumn : styles.pilesRow}>
       <View style={vertical ? styles.pilesColumn : styles.barPiles}>
         <Pile zone="library" label={tw('bar.library')} count={me.zones.library.length} width={pileW} onPress={onLibrary}>
-          {me.topRevealed && libTop ? (
-            <BoardCard def={shownDef(state, state.cards[libTop])} card={state.cards[libTop]} width={pileW} />
+          {libTop ? (
+            <LibraryTopCard state={state} top={libTop} width={pileW} />
           ) : me.zones.library.length ? (
             <CardBack width={pileW} />
           ) : null}
@@ -1184,7 +1191,7 @@ function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onL
     const id = list.length ? list[list.length - 1] : null;
     return id ? <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={pileW} /> : null;
   };
-  const libTop = me.zones.library[0];
+  const libTop = shownTop(state, SEAT);
   const shown = open || dragging;
   const pick = (f: () => void) => () => { setOpen(false); f(); };
   return (
@@ -1194,7 +1201,7 @@ function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onL
           <Pile zone="exile" label={tw('bar.exile')} count={me.zones.exile.length} width={pileW} onPress={pick(() => onZone('exile'))} emptyIcon="slash">{top('exile')}</Pile>
           <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={pick(() => onZone('graveyard'))} emptyIcon="trash-2">{top('graveyard')}</Pile>
           <Pile zone="library" label={tw('bar.library')} count={me.zones.library.length} width={pileW} onPress={pick(onLibrary)}>
-            {me.topRevealed && libTop ? <BoardCard def={shownDef(state, state.cards[libTop])} card={state.cards[libTop]} width={pileW} /> : me.zones.library.length ? <CardBack width={pileW} /> : null}
+            {libTop ? <LibraryTopCard state={state} top={libTop} width={pileW} /> : me.zones.library.length ? <CardBack width={pileW} /> : null}
           </Pile>
         </View>
       ) : null}

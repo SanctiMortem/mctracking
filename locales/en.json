@@ -1177,6 +1177,13 @@
       "letPlay": "I may play it (lands too)",
       "exileFaceTitle": "Face up or face down?",
       "exileLetTitle": "May you play it?"
+    },
+    "libraryTop": {
+      "read": "Look at the top card: {{name}}",
+      "mineHint": "only you see it (a card lets you look any time)",
+      "revealedHint": "revealed: everyone sees it",
+      "theirs": "{{name}}'s top card, revealed: {{card}}. Read it",
+      "revealedLabel": "top"
     }
   },
   "aiKeys": {
