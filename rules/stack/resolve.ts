@@ -23,6 +23,7 @@ import { CREATURE_TYPES } from '../data/creatureTypes';
 import { costColors, halfManaValue, halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
+import { apply as applyEvent } from '@/game/core';
 import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Comparison, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
@@ -941,9 +942,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     for (const seat of new Set((out.shuffles ?? []).filter((x) => !x.thenTop?.length).map((x) => x.seat))) {
       // Cards this resolution put into the library from elsewhere get new ids at a table with hidden hands:
       // the engine can't order what it can't name. The shuffle then comes after, and it says so.
+      // (At a table with hidden hands a card put into a library gets a new id, 400.7: the table as the events so far
+      // leave it says which; those cards join what this resolution sees, so the shuffle and what follows it are exact.)
       if (Object.entries(moved).some(([x, z]) => z === 'library' && table.cards[x]?.owner === seat && !library[seat].includes(x))) {
-        manual(`${seatName(seat)}'s library is shuffled only after this has resolved — if what came after the shuffle drew or looked at cards from it, redo that by hand`);
-        continue;
+        let sim: TableState | null = table;
+        try { for (const ev of out.tableEvents) sim = applyEvent(sim!, ev); } catch { sim = null; }
+        if (!sim) {
+          manual(`${seatName(seat)}'s library is shuffled only after this has resolved — if what came after the shuffle drew or looked at cards from it, redo that by hand`);
+          continue;
+        }
+        const now = sim.players[seat]?.zones.library ?? [];
+        const fresh = now.filter((x) => !table.cards[x] && sim!.cards[x]);
+        if (fresh.length) {
+          table = { ...table, cards: { ...table.cards, ...Object.fromEntries(fresh.map((x) => [x, sim!.cards[x]])) } };
+          for (const x of fresh) moved[x] = 'library';
+        }
+        library[seat] = [...now];
       }
       if (library[seat].length < 2) continue;
       let order: string[];

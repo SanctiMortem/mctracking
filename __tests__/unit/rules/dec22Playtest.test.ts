@@ -183,3 +183,45 @@ describe('PH-04: backup N (702.165a)', () => {
     expect(notes(g)).not.toMatch(/backup|can't tell/);
   });
 });
+
+describe('PA-06: shuffle a permanent into its library, then reveal the top card (608.2c)', () => {
+  // "Target permanent's owner shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield."
+  const WARP = spell('Swirl', 'Instant', [
+    { kind: 'shuffle', who: 'owner_of_target', what: { quantifier: 'target', noun: 'permanent' } },
+    { kind: 'reveal', who: 'owner_of_target', what: 'top_of_library' },
+    { kind: 'if', condition: { kind: 'that_is', what: { quantifier: 'that', noun: 'card', anyTypes: ['artifact', 'creature', 'enchantment', 'land', 'planeswalker'] } }, then: [{ kind: 'move', what: { quantifier: 'that' }, from: 'library', to: 'battlefield', underControlOf: 'owner_of_target' }] },
+  ]);
+  const CARDS: Record<string, CardSpec> = { ...BASE, Swirl: ['Instant', '', undefined, 3, '{2}{R}'] };
+  /** A table with hidden hands (cards put into a library get new ids), the opponent's library emptied to `keep` cards. */
+  const table = (keep: number) => {
+    const g = new LiveTable(CARDS, [['Swirl'], ['Giant']], { Swirl: WARP });
+    g.t = { ...g.t, hiddenIds: true };
+    const { apply } = require('@/game') as typeof import('@/game');
+    const lib = g.t.players[1].zones.library;
+    g.t = apply(g.t, { type: 'move', seat: 1, iids: lib.slice(keep), to: 'exile' });
+    g.start = g.t;
+    g.put(1, 'Giant').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Swirl'), targets: { t0: [{ iid: g.field('Giant', 1)[0] }] }, pay: { self: true } });
+    settle(g);
+    return g;
+  };
+
+  it('the only card in the library after the shuffle is the shuffled one: it is revealed and comes back', () => {
+    const g = table(0);
+    expect(names(g, 1, 'battlefield')).toContain('Giant');
+    expect(names(g, 1, 'library')).toEqual([]);
+    expect(notes(g)).not.toMatch(/shuffled only after/);
+  });
+
+  it('the shuffle happens before the reveal, and the shuffled-in card is among what can be revealed', () => {
+    const g = table(1);
+    const types = g.log.map((e) => e.type);
+    const shuffle = types.indexOf('shuffle');
+    const put = Math.max(...g.log.map((e, k) => (e.type === 'move' && e.to === 'battlefield' && e.seat === 1 ? k : -1)));
+    expect(shuffle).toBeGreaterThan(-1);
+    expect(put).toBeGreaterThan(shuffle);
+    // Two cards in the library, one revealed and put onto the battlefield (both are permanent cards): one left.
+    expect(names(g, 1, 'library')).toHaveLength(1);
+    expect(notes(g)).not.toMatch(/shuffled only after/);
+  });
+});
