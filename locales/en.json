@@ -1063,6 +1063,39 @@
       "end_combat": "end of combat",
       "untap": "untap step"
     },
+    "layered": {
+      "title": "As it is now",
+      "anEffect": "an effect",
+      "openSource": "Show {{name}}",
+      "ownedBy": "Owned by {{name}}",
+      "named": "Named {{name}} (printed: {{printed}})",
+      "typesNow": "Now: {{line}}",
+      "added": "{{list}} in addition",
+      "gone": "no longer {{list}}",
+      "colours": "Colours: {{now}} (printed: {{printed}})",
+      "noAbilities": "Loses all abilities: the text on the card doesn't apply",
+      "goaded": "Goaded: attacks each combat, a player other than its goader if it can"
+    },
+    "layeredColour": {
+      "white": "white",
+      "blue": "blue",
+      "black": "black",
+      "red": "red",
+      "green": "green",
+      "colourless": "colourless"
+    },
+    "layeredCant": {
+      "attack": "Can't attack",
+      "block": "Can't block",
+      "untap": "Doesn't untap",
+      "activate_abilities": "Its abilities can't be activated",
+      "be_blocked": "Can't be blocked",
+      "attack_you": "Can't attack you",
+      "be_sacrificed": "Can't be sacrificed",
+      "be_targeted": "Can't be the target of spells or abilities",
+      "be_regenerated": "Can't be regenerated",
+      "assign_combat_damage": "Assigns no combat damage"
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",

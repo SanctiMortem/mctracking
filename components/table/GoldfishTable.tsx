@@ -48,6 +48,7 @@ import { isEmblem, permanentStatus } from './playerStatus';
 import { hostName, lookUnder } from './linked';
 import { attachmentLines, attachmentsByHost, drawnWithHost } from './attachments';
 import { ComingUpSheet } from './ComingUp';
+import { layeredLines, sourcedText } from './layered';
 import { turnMarks } from './turnMarks';
 import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
@@ -571,6 +572,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               iconLines={detailLines}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
               onPeek={rules ? (x) => rules.showPeek({ iid: x }) : undefined}
+              sourced={(iid) => layeredLines(state, iid, ptEngine, SEAT)}
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
@@ -767,7 +769,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('concede.cancel')} onPress={close} />
       </Sheet>
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
-      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...detailLines(iid)]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
+      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid)]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
     </DragProvider>
     </DamageHits.Provider>
     </CombatLook.Provider>

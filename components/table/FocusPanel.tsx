@@ -24,6 +24,8 @@ import { tableStyles, useTableColors } from './Sheet';
 import { ZONE_LABEL } from './TableSheets';
 import { LinkedCards, LinkHolderLine } from './LinkedCards';
 import { lookUnder, seesFace } from './linked';
+import type { SourcedLine } from './layered';
+import { SourcedLines } from './SourcedLines';
 import { Z } from './layers';
 
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
@@ -48,6 +50,8 @@ interface Props {
   engineMain?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void } | null;
   /** Show a card large on top (CardPeek): a linked card (the hideaway card under it, the cards exiled with it). */
   onPeek?: (iid: string) => void;
+  /** What it is now against the printed card, each difference with its cause (layers, statics, control, token maker). */
+  sourced?: (iid: string) => SourcedLine[];
 }
 
 /** The cards you step through from this one, in the order you see them. */
@@ -65,7 +69,7 @@ interface Action {
   run: () => void;
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onPeek }: Props) {
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onPeek, sourced }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -192,6 +196,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
 
         {!hidden && face.typeLine ? <Text style={styles.type} numberOfLines={2}>{face.typeLine}</Text> : null}
 
+        {!hidden && loc.zone === 'battlefield' && sourced ? <SourcedLines lines={sourced(iid)} onSource={(x) => onFocus(x)} /> : null}
         {loc.zone === 'battlefield' && onPeek ? <LinkedCards state={state} host={iid} viewer={mySeat} onOpen={onPeek} /> : null}
         {loc.zone === 'exile' ? <LinkHolderLine state={state} iid={iid} viewer={mySeat} onHost={(h) => onFocus(h)} /> : null}
 

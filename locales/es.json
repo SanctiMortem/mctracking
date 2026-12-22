@@ -1063,6 +1063,39 @@
       "end_combat": "final del combate",
       "untap": "paso de enderezar"
     },
+    "layered": {
+      "title": "Tal como está ahora",
+      "anEffect": "un efecto",
+      "openSource": "Mostrar {{name}}",
+      "ownedBy": "Propiedad de {{name}}",
+      "named": "Se llama {{name}} (impreso: {{printed}})",
+      "typesNow": "Ahora: {{line}}",
+      "added": "{{list}} además",
+      "gone": "ya no es {{list}}",
+      "colours": "Colores: {{now}} (impreso: {{printed}})",
+      "noAbilities": "Pierde todas sus habilidades: el texto de la carta no se aplica",
+      "goaded": "Provocada: ataca en cada combate, a un jugador distinto de quien la provocó si puede"
+    },
+    "layeredColour": {
+      "white": "blanco",
+      "blue": "azul",
+      "black": "negro",
+      "red": "rojo",
+      "green": "verde",
+      "colourless": "incoloro"
+    },
+    "layeredCant": {
+      "attack": "No puede atacar",
+      "block": "No puede bloquear",
+      "untap": "No se endereza",
+      "activate_abilities": "Sus habilidades no pueden activarse",
+      "be_blocked": "No puede ser bloqueada",
+      "attack_you": "No puede atacarte",
+      "be_sacrificed": "No puede ser sacrificada",
+      "be_targeted": "No puede ser objetivo de hechizos ni habilidades",
+      "be_regenerated": "No puede regenerarse",
+      "assign_combat_damage": "No asigna daño de combate"
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",
