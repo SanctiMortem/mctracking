@@ -35,6 +35,7 @@ import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
 import type { Opponent, Rng, Weights } from './types';
 import { NORMAL } from './weights';
 import { faceUpCost } from '@/rules/engine/faceDown';
+import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
@@ -668,8 +669,10 @@ export class AiPlayer implements Opponent {
       case 'search': {
         const isLand = (i: string) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine);
         const lands = me.zones.battlefield.filter(isLand).length;
-        const ranked = [...q.among, ...q.unsure].sort((a, b) => (lands < 5 ? Number(isLand(b)) - Number(isLand(a)) : 0) || (view.defs[view.cards[b]?.defId]?.manaValue ?? 0) - (view.defs[view.cards[a]?.defId]?.manaValue ?? 0));
-        const pick = ranked.slice(0, q.max);
+        // (`among` holds the unsure cards too.)
+        const ranked = [...new Set([...q.among, ...q.unsure])].sort((a, b) => (lands < 5 ? Number(isLand(b)) - Number(isLand(a)) : 0) || (view.defs[view.cards[b]?.defId]?.manaValue ?? 0) - (view.defs[view.cards[a]?.defId]?.manaValue ?? 0));
+        // A limit on the total mana value (Protean Hulk): the best creatures that fit; worth by card, the biggest first.
+        const pick = q.total ? pickWithinTotal(ranked, q.total, q.max, (i) => val(i) + (view.defs[view.cards[i]?.defId]?.manaValue ?? 0)) : ranked.slice(0, Math.max(q.max, q.min ?? 0));
         set(`find ${pick.map((t) => this.nameOf(view, t)).join(', ') || 'nothing'}`);
         return pick;
       }
@@ -682,7 +685,9 @@ export class AiPlayer implements Opponent {
           const opps = q.among.filter((a) => a !== `p${this.seat}`);
           const pick = helpful && q.among.includes(`p${this.seat}`) ? `p${this.seat}` : [...opps].sort((a, b) => (view.players[Number(a.slice(1))]?.life ?? 0) - (view.players[Number(b.slice(1))]?.life ?? 0))[0] ?? q.among[0];
           set(`player ${view.players[Number(pick.slice(1))]?.name}`);
-          return q.min === 0 && q.max === 0 ? [] : [pick];
+          if (q.max === 0) return [];
+          // "Which players (up to two)" and the like: as many as asked, the chosen one first.
+          return [pick, ...q.among.filter((a) => a !== pick && a !== `p${this.seat}`), ...q.among.filter((a) => a === `p${this.seat}` && a !== pick)].slice(0, Math.max(1, q.min));
         }
         if (/attack .*with which creatures/i.test(q.text)) return this.attackers(view, q, chars);
         if (/block with which creatures/i.test(q.text)) return this.blockers(view, q, s, chars);

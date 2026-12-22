@@ -8,7 +8,7 @@ import { apply, commanderTax, createTable } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
 import { applyOverlay, emptyOverlay, type RulesOverlay } from '../state/overlay';
-import { resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems, type Answer, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
+import { resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems, type Answer, type ChoiceTotal, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
 import { detectAndRemember, keywordsOf, settle } from './run';
@@ -407,15 +407,69 @@ export class Sandbox {
   tokens(seat: SeatId) { return this.table.players[seat].zones.battlefield.filter((i) => this.table.cards[i].isToken).length; }
 }
 
+/**
+ * A choice of cards that keeps to a limit on their total mana value ("any number of creature cards with total mana
+ * value 6 or less", collect evidence 8), at most `max` of them, the most `worth` the limit allows. "Or less" / "less
+ * than" / "exactly": the best set that fits (a small knapsack); "or more" / "more than": the fewest, biggest cards
+ * that reach it. Cards whose mana value is unknown are left out. Empty when nothing fits: choosing none is legal
+ * for every such question (701.59a; a search may always find nothing, 701.19b).
+ */
+export function pickWithinTotal(ids: string[], total: ChoiceTotal, max: number, worth: (iid: string) => number = (i) => 1 + (total.of[i] ?? 0)): string[] {
+  const cards = [...new Set(ids)].filter((i) => typeof total.of[i] === 'number' && total.of[i]! >= 0);
+  const mv = (i: string) => Math.floor(total.of[i] as number);
+  const limit = Math.max(0, Math.floor(max));
+  if (!limit || !cards.length) return [];
+  if (total.op === '>=' || total.op === '>') {
+    const need = total.op === '>=' ? total.value : total.value + 1;
+    if (need <= 0) return [];
+    const out: string[] = [];
+    let sum = 0;
+    for (const i of [...cards].sort((a, b) => mv(b) - mv(a) || worth(a) - worth(b))) {
+      if (sum >= need || out.length >= limit) break;
+      out.push(i); sum += mv(i);
+    }
+    return sum >= need ? out : [];
+  }
+  if (total.op === '!=') return [];
+  const cap = total.op === '<' ? total.value - 1 : total.value;
+  if (cap < 0) return [];
+  const exact = total.op === '==';
+  // best[c][k]: the most worth using total exactly c with k cards (k ≤ limit); rows kept as pick lists.
+  const C = Math.min(cap, 200);
+  type Cell = { w: number; pick: string[] } | null;
+  let best: Cell[][] = Array.from({ length: C + 1 }, () => Array<Cell>(Math.min(limit, cards.length) + 1).fill(null));
+  best[0][0] = { w: 0, pick: [] };
+  for (const i of cards) {
+    const m = mv(i);
+    if (m > C) continue;
+    const next = best.map((row) => row.slice());
+    for (let c = 0; c + m <= C; c++) for (let k = 0; k < best[c].length - 1; k++) {
+      const cur = best[c][k];
+      if (!cur) continue;
+      const w = cur.w + worth(i);
+      const slot = next[c + m][k + 1];
+      if (!slot || w > slot.w) next[c + m][k + 1] = { w, pick: [...cur.pick, i] };
+    }
+    best = next;
+  }
+  let top: Cell = null;
+  for (let c = 0; c <= C; c++) {
+    if (exact && c !== total.value) continue;
+    for (const cell of best[c]) if (cell && (!top || cell.w > top.w)) top = cell;
+  }
+  return top?.pick ?? [];
+}
+
 /** Default answers: decline "may", don't pay, choose the first options, scry everything to the bottom. */
 export function defaultAnswer(q: Question): Answer {
   switch (q.kind) {
     case 'may': return false;
     case 'pay': return false;
-    case 'choose_objects': return q.among.slice(0, q.min);
+    // A limit on the whole choice: the least that keeps to it (none, when none is allowed).
+    case 'choose_objects': return q.total && q.min > 0 ? pickWithinTotal(q.among, q.total, q.max) : q.among.slice(0, q.min);
     case 'order_library': return { top: [], away: q.cards };
     case 'choose_option': return 0;
-    case 'search': return q.among.slice(0, q.max);
+    case 'search': return q.total ? pickWithinTotal(q.among, q.total, q.max) : [...new Set(q.among)].slice(0, q.max);
     case 'number': return 0;
     case 'dig': { const top = q.fit.slice(0, q.min); return { top, away: q.cards.filter((c) => !top.includes(c)) }; }
     case 'roll': return 1 + Math.floor(Math.random() * q.sides);
