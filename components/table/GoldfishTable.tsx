@@ -45,7 +45,7 @@ import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } f
 import { PlayFeed, usePlayFeed } from './PlayFeed';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { isEmblem, permanentStatus } from './playerStatus';
-import { hostName, lookUnder } from './linked';
+import { hostName, lookUnder, seesFace } from './linked';
 import { attachmentLines, attachmentsByHost, drawnWithHost } from './attachments';
 import { ComingUpSheet } from './ComingUp';
 import { layeredLines, sourcedText } from './layered';
@@ -1066,7 +1066,7 @@ function Mat({
                 </View>
               );
             })}
-            <FieldCard card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}
@@ -1094,6 +1094,7 @@ const FieldCard = memo(function FieldCard({
   sick,
   keywords,
   types,
+  peekName,
 }: {
   card: CardInstance;
   def: TableState['defs'][string] | undefined;
@@ -1109,6 +1110,8 @@ const FieldCard = memo(function FieldCard({
   sick?: boolean;
   keywords?: KeywordIcon[];
   types?: TypeChip[];
+  /** Your own face-down permanent (708.5): its name in a small tag, on your phone only, so the backs can be told apart. */
+  peekName?: string;
 }) {
   const styles = useThemedStyles(createStyles);
   return (
@@ -1118,6 +1121,11 @@ const FieldCard = memo(function FieldCard({
         {count && count > 1 ? (
           <View style={styles.countBadge} accessibilityLabel={`${count} of them`}>
             <Text style={styles.countBadgeText}>{`×${count}`}</Text>
+          </View>
+        ) : null}
+        {peekName ? (
+          <View style={styles.peekTag} pointerEvents="none" accessibilityLabel={tw('notes.faceDownMine')} testID={`peek-tag-${card.iid}`}>
+            <Text style={styles.peekTagText} numberOfLines={1}>◉ {peekName}</Text>
           </View>
         ) : null}
       </View>
@@ -1545,6 +1553,8 @@ const createStyles = tableStyles((T) => ({
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
   phased: { opacity: 0.3 },
+  peekTag: { position: 'absolute', left: 4, right: 4, bottom: 6, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 6, backgroundColor: T.panel, borderWidth: 1, borderColor: T.accentDim },
+  peekTagText: { fontFamily: T.fontMedium, fontSize: 10, color: T.accent },
   countBadge: { position: 'absolute' as const, right: -6, top: -6, minWidth: 26, paddingHorizontal: 5, height: 22, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: T.accent, borderWidth: 1, borderColor: T.bg },
   countBadgeText: { color: T.onAccent, fontSize: 13, fontWeight: '800' as const },
   bottomBar: {
