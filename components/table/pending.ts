@@ -39,7 +39,7 @@ export interface PendingItem {
 const overlayOf = (state: TableState): Partial<RulesOverlay> => ((state.rules as { overlay?: Partial<RulesOverlay> } | undefined)?.overlay ?? {});
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const onField = (state: TableState, iid: string) => state.players.some((p) => p.zones.battlefield.includes(iid));
-const MECHANICS = new Set(['warp', 'dash', 'unearth', 'blitz', 'encore', 'evoke', 'sneak']);
+const MECHANICS = new Set(['warp', 'dash', 'unearth', 'blitz', 'encore', 'evoke', 'sneak', 'rebound']);
 
 /** What it will do, as a past participle about the object: "Sacrificed", "Exiled", "Returned to its owner's hand". */
 function whatWords(effects: Effect[]): string {
@@ -51,6 +51,8 @@ function whatWords(effects: Effect[]): string {
     case 'destroy': return tw('pending.destroyed');
     case 'bounce': return e.to === 'hand' ? tw('pending.toHand') : tw('pending.toLibrary');
     case 'move': return e.to === 'battlefield' ? tw('pending.returns') : e.to === 'hand' ? tw('pending.toHand') : cap(effectWords(e as never));
+    // Rebound (702.88a): "you may cast this card from exile without paying its mana cost".
+    case 'cast_free': return tw('pending.castFree');
     default: {
       try { return cap(effectWords(e as never)); } catch { return tw('pending.something'); }
     }

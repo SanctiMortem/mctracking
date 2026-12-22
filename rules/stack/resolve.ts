@@ -3087,6 +3087,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           }
           return;
         }
+        // (Rebound's delayed trigger, 702.88a: "cast this card from exile": the card itself, by the trigger's "it".)
+        const thatExiled = zone === 'exile' && e.what.quantifier === 'that' && !e.what.exiledWith && !hiddenCard && !!context.iid && table.cards[context.iid] && zoneNow(context.iid) === 'exile' ? context.iid : undefined;
+        if (thatExiled) {
+          const o = objInfo(table, thatExiled);
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${item.source.name} — cast ${o?.name || 'that card'} from exile without paying its mana cost?` });
+          if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'that card'} from exile without paying its mana cost`);
+          if (a) (out.casts ??= []).push({ seat, iid: thatExiled, info: { free: true, from: 'exile' } });
+          return;
+        }
         if (zone === 'exile' && (e.what.exiledWith === 'this' || e.what.quantifier === 'that') && item.source.iid) {
           if (!hiddenCard || zoneNow(hiddenCard) !== 'exile') return;
           const o = objInfo(table, hiddenCard);

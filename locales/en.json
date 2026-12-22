@@ -1478,6 +1478,7 @@
       "toHand": "Returned to its owner's hand",
       "toLibrary": "Put into its owner's library",
       "returns": "Returns to the battlefield",
+      "castFree": "May be cast from exile without paying its mana cost",
       "whenLeaves": "when {{name}} leaves the battlefield",
       "whenDies": "when it dies",
       "whenOther": "when it happens ({{what}})",

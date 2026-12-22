@@ -9,6 +9,7 @@ import type { CardDef } from '@/game';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { permanentStatus } from '@/components/table/playerStatus';
+import { pendingAll } from '@/components/table/pending';
 import { LiveTable, type CardSpec } from './liveTable';
 
 const rec = (name: string, typeLine: string, abilities: Ability[], pt?: [string, string]): CardBehaviour =>
@@ -95,5 +96,42 @@ describe('PG-01: choose one that hasn\'t been chosen this turn', () => {
     expect(q(g)?.unavailable).toBeUndefined();
     answer(g, ['0']); drive(g);
     expect(g.t.players[0].life).toBe(42);
+  });
+});
+
+describe('PG-06: rebound (702.88a)', () => {
+  const CARDS: Record<string, CardSpec> = { ...BASE, Echo: ['Instant', 'Rebound', undefined, 1, '{W}'] };
+  const records = { Echo: rec('Echo', 'Instant', [{ kind: 'keyword', name: 'rebound' } as Ability, { kind: 'spell', effects: [{ kind: 'gain_life', who: 'you', amount: 2 }] }]) };
+  const zones = (g: LiveTable) => ({ gy: g.t.players[0].zones.graveyard.length, ex: g.t.players[0].zones.exile.length });
+
+  it('cast from the hand: exiled as it resolves, shown as coming up, cast free at the next upkeep, then to the graveyard', () => {
+    const g = new LiveTable(CARDS, [['Echo'], ['Cub']], records).act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Echo'), pay: { self: true } }); drive(g);
+    expect(g.t.players[0].life).toBe(42);
+    expect(zones(g)).toEqual({ gy: 0, ex: 1 });
+    expect(notes(g)).toMatch(/Echo: rebound — exiled; Gabo may cast it from exile without paying its mana cost at the beginning of their next upkeep/);
+    // The table's "coming up" list shows it on the exiled card.
+    expect(pendingAll(g.t, 0).map((p) => p.line)).toEqual(['May be cast from exile without paying its mana cost at your next upkeep — rebound']);
+    // Not at Ana's upkeep: at Gabo's next one.
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' } as never); drive(g);
+    expect(g.t.activeSeat).toBe(1);
+    expect(zones(g)).toEqual({ gy: 0, ex: 1 });
+    g.act({ kind: 'advance', seat: 1, until: 'next_turn' } as never);
+    drive(g, (x) => (x.kind === 'may' ? true : undefined));
+    expect(g.t.activeSeat).toBe(0);
+    expect(g.t.players[0].life).toBe(44);
+    // Cast from exile this time: no rebound, it goes to the graveyard.
+    expect(zones(g)).toEqual({ gy: 1, ex: 0 });
+    expect(g.snap.overlay.delayed ?? []).toEqual([]);
+  });
+
+  it('declined at the upkeep: it stays in exile', () => {
+    const g = new LiveTable(CARDS, [['Echo'], ['Cub']], records).act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Echo'), pay: { self: true } }); drive(g);
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' } as never); drive(g);
+    g.act({ kind: 'advance', seat: 1, until: 'next_turn' } as never);
+    drive(g, (x) => (x.kind === 'may' ? false : undefined));
+    expect(g.t.players[0].life).toBe(42);
+    expect(zones(g)).toEqual({ gy: 0, ex: 1 });
   });
 });

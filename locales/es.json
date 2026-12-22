@@ -1478,6 +1478,7 @@
       "toHand": "Vuelve a la mano de su propietario",
       "toLibrary": "Va a la biblioteca de su propietario",
       "returns": "Vuelve al campo de batalla",
+      "castFree": "Se puede lanzar desde el exilio sin pagar su coste de maná",
       "whenLeaves": "cuando {{name}} deje el campo de batalla",
       "whenDies": "cuando muera",
       "whenOther": "cuando ocurra ({{what}})",

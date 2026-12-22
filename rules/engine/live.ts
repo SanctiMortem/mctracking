@@ -2869,6 +2869,7 @@ class Live {
     // An adventurer card cast as its Adventure (an instant or sorcery): exiled as it resolves, to be cast later as the permanent.
     const adventure = top.kind === 'spell' && !top.copy && layoutOf(srcDef) === 'adventure' && top.cast?.half === 1;
     let onAdventure = false;
+    let rebound = false;
     /** The creature card an Aura with "enchant creature card in a graveyard" returned as it entered. */
     let returnedBy: string | null = null;
     if (top.kind === 'spell' && top.copy && src) {
@@ -2925,7 +2926,10 @@ class Live {
       else if (!tableEvents.some((e) => e.type === 'move' && e.iids.includes(src))) {
         onAdventure = adventure && r.outcome === 'resolved' && !isOmen(srcDef);
         const omen = adventure && r.outcome === 'resolved' && isOmen(srcDef);
-        tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: omen ? 'library' : onAdventure || this.exiledOffStack(top) ? 'exile' : 'graveyard', resolved: true }];
+        // 702.88a: rebound: a spell cast from its owner's hand that resolves is exiled instead of going to the graveyard,
+        // and at the beginning of that player's next upkeep they may cast it from exile without paying its mana cost.
+        rebound = !omen && !onAdventure && r.outcome === 'resolved' && !!top.cast && (top.cast.from ?? 'hand') === 'hand' && !this.exiledOffStack(top) && this.hasRebound(src);
+        tableEvents = [...tableEvents, { type: 'move', seat: this.table.cards[src].owner, iids: [src], to: omen ? 'library' : onAdventure || rebound || this.exiledOffStack(top) ? 'exile' : 'graveyard', resolved: true }];
         if (omen) { (r.shuffles ??= []).push({ seat: this.table.cards[src].owner }); this.note(`${top.source.name}: an Omen — ${srcDef?.name.split(' // ')[0]} is shuffled into its owner's library`); }
       }
     }
@@ -2946,6 +2950,15 @@ class Live {
       const owner = this.table.cards[warpedNow].owner;
       this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [warpedNow], seat: owner, mode: 'cast', until: 'permanent', by: owner, turn: this.table.turn, warped: true } }) };
       this.note(`${nameOfCard(this.table, warpedNow)}: exiled by warp — ${this.table.players[owner]?.name} may cast it from exile for its mana cost once this turn has ended (702.185a)`);
+    }
+    if (rebound && src && this.zoneOf(src) === 'exile') {
+      const seat = top.controller;
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: {
+        id: `${top.id}:rebound`, controller: seat, source: src, sourceName: top.source.name,
+        event: { on: 'step', step: 'upkeep', whose: 'your_next' }, effects: [{ kind: 'cast_free', who: 'you', what: { quantifier: 'that', zone: 'exile' } }],
+        objects: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}),
+      } }) };
+      this.note(`${top.source.name}: rebound — exiled; ${this.table.players[seat]?.name} may cast it from exile without paying its mana cost at the beginning of their next upkeep (702.88a)`);
     }
     if (onAdventure && src && this.zoneOf(src) === 'exile') {
       // Its controller may cast it later from exile, as the permanent only.
@@ -3752,6 +3765,13 @@ class Live {
     const face = item?.cast?.alt === 'disturb' || item?.cast?.face === 1 ? 1 : 0;
     return (this.behaviourOf(c.copyOf ?? c.defId)?.faces[face]?.abilities ?? []).some((a) => a.kind === 'replacement' && a.effect.kind === 'instead' && 'on' in a.effect.event
       && a.effect.event.on === 'put_into_graveyard' && (a.effect.event.from ?? 'anywhere') === 'anywhere' && a.effect.event.what.quantifier === 'this' && a.effect.effects[0]?.kind === 'exile');
+  }
+
+  /** 702.88: the card has rebound. */
+  private hasRebound(iid: string): boolean {
+    const c = this.table.cards[iid];
+    const b = c ? this.behaviourOf(c.copyOf ?? c.defId) : null;
+    return !!b?.faces.some((f) => f.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'rebound'));
   }
 
   /** A single card that isn't a permanent, moved by hand onto the battlefield from where it could be cast. */
