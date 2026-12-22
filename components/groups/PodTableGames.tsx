@@ -87,6 +87,7 @@ function PodTableGamesList({ groupId }: { groupId: string }) {
       >
         <View style={styles.rowText}>
           <Text style={styles.rowTitle} numberOfLines={1}>{tbl.seats.map((s) => s.name).join(' · ')}</Text>
+          {turnLine(tbl)}
           <Text style={styles.rowSub} numberOfLines={1}>
             {tbl.seats.map((s) => s.deckName).join(' · ')} · {new Date(tbl.endedAt ?? tbl.createdAt).toLocaleDateString()}
           </Text>
@@ -95,6 +96,20 @@ function PodTableGamesList({ groupId }: { groupId: string }) {
           <Text style={styles.action}>{tbl.status === 'in_progress' ? t('groups.tableGamesResume') : t('groups.tableGamesView')}</Text>
         ) : null}
       </Pressable>
+    );
+  };
+
+  // In progress: whose turn it is, from the table's log (null on older servers / before turn 1).
+  const turnLine = (tbl: PodTable) => {
+    if (tbl.status !== 'in_progress' || !tbl.turn) return null;
+    const active = tbl.seats.find((s) => s.seat === tbl.turn!.seat);
+    if (!active) return null;
+    const who = active.isMe ? t('groups.tableGamesYourTurn') : t('groups.tableGamesTheirTurn', { name: active.name });
+    const parts = [who, t('groups.tableGamesTurnNumber', { number: tbl.turn.number }), tbl.turn.step].filter(Boolean);
+    return (
+      <Text style={[styles.rowTurn, active.isMe && styles.rowTurnMine]} numberOfLines={1}>
+        {parts.join(' · ')}
+      </Text>
     );
   };
 
@@ -150,6 +165,8 @@ const createStyles = (t: AppTheme) => ({
   rowText: { flex: 1, gap: 2 },
   rowTitle: { color: t.colors.text.primary, fontSize: t.typography.size['body-lg'], fontWeight: t.typography.weight.medium },
   rowSub: { color: t.colors.text.muted, fontSize: t.typography.size['body-sm'] },
+  rowTurn: { color: t.colors.text.secondary, fontSize: t.typography.size['body-sm'], fontWeight: t.typography.weight.semibold },
+  rowTurnMine: { color: t.colors.accent.primary },
   action: { color: t.colors.accent.primary, fontSize: t.typography.size['body-sm'], fontWeight: t.typography.weight.semibold },
   start: {
     marginHorizontal: spacing[4],

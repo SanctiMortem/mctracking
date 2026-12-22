@@ -112,14 +112,23 @@ export default function TableGamesScreen() {
         {tables === null && !listError ? <ActivityIndicator color={T.accent} /> : null}
         {listError ? <Text style={styles.error}>{listError}</Text> : null}
         {tables?.length === 0 ? <Text style={styles.muted}>None yet.</Text> : null}
-        {tables?.map((t) => (
-          <Pressable key={t.matchId} onPress={() => open(t.matchId, t.url)} style={({ pressed }) => [styles.card, pressed && styles.pressed]} accessibilityRole="button">
-            <Text style={styles.cardTitle}>{t.seats.map((s) => s.name).join(' · ')}</Text>
-            <Text style={styles.muted}>
-              {t.seats.map((s) => s.deckName).join(' · ')} — started {new Date(t.createdAt).toLocaleString()}
-            </Text>
-          </Pressable>
-        ))}
+        {tables && [...tables].sort((a, b) => Number(myTurn(b)) - Number(myTurn(a))).map((t) => {
+          const active = t.turn ? t.seats.find((s) => s.seat === t.turn!.seat) : undefined;
+          return (
+            <Pressable key={t.matchId} onPress={() => open(t.matchId, t.url)} style={({ pressed }) => [styles.card, active?.isMe && styles.cardOn, pressed && styles.pressed]} accessibilityRole="button">
+              <Text style={styles.cardTitle}>{t.seats.map((s) => s.name).join(' · ')}</Text>
+              {t.turn && active ? (
+                <Text style={[styles.turn, active.isMe && styles.turnMine]}>
+                  {active.isMe ? 'Your turn' : `${active.name}'s turn`} · Turn {t.turn.number}
+                  {t.turn.step ? ` · ${t.turn.step}` : ''}
+                </Text>
+              ) : null}
+              <Text style={styles.muted}>
+                {t.seats.map((s) => s.deckName).join(' · ')} — started {new Date(t.createdAt).toLocaleString()}
+              </Text>
+            </Pressable>
+          );
+        })}
 
         <Text style={styles.section}>Start a table</Text>
         <Text style={styles.muted}>Pick 2 to 4 pod members with accounts. Each one joins from their own phone.</Text>
@@ -181,6 +190,11 @@ export default function TableGamesScreen() {
   );
 }
 
+/** It is the viewer's turn at this table. */
+function myTurn(t: OpenTable): boolean {
+  return !!t.turn && t.seats.some((s) => s.isMe && s.seat === t.turn!.seat);
+}
+
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const styles = useThemedStyles(createStyles);
   return (
@@ -202,6 +216,8 @@ const createStyles = tableStyles((T) => ({
   card: { backgroundColor: T.panel, borderRadius: 8, padding: 12, gap: 8, borderWidth: 1, borderColor: T.line },
   cardOn: { borderColor: T.accent },
   cardTitle: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
+  turn: { fontFamily: T.fontMedium, color: T.text, fontSize: 14 },
+  turnMine: { color: T.accent },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, backgroundColor: T.raised, maxWidth: 260 },
   chipOn: { backgroundColor: T.accent },

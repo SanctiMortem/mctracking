@@ -406,7 +406,10 @@
     "tableGamesStart": "Empezar una partida de mesa",
     "tableGamesResume": "Continuar",
     "tableGamesView": "Ver",
-    "tableGamesError": "No se pudieron cargar las partidas de mesa."
+    "tableGamesError": "No se pudieron cargar las partidas de mesa.",
+    "tableGamesYourTurn": "Tu turno",
+    "tableGamesTheirTurn": "Turno de {{name}}",
+    "tableGamesTurnNumber": "Turno {{number}}"
   },
   "settings": {
     "title": "Ajustes",

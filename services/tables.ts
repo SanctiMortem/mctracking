@@ -11,7 +11,7 @@
  */
 import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
-import { decks, matches, participations, players, tableSeats } from '@/db/schema';
+import { decks, matches, participations, players, tableEvents, tableSeats } from '@/db/schema';
 import { db } from '@/services/db';
 import { createMatch, type ParticipantInput } from '@/services/matches';
 import { getTableDeck } from '@/services/tableDeck';
@@ -159,7 +159,42 @@ export type OpenTable = {
   createdAt: string;
   url: string | null;
   seats: { seat: number; name: string; deckName: string; isMe: boolean }[];
+  /**
+   * Whose turn it is, from the table's last turn or step event (null before anyone went first, or
+   * when the log has none). `step` is the step's label ("Draw step"), null right after a turn began.
+   * Added 2026-12-21: older app bundles ignore it.
+   */
+  turn: { seat: number; number: number; step: string | null } | null;
 };
+
+/** The table events that name the active seat (`public.event.seat`). */
+const TURN_EVENT_TYPES = ['starting_player', 'begin_turn', 'next_turn', 'step'];
+
+/** Per table game: the active seat, turn number and step, from its latest turn/step event. */
+async function currentTurns(ids: string[]): Promise<Map<string, NonNullable<OpenTable['turn']>>> {
+  const rows = await db
+    .selectDistinctOn([tableEvents.matchId], {
+      matchId: tableEvents.matchId,
+      turn: tableEvents.turn,
+      type: tableEvents.type,
+      public: tableEvents.public,
+    })
+    .from(tableEvents)
+    .where(and(inArray(tableEvents.matchId, ids), isNull(tableEvents.undoneAt), inArray(tableEvents.type, TURN_EVENT_TYPES)))
+    .orderBy(tableEvents.matchId, desc(tableEvents.seq));
+  const out = new Map<string, NonNullable<OpenTable['turn']>>();
+  for (const r of rows) {
+    const pub = (r.public ?? {}) as { text?: unknown; event?: { seat?: unknown } };
+    const seat = pub.event?.seat;
+    if (typeof seat !== 'number') continue;
+    out.set(r.matchId, {
+      seat,
+      number: r.turn,
+      step: r.type === 'step' && typeof pub.text === 'string' ? pub.text : null,
+    });
+  }
+  return out;
+}
 
 /** Table games in progress where the user has a seat. */
 export async function listOpenTables(userId: string): Promise<OpenTable[]> {
@@ -213,6 +248,11 @@ export async function listPodTables(groupId: string, userId: string): Promise<Po
 
 /** The seats of these table games (names, decks, which one is the viewer's), newest game first. */
 async function tablesWithSeats(ids: string[], userId: string): Promise<Map<string, OpenTable>> {
+  // Fail soft: a broken turn read must not take the list down.
+  const turnsP = currentTurns(ids).catch((e) => {
+    console.error('[tables] currentTurns failed', e);
+    return new Map<string, NonNullable<OpenTable['turn']>>();
+  });
   const rows = await db
     .select({
       matchId: matches.id,
@@ -230,6 +270,7 @@ async function tablesWithSeats(ids: string[], userId: string): Promise<Map<strin
     .where(inArray(tableSeats.matchId, ids))
     .orderBy(desc(matches.createdAt), tableSeats.seat);
 
+  const turns = await turnsP;
   const out = new Map<string, OpenTable>();
   for (const r of rows) {
     const t = out.get(r.matchId) ?? {
@@ -237,6 +278,7 @@ async function tablesWithSeats(ids: string[], userId: string): Promise<Map<strin
       createdAt: r.createdAt.toISOString(),
       url: tableSocketUrl(r.matchId),
       seats: [],
+      turn: turns.get(r.matchId) ?? null,
     };
     t.seats.push({ seat: r.seat, name: r.name, deckName: r.deckName, isMe: r.accountUserId === userId });
     out.set(r.matchId, t);

@@ -406,7 +406,10 @@
     "tableGamesStart": "Start a table game",
     "tableGamesResume": "Resume",
     "tableGamesView": "View",
-    "tableGamesError": "Could not load the table games."
+    "tableGamesError": "Could not load the table games.",
+    "tableGamesYourTurn": "Your turn",
+    "tableGamesTheirTurn": "{{name}}'s turn",
+    "tableGamesTurnNumber": "Turn {{number}}"
   },
   "settings": {
     "title": "Settings",
