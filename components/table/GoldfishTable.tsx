@@ -45,6 +45,7 @@ import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } f
 import { PlayFeed, usePlayFeed } from './PlayFeed';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { isEmblem, permanentStatus } from './playerStatus';
+import { hostName, lookUnder } from './linked';
 import { turnMarks } from './turnMarks';
 import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
@@ -382,6 +383,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     if (pickForQuestion(iid)) return;
     setFocus(iid);
   }, [onBattlefieldTap]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The card tucked under a hideaway permanent (702.75a): shown large to whoever controls the permanent now;
+  // for anyone else the permanent's details (which say a card is hidden there, as a back).
+  const onTucked = useCallback((host: string, hiddenIid: string) => {
+    const r = rulesRef.current;
+    const st = stateRef.current;
+    if (r && lookUnder(st, host, SEAT) === hiddenIid) r.showPeek({ iid: hiddenIid, caption: tw('linked.under', { name: hostName(st, host, SEAT) }) });
+    else setFocus(host);
+  }, []);
   const onFieldLongPress = useCallback((iid: string) => {
     if (pickForQuestion(iid)) return;
     const c = stateRef.current.cards[iid];
@@ -540,7 +549,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -555,6 +564,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
               iconLines={(iid) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
+              onPeek={rules ? (x) => rules.showPeek({ iid: x }) : undefined}
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
@@ -664,6 +674,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         permissionLines={rules ? permissionLines : undefined}
         onLetPlay={onLetPlay}
         allowedForMe={rules ? allowedForMe : undefined}
+        onShowCard={setFocus}
         onClose={(movedFromLibrary) => setSheet(movedFromLibrary ? { kind: 'shuffle-prompt' } : { kind: 'none' })}
       />
       <LookTop state={state} count={sheet.kind === 'look' ? sheet.count : null} dispatch={dispatch} onClose={close} />
@@ -749,7 +760,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('concede.cancel')} onPress={close} />
       </Sheet>
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
-      {rules ? <CardPeek state={state} rules={rules} /> : null}
+      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
     </DragProvider>
     </DamageHits.Provider>
     </CombatLook.Provider>
@@ -869,6 +880,8 @@ interface TableProps {
   /** Keyword icons of a permanent (engine on). */
   kwFor?: (iid: string) => KeywordIcon[];
   typesFor?: (iid: string) => TypeChip[];
+  /** A tap on the card tucked under a hideaway permanent (702.75a). */
+  onTucked?: (host: string, iid: string) => void;
 }
 
 /** The big table: every player's mat, under a camera you pan and zoom. */
@@ -890,7 +903,7 @@ function focusMain(rules: RulesControls, iid: string) {
   return actions.find((x) => x.label === 'Mana') ?? null;
 }
 
-function Table({ state, table, camera, focused, choices, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
+function Table({ state, table, camera, focused, choices, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor, onTucked }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
@@ -938,7 +951,7 @@ function Table({ state, table, camera, focused, choices, onHome, watching, onRai
     <View style={styles.tableArea}>
       <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
         {table.mats.map((mat) => (
-          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} choices={choices} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} fight={fight} sick={sick} kwFor={kwFor} typesFor={typesFor} />
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} choices={choices} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} fight={fight} sick={sick} kwFor={kwFor} typesFor={typesFor} onTucked={onTucked} />
         ))}
       </TableViewport>
     </View>
@@ -972,6 +985,7 @@ function Mat({
   sick,
   kwFor,
   typesFor,
+  onTucked,
 }: {
   mat: MatRect;
   state: TableState;
@@ -988,6 +1002,7 @@ function Mat({
   sick?: Set<string>;
   kwFor?: (iid: string) => KeywordIcon[];
   typesFor?: (iid: string) => TypeChip[];
+  onTucked?: (host: string, iid: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
@@ -1030,10 +1045,12 @@ function Mat({
         return (
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased]} accessibilityLabel={isPhased(id) ? 'Phased out' : undefined}>
             {tucked[id] && state.cards[tucked[id]] ? (
-              <View style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} pointerEvents="none"
-                accessibilityLabel={mine ? 'A card hidden under it: open this card to look at it' : 'A card hidden under it'}>
-                <BoardCard def={shownDef(state, state.cards[tucked[id]])} card={state.cards[tucked[id]]} width={CARD_W * 0.6} />
-              </View>
+              <Pressable style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} onPress={onTucked ? () => onTucked(id, tucked[id]) : undefined}
+                accessibilityRole="button" testID={`tucked-${id}`}
+                accessibilityLabel={card.controller === SEAT ? tw('linked.tuckedMine') : tw('linked.tuckedTheirs')}>
+                {/* A card back on every screen: the face is one tap away for whoever controls the permanent. */}
+                <BoardCard def={undefined} card={{ ...state.cards[tucked[id]], faceDown: true }} width={CARD_W * 0.6} />
+              </Pressable>
             ) : null}
             {attached.map((aid, i) => (
               <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>

@@ -1003,6 +1003,26 @@
       "a11y": "Una copia de {{name}}",
       "really": "Una copia, mientras dure: en realidad {{name}}"
     },
+    "linked": {
+      "faceDownCard": "una carta boca abajo",
+      "faceDownCardTitle": "Carta boca abajo",
+      "faceDownPermanent": "un permanente boca abajo",
+      "open": "Abrir {{name}}",
+      "hiddenTitle": "Escondida debajo (hideaway)",
+      "hiddenMine": "{{name}} · solo tú puedes mirarla",
+      "hiddenTheirs": "Hay una carta boca abajo debajo; solo quien lo controla puede mirarla",
+      "exiledTitle": "Exiliadas con él · {{n}}",
+      "under": "Escondida debajo de {{name}}",
+      "underHint": "hideaway: quien lo controla puede mirar esta carta",
+      "showHost": "mostrar ese permanente",
+      "look": "Mirar la carta escondida",
+      "onlyYou": "solo tú la ves",
+      "tuckedMine": "Una carta escondida debajo: toca para mirarla",
+      "tuckedTheirs": "Una carta escondida debajo, boca abajo",
+      "hidesChip": "Esconde una carta",
+      "hidesMine": "{{name}}, boca abajo debajo (hideaway)",
+      "hidesTheirs": "una carta boca abajo debajo (hideaway); solo quien lo controla puede mirarla"
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",

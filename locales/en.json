@@ -1003,6 +1003,26 @@
       "a11y": "A copy of {{name}}",
       "really": "A copy, until it ends: really {{name}}"
     },
+    "linked": {
+      "faceDownCard": "a face-down card",
+      "faceDownCardTitle": "Face-down card",
+      "faceDownPermanent": "a face-down permanent",
+      "open": "Open {{name}}",
+      "hiddenTitle": "Hidden under it (hideaway)",
+      "hiddenMine": "{{name}} · only you may look at it",
+      "hiddenTheirs": "A card lies face down under it; only its controller may look at it",
+      "exiledTitle": "Exiled with it · {{n}}",
+      "under": "Hidden under {{name}}",
+      "underHint": "hideaway: the player who controls it may look at this card",
+      "showHost": "show that permanent",
+      "look": "Look at the hidden card",
+      "onlyYou": "only you see it",
+      "tuckedMine": "A card hidden under it: tap to look at it",
+      "tuckedTheirs": "A card hidden under it, face down",
+      "hidesChip": "Hides a card",
+      "hidesMine": "{{name}}, face down under it (hideaway)",
+      "hidesTheirs": "a card face down under it (hideaway); only its controller may look"
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",

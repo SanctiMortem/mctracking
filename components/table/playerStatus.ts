@@ -20,6 +20,7 @@ import { viewerName } from '@/game/faceDown';
 import { halvesOf, layoutOf } from '@/rules/engine/halves';
 
 import type { TypeChip } from './cardIcons';
+import { hostName, linkedName, linkHolder } from './linked';
 import { tw } from './words';
 
 export interface PlayerBadge {
@@ -166,10 +167,15 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   // (Only with the rules engine on: without it the board is exactly as it was.)
   if (state.rules && onField && card.faceDown) out.push({ name: tw('status.faceDown'), source: card.controller === viewer ? tw('status.faceDownMine') : tw('status.faceDownTheirs') });
   // 607.2a / 610.3: a card exiled by a permanent's ability ("until this leaves", "the exiled card"), and what a permanent holds.
+  // 702.75a: hideaway. The permanent says it hides a card (public: everyone sees a card is there), the card where it is hidden.
+  const under = o.hidden?.[iid];
+  if (under && state.cards[under] && onField) out.push({ name: tw('linked.hidesChip'), source: card.controller === viewer ? tw('linked.hidesMine', { name: linkedName(state, under, viewer) }) : tw('linked.hidesTheirs') });
+  const link = linkHolder(state, iid);
+  if (link?.kind === 'hidden') out.push({ name: tw('linked.under', { name: hostName(state, link.host, viewer) }), source: tw('linked.underHint') });
   const holder = o.exiledWith?.[iid];
-  if (holder) out.push({ name: tw('status.exiledWith', { name: nameOf(holder) }), source: tw('status.linkedHint') });
+  if (holder) out.push({ name: tw('status.exiledWith', { name: state.cards[holder] ? hostName(state, holder, viewer) : nameOf(holder) }), source: tw('status.linkedHint') });
   const held = Object.entries(o.exiledWith ?? {}).filter(([x, by]) => by === iid && state.cards[x]).map(([x]) => x);
-  if (held.length) out.push({ name: tw('status.holds', { n: held.length }), source: held.map(nameOf).join(', ') });
+  if (held.length) out.push({ name: tw('status.holds', { n: held.length }), source: held.map((x) => linkedName(state, x, viewer)).join(', ') });
   if (card.goadedBy?.length) out.push({ name: 'Goaded', source: `by ${card.goadedBy.map((s) => state.players[s]?.name ?? 'a player').join(', ')}`, until: 'until their next turn' });
   if (card.monstrous) out.push({ name: 'Monstrous', source: 'monstrosity' });
   const effects = ((o.effects ?? []) as Continuous[]).filter((e) => e.iid === iid);
