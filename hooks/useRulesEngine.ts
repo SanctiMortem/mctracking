@@ -14,6 +14,7 @@ import type { TableEvent, ZoneId } from '@/game';
 import { commanderTax } from '@/game/core';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import { shownDef } from '@/game/faceDown';
+import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { activationCost, activationCostFromOthers, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
@@ -359,6 +360,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const g = gameRef.current;
     const card = g.state.cards[iid];
     if (!catalog || !card) return [];
+    // A face-down card this seat may not look at has no abilities to list (against the computer this phone holds its real card).
+    if (card.faceDown && !canSee(g.state, iid, SEAT)) return [];
     const def = shownDef(g.state, card);
     const b = catalog.behaviourOf(card.copyOf ?? card.defId);
     const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;

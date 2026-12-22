@@ -128,6 +128,8 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
   const hidden = !mine && (zone === 'hand' || zone === 'library' || (card.faceDown && zone !== 'battlefield'));
   const name = hidden ? tw('byHand.hiddenCard') : viewerName(state, iid);
   const field = zone === 'battlefield';
+  // Another player's face-down permanent: no control or copy changes by hand (the table refuses them: they would show it).
+  const blind = card.faceDown && card.controller !== SEAT;
   const ov = rules.snap.overlay;
   const run = (events?: TableEvent[], edit?: HandEdit, close = true) => { if (go(events, edit) && close) onClose(); };
   const move = (to: 'graveyard' | 'exile' | 'hand' | 'battlefield' | 'library', extra: Partial<Extract<TableEvent, { type: 'move' }>> = {}) => run([{ type: 'move', seat: SEAT, iids: [iid], to, ...extra }]);
@@ -182,8 +184,8 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
 
       {!hidden && field ? (
         <>
-          <SectionLabel>{tw('byHand.control')}</SectionLabel>
-          <View style={styles.iconRow}>
+          {!blind ? <SectionLabel>{tw('byHand.control')}</SectionLabel> : null}
+          {!blind ? <View style={styles.iconRow}>
             {card.controller !== SEAT ? (
               <>
                 <IconChip icon="user-plus" label={tw('byHand.gainControlEot')} onPress={() => run(undefined, { what: 'control', iid, to: SEAT, until: 'end_of_turn' })} testID="hand-steal" />
@@ -193,7 +195,7 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
             {others.filter((p) => p.seat !== SEAT).map((p) => (
               <IconChip key={p.seat} icon="user" label={tw('byHand.giveTo', { name: p.name })} onPress={() => run(undefined, { what: 'control', iid, to: p.seat, until: 'permanent' })} />
             ))}
-          </View>
+          </View> : null}
 
           <SectionLabel>{tw('byHand.marks')}</SectionLabel>
           {chosen.map(([k, v]) => (
@@ -228,10 +230,10 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
             <IconChip icon="star" label={tw('byHand.renowned')} active={!!card.chosen?.renowned} onPress={() => flag('renowned', !!card.chosen?.renowned, 'renowned')} />
           </View>
 
-          <SectionLabel>{tw('byHand.copy')}</SectionLabel>
-          {card.copyOf ? <SheetAction label={tw('byHand.stopCopy')} onPress={() => run([{ type: 'become_copy', seat: SEAT, iid, of: null }])} /> : null}
-          <SheetAction label={tw('byHand.becomeCopy')} hint={copying ? undefined : tw('byHand.becomeCopyHint')} onPress={() => setCopying((v) => !v)} />
-          {copying ? (
+          {!blind ? <SectionLabel>{tw('byHand.copy')}</SectionLabel> : null}
+          {!blind && card.copyOf ? <SheetAction label={tw('byHand.stopCopy')} onPress={() => run([{ type: 'become_copy', seat: SEAT, iid, of: null }])} /> : null}
+          {!blind ? <SheetAction label={tw('byHand.becomeCopy')} hint={copying ? undefined : tw('byHand.becomeCopyHint')} onPress={() => setCopying((v) => !v)} /> : null}
+          {copying && !blind ? (
             <ChipRow>
               {copyables.map(([defId, x]) => <Chip key={defId} label={viewerName(state, x)} onPress={() => run([{ type: 'become_copy', seat: SEAT, iid, of: defId }])} />)}
             </ChipRow>

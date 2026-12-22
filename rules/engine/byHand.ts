@@ -118,6 +118,8 @@ export function byHand(live: HandLive, seat: SeatId, events: TableEvent[] = [], 
         if (!c || zoneOf(t, edit.iid) !== 'battlefield') throw new Error('Choose a permanent on the battlefield');
         if (!t.players[edit.to] || t.players[edit.to].lost) throw new Error('No such player');
         if (c.controller === edit.to) throw new Error(`${nameOf(t, edit.to)} already controls it`);
+        // Its controller may look at a face-down permanent (708.5): taking another player's by hand would show it.
+        if (c.faceDown && c.controller !== seat) throw new Error("A face-down permanent changes control only through the rules engine: by hand, turn it face up first");
         ov.push({ type: 'effect', effect: { kind: 'control', iid: edit.iid, controller: edit.to, until: edit.until, by: seat, turn: t.turn } });
         words.push(`${nameOf(t, edit.to)} gains control of ${whose(t, c.controller)} ${publicName(t, edit.iid)}${edit.until === 'end_of_turn' ? ' until end of turn' : ''}`);
         break;

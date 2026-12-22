@@ -111,6 +111,8 @@ describe('solo against the computer: the board gets the human seat\'s view', () 
     const field = g.t.players[1].zones.battlefield.find((i) => g.t.cards[i].faceDown)!;
     expect(shown.cards[field].defId).toBe('hidden');
     expect(viewerName(shown, field)).not.toMatch(/Secret/);
+    // "Put a trigger on the stack" (By hand…) on it lists no abilities (the engine's hook reads the whole game).
+    expect(result.current.rules!.abilitiesOf(field)).toEqual([]);
     // Look at the top card / search: the human's own library cards are shown while the sheet is open, never the computer's.
     act(() => { void result.current.game.peek!({ top: 2 }); });
     const lib = result.current.game.state.players[0].zones.library;
