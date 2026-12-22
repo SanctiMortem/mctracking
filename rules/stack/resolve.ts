@@ -1011,6 +1011,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** Set while an "enters with N counters" amount is worked out: how many of this item's table events came before the object entered. */
   let enteringAt: number | undefined;
   let manaSpentSaid: number | null | undefined;
+  /** The library cards a player already looked at while this item resolves. */
+  const lookedAt = new Set<string>();
   /** For the words of a question only: every amount known now as its number. */
   const knownAmounts = <T,>(x: T): T => withKnownAmounts(x, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ? { cast: item.cast } : {}) });
   const amount = (a: Amount): number | null => {
@@ -2997,7 +2999,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const pool = [...fit.fit, ...fit.unsure];
         const max = !e.take ? 0 : e.take.upTo === 'any' ? pool.length : Math.min(e.take.upTo, pool.length);
         const min = !e.take ? 0 : e.take.all || e.take.exactly ? max : e.take.optional || e.take.upTo === 'any' ? 0 : Math.min(1, max);
-        const a = ask({ kind: 'dig', seat, cards, fit: pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: look at the top ${cards.length}${e.take ? ', take up to ' + max : ''}${e.take?.oneOfEach && e.take.what?.anyTypes ? ` (at most one ${e.take.what.anyTypes.join(' and one ')})` : ''}` });
+        // Only looking (Birthing Ritual's first step): nothing in the list can be picked, and the order stays.
+        const onlyLook = !e.take && e.rest === 'stay';
+        // The same cards, already looked at earlier in this item, with nothing to take now (Birthing Ritual when no
+        // creature was sacrificed): they aren't shown again, they just go where the rest goes.
+        const seenAll = !e.take && e.rest !== 'top_any_order' && cards.length > 0 && cards.every((x) => lookedAt.has(x));
+        const a = seenAll ? { top: [], away: cards } : ask({ kind: 'dig', seat, cards, fit: onlyLook ? [] : pool, min, max, to: e.take?.to ?? 'none', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: ${onlyLook ? `${item.source.name} — look at the top ${cards.length} card${cards.length === 1 ? '' : 's'} of your library (nothing is taken now; they stay in this order)` : `look at the top ${cards.length}${e.take ? ', take up to ' + max : ''}${e.take?.what && max > 0 ? ` (${specWords((() => { const w = { ...e.take.what, quantifier: 'a' as const, zone: undefined }; const v = w.stat && typeof w.stat.value !== 'number' ? amount_(w.stat.value) : null; return v !== null && w.stat ? { ...w, stat: { ...w.stat, value: v } } : knownAmounts(w); })())})` : ''}`}${e.take?.oneOfEach && e.take.what?.anyTypes ? ` (at most one ${e.take.what.anyTypes.join(' and one ')})` : ''}` });
+        if (a !== undefined) for (const x of cards) lookedAt.add(x);
+        if (onlyLook && a !== undefined) { library[seat] = [...cards, ...library[seat].filter((x) => !cards.includes(x))]; return; }
         if (a === undefined) return manual(`look at the top ${n}: ${e.take ? `take up to ${e.take.upTo} to ${e.take.to}, ` : ''}the rest ${e.rest.replace(/_/g, ' ')}`);
         const ans = a as { top: string[]; away: string[] };
         let taken = ans.top.filter((x) => pool.includes(x)).slice(0, max);

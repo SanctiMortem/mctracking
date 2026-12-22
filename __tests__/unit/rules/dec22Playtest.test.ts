@@ -322,6 +322,36 @@ describe('what the player is shown: questions say what is chosen, with the numbe
     expect(g.question?.text).toMatch(/your graveyard's cards add up to 4/);
   });
 
+  it('PH-10: look, may sacrifice, then take: the first look offers nothing to pick, and the cards are not shown again when nothing is taken', () => {
+    const RITUAL = spell('Spell', 'Sorcery', [
+      { kind: 'dig', who: 'you', amount: 3, rest: 'stay' },
+      { kind: 'may', who: 'you', effects: [{ kind: 'sacrifice', who: 'you', what: { quantifier: 'a', types: ['creature'] } }],
+        ifDo: [{ kind: 'dig', who: 'you', amount: 3, take: { upTo: 1, optional: true, what: { quantifier: 'a', noun: 'card', types: ['creature'], stat: { stat: 'mana_value', op: '<=', value: { sum: [1, { stat: 'mana_value', of: { quantifier: 'that' } }] } } }, to: 'battlefield' }, rest: 'bottom_random' }],
+        ifNot: [{ kind: 'dig', who: 'you', amount: 3, rest: 'bottom_random' }] },
+    ] as Effect[]);
+    const run = (sacrifice: boolean) => {
+      const g = new LiveTable(CARDS, [['Spell', 'Elf'], ['Bear']], { Spell: RITUAL }).put(0, 'Elf').act({ kind: 'start' });
+      g.act({ kind: 'cast', seat: 0, iid: g.hand('Spell'), pay: { self: true } });
+      settle(g);
+      const asked: { kind: string; text: string; fit?: string[] }[] = [];
+      for (let i = 0; i < 6 && g.snap.pending; i++) {
+        const q = g.question as { kind: string; text: string; fit?: string[]; cards?: string[]; among?: string[] };
+        asked.push(q);
+        answer(g, q.kind === 'may' ? sacrifice : q.kind === 'dig' ? { top: [], away: q.cards } : q.among!.slice(0, 1));
+        settle(g);
+      }
+      return asked;
+    };
+    const declined = run(false);
+    expect(declined.map((q) => q.kind)).toEqual(['dig', 'may']);
+    expect(declined[0].fit).toEqual([]);
+    expect(declined[0].text).toMatch(/nothing is taken now/);
+    const sacrificed = run(true);
+    expect(sacrificed.filter((q) => q.kind === 'dig')).toHaveLength(2);
+    // (Only Forests in the library here: nothing fits, so the take is not described.)
+    expect(sacrificed[sacrificed.length - 1].text).toMatch(/look at the top 3, take up to/);
+  });
+
   it('a reveal that finds nothing says so', () => {
     const g = table(spell('Spell', 'Sorcery', [{ kind: 'reveal_until', who: 'you', until: { quantifier: 'a', noun: 'card', types: ['creature'] }, to: 'hand', rest: 'bottom_random' } as Effect]), [], 'library');
     ask(g);
