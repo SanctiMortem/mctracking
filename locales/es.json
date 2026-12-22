@@ -1031,6 +1031,38 @@
       "on": "Sobre {{name}} · {{whose}}",
       "onPlayer": "{{name}} encanta a este jugador ({{whose}})"
     },
+    "pending": {
+      "title": "Lo que viene",
+      "subtitle": "{{n}} a la espera (disparos retrasados)",
+      "none": "Nada a la espera",
+      "pill": "{{n}} por venir",
+      "pillLabel": "{{n}} cosas por venir: mostrarlas",
+      "byWhom": "de {{name}} · {{who}}",
+      "something": "Pasa algo",
+      "sacrificed": "Se sacrifica",
+      "exiled": "Se exilia",
+      "destroyed": "Se destruye",
+      "toHand": "Vuelve a la mano de su propietario",
+      "toLibrary": "Va a la biblioteca de su propietario",
+      "returns": "Vuelve al campo de batalla",
+      "whenLeaves": "cuando {{name}} deje el campo de batalla",
+      "whenDies": "cuando muera",
+      "whenOther": "cuando ocurra ({{what}})",
+      "atNext": "en el próximo {{step}}",
+      "atYourNext": "en tu próximo {{step}}",
+      "exileIfLeaves": "Se exilia si fuera a irse",
+      "exileIfLeavesHint": "unearth: si fuera a dejar el campo de batalla, se exilia en su lugar"
+    },
+    "pendingStep": {
+      "end": "paso final",
+      "upkeep": "mantenimiento",
+      "draw": "paso de robar",
+      "combat": "combate",
+      "main1": "primera fase principal",
+      "main2": "segunda fase principal",
+      "end_combat": "final del combate",
+      "untap": "paso de enderezar"
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",

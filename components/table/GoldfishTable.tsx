@@ -47,6 +47,7 @@ import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { isEmblem, permanentStatus } from './playerStatus';
 import { hostName, lookUnder } from './linked';
 import { attachmentLines, attachmentsByHost, drawnWithHost } from './attachments';
+import { ComingUpSheet } from './ComingUp';
 import { turnMarks } from './turnMarks';
 import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
@@ -108,6 +109,7 @@ type SheetState =
   | { kind: 'shuffle-prompt' }
   | { kind: 'concede' }
   | { kind: 'stack' }
+  | { kind: 'coming-up' }
   | { kind: 'menu' }
   | { kind: 'modify' }
   | { kind: 'life' }
@@ -553,7 +555,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} />
+          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -661,6 +663,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules ? <ExileTopSheet state={state} rules={rules} from={sheet.kind === 'exile-top' ? sheet.seat : null} onClose={close} /> : null}
       {rules ? <LetPlaySheet state={state} rules={rules} iid={sheet.kind === 'let-play' ? sheet.iid : null} onClose={close} /> : null}
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} /> : null}
+      {rules ? <ComingUpSheet visible={sheet.kind === 'coming-up'} state={state} onClose={close} onOpen={setFocus} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} onTable={(iids) => { const b = cardsBox(stateRef.current, table.mats, iids); if (b) camera.fit(b); setWatching(null); }} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
@@ -886,6 +889,8 @@ interface TableProps {
   typesFor?: (iid: string) => TypeChip[];
   /** A tap on the card tucked under a hideaway permanent (702.75a). */
   onTucked?: (host: string, iid: string) => void;
+  /** Open the "Coming up" list (delayed triggers). */
+  onComingUp?: () => void;
 }
 
 /** The big table: every player's mat, under a camera you pan and zoom. */
@@ -907,7 +912,7 @@ function focusMain(rules: RulesControls, iid: string) {
   return actions.find((x) => x.label === 'Mana') ?? null;
 }
 
-function Table({ state, table, camera, focused, choices, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor, onTucked }: TableProps) {
+function Table({ state, table, camera, focused, choices, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor, onTucked, onComingUp }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
@@ -934,7 +939,7 @@ function Table({ state, table, camera, focused, choices, onHome, watching, onRai
   const overlay = (
     <>
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
-      <TurnLabel state={state} />
+      <TurnLabel state={state} onComingUp={onComingUp} />
       {watching !== null && watching !== undefined && onRailZone && onRailCommander ? (
         <ZoneRail state={state} seat={watching} onZone={onRailZone} onCommander={onRailCommander} />
       ) : null}

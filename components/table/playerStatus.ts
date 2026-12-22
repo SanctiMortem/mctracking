@@ -22,6 +22,7 @@ import { halvesOf, layoutOf } from '@/rules/engine/halves';
 import type { TypeChip } from './cardIcons';
 import { hostName, linkedName, linkHolder } from './linked';
 import { aurasOnPlayers } from './attachments';
+import { pendingFor } from './pending';
 import { tw } from './words';
 
 export interface PlayerBadge {
@@ -205,6 +206,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     out.push({ name: ruleWords(e.rule, 'permanent'), source: src, ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
   }
   if (state.players.some((p) => p.zones.phased?.includes(iid))) out.push({ name: 'Phased out', source: "treated as though it doesn't exist", until: "until its controller's next untap step" });
+  // 603.7: what is waiting to happen to it ("sacrificed at the next end step — blitz"), and unearth's exile instead.
+  out.push(...pendingFor(state, iid, viewer));
   for (const g of (o.mayPlay ?? []) as MayPlay[]) {
     if (!g.iids?.includes(iid)) continue;
     const who = g.seat === viewer ? 'You' : state.players[g.seat]?.name ?? 'A player';

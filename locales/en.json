@@ -1031,6 +1031,38 @@
       "on": "On {{name}} · {{whose}}",
       "onPlayer": "{{name}} enchants this player ({{whose}})"
     },
+    "pending": {
+      "title": "Coming up",
+      "subtitle": "{{n}} waiting to happen (delayed triggers)",
+      "none": "Nothing is waiting to happen",
+      "pill": "{{n}} coming up",
+      "pillLabel": "{{n}} things coming up: show them",
+      "byWhom": "from {{name}} · {{who}}",
+      "something": "Something happens",
+      "sacrificed": "Sacrificed",
+      "exiled": "Exiled",
+      "destroyed": "Destroyed",
+      "toHand": "Returned to its owner's hand",
+      "toLibrary": "Put into its owner's library",
+      "returns": "Returns to the battlefield",
+      "whenLeaves": "when {{name}} leaves the battlefield",
+      "whenDies": "when it dies",
+      "whenOther": "when it happens ({{what}})",
+      "atNext": "at the next {{step}}",
+      "atYourNext": "at your next {{step}}",
+      "exileIfLeaves": "Exiled if it would leave",
+      "exileIfLeavesHint": "unearth: if it would leave the battlefield, it is exiled instead"
+    },
+    "pendingStep": {
+      "end": "end step",
+      "upkeep": "upkeep",
+      "draw": "draw step",
+      "combat": "combat",
+      "main1": "first main phase",
+      "main2": "second main phase",
+      "end_combat": "end of combat",
+      "untap": "untap step"
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",
