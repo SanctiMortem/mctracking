@@ -318,11 +318,12 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (!who) return h.manual(`${name} (who?)`);
       // "Manifest a card from your hand" (701.40e): the card the player picks, not the top of the library.
       if (name === 'manifest' && e.what?.zone === 'hand') {
-        for (const seat of who) {
+        // "Each manifest two cards from their hands": one at a time (701.40e), as many as the hand has.
+        for (const seat of who) for (let k = 0; k < (times ?? 1); k++) {
           const hand = h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand' && x !== h.item.source.iid);
-          if (!hand.length) continue;
-          const a = hand.length === 1 ? hand : h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: manifest a card from your hand (it enters face down as a 2/2 creature)` });
-          if (a === undefined) { h.manual('manifest a card from your hand: put it onto the battlefield face down'); continue; }
+          if (!hand.length) break;
+          const a = hand.length === 1 ? hand : h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: manifest a card from your hand${(times ?? 1) > 1 ? ` (${k + 1} of ${times})` : ''} (it enters face down as a 2/2 creature)` });
+          if (a === undefined) { h.manual('manifest a card from your hand: put it onto the battlefield face down'); break; }
           const pick = (a as string[]).find((x) => hand.includes(x)) ?? hand[0];
           h.out.tableEvents.push({ type: 'move', seat, iids: [pick], to: 'battlefield', faceDown: true });
           h.out.overlayEvents.push({ type: 'cast_info', iid: pick, info: { faceDown: 'manifest' } });

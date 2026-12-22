@@ -19,14 +19,17 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const noun = s.is?.includes('commander') ? 'commander' : s.types?.length ? s.types.join(' ') : s.anyTypes?.length ? s.anyTypes.join(' or ') : s.noun ?? (s.subtypes?.length ? '' : 'permanent');
   // "Bears": a subtype on its own is the noun.
   if (s.subtypes?.length) bits.push(noun || !many ? s.subtypes.join(' or ') : s.subtypes.map(plural).join(' or '));
-  if (noun) bits.push(many ? plural(noun) : noun);
+  // ("Creature cards from a graveyard": with a zone the plural is on "cards".)
+  const zoned = (s.zone === 'hand' && s.controller === 'you') || s.zone === 'graveyard';
+  if (noun) bits.push(many && !zoned ? plural(noun) : noun);
   const who = s.controller === 'you' ? ' you control' : s.controller === 'opponent' ? ' an opponent controls' : '';
   const stats = [...(s.stat ? [s.stat] : []), ...(s.stats ?? [])];
   const stat = stats.length ? ` with ${stats.map((st) => `${st.stat === 'power_and_toughness' ? 'total power and toughness' : st.stat.replace('_', ' ')} ${st.op} ${amountWords(st.value)}`).join(' and ')}` : '';
   const body = `${bits.join(' ')}`.trim();
   const q = many ? '' : s.quantifier === 'each' || s.quantifier === 'another_each' ? 'each ' : s.quantifier === 'another' ? 'another ' : /target/.test(s.quantifier) ? 'target ' : /^[aeiou]/i.test(body) ? 'an ' : 'a ';
-  const where = s.zone === 'hand' && s.controller === 'you' ? ' card from your hand' : s.zone === 'graveyard' ? ' card from a graveyard' : '';
-  return `${q}${body}${where}${where ? '' : who}${stat}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').trim();
+  const card = many ? 'cards' : 'card';
+  const where = s.zone === 'hand' && s.controller === 'you' ? ` ${card} from your hand` : s.zone === 'graveyard' ? ` ${card} from a graveyard` : '';
+  return `${q}${body}${where}${where ? '' : who}${stat}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').replace(/\bcard cards\b/, 'cards').trim();
 }
 
 /** "3", "X", "the number of creatures you control", "its power", "that much". */

@@ -146,8 +146,12 @@ export type StackEvent =
   /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
   | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled' }
   /** Countered by a spell or ability (counter_spell effect). */
-  /** `exiled`: the spell was exiled from the stack, not countered ("exile target spell": works on one that can't be countered). */
-  | { type: 'counter'; id: string; by: SeatId; exiled?: boolean }
+  /**
+   * `exiled`: the spell was removed from the stack by the effect itself, not countered ("exile target spell": works on
+   * one that can't be countered); the effect moves its card. `reason`: where it went when not exile ("returned to its
+   * owner's hand").
+   */
+  | { type: 'counter'; id: string; by: SeatId; exiled?: boolean; reason?: string }
   // ── Fixes: any seat may make them; each is logged with who and why ──
   | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
@@ -326,7 +330,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     case 'counter': {
       const i = find(s, event.id);
       const [item] = s.items.splice(i, 1);
-      s.history.push(event.exiled ? { item, outcome: 'removed', by: event.by, reason: 'exiled' } : { item, outcome: 'countered', by: event.by });
+      s.history.push(event.exiled ? { item, outcome: 'removed', by: event.by, reason: event.reason ?? 'exiled' } : { item, outcome: 'countered', by: event.by });
       break;
     }
     case 'fix_remove': {

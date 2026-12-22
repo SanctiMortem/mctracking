@@ -78,9 +78,12 @@ export interface ObjectSpec {
     /** One of the objects the previous effect just produced or moved ("put one of them onto the battlefield"). */
     | 'one_of_those'
     /** The permanent whose ability the effect before this one countered or acted on ("that permanent loses all abilities"). */
-    | 'source_of_that';
+    | 'source_of_that'
+    /** Every object this ability's own `choose` effects chose as it resolved so far ("destroy one of the chosen permanents"). */
+    | 'chosen_this_way';
+  /** How many. With 'one_of_those': how many of those may be chosen (default 1; with `min: 0`, "up to N of them"). */
   count?: number | 'X';
-  /** Fewest targets allowed when not all `count` are required ("one or two targets": count 2, min 1). */
+  /** Fewest targets allowed when not all `count` are required ("one or two targets": count 2, min 1). With 'one_of_those': fewest chosen (0: "up to"). */
   min?: number;
   /** Card types that must all match: ['artifact','creature'] for "artifact creature". */
   types?: string[];
@@ -188,6 +191,8 @@ export interface ObjectSpec {
   differentControllers?: boolean;
   /** "Except those that share a creature type with a creature that convoked this spell": it shares none with them. */
   notSharesCreatureTypeWith?: 'convoked';
+  /** "That weren't put there this way": not a card this same resolution moved into that zone (Bringer of the Last Gift). */
+  notPutThereThisWay?: boolean;
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }
@@ -226,7 +231,9 @@ export type Amount =
       /** How much unspent mana that player has now ("as long as you have six or more unspent mana"). */
       | 'unspent_mana'
       /** The excess damage (120.4a, 120.10) this resolution dealt to permanents so far; with `of`, only to the permanents fitting it ("the excess damage dealt to that creature this way"). */
-      | 'excess_damage_dealt_this_way'; of?: ObjectSpec | Who }
+      | 'excess_damage_dealt_this_way'
+      /** How many cards this resolution manifested or cloaked so far (701.40). */
+      | 'manifested_this_way'; of?: ObjectSpec | Who }
   | { multiply: Amount; by: number; round?: 'down' | 'up' }
   | { sum: Amount[] }
   | { text: string };
@@ -327,7 +334,7 @@ export type Effect =
   | { kind: 'damage'; to: ObjectSpec | Who | 'any_target' | 'target_player_or_planeswalker'; /** Number of targets when `to` is a string target ("up to two targets"). */ targets?: number; upTo?: boolean; amount: Amount; /** Default: this card. */ source?: ObjectSpec; /** "Divided as you choose among" the targets: each gets at least 1 (601.2d). */ divided?: boolean; /** "If a permanent dealt damage this way would die this turn, exile it instead." */ exileIfWouldDie?: boolean }
   | { kind: 'gain_life'; who: Who; amount: Amount }
   | { kind: 'lose_life'; who: Who; amount: Amount }
-  | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean }
+  | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean; /** "Destroy one of them at random": one of the objects `what` names, picked by a die roll everyone sees. */ random?: boolean }
   | { kind: 'exile'; what: ObjectSpec; /** "until this leaves the battlefield". */ until?: 'source_leaves' | 'end_of_turn' | 'next_end_step'; faceDown?: boolean }
   | { kind: 'sacrifice'; who: Who; what: ObjectSpec }
   /**
@@ -411,7 +418,7 @@ export type Effect =
   /** "Turn this face down" (701.x / 708.2a: a 2/2 creature with no name, types or abilities; it may be turned up for its morph / disguise cost). */
   | { kind: 'turn_face_down'; what: ObjectSpec }
   /** Declares a target and does nothing to it yet ("choose target opponent"): later effects name that player. */
-  | { kind: 'target'; who: Who; /** "Choose any number of target opponents": none, one or several (the players are "those players" for counts). */ anyNumber?: boolean }
+  | { kind: 'target'; who: Who; /** "Choose any number of target opponents": none, one or several (the players are "those players" for counts). */ anyNumber?: boolean; /** "Up to two target players": none up to this many. */ upTo?: number }
   /** 701.12: `who` exchanges life totals with another player (`with` a Who), or their life total with a creature's toughness (`with` an object). */
   | { kind: 'exchange_life'; who: Who; with: Who | ObjectSpec }
   /** 701.12b: exchange control of two permanents: both change, or neither does. */

@@ -28,7 +28,7 @@ const ENUMS: Record<string, string> = {
 };
 
 const OBJECT_SPEC: Fields = {
-  quantifier: `'target'|'each'|'this'|'up_to_target'|'another_target'|'another_each'|'a'|'equipped'|'enchanted'|'this_or_another'|'another'|'that'|'chosen'|'one_or_more'|'up_to_another_target'|'any_number_target'|'up_to'|'any_number'|'one_of_those'|'source_of_that'`,
+  quantifier: `'target'|'each'|'this'|'up_to_target'|'another_target'|'another_each'|'a'|'equipped'|'enchanted'|'this_or_another'|'another'|'that'|'chosen'|'one_or_more'|'up_to_another_target'|'any_number_target'|'up_to'|'any_number'|'one_of_those'|'source_of_that'|'chosen_this_way'`,
   count: `number / 'X'?`, min: 'number?',
   types: 'string[]?', anyTypes: 'string[]?', notTypes: 'string[]?', subtypes: 'string[]?', notSubtypes: 'string[]?',
   noun: `'permanent'|'card'|'spell'|'object'|'ability'|'spell_or_ability'|'token'|'graveyard'|'hand'|'library'?`,
@@ -52,6 +52,7 @@ const OBJECT_SPEC: Fields = {
   notController: `'you'?`, createdWith: `'this'?`, attachedWith: 'ObjectSpec?', nthThisTurn: 'number?', manaSpentFrom: 'ObjectSpec?',
   differentControllers: 'boolean?',
   notSharesCreatureTypeWith: `'convoked'?`,
+  notPutThereThisWay: 'boolean?',
   other: 'string?',
 };
 
@@ -89,7 +90,7 @@ const AMOUNT_BY_KEY: Record<string, Fields> = {
   thisTurn: { thisTurn: 'TriggerEvent', total: `'mana_value'|'power'|'damage'?` },
   countPlayers: { countPlayers: `'opponents'|'players'`, where: 'Condition?' },
   ref: {
-    ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'|'life_lost_this_turn'|'mana_spent_to_cast'|'damage_prevented'|'times_resolved_this_turn'|'life_gained_this_turn'|'opponents_attacked_this_turn'|'party_size'|'destroyed_this_way'|'sacrificed_this_way'|'commander_casts'|'greatest_life_total'|'greatest_discarded_this_way'|'mana_produced'|'commander_identity_colors'|'unspent_mana'|'starting_life_total'|'exiled_this_way'|'permanents_countered_this_way'|'excess_damage_dealt_this_way'`,
+    ref: `'that_much'|'life_lost_this_way'|'life_gained_this_way'|'damage_dealt_this_way'|'cards_discarded_this_way'|'cards_drawn_this_way'|'number_chosen'|'die_result'|'times_kicked'|'spells_cast_this_turn'|'cards_in_hand'|'life_total'|'colors_among'|'life_lost_this_turn'|'mana_spent_to_cast'|'damage_prevented'|'times_resolved_this_turn'|'life_gained_this_turn'|'opponents_attacked_this_turn'|'party_size'|'destroyed_this_way'|'sacrificed_this_way'|'commander_casts'|'greatest_life_total'|'greatest_discarded_this_way'|'mana_produced'|'commander_identity_colors'|'unspent_mana'|'starting_life_total'|'exiled_this_way'|'permanents_countered_this_way'|'excess_damage_dealt_this_way'|'manifested_this_way'`,
     of: 'ObjectSpec / Who?',
   },
   multiply: { multiply: 'Amount', by: 'number', round: `'down'|'up'?` },
@@ -127,7 +128,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       damage: { to: `ObjectSpec / Who / 'any_target'|'target_player_or_planeswalker'`, targets: 'number?', upTo: 'boolean?', amount: 'Amount', source: 'ObjectSpec?', divided: 'boolean?', exileIfWouldDie: 'boolean?' },
       gain_life: { who: 'Who', amount: 'Amount' },
       lose_life: { who: 'Who', amount: 'Amount' },
-      destroy: { what: 'ObjectSpec', noRegenerate: 'boolean?' },
+      destroy: { what: 'ObjectSpec', noRegenerate: 'boolean?', random: 'boolean?' },
       exile: { what: 'ObjectSpec', until: `'source_leaves'|'end_of_turn'|'next_end_step'?`, faceDown: 'boolean?' },
       sacrifice: { who: 'Who', what: 'ObjectSpec' },
       sacrifice_rest: { who: 'Who', among: 'ObjectSpec', keep: 'ObjectSpec[]' },
@@ -160,7 +161,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       change_targets: { what: 'ObjectSpec', to: 'ObjectSpec?' },
       turn_face_up: { what: 'ObjectSpec' },
       turn_face_down: { what: 'ObjectSpec' },
-      target: { who: 'Who', anyNumber: 'boolean?' },
+      target: { who: 'Who', anyNumber: 'boolean?', upTo: 'number?' },
       exchange_life: { who: 'Who', with: 'ObjectSpec / Who' },
       exchange_control: { a: 'ObjectSpec', b: 'ObjectSpec' },
       end_combat: {}, end_turn: {},
