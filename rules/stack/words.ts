@@ -65,7 +65,9 @@ export function conditionWords(c: Condition): string {
   switch (k.kind) {
     case 'controls': {
       const x = c as Extract<Condition, { kind: 'controls' }>;
-      const n = x.atLeast !== undefined ? `${x.atLeast} or more ` : x.fewerThan !== undefined ? `fewer than ${x.fewerThan} ` : x.exactly !== undefined ? `exactly ${x.exactly} ` : '';
+      // "You control a legendary creature" (not "1 or more legendary creatures").
+      if (x.atLeast === 1) return `${x.who === 'you' ? 'you control' : `${String(x.who).replace(/_/g, ' ')} controls`} ${specWords({ ...x.what, quantifier: 'a', controller: undefined })}`;
+      const n =x.atLeast !== undefined ? `${x.atLeast} or more ` : x.fewerThan !== undefined ? `fewer than ${x.fewerThan} ` : x.exactly !== undefined ? `exactly ${x.exactly} ` : '';
       return `${x.who === 'you' ? 'you control' : `${String(x.who).replace(/_/g, ' ')} controls`} ${n}${specWords({ ...x.what, quantifier: 'a', controller: undefined }, !!n)}`.replace(/ a /, ' ');
     }
     case 'compare': {
@@ -80,8 +82,43 @@ export function conditionWords(c: Condition): string {
     case 'or': return (k.of as Condition[]).map(conditionWords).join(' or ');
     case 'that_is': return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })}`;
     case 'turn': return k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
-    case 'this_turn': return `${String((k.event as { on?: string })?.on ?? 'it').replace(/_/g, ' ')} happened this turn`;
+    case 'this_turn': return `${pastEventWords(k.event as Record<string, unknown> | undefined)} this turn`;
     default: return k.kind.replace(/_/g, ' ');
+  }
+}
+
+/**
+ * An event that happened, as a player says it ("you attacked with two or more creatures", "a creature died",
+ * "you gained life"), for "only if … this turn" (602.5b) and "if … this turn" conditions.
+ */
+export function pastEventWords(ev: Record<string, unknown> | undefined): string {
+  if (!ev) return 'it happened';
+  const on = String(ev.on ?? '');
+  const who = ev.who === undefined || ev.who === 'you' ? 'you' : ev.who === 'opponent' || ev.who === 'an_opponent' ? 'an opponent' : String(ev.who).replace(/_/g, ' ');
+  const what = (fallback: string) => (ev.what && typeof ev.what === 'object' ? specWords({ ...(ev.what as ObjectSpec), quantifier: 'a' }) : fallback);
+  const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  switch (on) {
+    case 'attack_declared': {
+      const min = typeof ev.min === 'number' ? ev.min : 1;
+      return min > 1 ? `${who} attacked with ${NUM[min] ?? min} or more creatures` : `${who} attacked`;
+    }
+    case 'attacks': return `${what('a creature')} attacked`;
+    case 'cast': return `${who} cast ${what('a spell')}`;
+    case 'enters': return `${what('a permanent')} entered the battlefield`;
+    case 'dies': return `${what('a creature')} died`;
+    case 'leaves': return `${what('a permanent')} left the battlefield`;
+    case 'put_into_graveyard': return `${what('a card')} was put into a graveyard${ev.from ? ` from ${String(ev.from).replace(/_/g, ' ')}` : ''}`;
+    case 'sacrifices': return `${who} sacrificed ${what('a permanent')}`;
+    case 'gains_life': return `${who} gained life`;
+    case 'loses_life': return `${who} lost life`;
+    case 'token_created': return `${who} created a token`;
+    case 'draws': return `${who} drew a card`;
+    case 'keyword_action': {
+      const n = String(ev.name ?? '').replace(/_/g, ' ');
+      return `${who} ${!n ? 'did that' : /bend$/.test(n) ? n.replace(/bend$/, 'bent') : /e$/.test(n) ? `${n}d` : `${n}ed`}`;
+    }
+    case 'step': return `${String(ev.whose ?? '') === 'your' ? 'your' : 'the'} ${ev.step === 'end_combat' ? 'end of combat' : String(ev.step ?? 'step').replace(/_/g, ' ')} step began`;
+    default: return `${on.replace(/_/g, ' ') || 'it'} happened`;
   }
 }
 

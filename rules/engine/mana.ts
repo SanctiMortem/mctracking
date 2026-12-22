@@ -101,6 +101,22 @@ export function poolText(p: ManaPool | undefined): string {
   return MANA_KEYS.filter((k) => p?.[k]).map((k) => (k === 'any' ? `any ${p![k]}` : `${k}${p![k]! > 1 ? p![k] : ''}`)).join(' · ');
 }
 
+const MANA_NAMES: Record<string, string> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green', C: 'colourless' };
+/** Mana in a sentence: "{G}{G}{G}", "8 colourless", "{U} and 2 mana of any type". */
+export function manaWords(p: ManaPool | undefined): string {
+  const parts = MANA_KEYS.filter((k) => p?.[k]).map((k) => {
+    const n = p![k]!;
+    if (k === 'any') return `${n} mana of any type`;
+    return n <= 4 ? `{${k}}`.repeat(n) : `${n} ${MANA_NAMES[k] ?? k}`;
+  });
+  return parts.length ? parts.join(' and ') : 'no mana';
+}
+/** "Ana adds {G}{G}{G}" (and "You add …" for a seat named You). */
+export function addsWords(name: string | undefined, p: ManaPool | undefined): string {
+  const who = name || 'Its controller';
+  return `${who} ${/^you$/i.test(who) ? 'add' : 'adds'} ${manaWords(p)}`;
+}
+
 // ─── Colour-aware costs (pay sheet) ───────────────────────────────────────────
 
 const COLORS = ['W', 'U', 'B', 'R', 'G'] as const;

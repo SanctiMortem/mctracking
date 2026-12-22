@@ -441,7 +441,7 @@ describe('"when that mana is spent to cast …": the mana is followed to what it
     const g = setup(['Growth']);
     g.act({ kind: 'activate', seat: 0, iid: g.field('Pathway')[0], index: 0 });
     expect(tied(g)[0]).toMatchObject({ mana: { G: 1 }, source: 'Pathway' });
-    expect(notes(g)).toMatch(/Pathway: Gabo adds G \(its ability triggers when/);
+    expect(notes(g)).toMatch(/Pathway: Gabo adds {G} \(its ability triggers when/);
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Growth') });
     expect(tied(g)).toHaveLength(0);
     expect(notes(g)).not.toMatch(/doesn't cover/);
