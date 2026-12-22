@@ -271,9 +271,9 @@ export class AiPlayer implements Opponent {
   }
 
   /** The payment for casting `iid`: sources to tap, null when it can't be paid, 'none' when nothing is to pay. */
-  payFor(view: TableState, iid: string, x = 0): { sources: { iid: string; index: number }[] } | 'none' | null {
+  payFor(view: TableState, iid: string, x = 0, alt?: { mana: string; label: string; alt?: string }): { sources: { iid: string; index: number }[] } | 'none' | null {
     const s = snapOf(view)!;
-    const sc = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x);
+    const sc = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null);
     if (!sc || !costTotal(sc.parts)) return 'none';
     if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
     const got = suggestSources(s.pool?.[String(this.seat)], sc.parts, this.manaSources(view));
@@ -421,7 +421,13 @@ export class AiPlayer implements Opponent {
       // Alternative costs: the ones that cast a card from the graveyard (the plain cost otherwise); with a plan,
       // also overload and dash where the plan says so (when it can pay, else the plain cost).
       const planAlt = !inYard && this.plan ? this.altsOf(view, iid).find((a) => (a.alt === 'overload' || a.alt === 'dash') && this.planWay(view, iid, a.alt) && !a.costs.length && this.payForAbility(view, iid, a.mana) !== null) : undefined;
-      const altPick = inYard ? this.altsOf(view, iid).find((a) => FROM_YARD.has(a.alt) && a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind))) : planAlt;
+      // Blitz (702.152a: haste, a card when it dies, sacrificed at the next end step): when the plain cost is out of
+      // reach this turn, or when its hasty swing alone is lethal to an opponent.
+      const blitz = !inYard && !planAlt && /\bCreature\b/.test(frontType(def.typeLine)) && me.zones.hand.concat(me.zones.command).includes(iid)
+        ? this.altsOf(view, iid).find((a) => a.alt === 'blitz' && !a.costs.length && this.payFor(view, iid, 0, a) !== null) : undefined;
+      const lethalNow = (Number(def.power) || 0) >= Math.min(...view.players.filter((p) => p.seat !== this.seat && !p.lost).map((p) => p.life));
+      const blitzPick = blitz && (lethalNow || this.payFor(view, iid) === null) ? blitz : undefined;
+      const altPick = inYard ? this.altsOf(view, iid).find((a) => FROM_YARD.has(a.alt) && a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind))) : planAlt ?? blitzPick;
       if (inYard && !altPick) continue;
       const kinds = this.kinds(effects);
       // The plan (Smart AI): its priorities and sequencing; null = not now.
@@ -460,8 +466,8 @@ export class AiPlayer implements Opponent {
       } else if (/\b(Aura|Equipment)\b/.test(def.typeLine ?? '') && !ours.length) continue;
       if (landCount < w.rampUntil && (kinds.includes('search') || kinds.includes('add_mana') || (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility))) { score += w.ramp; why = `${why}, mana first`; }
       if (altPick) {
-        if (this.payForAbility(view, iid, altPick.mana === '{0}' ? '' : altPick.mana) === null) continue;
-        cands.push({ iid, score: score + (planAlt ? 4 : 0) + this.jitter(5), why: `${why}, ${altPick.label}`, alt: altPick });
+        if ((altPick.alt === 'blitz' ? this.payFor(view, iid, 0, altPick) : this.payForAbility(view, iid, altPick.mana === '{0}' ? '' : altPick.mana)) === null) continue;
+        cands.push({ iid, score: score + (planAlt ? 4 : 0) + (blitzPick && lethalNow ? 20 : 0) + this.jitter(5), why: `${why}, ${altPick.label}`, alt: altPick });
         continue;
       }
       let x: number | undefined;
@@ -481,7 +487,8 @@ export class AiPlayer implements Opponent {
       return { kind: 'cast', seat: this.seat, iid: best.iid, info: { faceDown: best.faceDown } as never, ...(pay && pay !== 'none' ? { pay } : {}) };
     }
     if (best.alt) {
-      const pay = this.payForAbility(view, best.iid, best.alt.mana === '{0}' ? '' : best.alt.mana);
+      // (Blitz: the cost as the engine counts it, with "blitz costs cost {1} less" changes.)
+      const pay = best.alt.alt === 'blitz' ? this.payFor(view, best.iid, 0, best.alt) : this.payForAbility(view, best.iid, best.alt.mana === '{0}' ? '' : best.alt.mana);
       this.lastWhy = `cast ${this.nameOf(view, best.iid)} (${best.why})`;
       return { kind: 'cast', seat: this.seat, iid: best.iid, info: { alt: best.alt.alt } as never, ...(pay && pay !== 'none' ? { pay } : {}) };
     }

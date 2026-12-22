@@ -259,6 +259,52 @@ describe('3: "when this dies, if it\'s not a token, create a token that\'s a cop
   });
 });
 
+describe('PH-05: the computer blitzes', () => {
+  const CARDS: Record<string, CardSpec> = {
+    ...BASE,
+    Peak: ['Basic Land — Mountain', '({T}: Add {R}.)'],
+    Boss: ['Legendary Creature — Devil Rogue', '', ['2', '3'], 3, '{B}{R}{G}'],
+    Brute: ['Creature — Ogre', '', ['5', '5'], 5, '{4}{R}'],
+  };
+  const records = {
+    // "Each creature spell you cast with mana value 4 or greater has blitz; its blitz cost is its mana cost."
+    // "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game."
+    Boss: rec('Boss', 'Legendary Creature — Devil Rogue', [
+      { kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'each', noun: 'spell', types: ['creature'], controller: 'you', stat: { stat: 'mana_value', op: '>=', value: 4 } }, keywords: ['blitz'], keywordCost: 'its_mana_cost', layer: '6' } },
+      { kind: 'static', effect: { kind: 'cost_change', what: { quantifier: 'each', noun: 'spell', controller: 'you' }, delta: '-{1}', per: { ref: 'commander_casts' }, who: 'you', onlyAlt: 'blitz' } },
+    ] as Ability[], ['2', '3']),
+  };
+  const table = (lands: number, oppLife = 40) => {
+    const peaks = Array.from({ length: lands }, () => 'Peak');
+    const g = new LiveTable(CARDS, [['Boss', ...peaks, 'Brute'], []], records).put(0, 'Boss', ...peaks);
+    const boss = g.field('Boss')[0];
+    g.t = { ...g.t, cards: { ...g.t.cards, [boss]: { ...g.t.cards[boss], commander: true } }, players: g.t.players.map((p) => (p.seat === 0 ? { ...p, commanderCasts: { [g.t.cards[boss].defId]: 2 } } : { ...p, life: oppLife })) };
+    return g.act({ kind: 'start' });
+  };
+
+  it('the plain cost is out of reach but the cheaper blitz is not: it blitzes, and the engine takes it', () => {
+    const g = table(3);
+    const a = new AiPlayer(0, g.behaviourOf, { rng: rngOf(1) }).decide(viewFor(g.t, 0));
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Brute'), info: { alt: 'blitz' } });
+    g.act(a!);
+    settle(g);
+    expect(g.field('Brute')).toHaveLength(1);
+  });
+
+  it('it can pay the plain cost and the blitz is not lethal: the plain cast', () => {
+    const g = table(6);
+    const a = new AiPlayer(0, g.behaviourOf, { rng: rngOf(1) }).decide(viewFor(g.t, 0)) as { kind: string; iid: string; info?: { alt?: string } };
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Brute') });
+    expect(a.info?.alt).toBeUndefined();
+  });
+
+  it('a hasty blitzed creature would be lethal: it blitzes even with the plain cost in reach', () => {
+    const g = table(6, 5);
+    const a = new AiPlayer(0, g.behaviourOf, { rng: rngOf(1) }).decide(viewFor(g.t, 0));
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Brute'), info: { alt: 'blitz' } });
+  });
+});
+
 describe('PH-06: "any target" damage is never aimed at the computer itself', () => {
   const CARDS: Record<string, CardSpec> = { ...BASE, Martyr: ['Creature — Human', '', ['1', '1'], 1, '{R}'], Doom: ['Instant', '', undefined, 1, '{B}'] };
   const records = {
