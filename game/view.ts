@@ -88,6 +88,9 @@ function visibility(
       }
       // 406.3: exiled face down with nobody allowed to look: hidden from its owner too.
       if (zone === 'exile' && card.unseen) return 'facedown';
+      // 708.5: a face-down permanent is seen by its controller only (an owner whose face-down creature was
+      // stolen, or whose card another player manifested, doesn't see it).
+      if (zone === 'battlefield' || (zone as string) === 'phased') return viewer !== null && viewer === card.controller ? 'full' : 'facedown';
       return viewer !== null && (viewer === card.owner || viewer === card.controller) ? 'full' : 'facedown';
   }
 }
