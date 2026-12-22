@@ -4,7 +4,7 @@
  * card it may not look at is. Made-up cards.
  */
 import { fixedRolls } from '@/game/actions';
-import { validate, type CardDef, type TableDeck } from '@/game';
+import { validate, type CardDef, type TableDeck, type TableEvent } from '@/game';
 import { TableEngine, type ServerMessage } from '@/game/engine';
 import { buildCatalog } from '@/rules/engine/catalog';
 import { snapshotOf, type RulesAction } from '@/rules/engine/live';
@@ -103,7 +103,7 @@ describe('a card exiled face down that its owner may not look at (Gabo may play 
       { type: 'move', seat: 1, iids: [iid], to: 'hand' },
       { type: 'flip', seat: 1, iid, faceDown: false },
       { type: 'reveal', seat: 1, iids: [iid] },
-    ] as const) {
+    ] as TableEvent[]) {
       expect(send(e, 1, { kind: 'manual', seat: 1, events: [ev] })).toMatchObject({ t: 'reject', reason: 'That card is face down' });
     }
     expect(sees(e, 1, iid)).toBe(false);

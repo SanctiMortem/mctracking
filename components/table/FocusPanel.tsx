@@ -9,7 +9,7 @@
  */
 import { Feather } from '@expo/vector-icons';
 import { useCallback, useMemo, useRef } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 
@@ -179,7 +179,8 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   if (under) actions.splice(actions[0]?.primary && actions[0].icon === 'play' ? 1 : 0, 0, { label: tw('linked.look'), icon: 'eye', hint: tw('linked.onlyYou'), run: () => onPeek!(under) });
 
   return (
-    <View style={styles.panel}>
+    // The panel keeps to its height (a small phone): the words and buttons beside the card scroll when there are many.
+    <View style={[styles.panel, { maxHeight }]}>
       <View style={styles.cardColumn}>
         <GestureDetector gesture={swipe}>
           <View style={{ width: cardW, height: cardW * CARD_RATIO }}>
@@ -192,7 +193,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         </GestureDetector>
       </View>
 
-      <View style={styles.side}>
+      <ScrollView style={styles.side} contentContainerStyle={styles.sideContent} showsVerticalScrollIndicator={false} testID="focus-side">
         <View style={styles.header}>
           <View style={styles.titleBlock}>
             <Text style={styles.name} numberOfLines={2}>{hidden ? 'Hidden card' : face.name}</Text>
@@ -272,7 +273,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
             </Pressable>
           </View>
         ) : null}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -292,7 +293,8 @@ const createStyles = tableStyles((T) => ({
     zIndex: Z.details,
   },
   cardColumn: { alignItems: 'center' as const, justifyContent: 'center' as const },
-  side: { flex: 1, minWidth: 0, gap: 8 },
+  side: { flex: 1, minWidth: 0 },
+  sideContent: { gap: 8, flexGrow: 1 },
   header: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, gap: 6 },
   titleBlock: { flex: 1, minWidth: 0 },
   name: { fontFamily: T.fontTitle, color: T.text, fontSize: 16 },

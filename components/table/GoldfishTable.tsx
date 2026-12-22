@@ -388,7 +388,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // A card's details, in lines (FocusPanel, CardPeek): keywords and counters with their sources, what it
   // remembers or has on it, what is attached to it and what it is attached to.
-  const detailLines = (iid: string) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
+  // (`panel`: the tap panel, which draws linked cards as cards and says where an exiled card is linked: not again in words.)
+  const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
@@ -595,7 +596,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               onMore={openCard}
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
-              iconLines={detailLines}
+              iconLines={(iid) => detailLines(iid, !!rules)}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
               onByHand={onByHand}
               engineMore={rules ? (iid) => focusMore(rules, state, iid) : undefined}
@@ -712,7 +713,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         seat={sheet.kind === 'zone' ? sheet.seat ?? SEAT : SEAT}
         commanderDefIds={commanderDefIds}
         dispatch={dispatch}
-        engineActions={rules?.cardActions}
+        // (As in the tap panel: what the rules let you do from there first, foretell and flashback before a plain Cast the engine would ask about.)
+        engineActions={rules ? (iid) => fromElsewhereFirst(rules.cardActions(iid)) : undefined}
         permissionLines={rules ? permissionLines : undefined}
         onLetPlay={onLetPlay}
         allowedForMe={rules ? allowedForMe : undefined}

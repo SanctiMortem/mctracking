@@ -168,7 +168,9 @@ const CHOSEN_WORDS: Record<string, string> = { creature_type: 'chosen type', col
  * sheet: its choices (607), goaded, monstrous, regeneration shields, one-shot rules, phased out,
  * and for a card someone may play from where it is, the grant.
  */
-export function permanentStatus(state: TableState, iid: string, viewer: SeatId = 0): TypeChip[] {
+/** `links: false`: leave out the linked-card lines (hidden under, exiled with, holds), for a panel that draws them as cards (LinkedCards.tsx). */
+export function permanentStatus(state: TableState, iid: string, viewer: SeatId = 0, opts: { links?: boolean } = {}): TypeChip[] {
+  const links = opts.links !== false;
   const card = state.cards[iid];
   if (!card) return [];
   const o = overlayOf(state);
@@ -214,13 +216,13 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   // 607.2a / 610.3: a card exiled by a permanent's ability ("until this leaves", "the exiled card"), and what a permanent holds.
   // 702.75a: hideaway. The permanent says it hides a card (public: everyone sees a card is there), the card where it is hidden.
   const under = o.hidden?.[iid];
-  if (under && state.cards[under] && onField) out.push({ name: tw('linked.hidesChip'), source: card.controller === viewer ? tw('linked.hidesMine', { name: linkedName(state, under, viewer) }) : tw('linked.hidesTheirs') });
+  if (links && under && state.cards[under] && onField) out.push({ name: tw('linked.hidesChip'), source: card.controller === viewer ? tw('linked.hidesMine', { name: linkedName(state, under, viewer) }) : tw('linked.hidesTheirs') });
   const link = linkHolder(state, iid);
-  if (link?.kind === 'hidden') out.push({ name: tw('linked.under', { name: hostName(state, link.host, viewer) }), source: tw('linked.underHint') });
+  if (links && link?.kind === 'hidden') out.push({ name: tw('linked.under', { name: hostName(state, link.host, viewer) }), source: tw('linked.underHint') });
   const holder = o.exiledWith?.[iid];
-  if (holder) out.push({ name: tw('status.exiledWith', { name: state.cards[holder] ? hostName(state, holder, viewer) : nameOf(holder) }), source: tw('status.linkedHint') });
+  if (links && holder) out.push({ name: tw('status.exiledWith', { name: state.cards[holder] ? hostName(state, holder, viewer) : nameOf(holder) }), source: tw('status.linkedHint') });
   const held = Object.entries(o.exiledWith ?? {}).filter(([x, by]) => by === iid && state.cards[x]).map(([x]) => x);
-  if (held.length) out.push({ name: tw('status.holds', { n: held.length }), source: held.map((x) => linkedName(state, x, viewer)).join(', ') });
+  if (links && held.length) out.push({ name: tw('status.holds', { n: held.length }), source: held.map((x) => linkedName(state, x, viewer)).join(', ') });
   if (card.goadedBy?.length) out.push({ name: 'Goaded', source: `by ${card.goadedBy.map((s) => state.players[s]?.name ?? 'a player').join(', ')}`, until: 'until their next turn' });
   if (card.monstrous) out.push({ name: 'Monstrous', source: 'monstrosity' });
   const effects = ((o.effects ?? []) as Continuous[]).filter((e) => e.iid === iid);

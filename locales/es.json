@@ -1417,7 +1417,9 @@
       "engineOffTitle": "¿Apagar el motor de reglas?",
       "engineOffSubtitle": "La mesa queda como está y desde ahora todo se hace a mano.",
       "engineOffConfirm": "Apagarlo",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "countersExile": "Contadores…",
+      "countersExileHint": "de tiempo (suspender), de vacío"
     },
     "libraryTop": {
       "read": "Mirar la carta de arriba: {{name}}",
@@ -1543,6 +1545,12 @@
       "poweredUp": "Potenciación usada",
       "poweredUpHint": "se activó su habilidad de potenciación",
       "faceDownMine": "Tu carta boca abajo: toca para ver cuál es"
+    },
+    "number": {
+      "minus": "Menos 1",
+      "plus": "Más 1",
+      "value": "Número {{n}}",
+      "ok": "OK · {{n}}"
     }
   },
   "aiKeys": {
