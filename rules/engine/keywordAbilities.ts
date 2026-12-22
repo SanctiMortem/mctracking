@@ -252,6 +252,21 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   // 702.143a: "During your turn, you may pay {2} and exile this card from your hand face down" (a special
   // action, no stack: rules/engine/live.ts). Cast on a later turn for its foretell cost (rules/engine/altCosts.ts).
   foretell: (k) => (keywordCost(k) ? [activated('foretell', [{ kind: 'mana', mana: '{2}' }], [], { zone: 'hand' })] : []),
+  // 702.62a: "Suspend N—[cost]": from the hand, a special action (no stack: rules/engine/live.ts) that pays [cost] and
+  // exiles it with N time counters; "at the beginning of your upkeep, if this card is suspended, remove a time counter
+  // from it"; "when the last time counter is removed from this card, if it's exiled, you may play it without paying
+  // its mana cost" (a creature cast this way has haste while you control it).
+  suspend: (k) => {
+    const m = (k.param ?? '').trim().replace(/\.$/, '').match(/^(\d+)\s*[—–-]\s*((?:\{[^}]+\})+)$/);
+    if (!m) return [];
+    const inExile: ObjectSpec = { quantifier: 'this', zone: 'exile' };
+    const suspended: Condition = { kind: 'compare', left: { counters: 'time', on: THIS }, op: '>=', right: 1 };
+    return [
+      activated('suspend', [{ kind: 'mana', mana: m[2] }], [{ kind: 'add_counters', what: THIS, counter: 'time', amount: Number(m[1]) }], { zone: 'hand' }),
+      triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'remove_counters', what: inExile, counter: 'time', amount: 1 }], { zone: 'exile', condition: suspended }),
+      triggered({ on: 'last_counter_removed', counter: 'time', what: THIS }, [{ kind: 'cast_free', who: 'you', what: inExile, optional: true, alt: 'suspend' }], { zone: 'exile' }),
+    ];
+  },
   // 702.49d: commander ninjutsu works from the hand or the command zone (no commander tax: it isn't cast).
   'commander ninjutsu': (k) => {
     const cost = keywordCost(k);
@@ -363,6 +378,7 @@ export function keywordLabel(a: Ability, abilities: Ability[]): string | null {
   const what = a.keyword === 'crew' || a.keyword === 'saddle' ? `: tap creatures with total power ${k?.param ?? 'N'} or more`
     : a.keyword === 'station' ? ': tap another creature, charge counters equal to its power'
     : a.keyword === 'reconfigure' ? (a.effects[0]?.kind === 'attach' ? ': attach to a creature' : ': unattach')
+    : a.keyword === 'suspend' ? ': exile it with its time counters'
     : /cycling$/.test(a.keyword) ? ', discard this' : '';
   return `${cap(k?.name.toLowerCase() ?? a.keyword)}${k?.param ? ` ${k.param}` : ''}${what}`;
 }

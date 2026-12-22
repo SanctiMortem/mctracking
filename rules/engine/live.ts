@@ -1980,9 +1980,6 @@ class Live {
       const permanentSpell = this.isPermanentCard(iid, face) && !asAdventure;
       if (b && idx < 0 && !enchant && !onlyKeywords && !permanentSpell && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
       else if (!permanentSpell && !asAdventure) this.sayIfUnknown(iid, b);
-      // 702.62a: suspend isn't run by the engine: said as the card is cast from the hand (the moment it could be suspended instead).
-      const suspend = !duringResolution && !cast.free && (cast.from ?? 'hand') === 'hand' ? b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'suspend') : undefined;
-      if (suspend && suspend.kind === 'keyword') this.note(`${def.name}: the engine doesn't run suspend${suspend.param ? ` ${suspend.param}` : ''} — to suspend it instead of casting it, undo this, pay its suspend cost and exile it from your hand with its time counters by hand; at each of your upkeeps remove one, and when the last is removed you may cast it without paying its mana cost (702.62a)`);
     }
     // 702.94a: miracle isn't run by the engine (which card was drawn is hidden from the table): said as the card is cast
     // from the hand for its mana cost, the public moment the cheaper cast was passed over.
@@ -2493,6 +2490,18 @@ class Live {
       this.payMana(seat, '{2}', 2, 'Foretell', { self: pay?.self, short: pay?.short });
       this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile', faceDown: true }, { type: 'choose', seat, iid, key: 'foretoldTurn', value: String(this.table.turn) }], []);
       this.note(`${this.table.players[seat]?.name} foretold a card: it can be cast for its foretell cost on a later turn (702.143a)`);
+      return;
+    }
+    if (a.keyword === 'suspend') {
+      // 702.62a, 116.2f: a special action, when you could begin to cast it from your hand: pay the suspend cost, exile
+      // it face up with N time counters. No stack.
+      if (!byHand) this.checkTiming(seat, iid, { kind: 'cast' });
+      const cost = a.costs.find((c) => c.kind === 'mana');
+      const n = a.effects[0]?.kind === 'add_counters' && typeof a.effects[0].amount === 'number' ? a.effects[0].amount : 0;
+      this.tapSources(seat, pay);
+      if (cost && cost.kind === 'mana') this.payMana(seat, cost.mana, 0, `Suspend ${b.name}`, { self: pay?.self, short: pay?.short });
+      this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile' }, ...(n ? [{ type: 'counter' as const, seat, iid, kind: 'time', delta: n }] : [])], []);
+      this.note(`${this.table.players[seat]?.name} suspended ${b.name} with ${n} time counter${n === 1 ? '' : 's'}: one is removed at each of their upkeeps; when the last is removed they may cast it without paying its mana cost${/\bCreature\b/.test(this.table.defs[card.defId]?.typeLine ?? '') ? ', and it has haste' : ''} (702.62a)`);
       return;
     }
     // 107.3 / 602.2b: X in an ability's cost is chosen as it's activated (on the pay sheet, else asked);
@@ -3009,6 +3018,11 @@ class Live {
       o = applyOverlay(o, { type: 'delayed_add', delayed: { id: `${top.id}:dash`, controller: top.controller, source: src, sourceName: top.source.name, label: 'dash: return it', event: { on: 'step', step: 'end', whose: 'next' } as never, effects: [{ kind: 'bounce', what: { quantifier: 'that' }, to: 'hand' }], objects: [src], tracked: [src], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } });
       this.snap = { ...this.snap, overlay: o };
     }
+    // 702.62a: a creature spell cast as its last time counter was removed has haste for as long as its caster controls it.
+    if (top.kind === 'spell' && top.cast?.alt === 'suspend' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved' && /\bCreature\b/.test(charsFor(this.view, this.behaviourOf)(src)?.typeLine ?? '')) {
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'effect', effect: { kind: 'grant', iid: src, keywords: ['haste'], until: 'while_you_control_source', by: top.controller, turn: this.table.turn, source: src } }) };
+      this.note(`${top.source.name} was cast with suspend: it has haste for as long as it stays under its caster's control (702.62a)`);
+    }
     // 702.152a: blitzed, it has haste and "when this is put into a graveyard from the battlefield, draw a card", and it is
     // sacrificed at the beginning of the next end step.
     if (top.kind === 'spell' && top.cast?.alt === 'blitz' && src && this.zoneOf(src) === 'battlefield' && r.outcome === 'resolved') {
@@ -3190,13 +3204,6 @@ class Live {
     if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; this.nextStep([]); return; }
     const triggered = r.advance.step === 'upkeep' ? [...(this.snap.held ?? []), ...r.triggered] : r.triggered;
     if (r.advance.step === 'upkeep') this.snap = { ...this.snap, held: [] };
-    // 702.62a: suspend isn't run by the engine: a face-up exiled card with suspend and time counters is said at its owner's upkeep.
-    if (r.advance.step === 'upkeep') for (const iid of this.table.players[this.table.activeSeat]?.zones.exile ?? []) {
-      const c = this.table.cards[iid];
-      const time = c?.counters?.time ?? 0;
-      if (!c || c.faceDown || time <= 0 || !this.behaviourOf(c.copyOf ?? c.defId)?.faces[0]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'suspend')) continue;
-      this.note(`${nameOfCard(this.table, iid)} is suspended with ${time} time counter${time === 1 ? '' : 's'}: the engine doesn't run suspend — remove one by hand now${time === 1 ? ', then you may cast it without paying its mana cost (a creature cast this way has haste)' : ''} (702.62a)`);
-    }
     this.pushTriggers(triggered);
     // Prevention effects that do something for the damage they prevented in this step (615.5).
     this.runPendingThen();

@@ -3102,6 +3102,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who || who.length !== 1) return manual('cast a spell for free (who?)');
         const seat = who[0];
         const zone = (e.what.zone ?? 'hand') as ZoneId;
+        // "You may cast this card from exile without paying its mana cost" (suspend's last time counter, 702.62a):
+        // only if it is still exiled; if not cast, it stays there.
+        if (e.what.quantifier === 'this' && zone === 'exile') {
+          const card = item.source.iid;
+          if (!card || !table.cards[card] || zoneNow(card) !== 'exile') return;
+          const o = objInfo(table, card);
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: cast ${o?.name || 'it'} from exile without paying its mana cost?${e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? ' (it will have haste)' : ''}` });
+          if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'it'} from exile without paying its mana cost`);
+          if (a) (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: 'exile', ...(e.alt ? { alt: e.alt } : {}) } });
+          return;
+        }
         // Hideaway (702.75): "play the exiled card": only the card this permanent exiled, a land too.
         let hiddenCard = item.source.iid ? ctx.overlay?.hidden?.[item.source.iid] : undefined;
         // (Hideaway twice on one permanent: the other card it hid is linked as exiled with it; "play one of them" asks which.)

@@ -335,7 +335,13 @@ export function applyTableEvents(
       let j = i;
       while (j < events.length && events[j].type === 'counter') j++;
       const run = events.slice(i, j) as Extract<TableEvent, { type: 'counter' }>[];
+      const t0 = t;
       for (const c of run) t = applyRecorded(t, c);
+      // 702.62a: the last counter of a kind removed ("when the last time counter is removed from this card").
+      for (const key of new Set(run.filter((c) => c.delta < 0).map((c) => `${c.iid}\u0000${c.kind}`))) {
+        const [iid, kind] = key.split('\u0000');
+        if ((t0.cards[iid]?.counters?.[kind] ?? 0) > 0 && (t.cards[iid]?.counters?.[kind] ?? 0) === 0 && t.cards[iid]) happened.push({ kind: 'last_counter_removed', obj: info(t, iid)!, counter: kind });
+      }
       // One "counters were put" event per permanent for the run (Voja: X counters on each creature is one
       // trigger per creature, "that much" = all it got), by kind too when it got several kinds.
       const per = new Map<string, { by: SeatId; counts: Record<string, number> }>();

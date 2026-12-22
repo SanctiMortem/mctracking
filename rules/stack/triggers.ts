@@ -46,6 +46,8 @@ export type GameEvent =
    * `counts` by kind when it got several kinds at once.
    */
   | { kind: 'counter_placed'; obj: ObjInfo; counter: string; amount: number; by: SeatId; counts?: Record<string, number> }
+  /** The last counter of a kind was removed from an object (702.62a: "when the last time counter is removed from this card"). */
+  | { kind: 'last_counter_removed'; obj: ObjInfo; counter: string }
   /** A face-down permanent was turned face up (708.8, 116.2b). */
   | { kind: 'turned_face_up'; obj: ObjInfo }
   /** 709.5h: a Room's door got its unlocked designation (as it entered, or by the special action). */
@@ -498,6 +500,9 @@ export function matches(
       if (w !== true) return w;
       return te.what ? fits(te.what, ev.obj) : true;
     }
+    case 'last_counter_removed':
+      if (ev.kind !== 'last_counter_removed' || ev.counter !== te.counter) return false;
+      return te.what.quantifier === 'this' ? ev.obj.iid === listener.iid : fits(te.what, ev.obj);
     case 'chapter': {
       // 714.2b: lore counters on this Saga reached (or passed) one of the chapter numbers.
       if (ev.kind !== 'counter_placed' || ev.obj.iid !== listener.iid) return false;
@@ -554,6 +559,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'damage': return { player: ev.toSeat ?? ev.toObj?.controller, iid: ev.toObj?.iid ?? ev.source.iid, amount: ev.amount };
     case 'token_created': return { player: ev.seat, iid: ev.obj.iid };
     case 'counter_placed': return { player: ev.obj.controller, iid: ev.obj.iid, amount: ev.amount };
+    case 'last_counter_removed': return { player: ev.obj.owner ?? ev.obj.controller, iid: ev.obj.iid };
     case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
     case 'cycled': return { player: ev.seat, iid: ev.obj.iid, ...(ev.x !== undefined ? { x: ev.x } : {}) }; // 107.3e

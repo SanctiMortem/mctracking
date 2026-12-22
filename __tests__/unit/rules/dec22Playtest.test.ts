@@ -225,3 +225,57 @@ describe('PA-06: shuffle a permanent into its library, then reveal the top card 
     expect(notes(g)).not.toMatch(/shuffled only after/);
   });
 });
+
+describe('PA-02: suspend (702.62a)', () => {
+  // Suspend 2—{G}; "Sacrifice a creature: remove a time counter from this. Activate only if this is suspended." (from exile)
+  const SLEEPER = rec('Sleeper', 'Creature — Beast', [
+    { kind: 'keyword', name: 'suspend', param: '2—{G}' },
+    { kind: 'activated', zone: 'exile', costs: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'remove_counters', what: { quantifier: 'this' }, counter: 'time', amount: 1 }], isManaAbility: false, restriction: { kind: 'compare', left: { counters: 'time', on: { quantifier: 'this' } }, op: '>=', right: 1 } },
+  ], ['7', '7']);
+  const CARDS: Record<string, CardSpec> = { ...BASE, Sleeper: ['Creature — Beast', '', ['7', '7'], 7, '{5}{G}{G}'] };
+  const abilityIndex = (g: LiveTable, keyword: string) => g.behaviourOf('Sleeper')!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && (a as { keyword?: string }).keyword === keyword);
+  const suspend = () => {
+    const g = new LiveTable(CARDS, [['Sleeper', 'Bear', 'Cub'], ['Elf']], { Sleeper: SLEEPER }).put(0, 'Bear', 'Cub').act({ kind: 'start' });
+    const iid = g.hand('Sleeper');
+    g.act({ kind: 'activate', seat: 0, iid, index: abilityIndex(g, 'suspend'), pay: { self: true } } as never);
+    return { g, iid };
+  };
+  /** Pass the turn until seat 0's next upkeep has been dealt with; answers "may" questions with `yes`. */
+  const toMyNextTurn = (g: LiveTable, yes: boolean) => {
+    const t = g.t.turn;
+    for (let i = 0; i < 30 && !(g.t.turn >= t + 2 && g.t.activeSeat === 0 && g.t.step === 'main1' && !g.snap.pending && !g.snap.stack.items.length); i++) {
+      if (g.snap.pending) answer(g, (g.question as { kind: string }).kind === 'may' ? yes : []);
+      else if (g.snap.stack.items.length) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+      else g.act({ kind: 'advance', seat: g.t.activeSeat } as never);
+    }
+  };
+
+  it('the special action exiles it with its time counters; one comes off at each of its owner\'s upkeeps; at the last it may be cast free, with haste', () => {
+    const { g, iid } = suspend();
+    expect(g.t.players[0].zones.exile).toContain(iid);
+    expect(g.t.cards[iid].counters.time).toBe(2);
+    expect(g.t.cards[iid].faceDown).toBeFalsy();
+    expect(notes(g)).toMatch(/suspended Sleeper with 2 time counters/);
+    toMyNextTurn(g, true);
+    expect(g.t.cards[iid].counters.time).toBe(1);
+    toMyNextTurn(g, true);
+    const sleeper = g.field('Sleeper')[0];
+    expect(sleeper).toBeDefined();
+    const kws = (charsFor({ table: g.t, overlay: g.snap.overlay } as never, g.behaviourOf)(sleeper)?.keywords ?? []).map((k) => k.toLowerCase());
+    expect(kws).toContain('haste');
+  });
+
+  it('its own ability removing the last counter offers the free cast too; declining leaves it exiled', () => {
+    const { g, iid } = suspend();
+    for (let k = 0; k < 2; k++) {
+      g.act({ kind: 'activate', seat: 0, iid, index: 1, pay: { self: true } } as never);
+      for (let i = 0; i < 6 && (g.snap.pending || g.snap.stack.items.length); i++) {
+        if (g.snap.pending) { const q = g.question as { kind: string; text: string; among?: string[] }; answer(g, q.kind === 'may' ? (expect(q.text).toMatch(/cast Sleeper from exile without paying its mana cost\? \(it will have haste\)/), false) : q.among!.slice(0, 1)); }
+        else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+      }
+    }
+    expect(g.t.cards[iid].counters.time ?? 0).toBe(0);
+    expect(g.t.players[0].zones.exile).toContain(iid);
+    expect(g.snap.stack.history.some((h) => /Sleeper/.test(h.item.source.name) && h.item.kind === 'triggered')).toBe(true);
+  });
+});
