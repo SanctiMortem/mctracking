@@ -656,9 +656,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules ? <ExileTopSheet state={state} rules={rules} from={sheet.kind === 'exile-top' ? sheet.seat : null} onClose={close} /> : null}
       {rules ? <LetPlaySheet state={state} rules={rules} iid={sheet.kind === 'let-play' ? sheet.iid : null} onClose={close} /> : null}
       {rules ? <StackSheet visible={sheet.kind === 'stack'} state={state} rules={rules} onClose={close} onFix={(id) => setSheet({ kind: 'hand-stack', id })} /> : null}
-      {rules ? <CardByHandSheet state={state} rules={rules} iid={sheet.kind === 'hand-card' ? sheet.iid : null} onClose={close} /> : null}
-      {rules ? <PlayerByHandSheet state={state} rules={rules} seat={sheet.kind === 'hand-player' ? sheet.seat : null} onClose={close} /> : null}
-      {rules ? <StackByHandSheet state={state} rules={rules} id={sheet.kind === 'hand-stack' ? sheet.id : null} onClose={close} /> : null}
+      {/* Mounted only while open: a table render stays as cheap as before. */}
+      {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={rules} iid={sheet.iid} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={rules} seat={sheet.seat} onClose={close} /> : null}
+      {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={rules} id={sheet.id} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} onTable={(iids) => { const b = cardsBox(stateRef.current, table.mats, iids); if (b) camera.fit(b); setWatching(null); }} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
@@ -759,10 +760,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       </Sheet>
 
       {/* The host switches the rules engine off for everyone (a table game: only seat 0 may, server.ts). */}
-      <Sheet visible={sheet.kind === 'engine-off'} title={tw('byHand.engineOffTitle')} subtitle={tw('byHand.engineOffSubtitle')} onClose={close}>
-        <SheetAction danger label={tw('byHand.engineOffConfirm')} onPress={() => { rules?.act({ kind: 'stop' }); close(); }} />
-        <SheetAction label={tw('byHand.cancel')} onPress={close} />
-      </Sheet>
+      {sheet.kind === 'engine-off' ? (
+        <Sheet visible title={tw('byHand.engineOffTitle')} subtitle={tw('byHand.engineOffSubtitle')} onClose={close}>
+          <SheetAction danger label={tw('byHand.engineOffConfirm')} onPress={() => { rules?.act({ kind: 'stop' }); close(); }} />
+          <SheetAction label={tw('byHand.cancel')} onPress={close} />
+        </Sheet>
+      ) : null}
 
       {/* 104.3a: a player may concede at any time; the engine then follows 800.4 (everything they own leaves with them). */}
       <Sheet visible={sheet.kind === 'concede'} title={tw('concede.title')} subtitle={tw('concede.subtitle')} onClose={close}>
