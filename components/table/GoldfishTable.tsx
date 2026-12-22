@@ -46,6 +46,7 @@ import { PlayFeed, usePlayFeed } from './PlayFeed';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { isEmblem, permanentStatus } from './playerStatus';
 import { hostName, lookUnder } from './linked';
+import { attachmentLines, attachmentsByHost, drawnWithHost } from './attachments';
 import { turnMarks } from './turnMarks';
 import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
@@ -360,6 +361,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
   const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A card's details, in lines (FocusPanel, CardPeek): keywords and counters with their sources, what it
+  // remembers or has on it, what is attached to it and what it is attached to.
+  const detailLines = (iid: string) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   const toggleTap = useCallback((iid: string) => {
@@ -562,7 +566,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               onMore={openCard}
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
-              iconLines={(iid) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]}
+              iconLines={detailLines}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
               onPeek={rules ? (x) => rules.showPeek({ iid: x }) : undefined}
             />
@@ -760,7 +764,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('concede.cancel')} onPress={close} />
       </Sheet>
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
-      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
+      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...detailLines(iid)]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
     </DragProvider>
     </DamageHits.Provider>
     </CombatLook.Provider>
@@ -1018,15 +1022,9 @@ function Mat({
   const groups = useMemo(() => (stackTokens ? new Map([...tokenGroups(state, mat.seat), ...(phasedOut?.length ? tokenGroups(state, mat.seat, 'phased') : [])]) : new Map<string, string[]>()), [stackTokens, state, mat.seat, phasedOut]);
   const hidden = useMemo(() => new Set([...groups.values()].flatMap((g) => g.slice(1))), [groups]);
 
-  // Attachments by host, drawn peeking out from behind it (toward its owner's far edge).
-  const attachments = useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const id of ids) {
-      const host = state.cards[id]?.attachedTo;
-      if (host) m.set(host, [...(m.get(host) ?? []), id]);
-    }
-    return m;
-  }, [ids, state.cards]);
+  // Attachments by host, drawn peeking out from behind it (toward its owner's far edge): from every
+  // player's battlefield, so your Aura on another player's creature is drawn with that creature.
+  const attachments = useMemo(() => attachmentsByHost(state, ids), [ids, state]);
   const peekDir = mat.mirrored ? 1 : -1;
   // Hideaway (702.75): the card each permanent exiled face down, tucked under it, face down on every screen (its owner looks at it from the card's menu).
   const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
@@ -1039,7 +1037,7 @@ function Mat({
       </View>
       {ids.map((id) => {
         const card = state.cards[id];
-        if (!card?.pos || card.attachedTo || hidden.has(id)) return null;
+        if (!card?.pos || (card.attachedTo && drawnWithHost(state, id)) || hidden.has(id)) return null;
         const attached = attachments.get(id) ?? [];
         const o = cardOrigin(mat, card.pos);
         return (
@@ -1052,11 +1050,15 @@ function Mat({
                 <BoardCard def={undefined} card={{ ...state.cards[tucked[id]], faceDown: true }} width={CARD_W * 0.6} />
               </Pressable>
             ) : null}
-            {attached.map((aid, i) => (
-              <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
-                <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
-              </View>
-            ))}
+            {attached.map((aid, i) => {
+              // Its controller taps and opens it wherever it is drawn; it is dragged only on its own side.
+              const own = state.cards[aid].controller === SEAT;
+              return (
+                <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]} testID={`attached-${aid}`}>
+                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} draggable={mine && own} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+                </View>
+              );
+            })}
             <FieldCard card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );

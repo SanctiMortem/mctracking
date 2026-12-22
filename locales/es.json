@@ -1023,6 +1023,14 @@
       "hidesMine": "{{name}}, boca abajo debajo (hideaway)",
       "hidesTheirs": "una carta boca abajo debajo (hideaway); solo quien lo controla puede mirarla"
     },
+    "attach": {
+      "yours": "tuyo",
+      "theirs": "de {{name}}",
+      "theirOwn": "suyo",
+      "attached": "Anexado: {{name}} · {{whose}}",
+      "on": "Sobre {{name}} · {{whose}}",
+      "onPlayer": "{{name}} encanta a este jugador ({{whose}})"
+    },
     "hold": {
       "button": "Esperar",
       "buttonOn": "Esperando",

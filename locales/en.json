@@ -1023,6 +1023,14 @@
       "hidesMine": "{{name}}, face down under it (hideaway)",
       "hidesTheirs": "a card face down under it (hideaway); only its controller may look"
     },
+    "attach": {
+      "yours": "yours",
+      "theirs": "{{name}}'s",
+      "theirOwn": "their own",
+      "attached": "Attached: {{name}} · {{whose}}",
+      "on": "On {{name}} · {{whose}}",
+      "onPlayer": "{{name}} enchants this player ({{whose}})"
+    },
     "hold": {
       "button": "Hold",
       "buttonOn": "Holding",

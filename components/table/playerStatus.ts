@@ -21,6 +21,7 @@ import { halvesOf, layoutOf } from '@/rules/engine/halves';
 
 import type { TypeChip } from './cardIcons';
 import { hostName, linkedName, linkHolder } from './linked';
+import { aurasOnPlayers } from './attachments';
 import { tw } from './words';
 
 export interface PlayerBadge {
@@ -108,6 +109,13 @@ export function playerBadges(state: TableState, seat: SeatId): PlayerBadge[] {
     if (e.kind !== 'prevent' || e.toSeat !== seat) continue;
     const what = preventWords(state, e);
     out.push({ key: `v:${e.seq}`, chip: '🛡', line: [what, e.sourceName ? tw('status.from', { name: e.sourceName }) : '', untilWords(e.until)].filter(Boolean).join(' · ') });
+  }
+  // 303.4: an Aura on this player (a Curse): shown on the player it enchants; a tap opens the Aura.
+  for (const a of aurasOnPlayers(state)) {
+    if (a.seat !== seat) continue;
+    const c = state.cards[a.iid];
+    const name = state.defs[c.copyOf ?? c.defId]?.name ?? tw('status.aCard');
+    out.push({ key: `aura:${a.iid}`, chip: `✧ ${name.length > 14 ? `${name.slice(0, 13)}…` : name}`, line: tw('attach.onPlayer', { name, whose: c.controller === seat ? tw('attach.theirOwn') : state.players[c.controller]?.name ?? tw('status.aPlayer') }), iid: a.iid });
   }
   const turns = (o.extraTurns ?? []).filter((s) => s === seat).length;
   if (turns) out.push({ key: 'turns', chip: `↻ ${turns}`, line: `${turns} extra turn${turns === 1 ? '' : 's'} to come (500.7)` });

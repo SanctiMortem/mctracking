@@ -11,6 +11,7 @@
 import { CARD_HEIGHT, CARD_WIDTH, type TableState } from '@/game';
 
 import { CARD_RATIO } from './BoardCard';
+import { attachmentsByHost, drawnWithHost } from './attachments';
 
 export const MAT_W = 1700;
 export const MAT_H = 1050;
@@ -83,18 +84,16 @@ export function battlefieldBox(state: TableState, mat: MatRect, only?: Set<strin
   const zones = state.players[mat.seat]?.zones;
   const all = zones ? [...zones.battlefield, ...(zones.phased ?? [])] : [];
   const ids = only ? all.filter((id) => only.has(id) || (state.cards[id]?.attachedTo && only.has(state.cards[id]!.attachedTo!))) : all;
+  // (Attachments from any player's side: your Aura on their creature peeks out from behind it.)
   const attached = new Map<string, number>();
-  for (const id of ids) {
-    const host = state.cards[id]?.attachedTo;
-    if (host) attached.set(host, (attached.get(host) ?? 0) + 1);
-  }
+  for (const [host, list] of attachmentsByHost(state, ids)) attached.set(host, list.length);
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
   let y1 = -Infinity;
   for (const id of ids) {
     const c = state.cards[id];
-    if (!c?.pos || c.attachedTo) continue;
+    if (!c?.pos || (c.attachedTo && drawnWithHost(state, id))) continue;
     const o = cardOrigin(mat, c.pos);
     const cx = o.x + CARD_W / 2;
     const cy = o.y + CARD_H / 2;
