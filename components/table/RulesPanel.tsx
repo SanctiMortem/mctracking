@@ -814,6 +814,10 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
  * large so it can be read, and is picked; tap it again (or the large card) and it goes back. Choices
  * that aren't cards (a player, something on the stack) stay as rows under the strip.
  */
+/** A choice's total against its limit ("6 or less", "4 or more"). */
+const totalOk = (n: number, op: string, v: number) => (op === '<=' ? n <= v : op === '<' ? n < v : op === '>=' ? n >= v : op === '>' ? n > v : op === '==' ? n === v : n !== v);
+const totalLimitWords = (op: string, v: number) => (op === '<=' ? `${v} or less` : op === '<' ? `less than ${v}` : op === '>=' ? `${v} or more` : op === '>' ? `more than ${v}` : `${op} ${v}`);
+
 function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, engine }: {
   ids: string[];
   state: TableState;
@@ -1122,13 +1126,21 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const inPile = (id: string) => pileOf(id).filter((x) => picked.includes(x)).length;
       const setPile = (id: string, n: number) => setPicked((p) => { const g = pileOf(id); const rest = p.filter((x) => !g.includes(x)); return [...rest, ...g.slice(0, Math.max(0, Math.min(n, g.length, max - rest.length)))]; });
       const pile = pileOpen && piles?.has(pileOpen) ? pileOpen : null;
+      // "Any number with total mana value 6 or less" / collect evidence: the running total, and what would break it.
+      const total = q.total;
+      const sum = total ? picked.reduce((n, id) => n + (total.of[id] ?? 0), 0) : 0;
+      const capped = total && (total.op === '<=' || total.op === '<');
+      const over = (id: string) => !!capped && !picked.includes(id) && !totalOk(sum + (total!.of[id] ?? 0), total!.op, total!.value);
+      const totalBad = !!total && picked.length > 0 && !totalOk(sum, total.op, total.value);
       return (
         <>
-          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
+          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : total && max === among.length ? (min > 0 ? `Choose at least ${min}` : 'Choose any number') : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
+          {total ? <Text style={styles.hint} testID="choice-total">{`Total mana value: ${sum} (${totalLimitWords(total.op, total.value)})`}</Text> : null}
           <CardChoices engine={engine} ids={shown} state={state} picked={shown.filter((id) => inPile(id) > 0)}
             onToggle={(id) => (pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
-            hintOf={(id) => (pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+            {...(capped ? { disabledOf: over } : {})}
+            hintOf={(id) => (pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
             <View style={styles.stepper} testID="pile-stepper">
@@ -1138,7 +1150,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
               <Row label="All" disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, pileOf(pile).length)} />
             </View>
           ) : null}
-          <Row primary label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? `Reveal ${label(picked[0])}` : `Confirm (${picked.length})`) : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min} onPress={() => answer(picked)} />
+          <Row primary label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? `Reveal ${label(picked[0])}` : `Confirm (${picked.length})`) : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min || totalBad} onPress={() => answer(picked)} />
         </>
       );
     }
