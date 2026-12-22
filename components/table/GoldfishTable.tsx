@@ -44,6 +44,7 @@ import { ptOf, type PtView } from './pt';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
+import { PlayerTurnRow } from './PlayerTurnRow';
 import { isEmblem, permanentStatus } from './playerStatus';
 import { turnMarks } from './turnMarks';
 import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
@@ -53,6 +54,9 @@ import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
 import { permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
+import { AwaySeatBar } from './AwaySeatBar';
+import { useSheetSettle } from './sheetSettle';
+import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
 import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, RulesBar, tableChoices, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
@@ -195,6 +199,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Tokens made without a picture (by the rules engine, or by hand) get their printed token's.
   const tokenArt = useTokenArt(state, dispatch, findTokenArt);
   const [sheet, setSheet] = useState<SheetState>({ kind: 'none' });
+  // A-14: a question opening while a board sheet closes waits for the close to settle (components/table/sheetSettle.ts).
+  const questionHeld = useSheetSettle(sheet.kind !== 'none', rules?.snap.pending?.seat === SEAT ? `${rules.snap.pending.kind}|${rules.snap.pending.text}` : null);
   const [attachFrom, setAttachFrom] = useState<string | null>(null);
   const [bottomPicks, setBottomPicks] = useState<string[]>([]);
   const [lastRoll, setLastRoll] = useState<string | null>(null);
@@ -463,7 +469,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     <HandCardButtons
       main={rules ? (() => {
         const acts = rules.cardActions(lifted);
-        const a = acts.find((x) => x.label === 'Cast' || x.label === 'Play land') ?? (elsewhereIds.has(lifted) ? acts.find((x) => x.label.startsWith('Cast') || x.label.startsWith('Play')) : undefined);
+        const a = mainEngineAction(acts) ?? (elsewhereIds.has(lifted) ? acts.find((x) => x.label.startsWith('Cast') || x.label.startsWith('Play')) : undefined);
         return a ? { ...a, onPress: () => { a.onPress(); setHandSel(null); } } : null;
       })() : { label: tw('hand.play'), onPress: () => handMove(lifted, 'battlefield') }}
       onDiscard={elsewhereIds.has(lifted) ? undefined : () => handMove(lifted, 'graveyard')}
@@ -544,6 +550,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
         {/* Phone in portrait: the call ("Your priority", a set-aside question) sits under the top bar, in flow, never over a button (Gabo, 2026-12-13). */}
         {rules && !wide && !tablet ? <CallBar state={state} rules={rules} atTop /> : null}
+        {rules && seats ? <AwaySeatBar state={state} rules={rules} seats={seats} /> : null}
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
@@ -563,6 +570,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               iconLines={(iid) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
               onByHand={onByHand}
+              engineMore={rules ? (iid) => focusMore(rules, state, iid) : undefined}
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
@@ -660,7 +668,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules && sheet.kind === 'hand-card' ? <CardByHandSheet state={state} rules={rules} iid={sheet.iid} onClose={close} /> : null}
       {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={rules} seat={sheet.seat} onClose={close} /> : null}
       {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={rules} id={sheet.id} onClose={close} /> : null}
-      {rules ? <QuestionPrompt state={state} rules={rules} onTable={(iids) => { const b = cardsBox(stateRef.current, table.mats, iids); if (b) camera.fit(b); setWatching(null); }} /> : null}
+      {rules ? <QuestionPrompt state={state} rules={rules} held={questionHeld} onTable={(iids) => { const b = cardsBox(stateRef.current, table.mats, iids); if (b) camera.fit(b); setWatching(null); }} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
       {rules ? <PaySheet state={state} rules={rules} /> : null}
@@ -715,6 +723,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         onPoison={(d) => dispatch({ type: 'poison', seat: SEAT, delta: d })}
         onClose={close}
       >
+        <PlayerTurnRow state={state} seat={SEAT} behaviourOf={behaviourOf} />
         <SheetAction label="Counters and effects…" hint="energy, experience, rad; the monarch, emblems, effects on you" onPress={() => setSheet({ kind: 'badges' })} />
         {rules ? <SheetAction label={tw('byHand.playerMenu')} hint={tw('byHand.playerMenuHint')} onPress={() => setSheet({ kind: 'hand-player', seat: SEAT })} /> : null}
         {enemyCommanders(state, SEAT).length || commanderDamageLines(state, SEAT).length ? (
@@ -735,7 +744,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         </Sheet>
       ) : null}
       <PlayerBadgeSheet visible={sheet.kind === 'badges'} state={state} seat={SEAT} dispatch={(e) => dispatch(e)} onCard={focusCard} onClose={close} />
-      <PlayerDetailSheet state={state} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onExileTop={rules ? (seat) => setSheet({ kind: 'exile-top', seat }) : undefined} onByHand={rules ? (seat) => setSheet({ kind: 'hand-player', seat }) : undefined} onClose={close} />
+      <PlayerDetailSheet state={state} behaviourOf={behaviourOf} seat={sheet.kind === 'player' ? sheet.seat : null} read={sheet.kind === 'player' ? sheet.read : undefined} seats={seats} dispatch={(e) => dispatch(e)} onWatch={watch} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onExileTop={rules ? (seat) => setSheet({ kind: 'exile-top', seat }) : undefined} onByHand={rules ? (seat) => setSheet({ kind: 'hand-player', seat }) : undefined} onClose={close} />
 
       <Sheet visible={sheet.kind === 'shuffle-prompt'} title="Shuffle your library?" subtitle="You searched it." onClose={close}>
         <SheetAction primary label="Shuffle" onPress={() => { dispatch(shuffleEvent(state, SEAT)); close(); }} />
@@ -903,7 +912,8 @@ interface TableProps {
  */
 function focusMain(rules: RulesControls, iid: string) {
   const actions = rules.cardActions(iid);
-  const play = actions.find((x) => x.label === 'Cast' || x.label === 'Play land');
+  // (A-16: also "Cast <face>" for a modal double-faced card or a Room, an MDFC commander too.)
+  const play = mainEngineAction(actions);
   if (play) return play;
   const taps = rules.tapAbilities(iid);
   if (taps.length && rules.snap) {
@@ -912,6 +922,21 @@ function focusMain(rules: RulesControls, iid: string) {
     if (other.length) return { label: 'Use {T} ability', hint: `${taps.length} abilities`, onPress: () => rules.pickTap(iid) };
   }
   return actions.find((x) => x.label === 'Mana') ?? null;
+}
+
+/**
+ * The tap panel's other engine buttons (A-16, focusActions.ts): Turn face up, Unlock, Equip, Crew, a level…
+ * after the main one; in a graveyard or exile every rules action first (flashback, unearth, a card you may play).
+ */
+function focusMore(rules: RulesControls, state: TableState, iid: string) {
+  const actions = rules.cardActions(iid);
+  const zone = locate(state, iid)?.zone;
+  if (zone === 'graveyard' || zone === 'exile') return extraEngineActions(fromElsewhereFirst(actions), null, FOCUS_EXTRA + 1);
+  const main = zone === 'battlefield' ? null : mainEngineAction(actions);
+  // On the battlefield the main button is the {T} ability or Mana (focusMain): the rest, minus what it already covers.
+  const taps = zone === 'battlefield' ? rules.tapAbilities(iid).map((t) => t.label) : [];
+  const covered = (h: string) => taps.some((t) => t === h || (h.endsWith('…') && t.startsWith(h.slice(0, -1))));
+  return extraEngineActions(actions.filter((a) => !(a.label === 'Activate' && a.hint && covered(a.hint))), main);
 }
 
 function Table({ state, table, camera, focused, choices, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {

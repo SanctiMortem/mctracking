@@ -35,6 +35,9 @@ import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { tw } from './words';
 import { Z } from './layers';
+import { StackDetails } from './StackDetails';
+import { leftWords, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
+import type { RulesSnapshot } from '@/rules/engine/live';
 
 const SEAT = 0;
 
@@ -346,7 +349,9 @@ function Row({ label, hint, onPress, selected, danger, primary, disabled }: { la
 
 /** "→ Grizzly Bears, Ana": what an item targets, in words. */
 export function targetWords(state: TableState, targets: Record<string, { iid?: string; seat?: SeatId; stackId?: string }[]>): string {
-  const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? 'you' : t.seat === -1 ? 'the goldfish' : state.players[t.seat]?.name ?? 'a player') : 'a spell'));
+  // A target on the stack (a counterspell's): the spell's name and whose it is, not "a spell" (A-10).
+  const snap = state.rules as unknown as RulesSnapshot | undefined;
+  const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? 'you' : t.seat === -1 ? 'the goldfish' : state.players[t.seat]?.name ?? 'a player') : 'stackId' in t && t.stackId ? stackTargetName(state, snap?.stack ? snap : undefined, t.stackId, SEAT) : 'a spell'));
   return names.length ? `→ ${names.join(', ')}` : '';
 }
 
@@ -357,8 +362,14 @@ export function targetWords(state: TableState, targets: Record<string, { iid?: s
  */
 export function stackPeek(state: TableState, rules: RulesControls, it: RulesControls['snap']['stack']['items'][number], caption: string): { iid: string; caption: string; ability?: string; name: string } {
   const iid = it.source.iid && state.cards[it.source.iid] ? it.source.iid : '';
-  const ability = it.kind !== 'spell' && it.ability && iid ? rules.abilitiesOf(iid).find((a) => a.index === it.ability!.index)?.label : undefined;
-  return { iid, caption, name: it.source.name, ...(ability ? { ability } : !iid || it.copy ? { ability: it.text } : {}) };
+  // How it was cast, the modes chosen, the card that gave the ability (A-02, A-18): in the caption too.
+  let info: ReturnType<typeof stackInfo> | null = null;
+  try { info = stackInfo(state, rules.snap, rules.catalog.behaviourOf, it); } catch { info = null; }
+  const line = info ? stackInfoLine(info) : '';
+  const own = it.kind !== 'spell' && it.ability && iid ? rules.abilitiesOf(iid).find((a) => a.index === it.ability!.index)?.label : undefined;
+  // A given ability isn't in the source's own text: its words come from what it does.
+  const ability = own ?? (it.kind !== 'spell' ? info?.words ?? undefined : undefined);
+  return { iid, caption: line ? `${caption} · ${line}` : caption, name: it.source.name, ...(ability ? { ability } : !iid || it.copy ? { ability: it.text } : {}) };
 }
 
 /** The card behind a stack item: the spell itself, or the ability's source with that ability's words. */
@@ -392,6 +403,7 @@ export function StackSheet({ visible, state, rules, onClose, onFix }: { visible:
             <View style={{ flex: 1 }}>
               <Text style={styles.rowText}>{it.text}</Text>
               {targetWords(state, it.targets) ? <Text style={styles.hint}>{targetWords(state, it.targets)}</Text> : null}
+              <StackDetails state={state} rules={rules} item={it} />
             </View>
           </Pressable>
           <Text style={styles.hint}>
@@ -419,7 +431,8 @@ export function StackSheet({ visible, state, rules, onClose, onFix }: { visible:
       {history.length ? (
         <>
           <Text style={styles.section}>Just happened</Text>
-          {history.map((h) => <Text key={h.item.id} style={styles.note}>{`${h.item.text} — ${h.outcome}`}</Text>)}
+          {/* Why it left: who countered it and with what, why it fizzled (A-10). */}
+          {history.map((h) => <Text key={h.item.id} style={styles.note} testID={`stack-history-${h.item.id}`}>{`${h.item.text} — ${leftWords(state, h, SEAT)}`}</Text>)}
         </>
       ) : null}
     </Panel>
@@ -941,12 +954,12 @@ export function pickOnTable(snap: RulesControls['snap'], iid: string): boolean {
   return true;
 }
 
-export function QuestionPrompt({ state, rules, onTable }: { state: TableState; rules: RulesControls; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void }) {
+export function QuestionPrompt({ state, rules, onTable, held }: { state: TableState; rules: RulesControls; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void; /** A board sheet (card menu, zone browser, stack list) is closing: wait for it (A-14, sheetSettle.ts). */ held?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
   // Waits for every other engine sheet to be gone (rules.promptBlocked): iOS drops a Modal presented meanwhile.
-  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek;
+  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek && !held;
   const ctx = useMemo(() => (pending?.seat === SEAT ? promptContext(state, rules.snap, SEAT) : null), [state, rules.snap, pending]);
   // The plain list on the table is for a sheet that is NOT on screen, and the only sure sign of that is the
   // player pressing Answer (or the call bar) while the sheet counts as shown: a sheet on screen covers those.
@@ -1010,6 +1023,8 @@ function plainOptions(state: TableState, q: Question | undefined): PlainOption[]
   const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? 'You' : state.players[Number(id.slice(1))]?.name ?? id) : nameOf(state, id));
   switch (q.kind) {
     case 'may': return [{ label: 'Yes', answer: true }, { label: 'No', answer: false }];
+    // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
+    case 'pay': return [{ label: `Pay ${q.costs}`, answer: true }, { label: "Don't pay", answer: false }];
     case 'choose_option': return q.options.map((o, i) => ({ label: o, answer: i }));
     case 'choose_objects': return [
       ...(q.min <= 1 && q.max >= 1 ? q.among.map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
@@ -1059,6 +1074,7 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
         </View>
         <ScrollView contentContainerStyle={styles.body}>
           {about}
+          {q?.kind === 'number' ? <PlainNumber answer={answer} /> : null}
           {plainOptions(state, q).map((o, i) => (o.iid
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
@@ -1067,6 +1083,22 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
         </ScrollView>
       </View>
     </View>
+  );
+}
+
+/** A number on the table (A-15): − n + and OK, no keyboard needed. */
+function PlainNumber({ answer }: { answer: (a: Answer) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [n, setN] = useState(0);
+  return (
+    <>
+      <View style={styles.stepper} testID="plain-number">
+        <Pressable onPress={() => setN((v) => Math.max(0, v - 1))} disabled={n <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel="Minus 1" style={[styles.stepBtn, n <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+        <Text style={styles.stepperValue} accessibilityLabel={`Number ${n}`}>{n}</Text>
+        <Pressable onPress={() => setN((v) => v + 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Plus 1" style={styles.stepBtn}><Text style={styles.btnText}>+</Text></Pressable>
+      </View>
+      <Row primary label={`OK · ${n}`} onPress={() => answer(n)} />
+    </>
   );
 }
 
@@ -1366,8 +1398,11 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
     prevTop.current = top ? { id: top.id, text: top.text } : null;
     if (!prev || prev.id === top?.id || snap.stack.items.some((i) => i.id === prev.id)) return;
     const h = [...snap.stack.history].reverse().find((x) => x.item.id === prev.id);
-    setGone({ text: prev.text, outcome: h?.outcome === 'fizzled' ? 'Fizzled' : h?.outcome === 'countered' ? 'Countered' : h?.outcome === 'removed' ? 'Removed' : 'Resolved' });
-    const t = setTimeout(() => setGone(null), 1300);
+    // Countered, fizzled or removed: by whom and why, for long enough to read it (A-10).
+    const odd = !!h && h.outcome !== 'resolved';
+    const words = h ? leftWords(state, h, SEAT) : 'resolved';
+    setGone({ text: prev.text, outcome: words.charAt(0).toUpperCase() + words.slice(1) });
+    const t = setTimeout(() => setGone(null), odd ? 3500 : 1300);
     return () => clearTimeout(t);
   }, [top, snap.stack.items, snap.stack.history]);
   if (!top) {
@@ -1380,9 +1415,12 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
   const caption = `${top.text} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}`;
   // The words of the ability itself (a trigger or an activated ability), from the card that has it.
+  let info: ReturnType<typeof stackInfo> | undefined;
+  try { info = stackInfo(state, snap, rules.catalog.behaviourOf, top); } catch { info = undefined; }
+  // (A given ability isn't in its source's text: its words come from what it does, A-18.)
   const ability = top.kind !== 'spell' && top.ability && top.source.iid && state.cards[top.source.iid]
-    ? rules.abilitiesOf(top.source.iid).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label
-    : top.kind === 'manual' ? top.text : undefined;
+    ? rules.abilitiesOf(top.source.iid).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label ?? info?.words ?? undefined
+    : top.kind === 'manual' ? top.text : top.kind !== 'spell' ? info?.words ?? undefined : undefined;
   // The way into the stack list: a tab under the card (there is no Stack button in the bar any more).
   const tab = onStack ? (
     <Pressable onPress={onStack} accessibilityRole="button" accessibilityLabel={tw('bar.stackOpen', { n: snap.stack.items.length })} testID="stack-tab" style={({ pressed }) => [styles.stackTab, pressed && styles.pressed]}>
@@ -1409,6 +1447,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
             <Text style={styles.topCaption} numberOfLines={ability ? 2 : 4}>{ability ? `${top.source.name} · ${top.kind === 'triggered' ? 'triggered ability' : 'ability'} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}` : caption}</Text>
             {/* An ability on the stack: its own words, not just the card's name. */}
             {ability ? <Text style={styles.topAbility} numberOfLines={6}>{ability}</Text> : null}
+            <StackDetails state={state} rules={rules} item={top} info={info} compact />
             <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>
           </View>
         </Pressable>

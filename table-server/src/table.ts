@@ -86,7 +86,8 @@ type ClientMessage =
 
 /** Messages that are not table updates. */
 type ControlMessage =
-  | { t: 'presence'; connected: number[] }
+  /** `away`: seats whose phone closed or went to the background (the host may act for them after a wait, rules/engine/actFor.ts). */
+  | { t: 'presence'; connected: number[]; away?: number[] }
   | { t: 'replaced' }
   | { t: 'dup'; ack: string }
   | { t: 'pong' }
@@ -164,7 +165,15 @@ export class Table extends DurableObject<Env> {
       const def = initial.defs[c.defId];
       if (def) bySeat.set(c.owner, [...(bySeat.get(c.owner) ?? []), def]);
     }
-    return rulesPlug(buildCatalog([...bySeat].map(([seat, defs]) => ({ seat, defs })), RECORDS as unknown as CouncilRecords));
+    // The host may act for a seat away for a while (A-11): when the server saw it leave. A seat with no phone here
+    // and no time noted (never came back after a restart of this object) counts as away for long.
+    const awaySince = (s: number): number | undefined => {
+      const at = (this.get<Record<string, number>>('pushAway') ?? {})[s];
+      if (at !== undefined) return at;
+      return this.connectedSeats().includes(s) ? undefined : 0;
+    };
+    const waitMs = Number(this.env.ACT_FOR_WAIT_MS) > 0 ? Number(this.env.ACT_FOR_WAIT_MS) : undefined;
+    return rulesPlug(buildCatalog([...bySeat].map(([seat, defs]) => ({ seat, defs })), RECORDS as unknown as CouncilRecords), undefined, { awaySince, ...(waitMs ? { waitMs } : {}) });
   }
 
   private load(): TableEngine | null {
@@ -366,8 +375,8 @@ export class Table extends DurableObject<Env> {
     dirty[seat.seat] = { seat: seat.seat, connectedAt: new Date().toISOString(), device };
     this.put('seatsDirty', dirty);
     await this.scheduleFlush();
-    this.broadcastPresence();
     this.setAway(seat.seat, null);
+    this.broadcastPresence();
     await this.pushUpdate();
   }
 
@@ -412,11 +421,14 @@ export class Table extends DurableObject<Env> {
     // The last phone left: copy to Neon now rather than in 10 s.
     if (this.connectedSeats(ws).length === 0) await this.flush();
     await this.seatLeft(ws);
+    // Again, now that the seat is marked away (the host's "act for them" offer counts from here).
+    this.broadcastPresence(ws);
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
     this.broadcastPresence(ws);
     await this.seatLeft(ws);
+    this.broadcastPresence(ws);
   }
 
   private connectedSeats(except?: WebSocket): number[] {
@@ -431,10 +443,11 @@ export class Table extends DurableObject<Env> {
 
   private broadcastPresence(except?: WebSocket) {
     const connected = this.connectedSeats(except);
+    const away = Object.keys(this.get<Record<string, number>>('pushAway') ?? {}).map(Number).filter((s) => Number.isInteger(s));
     for (const sock of this.ctx.getWebSockets()) {
       if (sock === except) continue;
       const a = sock.deserializeAttachment() as Attachment | null;
-      if (a?.authed) this.send(sock, { t: 'presence', connected });
+      if (a?.authed) this.send(sock, { t: 'presence', connected, away });
     }
   }
 
@@ -477,6 +490,7 @@ export class Table extends DurableObject<Env> {
   private async appState(ws: WebSocket, att: Attachment, background: boolean) {
     ws.serializeAttachment({ ...att, fg: !background } satisfies Attachment);
     this.setAway(att.seat!, background ? Date.now() : null);
+    this.broadcastPresence();
     await this.pushTick();
   }
 

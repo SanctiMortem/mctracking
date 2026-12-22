@@ -8,3 +8,5 @@ DEV_AUTH=true
 # Push notifications: off locally (the smoke tests register fake tokens). PUSH_URL points them elsewhere.
 PUSH_OFF=true
 # PUSH_URL=
+# The host may act for a seat away this long (ms); short for the smoke test. Unset = 60 s.
+ACT_FOR_WAIT_MS=1500

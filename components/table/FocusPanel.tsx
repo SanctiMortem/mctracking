@@ -23,6 +23,7 @@ import { MANA_FONT, splitGlyph } from './cardIcons';
 import { tableStyles, useTableColors } from './Sheet';
 import { ZONE_LABEL } from './TableSheets';
 import { Z } from './layers';
+import { actionIcon, buttonLabel } from './focusActions';
 
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
 
@@ -46,6 +47,8 @@ interface Props {
   engineMain?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void } | null;
   /** Rules engine on: "By hand…" for any card shown (anyone's, ByHandSheet.tsx), for what the engine missed. */
   onByHand?: (iid: string) => void;
+  /** Rules engine on: its other actions as buttons (Turn face up, Unlock, Equip, Crew…; in a graveyard or exile all of them, before the by-hand moves). A-16, focusActions.ts. */
+  engineMore?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void }[];
 }
 
 /** The cards you step through from this one, in the order you see them. */
@@ -60,10 +63,12 @@ interface Action {
   icon: keyof typeof Feather.glyphMap;
   primary?: boolean;
   hint?: string;
+  /** Greyed: the engine says it can't be done now (the hint says why). */
+  disabled?: boolean;
   run: () => void;
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand }: Props) {
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -112,12 +117,16 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   };
 
   const actions: Action[] = [];
+  // The engine's other buttons (A-16): named by what they do, greyed with why when not now.
+  const more = mine && !locked && engineMore ? engineMore(iid) : [];
+  const pushMore = (primaryFirst = false) => more.forEach((m, k) => actions.push({ label: buttonLabel(m), icon: actionIcon(m.label), primary: primaryFirst && k === 0 && !m.disabled, hint: m.disabled, disabled: !!m.disabled, run: () => { if (!m.disabled) { m.onPress(); onFocus(null); } } }));
   if (mine && !locked) {
     switch (loc.zone) {
       case 'hand': {
         const main = engineMain ? engineMain(iid) : undefined;
         if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled, run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
         else if (main === undefined) actions.push({ label: 'Play', icon: 'play', primary: true, run: () => move('battlefield') });
+        pushMore();
         actions.push({ label: 'Discard', icon: 'trash-2', run: () => move('graveyard') });
         break;
       }
@@ -126,6 +135,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         // it isn't a plain tap that leaves the ability to be done by hand.
         const main = engineMain ? engineMain(iid) : undefined;
         if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled, run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
+        pushMore();
         actions.push({
           label: card.tapped ? 'Untap' : main ? 'Just tap' : 'Tap',
           icon: 'rotate-cw',
@@ -140,11 +150,14 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         const main = engineMain ? engineMain(iid) : undefined;
         if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled ?? (tax > 0 ? `tax +${tax}` : undefined), run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
         else if (main === undefined) actions.push({ label: 'Cast', icon: 'play', primary: true, hint: tax > 0 ? `tax +${tax}` : undefined, run: () => move('battlefield') });
+        pushMore();
         break;
       }
       case 'graveyard':
       case 'exile':
-        actions.push({ label: 'To hand', icon: 'corner-down-left', primary: true, run: () => move('hand') });
+        // The rules first (flashback, escape, unearth, a card you may play), then the moves by hand that skip them.
+        pushMore(true);
+        actions.push({ label: 'To hand', icon: 'corner-down-left', primary: !more.some((m) => !m.disabled), run: () => move('hand') });
         actions.push({ label: 'To battlefield', icon: 'play', run: () => move('battlefield') });
         break;
       default:
@@ -208,7 +221,8 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
               key={a.label}
               onPress={a.run}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.action, a.primary && styles.actionPrimary, pressed && styles.pressed]}
+              accessibilityState={{ disabled: !!a.disabled }}
+              style={({ pressed }) => [styles.action, a.primary && styles.actionPrimary, pressed && styles.pressed, a.disabled && { opacity: 0.5 }]}
             >
               <Feather name={a.icon} size={15} color={a.primary ? T.onAccent : T.text} />
               <Text style={[styles.actionText, a.primary && styles.actionTextPrimary]} numberOfLines={1}>

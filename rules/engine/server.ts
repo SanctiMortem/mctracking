@@ -10,11 +10,21 @@ import type { RulesPlug } from '@/game/engine';
 import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Question } from '../stack/resolve';
 import type { TableCatalog } from './catalog';
-import { rulesStep, snapshotOf, type RulesAction } from './live';
+import { rulesStep, snapshotOf, type RulesAction, type RulesSnapshot } from './live';
+import { ACT_FOR_WAIT_MS, actForAction, actForNote, actForRefusal } from './actFor';
 
 /** Every action a seat takes for itself (all of `RulesAction` but start and stop): a phone can't send one in another seat's name. */
 const SEAT_ACTIONS = new Set(['manual', 'cast', 'activate', 'pass', 'answer', 'advance', 'fix', 'play_land', 'cancel', 'put_ability', 'activate_many', 'resume', 'resolve_all', 'modify', 'turn_face_up', 'unlock', 'hold', 'pass_level', 'exile_top', 'let_play', 'by_hand']);
-const HOST_ACTIONS = new Set(['start', 'stop']);
+const HOST_ACTIONS = new Set(['start', 'stop', 'act_for']);
+
+/** What the table knows about who is away (the Durable Object's presence), for `act_for`. */
+export interface Presence {
+  /** When the seat's phone left (closed or went to the background), in ms; undefined while it is here. */
+  awaySince: (seat: SeatId) => number | undefined;
+  now?: () => number;
+  /** How long a seat must be away first (default ACT_FOR_WAIT_MS). */
+  waitMs?: number;
+}
 
 function isAction(a: unknown): a is RulesAction {
   return !!a && typeof a === 'object' && typeof (a as { kind?: unknown }).kind === 'string';
@@ -32,7 +42,7 @@ function questionCards(q: Question): string[] {
 }
 
 /** `rng`: the dice for who goes first (the server's secure source unless a test gives its own). */
-export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng): RulesPlug {
+export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng, presence?: Presence): RulesPlug {
   return {
     manualEvents: (a) => (isAction(a) && a.kind === 'manual' && Array.isArray(a.events) ? a.events : []),
     step(state: TableState, a: unknown, seat: SeatId, manual: TableEvent[]) {
@@ -42,7 +52,24 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng): RulesPl
       // A phone acts for its own seat only; start and stop are the host's (seat 0) choice.
       if (SEAT_ACTIONS.has(a.kind) && (a as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       if ((a.kind === 'start' || a.kind === 'stop') && seat !== 0) return { events: [], error: 'Only the table host switches the rules engine' };
-      if (a.kind === 'fix' && (a.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
+      // The host moves the game on for a seat that has been away a while (rules/engine/actFor.ts): checked here, then run in that seat's name.
+      let note: string | null = null;
+      let forSeat: SeatId | null = null;
+      let act: RulesAction = a;
+      if (a.kind === 'act_for') {
+        if ((a as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
+        const who = (a as { for?: unknown }).for;
+        if (typeof who !== 'number' || !Number.isInteger(who)) return { events: [], error: 'Act for which player?' };
+        const why = actForRefusal(state, seat, who, presence?.awaySince(who), presence?.now?.() ?? Date.now(), presence?.waitMs ?? ACT_FOR_WAIT_MS);
+        if (why) return { events: [], error: why };
+        const snap0 = snapshotOf(state);
+        const inner = actForAction(snap0, who);
+        if ('error' in inner) return { events: [], error: inner.error };
+        note = actForNote(state, seat, who, inner.what, snap0?.pending?.text);
+        forSeat = who;
+        act = inner.action;
+      }
+      if (act.kind === 'fix' && (act.event as { seat?: SeatId }).seat !== seat) return { events: [], error: 'That is not your seat' };
       // By hand on anyone's public things (another player's permanent, their life…): checked here, one by one, against
       // the table as each leaves it; never anything hidden (game/validate.ts validateByHand). The log says who did it.
       if (a.kind === 'by_hand') {
@@ -56,9 +83,18 @@ export function rulesPlug(catalog: TableCatalog, rng: Rng = defaultRng): RulesPl
         }
       }
       // Moves by hand as the server checked them (its own shuffle order and dice).
-      const action: RulesAction = a.kind === 'manual' ? { ...a, events: manual } : a;
+      const action: RulesAction = act.kind === 'manual' ? { ...act, events: manual } : act;
       const r = rulesStep(state, action, catalog.behaviourOf, rng);
       if (r.error) return { events: [], error: r.error };
+      // Acting for an away seat: said in the engine's notes on the last snapshot, for every phone.
+      if (note && forSeat !== null) {
+        const k = r.events.map((e) => e.type).lastIndexOf('rules');
+        const end = r.events[k] as Extract<TableEvent, { type: 'rules' }> | undefined;
+        if (end?.state) {
+          const st = end.state as unknown as RulesSnapshot;
+          r.events[k] = { ...end, state: { ...st, notes: [...(st.notes ?? []), note], recent: [...(st.recent ?? []), note] } as unknown as typeof end.state };
+        }
+      }
       // The question being asked: its library cards are shown to that seat alone.
       let after = state;
       for (const e of r.events) after = apply(after, e);
