@@ -3077,7 +3077,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (unsureHere) { manual(`${who.length > 1 ? `${seatName(seat)}: ` : ''}reveal until ${describeSpec(e.until)} (the engine can't judge one of the cards)`); continue; }
         const revealed = lib.slice(0, k);
         // The whole library went by without (enough of) what was looked for: said, not left to be inferred.
-        if (hits.length < want) out.manual.push(`${item.source.name}: ${seatName(seat)} revealed ${revealed.length ? `all ${revealed.length} card${revealed.length === 1 ? '' : 's'} of the library` : 'nothing (the library is empty)'} and found ${hits.length ? `only ${hits.length}` : 'no'} ${specWords({ ...e.until, quantifier: 'a', zone: undefined, noun: e.until.noun ?? 'card' }, true)}`);
+        if (hits.length < want) out.manual.push(`${item.source.name}: ${seatName(seat)} revealed ${revealed.length ? `all ${revealed.length} card${revealed.length === 1 ? '' : 's'} of the library` : 'nothing (the library is empty)'} and found ${hits.length ? `only ${hits.length}` : 'no'} ${specWords({ ...e.until, quantifier: 'a', zone: undefined, noun: e.until.noun ?? 'card' }, true).replace(/^((?:\S+ )*?)(artifact|creature|enchantment|land|planeswalker|instant|sorcery|battle)s$/, '$1$2 cards')}`);
         if (!revealed.length) continue;
         out.tableEvents.push({ type: 'reveal', seat, iids: revealed });
         let put = hits;

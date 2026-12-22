@@ -279,3 +279,53 @@ describe('PA-02: suspend (702.62a)', () => {
     expect(g.snap.stack.history.some((h) => /Sleeper/.test(h.item.source.name) && h.item.kind === 'triggered')).toBe(true);
   });
 });
+
+describe('what the player is shown: questions say what is chosen, with the numbers known now', () => {
+  const { apply } = require('@/game') as typeof import('@/game');
+  const CARDS: Record<string, CardSpec> = { ...BASE, Huge: ['Creature — Beast', '', ['6', '6'], 6, '{5}{G}'], Spell: ['Sorcery', '', undefined, 1, '{G}'] };
+  /** Seat 0 holds Spell and `extra`; the extras are moved into `to` before the game starts. */
+  const table = (s: CardBehaviour, extra: string[], to: 'graveyard' | 'library') => {
+    const g = new LiveTable(CARDS, [['Spell', ...extra], ['Bear']], { Spell: s });
+    for (const n of extra) g.t = apply(g.t, { type: 'move', seat: 0, iids: [g.hand(n)], to });
+    g.start = g.t;
+    return g.act({ kind: 'start' });
+  };
+  const ask = (g: LiveTable) => { g.act({ kind: 'cast', seat: 0, iid: g.hand('Spell'), pay: { self: true } }); settle(g); return g.question as { text: string; among?: string[] } | undefined; };
+
+  it('a target in a graveyard: what kind of card, from whose graveyard, under which mana value, and what is done with it', () => {
+    const g = table(spell('Spell', 'Sorcery', [{ kind: 'return_from_graveyard', what: { quantifier: 'target', noun: 'card', types: ['creature'], zone: 'graveyard', controller: 'you', stat: { stat: 'mana_value', op: '<', value: 5 } }, to: 'battlefield' }]), ['Giant', 'Huge'], 'graveyard');
+    const q = ask(g);
+    expect(q?.text).toMatch(/creature card from your graveyard with mana value less than 5/);
+    expect(q?.text).toMatch(/to the battlefield/);
+  });
+
+  it('"may put it on the bottom" names the revealed card', () => {
+    const g = table(spell('Spell', 'Sorcery', [
+      { kind: 'reveal', who: 'you', what: 'top_of_library' },
+      { kind: 'may', who: 'you', effects: [{ kind: 'move', what: { quantifier: 'that' }, from: 'library', to: 'library_bottom' }] },
+    ] as Effect[]), [], 'library');
+    expect(ask(g)?.text).toBe("Gabo: Spell — put Forest on the bottom of its owner's library?");
+  });
+
+  it('a search with a total mana value cap offers only cards that can fit', () => {
+    const g = table(spell('Spell', 'Sorcery', [{ kind: 'search_library', who: 'you', what: { quantifier: 'any_number', noun: 'card', types: ['creature'], totalManaValue: { op: '<=', value: 3 } }, to: 'hand', shuffle: true } as Effect]), ['Elf', 'Giant'], 'library');
+    expect(ask(g)?.among?.map((x) => name(g, x))).toEqual(['Elf']);
+  });
+
+  it('collect evidence X is said as such', () => {
+    const g = table(spell('Spell', 'Sorcery', [{ kind: 'may', who: 'you', effects: [
+      { kind: 'choose', who: 'you', choice: 'number' },
+      { kind: 'exile', what: { quantifier: 'any_number', noun: 'card', zone: 'graveyard', controller: 'you', totalManaValue: { op: '>=', value: { ref: 'number_chosen' } } } },
+    ] } as Effect]), ['Giant'], 'graveyard');
+    expect(ask(g)?.text).toMatch(/collect evidence X \(choose X, then exile cards from your graveyard with total mana value X or more\)\?/);
+    answer(g, true);
+    expect(g.question?.text).toMatch(/your graveyard's cards add up to 4/);
+  });
+
+  it('a reveal that finds nothing says so', () => {
+    const g = table(spell('Spell', 'Sorcery', [{ kind: 'reveal_until', who: 'you', until: { quantifier: 'a', noun: 'card', types: ['creature'] }, to: 'hand', rest: 'bottom_random' } as Effect]), [], 'library');
+    ask(g);
+    settle(g);
+    expect(notes(g)).toMatch(/revealed all \d+ cards of the library and found no creature cards?/);
+  });
+});
