@@ -315,10 +315,13 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     if (ids) {
       const onField = (iid: string) => env.table.players.some((p) => p.zones.battlefield.includes(iid));
       const key = a.stat === 'mana_value' ? 'manaValue' : a.stat;
+      // (Its last-known information first: one that died and came back since is a new object, 400.7 — Ojer Kaslem
+      // returned as a land has no power, the creature that died had.)
       const vals = ids.map((iid) => {
-        if (onField(iid)) { const o = info(env, iid); return o ? (o as unknown as Record<string, number | undefined>)[key] : undefined; }
         const l = env.context?.lkis?.[iid] ?? (iid === env.context?.iid ? env.context?.lki : undefined);
-        return l ? (l as Record<string, number | undefined>)[key] : undefined;
+        if (l) return (l as Record<string, number | undefined>)[key];
+        if (onField(iid)) { const o = info(env, iid); return o ? (o as unknown as Record<string, number | undefined>)[key] : undefined; }
+        return undefined;
       });
       if (vals.some((v) => v === undefined)) return null;
       const nums = vals as number[];
