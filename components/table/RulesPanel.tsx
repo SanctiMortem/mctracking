@@ -35,6 +35,9 @@ import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { tw } from './words';
 import { Z } from './layers';
+import { StackDetails } from './StackDetails';
+import { leftWords, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
+import type { RulesSnapshot } from '@/rules/engine/live';
 
 const SEAT = 0;
 
@@ -346,7 +349,9 @@ function Row({ label, hint, onPress, selected, danger, primary, disabled }: { la
 
 /** "→ Grizzly Bears, Ana": what an item targets, in words. */
 export function targetWords(state: TableState, targets: Record<string, { iid?: string; seat?: SeatId; stackId?: string }[]>): string {
-  const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? 'you' : t.seat === -1 ? 'the goldfish' : state.players[t.seat]?.name ?? 'a player') : 'a spell'));
+  // A target on the stack (a counterspell's): the spell's name and whose it is, not "a spell" (A-10).
+  const snap = state.rules as unknown as RulesSnapshot | undefined;
+  const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? 'you' : t.seat === -1 ? 'the goldfish' : state.players[t.seat]?.name ?? 'a player') : 'stackId' in t && t.stackId ? stackTargetName(state, snap?.stack ? snap : undefined, t.stackId, SEAT) : 'a spell'));
   return names.length ? `→ ${names.join(', ')}` : '';
 }
 
@@ -357,8 +362,14 @@ export function targetWords(state: TableState, targets: Record<string, { iid?: s
  */
 export function stackPeek(state: TableState, rules: RulesControls, it: RulesControls['snap']['stack']['items'][number], caption: string): { iid: string; caption: string; ability?: string; name: string } {
   const iid = it.source.iid && state.cards[it.source.iid] ? it.source.iid : '';
-  const ability = it.kind !== 'spell' && it.ability && iid ? rules.abilitiesOf(iid).find((a) => a.index === it.ability!.index)?.label : undefined;
-  return { iid, caption, name: it.source.name, ...(ability ? { ability } : !iid || it.copy ? { ability: it.text } : {}) };
+  // How it was cast, the modes chosen, the card that gave the ability (A-02, A-18): in the caption too.
+  let info: ReturnType<typeof stackInfo> | null = null;
+  try { info = stackInfo(state, rules.snap, rules.catalog.behaviourOf, it); } catch { info = null; }
+  const line = info ? stackInfoLine(info) : '';
+  const own = it.kind !== 'spell' && it.ability && iid ? rules.abilitiesOf(iid).find((a) => a.index === it.ability!.index)?.label : undefined;
+  // A given ability isn't in the source's own text: its words come from what it does.
+  const ability = own ?? (it.kind !== 'spell' ? info?.words ?? undefined : undefined);
+  return { iid, caption: line ? `${caption} · ${line}` : caption, name: it.source.name, ...(ability ? { ability } : !iid || it.copy ? { ability: it.text } : {}) };
 }
 
 /** The card behind a stack item: the spell itself, or the ability's source with that ability's words. */
@@ -392,6 +403,7 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
             <View style={{ flex: 1 }}>
               <Text style={styles.rowText}>{it.text}</Text>
               {targetWords(state, it.targets) ? <Text style={styles.hint}>{targetWords(state, it.targets)}</Text> : null}
+              <StackDetails state={state} rules={rules} item={it} />
             </View>
           </Pressable>
           <Text style={styles.hint}>
@@ -417,7 +429,8 @@ export function StackSheet({ visible, state, rules, onClose }: { visible: boolea
       {history.length ? (
         <>
           <Text style={styles.section}>Just happened</Text>
-          {history.map((h) => <Text key={h.item.id} style={styles.note}>{`${h.item.text} — ${h.outcome}`}</Text>)}
+          {/* Why it left: who countered it and with what, why it fizzled (A-10). */}
+          {history.map((h) => <Text key={h.item.id} style={styles.note} testID={`stack-history-${h.item.id}`}>{`${h.item.text} — ${leftWords(state, h, SEAT)}`}</Text>)}
         </>
       ) : null}
     </Panel>
@@ -1336,8 +1349,11 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
     prevTop.current = top ? { id: top.id, text: top.text } : null;
     if (!prev || prev.id === top?.id || snap.stack.items.some((i) => i.id === prev.id)) return;
     const h = [...snap.stack.history].reverse().find((x) => x.item.id === prev.id);
-    setGone({ text: prev.text, outcome: h?.outcome === 'fizzled' ? 'Fizzled' : h?.outcome === 'countered' ? 'Countered' : h?.outcome === 'removed' ? 'Removed' : 'Resolved' });
-    const t = setTimeout(() => setGone(null), 1300);
+    // Countered, fizzled or removed: by whom and why, for long enough to read it (A-10).
+    const odd = !!h && h.outcome !== 'resolved';
+    const words = h ? leftWords(state, h, SEAT) : 'resolved';
+    setGone({ text: prev.text, outcome: words.charAt(0).toUpperCase() + words.slice(1) });
+    const t = setTimeout(() => setGone(null), odd ? 3500 : 1300);
     return () => clearTimeout(t);
   }, [top, snap.stack.items, snap.stack.history]);
   if (!top) {
@@ -1350,9 +1366,12 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
   const caption = `${top.text} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}`;
   // The words of the ability itself (a trigger or an activated ability), from the card that has it.
+  let info: ReturnType<typeof stackInfo> | undefined;
+  try { info = stackInfo(state, snap, rules.catalog.behaviourOf, top); } catch { info = undefined; }
+  // (A given ability isn't in its source's text: its words come from what it does, A-18.)
   const ability = top.kind !== 'spell' && top.ability && top.source.iid && state.cards[top.source.iid]
-    ? rules.abilitiesOf(top.source.iid).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label
-    : top.kind === 'manual' ? top.text : undefined;
+    ? rules.abilitiesOf(top.source.iid).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label ?? info?.words ?? undefined
+    : top.kind === 'manual' ? top.text : top.kind !== 'spell' ? info?.words ?? undefined : undefined;
   // The way into the stack list: a tab under the card (there is no Stack button in the bar any more).
   const tab = onStack ? (
     <Pressable onPress={onStack} accessibilityRole="button" accessibilityLabel={tw('bar.stackOpen', { n: snap.stack.items.length })} testID="stack-tab" style={({ pressed }) => [styles.stackTab, pressed && styles.pressed]}>
@@ -1379,6 +1398,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
             <Text style={styles.topCaption} numberOfLines={ability ? 2 : 4}>{ability ? `${top.source.name} · ${top.kind === 'triggered' ? 'triggered ability' : 'ability'} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}` : caption}</Text>
             {/* An ability on the stack: its own words, not just the card's name. */}
             {ability ? <Text style={styles.topAbility} numberOfLines={6}>{ability}</Text> : null}
+            <StackDetails state={state} rules={rules} item={top} info={info} compact />
             <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>
           </View>
         </Pressable>

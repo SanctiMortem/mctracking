@@ -56,6 +56,8 @@ export interface StackItem {
   optional?: boolean;
   /** For a spell: how it was cast (X, kicker, from where, for free, mana spent). */
   cast?: CastInfo;
+  /** A modal spell or ability (700.2): the modes chosen as it was put on the stack, by number in the record's `choose_modes` (its effects already hold only those). */
+  modes?: number[];
   /**
    * A copy of a spell (707.10): it wasn't cast, it isn't the card. As it resolves the card stays put;
    * a copy of a permanent spell becomes a token (707.10f).
@@ -126,7 +128,7 @@ export interface StackState {
   /** Seats still in the game, in turn order. */
   seats: SeatId[];
   /** Left the stack: resolved, fizzled, countered or removed, newest last. */
-  history: { item: StackItem; outcome: Outcome; by: SeatId | 'engine'; reason?: string }[];
+  history: { item: StackItem; outcome: Outcome; by: SeatId | 'engine'; reason?: string; /** Countered: the name of the spell or ability that countered it. */ with?: string }[];
   /** Set when all players passed with an empty stack: the caller moves to the next step. */
   stepEnded: boolean;
   nextId: number;
@@ -144,10 +146,10 @@ export type StackEvent =
   | { type: 'order_triggers'; seat: SeatId; ids: string[] }
   | { type: 'pass'; seat: SeatId }
   /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
-  | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled' }
+  | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled'; /** Fizzled: why, in words ("no legal targets, 608.2b"). */ reason?: string }
   /** Countered by a spell or ability (counter_spell effect). */
   /** `exiled`: the spell was exiled from the stack, not countered ("exile target spell": works on one that can't be countered). */
-  | { type: 'counter'; id: string; by: SeatId; exiled?: boolean }
+  | { type: 'counter'; id: string; by: SeatId; exiled?: boolean; /** The name of the spell or ability that countered or exiled it. */ with?: string }
   // ── Fixes: any seat may make them; each is logged with who and why ──
   | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
@@ -317,7 +319,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       const top = topItem(s);
       if (!top || top.id !== event.id) throw new StackError('Only the top of the stack resolves');
       s.items.pop();
-      s.history.push({ item: top, outcome: event.outcome, by: 'engine' });
+      s.history.push({ item: top, outcome: event.outcome, by: 'engine', ...(event.reason ? { reason: event.reason } : {}) });
       s.priority = activePriority(s); // 117.3b
       delete s.actor;
       s.passed = [];
@@ -326,7 +328,8 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     case 'counter': {
       const i = find(s, event.id);
       const [item] = s.items.splice(i, 1);
-      s.history.push(event.exiled ? { item, outcome: 'removed', by: event.by, reason: 'exiled' } : { item, outcome: 'countered', by: event.by });
+      const w = event.with ? { with: event.with } : {};
+      s.history.push(event.exiled ? { item, outcome: 'removed', by: event.by, reason: 'exiled', ...w } : { item, outcome: 'countered', by: event.by, ...w });
       break;
     }
     case 'fix_remove': {

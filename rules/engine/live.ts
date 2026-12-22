@@ -2724,7 +2724,7 @@ class Live {
     this.note(...r.manual.map(asInstruction));
     if (top.kind === 'manual' && !top.effects.length) this.note(`${top.text} — do it by hand`);
     if (r.outcome === 'fizzled') this.note(`${top.text}: fizzled, no legal targets (608.2b)`);
-    this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled' });
+    this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled', ...(r.outcome === 'fizzled' ? { reason: 'no legal targets (608.2b)' } : {}) });
     const wereOnStack = new Set(this.stack.items.map((i) => i.id));
     /** 115.7: items whose targets this resolution changed, with the targets that are new to them. */
     const retargeted: { id: string; fresh: Target[] }[] = [];

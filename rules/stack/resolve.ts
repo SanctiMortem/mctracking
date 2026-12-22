@@ -235,7 +235,8 @@ export function stackItemFrom(input: {
     if (only?.kind === 'unless_pays') effects = [{ ...only, effects: [{ kind: 'may', who: 'you', effects: only.effects }] }];
     else optional = true; // asked first on resolution; targets stay where they are
   }
-  // Modes are chosen when the item is put on the stack (700.2a); keep only the chosen ones.
+  // Modes are chosen when the item is put on the stack (700.2a); keep only the chosen ones (and which, for every phone to read).
+  const modal = !!input.modes && effects.some((e) => e.kind === 'choose_modes');
   effects = effects.flatMap((e) =>
     e.kind === 'choose_modes' ? (input.modes ?? []).flatMap((m) => e.modes[m] ?? []) : [e],
   );
@@ -258,6 +259,7 @@ export function stackItemFrom(input: {
     origin: 'engine',
     ...(input.context ? { context: input.context } : {}),
     ...(input.cast ? { cast: input.cast } : {}),
+    ...(modal ? { modes: [...input.modes!] } : {}),
     // Intervening "if": checked again on resolution (603.4).
     // ("Whenever this attacks while …" is checked only as it triggers: not carried along.)
     ...(ability.kind === 'triggered' && ability.condition !== undefined && !ability.conditionOnTrigger ? { condition: ability.condition } : {}),
@@ -2062,7 +2064,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (!('stackId' in t)) continue;
             const it = ctx.stackItems?.find((x) => x.id === t.stackId);
             if (!it) continue;
-            out.stackEvents.push({ type: 'counter', id: t.stackId, by: me, exiled: true });
+            out.stackEvents.push({ type: 'counter', id: t.stackId, by: me, exiled: true, with: item.source.name });
             const card = it.kind === 'spell' ? it.source.iid : null;
             if (card && table.cards[card] && zoneNow(card) !== 'battlefield') {
               out.tableEvents.push({ type: 'move', seat: table.cards[card].owner, iids: [card], to: 'exile', resolved: true });
@@ -2258,7 +2260,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // 101.2: a spell that can't be countered stays on the stack.
           const safe = ctx.rules?.uncounterable(t.stackId);
           if (safe) { out.manual.push(`${ctx.stackItems?.find((x) => x.id === t.stackId)?.source.name ?? 'That spell'} can't be countered (${safe}): it stays on the stack`); continue; }
-          out.stackEvents.push({ type: 'counter', id: t.stackId, by: me });
+          out.stackEvents.push({ type: 'counter', id: t.stackId, by: me, with: item.source.name });
           tally.did = true;
           // A countered ability (701.5): its source, for "that permanent" after it.
           const gone = ctx.stackItems?.find((x) => x.id === t.stackId);
