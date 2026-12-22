@@ -142,7 +142,23 @@ function perPlayerTarget(e: Effect): ObjectSpec | null {
 
 /** The choices an item needs, one slot per targeted effect, in text order. */
 export function targetSlots(effects: Effect[]): TargetSlot[] {
+  return slotsAndAliases(effects).slots;
+}
+
+/**
+ * Parts of an item that name a player target another part already named, by slot: "target opponent sacrifices a
+ * creature, discards a card, and loses 3 life" is one target (115.1, 601.2c) the three parts share. A record writes
+ * that as the same `who` (`target_opponent`) on each part; two different targets of the same kind would need two
+ * different words on the card ("target player … target opponent …"), which stay two slots.
+ */
+export function playerSlotAliases(effects: Effect[]): Record<string, string> {
+  return slotsAndAliases(effects).aliases;
+}
+
+function slotsAndAliases(effects: Effect[]): { slots: TargetSlot[]; aliases: Record<string, string> } {
   const out: TargetSlot[] = [];
+  const aliases: Record<string, string> = {};
+  const firstPlayerSlot: Record<string, string> = {};
   effects.forEach((top, i) => {
     // "For each opponent, exile up to one target permanent that player controls": the targets are chosen
     // as it goes on the stack like any others (601.2c): any number, at most one of each of those players.
@@ -192,14 +208,21 @@ export function targetSlots(effects: Effect[]): TargetSlot[] {
     }
     // ("Return it unless target opponent pays 3 life": the player the whole effect names, when its branch names none.)
     const w = TARGET_WHO.has(whoOf(e) ?? '') ? whoOf(e) : whoOf(top) ?? whoOf(e);
-    if (w === 'target_player' || w === 'target_opponent') out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : e.kind === 'target' && e.upTo ? { min: 0, max: e.upTo } : { min: 1, max: 1 }) });
+    if (w === 'target_player' || w === 'target_opponent') {
+      // The same "target opponent" named again by a later part: that part means the player already chosen.
+      if (firstPlayerSlot[w]) aliases[`p${i}`] = firstPlayerSlot[w];
+      else {
+        firstPlayerSlot[w] = `p${i}`;
+        out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : e.kind === 'target' && e.upTo ? { min: 0, max: e.upTo } : { min: 1, max: 1 }) });
+      }
+    }
     if (w === 'any_target' || w === 'target_player_or_planeswalker') {
       // "up to two targets", "divided as you choose among any number of targets" (each gets at least 1, 601.2d).
       const n = e.kind === 'damage' && typeof e.targets === 'number' ? e.targets : e.kind === 'damage' && e.divided && typeof e.amount === 'number' ? e.amount : 1;
       out.push({ slot: `t${i}`, effectIndex: i, kind: 'any', min: e.kind === 'damage' && e.upTo ? 0 : e.kind === 'damage' && e.divided ? 1 : n, max: n });
     }
   });
-  return out;
+  return { slots: out, aliases };
 }
 
 /** A stack item from one ability of a card's behaviour record. */
@@ -851,6 +874,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const slots = targetSlots(item.effects);
   const legal: Record<string, Target[]> = {};
   for (const s of slots) legal[s.slot] = (item.targets[s.slot] ?? []).filter((t) => targetLegal(table, item, s, t, live, ctx.onStack ?? [], { overlay: ctx.overlay, charsOf: ctx.charsOf, rules: ctx.rules }));
+  // Later parts naming the same target player as an earlier part read that part's choice.
+  for (const [alias, slot] of Object.entries(playerSlotAliases(item.effects))) if (!(alias in legal)) legal[alias] = legal[slot] ?? [];
 
   // 608.2b: if every target is illegal, the whole thing doesn't resolve ("fizzles").
   const chosen = slots.flatMap((s) => item.targets[s.slot] ?? []);
