@@ -127,7 +127,8 @@ function spellWords(what: ObjectSpec | undefined): string {
   if (!what) return 'spells';
   const kinds = [...(what.colors ?? []), ...(what.notTypes ?? []).map((t) => `non${t}`), ...(what.types ?? []), (what.anyTypes ?? []).join(' or '), (what.subtypes ?? []).join(' or ')].filter(Boolean).join(' ');
   const from = what.notCastFrom?.length ? ` from anywhere but your ${what.notCastFrom.join(' or ')}` : what.castFrom?.length ? ` from your ${what.castFrom.join(' or ')}` : '';
-  return `${kinds ? `${kinds} ` : ''}spells${from}`;
+  const which = [what.named?.length ? ` named ${what.named.join(' or ')}` : '', what.manaValueParity ? ` with ${what.manaValueParity} mana values` : ''].join('');
+  return `${kinds ? `${kinds} ` : ''}spells${which}${from}`;
 }
 
 const whenWords = (view: EngineView, s: CantStatic): string => {

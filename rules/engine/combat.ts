@@ -249,6 +249,13 @@ function attackRequirements(ctx: Ctx, iid: string, warn: string[]): AttackRequir
     const whom = s.effect.whom;
     if (whom === 'you') out.push({ words: `${n} must attack ${seatName(ctx.view, s.controller)} if able (${src})`, ok: (o) => !o.planeswalker && o.defender === s.controller });
     if (whom === 'opponent') out.push({ words: `${n} must attack an opponent of ${seatName(ctx.view, s.controller)} if able (${src})`, ok: (o) => !o.planeswalker && o.defender !== s.controller });
+    // "Attacks an opponent with the most life among your opponents if able": any of them when tied (the attacker chooses).
+    if (whom === 'opponent_most_life') {
+      const opps = table.players.filter((p) => p.seat !== s.controller && !p.lost);
+      const most = Math.max(...opps.map((p) => p.life));
+      const top = opps.filter((p) => p.life === most).map((p) => p.seat);
+      out.push({ words: `${n} must attack ${top.length > 1 ? `one of ${top.map((x) => seatName(ctx.view, x)).join(', ')} (most life among ${seatName(ctx.view, s.controller)}'s opponents)` : `${seatName(ctx.view, top[0])} (most life among ${seatName(ctx.view, s.controller)}'s opponents)`} if able (${src})`, ok: (o) => !o.planeswalker && top.includes(o.defender) });
+    }
   }
   return out;
 }

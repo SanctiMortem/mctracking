@@ -11,7 +11,7 @@ import { altCosts } from '@/rules/engine/altCosts';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { charsFor } from '@/rules/engine/characteristics';
 import { spellCost } from '@/rules/engine/costs';
-import { attackChoices, declareAttackers } from '@/rules/engine/combat';
+import { attackChoices, blockRestriction, declareAttackers } from '@/rules/engine/combat';
 import { playerBadges } from '@/components/table/playerStatus';
 import { LiveTable, type CardSpec } from './liveTable';
 
@@ -298,5 +298,109 @@ describe('kicker with a non-mana cost (Primal Growth shape), engine path', () =>
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Grow'), info: { kicked: 0 } });
     settle(g);
     expect(g.t.players[0].life).toBe(41);
+  });
+});
+
+describe('new vocabulary (convention 18j)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Forest: ['Basic Land — Forest', '({T}: Add {G}.)'],
+    Peak: ['Basic Land — Mountain', '({T}: Add {R}.)'],
+    Eater: ['Legendary Creature — Elder', '', ['10', '10'], 10, '{10}'],
+    Void: ['Creature — Eldrazi', '', ['4', '9'], 9, '{9}'],
+    Norn: ['Legendary Creature — Praetor', '', ['4', '7'], 5, '{4}{W}'],
+    Watcher: ['Enchantment', '', undefined, 2, '{2}'],
+    Caverns: ['Legendary Land', ''],
+    Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+    Cub: ['Creature — Bear', '', ['1', '1'], 1, '{G}'],
+  };
+  const records = {
+    // "Attacks an opponent with the most life among your opponents each combat if able."
+    Eater: rec('Eater', 'Legendary Creature — Elder', [{ kind: 'static', effect: { kind: 'must', what: { quantifier: 'this' }, action: 'attack', whom: 'opponent_most_life' } }], ['10', '10']),
+    // "Your opponents can't cast spells with even mana values" and "can't block with creatures with even mana values".
+    Void: rec('Void', 'Creature — Eldrazi', [
+      { kind: 'static', effect: { kind: 'cant', who: 'each_opponent', what: { quantifier: 'each', noun: 'spell', manaValueParity: 'even' }, action: 'cast_spells' } },
+      { kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', types: ['creature'], controller: 'opponent', manaValueParity: 'even' }, action: 'block' } },
+    ], ['4', '9']),
+    // "Permanents entering don't cause abilities of permanents your opponents control to trigger."
+    Norn: rec('Norn', 'Legendary Creature — Praetor', [{ kind: 'static', effect: { kind: 'no_triggers', cause: { on: 'enters', what: { quantifier: 'a', noun: 'permanent' } }, whose: 'opponent' } }], ['4', '7']),
+    // "Whenever a creature enters, you gain 1 life."
+    Watcher: rec('Watcher', 'Enchantment', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'a', types: ['creature'] } }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]),
+    // Opening hand, not the starting player: begin with it on the battlefield with a luck counter, then exile a card from your hand.
+    Caverns: rec('Caverns', 'Legendary Land', [{ kind: 'replacement', effect: { kind: 'opening_hand', optional: true, notStartingPlayer: true, withCounters: { counter: 'luck', amount: 1 }, exileFromHand: 1 } }]),
+  };
+
+  it('must attack an opponent with the most life; ties are the attacker\'s choice among them', () => {
+    const g = new LiveTable(CARDS, [['Eater'], [], []], records);
+    g.put(0, 'Eater');
+    g.act({ kind: 'start' });
+    const eater = g.field('Eater')[0];
+    const life = (a: number, b: number) => { g.t = { ...g.t, players: g.t.players.map((p) => (p.seat === 1 ? { ...p, life: a } : p.seat === 2 ? { ...p, life: b } : p)) }; };
+    life(30, 35);
+    expect(attackChoices(view(g), g.behaviourOf).find((c) => c.iid === eater)?.must.join(' ')).toMatch(/must attack Cara/);
+    expect(declareAttackers(view(g), g.behaviourOf, [{ iid: eater, defender: 1 }]).problems.join(' ')).toMatch(/Eater must attack Cara/);
+    expect(declareAttackers(view(g), g.behaviourOf, [{ iid: eater, defender: 2 }]).problems).toEqual([]);
+    expect(declareAttackers(view(g), g.behaviourOf, []).problems.join(' ')).toMatch(/Eater/);
+    life(35, 35);
+    expect(declareAttackers(view(g), g.behaviourOf, [{ iid: eater, defender: 1 }]).problems).toEqual([]);
+    expect(declareAttackers(view(g), g.behaviourOf, [{ iid: eater, defender: 2 }]).problems).toEqual([]);
+  });
+
+  it('even mana values: opponents can\'t cast those spells or block with those creatures (zero is even)', () => {
+    const g = new LiveTable(CARDS, [['Void', 'Bear', 'Peak', 'Peak'], ['Bear', 'Cub', 'Forest', 'Forest', 'Forest'], []], records);
+    g.put(0, 'Void', 'Bear', 'Peak', 'Peak').put(1, 'Forest', 'Forest', 'Forest');
+    g.act({ kind: 'start' });
+    run(g, () => g.t.activeSeat === 1 && g.t.step === 'main1');
+    for (const f of g.field('Forest', 1)) g.act({ kind: 'activate', seat: 1, iid: f, index: 0 });
+    expect(g.refusal({ kind: 'cast', seat: 1, iid: g.hand('Bear', 1) })).toMatch(/spells with even mana values \(Void\)/);
+    g.act({ kind: 'cast', seat: 1, iid: g.hand('Cub', 1) });
+    settle(g);
+    const cub = g.field('Cub', 1)[0];
+    const bearCard = g.hand('Bear', 1);
+    const e = { type: 'move' as const, seat: 1, iids: [bearCard], to: 'battlefield' as const };
+    g.t = apply(g.t, e); g.log.push(e);
+    const attacker = g.field('Bear', 0)[0];
+    const v = { table: g.t, overlay: { ...g.snap.overlay, combat: { attackingSeat: 0, attackers: [{ iid: attacker, defender: 1, blockedBy: [], blocked: false }], blockers: {}, struckFirst: [], damageSteps: 0 } } } as never;
+    expect(blockRestriction(v, g.behaviourOf, bearCard, attacker)).toMatch(/Void/);
+    expect(blockRestriction(v, g.behaviourOf, cub, attacker)).toBeNull();
+    // The rule binds only opponents: my own even spell is fine.
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.hand('Bear', 1) })).not.toMatch(/even/);
+  });
+
+  it("permanents entering trigger nothing of an opponent's permanents; the controller's own still trigger", () => {
+    const g = new LiveTable(CARDS, [['Norn', 'Watcher', 'Cub', 'Forest'], ['Watcher', 'Bear', 'Forest', 'Forest']], records);
+    g.put(0, 'Norn', 'Watcher', 'Forest').put(1, 'Watcher', 'Forest', 'Forest');
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Forest')[0], index: 0 });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Cub') });
+    run(g, () => g.field('Cub').length > 0);
+    expect(g.stackNames()).toEqual(['Watcher']);
+    expect(g.snap.stack.items[0].controller).toBe(0);
+    settle(g);
+    expect([g.t.players[0].life, g.t.players[1].life]).toEqual([41, 40]);
+    // The opponent's own creature entering: their Watcher doesn't trigger either; mine does.
+    run(g, () => g.t.activeSeat === 1 && g.t.step === 'main1');
+    for (const f of g.field('Forest', 1)) g.act({ kind: 'activate', seat: 1, iid: f, index: 0 });
+    g.act({ kind: 'cast', seat: 1, iid: g.hand('Bear', 1) });
+    run(g, () => g.field('Bear', 1).length > 0);
+    settle(g);
+    expect([g.t.players[0].life, g.t.players[1].life]).toEqual([42, 40]);
+  });
+
+  it('opening hand, not the starting player: asked, enters with a luck counter, then a card of the hand is exiled; the starting player is not asked', () => {
+    const g = new LiveTable(CARDS, [['Caverns', 'Bear'], ['Caverns', 'Bear', 'Cub']], records).opening();
+    g.act({ kind: 'start' });
+    // Gabo won the roll (seat 0 starts): only Ana is asked.
+    expect(g.question).toMatchObject({ kind: 'may', seat: 1 });
+    expect(g.question!.text).toMatch(/luck counter.*exile a card/);
+    g.act({ kind: 'answer', seat: 1, answer: true });
+    expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 1, min: 1, max: 1 });
+    const cub = g.hand('Cub', 1);
+    g.act({ kind: 'answer', seat: 1, answer: [cub] });
+    const caverns = g.find(1, 'Caverns', 'battlefield');
+    expect(g.t.cards[caverns].counters).toMatchObject({ luck: 1 });
+    expect(zoneOf(g, cub)).toBe('exile');
+    expect(g.find(0, 'Caverns', 'battlefield')).toBeUndefined();
+    expect(g.t.players[0].zones.hand).toContain(g.hand('Caverns'));
+    expect(g.t.step).toBe('main1');
   });
 });

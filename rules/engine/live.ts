@@ -466,9 +466,23 @@ class Live {
         const b = c ? this.behaviourOf(c.copyOf ?? c.defId) : null;
         const opening = b?.faces.flatMap((f) => f.abilities).find((x) => x.kind === 'replacement' && x.effect.kind === 'opening_hand');
         if (!b || !opening || opening.kind !== 'replacement' || opening.effect.kind !== 'opening_hand') continue;
-        if (opening.effect.optional && this.choose({ kind: 'may', seat: p.seat, text: `${p.name}: begin the game with ${b.name} on the battlefield? (103.6a)` }) !== true) continue;
+        const o = opening.effect;
+        // "… and you're not the starting player" (Gemstone Caverns): the starting player is the one whose turn comes first.
+        if (o.notStartingPlayer && p.seat === this.table.activeSeat) continue;
+        if (!p.zones.hand.includes(iid)) continue;
+        const extra = [o.withCounters ? `with ${o.withCounters.amount} ${o.withCounters.counter} counter${o.withCounters.amount === 1 ? '' : 's'} on it` : '', o.exileFromHand ? `then exile ${o.exileFromHand === 1 ? 'a card' : `${o.exileFromHand} cards`} from your hand` : ''].filter(Boolean).join(', ');
+        if (o.optional && this.choose({ kind: 'may', seat: p.seat, text: `${p.name}: begin the game with ${b.name} on the battlefield${extra ? ` (${extra})` : ''}? (103.6a)` }) !== true) continue;
         this.settleWith([{ type: 'move', seat: p.seat, iids: [iid], to: 'battlefield' }], []);
-        this.note(`${p.name} begins the game with ${b.name} on the battlefield (103.6a)`);
+        if (o.withCounters) this.settleWith([{ type: 'counter', seat: p.seat, iid, kind: o.withCounters.counter, delta: o.withCounters.amount }], []);
+        this.note(`${p.name} begins the game with ${b.name} on the battlefield${o.withCounters ? ` with ${o.withCounters.amount} ${o.withCounters.counter} counter${o.withCounters.amount === 1 ? '' : 's'}` : ''} (103.6a)`);
+        // "If you do, exile a card from your hand": the player picks (the others see only that a card was exiled).
+        const n = Math.min(o.exileFromHand ?? 0, this.table.players[p.seat].zones.hand.length);
+        if (n > 0) {
+          const among = [...this.table.players[p.seat].zones.hand];
+          const pick = (this.choose({ kind: 'choose_objects', seat: p.seat, among, min: n, max: n, text: `${p.name}: ${b.name} — exile ${n === 1 ? 'a card' : `${n} cards`} from your hand` }) as string[]).filter((x) => among.includes(x)).slice(0, n);
+          const exiled = pick.length === n ? pick : among.slice(0, n);
+          this.settleWith([{ type: 'move', seat: p.seat, iids: exiled, to: 'exile' }], []);
+        }
       }
     }
   }
