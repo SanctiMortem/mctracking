@@ -602,7 +602,7 @@ export class AiPlayer implements Opponent {
         if (selfSac && isLand && !(kindsA.includes('search') && landCount < 9)) continue;
         // Costs that give up something (another permanent, cards, life): not by the computer, except one
         // 0-power token (an Egg, a fodder token) fed to an outlet whose effect does something.
-        const fodderOk = (x: (typeof a.costs)[number]) => x.kind === 'sacrifice' && x.what.quantifier !== 'this' && !!a.effects.length && this.fodderFor(view, chars, x.what, iid) !== null;
+        const fodderOk = (x: (typeof a.costs)[number]) => x.kind === 'sacrifice' && x.what.quantifier !== 'this' && !!a.effects.length && this.fodderFor(view, chars, x.what as never, iid) !== null;
         if (a.costs.filter((x) => x.kind === 'sacrifice' && x.what.quantifier !== 'this').length > 1) continue;
         if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x))) continue;
         if (selfSac && isCreature) continue;
