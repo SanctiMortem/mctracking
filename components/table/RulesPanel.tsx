@@ -38,6 +38,9 @@ import { Z } from './layers';
 import { StackDetails } from './StackDetails';
 import { leftWords, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
 import type { RulesSnapshot } from '@/rules/engine/live';
+import { PeekStatus } from './PeekStatus';
+import { LinkedCards } from './LinkedCards';
+import { seesFace } from './linked';
 
 const SEAT = 0;
 
@@ -373,17 +376,20 @@ export function stackPeek(state: TableState, rules: RulesControls, it: RulesCont
 }
 
 /** The card behind a stack item: the spell itself, or the ability's source with that ability's words. */
-export function CardPeek({ state, rules }: { state: TableState; rules: RulesControls }) {
+export function CardPeek({ state, rules, lines, onHost }: { state: TableState; rules: RulesControls; /** Its status now (P/T, keywords, what it remembers), as the card details show it. */ lines?: (iid: string) => string[]; /** Open the permanent a linked card is under / exiled with. */ onHost?: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const p = rules.peek;
   if (!p) return null;
   const card = p.iid ? state.cards[p.iid] : undefined;
   const def = card ? shownDef(state, card) : undefined;
+  // Never a face this phone may not see (a face-down card of another player's, in solo the computer's too).
+  const sees = !card || seesFace(state, card.iid, SEAT);
   return (
-    <Panel visible title={def?.name ?? p.name ?? 'Card'} subtitle={p.caption} onClose={() => rules.showPeek(null)}>
-      <View style={styles.peekCard}>{card && def ? <BoardCard def={def} card={card} width={220} large peek /> : null}</View>
-      {p.ability ? <Text style={styles.peekAbility}>{p.ability}</Text> : null}
-      {def?.oracleText ? <Text style={styles.note}>{def.oracleText}</Text> : null}
+    <Panel visible title={sees ? def?.name ?? p.name ?? 'Card' : tw('linked.faceDownCardTitle')} subtitle={p.caption} onClose={() => rules.showPeek(null)}>
+      <View style={styles.peekCard}>{card && def ? (sees ? <BoardCard def={def} card={card} width={220} large peek /> : <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={220} />) : null}</View>
+      {p.ability && sees ? <Text style={styles.peekAbility}>{p.ability}</Text> : null}
+      {card && sees ? <PeekStatus state={state} iid={card.iid} lines={lines?.(card.iid) ?? []} onOpen={(x) => rules.showPeek({ iid: x })} onHost={onHost} /> : null}
+      {sees && def?.oracleText ? <Text style={styles.note}>{def.oracleText}</Text> : null}
     </Panel>
   );
 }
@@ -1000,6 +1006,8 @@ export function QuestionPrompt({ state, rules, onTable, held }: { state: TableSt
   return (
     <Panel key={rules.promptNonce} minimise visible={visible} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
       {about}
+      {/* The cards linked to what is asking (the hideaway card its ability plays, the cards exiled with it): one tap shows each. */}
+      {ctx?.sourceIid ? <LinkedCards state={state} host={ctx.sourceIid} viewer={SEAT} onOpen={(x) => rules.showPeek({ iid: x })} /> : null}
       {onTable && q.kind === 'choose_objects' && q.among.some((id) => onBattlefield(state, id)) ? (
         <Row label="Show them on the table" hint="tap one there to pick it; Answer brings this back" onPress={() => { rules.showPrompt(false); onTable(q.among.filter((id) => onBattlefield(state, id))); }} />
       ) : null}

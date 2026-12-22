@@ -22,6 +22,10 @@ import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
 import { MANA_FONT, splitGlyph } from './cardIcons';
 import { tableStyles, useTableColors } from './Sheet';
 import { ZONE_LABEL } from './TableSheets';
+import { LinkedCards, LinkHolderLine } from './LinkedCards';
+import { lookUnder, seesFace } from './linked';
+import type { SourcedLine } from './layered';
+import { SourcedLines } from './SourcedLines';
 import { Z } from './layers';
 import { actionIcon, buttonLabel } from './focusActions';
 
@@ -49,6 +53,10 @@ interface Props {
   onByHand?: (iid: string) => void;
   /** Rules engine on: its other actions as buttons (Turn face up, Unlock, Equip, Crew…; in a graveyard or exile all of them, before the by-hand moves). A-16, focusActions.ts. */
   engineMore?: (iid: string) => { label: string; hint?: string; disabled?: string; onPress: () => void }[];
+  /** Show a card large on top (CardPeek): a linked card (the hideaway card under it, the cards exiled with it). */
+  onPeek?: (iid: string) => void;
+  /** What it is now against the printed card, each difference with its cause (layers, statics, control, token maker). */
+  sourced?: (iid: string) => SourcedLine[];
 }
 
 /** The cards you step through from this one, in the order you see them. */
@@ -68,7 +76,7 @@ interface Action {
   run: () => void;
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore }: Props) {
+export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, sourced }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -104,7 +112,8 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   const realName = card.copyOf && def?.id === card.copyOf ? state.defs[card.defId]?.name : undefined;
   const mine = loc.seat === mySeat;
   // Never show another player's hidden card.
-  const hidden = !mine && (card.faceDown || loc.zone === 'hand' || loc.zone === 'library');
+  // (A face-down card: whoever the view lets look at it, its controller, or a hideaway card's permanent's controller, 702.75a.)
+  const hidden = loc.zone === 'hand' || loc.zone === 'library' ? !mine : !!card.faceDown && !seesFace(state, iid, mySeat);
   const face = faceOf(def, card.faceIndex);
   const owner = state.players[loc.seat]?.name ?? '';
 
@@ -164,6 +173,10 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         break;
     }
   }
+  // Hideaway (702.75a): the card hidden under it, one tap away for whoever controls the permanent now
+  // (a stolen one too: it may sit on its owner's side of the table).
+  const under = loc.zone === 'battlefield' && onPeek ? lookUnder(state, iid, mySeat) : null;
+  if (under) actions.splice(actions[0]?.primary && actions[0].icon === 'play' ? 1 : 0, 0, { label: tw('linked.look'), icon: 'eye', hint: tw('linked.onlyYou'), run: () => onPeek!(under) });
 
   return (
     <View style={styles.panel}>
@@ -197,6 +210,10 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         </View>
 
         {!hidden && face.typeLine ? <Text style={styles.type} numberOfLines={2}>{face.typeLine}</Text> : null}
+
+        {!hidden && loc.zone === 'battlefield' && sourced ? <SourcedLines lines={sourced(iid)} onSource={(x) => onFocus(x)} /> : null}
+        {loc.zone === 'battlefield' && onPeek ? <LinkedCards state={state} host={iid} viewer={mySeat} onOpen={onPeek} /> : null}
+        {loc.zone === 'exile' ? <LinkHolderLine state={state} iid={iid} viewer={mySeat} onHost={(h) => onFocus(h)} /> : null}
 
         {!hidden && loc.zone === 'battlefield' && ptLines?.(iid)?.length ? (
           <View style={styles.pt} accessibilityLabel="Power and toughness">

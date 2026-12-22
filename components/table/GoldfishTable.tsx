@@ -47,6 +47,10 @@ import { RevealSheet, revealCurrent, useReveals } from './reveals';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { PlayerTurnRow } from './PlayerTurnRow';
 import { isEmblem, permanentStatus } from './playerStatus';
+import { hostName, lookUnder, seesFace } from './linked';
+import { attachmentLines, attachmentsByHost, drawnWithHost } from './attachments';
+import { ComingUpSheet } from './ComingUp';
+import { layeredLines, sourcedText } from './layered';
 import { turnMarks } from './turnMarks';
 import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
@@ -116,6 +120,7 @@ type SheetState =
   | { kind: 'shuffle-prompt' }
   | { kind: 'concede' }
   | { kind: 'stack' }
+  | { kind: 'coming-up' }
   | { kind: 'menu' }
   | { kind: 'modify' }
   | { kind: 'life' }
@@ -381,6 +386,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
   const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A card's details, in lines (FocusPanel, CardPeek): keywords and counters with their sources, what it
+  // remembers or has on it, what is attached to it and what it is attached to.
+  const detailLines = (iid: string) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
@@ -407,6 +415,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     if (pickForQuestion(iid)) return;
     setFocus(iid);
   }, [onBattlefieldTap]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The card tucked under a hideaway permanent (702.75a): shown large to whoever controls the permanent now;
+  // for anyone else the permanent's details (which say a card is hidden there, as a back).
+  const onTucked = useCallback((host: string, hiddenIid: string) => {
+    const r = rulesRef.current;
+    const st = stateRef.current;
+    if (r && lookUnder(st, host, SEAT) === hiddenIid) r.showPeek({ iid: hiddenIid, caption: tw('linked.under', { name: hostName(st, host, SEAT) }) });
+    else setFocus(host);
+  }, []);
   const onFieldLongPress = useCallback((iid: string) => {
     if (pickForQuestion(iid)) return;
     const c = stateRef.current.cards[iid];
@@ -566,7 +582,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} />
+          <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -579,10 +595,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               onMore={openCard}
               onCounters={(iid) => setSheet({ kind: 'counters', iid })}
               ptLines={(iid) => ptFor(iid)?.lines ?? null}
-              iconLines={(iid) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · '))]}
+              iconLines={detailLines}
               engineMain={rules ? (iid) => focusMain(rules, iid) : undefined}
               onByHand={onByHand}
               engineMore={rules ? (iid) => focusMore(rules, state, iid) : undefined}
+              onPeek={rules ? (x) => rules.showPeek({ iid: x }) : undefined}
+              sourced={(iid) => layeredLines(state, iid, ptEngine, SEAT)}
             />
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
@@ -681,6 +699,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       {rules && sheet.kind === 'hand-player' ? <PlayerByHandSheet state={state} rules={rules} seat={sheet.seat} onClose={close} /> : null}
       {rules && sheet.kind === 'hand-stack' ? <StackByHandSheet state={state} rules={rules} id={sheet.id} onClose={close} /> : null}
       {rules ? <QuestionPrompt state={state} rules={rules} held={questionHeld} onTable={(iids) => { const b = cardsBox(stateRef.current, table.mats, iids); if (b) camera.fit(b); setWatching(null); }} /> : null}
+      {rules ? <ComingUpSheet visible={sheet.kind === 'coming-up'} state={state} onClose={close} onOpen={setFocus} /> : null}
       {rules ? <AbilityPicker state={state} rules={rules} /> : null}
       {rules ? <CountPrompt rules={rules} /> : null}
       {rules ? <PaySheet state={state} rules={rules} /> : null}
@@ -698,6 +717,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         onLetPlay={onLetPlay}
         allowedForMe={rules ? allowedForMe : undefined}
         onByHand={onByHand}
+        onShowCard={setFocus}
         onClose={(movedFromLibrary) => setSheet(movedFromLibrary ? { kind: 'shuffle-prompt' } : { kind: 'none' })}
       />
       <LookTop state={state} count={sheet.kind === 'look' ? sheet.count : null} dispatch={dispatch} onClose={close} />
@@ -801,7 +821,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('concede.cancel')} onPress={close} />
       </Sheet>
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
-      {rules ? <CardPeek state={state} rules={rules} /> : null}
+      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid)]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
     </DragProvider>
     </DamageHits.Provider>
     </CombatLook.Provider>
@@ -921,6 +941,10 @@ interface TableProps {
   /** Keyword icons of a permanent (engine on). */
   kwFor?: (iid: string) => KeywordIcon[];
   typesFor?: (iid: string) => TypeChip[];
+  /** A tap on the card tucked under a hideaway permanent (702.75a). */
+  onTucked?: (host: string, iid: string) => void;
+  /** Open the "Coming up" list (delayed triggers). */
+  onComingUp?: () => void;
 }
 
 /** The big table: every player's mat, under a camera you pan and zoom. */
@@ -958,7 +982,7 @@ function focusMore(rules: RulesControls, state: TableState, iid: string) {
   return extraEngineActions(actions.filter((a) => !(a.label === 'Activate' && a.hint && covered(a.hint))), main);
 }
 
-function Table({ state, table, camera, focused, choices, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor }: TableProps) {
+function Table({ state, table, camera, focused, choices, onHome, watching, onRailZone, onRailCommander, buttonsBottom, wide, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor, onTucked, onComingUp }: TableProps) {
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
@@ -985,7 +1009,7 @@ function Table({ state, table, camera, focused, choices, onHome, watching, onRai
   const overlay = (
     <>
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
-      <TurnLabel state={state} />
+      <TurnLabel state={state} onComingUp={onComingUp} />
       {watching !== null && watching !== undefined && onRailZone && onRailCommander ? (
         <ZoneRail state={state} seat={watching} onZone={onRailZone} onCommander={onRailCommander} />
       ) : null}
@@ -1006,7 +1030,7 @@ function Table({ state, table, camera, focused, choices, onHome, watching, onRai
     <View style={styles.tableArea}>
       <TableViewport camera={camera} world={table} home={home} viewRef={zone.ref} onLayout={zone.onLayout} overlay={overlay}>
         {table.mats.map((mat) => (
-          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} choices={choices} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} fight={fight} sick={sick} kwFor={kwFor} typesFor={typesFor} />
+          <Mat key={mat.seat} mat={mat} state={state} mine={mat.seat === SEAT} marks={marks} focused={focused} choices={choices} sharp={sharp} onTap={onTap} onLongPress={onLongPress} stackTokens={stackTokens} ptFor={ptFor} fight={fight} sick={sick} kwFor={kwFor} typesFor={typesFor} onTucked={onTucked} />
         ))}
       </TableViewport>
     </View>
@@ -1040,6 +1064,7 @@ function Mat({
   sick,
   kwFor,
   typesFor,
+  onTucked,
 }: {
   mat: MatRect;
   state: TableState;
@@ -1056,6 +1081,7 @@ function Mat({
   sick?: Set<string>;
   kwFor?: (iid: string) => KeywordIcon[];
   typesFor?: (iid: string) => TypeChip[];
+  onTucked?: (host: string, iid: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
@@ -1071,15 +1097,9 @@ function Mat({
   const groups = useMemo(() => (stackTokens ? new Map([...tokenGroups(state, mat.seat), ...(phasedOut?.length ? tokenGroups(state, mat.seat, 'phased') : [])]) : new Map<string, string[]>()), [stackTokens, state, mat.seat, phasedOut]);
   const hidden = useMemo(() => new Set([...groups.values()].flatMap((g) => g.slice(1))), [groups]);
 
-  // Attachments by host, drawn peeking out from behind it (toward its owner's far edge).
-  const attachments = useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const id of ids) {
-      const host = state.cards[id]?.attachedTo;
-      if (host) m.set(host, [...(m.get(host) ?? []), id]);
-    }
-    return m;
-  }, [ids, state.cards]);
+  // Attachments by host, drawn peeking out from behind it (toward its owner's far edge): from every
+  // player's battlefield, so your Aura on another player's creature is drawn with that creature.
+  const attachments = useMemo(() => attachmentsByHost(state, ids), [ids, state]);
   const peekDir = mat.mirrored ? 1 : -1;
   // Hideaway (702.75): the card each permanent exiled face down, tucked under it, face down on every screen (its owner looks at it from the card's menu).
   const tucked = (state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden ?? {};
@@ -1092,23 +1112,29 @@ function Mat({
       </View>
       {ids.map((id) => {
         const card = state.cards[id];
-        if (!card?.pos || card.attachedTo || hidden.has(id)) return null;
+        if (!card?.pos || (card.attachedTo && drawnWithHost(state, id)) || hidden.has(id)) return null;
         const attached = attachments.get(id) ?? [];
         const o = cardOrigin(mat, card.pos);
         return (
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased]} accessibilityLabel={isPhased(id) ? 'Phased out' : undefined}>
             {tucked[id] && state.cards[tucked[id]] ? (
-              <View style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} pointerEvents="none"
-                accessibilityLabel={mine ? 'A card hidden under it: open this card to look at it' : 'A card hidden under it'}>
-                <BoardCard def={shownDef(state, state.cards[tucked[id]])} card={state.cards[tucked[id]]} width={CARD_W * 0.6} />
-              </View>
+              <Pressable style={[styles.attached, { top: peekDir * CARD_W * 0.22, left: CARD_W * 0.2 }]} onPress={onTucked ? () => onTucked(id, tucked[id]) : undefined}
+                accessibilityRole="button" testID={`tucked-${id}`}
+                accessibilityLabel={card.controller === SEAT ? tw('linked.tuckedMine') : tw('linked.tuckedTheirs')}>
+                {/* A card back on every screen: the face is one tap away for whoever controls the permanent. */}
+                <BoardCard def={undefined} card={{ ...state.cards[tucked[id]], faceDown: true }} width={CARD_W * 0.6} />
+              </Pressable>
             ) : null}
-            {attached.map((aid, i) => (
-              <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]}>
-                <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} draggable={mine} onTap={mine ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
-              </View>
-            ))}
-            <FieldCard card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            {attached.map((aid, i) => {
+              // Its controller taps and opens it wherever it is drawn; it is dragged only on its own side.
+              const own = state.cards[aid].controller === SEAT;
+              return (
+                <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]} testID={`attached-${aid}`}>
+                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} draggable={mine && own} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+                </View>
+              );
+            })}
+            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}
@@ -1136,6 +1162,7 @@ const FieldCard = memo(function FieldCard({
   sick,
   keywords,
   types,
+  peekName,
 }: {
   card: CardInstance;
   def: TableState['defs'][string] | undefined;
@@ -1151,6 +1178,8 @@ const FieldCard = memo(function FieldCard({
   sick?: boolean;
   keywords?: KeywordIcon[];
   types?: TypeChip[];
+  /** Your own face-down permanent (708.5): its name in a small tag, on your phone only, so the backs can be told apart. */
+  peekName?: string;
 }) {
   const styles = useThemedStyles(createStyles);
   return (
@@ -1160,6 +1189,11 @@ const FieldCard = memo(function FieldCard({
         {count && count > 1 ? (
           <View style={styles.countBadge} accessibilityLabel={`${count} of them`}>
             <Text style={styles.countBadgeText}>{`×${count}`}</Text>
+          </View>
+        ) : null}
+        {peekName ? (
+          <View style={styles.peekTag} pointerEvents="none" accessibilityLabel={tw('notes.faceDownMine')} testID={`peek-tag-${card.iid}`}>
+            <Text style={styles.peekTagText} numberOfLines={1}>◉ {peekName}</Text>
           </View>
         ) : null}
       </View>
@@ -1596,6 +1630,8 @@ const createStyles = tableStyles((T) => ({
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
   phased: { opacity: 0.3 },
+  peekTag: { position: 'absolute', left: 4, right: 4, bottom: 6, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 6, backgroundColor: T.panel, borderWidth: 1, borderColor: T.accentDim },
+  peekTagText: { fontFamily: T.fontMedium, fontSize: 10, color: T.accent },
   countBadge: { position: 'absolute' as const, right: -6, top: -6, minWidth: 26, paddingHorizontal: 5, height: 22, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: T.accent, borderWidth: 1, borderColor: T.bg },
   countBadgeText: { color: T.onAccent, fontSize: 13, fontWeight: '800' as const },
   bottomBar: {

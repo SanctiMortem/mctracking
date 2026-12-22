@@ -21,6 +21,9 @@ import { halvesOf, layoutOf } from '@/rules/engine/halves';
 
 import type { TypeChip } from './cardIcons';
 import { effectWords } from './playerInfo';
+import { hostName, linkedName, linkHolder } from './linked';
+import { aurasOnPlayers } from './attachments';
+import { pendingFor } from './pending';
 import { tw } from './words';
 
 export interface PlayerBadge {
@@ -113,6 +116,13 @@ export function playerBadges(state: TableState, seat: SeatId): PlayerBadge[] {
     const what = preventWords(state, e);
     out.push({ key: `v:${e.seq}`, chip: '🛡', line: [what, e.sourceName ? tw('status.from', { name: e.sourceName }) : '', untilWords(e.until)].filter(Boolean).join(' · ') });
   }
+  // 303.4: an Aura on this player (a Curse): shown on the player it enchants; a tap opens the Aura.
+  for (const a of aurasOnPlayers(state)) {
+    if (a.seat !== seat) continue;
+    const c = state.cards[a.iid];
+    const name = state.defs[c.copyOf ?? c.defId]?.name ?? tw('status.aCard');
+    out.push({ key: `aura:${a.iid}`, chip: `✧ ${name.length > 14 ? `${name.slice(0, 13)}…` : name}`, line: tw('attach.onPlayer', { name, whose: c.controller === seat ? tw('attach.theirOwn') : state.players[c.controller]?.name ?? tw('status.aPlayer') }), iid: a.iid });
+  }
   const turns = (o.extraTurns ?? []).filter((s) => s === seat).length;
   if (turns) out.push({ key: 'turns', chip: `↻ ${turns}`, line: `${turns} extra turn${turns === 1 ? '' : 's'} to come (500.7)` });
   const combats = state.activeSeat === seat ? (o.extraCombats ?? 0) + (o.extraCombatsAfterMain ?? 0) : 0;
@@ -129,7 +139,27 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent']);
+const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared']);
+/** Engine notes written with a number in the key: a Room's doors (709.5), power-up and exhaust abilities used (702.177a). */
+const NOTE_PATTERNS = [/^door\d$/, /^powerup:\d+:\d+$/, /^exhaust:\d+:\d+$/];
+/** The player's own choices "as it enters" / "choose a …" (607.2d), shown as "chosen …". */
+export const CHOICE_KEYS = ['creature_type', 'color', 'card_type', 'card_name', 'name', 'number', 'basic_land_type', 'object'];
+/** The card menu's subtitle words for what a card remembers: " · level 2 · chose Ana · chose Elf" (engine notes left out). */
+export function chosenSubtitle(state: TableState, card: { chosen?: Record<string, string> }): string {
+  return Object.entries(card.chosen ?? {}).map(([k, v]) => {
+    if (k === 'level') return ` · level ${v}`;
+    if (k === 'suspected') return ' · suspected';
+    if (k === 'player' || k === 'opponent') return ` · chose ${state.players[Number(v)]?.name ?? 'a player'}`;
+    if (k === 'players') return ` · chose ${v.split(',').map((x) => state.players[Number(x)]?.name ?? 'a player').join(' and ')}`;
+    if (k === 'prepared') return v === '1' ? ' · prepared' : '';
+    if (k === 'bestowed') return v === '1' ? ' · bestowed' : '';
+    if (k === 'option' || CHOICE_KEYS.includes(k)) return ` · chose ${v}`;
+    return '';
+  }).join('');
+}
+
+/** Whether the table knows how to show `chosen[key]` (a test fails on an engine note it would print raw). */
+export const chosenKeyShown = (key: string): boolean => NOTE_KEYS.has(key) || CHOICE_KEYS.includes(key) || NOTE_PATTERNS.some((r) => r.test(key));
 
 const CHOSEN_WORDS: Record<string, string> = { creature_type: 'chosen type', color: 'chosen colour', card_type: 'chosen card type', card_name: 'chosen name', name: 'chosen name', player: 'chosen player', number: 'chosen number', basic_land_type: 'chosen land type' };
 
@@ -161,7 +191,18 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     else if (k === 'createdWith') out.push({ name: tw('status.madeBy', { name: nameOf(v) }), source: tw('status.linkedHint') });
     else if (k === 'option') out.push({ name: title(v), source: tw('status.chosenOption') });
     else if (k === 'player' || k === 'opponent') out.push({ name: Number(v) === -1 ? tw('status.goldfish') : state.players[Number(v)]?.name ?? v, source: CHOSEN_WORDS.player });
-    else if (!NOTE_KEYS.has(k)) out.push({ name: title(v), source: CHOSEN_WORDS[k] ?? `chosen ${k.replace(/_/g, ' ')}` });
+    else if (k === 'players') out.push({ name: v.split(',').map((x) => state.players[Number(x)]?.name ?? tw('status.aPlayer')).join(', '), source: tw('notes.chosenPlayers') });
+    // 702.103: a bestowed Aura (a creature again once it is unattached).
+    else if (k === 'bestowed') { if (v === '1') out.push({ name: tw('notes.bestowed'), source: tw('notes.bestowedHint') }); }
+    // 702.143: foretold on a turn; its foretell cost may be paid from a later turn on.
+    else if (k === 'foretoldTurn') out.push({ name: tw('notes.foretold', { n: v }), source: Number(v) < state.turn ? tw('notes.foretoldReady') : tw('notes.foretoldWait') });
+    // Cast by a player who doesn't own it (from another player's exile).
+    else if (k === 'castBy') { if (state.players[Number(v)] && Number(v) !== card.owner) out.push({ name: tw('notes.castBy', { name: Number(v) === viewer ? tw('status.you') : state.players[Number(v)].name }), source: tw('notes.castByHint') }); }
+    else if (k === 'prepared') { if (v === '1') out.push({ name: tw('notes.prepared'), source: tw('notes.preparedHint') }); }
+    else if (/^exhaust:/.test(k)) { if (v === '1') out.push({ name: tw('notes.exhausted'), source: tw('notes.exhaustedHint') }); }
+    else if (/^powerup:/.test(k)) { if (v === '1') out.push({ name: tw('notes.poweredUp'), source: tw('notes.poweredUpHint') }); }
+    else if (CHOICE_KEYS.includes(k)) out.push({ name: title(v), source: CHOSEN_WORDS[k] ?? `chosen ${k.replace(/_/g, ' ')}` });
+    // Anything else is an engine note with no words yet: kept off the card rather than shown raw.
   }
   doors?.forEach((h, door) => {
     const open = card.chosen?.[`door${door}`] === '1';
@@ -171,10 +212,15 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   // (Only with the rules engine on: without it the board is exactly as it was.)
   if (state.rules && onField && card.faceDown) out.push({ name: tw('status.faceDown'), source: card.controller === viewer ? tw('status.faceDownMine') : tw('status.faceDownTheirs') });
   // 607.2a / 610.3: a card exiled by a permanent's ability ("until this leaves", "the exiled card"), and what a permanent holds.
+  // 702.75a: hideaway. The permanent says it hides a card (public: everyone sees a card is there), the card where it is hidden.
+  const under = o.hidden?.[iid];
+  if (under && state.cards[under] && onField) out.push({ name: tw('linked.hidesChip'), source: card.controller === viewer ? tw('linked.hidesMine', { name: linkedName(state, under, viewer) }) : tw('linked.hidesTheirs') });
+  const link = linkHolder(state, iid);
+  if (link?.kind === 'hidden') out.push({ name: tw('linked.under', { name: hostName(state, link.host, viewer) }), source: tw('linked.underHint') });
   const holder = o.exiledWith?.[iid];
-  if (holder) out.push({ name: tw('status.exiledWith', { name: nameOf(holder) }), source: tw('status.linkedHint') });
+  if (holder) out.push({ name: tw('status.exiledWith', { name: state.cards[holder] ? hostName(state, holder, viewer) : nameOf(holder) }), source: tw('status.linkedHint') });
   const held = Object.entries(o.exiledWith ?? {}).filter(([x, by]) => by === iid && state.cards[x]).map(([x]) => x);
-  if (held.length) out.push({ name: tw('status.holds', { n: held.length }), source: held.map(nameOf).join(', ') });
+  if (held.length) out.push({ name: tw('status.holds', { n: held.length }), source: held.map((x) => linkedName(state, x, viewer)).join(', ') });
   if (card.goadedBy?.length) out.push({ name: 'Goaded', source: `by ${card.goadedBy.map((s) => state.players[s]?.name ?? 'a player').join(', ')}`, until: 'until their next turn' });
   if (card.monstrous) out.push({ name: 'Monstrous', source: 'monstrosity' });
   const effects = ((o.effects ?? []) as Continuous[]).filter((e) => e.iid === iid);
@@ -196,6 +242,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     out.push({ name: ruleWords(e.rule, 'permanent'), source: src, ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
   }
   if (state.players.some((p) => p.zones.phased?.includes(iid))) out.push({ name: 'Phased out', source: "treated as though it doesn't exist", until: "until its controller's next untap step" });
+  // 603.7: what is waiting to happen to it ("sacrificed at the next end step — blitz"), and unearth's exile instead.
+  out.push(...pendingFor(state, iid, viewer));
   for (const g of (o.mayPlay ?? []) as MayPlay[]) {
     if (!g.iids?.includes(iid)) continue;
     const who = g.seat === viewer ? 'You' : state.players[g.seat]?.name ?? 'A player';

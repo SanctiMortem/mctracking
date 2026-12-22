@@ -29,7 +29,7 @@ jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) })
  * its owner sees it), the rest to the bottom in a random order; with creatures of total power 10 or more,
  * {G},{T} plays that card without paying its mana cost.
  */
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { def, game } from './countedManaTable';
@@ -58,9 +58,10 @@ it('Mosswort Bridge: hides a card face down under it; with 12 power out, {G},{T}
   expect(new Set(t.g().state.players[0].zones.library.slice(-3))).toEqual(new Set(top4.filter((x) => x !== pick)));
   // Tucked under the Bridge on the board; its owner sees which card.
   render(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
-  // Face down on the mat for everyone, its owner included (they look at it from the land's menu).
-  expect(screen.getByLabelText('A card hidden under it: open this card to look at it')).toBeTruthy();
+  // A back on the mat for everyone; a tap shows its controller the card large (702.75a).
+  expect(screen.getByLabelText('A card hidden under it: tap to look at it')).toBeTruthy();
   expect(screen.queryByLabelText(`Hidden under it: ${t.g().state.defs[t.g().state.cards[pick].defId].name}`)).toBeNull();
+
   // 12 power, a Forest for {G}; next turn the Bridge is untapped.
   t.onto('Colossal Dreadmaw', 'Colossal Dreadmaw', 'Forest');
   t.nextTurn();
@@ -72,6 +73,13 @@ it('Mosswort Bridge: hides a card face down under it; with 12 power out, {G},{T}
   const may = t.r().snap.private['0']?.question as { kind: string; text: string };
   expect(may.kind).toBe('may');
   expect(may.text).toMatch(/without paying its mana cost/);
+  // The question shows the hidden card it would play: one tap opens it.
+  render(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
+  expect(screen.getAllByTestId(`linked-${pick}`).length).toBeGreaterThan(0);
+  // The back tucked under the Bridge: a tap shows it large to its controller.
+  act(() => { fireEvent.press(screen.getByTestId(`tucked-${bridge}`)); });
+  expect(t.r().peek?.iid).toBe(pick);
+  act(() => { t.r().showPeek(null); });
   act(() => { t.r().act({ kind: 'answer', seat: 0, answer: true }); });
   expect(t.g().state.cards[pick].faceDown).toBe(false);
   expect(t.g().state.players[0].zones.exile.includes(pick) && !t.r().snap.stack.items.some((i) => i.source.iid === pick)).toBe(false);

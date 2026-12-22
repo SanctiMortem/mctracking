@@ -16,6 +16,7 @@
  *    search), and everyone sees the top card when "top revealed" is on.
  */
 import type { CardDef, CardInstance, PlayerState, SeatId, TableEvent, TableState, ZoneId } from './types';
+import { hideawayLookers } from './linkedLook';
 
 /** `defId` of a face-down card seen by someone who may not see its face. */
 export const HIDDEN_DEF_ID = 'hidden';
@@ -91,6 +92,8 @@ function visibility(
       // 708.5: a face-down permanent is seen by its controller only (an owner whose face-down creature was
       // stolen, or whose card another player manifested, doesn't see it).
       if (zone === 'battlefield' || (zone as string) === 'phased') return viewer !== null && viewer === card.controller ? 'full' : 'facedown';
+      // 702.75a: hidden under a permanent (hideaway): whoever controls that permanent now may look at it.
+      if (zone === 'exile' && viewer !== null && hideawayLookers(state, card.iid).includes(viewer)) return 'full';
       return viewer !== null && (viewer === card.owner || viewer === card.controller) ? 'full' : 'facedown';
   }
 }

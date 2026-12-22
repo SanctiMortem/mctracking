@@ -18,7 +18,8 @@ import { shownDef } from '@/game/faceDown';
 import type { LogLine } from '@/hooks/useGoldfish';
 
 import { BoardCard, faceOf } from './BoardCard';
-import { permanentStatus } from './playerStatus';
+import { chosenSubtitle, permanentStatus } from './playerStatus';
+import { hostName, linkHolder, seesFace } from './linked';
 import { artable, cachedTokenArt, tokenArtEvent, type FindTokenArt } from './tokenArt';
 import { tw } from './words';
 import { copyText } from './gameStateText';
@@ -116,7 +117,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   }
 
   return (
-    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${Object.entries(card.chosen ?? {}).map(([k, v]) => (k === 'level' ? ` · level ${v}` : k === 'suspected' ? ' · suspected' : k === 'player' ? ` · chose ${state.players[Number(v)]?.name ?? 'a player'}` : k === 'players' ? ` · chose ${v.split(',').map((s) => state.players[Number(s)]?.name ?? 'a player').join(' and ')}` : k === 'prepared' ? (v === '1' ? ' · prepared' : '') : k === 'castBy' || k === 'exiledWith' || k === 'createdWith' ? '' : ` · chose ${v}`)).join('')}`} onClose={onClose}>
+    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${chosenSubtitle(state, card)}`} onClose={onClose}>
       <View style={styles.preview}>
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
@@ -249,9 +250,11 @@ interface ZoneBrowserProps {
   allowedForMe?: (iid: string) => boolean;
   /** Rules engine: "By hand…" for the picked card (anyone's: counters in exile, moves, a trigger). */
   onByHand?: (iid: string) => void;
+  /** Open a permanent's details (the one a linked card is hidden under or exiled with). */
+  onShowCard?: (iid: string) => void;
 }
 
-export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions, permissionLines, onLetPlay, allowedForMe, onByHand }: ZoneBrowserProps) {
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions, permissionLines, onLetPlay, allowedForMe, onByHand, onShowCard }: ZoneBrowserProps) {
   const readOnly = seat !== SEAT;
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -335,20 +338,27 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
         renderItem={({ item }) => {
           const c = state.cards[item];
           const isSel = selected === item;
-          const allowed = !!allowedForMe?.(item);
+          // (Or a hideaway card under a permanent this phone's player controls, 702.75a.)
+          const allowed = !!allowedForMe?.(item) || (readOnly && !!c.faceDown && seesFace(state, item, SEAT));
           const lines = permissionLines?.(item) ?? [];
+          const link = linkHolder(state, item);
           return (
             <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly && !allowed ? 'face-down card' : [shownDef(state, c)?.name, ...lines].filter(Boolean).join('. ')}>
               <BoardCard def={shownDef(state, c)} card={c} width={cardWidth} peek={!readOnly || allowed} selected={isSel} />
               {lines.length ? <Text style={[styles.permissionTag, { width: cardWidth }]} numberOfLines={2} testID="zone-permission">{lines[0]}</Text> : null}
+              {link ? (
+                <Pressable onPress={onShowCard ? () => { onClose(false); onShowCard(link.host); } : undefined} accessibilityRole="button" testID="zone-link" hitSlop={4}>
+                  <Text style={[styles.permissionTag, { width: cardWidth }]} numberOfLines={2}>{link.kind === 'hidden' ? tw('linked.under', { name: hostName(state, link.host, SEAT) }) : tw('status.exiledWith', { name: hostName(state, link.host, SEAT) })} ›</Text>
+                </Pressable>
+              ) : null}
             </Pressable>
           );
         }}
       />
       {selected && readOnly ? (
         <View style={styles.moveBar}>
-          <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown && !allowedForMe?.(selected) ? 'Face-down card' : state.defs[state.cards[selected].defId]?.name}</Text>
-          {(!state.cards[selected].faceDown || allowedForMe?.(selected)) && state.defs[state.cards[selected].defId]?.oracleText ? (
+          <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown && !allowedForMe?.(selected) && !seesFace(state, selected, SEAT) ? 'Face-down card' : state.defs[state.cards[selected].defId]?.name}</Text>
+          {(!state.cards[selected].faceDown || allowedForMe?.(selected) || seesFace(state, selected, SEAT)) && state.defs[state.cards[selected].defId]?.oracleText ? (
             <Text style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText}</Text>
           ) : null}
           {statusRows}
