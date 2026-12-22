@@ -769,7 +769,9 @@ export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean
 
 // ─── Log ──────────────────────────────────────────────────────────────────────
 
-export function LogSheet({ visible, log, onClose, copyState }: { visible: boolean; log: LogLine[]; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string }) {
+export function LogSheet({ visible, log, onClose, copyState, revealLine, onRevealLine }: { visible: boolean; log: LogLine[]; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string;
+  /** The line of the reveal that is still current (reveals.tsx): a tap shows its cards again. */
+  revealLine?: (line: LogLine) => boolean; onRevealLine?: () => void }) {
   const styles = useThemedStyles(createStyles);
   const lines = useMemo(() => [...log].reverse(), [log]);
   const [copied, setCopied] = useState<string | null>(null);
@@ -791,12 +793,17 @@ export function LogSheet({ visible, log, onClose, copyState }: { visible: boolea
         data={lines}
         keyExtractor={(l, i) => `${l.seq}-${i}`}
         style={styles.grid}
-        renderItem={({ item }) => (
+        renderItem={({ item }) => (onRevealLine && revealLine?.(item) ? (
+          <Pressable onPress={onRevealLine} accessibilityRole="button" accessibilityLabel={`${item.text}. ${tw('reveal.open')}`} style={styles.logRow} testID="log-reveal">
+            <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
+            <Text style={[styles.logText, styles.logLink]}>{item.text}</Text>
+          </Pressable>
+        ) : (
           <View style={styles.logRow}>
             <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
             <Text style={styles.logText}>{item.text}</Text>
           </View>
-        )}
+        ))}
       />
     </Sheet>
   );
@@ -841,4 +848,5 @@ const createStyles = tableStyles((T) => ({
   logRow: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: T.line },
   logTurn: { fontFamily: T.font, color: T.muted, fontSize: 13, width: 30 },
   logText: { fontFamily: T.font, color: T.text, fontSize: 14, flex: 1 },
+  logLink: { color: T.accent, textDecorationLine: 'underline' as const },
 }));

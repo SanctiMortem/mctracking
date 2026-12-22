@@ -772,6 +772,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         }
       }
     }
+    // 702.143a: a foretold card (face down in your exile): its foretell cost is the way to cast it, so it comes first
+    // (never the plain "Cast · needs permission"); on the turn it was foretold it is greyed out with why.
+    if (zone === 'exile' && card.faceDown && card.owner === SEAT && card.chosen?.foretoldTurn !== undefined && !grant && !onStack) {
+      const plain = out.findIndex((a) => a.label === 'Cast');
+      if (plain >= 0) out.splice(plain, 1);
+      const fi = out.findIndex((a) => a.label.startsWith('Cast · Foretell'));
+      if (fi > 0) out.unshift(...out.splice(fi, 1));
+      else if (fi < 0) out.unshift({ label: 'Cast · Foretell', hint: tw('mayPlay.foretoldWait'), disabled: tw('mayPlay.foretoldWait'), onPress: () => {} });
+    }
     // 702.37c / 702.168a: morph, megamorph, disguise: cast face down for {3} from the hand.
     if (zone === 'hand' && !onStack) {
       const up = faceUpCost(g.state, catalog.behaviourOf, iid);

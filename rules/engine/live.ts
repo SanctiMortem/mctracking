@@ -67,7 +67,7 @@ import type { EngineView } from './run';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
 import { activationCost, exhaustKey, powerUpKey } from './timing';
 import { activationCostFromOthers } from './timing';
-import { castInfo, nextFreeCasts } from './restrictions';
+import { castInfo, looksAtTop, nextFreeCasts } from './restrictions';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -183,6 +183,11 @@ export interface RulesSnapshot {
   unsureSaid?: { turn: number; lines: string[] };
   /** Seats whose top card the engine turned face up for a static ability (401.5), so it turns it back when the ability is gone (a switch set by hand stays). */
   topRevealed?: SeatId[];
+  /**
+   * Seats that may look at the top card of their own library any time (Augur of Autumn class, 401.5 with a
+   * static): game/view.ts sends that seat its top card (and nobody else), whatever the top is now.
+   */
+  lookTop?: SeatId[];
 }
 
 export interface ManaSource { iid: string; typeLine: string; face: number; index: number }
@@ -3995,6 +4000,10 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const st = live.snap.stack;
     const stack = st.history.length > MAX_HISTORY || st.fixes.length > MAX_HISTORY ? { ...st, history: st.history.slice(-MAX_HISTORY), fixes: st.fixes.slice(-MAX_HISTORY) } : st;
     const snap: RulesSnapshot = { ...live.snap, stack, notes: [...(prior.notes ?? []), ...fresh].slice(-MAX_NOTES), recent: fresh.slice(-8) };
+    // "You may look at the top card of your library any time": who may, as the table is now (the view sends them their top card).
+    const lookTop = live.table.players.filter((p) => !p.lost && looksAtTop(live.view, live.behaviourOf, p.seat)).map((p) => p.seat);
+    if (lookTop.length) snap.lookTop = lookTop;
+    else delete snap.lookTop;
     // The count of unspent mana beside the table is the one of this moment.
     const unspent = unspentOf(snap);
     if (unspent || snap.overlay.unspent) { const { unspent: _u, ...o } = snap.overlay; void _u; snap.overlay = (unspent ? { ...o, unspent } : o) as RulesSnapshot['overlay']; }
@@ -4207,6 +4216,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.revealed ? { revealed: { ...snap.revealed, seat: sw(snap.revealed.seat) } } : {}),
     ...(snap.firstRoll ? { firstRoll: { seat: sw(snap.firstRoll.seat), rounds: snap.firstRoll.rounds.map((r) => r.map(([s, n]): [SeatId, number] => [sw(s), n])) } } : {}),
     ...(snap.topRevealed ? { topRevealed: snap.topRevealed.map(sw) } : {}),
+    ...(snap.lookTop ? { lookTop: snap.lookTop.map(sw) } : {}),
     overlay: swapOverlaySeats(snap.overlay, sw),
   };
 }

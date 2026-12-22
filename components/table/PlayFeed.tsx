@@ -3,8 +3,8 @@
  * about 2.5 s — "Ana cast", "Ana played", "Ana's trigger", "Ana: a token". It fades on its own,
  * doesn't block the board (only the card itself takes a tap: it opens the card large), and plays
  * in a row queue up (up to three at once). Only public things: a face-down card shows as
- * "Ana played a face-down card". A card revealed from a hand shows for that moment too: "Ana
- * revealed Forest". Seat 0 is this phone; solo shows nothing.
+ * "Ana played a face-down card". Cards another player revealed are one entry, first, kept until
+ * dismissed ("Ana revealed 7 cards": reveals.tsx). Seat 0 is this phone; solo shows nothing.
  */
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
@@ -17,6 +17,7 @@ import { snapshotOf } from '@/rules/engine/live';
 import { BoardCard } from './BoardCard';
 import { tableStyles } from './Sheet';
 import { Z } from './layers';
+import { RevealEntry, type Reveal } from './reveals';
 
 export interface Play {
   id: string;
@@ -42,15 +43,7 @@ export function playsBetween(before: TableState, after: TableState, opts: { skip
     const caption = it.kind === 'spell' ? `${who} cast ${it.source.name}` : it.kind === 'triggered' ? `${who}'s trigger: ${it.source.name}` : `${who} activated ${it.source.name}`;
     out.push({ id: `s:${it.id}`, iid: it.source.iid && after.cards[it.source.iid] && !after.cards[it.source.iid].faceDown ? it.source.iid : null, caption });
   }
-  // A card another player revealed (701.20: "reveal a Forest card from your hand"): public for this moment.
-  const shown = snapshotOf(after)?.revealed;
-  if (shown && shown.n !== snapshotOf(before)?.revealed?.n && shown.seat !== 0) {
-    for (const iid of shown.iids) {
-      const c = after.cards[iid];
-      const n = c ? after.defs[c.defId]?.name : undefined;
-      out.push({ id: `r:${shown.n}:${iid}`, iid: c && n ? iid : null, caption: `${name(shown.seat)} revealed ${n ?? 'a card'}` });
-    }
-  }
+  // (A card another player revealed, 701.20, is one entry kept until dismissed: reveals.tsx.)
   const was = new Set(before.players.flatMap((p) => p.zones.battlefield));
   for (const p of after.players) {
     for (const iid of p.zones.battlefield) {
@@ -81,11 +74,16 @@ export function usePlayFeed(state: TableState, on: boolean, skipStack = false): 
   return [shown, drop];
 }
 
-export function PlayFeed({ state, plays, onDone, onOpen }: { state: TableState; plays: Play[]; onDone: (id: string) => void; onOpen: (iid: string) => void }) {
+export function PlayFeed({ state, plays, onDone, onOpen, reveal, onReveal, onDismissReveal }: {
+  state: TableState; plays: Play[]; onDone: (id: string) => void; onOpen: (iid: string) => void;
+  /** Cards another player revealed: one entry, first, kept until dismissed (reveals.tsx). */
+  reveal?: Reveal | null; onReveal?: () => void; onDismissReveal?: () => void;
+}) {
   const styles = useThemedStyles(createStyles);
-  if (!plays.length) return null;
+  if (!plays.length && !reveal) return null;
   return (
     <View style={styles.feed} pointerEvents="box-none">
+      {reveal && onReveal && onDismissReveal ? <RevealEntry reveal={reveal} onOpen={onReveal} onDismiss={onDismissReveal} /> : null}
       {plays.slice(0, MAX_SHOWN).map((p) => <PlayCard key={p.id} play={p} state={state} onDone={onDone} onOpen={onOpen} />)}
     </View>
   );

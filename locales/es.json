@@ -1277,7 +1277,12 @@
       "letCast": "Puedo lanzarla",
       "letPlay": "Puedo jugarla (también tierras)",
       "exileFaceTitle": "¿Boca arriba o boca abajo?",
-      "exileLetTitle": "¿Puedes jugarla?"
+      "exileLetTitle": "¿Puedes jugarla?",
+      "onAdventure": "En una aventura",
+      "foretold": "Presagiada",
+      "foretoldLater": "Presagiada · desde el próximo turno",
+      "foretoldWait": "Presagiada este turno: lánzala desde tu próximo turno (702.143a)",
+      "graveyardCastable": "{{n}} que puedes lanzar o jugar desde tu cementerio"
     },
     "byHand": {
       "menu": "A mano…",
@@ -1413,6 +1418,21 @@
       "engineOffSubtitle": "La mesa queda como está y desde ahora todo se hace a mano.",
       "engineOffConfirm": "Apagarlo",
       "cancel": "Cancelar"
+    },
+    "libraryTop": {
+      "read": "Mirar la carta de arriba: {{name}}",
+      "mineHint": "solo tú la ves (una carta te deja mirarla en cualquier momento)",
+      "revealedHint": "revelada: todos la ven",
+      "theirs": "Carta de arriba de {{name}}, revelada: {{card}}. Leerla",
+      "revealedLabel": "arriba"
+    },
+    "reveal": {
+      "one": "{{who}} reveló {{name}}",
+      "many": "{{who}} reveló {{n}} cartas",
+      "open": "Ver las cartas",
+      "dismiss": "Quitar las cartas reveladas",
+      "sub": "cartas públicas · toca una para leerla",
+      "done": "Listo"
     }
   },
   "aiKeys": {

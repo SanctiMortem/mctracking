@@ -1277,7 +1277,12 @@
       "letCast": "I may cast it",
       "letPlay": "I may play it (lands too)",
       "exileFaceTitle": "Face up or face down?",
-      "exileLetTitle": "May you play it?"
+      "exileLetTitle": "May you play it?",
+      "onAdventure": "On an adventure",
+      "foretold": "Foretold",
+      "foretoldLater": "Foretold · from next turn",
+      "foretoldWait": "Foretold this turn: cast it from your next turn (702.143a)",
+      "graveyardCastable": "{{n}} you may cast or play from your graveyard"
     },
     "byHand": {
       "menu": "By hand…",
@@ -1413,6 +1418,21 @@
       "engineOffSubtitle": "The table stays as it is and everything is done by hand from now on.",
       "engineOffConfirm": "Switch it off",
       "cancel": "Cancel"
+    },
+    "libraryTop": {
+      "read": "Look at the top card: {{name}}",
+      "mineHint": "only you see it (a card lets you look any time)",
+      "revealedHint": "revealed: everyone sees it",
+      "theirs": "{{name}}'s top card, revealed: {{card}}. Read it",
+      "revealedLabel": "top"
+    },
+    "reveal": {
+      "one": "{{who}} revealed {{name}}",
+      "many": "{{who}} revealed {{n}} cards",
+      "open": "Show the cards",
+      "dismiss": "Dismiss the revealed cards",
+      "sub": "public cards · tap one to read it",
+      "done": "Done"
     }
   },
   "aiKeys": {

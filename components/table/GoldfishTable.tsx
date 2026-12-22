@@ -43,6 +43,7 @@ import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './c
 import { ptOf, type PtView } from './pt';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
+import { RevealSheet, revealCurrent, useReveals } from './reveals';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { PlayerTurnRow } from './PlayerTurnRow';
 import { isEmblem, permanentStatus } from './playerStatus';
@@ -53,13 +54,15 @@ import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from '
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
 import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
-import { permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
+import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AwaySeatBar } from './AwaySeatBar';
 import { useSheetSettle } from './sheetSettle';
 import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
 import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, RulesBar, tableChoices, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
+import { LibraryTopCard, shownTop } from './libraryTop';
+import { useSeatView } from './seatView';
 import { tw } from './words';
 import { type Camera, TableViewport, useCamera } from './TableCamera';
 import { TurnLabel } from './TurnLabel';
@@ -85,6 +88,8 @@ import {
 } from './TableSheets';
 
 const SEAT = 0;
+/** The log sheet closes before the reveal sheet opens (iOS drops a Modal shown while another is being dismissed). */
+const REVEAL_REOPEN_MS = 350;
 
 /** Landscape (wider than tall): the zones down a left rail, the players, step and turn buttons down a right column. */
 const LEFT_RAIL_W = 64;
@@ -171,7 +176,9 @@ export function GoldfishTable({ deck, playerName, onExit, searchTokens, findToke
   const versus = !!(opponent ?? opponentOf(persist?.saved?.state));
   // LABS "Smart AI": the new game's plan, or a resumed game's (kept on this phone with it).
   useAiOpponent(solo, versus ? catalog ?? null : null, versus ? 1 : null, opponent?.plan ?? plan ?? null);
-  const { game, rules } = useRulesEngine(solo, catalog ?? null);
+  const engine = useRulesEngine(solo, catalog ?? null);
+  // Against the computer the phone holds both seats' hidden cards: the board gets seat 0's view only, as at a table game.
+  const { game, rules } = useSeatView(engine.game, engine.rules, versus);
   return <TableBoard game={game} deck={deck} onExit={onExit} searchTokens={searchTokens} findTokenArt={findTokenArt} rules={rules} />;
 }
 
@@ -262,6 +269,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const onLetPlay = useMemo(() => (rules ? (iid: string) => setSheet({ kind: 'let-play', iid }) : undefined), [rules]);
   const onByHand = useMemo(() => (rules ? (iid: string) => setSheet({ kind: 'hand-card', iid }) : undefined), [rules]);
   const elsewhereIds = useMemo(() => new Set(elsewhere.map((e) => e.iid)), [elsewhere]);
+  // Flashback, escape, unearth, "you may play lands from your graveyard": a count on the graveyard pile.
+  const gyCastable = useMemo(() => (behaviourOf && rules ? graveyardCastables(state, SEAT, behaviourOf).length : 0), [state, behaviourOf, rules ? 1 : 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const handOthers = useMemo(() => elsewhere.map((e) => ({ iid: e.iid, tag: [e.holder === SEAT ? whereText(state, e, SEAT) : state.players[e.holder]?.name ?? '', untilText(state, e, SEAT)].filter(Boolean).join(' · ') })), [elsewhere, state]);
 
   // ── Drops ────────────────────────────────────────────────────────────────
@@ -374,6 +383,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
+  // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
+  const reveals = useReveals(state, state.players.length > 1);
+  const revealLine = useCallback((l: LogLine) => revealCurrent(state, reveals.reveal) && !!reveals.reveal && l.seq > reveals.reveal.seqFrom && l.seq <= reveals.reveal.seqTo && /\breveal/i.test(l.text), [state, reveals.reveal]);
   const toggleTap = useCallback((iid: string) => {
     const c = stateRef.current.cards[iid];
     if (c) dispatch({ type: 'tap', seat: SEAT, iids: [iid], tapped: !c.tapped });
@@ -481,11 +493,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // The right column of a phone in landscape is narrow too: the compact buttons fit it.
   const turnArea = <TurnArea compact={narrow || (wide && !isTablet(winW, winH))} small={!lifted || wide} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
-    <Piles state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
+    <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
   // Portrait: one button for your zones; Library, Graveyard and Exile pop out above it in a line
   // (on a tap, and on their own while you drag a card).
-  const zoneButton = <ZonePop compact={narrow} state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
+  const zoneButton = <ZonePop gyCastable={gyCastable} compact={narrow} state={state} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} />;
   // The width the hand has: the whole screen in portrait, the middle in landscape.
   const tablet = isTablet(winW, winH);
   const rightW = tablet ? RIGHT_COL_TABLET_W : RIGHT_COL_W;
@@ -575,7 +587,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : null}
           {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
           {rules ? <CombatPanel state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
-          <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} />
+          <PlayFeed state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} reveal={reveals.reveal} onReveal={() => reveals.setOpen(true)} onDismissReveal={reveals.dismiss} />
           {/* The closed hand: a small arc in the table's bottom-left corner, beside the commander. */}
           {handOpen ? null : handStrip}
           {/* The open hand floats over the bottom of the table: the table keeps its size, so the camera doesn't move. */}
@@ -694,9 +706,16 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       <TokenSheet visible={sheet.kind === 'tokens'} onClose={close} dispatch={dispatch} searchTokens={searchTokens} />
       <TokenArtSheet state={state} defId={sheet.kind === 'token-art' ? sheet.defId : null} dispatch={dispatch} find={findTokenArt} onPlain={tokenArt.keepPlain} onClose={close} />
       <DiceSheet visible={sheet.kind === 'dice'} last={game.lastRoll !== undefined ? game.lastRoll : lastRoll} onRoll={roll} onClose={close} />
-      <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
+      <RevealSheet reveal={reveals.reveal} visible={reveals.open && sheet.kind === 'none'} onClose={() => reveals.setOpen(false)} onDismiss={reveals.dismiss} />
+      <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} revealLine={revealLine} onRevealLine={() => { close(); setTimeout(() => reveals.setOpen(true), REVEAL_REOPEN_MS); }} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
 
       <Sheet visible={sheet.kind === 'library'} title="Library" subtitle={`${libSize} cards`} onClose={close}>
+        {/* Your top card, when you may see it (revealed, or "look at the top card any time"): read it large. */}
+        {rules && !mulligan && shownTop(state, SEAT) ? (() => {
+          const t = shownTop(state, SEAT)!;
+          const name = shownDef(state, state.cards[t.iid])?.name ?? '';
+          return <SheetAction label={tw('libraryTop.read', { name })} hint={t.revealed ? tw('libraryTop.revealedHint') : tw('libraryTop.mineHint')} onPress={() => { close(); rules.showPeek({ iid: t.iid, caption: t.revealed ? tw('libraryTop.revealedHint') : tw('libraryTop.mineHint') }); }} />;
+        })() : null}
         {/* "You may play lands / cast spells from the top of your library": the engine's action for the top card, when a card allows it. */}
         {rules && libSize > 0 && !mulligan && state.cards[me.zones.library[0]] ? rules.cardActions(me.zones.library[0]).map((a, i) => (
           <SheetAction key={`top-${i}`} primary={!a.disabled} disabled={!!a.disabled} label={`${a.label} ${state.defs[state.cards[me.zones.library[0]].defId]?.name ?? 'the top card'}`} hint={a.hint} onPress={() => { a.onPress(); close(); }} />
@@ -1154,7 +1173,7 @@ const FieldCard = memo(function FieldCard({
  * Your library, graveyard and exile, small, still drop targets, then More. A row in the portrait
  * bottom bar; a column down the left rail in landscape.
  */
-function Piles({ state, vertical, extra, onLibrary, onZone, onMore }: { state: TableState; vertical: boolean; /** Under More (the landscape rail): Mana. */ extra?: ReactNode; onLibrary: () => void; onZone: (zone: ZoneId) => void; onMore: () => void }) {
+function Piles({ state, vertical, extra, onLibrary, onZone, onMore, gyCastable = 0 }: { state: TableState; vertical: boolean; /** Under More (the landscape rail): Mana. */ extra?: ReactNode; onLibrary: () => void; onZone: (zone: ZoneId) => void; onMore: () => void; /** Graveyard cards you may cast or play from there. */ gyCastable?: number }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width, height } = useWindowDimensions();
@@ -1165,20 +1184,20 @@ function Piles({ state, vertical, extra, onLibrary, onZone, onMore }: { state: T
     const list = me.zones[zone];
     return list.length ? list[list.length - 1] : null;
   };
-  const libTop = me.zones.library[0];
+  const libTop = shownTop(state, SEAT);
   const gy = top('graveyard');
   const ex = top('exile');
   return (
     <View style={vertical ? styles.pilesColumn : styles.pilesRow}>
       <View style={vertical ? styles.pilesColumn : styles.barPiles}>
         <Pile zone="library" label={tw('bar.library')} count={me.zones.library.length} width={pileW} onPress={onLibrary}>
-          {me.topRevealed && libTop ? (
-            <BoardCard def={shownDef(state, state.cards[libTop])} card={state.cards[libTop]} width={pileW} />
+          {libTop ? (
+            <LibraryTopCard state={state} top={libTop} width={pileW} />
           ) : me.zones.library.length ? (
             <CardBack width={pileW} />
           ) : null}
         </Pile>
-        <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={() => onZone('graveyard')} emptyIcon="trash-2">
+        <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={() => onZone('graveyard')} emptyIcon="trash-2" castable={gyCastable}>
           {gy ? <BoardCard def={shownDef(state, state.cards[gy])} card={state.cards[gy]} width={pileW} /> : null}
         </Pile>
         <Pile zone="exile" label={tw('bar.exile')} count={me.zones.exile.length} width={pileW} onPress={() => onZone('exile')} emptyIcon="slash">
@@ -1214,7 +1233,7 @@ function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true, comp
  * in a line, each with its top card and count (tap one to look into it); they also pop out on their
  * own while you drag a card, as drop targets.
  */
-function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onLibrary: () => void; onZone: (zone: ZoneId) => void; /** Narrow bar: the card and its count only (the words are in the accessibility label and the piles). */ compact?: boolean }) {
+function ZonePop({ state, onLibrary, onZone, compact, gyCastable = 0 }: { state: TableState; onLibrary: () => void; onZone: (zone: ZoneId) => void; /** Narrow bar: the card and its count only (the words are in the accessibility label and the piles). */ compact?: boolean; /** Graveyard cards you may cast or play from there. */ gyCastable?: number }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { draggingId } = useDrag() as ReturnType<typeof useDrag> & { draggingId?: { value: string } };
@@ -1233,7 +1252,7 @@ function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onL
     const id = list.length ? list[list.length - 1] : null;
     return id ? <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={pileW} /> : null;
   };
-  const libTop = me.zones.library[0];
+  const libTop = shownTop(state, SEAT);
   const shown = open || dragging;
   const pick = (f: () => void) => () => { setOpen(false); f(); };
   return (
@@ -1241,9 +1260,9 @@ function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onL
       {shown ? (
         <View style={styles.zonePop} testID="zone-pop">
           <Pile zone="exile" label={tw('bar.exile')} count={me.zones.exile.length} width={pileW} onPress={pick(() => onZone('exile'))} emptyIcon="slash">{top('exile')}</Pile>
-          <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={pick(() => onZone('graveyard'))} emptyIcon="trash-2">{top('graveyard')}</Pile>
+          <Pile zone="graveyard" label={tw('bar.graveyard')} count={me.zones.graveyard.length} width={pileW} onPress={pick(() => onZone('graveyard'))} emptyIcon="trash-2" castable={gyCastable}>{top('graveyard')}</Pile>
           <Pile zone="library" label={tw('bar.library')} count={me.zones.library.length} width={pileW} onPress={pick(onLibrary)}>
-            {me.topRevealed && libTop ? <BoardCard def={shownDef(state, state.cards[libTop])} card={state.cards[libTop]} width={pileW} /> : me.zones.library.length ? <CardBack width={pileW} /> : null}
+            {libTop ? <LibraryTopCard state={state} top={libTop} width={pileW} /> : me.zones.library.length ? <CardBack width={pileW} /> : null}
           </Pile>
         </View>
       ) : null}
@@ -1257,7 +1276,7 @@ function ZonePop({ state, onLibrary, onZone, compact }: { state: TableState; onL
         {compact ? null : <View style={styles.zoneBtnText}>
           <Text style={styles.zoneBtnLabel}>{tw('bar.zones')}</Text>
           <Text style={styles.zoneBtnCounts} numberOfLines={1}>
-            <Feather name="trash-2" size={10} color={T.muted} />{` ${me.zones.graveyard.length}  `}<Feather name="slash" size={10} color={T.muted} />{` ${me.zones.exile.length}`}
+            <Feather name="trash-2" size={10} color={T.muted} />{` ${me.zones.graveyard.length}`}{gyCastable ? <Text style={{ color: T.accent }}>{` ⚡${gyCastable}`}</Text> : null}{'  '}<Feather name="slash" size={10} color={T.muted} />{` ${me.zones.exile.length}`}
           </Text>
         </View>}
       </Pressable>
@@ -1309,6 +1328,7 @@ function Pile({
   width,
   onPress,
   emptyIcon,
+  castable = 0,
   children,
 }: {
   zone: DropZone;
@@ -1317,18 +1337,26 @@ function Pile({
   width: number;
   onPress: () => void;
   emptyIcon?: keyof typeof Feather.glyphMap;
+  /** Cards in it you may cast or play from there (flashback, escape, …): a small gold count. */
+  castable?: number;
   children: ReactNode;
 }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef(zone);
   return (
-    <Pressable ref={z.ref} onLayout={z.onLayout} onPress={onPress} style={[styles.pile, { width: Math.max(46, width + 8) }]} accessibilityRole="button" accessibilityLabel={`${label}, ${count} cards`}>
+    <Pressable ref={z.ref} onLayout={z.onLayout} onPress={onPress} style={[styles.pile, { width: Math.max(46, width + 8) }]} accessibilityRole="button" accessibilityLabel={`${label}, ${count} cards${castable ? `. ${tw('mayPlay.graveyardCastable', { n: castable })}` : ''}`}>
       <View style={[styles.pileSlot, { width, height: width * CARD_RATIO }]}>
         {children ?? (emptyIcon ? <Feather name={emptyIcon} size={Math.round(width * 0.38)} color={T.muted} /> : null)}
         {count > 0 ? (
           <View style={styles.pileCount}>
             <Text style={styles.pileCountText}>{count}</Text>
+          </View>
+        ) : null}
+        {castable > 0 ? (
+          <View style={styles.pileCastable} testID={`${zone}-castable`} pointerEvents="none">
+            <Feather name="zap" size={9} color={T.accent} />
+            <Text style={styles.pileCastableText}>{castable}</Text>
           </View>
         ) : null}
       </View>
@@ -1600,6 +1628,8 @@ const createStyles = tableStyles((T) => ({
     borderColor: T.line,
   },
   pileCountText: { fontFamily: T.fontMedium, color: T.text, fontSize: 10 },
+  pileCastable: { position: 'absolute', bottom: -6, left: -8, minWidth: 20, height: 18, paddingHorizontal: 3, borderRadius: 9, flexDirection: 'row', gap: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: T.raised, borderWidth: 1, borderColor: T.accent },
+  pileCastableText: { fontFamily: T.fontMedium, color: T.accent, fontSize: 10 },
   pileSlot: {
     borderRadius: 6,
     borderWidth: 1,

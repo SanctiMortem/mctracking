@@ -462,6 +462,34 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     check((g.view.rules?.notes ?? []).some((x: string) => /passed priority for P1, who is away/.test(x)), '[away] the notes say who passed for whom');
     g.ws.close();
   }
+
+  // ── Hidden and linked cards (2026-12-22): "look at the top card of your library any time", a top card revealed ──
+  {
+    const seer = card('Root Seer', 'Creature — Elf Druid', 'You may look at the top card of your library any time.\nYou may play lands from the top of your library.');
+    const glade = card('Mossy Glade', 'Land', '{T}: Add {G}.');
+    const stone = card('Grey Stone', 'Artifact', '');
+    const mine = { deckId: 'lt0', name: 'LT0', commanders: [], library: [{ def: seer, quantity: 2 }, { def: glade, quantity: 2 }, { def: stone, quantity: 30 }] };
+    const [g, n] = await seated([mine, deck(1)], 'lt');
+    const named = (name: string) => [...g.view.players[0].zones.hand, ...g.view.players[0].zones.battlefield].find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === name);
+    const topOn = (p: Phone) => { const iid = p.view.players[0].zones.library[0]; return p.view.cards[iid] ? p.view.defs[p.view.cards[iid].defId]?.name : null; };
+    check(topOn(g) === null, '[look top] without the permanent, Gabo\'s top card is hidden from him');
+    let s1 = named('Root Seer');
+    // Root Seer onto the battlefield by hand (from the hand, or found in the library by a search peek).
+    if (!s1) { await g.act({ kind: 'peek', what: 'all' }); s1 = g.view.players[0].zones.library.find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === 'Root Seer'); }
+    const put = await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [s1], to: 'battlefield' }] } });
+    await g.act({ kind: 'peek', what: null });
+    await new Promise((r) => setTimeout(r, 150));
+    check(put.t === 'update' && JSON.stringify(g.view.rules?.lookTop) === '[0]', `[look top] Root Seer out: the engine lets Gabo look (${put.reason ?? JSON.stringify(g.view.rules?.lookTop)})`);
+    const first = topOn(g);
+    check(!!first && topOn(n) === null, `[look top] Gabo's phone gets his top card (${first}), Ana's does not`);
+    await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'draw', seat: 0, count: 1 }] } });
+    await new Promise((r) => setTimeout(r, 150));
+    check(!!topOn(g) && topOn(n) === null && !g.view.cards[g.view.players[0].zones.library[1]], `[look top] after a draw: the new top only (${topOn(g)})`);
+    await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'top_revealed', seat: 0, on: true }] } });
+    await new Promise((r) => setTimeout(r, 150));
+    check(!!topOn(n) && topOn(n) === topOn(g), `[top revealed] Ana's phone gets Gabo's revealed top card (${topOn(n)})`);
+    g.ws.close(); n.ws.close();
+  }
   console.log(fails ? `${fails} FAILED` : 'ALL GOOD');
   process.exit(fails ? 1 : 0);
 })();

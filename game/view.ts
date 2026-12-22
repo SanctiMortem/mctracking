@@ -54,6 +54,12 @@ function playersAllowedToPlay(state: TableState, iid: string): SeatId[] {
   return grants.filter((g) => Array.isArray(g.iids) && g.iids.includes(iid) && typeof g.seat === 'number').map((g) => g.seat as SeatId);
 }
 
+/** Whether the rules engine lets `seat` look at the top card of its own library any time (RulesSnapshot `lookTop`). */
+export function looksAtOwnTop(state: TableState, seat: SeatId): boolean {
+  const seats = (state.rules as { lookTop?: unknown } | undefined)?.lookTop;
+  return Array.isArray(seats) && seats.includes(seat);
+}
+
 /** How much of a card `viewer` sees, given where it is. */
 function visibility(
   state: TableState,
@@ -69,6 +75,8 @@ function visibility(
       return viewer === holder.seat ? 'full' : 'none';
     case 'library':
       if (holder.topRevealed && index === 0) return 'full';
+      // "You may look at the top card of your library any time" (the engine's `lookTop`): that seat alone, whatever the top is now.
+      if (index === 0 && viewer === holder.seat && looksAtOwnTop(state, holder.seat)) return 'full';
       return viewer === holder.seat && peek?.has(card.iid) ? 'full' : 'none';
     default:
       if (!card.faceDown) return 'full';
@@ -80,6 +88,9 @@ function visibility(
       }
       // 406.3: exiled face down with nobody allowed to look: hidden from its owner too.
       if (zone === 'exile' && card.unseen) return 'facedown';
+      // 708.5: a face-down permanent is seen by its controller only (an owner whose face-down creature was
+      // stolen, or whose card another player manifested, doesn't see it).
+      if (zone === 'battlefield' || (zone as string) === 'phased') return viewer !== null && viewer === card.controller ? 'full' : 'facedown';
       return viewer !== null && (viewer === card.owner || viewer === card.controller) ? 'full' : 'facedown';
   }
 }
@@ -203,6 +214,11 @@ function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer): NonN
   if (!priv) return rules;
   const mine = viewer !== null ? priv[String(viewer)] : undefined;
   return { ...rules, private: mine === undefined ? {} : { [String(viewer)]: mine } };
+}
+
+/** An engine snapshot as `viewer` may see it (only its own question): for a phone that holds the whole game (solo against the computer). */
+export function snapshotFor<T extends object>(snap: T, viewer: Viewer): T {
+  return rulesFor(snap as unknown as NonNullable<TableState['rules']>, viewer) as unknown as T;
 }
 
 // ─── Events ───────────────────────────────────────────────────────────────────
