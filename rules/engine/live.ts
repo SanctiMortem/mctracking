@@ -87,7 +87,7 @@ const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 
 /** What the engine is waiting for. The full question (it may show hidden cards) is in `private[seat]`. */
 export type Pending =
-  | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string }
+  | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string; /** Triggers its gift set off (702.174j), waiting for the resolution to finish (603.3). */ held?: Triggered[] }
   | { kind: 'step'; seat: SeatId; answers: Answer[]; text: string }
   | {
       kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string;
@@ -2718,7 +2718,7 @@ class Live {
     // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
     const given = answer === WITHDRAWN ? p.answers : [...p.answers, answer];
     if (p.kind === 'combat') { this.nextStep([], {}, given); return; }
-    if (p.kind === 'resolve') this.resolveTop(given);
+    if (p.kind === 'resolve') this.resolveTop(given, p.held);
     else this.nextStep(given);
   }
 
@@ -2761,9 +2761,11 @@ class Live {
     this.settleWith(r.tableEvents, r.overlayEvents, r.gameEvents ?? [], r.copies);
   }
 
-  resolveTop(answers: Answer[]) {
+  resolveTop(answers: Answer[], held: Triggered[] = []) {
     const top = topItem(this.stack);
     if (!top) return;
+    /** What the gift set off (below): put on the stack once the spell has finished resolving (603.3), never under it. */
+    const giftHeld: Triggered[] = [...held];
     /** How many items are under the one resolving: a spell this resolution casts goes right above them. */
     const under = this.stack.items.length - 1;
     // "the number of times this ability has resolved this turn" (this time included): counted once per resolution.
@@ -2790,10 +2792,16 @@ class Live {
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
     });
     // 702.174j: an instant or sorcery whose gift was promised gives the gift first, before its other instructions.
-    if (!answers.length && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) this.giveGift(top, top.cast.gift);
+    // (It is part of the resolution: what it triggers waits until the spell is done, 603.3 — held as during a payment.)
+    if (!answers.length && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) {
+      const before = this.heldTriggers.length;
+      this.paying++;
+      try { this.giveGift(top, top.cast.gift); } finally { this.paying--; }
+      giftHeld.push(...this.heldTriggers.splice(before));
+    }
     const r = resolveItem(this.table, top, ctx());
     if (r.outcome === 'needs_answer') {
-      this.ask({ kind: 'resolve', seat: r.question!.seat, itemId: top.id, answers, text: r.question!.text }, r.question!);
+      this.ask({ kind: 'resolve', seat: r.question!.seat, itemId: top.id, answers, text: r.question!.text, ...(giftHeld.length ? { held: giftHeld } : {}) }, r.question!);
       return;
     }
     this.note(...r.manual.map(asInstruction));
@@ -3066,6 +3074,8 @@ class Live {
       const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), this.rng);
       if (iids.length) this.settleWith([{ type: 'move', seat: b.seat, iids, to: 'library', where: 'bottom', random: true }], []);
     }
+    // 603.3: the gift's triggers go on the stack now that the spell is done.
+    if (giftHeld.length) this.pushTriggers(giftHeld);
     // 725.2d-f: the combat phase was ended: nobody gets priority, the game goes straight to the next phase.
     if ((this.snap.overlay.combatEnded || this.snap.overlay.turnEnded) && !casts.length) this.autoPass();
     // Combat damage and end of combat: once their triggers are done, the step carries on by itself.
