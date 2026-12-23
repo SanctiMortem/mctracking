@@ -1556,6 +1556,22 @@
       "plus": "Plus 1",
       "value": "Number {{n}}",
       "ok": "OK · {{n}}"
+    },
+    "duty": {
+      "goaded": "Goaded",
+      "block": "Must block",
+      "beBlocked": "Must be blocked",
+      "beBlockedAll": "All able must block it",
+      "attack": "Must attack",
+      "attackSeat": "Must attack {{name}}",
+      "attackYourOpponent": "Must attack one of your opponents",
+      "attackOpponentOf": "Must attack an opponent of {{name}}",
+      "attackMostLife": "Must attack the opponent with the most life",
+      "because": "because of {{name}}",
+      "presetHint": "Picked already: a rule says these must, if able. You can still change it; a declaration that breaks the rule is refused.",
+      "required": "Required · picked",
+      "requiredOff": "Required · tap to pick",
+      "attackYou": "Must attack you"
     }
   },
   "aiKeys": {

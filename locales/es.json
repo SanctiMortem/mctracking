@@ -1556,6 +1556,22 @@
       "plus": "Más 1",
       "value": "Número {{n}}",
       "ok": "OK · {{n}}"
+    },
+    "duty": {
+      "goaded": "Provocada",
+      "block": "Debe bloquear",
+      "beBlocked": "Debe ser bloqueada",
+      "beBlockedAll": "Todas las que puedan deben bloquearla",
+      "attack": "Debe atacar",
+      "attackSeat": "Debe atacar a {{name}}",
+      "attackYourOpponent": "Debe atacar a uno de tus oponentes",
+      "attackOpponentOf": "Debe atacar a un oponente de {{name}}",
+      "attackMostLife": "Debe atacar al oponente con más vidas",
+      "because": "por {{name}}",
+      "presetHint": "Ya elegidas: una regla dice que deben hacerlo si pueden. Puedes cambiarlo; una declaración que rompa la regla se rechaza.",
+      "required": "Obligatoria · elegida",
+      "requiredOff": "Obligatoria · tócala para elegirla",
+      "attackYou": "Debe atacarte"
     }
   },
   "aiKeys": {

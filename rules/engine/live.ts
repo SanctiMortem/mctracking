@@ -57,7 +57,7 @@ import type { Ability, CardBehaviour, Cost, Effect, ObjectSpec } from '../behavi
 import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
 import { applyPayHelp, offeringChoices, payHelps, spellCost, unlockCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
-import { attackChoices, blockChoices, blockersLeftOut, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
+import { attackChoices, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
@@ -3561,12 +3561,15 @@ class Live {
     const players = targets.filter((t) => !t.planeswalker);
     const vs = targets.length === 1 ? label(targets[0]) : null;
     const must = [...new Set(choices.flatMap((c) => c.must))];
+    // The creatures that must attack (goaded, "attacks each combat if able"): picked already, each with why (508.1d).
+    const forced = Object.fromEntries(choices.filter((c) => c.must.length).map((c) => [c.iid, c.must.join('; ')]));
+    const marks = Object.keys(forced).length ? { preset: Object.keys(forced), forced } : {};
 
     let decl: AttackDecl[] = [];
     let problems: string[] = [];
     for (let attempt = 0; attempt < 3; attempt++) {
       const again = problems.length ? `Not allowed: ${[...new Set(problems)].join('; ')}. ` : attempt === 0 && must.length ? `${must.join('; ')}. ` : '';
-      const picked = (this.askCombat({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, text: `${again}${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
+      const picked = (this.askCombat({ kind: 'choose_objects', seat, among: can, min: 0, max: can.length, ...marks, text: `${again}${who}: attack${vs ? ` ${vs}` : ''} with which creatures?` }) as string[]).filter((iid) => can.includes(iid));
       // Not offered: an attack that obeys fewer requirements than a free one (a goaded creature at its goader).
       const optionsOf = (iid: string) => { const c = choices.find((x) => x.iid === iid)!; const fine = c.options.filter((o) => !(c.worse ?? []).some((w) => same(w, o))); return fine.length ? fine : c.options; };
       if (targets.length === 1) decl = picked.map((iid) => ({ iid, ...targets[0] }));
@@ -3679,7 +3682,12 @@ class Live {
         const mine: BlockDecl[] = [];
         const again = problems.length ? `Not allowed: ${[...new Set(problems)].join('; ')}. ` : '';
         const left = Object.fromEntries(blockersLeftOut(this.view, this.behaviourOf, d, chars));
-        const blockers = (this.askCombat({ kind: 'choose_objects', seat: asker, among: theirs, min: 0, max: theirs.length, none: 'No blocks', ...(Object.keys(left).length ? { left } : {}), text: `${again}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
+        // 509.1c: blockers a requirement binds are picked already, each with why; "must be blocked" is said in the question.
+        const duty = blockDuties(this.view, this.behaviourOf, d, chars);
+        const forced = Object.fromEntries(Object.entries(duty.blockers).filter(([b]) => theirs.includes(b)).map(([b, w]) => [b, w.join('; ')]));
+        const marks = Object.keys(forced).length ? { preset: Object.keys(forced), forced } : {};
+        const told = attempt === 0 && !problems.length && (duty.attackers.length || Object.keys(forced).length) ? `${[...duty.attackers, ...Object.values(forced)].join('; ')}. ` : '';
+        const blockers = (this.askCombat({ kind: 'choose_objects', seat: asker, among: theirs, min: 0, max: theirs.length, none: 'No blocks', ...(Object.keys(left).length ? { left } : {}), ...marks, text: `${again}${told}${who}: block with which creatures?` }) as string[]).filter((iid) => theirs.includes(iid));
         // Identical tokens blocking (one pile) that could each block any of the same attackers, one at a time: one
         // question, how many block each attacker.
         const split = new Set<string>();
@@ -3694,11 +3702,14 @@ class Live {
         }
         for (const b of blockers) {
           if (split.has(b)) continue;
-          const legal = can.get(b)!;
+          const able = can.get(b)!;
+          // "All creatures able to block it do so": that attacker is offered first and says so.
+          const bound = mustBlockAttacker(this.view, this.behaviourOf, b, chars);
+          const legal = bound && able.includes(bound) ? [bound, ...able.filter((x) => x !== bound)] : able;
           const label = (a: string) => {
             const c = chars(a);
             const n = mine.filter((x) => x.attacker === a).length;
-            return `${nameOfCard(this.table, a)}${c?.power !== undefined ? ` ${c.power}/${c.toughness}` : ''}${c?.keywords.includes('menace') ? ' (menace)' : ''}${n ? ` · ${n} blocking` : ''}`;
+            return `${nameOfCard(this.table, a)}${c?.power !== undefined ? ` ${c.power}/${c.toughness}` : ''}${c?.keywords.includes('menace') ? ' (menace)' : ''}${a === bound ? ' (must block it)' : ''}${n ? ` · ${n} blocking` : ''}`;
           };
           // "Can block an additional creature" / "any number of creatures": it may take several attackers.
           const room = Math.min(legal.length, blocksAllowed(this.view, this.behaviourOf, b, chars));
