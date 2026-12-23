@@ -157,6 +157,13 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     return n === null ? [] : [triggered({ on: 'any_of', events: [{ on: 'blocks', what: THIS }, { on: 'becomes_blocked', what: THIS }] },
       [{ kind: 'pump', what: THIS, power: n, toughness: n, duration: 'end_of_turn' }])];
   },
+  // 702.112a: renown N. "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1
+  // counters on it and it becomes renowned." (An intervening "if": checked again as it resolves, 603.4; a second
+  // instance does nothing once the first has resolved, 702.112c.)
+  renown: (k) => {
+    const n = numberOf(k);
+    return n === null ? [] : [triggered({ on: 'deals_combat_damage_to_player', what: THIS }, [action('renown', '702.112', String(n))], { condition: { kind: 'not', of: { kind: 'renowned' } } })];
+  },
   // 702.130a: afflict N. When it becomes blocked, the defending player loses N life.
   afflict: (k) => {
     const n = numberOf(k);

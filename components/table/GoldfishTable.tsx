@@ -57,6 +57,8 @@ import { CombatPanel } from './CombatPanel';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
+import { dutyChips } from './combatDuties';
+import { castBarred } from './castBarred';
 import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
 import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AwaySeatBar } from './AwaySeatBar';
@@ -385,11 +387,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
-  const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // A card's details, in lines (FocusPanel, CardPeek): keywords and counters with their sources, what it
   // remembers or has on it, what is attached to it and what it is attached to.
   // (`panel`: the tap panel, which draws linked cards as cards and says where an exiled card is linked: not again in words.)
-  const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
+  // Hand cards a "can't cast" rule stops (Reflector Mage): dimmed, and why when one is lifted.
+  const barred = useMemo(() => (rules ? castBarred(state, SEAT, ptEngine) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT).map((s) => `${s.name} · ${s.source}`), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
@@ -532,6 +536,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       open={handOpen}
       hint={choosingBottom ? tw('hand.pickBottom') : mulligan ? tw('hand.keepFirst') : handOpen && !lifted ? tw('hand.tapToLift') : null}
       onCommander={focusCard}
+      barred={barred}
       width={handW}
       cardW={wide ? Math.round(Math.min(76, Math.max(40, winH * 0.13))) : undefined}
       bottomInset={wide ? insets.bottom : 0}
@@ -624,6 +629,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               wide={wide}
               rest={sheet.kind !== 'none' || !!(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked))}
               others={handOthers}
+              barred={barred}
             />
           ) : null}
         </View>
@@ -1513,6 +1519,7 @@ function Hand({
   width,
   cardW: given,
   bottomInset = 0,
+  barred,
 }: {
   state: TableState;
   picks: string[] | null;
@@ -1531,6 +1538,8 @@ function Hand({
   cardW?: number;
   /** Space kept for the home indicator when nothing sits under the hand (landscape). */
   bottomInset?: number;
+  /** Cards a "can't cast" rule stops now: drawn dimmed (castBarred.ts). */
+  barred?: Map<string, string>;
 }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -1563,7 +1572,7 @@ function Hand({
           {ids.map((id, i) => (
             <View key={id} style={[styles.handCard, { left: arc.slots[i].left + 4, top: arc.slots[i].top + ARC_TOP, transform: [{ rotate: `${arc.slots[i].rotate}deg` }] }]}>
               <DraggableCard iid={id} width={cardW} onTap={onTap} onLongPress={onTap} draggable={draggable}>
-                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={cardW} peek selected={!!picks?.includes(id)} />
+                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={cardW} peek selected={!!picks?.includes(id)} dimmed={!picks && barred?.has(id)} />
               </DraggableCard>
             </View>
           ))}

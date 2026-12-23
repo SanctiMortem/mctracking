@@ -64,6 +64,9 @@ export interface ObjInfo {
   goaded?: boolean;
   /** Suspected (701.60). */
   suspected?: boolean;
+  /** Renowned (702.112b) / monstrous (701.37b): designations it keeps until it leaves the battlefield. */
+  renowned?: boolean;
+  monstrous?: boolean;
 }
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
@@ -269,7 +272,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     // 700.6: historic = legendary, an artifact, or a Saga.
     if (i === 'historic') { if (!(types.includes('legendary') || types.includes('artifact') || subtypes.includes('saga'))) return false; continue; }
     // 701.15 / 701.60: designations the permanent carries.
-    if (i === 'goaded' || i === 'suspected') { if (!obj[i]) return false; continue; }
+    if (i === 'goaded' || i === 'suspected' || i === 'renowned' || i === 'monstrous') { if (!obj[i]) return false; continue; }
     // "enchanted" / "equipped": an Aura / Equipment is attached to it (301.5, 303.4).
     if (i === 'enchanted' || i === 'equipped') {
       const on = attachedTo(obj.iid);
@@ -452,7 +455,7 @@ export function objInfo(
     // An adventurer card is only its permanent half off the stack; a Room's doors share one type line (rules/engine/halves.ts).
     iid, name: c.faceDown || d.id === 'token:face-down-copy' ? '' : room ? room.name : face?.name ?? ownName(d), controller: c.controller, owner: c.owner,
     typeLine: c.faceDown ? 'Creature' : face?.typeLine ?? ownTypeLine(d),
-    ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}),
+    ...(c.goadedBy?.length ? { goaded: true } : {}), ...(c.chosen?.suspected ? { suspected: true } : {}), ...(c.chosen?.renowned ? { renowned: true } : {}), ...(c.monstrous ? { monstrous: true } : {}),
     isToken: c.isToken, tapped: c.tapped, commander: c.commander === true, faceDown: c.faceDown === true, counters: c.counters, colors: c.faceDown ? [] : room ? room.colors : backColors ?? d.colors ?? [],
     // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
     ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : {}),

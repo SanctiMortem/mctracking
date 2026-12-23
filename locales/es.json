@@ -1559,7 +1559,11 @@
       "exhaustedHint": "una habilidad de agotar solo puede activarse una vez",
       "poweredUp": "Potenciación usada",
       "poweredUpHint": "se activó su habilidad de potenciación",
-      "faceDownMine": "Tu carta boca abajo: toca para ver cuál es"
+      "faceDownMine": "Tu carta boca abajo: toca para ver cuál es",
+      "renowned": "Renombrada",
+      "renownedHint": "renombre: sigue renombrada hasta que deje el campo de batalla",
+      "monstrous": "Monstruosa",
+      "monstrousHint": "monstruosidad: sigue monstruosa hasta que deje el campo de batalla"
     },
     "number": {
       "minus": "Menos 1",
@@ -1575,6 +1579,22 @@
       "emerge": "Sacrificar para emerger",
       "emergeOff": "−{{n}}",
       "chooseSacrifice": "Elige primero qué sacrificar"
+    },
+    "duty": {
+      "goaded": "Provocada",
+      "block": "Debe bloquear",
+      "beBlocked": "Debe ser bloqueada",
+      "beBlockedAll": "Todas las que puedan deben bloquearla",
+      "attack": "Debe atacar",
+      "attackSeat": "Debe atacar a {{name}}",
+      "attackYourOpponent": "Debe atacar a uno de tus oponentes",
+      "attackOpponentOf": "Debe atacar a un oponente de {{name}}",
+      "attackMostLife": "Debe atacar al oponente con más vidas",
+      "because": "por {{name}}",
+      "presetHint": "Ya elegidas: una regla dice que deben hacerlo si pueden. Puedes cambiarlo; una declaración que rompa la regla se rechaza.",
+      "required": "Obligatoria · elegida",
+      "requiredOff": "Obligatoria · tócala para elegirla",
+      "attackYou": "Debe atacarte"
     }
   },
   "aiKeys": {

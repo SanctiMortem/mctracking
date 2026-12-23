@@ -1559,7 +1559,11 @@
       "exhaustedHint": "an exhaust ability can be activated only once",
       "poweredUp": "Power-up used",
       "poweredUpHint": "its power-up ability was activated",
-      "faceDownMine": "Your face-down card: tap to see which one"
+      "faceDownMine": "Your face-down card: tap to see which one",
+      "renowned": "Renowned",
+      "renownedHint": "renown: it stays renowned until it leaves the battlefield",
+      "monstrous": "Monstrous",
+      "monstrousHint": "monstrosity: it stays monstrous until it leaves the battlefield"
     },
     "number": {
       "minus": "Minus 1",
@@ -1575,6 +1579,22 @@
       "emerge": "Sacrifice for emerge",
       "emergeOff": "−{{n}}",
       "chooseSacrifice": "Choose what to sacrifice first"
+    },
+    "duty": {
+      "goaded": "Goaded",
+      "block": "Must block",
+      "beBlocked": "Must be blocked",
+      "beBlockedAll": "All able must block it",
+      "attack": "Must attack",
+      "attackSeat": "Must attack {{name}}",
+      "attackYourOpponent": "Must attack one of your opponents",
+      "attackOpponentOf": "Must attack an opponent of {{name}}",
+      "attackMostLife": "Must attack the opponent with the most life",
+      "because": "because of {{name}}",
+      "presetHint": "Picked already: a rule says these must, if able. You can still change it; a declaration that breaks the rule is refused.",
+      "required": "Required · picked",
+      "requiredOff": "Required · tap to pick",
+      "attackYou": "Must attack you"
     }
   },
   "aiKeys": {

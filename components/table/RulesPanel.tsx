@@ -979,7 +979,7 @@ export function pickOnTable(snap: RulesControls['snap'], iid: string): boolean {
   const q = snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
   const key = draftKeyOf(snap);
   if (!key || q?.kind !== 'choose_objects' || !q.among.includes(iid)) return false;
-  const d = drafts.get(key) ?? { picked: [], away: [], num: '0' };
+  const d = drafts.get(key) ?? { picked: q.preset?.filter((x) => q.among.includes(x)) ?? [], away: [], num: '0' };
   const picked = d.picked.includes(iid) ? d.picked : q.max === 1 ? [iid] : d.picked.length < q.max ? [...d.picked, iid] : d.picked;
   drafts.set(key, { ...d, picked });
   if (drafts.size > 8) drafts.delete(drafts.keys().next().value as string);
@@ -1139,7 +1139,8 @@ function PlainNumber({ answer }: { answer: (a: Answer) => void }) {
 export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Question; state: TableState; answer: (a: Answer) => void; engine?: PtEngine; /** Keep the picks while the question is set aside (drafts). */ draftKey?: string }) {
   const styles = useThemedStyles(createStyles);
   const draft = draftKey ? drafts.get(draftKey) : undefined;
-  const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
+  // Creatures that must attack or block (508.1d, 509.1c) start picked; the player may still change it.
+  const [picked, setPicked] = useState<string[]>(draft?.picked ?? (q.kind === 'choose_objects' ? q.preset?.filter((x) => q.among.includes(x)) : undefined) ?? []);
   const [away, setAway] = useState<string[]>(draft?.away ?? []);
   const [num, setNum] = useState(draft?.num ?? '0');
   useEffect(() => { if (draftKey) drafts.set(draftKey, { picked, away, num }); }, [draftKey, picked, away, num]);
@@ -1218,15 +1219,23 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const totalBad = !!total && picked.length > 0 && !totalOk(sum, total.op, total.value);
       // Shown greyed out, with why they can't be chosen (creatures that can't block).
       const left = (q.kind === 'choose_objects' && q.left) || {};
+      // Required by a rule (must attack / must block): marked on each card, and why, above them.
+      const forced = (q.kind === 'choose_objects' && q.forced) || {};
       return (
         <>
+          {Object.keys(forced).length ? (
+            <View testID="choice-forced">
+              <Text style={styles.hint}>{tw('duty.presetHint')}</Text>
+              {Object.entries(forced).map(([id, why]) => <Text key={id} style={styles.hint}>{`⚔ ${why}`}</Text>)}
+            </View>
+          ) : null}
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : total && max === among.length ? (min > 0 ? `Choose at least ${min}` : 'Choose any number') : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
           {total ? <Text style={styles.hint} testID="choice-total">{`Total mana value: ${sum} (${totalLimitWords(total.op, total.value)})`}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
             {...(capped || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) } : {})}
-            hintOf={(id) => (left[id] ? left[id] : pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+            hintOf={(id) => (left[id] ? left[id] : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
             <View style={styles.stepper} testID="pile-stepper">

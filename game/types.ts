@@ -84,6 +84,11 @@ export interface CardInstance {
   faceDown: boolean;
   /** Exiled face down by an effect that lets nobody look at it (406.3): hidden from every seat, its owner's too, while it stays in exile. */
   unseen?: boolean;
+  /**
+   * Exiled face down under a hideaway permanent: players who controlled that permanent and stopped (it was
+   * stolen back, it left the battlefield). 406.3: once allowed to look, they keep looking while it stays in exile.
+   */
+  lookers?: SeatId[];
   /** 0 = front, 1 = back. */
   faceIndex: number;
   /** '+1/+1', '-1/-1', 'loyalty', 'charge', or a custom label → amount. */
@@ -387,7 +392,7 @@ export type TableEvent =
   /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
   | { type: 'goad'; seat: SeatId; iids: string[]; /** Rules engine: these stop being goaded by `seat` (800.4m: the goading player left and their next turn would have begun). */ end?: boolean }
   /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
-  | { type: 'monstrous'; seat: SeatId; iid: string }
+  | { type: 'monstrous'; seat: SeatId; iid: string; /** By hand: it is no longer monstrous (a mark set by mistake). */ off?: true }
   /** `seat` becomes the monarch (724) or takes the initiative (725). */
   | { type: 'designation'; seat: SeatId; which: 'monarch' | 'initiative' }
   /**
