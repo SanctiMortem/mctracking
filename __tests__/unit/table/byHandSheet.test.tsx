@@ -77,6 +77,20 @@ describe("a card's By hand sheet", () => {
     expect(g.t.cards[wolf].counters.time).toBe(1);
   });
 
+  it('monstrous: set by hand, and taken off again (701.37b; a mark set by mistake)', () => {
+    const g = game();
+    const ogre = g.field('Ogre', 1)[0];
+    const r = controls(g);
+    const { rerender } = render(<CardByHandSheet state={g.t} rules={r} iid={ogre} onClose={() => {}} />);
+    fireEvent.press(screen.getByTestId('hand-monstrous'));
+    expect(g.t.cards[ogre].monstrous).toBe(true);
+    rerender(<CardByHandSheet state={g.t} rules={r} iid={ogre} onClose={() => {}} />);
+    expect(screen.getByTestId('hand-monstrous').props.accessibilityState).toMatchObject({ selected: true });
+    fireEvent.press(screen.getByTestId('hand-monstrous'));
+    expect(g.t.cards[ogre].monstrous).toBeUndefined();
+    expect(notes(g).join(' | ')).toMatch(/no longer monstrous/);
+  });
+
   it('marks: a chosen colour with the pips, goaded by me; a trigger from the graveyard', () => {
     const g = game();
     const ogre = g.field('Ogre', 1)[0];

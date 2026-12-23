@@ -524,6 +524,10 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       return env.overlay ? false : null;
     // 701.60: suspected is a designation the permanent remembers.
     case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
+    // 702.112b: renowned, until it leaves the battlefield (kept as `chosen.renowned`, which a zone change clears).
+    case 'renowned': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.renowned : null; }
+    // 701.37b: monstrous, until it leaves the battlefield.
+    case 'monstrous': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.monstrous : null; }
     case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }
     // 702.138b: it escaped when the spell that became it was cast from a graveyard with an escape ability.
     case 'escaped': { const ci = castInfo(env); return ci ? ci.alt === 'escape' : notCast(env); }

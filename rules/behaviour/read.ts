@@ -251,7 +251,7 @@ export function readObject(phrase: string): ObjectSpec | null {
       (spec.is ??= []).push('commander');
     } else if (words.length > 1 && (w === 'legendary' || w === 'basic' || w === 'snow')) {
       (spec.supertypes ??= []).push(w);
-    } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking' || w === 'goaded' || w === 'suspected')) {
+    } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking' || w === 'goaded' || w === 'suspected' || w === 'renowned' || w === 'monstrous')) {
       // ("goaded creatures", "all suspected creatures": 701.15, 701.60.)
       (spec.is ??= []).push(w);
     } else if ((capitalised.has(bare) || capitalised.has(w)) && /^[a-z]+(?:-[a-z]+)?$/.test(bare)) {
@@ -1683,6 +1683,9 @@ export function readCondition(text: string): Condition {
   if (/^(?:the|its) gift wasn't promised$/i.test(text)) return { kind: 'not', of: { kind: 'gift_promised' } };
   if (/^(?:this spell|this|it) was bargained$/i.test(text)) return { kind: 'bargained' };
   if (/^this is suspected$/i.test(text)) return { kind: 'suspected' };
+  // 702.112b, 701.37b: "if it isn't renowned", "as long as this creature is monstrous".
+  const mark = text.match(/^(?:this(?: creature| permanent)?|it) (is|isn't|is not) (renowned|monstrous)$/i);
+  if (mark) { const kind = mark[2].toLowerCase() as 'renowned' | 'monstrous'; return mark[1].toLowerCase() === 'is' ? { kind } : { kind: 'not', of: { kind } }; }
   if (/^you played a land this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'land_played', who: 'you' } };
   if (/^you(?:'ve)? gained life this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'gains_life', who: 'you' } };
   if (/^you attacked this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'attack_declared', who: 'you' } };

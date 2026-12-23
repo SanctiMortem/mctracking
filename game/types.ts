@@ -385,7 +385,7 @@ export type TableEvent =
   /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
   | { type: 'goad'; seat: SeatId; iids: string[]; /** Rules engine: these stop being goaded by `seat` (800.4m: the goading player left and their next turn would have begun). */ end?: boolean }
   /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
-  | { type: 'monstrous'; seat: SeatId; iid: string }
+  | { type: 'monstrous'; seat: SeatId; iid: string; /** By hand: it is no longer monstrous (a mark set by mistake). */ off?: true }
   /** `seat` becomes the monarch (724) or takes the initiative (725). */
   | { type: 'designation'; seat: SeatId; which: 'monarch' | 'initiative' }
   /**

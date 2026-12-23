@@ -1549,7 +1549,11 @@
       "exhaustedHint": "an exhaust ability can be activated only once",
       "poweredUp": "Power-up used",
       "poweredUpHint": "its power-up ability was activated",
-      "faceDownMine": "Your face-down card: tap to see which one"
+      "faceDownMine": "Your face-down card: tap to see which one",
+      "renowned": "Renowned",
+      "renownedHint": "renown: it stays renowned until it leaves the battlefield",
+      "monstrous": "Monstrous",
+      "monstrousHint": "monstrosity: it stays monstrous until it leaves the battlefield"
     },
     "number": {
       "minus": "Minus 1",

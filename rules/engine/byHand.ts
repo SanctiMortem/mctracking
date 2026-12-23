@@ -86,7 +86,7 @@ function eventWords(t: TableState, seat: SeatId, e: TableEvent): string[] {
     case 'goad': { const list = e.iids.map(card).filter(Boolean); return list.length ? [`${e.end ? 'no longer goaded' : 'goaded'}: ${list.join(', ')}`] : []; }
     case 'phase': { const list = e.iids.map(card).filter(Boolean); return list.length ? [`${list.join(', ')} phased ${e.out ? 'out' : 'in'}`] : []; }
     case 'choose': { const c = card(e.iid); return c ? [e.value === null ? `cleared "${e.key.replace(/_/g, ' ')}" on ${c}` : `${e.key.replace(/_/g, ' ')} "${e.value}" on ${c}`] : []; }
-    case 'monstrous': { const c = card(e.iid); return c ? [`${c} became monstrous`] : []; }
+    case 'monstrous': { const c = card(e.iid); return c ? [e.off ? `${c} is no longer monstrous` : `${c} became monstrous`] : []; }
     case 'become_copy': { const c = card(e.iid); return c ? [e.of === null ? `${c} is no longer a copy` : `${c} became a copy of ${t.defs[e.of]?.name ?? 'a card'}`] : []; }
     case 'transform': { const c = card(e.iid); return c ? [`transformed ${c}`] : []; }
     case 'attach': { const c = card(e.iid) ?? (e.to ? card(e.to) : null); return c ? [`attached ${publicName(t, e.iid)}${e.to ? ` to ${publicName(t, e.to)}` : ''}`] : []; }

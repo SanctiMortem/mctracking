@@ -211,6 +211,20 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       return;
     }
 
+    // 702.112a: renown N as it resolves: if it isn't renowned, N +1/+1 counters and it becomes renowned (702.112b:
+    // kept as `chosen.renowned`, cleared when it leaves the battlefield).
+    case 'renown': {
+      const iids = h.objects(e.what ?? self, i);
+      if (iids === null) return h.manual(`renown ${times}`);
+      for (const iid of iids) {
+        if (h.zoneNow(iid) !== 'battlefield' || h.table.cards[iid].chosen?.renowned || h.out.tableEvents.some((ev) => ev.type === 'choose' && ev.iid === iid && ev.key === 'renowned' && ev.value)) continue;
+        h.out.tableEvents.push({ type: 'counter', seat: h.me, iid, kind: '+1/+1', delta: times });
+        h.out.tableEvents.push({ type: 'choose', seat: h.me, iid, key: 'renowned', value: '1' });
+        h.keywordEvent(h.me, 'renown', iid);
+      }
+      return;
+    }
+
     // 701.37: if it isn't monstrous, put N +1/+1 counters on it and it becomes monstrous.
     case 'monstrosity': {
       const iids = h.objects(e.what ?? self, i);

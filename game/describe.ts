@@ -159,7 +159,7 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'goad':
       return `${event.end ? 'No longer goaded:' : 'Goaded'} ${event.iids.map((i) => cardName(before, i)).join(', ')}`;
     case 'monstrous':
-      return `${cardName(before, event.iid)} became monstrous`;
+      return event.off ? `${cardName(before, event.iid)} is no longer monstrous` : `${cardName(before, event.iid)} became monstrous`;
     case 'designation':
       return event.which === 'monarch' ? 'Became the monarch' : 'Took the initiative';
     case 'venture':

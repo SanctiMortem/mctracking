@@ -536,7 +536,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
 
     case 'monstrous': {
       requireOnBattlefield(state, event.iid);
-      d.card(event.iid).monstrous = true;
+      if (event.off) delete d.card(event.iid).monstrous;
+      else d.card(event.iid).monstrous = true;
       break;
     }
 

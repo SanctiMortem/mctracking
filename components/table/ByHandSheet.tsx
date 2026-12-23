@@ -50,7 +50,7 @@ function IconChip({ icon, label, onPress, active, testID }: { icon: Icon; label:
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} testID={testID} style={({ pressed }) => [styles.iconChip, active && styles.iconChipActive, pressed && styles.pressed]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} testID={testID} style={({ pressed }) => [styles.iconChip, active && styles.iconChipActive, pressed && styles.pressed]}>
       <Feather name={icon} size={18} color={active ? T.onAccent : T.text} />
       <Text style={[styles.iconChipText, active && styles.onAccent]} numberOfLines={2}>{label}</Text>
     </Pressable>
@@ -224,7 +224,7 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
           <View style={styles.iconRow}>
             <IconChip icon="crosshair" label={tw('byHand.goaded')} active={!!card.goadedBy?.includes(SEAT)} onPress={() => run([{ type: 'goad', seat: SEAT, iids: [iid], ...(card.goadedBy?.includes(SEAT) ? { end: true } : {}) }], undefined, false)} testID="hand-goad" />
             <IconChip icon="search" label={tw('byHand.suspected')} active={!!card.chosen?.suspected} onPress={() => flag('suspected', !!card.chosen?.suspected, 'yes')} />
-            {!card.monstrous ? <IconChip icon="trending-up" label={tw('byHand.monstrous')} onPress={() => run([{ type: 'monstrous', seat: SEAT, iid }], undefined, false)} /> : null}
+            <IconChip icon="trending-up" label={tw('byHand.monstrous')} active={!!card.monstrous} onPress={() => run([{ type: 'monstrous', seat: SEAT, iid, ...(card.monstrous ? { off: true as const } : {}) }], undefined, false)} testID="hand-monstrous" />
             <IconChip icon="zap" label={tw('byHand.exerted')} active={card.chosen?.exerted !== undefined} onPress={() => (card.chosen?.exerted !== undefined ? run([{ type: 'choose', seat: SEAT, iid, key: 'exerted', value: null }, { type: 'choose', seat: SEAT, iid, key: 'exertedBy', value: null }], undefined, false) : run([{ type: 'choose', seat: SEAT, iid, key: 'exerted', value: String(state.turn) }, { type: 'choose', seat: SEAT, iid, key: 'exertedBy', value: String(card.controller) }], undefined, false))} />
             <IconChip icon="anchor" label={tw('byHand.saddled')} active={card.chosen?.saddled === String(state.turn)} onPress={() => flag('saddled', card.chosen?.saddled === String(state.turn), String(state.turn))} />
             <IconChip icon="star" label={tw('byHand.renowned')} active={!!card.chosen?.renowned} onPress={() => flag('renowned', !!card.chosen?.renowned, 'renowned')} />

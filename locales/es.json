@@ -1549,7 +1549,11 @@
       "exhaustedHint": "una habilidad de agotar solo puede activarse una vez",
       "poweredUp": "Potenciación usada",
       "poweredUpHint": "se activó su habilidad de potenciación",
-      "faceDownMine": "Tu carta boca abajo: toca para ver cuál es"
+      "faceDownMine": "Tu carta boca abajo: toca para ver cuál es",
+      "renowned": "Renombrada",
+      "renownedHint": "renombre: sigue renombrada hasta que deje el campo de batalla",
+      "monstrous": "Monstruosa",
+      "monstrousHint": "monstruosidad: sigue monstruosa hasta que deje el campo de batalla"
     },
     "number": {
       "minus": "Menos 1",
