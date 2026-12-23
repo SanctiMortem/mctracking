@@ -103,6 +103,8 @@ export class AiPlayer implements Opponent {
   private skipThisTurn = false;
   private lastWhy = '';
   private pendingX = 0;
+  /** The creature it chose to give up to a Birthing Pod-style ability it just activated (picked when the cost asks). */
+  private podSac: string | null = null;
 
   readonly plan: GamePlan | null;
   constructor(readonly seat: SeatId, readonly behaviourOf: BehaviourOf, opts: AiOptions = {}) {
@@ -604,7 +606,11 @@ export class AiPlayer implements Opponent {
         // 0-power token (an Egg, a fodder token) fed to an outlet whose effect does something.
         const fodderOk = (x: (typeof a.costs)[number]) => x.kind === 'sacrifice' && x.what.quantifier !== 'this' && !!a.effects.length && this.fodderFor(view, chars, x.what as never, iid) !== null;
         if (a.costs.filter((x) => x.kind === 'sacrifice' && x.what.quantifier !== 'this').length > 1) continue;
-        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x))) continue;
+        // Birthing Pod class: "sacrifice a creature: search for a creature with mana value 1 more" — its cheapest
+        // non-commander creature, only when what it can find costs strictly more (once a turn, as every ability).
+        const podSac = !a.costs.some(fodderOk) ? this.podSacrifice(view, chars, a, iid) : null;
+        const podOk = (x: (typeof a.costs)[number]) => podSac !== null && x.kind === 'sacrifice' && x.what.quantifier !== 'this';
+        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x) && !podOk(x))) continue;
         if (selfSac && isCreature) continue;
         if (kindsA.includes('explore') && !creatures.length) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
@@ -622,11 +628,44 @@ export class AiPlayer implements Opponent {
         if (pay === null) continue;
         this.activated.add(key);
         if (x !== undefined) this.pendingX = x;
-        this.lastWhy = `activate ${this.nameOf(view, iid)}${isEquip ? ' (equip)' : ''}${x !== undefined ? ` with X=${x}` : ''}`;
+        this.podSac = podSac;
+        this.lastWhy = `activate ${this.nameOf(view, iid)}${isEquip ? ' (equip)' : ''}${x !== undefined ? ` with X=${x}` : ''}${podSac ? `, giving up ${this.nameOf(view, podSac)}` : ''}`;
         return { kind: 'activate', seat: this.seat, iid, index, face: c.faceIndex, ...(x !== undefined ? { x } : {}), ...(pay !== 'none' ? { pay } : {}) };
       }
     }
     return null;
+  }
+
+  /**
+   * Birthing Pod and its class: an ability whose cost sacrifices "a creature" and whose only effect searches the
+   * library for a creature card put onto the battlefield with mana value "the sacrificed one's + N" (N ≥ 1, `==`
+   * or `<=`). The creature to give up: the cheapest by mana value of its non-commander creatures (the least worth
+   * on a tie), never the source; only while its library has cards. Null: leave the ability alone.
+   */
+  private podSacrifice(view: TableState, chars: CharsOf, a: { costs: { kind: string; what?: unknown }[]; effects: unknown[] }, source: string): string | null {
+    const sacs = a.costs.filter((x) => x.kind === 'sacrifice' && (x.what as { quantifier?: string } | undefined)?.quantifier !== 'this');
+    if (sacs.length !== 1 || a.effects.length !== 1) return null;
+    const what = sacs[0].what as { quantifier?: string; count?: unknown; types?: string[] } & Record<string, unknown>;
+    if (what.quantifier !== 'a' || (what.count !== undefined && what.count !== 1) || !(what.types ?? []).includes('creature')) return null;
+    if (Object.keys(what).some((k) => !['quantifier', 'count', 'types', 'controller', 'noun'].includes(k))) return null;
+    const e = a.effects[0] as { kind?: string; to?: string; what?: { types?: string[]; stat?: { stat?: string; op?: string; value?: unknown } } };
+    if (e.kind !== 'search_library' || e.to !== 'battlefield' || !(e.what?.types ?? []).includes('creature')) return null;
+    const st = e.what?.stat;
+    if (st?.stat !== 'mana_value' || (st.op !== '==' && st.op !== '<=')) return null;
+    const sum = (st.value as { sum?: unknown[] } | undefined)?.sum;
+    if (!Array.isArray(sum) || sum.length !== 2) return null;
+    const n = sum.find((v) => typeof v === 'number') as number | undefined;
+    const ofThat = sum.find((v) => typeof v === 'object' && v !== null && (v as { stat?: string; of?: { quantifier?: string } }).stat === 'mana_value' && (v as { of?: { quantifier?: string } }).of?.quantifier === 'that');
+    if (n === undefined || n < 1 || !ofThat) return null;
+    // Something to find: its library isn't empty (what is in it is hidden from it too).
+    if (!view.players[this.seat].zones.library.length) return null;
+    const mine = view.players[this.seat].zones.battlefield.filter((iid) => {
+      const c = view.cards[iid];
+      return c && iid !== source && c.controller === this.seat && !c.faceDown && !c.commander && this.isCreature(chars, iid);
+    });
+    if (!mine.length) return null;
+    const mv = (iid: string) => view.defs[view.cards[iid].copyOf ?? view.cards[iid].defId]?.manaValue ?? 0;
+    return [...mine].sort((x, y) => mv(x) - mv(y) || this.value(view, chars, x) - this.value(view, chars, y))[0];
   }
 
   /**
@@ -744,6 +783,13 @@ export class AiPlayer implements Opponent {
         }
         // Costs and "you choose" lists: give up the least, take the most.
         const losing = /sacrifice|discard|exile|destroy|put .* bottom|return .* to .* hand/i.test(q.text);
+        // The creature it planned to give up to a Birthing Pod-style ability: that one.
+        if (losing && this.podSac && q.among.includes(this.podSac) && q.min <= 1 && q.max >= 1 && /sacrific/i.test(q.text)) {
+          const pick = this.podSac;
+          this.podSac = null;
+          set(`give up ${this.nameOf(view, pick)} (the cheapest, for a better creature)`);
+          return [pick];
+        }
         const sorted = [...q.among].sort((a, b) => (losing ? val(a) - val(b) : val(b) - val(a)));
         const n = losing ? q.min : Math.max(q.min, q.max === Infinity ? q.among.length : Math.min(q.max, q.among.length));
         const pick = sorted.slice(0, n);
