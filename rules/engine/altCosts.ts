@@ -10,9 +10,10 @@ import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
-import { freeCast, grantedAltCosts } from './restrictions';
+import { freeCast, grantedAltCosts, tableRules } from './restrictions';
 import { activeStatics } from './statics';
-import { fitsObject, objInfo } from './objects';
+import { fitsObject, hasType, objInfo } from './objects';
+import { charsFor } from './characteristics';
 import { castsThisTurn } from '../stack/triggers';
 import { conditionWords } from '../stack/words';
 
@@ -26,6 +27,8 @@ export interface AltCost {
   costs: Cost[];
   /** The card's own printed alternative cost (not a keyword's, not another permanent's permission). */
   own?: boolean;
+  /** 702.119a-b: emerge: the kind of permanent sacrificed ("creature"; "artifact" for "emerge from artifact"). */
+  emergeFrom?: string;
 }
 
 export const describeCost = (c: Cost): string => {
@@ -43,7 +46,27 @@ export const describeCost = (c: Cost): string => {
 const MANA = /^(\{[^}]+\})+$/;
 
 /** The ways of casting the engine charges and remembers (CastInfo.alt): the phone sends the name back. */
-export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak', 'blitz', 'spectacle', 'surge'] as const;
+export const ALT_KINDS = ['overload', 'dash', 'other', 'flashback', 'retrace', 'warp', 'impending', 'cleave', 'disturb', 'foretell', 'escape', 'bestow', 'evoke', 'miracle', 'prototype', 'sneak', 'blitz', 'spectacle', 'surge', 'emerge', 'jump-start'] as const;
+
+/** 702.119a: "Emerge [cost]", or 702.119b "Emerge from [quality] [cost]": what is sacrificed, and the cost. */
+export function emergeOf(param: string | undefined): { from: string; mana: string } | null {
+  const m = (param ?? '').trim().replace(/\.$/, '').match(/^(?:from (?:an? )?([A-Za-z-]+)\s*[—-]?\s*)?((?:\{[^}]+\})+)$/i);
+  return m ? { from: (m[1] ?? 'creature').toLowerCase(), mana: m[2] } : null;
+}
+
+/**
+ * 702.119a-c: what `seat` could sacrifice for emerge (a creature, or the "emerge from" quality), each with its mana
+ * value: what comes off the total (generic mana only). One a "can't be sacrificed" rule protects is left out.
+ */
+export function emergeChoices(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, from = 'creature'): { iid: string; manaValue: number }[] {
+  const chars = charsFor(view, behaviourOf);
+  const rules = tableRules(view, behaviourOf);
+  return (view.table.players[seat]?.zones.battlefield ?? []).flatMap((iid) => {
+    const o = chars(iid) ?? objInfo(view.table, iid);
+    if (!o || o.controller !== seat || !hasType(o.typeLine, from) || rules.cantSacrifice(iid)) return [];
+    return [{ iid, manaValue: o.manaValue ?? 0 }];
+  });
+}
 
 /** 702.137a spectacle: an opponent of `seat` lost life this turn. 702.117a surge: `seat` cast another spell this turn (a teammate's never applies here: no teams). */
 function lostLifeThisTurn(view: EngineView, seat: SeatId): boolean {
@@ -61,7 +84,7 @@ export function bestowFromGraveyard(behaviourOf: BehaviourOf, defId: string): bo
 }
 
 /** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
-export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath';
+export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start';
 
 /** The number of time counters an impending permanent enters with (702.176a), from its keyword. */
 export function impendingCounters(behaviourOf: BehaviourOf, defId: string): number {
@@ -107,6 +130,12 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
       if (k === 'spectacle' && mana && (inHand || inCommand) && lostLifeThisTurn(view, seat)) out.push({ alt: 'spectacle', label: `Spectacle ${mana}`, mana, costs: [] });
       // 702.117a: surge, for this cost if you cast another spell this turn.
       if (k === 'surge' && mana && (inHand || inCommand) && castThisTurn(view, seat)) out.push({ alt: 'surge', label: `Surge ${mana}`, mana, costs: [] });
+      // 702.119a: emerge, for this cost and by sacrificing a creature, whose mana value comes off the total (generic
+      // mana only). Offered only with something to sacrifice; which one is chosen on the pay sheet (702.119c).
+      const em = k === 'emerge' && (inHand || inCommand) ? emergeOf(a.param) : null;
+      if (em && emergeChoices(view, behaviourOf, seat, em.from).length) out.push({ alt: 'emerge', label: `Emerge ${em.mana} (sacrifice a ${em.from}: its mana value comes off)`, mana: em.mana, costs: [], emergeFrom: em.from });
+      // 702.133a: jump-start, cast from the graveyard for its mana cost by also discarding a card; exiled as it leaves the stack.
+      if (k === 'jump-start' && inYard) out.push({ alt: 'jump-start', label: 'Jump-start (discard a card)', mana: view.table.defs[card.defId]?.manaCost ?? '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card' } }] });
       if (k === 'overload' && mana) out.push({ alt: 'overload', label: `Overload ${mana}`, mana, costs: [] });
       if (k === 'dash' && mana) out.push({ alt: 'dash', label: `Dash ${mana}`, mana, costs: [] });
       // 702.34a: flashback, cast from the graveyard for this cost (mana, or the record's worded cost:
@@ -260,10 +289,12 @@ export function altCostWhyNot(view: EngineView, behaviourOf: BehaviourOf, seat: 
   }
   const kw = abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === alt);
   if (!kw) return `it has no ${alt}`;
-  const fromYard = ['flashback', 'escape', 'retrace', 'disturb'];
+  const fromYard = ['flashback', 'escape', 'retrace', 'disturb', 'jump-start'];
   if (fromYard.includes(alt) && !zones?.graveyard.includes(iid)) return `${alt} works only from your graveyard`;
   if ((alt === 'warp' || alt === 'sneak') && !zones?.hand.includes(iid)) return `${alt} works only from your hand`;
   if (alt === 'blitz' && !zones?.hand.includes(iid) && !zones?.command.includes(iid)) return 'blitz works only from your hand or the command zone';
+  if (alt === 'emerge' && !zones?.hand.includes(iid) && !zones?.command.includes(iid)) return 'emerge works only from your hand';
+  if (alt === 'emerge') return `emerge needs a ${emergeOf(kw.kind === 'keyword' ? kw.param : undefined)?.from ?? 'creature'} of yours to sacrifice`;
   if (alt === 'spectacle') return 'spectacle only after an opponent lost life this turn';
   if (alt === 'surge') return 'surge only after you cast another spell this turn';
   if (alt === 'sneak') return 'sneak only in your declare blockers step, with an unblocked attacker to return';
