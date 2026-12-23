@@ -14,11 +14,11 @@ Fixed in this batch unless listed here.
 | A-17 (part) | Looking at another player's hand: only when that player reveals it from their own phone. |
 | A-12 (part) | Emerge and jump-start: honest by-hand note. Plot is not offered. |
 | A-03 (part) | Escalate and spree mode costs are not on the pay sheet total (modes are chosen after the sheet). |
-| S-06 (part) | "Renowned" is a mark only; the engine does not read it. Monstrous can be set, not cleared. |
-| H-10 (part) | Someone who controlled a hideaway land in between and lost it does not keep the look. |
+| S-06 (part) | Fixed after the batch: renown N is a real trigger (702.112a, intervening "if"), "is renowned" / "is monstrous" conditions and specs are read, both show as chips; monstrous can be cleared by hand (`monstrous` event `off`) and clears when it leaves (`rules/engine/keywordAbilities.ts`, `keywordActions.ts`, `conditions.ts`; test `renownMonstrous.test.ts`). |
+| H-10 (part) | Fixed after the batch: 406.3 says a player once allowed to look at a face-down exiled card keeps looking until it leaves exile (or is shuffled). A player who controlled the hideaway permanent and lost it (control changed, or it left the battlefield) is remembered on the card (`CardInstance.lookers`, `game/core.ts`, `game/linkedLook.ts`) and keeps its face; the memory ends when the card leaves exile (test `hideawayFormerController.test.ts`). |
 | Review | `become_copy` with any card id tells a phone whether that card exists at the table (predates the batch). Two phones on one seat: backgrounding one marks the seat away. The away countdown runs on the host's clock. |
-| Kardur / Galactus | Forced attackers are named in the attack question, not marked on their cards. |
-| Reflector Mage | The "can't cast spells named X" restriction shows on the player badge, not on the card in hand. |
+| Kardur / Galactus | Fixed after the batch: creatures a rule binds in combat (must attack and whom, goaded by an Aura, must block, must be blocked, all able must block it) carry a chip (`components/table/combatDuties.ts`); the attack and block questions open with them picked, each marked Required with the reason (`choose_objects` `preset` / `forced`); a blocker bound to an attacker gets that attacker first, marked. A declaration that breaks a requirement is refused with the reason, as before (tests `combatDutyMarks.test.ts`, `combatDutyPrompt.test.tsx`). |
+| Reflector Mage | Fixed after the batch: a hand card a "can't cast" rule stops is dimmed in the hand and, lifted, shows the rule and its source (`components/table/castBarred.ts`, `HandFan.tsx`; test `castBarredHand.test.tsx`). |
 | Archpriest of Shadows | "Combat damage to a battle" stays blocked (battles are not supported). |
 | Birthing Pod (computer) | The computer never activates it (its cost sacrifices a real creature). |
 
