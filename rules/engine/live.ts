@@ -41,7 +41,7 @@ import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, c
 import { modifyDamage, revealFromHand, revealWords } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
-import { ALT_KINDS, altCosts, altCostWhyNot, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
+import { ALT_KINDS, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
@@ -1610,7 +1610,7 @@ class Live {
     delete cast.splitSecond;
     // 118.9a: only one alternative cost: "without paying its mana cost" can't be claimed together with another one
     // (retrace and prototype are not alternative costs).
-    if (info.free && info.alt && !duringResolution && (ALT_KINDS as readonly string[]).includes(info.alt) && info.alt !== 'retrace' && info.alt !== 'prototype') throw new Error(`${def?.name ?? 'That spell'}: only one alternative cost can be applied to a spell (118.9a): cast it with ${info.alt === 'other' ? 'its other cost' : info.alt} or without paying its mana cost, not both`);
+    if (info.free && info.alt && !duringResolution && (ALT_KINDS as readonly string[]).includes(info.alt) && info.alt !== 'retrace' && info.alt !== 'prototype' && info.alt !== 'jump-start') throw new Error(`${def?.name ?? 'That spell'}: only one alternative cost can be applied to a spell (118.9a): cast it with ${info.alt === 'other' ? 'its other cost' : info.alt} or without paying its mana cost, not both`);
     if ((zone === 'graveyard' || zone === 'exile') && !cast.alt && !duringResolution && !grant) {
       const way = ownPlayFrom(this.view, this.behaviourOf, seat, iid);
       if (way.own) {
@@ -1702,7 +1702,7 @@ class Live {
     // 601.3: from a graveyard or exile only when something lets you: an effect's permission, a "you may cast … from …"
     // ability, or a way of casting that works from there (flashback, escape, …; back from an adventure). With
     // nothing the engine sees the player is asked (a card the engine can't read may allow it): never cast in silence.
-    if ((zone === 'graveyard' || zone === 'exile') && !duringResolution && !grant && !(cast.alt && ['flashback', 'escape', 'retrace', 'disturb', 'foretell', 'aftermath', 'bestow'].includes(cast.alt))
+    if ((zone === 'graveyard' || zone === 'exile') && !duringResolution && !grant && !(cast.alt && ['flashback', 'escape', 'retrace', 'disturb', 'foretell', 'aftermath', 'bestow', 'jump-start'].includes(cast.alt))
       && !(zone === 'exile' && (this.snap.adventures ?? []).includes(iid))
       && !b?.faces[0].abilities.some((a) => a.kind === 'static' && a.effect.kind === 'play_from' && a.effect.zone === zone)) this.permissionFor(seat, iid, zone, 'cast');
     const idx = b?.faces[face].abilities.findIndex((a) => a.kind === 'spell') ?? -1;
@@ -1724,19 +1724,22 @@ class Live {
           const k = b!.faces[0].abilities.find((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'kicker');
           if (k?.kind === 'keyword') cast.kicked = this.choose({ kind: 'pay', seat, costs: `the kicker${k.param ? ` ${k.param}` : ''}`, text: `${who}: kick ${def.name}? (kicked, it may have more of its modes)` }) ? 1 : 0;
         }
-        const most = modal.allIf && evalCondition(modal.allIf, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), cast }) === true ? modal.modes.length : modal.max;
+        // 702.42a: entwine: all the modes may be chosen instead of the number given, for its additional cost.
+        const entwine = b!.faces[face].abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'entwine') && free === modal.modes.length;
+        const most = entwine || (modal.allIf && evalCondition(modal.allIf, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf), cast }) === true) ? modal.modes.length : modal.max;
         // 700.2d: a list sent with the cast is held to the same rules as an answer: no mode twice, only modes the card has.
         if (modes && (new Set(modes).size !== modes.length || modes.some((m) => !Number.isInteger(m) || m < 0 || m >= modal.modes.length))) throw new Error(`${def.name}: ${new Set(modes).size !== modes.length ? "the same mode can't be chosen twice (700.2d)" : 'there is no such mode (700.2a)'}`);
         if (modes && modes.length > most) throw new Error(`${def.name}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} mode${most === 1 ? '' : 's'} (700.2a)`);
         if (!modes) {
-          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: most, text: `${who}: choose ${modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
+          const a = this.choose({ kind: 'choose_modes', seat, options, min: modal.min, max: most, text: `${who}: choose ${entwine ? `${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`}, or all ${most} with entwine (702.42a)` : modal.min === most ? modal.min : `${modal.min} to ${most}`} for ${def.name}`, ...(free < modal.modes.length ? { unavailable } : {}) }) as string[];
           modes = [...new Set(a.map(Number).filter((n) => n >= 0 && n < modal.modes.length))];
         }
         const bad = modes.find((m) => unavailable[String(m)]);
         if (bad !== undefined) throw new Error(`${def.name}: "${options[bad] ?? `mode ${bad + 1}`}" has no legal target, choose another mode (700.2a, 601.2c)`);
       }
       // 700.2a: at least the minimum number of modes (and no more than the maximum).
-      if (modal && modal.kind === 'choose_modes' && modes && (modes.length < modal.min || (!modal.allIf && modes.length > modal.max))) {
+      const entwined = !!modal && modal.kind === 'choose_modes' && !!modes && modes.length === modal.modes.length && modes.length > modal.max && !!b?.faces[face].abilities.some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'entwine');
+      if (modal && modal.kind === 'choose_modes' && modes && (modes.length < modal.min || (!modal.allIf && !entwined && modes.length > modal.max))) {
         throw new Error(`${def.name}: choose ${modal.min === modal.max ? modal.min : `${modal.min} to ${modal.max}`} mode${modal.max === 1 ? '' : 's'} (700.2a)`);
       }
     }
@@ -1851,6 +1854,18 @@ class Live {
           for (let i = 0; i < n; i++) chosenCosts.push(...sc.filter((c) => c.kind !== 'mana'));
         }
       }
+      // 702.42a: every mode chosen through entwine: its cost is added (mana on the total, anything else paid with the other costs).
+      const ent = kw('entwine');
+      const entModal = spell?.kind === 'spell' ? spell.effects.find((e) => e.kind === 'choose_modes') : undefined;
+      if (ent && entModal?.kind === 'choose_modes' && modes && modes.length === entModal.modes.length && modes.length > entModal.max) {
+        const ec = mana(ent.param) ? [{ kind: 'mana' as const, mana: mana(ent.param)! }] : keywordCost(ent);
+        if (!ec) this.note(`${def.name}: pay its entwine cost by hand (${ent.param ?? 'see the card'}) (702.42a)`);
+        else {
+          const em = ec.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+          if (em) extras.push({ mana: em, label: 'entwine' });
+          chosenCosts.push(...ec.filter((c) => c.kind !== 'mana'));
+        }
+      }
       const esc = mana(kw('escalate')?.param);
       if (esc && modes && modes.length > 1) extras.push({ mana: esc.repeat(modes.length - 1), label: `escalate, ${modes.length} modes` });
       const modal = spell?.kind === 'spell' ? spell.effects.find((e) => e.kind === 'choose_modes') : undefined;
@@ -1883,6 +1898,19 @@ class Live {
       throw new Error(`${def.name}: it can't be cast that way now${why ? ` — ${why}` : ''}`);
     }
     if (altPick && altPick.mana === '{0}' && !altPick.costs.length) cast.free = true;
+    // 702.119a-c: emerge: the permanent to sacrifice is chosen as the cost is announced (601.2b: on the pay sheet,
+    // else asked now) and sacrificed as the total is paid (601.2h); its mana value comes off the total, generic mana only.
+    if (altPick?.alt === 'emerge') {
+      const can = emergeChoices(this.view, this.behaviourOf, seat, altPick.emergeFrom);
+      if (!can.length) throw new Error(`${def.name}: emerge sacrifices a ${altPick.emergeFrom ?? 'creature'} you control, and you have none that can be sacrificed (702.119a)`);
+      const asked = cast.emergeWith && can.some((c) => c.iid === cast.emergeWith) ? cast.emergeWith
+        : (this.choose({ kind: 'choose_objects', seat, among: can.map((c) => c.iid), min: 1, max: 1, text: `${who}: emerge ${def.name} — sacrifice which ${altPick.emergeFrom ?? 'creature'}? Its mana value comes off the cost (702.119a)` }) as string[]).find((x) => can.some((c) => c.iid === x));
+      const pick = can.find((c) => c.iid === asked);
+      if (!pick) throw new Error(`${def.name}: emerge — choose the ${altPick.emergeFrom ?? 'creature'} to sacrifice (702.119c)`);
+      cast.emergeWith = pick.iid;
+      if (pick.manaValue > 0) extras.push({ mana: `{${pick.manaValue}}`, label: `emerge: ${nameOfCard(this.table, pick.iid)}`, reduce: true });
+      offered.push({ type: 'move', seat, iids: [pick.iid], to: 'graveyard', sacrifice: true });
+    } else delete cast.emergeWith;
     // 118.9: "if the … cost was paid": the card's own alternative cost is the one being paid (the engine's word, never the phone's).
     delete cast.ownAlt;
     if (altPick && (altPick as { own?: boolean }).own) cast.ownAlt = true;
@@ -2592,6 +2620,18 @@ class Live {
       if (cost && cost.kind === 'mana') this.payMana(seat, cost.mana, 0, `Suspend ${b.name}`, { self: pay?.self, short: pay?.short });
       this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile' }, ...(n ? [{ type: 'counter' as const, seat, iid, kind: 'time', delta: n }] : [])], []);
       this.note(`${this.table.players[seat]?.name} suspended ${b.name} with ${n} time counter${n === 1 ? '' : 's'}: one is removed at each of their upkeeps; when the last is removed they may cast it without paying its mana cost${/\bCreature\b/.test(this.table.defs[card.defId]?.typeLine ?? '') ? ', and it has haste' : ''} (702.62a)`);
+      return;
+    }
+    if (a.keyword === 'plot') {
+      // 702.170a-b, 116.2k: a special action, any time you have priority in your main phase with an empty stack (the
+      // ability's sorcery timing, checked above): pay the plot cost, exile it face up from your hand. It becomes plotted:
+      // its owner may cast it without paying its mana cost, in their main phase with an empty stack, on a later turn (702.170d).
+      const cost = a.costs.find((c) => c.kind === 'mana');
+      this.tapSources(seat, pay);
+      if (cost && cost.kind === 'mana') this.payMana(seat, cost.mana, 0, `Plot ${b.name}`, { self: pay?.self, short: pay?.short });
+      this.settleWith([{ type: 'move', seat, iids: [iid], to: 'exile' }], []);
+      if (this.zoneOf(iid) === 'exile') this.settleWith([], [{ type: 'may_play', grant: { iids: [iid], seat: card.owner, mode: 'cast', until: 'rest_of_game', by: seat, turn: this.table.turn, free: true, plotted: true, zone: 'exile' } }]);
+      this.note(`${this.table.players[seat]?.name} plotted ${b.name}: from their next turn on, they may cast it from exile without paying its mana cost, in their main phase with an empty stack (702.170d)`);
       return;
     }
     // 107.3 / 602.2b: X in an ability's cost is chosen as it's activated (on the pay sheet, else asked);

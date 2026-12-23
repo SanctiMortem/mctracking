@@ -934,7 +934,14 @@
       "needsPermission": "solo si una carta te deja lanzarla desde aquí (601.3): el motor te preguntará",
       "aftermathOnly": "Secuela: lanza esta mitad solo desde tu cementerio (702.127b)",
       "aftermath": "secuela: desde tu cementerio, luego se exilia",
-      "omenThen": "luego se baraja en tu biblioteca"
+      "omenThen": "luego se baraja en tu biblioteca",
+      "emergeHint": "sacrifica una criatura: su valor de maná se resta del coste",
+      "jumpStartHint": "descarta una carta; luego se exilia",
+      "plotHint": "exíliala boca arriba; lánzala gratis en un turno posterior, en tu fase principal",
+      "plotted": "Tramada (gratis)",
+      "plottedFree": "sin pagar su coste de maná",
+      "plottedWait": "Tramada este turno: lánzala gratis desde tu próximo turno (702.170d)",
+      "plottedTiming": "Solo en tu propia fase principal con la pila vacía (702.170d)"
     },
     "divide": {
       "confirm": "Confirmar el reparto",
@@ -1048,7 +1055,8 @@
         "other": "Otro coste",
         "bestow": "Otorgado",
         "prototype": "Prototipo",
-        "sneak": "Sigilo"
+        "sneak": "Sigilo",
+        "jump-start": "Jump-start"
       },
       "you": "tú",
       "countered": "contrarrestado",
@@ -1284,7 +1292,9 @@
       "foretold": "Presagiada",
       "foretoldLater": "Presagiada · desde el próximo turno",
       "foretoldWait": "Presagiada este turno: lánzala desde tu próximo turno (702.143a)",
-      "graveyardCastable": "{{n}} que puedes lanzar o jugar desde tu cementerio"
+      "graveyardCastable": "{{n}} que puedes lanzar o jugar desde tu cementerio",
+      "plotted": "Tramada · gratis",
+      "plottedLater": "Tramada · desde el próximo turno"
     },
     "byHand": {
       "menu": "A mano…",
@@ -1556,6 +1566,15 @@
       "plus": "Más 1",
       "value": "Número {{n}}",
       "ok": "OK · {{n}}"
+    },
+    "pay": {
+      "modes": "Elige {{n}} modo",
+      "modesMany": "Elige de {{min}} a {{max}} modos",
+      "modesEntwine": "o todos con entrelazar {{cost}}",
+      "chooseModes": "Elige primero los modos",
+      "emerge": "Sacrificar para emerger",
+      "emergeOff": "−{{n}}",
+      "chooseSacrifice": "Elige primero qué sacrificar"
     }
   },
   "aiKeys": {

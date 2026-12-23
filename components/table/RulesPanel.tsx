@@ -533,6 +533,10 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   };
   const autoPay = ask.suggested;
   const go = () => rules.pay(ask, { sources: picked, colors });
+  const m = ask.modes;
+  const modesTitle = !m ? '' : [m.min === m.max ? tw('pay.modes', { n: m.min }) : tw('pay.modesMany', { min: m.min, max: m.max }), m.entwine ? tw('pay.modesEntwine', { cost: m.entwine }) : ''].filter(Boolean).join(' ');
+  // Paying waits for the choices that make the total: enough modes, and what emerge sacrifices.
+  const waiting = m && m.picked.length < m.min ? tw('pay.chooseModes') : ask.emerge && !ask.emerge.pick ? tw('pay.chooseSacrifice') : null;
   return (
     <Panel visible title={ask.kind === 'turn_up' ? `Pay to turn ${name} face up` : `Pay to ${verb} ${name}${ask.faceDown ? ' face down' : ''}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
       {ask.x !== undefined ? (
@@ -559,6 +563,26 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
           )}
         </View>
       ))}
+      {/* 601.2b before 601.2f: modes whose costs make the total (escalate, spree, tiered, entwine), chosen here first. */}
+      {ask.modes ? (
+        <View accessibilityLabel={modesTitle}>
+          <Text style={styles.hint}>{modesTitle}</Text>
+          {ask.modes.words.map((w, k) => {
+            const on = ask.modes!.picked.includes(k);
+            const c = ask.modes!.costs[k];
+            return <Row key={`mode-${k}`} label={`${on ? '✓ ' : ''}${w}`} hint={c && c !== '{0}' ? `+${c}` : undefined} onPress={() => rules.togglePayMode(k)} />;
+          })}
+        </View>
+      ) : null}
+      {/* 702.119c: emerge: what is sacrificed is chosen with the cost; its mana value comes off the total. */}
+      {ask.emerge ? (
+        <View accessibilityLabel={tw('pay.emerge')}>
+          <Text style={styles.hint}>{tw('pay.emerge')}</Text>
+          {ask.emerge.among.map((c) => (
+            <Row key={`emerge-${c.iid}`} label={`${ask.emerge!.pick === c.iid ? '✓ ' : ''}${c.name}`} hint={tw('pay.emergeOff', { n: c.manaValue })} onPress={() => rules.setPayEmerge(ask.emerge!.pick === c.iid ? null : c.iid)} />
+          ))}
+        </View>
+      ) : null}
       <View style={styles.payHead}>
         {/* With X chosen, the pips show what's paid: {X}{G} at X=3 as {3}{G}. */}
         <CostPips cost={ask.x !== undefined ? ask.cost.replace(/\{X\}/gi, ask.x ? `{${ask.x}}` : '') || '{0}' : ask.cost} size={26} />
@@ -611,7 +635,9 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         <Text style={styles.hint}>{covers ? 'Paying' : short ? `Paying ${paid} of ${ask.total}` : "Paying (colours don't match)"}</Text>
         <PoolPips pool={paying} size={18} />
       </View>
-      {confirmShort ? (
+      {waiting ? (
+        <Row primary disabled label={waiting} onPress={() => {}} />
+      ) : confirmShort ? (
         <>
           <Text style={styles.warn}>{`Paid ${paid} of ${ask.total}. Continue anyway?`}</Text>
           <Row primary label="Continue" hint="in case the engine missed a discount" onPress={() => rules.pay(ask, { sources: picked, colors, short: { paid, expected: ask.total } })} />
