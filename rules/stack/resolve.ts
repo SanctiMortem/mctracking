@@ -1350,6 +1350,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** Ids of the tokens this item's last "create" made, and whether the effect asking may act on them before they exist at the table. */
   let createdNow: string[] = [];
   let createdOk = false;
+  /** The tokens just made are copies of this item's own target ("a token that's a copy of target creature. It gains haste."): "it" is the token. */
+  let copiedTarget = false;
   /** The permanents whose abilities this item countered ("that permanent loses all abilities"). */
   let counteredSources: string[] = [];
   /** The spells and abilities this item targets (or targeted: one it just countered is still known here). */
@@ -1421,10 +1423,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // "Exile this" on an instant or sorcery: the spell's own card, wherever it waits while on the stack.
     if (spec.quantifier === 'this' && item.kind === 'spell' && !spec.zone && item.source.iid && table.cards[item.source.iid] && zoneNow(item.source.iid) !== 'battlefield' && zoneNow(item.source.iid) !== 'gone') return [item.source.iid];
+    // 400.7e: "when this dies, you may exile it" (The Balrog of Moria): a trigger about its own source leaving the
+    // battlefield finds the card it became in the graveyard (a public zone), for an effect that moves it on.
+    if (spec.quantifier === 'this' && !spec.zone && item.kind === 'triggered' && item.source.iid && context.iid === item.source.iid && context.lki
+      && (effectKind === 'exile' || effectKind === 'bounce' || effectKind === 'move') && zoneNow(item.source.iid) === 'graveyard') return [item.source.iid];
     if (spec.quantifier === 'this') return inZone(item.source.iid) ? [item.source.iid!] : [];
     // "It gains haste until end of turn" right after "create a token": the tokens this item just made
     // (only for effects that live beside the table: keywords, +N/+N, counters).
-    if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && !firstTargetIid()) return [...createdNow];
+    if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && (!firstTargetIid() || copiedTarget)) return [...createdNow];
     // (A trigger about several objects — "one or more Cats die" — whose effect then speaks of the card it just
     // exiled, "exile this, then return it": none of the trigger's objects is there, so the words below decide.)
     // In a "when you do" trigger (603.12), "it" after one of its own targeted effects is that target, before
@@ -2369,6 +2375,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             }
           }
           if (!src.length) return manual(`create ${n} token copies of ${describeSpec(e.token.copyOf)}`);
+          // The ids the copies will get (game/core mints them in order), for "it gains haste" right after (707.2: the token, not its original).
+          const madeBefore = out.tableEvents.reduce((k, ev) => k + (ev.type === 'token_create' ? Math.max(1, ev.count) : ev.type === 'copy' ? 1 : 0), 0);
+          const madeIds: string[] = [];
           for (const iid of src) {
             const card = table.cards[iid];
             // 707.2 / 708.2: a copy of a face-down permanent copies what it is while face down: a 2/2 creature with
@@ -2383,8 +2392,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               out.tableEvents.push({ type: 'token_create', seat, def, count: n, ...(e.token.tapped ? { tapped: true } : {}) });
               if (Object.keys(exceptions).length) (out.copies ??= []).push({ defId: def.id, seat, exceptions });
               lastAffected = '@created';
+              for (let k = 0; k < n; k++) madeIds.push(`c${table.nextIid + madeBefore + madeIds.length}`);
             }
           }
+          createdNow = madeIds;
+          copiedTarget = TARGETED_OBJECT.has(q);
           if (e.token.except && !e.token.exceptions) manual(`token copy "except ${e.token.except}": apply that by hand`);
           if (e.token.attacking) for (const iid of src) for (const seat of who) tokensEnterAttacking(defIdOf(table.cards[iid]), seat, e.token.attackTarget, 'copy', n ?? 1);
           return;

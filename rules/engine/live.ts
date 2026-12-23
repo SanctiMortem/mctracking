@@ -310,7 +310,13 @@ export const anyTypeCost = (cost: string): string => {
 export function modeWords(oracleText: string | null | undefined, modes: Effect[][]): string[] {
   const lines = (oracleText ?? '').split('\n').filter((l) => /^\s*[•●]/.test(l)).map((l) => l.replace(/^\s*[•●]\s*/, '').replace(/^\{[^}]+\}\s*—\s*/, ''));
   if (lines.length === modes.length) return lines;
-  return modes.map((m, k) => m.map((e) => (e.kind === 'unparsed' ? e.text : e.kind.replace(/_/g, ' '))).join(' · ') || `Mode ${k + 1}`);
+  // Spree (702.172): "+ {2}{R} — Untap …": each mode's own words, with the extra cost it adds.
+  const spree = (oracleText ?? '').split('\n').filter((l) => /^\s*\+\s*\{/.test(l)).map((l) => {
+    const m = /^\s*\+\s*((?:\{[^}]+\})+)\s*—\s*(.*)$/.exec(l);
+    return m ? `${m[2].trim()} (+${m[1]})` : l.replace(/^\s*\+\s*/, '');
+  });
+  if (spree.length === modes.length) return spree;
+  return modes.map((m, k) => m.map((e) => { if (e.kind === 'unparsed') return e.text; try { return effectWords(e) || e.kind.replace(/_/g, ' '); } catch { return e.kind.replace(/_/g, ' '); } }).join(' · ') || `Mode ${k + 1}`);
 }
 
 /** A permanent's ward cost ("{2}", "Pay 3 life"), from its printed ward or a granted "ward {N}"; null without ward. */
@@ -1044,7 +1050,7 @@ class Live {
     const aim = (a: { defender: SeatId; planeswalker?: string }) => (a.planeswalker ? nameOfCard(this.table, a.planeswalker) : seatName(a.defender));
     let back = unblocked[0].iid;
     if (unblocked.length > 1) {
-      const a = this.choose({ kind: 'choose_objects', seat, among: unblocked.map((x) => x.iid), min: 1, max: 1, text: `${who}: ninjutsu for ${name} — return which unblocked attacker to your hand? ${name} attacks what it attacked (702.49a)` }) as string[];
+      const a = this.choose({ kind: 'choose_objects', seat, among: unblocked.map((x) => x.iid), min: 1, max: 1, text: `${who}: ninjutsu for ${name} — return which unblocked attacker to your hand? ${name} will attack what that creature attacked (702.49a)` }) as string[];
       const pick = unblocked.find((x) => x.iid === a?.[0]);
       if (!pick) throw new Error(`${name}: choose one of your unblocked attackers to return (702.49a)`);
       back = pick.iid;
@@ -1949,7 +1955,10 @@ class Live {
     if (altPick?.alt === 'sneak') {
       const unblocked = (this.snap.overlay.combat?.attackers ?? []).filter((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat);
       if (!unblocked.length) throw new Error(`${def.name}: you need an unblocked attacker to return (702.190a)`);
-      const back = unblocked.length === 1 ? unblocked[0] : unblocked.find((a) => a.iid === (this.choose({ kind: 'choose_objects', seat, among: unblocked.map((a) => a.iid), min: 1, max: 1, text: `${who}: sneak ${def.name} — return which unblocked attacker to its owner's hand? (702.190a)` }) as string[])[0]) ?? unblocked[0];
+      // Asked once (the question used to sit inside the search, asked again per attacker: the second pick was lost).
+      const picked = unblocked.length === 1 ? null : (this.choose({ kind: 'choose_objects', seat, among: unblocked.map((a) => a.iid), min: 1, max: 1, text: `${who}: sneak ${def.name} — return which unblocked attacker to its owner's hand? ${def.name} attacks what that creature attacked (702.190a)` }) as string[])?.[0];
+      const back = unblocked.length === 1 ? unblocked[0] : unblocked.find((a) => a.iid === picked);
+      if (!back) throw new Error(`${def.name}: choose one of your unblocked attackers to return (702.190a)`);
       cast.sneakAttacks = { defender: back.defender, ...(back.planeswalker ? { planeswalker: back.planeswalker } : {}) };
       bargain.push({ type: 'move', seat: this.table.cards[back.iid].owner, iids: [back.iid], to: 'hand' });
     }
