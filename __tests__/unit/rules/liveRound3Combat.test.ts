@@ -183,6 +183,7 @@ describe('commander rules (903)', () => {
     const index = g.behaviourOf('Shadow')!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && a.zone === 'command');
     expect(index).toBeGreaterThanOrEqual(0);
     g.act({ kind: 'activate', seat: 0, iid: shadow, index, pay: { self: true } });
+    g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 1 });
     expect(g.t.players[0].zones.battlefield).toContain(shadow);
     expect(g.t.players[0].zones.hand).toContain(elf);
     expect(g.t.players[0].commanderCasts).toEqual({});

@@ -1025,32 +1025,87 @@ class Live {
   }
 
   /**
-   * Ninjutsu (702.49a): pay, return an unblocked attacker you control to its owner's hand, and put
-   * this card onto the battlefield tapped and attacking the same player. Simplification: done at
-   * once rather than as an ability on the stack (nobody can respond to it here).
+   * Ninjutsu (702.49a): an activated ability of the card in your hand (702.49d: or command zone). Its costs are
+   * paid as it is activated: the mana, revealing the card (it stays revealed while the ability is on the stack,
+   * 702.49b) and returning an unblocked attacker you control to its owner's hand. The ability then waits on the
+   * stack like any other (players may respond); as it resolves, the card, if it is still there, is put onto the
+   * battlefield tapped and attacking what the returned creature attacked (702.49c; `resolveTop`). The Ninja was
+   * never declared as an attacker: no "whenever … attacks" triggers (508.3a, 508.4).
    */
-  private ninjutsu(seat: SeatId, iid: string, costs: Cost[], name: string, pay?: Payment) {
-    if (!this.table.players[seat].zones.hand.includes(iid) && !this.table.players[seat].zones.command.includes(iid)) throw new Error(`${name}: ninjutsu is activated from your hand`);
+  private ninjutsu(seat: SeatId, iid: string, costs: Cost[], b: CardBehaviour, face: number, index: number, pay?: Payment) {
+    const name = b.name;
+    const from = this.table.players[seat].zones.hand.includes(iid) ? 'hand' as const : this.table.players[seat].zones.command.includes(iid) ? 'command' as const : null;
+    if (!from) throw new Error(`${name}: ninjutsu is activated from your hand (702.49a)`);
     const combat = this.snap.overlay.combat;
-    const unblocked = (combat?.attackers ?? []).filter((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat);
+    const unblocked = (combat?.attackers ?? []).filter((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat && this.zoneOf(a.iid) === 'battlefield');
     if (!combat || !unblocked.length) throw new Error(`${name}: you need an unblocked attacker to return (702.49a)`);
-    const back = unblocked.length === 1 ? unblocked[0].iid
-      : ((this.choose({ kind: 'choose_objects', seat, among: unblocked.map((a) => a.iid), min: 1, max: 1, text: `${this.table.players[seat]?.name}: ninjutsu, return which unblocked attacker?` }) as string[])[0] ?? unblocked[0].iid);
-    const was = unblocked.find((a) => a.iid === back)!;
-    this.tapSources(seat, pay);
-    for (const c of costs) if (c.kind === 'mana') this.payMana(seat, c.mana, manaCostValue(c.mana), `${name} (ninjutsu)`, { self: pay?.self });
-    const owner = this.table.cards[back].owner;
-    this.settleWith([
-      { type: 'move', seat: owner, iids: [back], to: 'hand' },
-      { type: 'move', seat, iids: [iid], to: 'battlefield', put: true },
-      { type: 'tap', seat, iids: [iid], tapped: true },
-    ], []);
-    const now = this.snap.overlay.combat;
-    if (now) {
-      const attackers = [...now.attackers.filter((a) => a.iid !== back), { iid, defender: was.defender, ...(was.planeswalker ? { planeswalker: was.planeswalker } : {}), blockedBy: [], blocked: false }];
-      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'combat', combat: { ...now, attackers } }) };
+    const who = this.table.players[seat]?.name;
+    const seatName = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
+    const aim = (a: { defender: SeatId; planeswalker?: string }) => (a.planeswalker ? nameOfCard(this.table, a.planeswalker) : seatName(a.defender));
+    let back = unblocked[0].iid;
+    if (unblocked.length > 1) {
+      const a = this.choose({ kind: 'choose_objects', seat, among: unblocked.map((x) => x.iid), min: 1, max: 1, text: `${who}: ninjutsu for ${name} — return which unblocked attacker to your hand? ${name} attacks what it attacked (702.49a)` }) as string[];
+      const pick = unblocked.find((x) => x.iid === a?.[0]);
+      if (!pick) throw new Error(`${name}: choose one of your unblocked attackers to return (702.49a)`);
+      back = pick.iid;
     }
-    this.note(`${name}: ninjutsu — returned ${nameOfCard(this.table, back)}, it's attacking (702.49a)`);
+    const was = unblocked.find((a) => a.iid === back)!;
+    const returned = nameOfCard(this.table, back);
+    const item: NewItem = {
+      ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat }),
+      effects: [],
+      text: `${name} — ninjutsu: enters tapped and attacking ${aim(was)} (returned ${returned})`,
+      context: { player: was.defender },
+      ninjutsu: { from, defender: was.defender, ...(was.planeswalker ? { planeswalker: was.planeswalker } : {}), returned },
+    };
+    // 602.2a-b: on the stack first, then the costs (a creature returned to its owner's hand is a cost: if the
+    // ability is countered, it stays there).
+    this.stack = applyStack(this.stack, { type: 'push', seat, item });
+    this.tapSources(seat, pay);
+    for (const c of costs) if (c.kind === 'mana') this.payMana(seat, c.mana, manaCostValue(c.mana), `${name} (ninjutsu)`, { self: pay?.self, short: pay?.short });
+    this.flushFlex(seat);
+    const top = topItem(this.stack);
+    const selfInfo = objInfo(this.table, iid);
+    const owner = this.table.cards[back].owner;
+    const token = this.table.cards[back].isToken;
+    this.settleWith([{ type: 'move', seat: owner, iids: [back], to: 'hand' }], []);
+    if (top && selfInfo && this.hears('activates')) this.fire([{ kind: 'activated', seat, obj: selfInfo, mana: false, stackId: top.id }]);
+    this.note(`${who} activated ninjutsu: ${name} is revealed; ${returned} went back to ${owner === seat ? 'their' : `${seatName(owner)}'s`} hand${token ? ' (a token: it ceases to exist, 704.5d)' : ''}; when the ability resolves, ${name} enters tapped and attacking ${aim(was)} (702.49a)`);
+  }
+
+  /**
+   * 702.49a / 702.49c: a ninjutsu ability resolving: the card, if it is still where the ability works from, is put
+   * onto the battlefield tapped (the move and tap events); `attack` then puts it into combat once it is there.
+   */
+  private ninjutsuEnters(top: StackItem): { events: TableEvent[]; attack: () => void } | null {
+    const nj = top.ninjutsu;
+    const src = top.source.iid;
+    if (!nj || !src) return null;
+    const card = this.table.cards[src];
+    const zone = this.zoneOf(src);
+    const there = !!card && card.owner === top.controller && (zone === 'hand' || (nj.from === 'command' && zone === 'command'));
+    if (!there) {
+      this.note(`${top.source.name}: ninjutsu — the card is no longer in ${nj.from === 'command' ? 'the hand or command zone' : 'the hand'}, so nothing enters (702.49a)`);
+      return null;
+    }
+    return {
+      events: [{ type: 'move', seat: top.controller, iids: [src], to: 'battlefield', put: true }, { type: 'tap', seat: top.controller, iids: [src], tapped: true }],
+      attack: () => {
+        const now = this.snap.overlay.combat;
+        const isCreature = /\bCreature\b/.test(charsFor(this.view, this.behaviourOf)(src)?.typeLine ?? '');
+        const pwOk = !nj.planeswalker || (this.zoneOf(nj.planeswalker) === 'battlefield' && this.table.cards[nj.planeswalker]?.controller === nj.defender);
+        if (this.zoneOf(src) !== 'battlefield') return;
+        // 506.3a: a noncreature never attacks; 508.4a: the player left, or the planeswalker is gone: it enters, not attacking.
+        if (!now || now.attackingSeat !== this.table.cards[src].controller || !isCreature || (nj.defender !== GOLDFISH && this.table.players[nj.defender]?.lost) || !pwOk) {
+          this.note(`${top.source.name}: ninjutsu — it enters tapped, but it isn't attacking (${!isCreature ? '506.3a' : '508.4a'})`);
+          return;
+        }
+        // 508.4d: it enters unblocked; it was never declared as an attacker (no attack triggers, 508.3a).
+        const attackers = [...now.attackers.filter((a) => a.iid !== src), { iid: src, defender: nj.defender, ...(nj.planeswalker ? { planeswalker: nj.planeswalker } : {}), blockedBy: [], blocked: false }];
+        this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'combat', combat: { ...now, attackers } }) };
+        this.note(`${top.source.name}: ninjutsu — it enters tapped and attacking ${nj.planeswalker ? nameOfCard(this.table, nj.planeswalker) : nj.defender === GOLDFISH ? 'the goldfish' : this.table.players[nj.defender]?.name}, unblocked (702.49c, 508.4d)`);
+      },
+    };
   }
 
   /**
@@ -2571,7 +2626,7 @@ class Live {
     if (a.zone && a.zone !== 'battlefield' && (this.zoneOf(iid) !== a.zone || card.owner !== seat)) throw new Error(`${b.name}: ${a.keyword ?? 'that ability'} works only from your ${a.zone}`);
     if (!byHand) { const v = activateVerdict(this.view, this.behaviourOf, seat, iid, a); if (v.check) this.note(v.check); }
     const selfInfo = charsFor(this.view, this.behaviourOf)(iid) ?? objInfo(this.table, iid);
-    if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b.name, pay); return; }
+    if (a.keyword === 'ninjutsu') { this.ninjutsu(seat, iid, a.costs, b, face, index, pay); return; }
     if (a.keyword === 'foretell') {
       // 702.143a / 116.2h: a special action, any time you have priority during your turn: {2}, exile it
       // from your hand face down. No stack; nobody else learns which card it is.
@@ -3003,6 +3058,9 @@ class Live {
         if (omen) { (r.shuffles ??= []).push({ seat: this.table.cards[src].owner }); this.note(`${top.source.name}: an Omen — ${srcDef?.name.split(' // ')[0]} is shuffled into its owner's library`); }
       }
     }
+    // 702.49a: a ninjutsu ability resolving puts its card onto the battlefield tapped (attacking, after the move below).
+    const ninja = top.kind === 'activated' && top.ninjutsu && r.outcome === 'resolved' ? this.ninjutsuEnters(top) : null;
+    if (ninja) tableEvents = [...tableEvents, ...ninja.events];
     const onFieldBefore = new Set(this.table.players.flatMap((p) => p.zones.battlefield));
     // 603.12: "When you do, …": a reflexive trigger triggered during this resolution; it goes on the stack with the
     // other triggers the resolution made, in the order their controller chooses (603.3b), its targets chosen as it does.
@@ -3013,6 +3071,7 @@ class Live {
       return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
     });
     this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, top.kind !== 'spell' || this.isPermanentCardSafe(src) ? src : null, reflexive);
+    ninja?.attack();
     // 702.185a–b: exiled by its own warp ability (the delayed trigger made as it resolved): its owner may cast it
     // for as long as it stays exiled, once this turn has ended. (Exiled any other way, it has no such permission.)
     const warpedNow = top.kind !== 'spell' && /^delayed:.*:warp$/.test(top.source.oracleId ?? '') ? top.context?.iid : undefined;
@@ -3387,7 +3446,7 @@ class Live {
     const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && this.table.cards[a.planeswalker]?.controller === seat));
     if (this.flowOn()) {
       const open = canAct(this.view, this.behaviourOf, seat, { publicOnly: true });
-      if (seat === this.table.activeSeat) return open;
+      if (seat === this.table.activeSeat) return open || this.ninjutsuWindow(seat, step, between);
       return (step === 'declare_attackers' || between) && inCombat && (open || (this.table.players[seat]?.zones.hand.length ?? 0) > 0);
     }
     if (seat !== this.table.activeSeat) {
@@ -3396,6 +3455,29 @@ class Live {
     }
     return canAct(this.view, this.behaviourOf, seat);
   }
+
+  /**
+   * The table's auto-pass, the attacking player after blocks (or no blocks) and between first-strike and regular
+   * damage: a deck with ninjutsu or sneak cards (702.49a, 702.190a) needs that priority, with an unblocked attacker
+   * on the table and a card in hand. Decided from the deck, never from the hand's contents (AUTO_PASS_DESIGN §9
+   * privacy): the wait says the deck has such cards, not that the hand holds one.
+   */
+  private ninjutsuWindow(seat: SeatId, step: Step, between: boolean): boolean {
+    if (step !== 'declare_blockers' && !between) return false;
+    const me = this.table.players[seat];
+    if (!me || !me.zones.hand.length) return false;
+    const combat = this.snap.overlay.combat;
+    if (!combat?.attackers.some((a) => !a.blocked && this.table.cards[a.iid]?.controller === seat && me.zones.battlefield.includes(a.iid))) return false;
+    const key = `${seat}`;
+    const known = this.swapDecks.get(key);
+    if (known !== undefined) return known;
+    const has = Object.values(this.table.cards).some((c) => c.owner === seat && !c.isToken && (this.behaviourOf(c.defId)?.faces ?? []).some((f) => f.abilities.some((a) =>
+      (a.kind === 'keyword' && /^(commander )?ninjutsu$|^sneak$/i.test(a.name)) || (a.kind === 'activated' && a.keyword === 'ninjutsu'))));
+    this.swapDecks.set(key, has);
+    return has;
+  }
+  /** Per seat: does the deck hold a ninjutsu or sneak card (a deck doesn't change during a step's passes). */
+  private swapDecks = new Map<string, boolean>();
 
   /** With the stack not empty and the table's auto-pass on, does priority stop for this seat? */
   private stopsOnStack(seat: SeatId): boolean {

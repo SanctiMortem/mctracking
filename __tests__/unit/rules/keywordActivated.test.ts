@@ -214,6 +214,10 @@ describe('keywords with activated abilities', () => {
     expect(g.refusal({ kind: 'activate', seat: 0, iid: ninja, index: idx, pay: { self: true } })).toMatch(/after blockers/);
     for (let i = 0; i < 8 && g.t.step !== 'declare_blockers'; i++) { const q = g.question; if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else g.act({ kind: 'pass', seat: g.snap.stack.priority! }); }
     g.act({ kind: 'activate', seat: 0, iid: ninja, index: idx, pay: { self: true } });
+    // The ability uses the stack (702.49a): the Elf went back as a cost; the Ninja enters as it resolves.
+    expect(names(g, 'hand')).toContain('Elf');
+    expect(g.field('Shadow Ninja')).toHaveLength(0);
+    g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 1 });
     expect(g.field('Shadow Ninja')).toHaveLength(1);
     expect(g.t.cards[g.field('Shadow Ninja')[0]].tapped).toBe(true);
     expect(names(g, 'hand')).toContain('Elf');
