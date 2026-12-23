@@ -19,12 +19,20 @@ const CARDS: Record<string, CardSpec> = {
   Healer: ['Creature — Human Cleric', '', ['1', '1'], 1, '{W}'],
   Bard: ['Creature — Human Bard', '', ['1', '1'], 1, '{U}'],
   Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  Seer: ['Creature — Human Ninja', '', ['1', '1'], 1, '{B}'],
 };
 const RECORDS = {
   // "Whenever another creature you control enters, you gain 1 life."
   Healer: record('Healer', [{ kind: 'triggered', event: ANOTHER_ENTERS, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]),
   // "Whenever another creature you control enters, draw a card."
   Bard: record('Bard', [{ kind: 'triggered', event: ANOTHER_ENTERS, effects: [{ kind: 'draw', who: 'you', amount: 1 }] }]),
+  // Yuriko-like: "Whenever another creature you control enters, reveal the top card of your library and put it into
+  // your hand. Each opponent loses life equal to that card's mana value."
+  Seer: record('Seer', [{ kind: 'triggered', event: ANOTHER_ENTERS, effects: [
+    { kind: 'reveal', who: 'you', what: 'top_of_library' },
+    { kind: 'move', what: { quantifier: 'that', noun: 'card' }, from: 'library', to: 'hand' },
+    { kind: 'lose_life', who: 'each_opponent', amount: { stat: 'mana_value', of: { quantifier: 'that' } } },
+  ] }]),
 };
 
 describe('Phyrexian mana: which symbol each question is about (107.4f)', () => {
@@ -64,8 +72,25 @@ describe('trigger order labels (603.3b)', () => {
     expect(healers).toHaveLength(2);
     // The twins: what they do, then what set them off.
     for (const l of healers) expect(l).toMatch(/^Healer \(trigger\) — .*gain 1 life.* \(Bear\)$/);
-    // The one of its kind: no "does" part, but what set it off.
+    // The one of its kind also says what it does, and what set it off.
     const bard = labels.find((l) => l.startsWith('Bard'))!;
-    expect(bard).toMatch(/^Bard \(trigger\) \(Bear\)$/);
+    expect(bard).toMatch(/^Bard \(trigger\) — draw.* \(Bear\)$/);
+    // The question says which end resolves first.
+    expect(q.text).toMatch(/order your triggers/);
+    expect(q.text).toMatch(/last one goes on top and resolves first/);
+  });
+
+  it('a reveal trigger never shows the triggering creature\'s mana value as the life lost (Yuriko)', () => {
+    const g = new LiveTable(CARDS, [['Seer', 'Bard', 'Bear', 'Forest'], []], RECORDS).put(0, 'Seer', 'Bard').act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: { self: true } });
+    for (let i = 0; i < 10 && g.question?.kind !== 'order_items' && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    const q = g.question;
+    expect(q?.kind).toBe('order_items');
+    if (q?.kind !== 'order_items') return;
+    const seer = q.items.map((x) => x.label).find((l) => l.startsWith('Seer'))!;
+    expect(seer).toMatch(/^Seer \(trigger\) — reveal/);
+    // Bear's mana value is 2: the life lost is the revealed card's, not a number known now.
+    expect(seer).not.toMatch(/\b2 life/);
+    expect(seer).toMatch(/\(Bear\)$/);
   });
 });

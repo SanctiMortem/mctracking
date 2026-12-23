@@ -335,6 +335,23 @@ export function modeWords(oracleText: string | null | undefined, modes: Effect[]
   return modes.map((m, k) => m.map((e) => { if (e.kind === 'unparsed') return e.text; try { return effectWords(e) || e.kind.replace(/_/g, ' '); } catch { return e.kind.replace(/_/g, ' '); } }).join(' · ') || `Mode ${k + 1}`);
 }
 
+/**
+ * A trigger's effects in words for the order question (603.3b), with the numbers known now (`known`). Once an
+ * effect brings in a new object ("reveal the top card", "create a token", a search), the later "that card's mana
+ * value" is about that new object, which nobody knows yet: those amounts stay in words, never the triggering
+ * creature's number (Yuriko).
+ */
+const NEW_THAT = new Set(['reveal', 'dig', 'look_at', 'search_library', 'create_token', 'mill', 'draw', 'reveal_until', 'exile_top', 'discover', 'manifest', 'surveil', 'scry']);
+export function triggerDoes(effects: Effect[], known: (e: Effect) => Effect): string {
+  let fresh = false;
+  return effects.map((e) => {
+    let w = '';
+    try { w = e.kind === 'unparsed' ? e.text : effectWords(fresh ? e : known(e)) || e.kind.replace(/_/g, ' '); } catch { w = e.kind.replace(/_/g, ' '); }
+    if (NEW_THAT.has(e.kind) || (e.kind === 'move' && (e as { from?: string }).from === 'library')) fresh = true;
+    return w;
+  }).filter(Boolean).join(', then ');
+}
+
 /** A permanent's ward cost ("{2}", "Pay 3 life"), from its printed ward or a granted "ward {N}"; null without ward. */
 export function wardCost(table: TableState, behaviourOf: BehaviourOf, iid: string, keywords: string[]): string | null {
   const w = wardOf(table, behaviourOf, iid, keywords);
@@ -858,19 +875,18 @@ class Live {
     for (const seat of [...this.stack.mustOrder]) {
       const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
       let ids = mine.map((x) => x.id);
-      // Each told apart by what it does (with the numbers known now) when two have the same name, and by what set it
-      // off when that isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla entered)").
+      // Each names its source and says what it does (with the numbers known now), and what set it off when that
+      // isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla)").
       const label = (x: StackItem) => {
         const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
-        const twin = mine.some((y) => y !== x && y.text === x.text);
-        const does = twin ? x.effects.map((e) => effectWords(withKnownAmounts(e, env))).filter(Boolean).join(', then ') : '';
+        const does = triggerDoes(x.effects, (e) => withKnownAmounts(e, env));
         const iid = x.context?.iid;
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
         return `${x.text}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
       };
       // Identical triggers (same ability, same targets): any order is the same, so don't ask.
       if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
-        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x) })), text: `${this.table.players[seat]?.name}: order your triggers` }) as string[];
+        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x) })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first` }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
