@@ -322,6 +322,11 @@ export class AiPlayer implements Opponent {
     const mine = view.activeSeat === this.seat;
     const main = view.step === 'main1' || view.step === 'main2';
     if (s.stack.items.length) return this.planResponse(view, s); // responses only with a plan's held counterspell
+    // Ninjutsu (702.49a): after blocks, swap an unblocked attacker for a better Ninja it can pay for.
+    if (mine && (view.step === 'declare_blockers' || view.step === 'combat_damage')) {
+      const nj = this.ninjutsu(view, s, chars);
+      if (nj) return nj;
+    }
     if (!mine || !main) return null;
 
     // 1. The land drop.
@@ -352,6 +357,65 @@ export class AiPlayer implements Opponent {
     const other = this.activations(view, s, chars, false, view.step === 'main2' ? undefined : 'untapped_creatures');
     if (other) return other;
     return null;
+  }
+
+  /**
+   * Ninjutsu (702.49a): with an unblocked attacker of its own, the computer swaps in a Ninja from its hand (or a
+   * commander ninjutsu card from the command zone) when it can pay for it and the Ninja is worth more in this combat:
+   * more power, or a combat-damage trigger of its own. It returns its least valuable unblocked attacker, never a
+   * commander and never a token worth keeping. Once per card and turn (the activation cap stops loops).
+   */
+  private ninjaBack: string | null = null;
+  private ninjutsu(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
+    const combat = s.overlay.combat;
+    const me = view.players[this.seat];
+    if (!combat || !me) return null;
+    const unblocked = combat.attackers.filter((a) => !a.blocked && view.cards[a.iid]?.controller === this.seat && me.zones.battlefield.includes(a.iid) && !view.cards[a.iid].commander);
+    if (!unblocked.length) return null;
+    const ev = this.ev(view);
+    const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
+    const power = (iid: string) => chars(iid)?.power ?? 0;
+    const keep = (iid: string) => this.value(view, chars, iid) + (view.cards[iid].isToken && power(iid) >= 3 ? 4 : 0);
+    const back = [...unblocked].sort((a, b) => keep(a.iid) - keep(b.iid))[0];
+    let best: { action: RulesAction; gain: number; name: string } | null = null;
+    for (const zone of ['hand', 'command'] as const) {
+      for (const iid of me.zones[zone]) {
+        const c = view.cards[iid];
+        if (!c) continue;
+        const b = this.bOf(view, iid);
+        const abilities = b?.faces[0]?.abilities ?? [];
+        const index = abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && (a.zone ?? 'hand') === zone);
+        const a = abilities[index];
+        if (!a || a.kind !== 'activated') continue;
+        const key = `act:${iid}:${index}`;
+        if (this.activated.has(key) || this.refused.has(key)) continue;
+        if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: 0 })) continue;
+        const mana = a.costs.filter((x): x is Extract<typeof x, { kind: 'mana' }> => x.kind === 'mana').map((x) => x.mana).join('');
+        const pay = this.payForAbility(view, iid, mana);
+        if (pay === null) continue;
+        const def = view.defs[c.defId];
+        const ninjaPower = Number(def?.power) || 0;
+        const onHit = abilities.some((x) => x.kind === 'triggered' && (x.event as { on?: string }).on === 'deals_combat_damage_to_player');
+        // Combat damage is about to be (or was just) dealt: a Ninja that comes in after the regular damage deals none.
+        if (view.step === 'combat_damage' && !(combat.damageSteps === 1 && combat.struckFirst.length)) continue;
+        const gain = ninjaPower - power(back.iid) + (onHit ? 3 : 0) + (zone === 'command' ? 1 : 0);
+        if (gain <= 0) continue;
+        if (!best || gain > best.gain) best = { action: { kind: 'activate', seat: this.seat, iid, index, face: 0, ...(pay !== 'none' ? { pay } : {}) }, gain, name: def?.name ?? 'a Ninja' };
+      }
+    }
+    if (!best || best.action.kind !== 'activate') return null;
+    this.activated.add(`act:${best.action.iid}:${best.action.index}`);
+    this.ninjaBack = back.iid;
+    this.lastWhy = `ninjutsu: ${best.name} in for ${this.nameOf(view, back.iid)}`;
+    return best.action;
+  }
+
+  /** A card with ninjutsu, and a creature of its own that can attack this turn (untapped, not summoning sick). */
+  private holdForNinjutsu(view: TableState, chars: CharsOf, iid: string, ours: string[]): boolean {
+    const ninja = (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && (a.zone ?? 'hand') === 'hand');
+    if (!ninja) return false;
+    const ev = this.ev(view);
+    return ours.some((x) => !view.cards[x]?.tapped && !summoningSick(ev, chars, x) && (chars(x)?.power ?? 0) > 0);
   }
 
   private spellEffects(view: TableState, iid: string): Effect[] {
@@ -415,6 +479,8 @@ export class AiPlayer implements Opponent {
       // A spell the engine can't read would leave its effect to the human: not cast. A permanent still has its body.
       if (!permanent && (!effects.length || hasUnread(effects))) continue;
       if (permanent && this.skipThisTurn) continue;
+      // A Ninja is kept for combat in main 1 while a creature of its own can attack (it comes in by ninjutsu instead).
+      if (view.step === 'main1' && me.zones.hand.includes(iid) && this.holdForNinjutsu(view, chars, iid, ours)) continue;
       const inYard = yard.includes(iid);
       // Alternative costs: the ones that cast a card from the graveyard (the plain cost otherwise); with a plan,
       // also overload and dash where the plan says so (when it can pay, else the plain cost).
@@ -729,6 +795,8 @@ export class AiPlayer implements Opponent {
           return [pick, ...q.among.filter((a) => a !== pick && a !== `p${this.seat}`), ...q.among.filter((a) => a === `p${this.seat}` && a !== pick)].slice(0, Math.max(1, q.min));
         }
         if (/attack .*with which creatures/i.test(q.text)) return this.attackers(view, q, chars);
+        // The ninjutsu it chose: return the attacker it planned to.
+        if (/ninjutsu for .* return which unblocked attacker/i.test(q.text) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
         if (/block with which creatures/i.test(q.text)) return this.blockers(view, q, s, chars);
         const harmful = this.slotHarmful(s);
         if (harmful !== null) {

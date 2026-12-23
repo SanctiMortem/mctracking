@@ -236,3 +236,32 @@ describe('the attacking player gets priority after blocks when a Ninja could swa
     expect(g.t.step).not.toBe('declare_blockers');
   });
 });
+
+describe('the computer uses ninjutsu', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { AiPlayer } = require('@/rules/ai/player') as typeof import('@/rules/ai/player');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { viewFor } = require('@/game/view') as typeof import('@/game/view');
+
+  it('after no blocks it swaps its smaller unblocked attacker for a Ninja it can pay for, and the Ninja connects', () => {
+    const g = table([['Bear', 'Forest', 'Shade'], []]).put(0, 'Bear', 'Forest');
+    toBlockers(g, [{ name: 'Bear' }]);
+    const a = new AiPlayer(0, g.behaviourOf).decide(viewFor(g.t, 0));
+    expect(a).toMatchObject({ kind: 'activate', iid: g.hand('Shade') });
+    g.act(a!);
+    expect(names(g, 0, 'hand')).toEqual(['Bear', 'Shade']);
+    g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 1 });
+    toMain2(g);
+    expect(g.t.players[1].life).toBe(37);
+  });
+
+  it('it keeps the attacker when it cannot pay, or when the Ninja is no better', () => {
+    const big: Record<string, CardSpec> = { ...ALL, Ogre: ['Creature — Ogre', '', ['5', '5'], 5, '{4}{G}'] };
+    const poor = new LiveTable(big, [['Bear', 'Shadow'], []], RECORDS).put(0, 'Bear');
+    toBlockers(poor, [{ name: 'Bear' }]);
+    expect(new AiPlayer(0, poor.behaviourOf).decide(viewFor(poor.t, 0))).toMatchObject({ kind: 'pass' });
+    const rich = new LiveTable(big, [['Ogre', 'Forest', 'Shadow'], []], RECORDS).put(0, 'Ogre', 'Forest');
+    toBlockers(rich, [{ name: 'Ogre' }]);
+    expect(new AiPlayer(0, rich.behaviourOf).decide(viewFor(rich.t, 0))).toMatchObject({ kind: 'pass' });
+  });
+});
