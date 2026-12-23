@@ -86,6 +86,35 @@ export function optionalInfo(opts: OptionalCost[], counts: Partial<Record<Option
   return out;
 }
 
+/**
+ * 601.2b before 601.2f: a modal spell whose total depends on the modes chosen: escalate (702.120a, each mode beyond the
+ * first), spree and tiered (702.172a, 702.183a: each chosen mode's own cost), entwine (702.42a: all modes for its cost).
+ * The pay sheet asks the modes first, so its total includes them; null for any other card (its modes are asked after).
+ */
+export interface ModalCosts { modes: number; min: number; max: number; costs: (string | null)[]; escalate?: string; entwine?: string }
+
+export function modalCostsOf(behaviourOf: BehaviourOf, defId: string, face = 0): ModalCosts | null {
+  const abilities = behaviourOf(defId)?.faces[face]?.abilities ?? [];
+  const spell = abilities.find((a) => a.kind === 'spell');
+  const modal = spell?.kind === 'spell' ? spell.effects.find((e) => e.kind === 'choose_modes') : undefined;
+  if (modal?.kind !== 'choose_modes' || modal.allIf) return null;
+  const mana = (k: string) => { const a = abilities.find((x) => x.kind === 'keyword' && x.name.toLowerCase() === k); const p = a?.kind === 'keyword' ? (a.param ?? '').trim() : ''; return /^(\{[^}]+\})+$/.test(p) ? p : undefined; };
+  const costs = modal.modes.map((_, k) => { const c = modal.modeCosts?.[k]; return c && /^(\{[^}]+\})+$/.test(c.trim()) ? c.trim() : null; });
+  const escalate = mana('escalate');
+  const entwine = mana('entwine');
+  if (!escalate && !entwine && !costs.some(Boolean)) return null;
+  return { modes: modal.modes.length, min: modal.min, max: modal.max, costs, ...(escalate ? { escalate } : {}), ...(entwine ? { entwine } : {}) };
+}
+
+/** What the chosen modes add to the total, as the engine charges it (rules/engine/live.ts cast). */
+export function modeExtras(m: ModalCosts, picked: number[]): ExtraCost[] {
+  const out: ExtraCost[] = [];
+  if (m.escalate && picked.length > 1) out.push({ mana: m.escalate.repeat(picked.length - 1), label: `escalate, ${picked.length} modes` });
+  if (m.entwine && picked.length === m.modes && picked.length > m.max) out.push({ mana: m.entwine, label: 'entwine' });
+  for (const k of picked) { const c = m.costs[k]; if (c && c !== '{0}') out.push({ mana: c, label: `mode ${k + 1}` }); }
+  return out;
+}
+
 /** "for artifacts", "for Vulcans" (affinity, 702.41a): the permanents counted. */
 function affinityCount(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, param: string): number | null {
   const word = param.trim().replace(/^for /i, '').replace(/\.$/, '');

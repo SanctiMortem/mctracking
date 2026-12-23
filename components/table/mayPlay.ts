@@ -29,7 +29,7 @@ export interface Elsewhere {
    * cast for its foretell cost from the turn after: `fromTurn`), or on an adventure (its owner may cast the
    * permanent from exile).
    */
-  kind?: 'foretold' | 'adventure';
+  kind?: 'foretold' | 'adventure' | 'plotted';
   fromTurn?: number;
 }
 
@@ -68,6 +68,8 @@ export function permissionsFor(state: TableState, iid: string, behaviourOf?: Beh
   if (!at || at.zone === 'battlefield' || at.zone === 'hand') return [];
   const out: Elsewhere[] = grantsOf(state).filter((g) => g.iids?.includes(iid)).map((g) => ({
     iid, ...at, seat: g.seat, mode: g.mode, until: String(g.until), ...(g.free ? { free: true } : {}), ...(g.byHand ? { byHand: true } : {}), ...(g.source ? { source: g.source } : {}),
+    // 702.170d: plotted (public: it lies face up in its owner's exile): cast free from the turn after.
+    ...(g.plotted ? { kind: 'plotted' as const, fromTurn: (g.turn ?? 0) + 1 } : {}),
   }));
   const own = ownWay(state, iid, at);
   if (own && !out.some((e) => e.seat === own.seat)) out.push(own);
@@ -95,8 +97,9 @@ export function playableElsewhere(state: TableState, seat: SeatId, behaviourOf?:
     const mine = permissionsFor(state, iid, behaviourOf, [seat]).find((e) => e.seat === seat);
     if (mine && mine.zone !== 'library' && !(mine.zone === 'command' && state.cards[iid].owner === seat && !mine.byHand)) out.push(mine);
   };
-  // (Warped or plotted this turn: castable only on a later turn, 702.185a / 702.170d — not offered yet.)
-  for (const g of grantsOf(state)) if (g.seat === seat && (g.warped || g.plotted) && (g.turn ?? 0) >= state.turn) for (const iid of g.iids ?? []) seen.add(iid);
+  // (Warped this turn: castable only on a later turn, 702.185a — not offered yet. A card plotted this turn is shown,
+  // like a foretold one, with "from next turn": 702.170d.)
+  for (const g of grantsOf(state)) if (g.seat === seat && g.warped && (g.turn ?? 0) >= state.turn) for (const iid of g.iids ?? []) seen.add(iid);
   for (const g of grantsOf(state)) if (g.seat === seat) for (const iid of g.iids ?? []) add(iid);
   // Foretold and on-an-adventure cards in your own exile (their own permission, no grant).
   for (const iid of state.players[seat]?.zones.exile ?? []) add(iid);
@@ -108,6 +111,7 @@ export function playableElsewhere(state: TableState, seat: SeatId, behaviourOf?:
 export function untilText(state: TableState, e: Pick<Elsewhere, 'until' | 'source' | 'seat' | 'kind' | 'fromTurn'>, viewer?: SeatId): string {
   if (e.kind === 'adventure') return tw('mayPlay.onAdventure');
   if (e.kind === 'foretold') return (e.fromTurn ?? 0) > state.turn ? tw('mayPlay.foretoldLater') : tw('mayPlay.foretold');
+  if (e.kind === 'plotted') return (e.fromTurn ?? 0) > state.turn ? tw('mayPlay.plottedLater') : tw('mayPlay.plotted');
   const src = e.source ? state.defs[state.cards[e.source]?.defId]?.name ?? tw('status.aCard') : tw('status.aCard');
   const own = `mayPlay.untilYou.${e.until}`;
   if (viewer !== undefined && e.seat === viewer) { const w = tw(own, { name: src }); if (w !== own) return w; }
@@ -130,7 +134,7 @@ export function permissionLabel(state: TableState, e: Elsewhere, viewer: SeatId)
 
 /**
  * Your graveyard cards the engine knows you may cast or play from there: flashback, escape, retrace, disturb,
- * jump-start-like alternative costs, abilities that work from the graveyard (unearth, embalm, eternalize),
+ * jump-start, abilities that work from the graveyard (unearth, embalm, eternalize),
  * and "you may play lands / cast … from your graveyard" statics. Shown as a count on the graveyard pile.
  */
 export function graveyardCastables(state: TableState, seat: SeatId, behaviourOf: BehaviourOf): string[] {
@@ -142,7 +146,7 @@ export function graveyardCastables(state: TableState, seat: SeatId, behaviourOf:
     if (!card) return false;
     const b = behaviourOf(card.copyOf ?? card.defId);
     if (b?.faces[0]?.abilities.some((a) => a.kind === 'activated' && a.zone === 'graveyard')) return true;
-    if (altCosts(view, behaviourOf, seat, iid).some((a) => ['flashback', 'escape', 'retrace', 'disturb'].includes(a.alt))) return true;
+    if (altCosts(view, behaviourOf, seat, iid).some((a) => ['flashback', 'escape', 'retrace', 'disturb', 'jump-start'].includes(a.alt))) return true;
     const land = /\bLand\b/.test((state.defs[card.defId]?.typeLine ?? '').split(' — ')[0]);
     return !!playFrom(view, behaviourOf, seat, iid, land ? 'land' : 'cast');
   });

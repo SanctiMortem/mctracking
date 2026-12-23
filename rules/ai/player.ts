@@ -39,7 +39,7 @@ import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
-const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb']);
+const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start']);
 
 const HARMFUL = new Set(['destroy', 'exile', 'damage', 'bounce', 'counter_spell', 'tap', 'gain_control', 'sacrifice', 'remove_counters', 'lose_life', 'discard', 'mill', 'phase_out']);
 
@@ -398,8 +398,11 @@ export class AiPlayer implements Opponent {
     const landCount = me.zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
     // Cards an effect lets it cast from elsewhere: another player's exile (Ragavan-like), its own impulse draws, and
     // cards "exiled with" a permanent of its that lets it play them. One that is only allowed this turn is used now or lost.
-    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat);
+    // (A card plotted this turn waits for a later turn, 702.170d: not tried now.)
+    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat && !(m.plotted && (m.turn ?? 0) >= view.turn));
     const expiring = new Set(grants.filter((m) => m.until === 'end_of_turn').flatMap((m) => m.iids));
+    // "Without paying its mana cost" (a plotted card, a free grant): nothing to pay for it.
+    const freeGrant = new Set(grants.filter((m) => m.free).flatMap((m) => m.iids));
     const exiledWith = view.players.flatMap((p) => p.zones.exile).filter((i) => view.cards[i] && !isPlaceholder(i) && !!exiledWithGrant(ev, this.behaviourOf, this.seat, i));
     const grantedIids = [...grants.flatMap((m) => m.iids), ...exiledWith].filter((i) => view.cards[i] && !isPlaceholder(i));
     const yard = me.zones.graveyard.filter((i) => this.altsOf(view, i).some((a) => FROM_YARD.has(a.alt)));
@@ -473,7 +476,7 @@ export class AiPlayer implements Opponent {
         x = this.bestX(view, iid);
         if (x < 2) continue;
         score += x;
-      } else if (this.payFor(view, iid) === null) continue;
+      } else if (!freeGrant.has(iid) && this.payFor(view, iid) === null) continue;
       cands.push({ iid, score: score + this.jitter(5), why, x });
     }
     cands.sort((a, b) => b.score - a.score);
@@ -490,7 +493,7 @@ export class AiPlayer implements Opponent {
       this.lastWhy = `cast ${this.nameOf(view, best.iid)} (${best.why})`;
       return { kind: 'cast', seat: this.seat, iid: best.iid, info: { alt: best.alt.alt } as never, ...(pay && pay !== 'none' ? { pay } : {}) };
     }
-    const pay = this.payFor(view, best.iid, best.x ?? 0);
+    const pay = freeGrant.has(best.iid) ? 'none' : this.payFor(view, best.iid, best.x ?? 0);
     if (best.x !== undefined) this.pendingX = best.x;
     this.lastWhy = `cast ${this.nameOf(view, best.iid)}${best.x !== undefined ? ` with X=${best.x}` : ''} (${best.why})`;
     return { kind: 'cast', seat: this.seat, iid: best.iid, ...(best.x !== undefined ? { info: { x: best.x } } : {}), ...(pay && pay !== 'none' ? { pay } : {}) };
