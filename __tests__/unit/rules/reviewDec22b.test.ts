@@ -84,6 +84,26 @@ describe('the ninjutsu stop between first-strike and regular damage', () => {
   });
 });
 
+describe('commander ninjutsu (702.49d): "put this card onto the battlefield" from wherever it is now', () => {
+  const C: Record<string, CardSpec> = { ...CARDS, Lord: ['Legendary Creature — Human Ninja', 'Commander ninjutsu {G}', ['3', '3'], 3, '{2}{G}'] };
+  const R = { Lord: rec('Lord', [{ kind: 'keyword', name: 'commander ninjutsu', param: '{G}', rule: '702.49d' }]) };
+  it('activated from the hand, then put into the command zone in response: it still enters tapped and attacking', () => {
+    const g = new LiveTable(C, [['Bear', 'Lord'], []], R).put(0, 'Bear');
+    const lord = g.hand('Lord');
+    g.t = { ...g.t, cards: { ...g.t.cards, [lord]: { ...g.t.cards[lord], commander: true } } };
+    g.start = g.t;
+    toBlockersAuto(g, ['Bear']);
+    const index = g.behaviourOf('Lord')!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && (a.zone ?? 'hand') === 'hand');
+    g.act({ kind: 'activate', seat: 0, iid: lord, index, pay: { self: true } });
+    expect(g.snap.stack.items[0]?.ninjutsu?.from).toBe('hand');
+    g.t = apply(g.t, { type: 'move', seat: 0, iids: [lord], to: 'command' });
+    g.act({ kind: 'pass', seat: 0 });
+    for (let i = 0; i < 4 && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.field('Lord')).toEqual([lord]);
+    expect(g.snap.overlay.combat?.attackers.map((a) => a.iid)).toContain(lord);
+  });
+});
+
 describe('"if a card would be put into an opponent\'s graveyard, exile it instead with a void counter" and tokens (108.2)', () => {
   // Found by ai-sim (Goad them vs Goro Goro, seed 206): Dauthi Voidwalker's replacement took a Treasure token, the
   // void counter then went on a token that had ceased to exist, the resolution threw and the game stalled.
