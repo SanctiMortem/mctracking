@@ -67,7 +67,7 @@ import type { EngineView } from './run';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
 import { activationCost, exhaustKey, powerUpKey } from './timing';
 import { activationCostFromOthers } from './timing';
-import { castInfo, looksAtTop, nextFreeCasts } from './restrictions';
+import { castInfo, handsShown, looksAtTop, nextFreeCasts } from './restrictions';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
@@ -188,6 +188,11 @@ export interface RulesSnapshot {
    * static): game/view.ts sends that seat its top card (and nobody else), whatever the top is now.
    */
   lookTop?: SeatId[];
+  /**
+   * Hands shown for as long as a static ability applies (rules/engine/restrictions.ts `handsShown`): per hand, the
+   * seats besides its owner that see it. game/view.ts `handViewers` sends them its cards, and only them.
+   */
+  handsShown?: { seat: SeatId; to: SeatId[] }[];
 }
 
 export interface ManaSource { iid: string; typeLine: string; face: number; index: number }
@@ -4148,6 +4153,10 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     const lookTop = live.table.players.filter((p) => !p.lost && looksAtTop(live.view, live.behaviourOf, p.seat)).map((p) => p.seat);
     if (lookTop.length) snap.lookTop = lookTop;
     else delete snap.lookTop;
+    // "Your opponents play with their hands revealed" and the like: whose hand, to whom, as the table is now.
+    const shownHands = handsShown(live.view, live.behaviourOf, live.table.players.filter((p) => !p.lost).map((p) => p.seat));
+    if (shownHands.length) snap.handsShown = shownHands;
+    else delete snap.handsShown;
     // The count of unspent mana beside the table is the one of this moment.
     const unspent = unspentOf(snap);
     if (unspent || snap.overlay.unspent) { const { unspent: _u, ...o } = snap.overlay; void _u; snap.overlay = (unspent ? { ...o, unspent } : o) as RulesSnapshot['overlay']; }
@@ -4361,6 +4370,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.firstRoll ? { firstRoll: { seat: sw(snap.firstRoll.seat), rounds: snap.firstRoll.rounds.map((r) => r.map(([s, n]): [SeatId, number] => [sw(s), n])) } } : {}),
     ...(snap.topRevealed ? { topRevealed: snap.topRevealed.map(sw) } : {}),
     ...(snap.lookTop ? { lookTop: snap.lookTop.map(sw) } : {}),
+    ...(snap.handsShown ? { handsShown: snap.handsShown.map((h) => ({ seat: sw(h.seat), to: h.to.map(sw) })) } : {}),
     overlay: swapOverlaySeats(snap.overlay, sw),
   };
 }

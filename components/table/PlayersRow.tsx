@@ -14,6 +14,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { TableEvent, TableState } from '@/game';
+import { isPlaceholder } from '@/game/view';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { HitFloat, DamageHits, useCombatLook } from './combatLook';
@@ -37,6 +38,10 @@ export interface TableSeats {
   connected: number[];
   /** Seats whose phone closed or went to the background (server numbering). */
   away?: number[];
+  /** When each away seat left, by server seat: the server's time on this phone's clock (display only). */
+  awayAt?: Record<string, number>;
+  /** The server's wait before the host may act for an away seat. */
+  awayWaitMs?: number;
 }
 
 interface Props {
@@ -96,6 +101,8 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
                 {calm && hits.get(`seat:${p.seat}`) ? <HitFloat key={hits.get(`seat:${p.seat}`)!.key} n={hits.get(`seat:${p.seat}`)!.n} /> : null}
                 <ChipBadges state={state} seat={p.seat} />
                 <View style={styles.line}>
+                  {/* Their hand is shown to this phone: an eye (the cards are in their details). */}
+                  {p.zones.hand.some((iid) => !isPlaceholder(iid)) ? <Feather name="eye" size={12} color={T.accent} accessibilityLabel={tw('handShown.mark', { name: p.name })} testID={`hand-eye-${p.seat}`} /> : null}
                   <Text style={styles.small} numberOfLines={1}>{p.poison > 0 ? tw('players.poison', { n: p.poison }) : tw('players.cards', { n: hand })}</Text>
                   {p.lost ? <Text style={styles.small}>{tw('players.lost')}</Text>
                     : mulligan && p.kept ? <Text style={styles.tagTurn}>{tw('players.kept')}</Text>

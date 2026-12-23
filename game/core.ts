@@ -728,6 +728,15 @@ export function apply(state: TableState, event: TableEvent): TableState {
       d.player(event.seat).topRevealed = event.on;
       break;
 
+    case 'hand_shown': {
+      const to = [...new Set(event.to)].sort((x, y) => x - y);
+      if (to.some((s) => s === event.seat || !state.players[s])) throw new TableError('Show your hand to another player at the table');
+      const p = d.player(event.seat);
+      if (to.length) p.handShownTo = to;
+      else delete p.handShownTo;
+      break;
+    }
+
     case 'life':
       d.player(event.seat).life += event.delta;
       break;

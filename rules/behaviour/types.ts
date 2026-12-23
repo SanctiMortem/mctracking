@@ -655,6 +655,11 @@ export type StaticEffect =
   /** "You may play lands / cast spells from the top of your library / your graveyard." */
   | { kind: 'play_from'; who: Who; what: ObjectSpec; zone: Zone | 'library_top'; mode: 'play' | 'cast'; altCost?: string; oncePerTurn?: boolean; anyManaType?: boolean; ownTurnOnly?: boolean; /** "If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost" (118.9). */ lifeForCost?: boolean; /** "… using its bestow ability": only cast that way from there. */ using?: 'bestow' }
   | { kind: 'look_at_top'; who: Who }
+  /**
+   * "Your opponents play with their hands revealed" (`who`: whose hands; revealed = shown to every player, 701.20a),
+   * or with `lookers: 'you'`, "you may look at [those players'] hands any time" (this static's controller only).
+   */
+  | { kind: 'hand_revealed'; who: Who; lookers?: 'you' }
   /** "You may cast spells as though they had flash." */
   | { kind: 'cast_as_though_flash'; who: Who; what: ObjectSpec }
   /** Another way to pay for this card ("if you control a commander, you may cast this without paying its mana cost"). */

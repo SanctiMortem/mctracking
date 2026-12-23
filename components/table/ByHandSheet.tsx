@@ -22,6 +22,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { locate, type SeatId, type TableEvent, type TableState } from '@/game';
 import { shownDef, viewerName } from '@/game/faceDown';
+import { handViewers } from '@/game/view';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { effectKindWords, SKIP_KINDS, type HandEdit, type SkipWhat } from '@/rules/engine/byHand';
@@ -354,12 +355,22 @@ export function PlayerByHandSheet({ state, rules, seat, onClose }: { state: Tabl
           onStep={(d) => { if (d < 0 && !(p.commanderCasts[defId] ?? 0)) return; run([{ type: 'commander_casts', seat, defId, delta: d }]); }} testID={`hand-tax-${defId}`} />
       ))}
 
-      {seat === SEAT && p.zones.hand.length ? (
+      {seat === SEAT && (p.zones.hand.length || p.handShownTo?.length) ? (
         <>
           <SectionLabel>{tw('byHand.hand')}</SectionLabel>
-          <SheetAction label={tw('byHand.revealHand')} hint={tw('byHand.revealHandHint')} onPress={() => { if (run([{ type: 'reveal', seat: SEAT, iids: [...p.zones.hand] }])) onClose(); }} />
+          {p.zones.hand.length ? <SheetAction label={tw('byHand.revealHand')} hint={tw('byHand.revealHandHint')} onPress={() => { if (run([{ type: 'reveal', seat: SEAT, iids: [...p.zones.hand] }])) onClose(); }} /> : null}
+          {/* "Show my hand to Ana": only to the players picked, until stopped; only the hand's owner can (game/validate.ts). */}
+          <Text style={styles.hint}>{tw('byHand.showHandTo')}</Text>
+          <ChipRow>
+            {livePlayers(state).filter((x) => x.seat !== SEAT).map((x) => {
+              const on = (p.handShownTo ?? []).includes(x.seat);
+              const to = on ? (p.handShownTo ?? []).filter((s) => s !== x.seat) : [...(p.handShownTo ?? []), x.seat];
+              return <Chip key={x.seat} label={on ? tw('byHand.handShownTo', { name: x.name }) : x.name} active={on} onPress={() => run([{ type: 'hand_shown', seat: SEAT, to }])} />;
+            })}
+          </ChipRow>
+          {p.handShownTo?.length ? <SheetAction label={tw('byHand.stopShowingHand')} onPress={() => run([{ type: 'hand_shown', seat: SEAT, to: [] }])} /> : null}
         </>
-      ) : seat !== SEAT ? <Text style={styles.hint}>{tw('byHand.theirHand', { name: p.name })}</Text> : null}
+      ) : seat !== SEAT ? <Text style={styles.hint}>{handViewers(state, seat).includes(SEAT) ? tw('byHand.theirHandShown', { name: p.name }) : tw('byHand.theirHand', { name: p.name })}</Text> : null}
     </Sheet>
   );
 }

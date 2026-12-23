@@ -300,6 +300,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       extra_land: { who: 'Who', amount: 'number' }, top_revealed: { who: 'Who' },
       play_from: { who: 'Who', what: 'ObjectSpec', zone: `Zone / 'library_top'`, mode: `'play'|'cast'`, altCost: 'string?', oncePerTurn: 'boolean?', anyManaType: 'boolean?', ownTurnOnly: 'boolean?', lifeForCost: 'boolean?', using: `'bestow'?` },
       look_at_top: { who: 'Who' },
+      hand_revealed: { who: 'Who', lookers: `'you'?` },
       cast_as_though_flash: { who: 'Who', what: 'ObjectSpec' },
       alt_cost: { costs: `Cost[] / 'free'`, condition: 'Condition?', what: 'ObjectSpec?' },
       activate_loyalty_as_though_flash: { what: 'ObjectSpec' },

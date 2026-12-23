@@ -129,6 +129,10 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Copied ${cardName(before, event.iid)}`;
     case 'top_revealed':
       return event.on ? 'Playing with the top card revealed' : 'Stopped revealing the top card';
+    case 'hand_shown':
+      return event.to.length
+        ? `Shows their hand to ${event.to.map((s) => before.players[s]?.name ?? 'a player').join(', ')}`
+        : 'Stopped showing their hand';
     case 'begin_turn':
       return `Turn ${before.turn + 1} begins`;
     case 'step':

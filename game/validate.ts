@@ -122,6 +122,10 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       return typeof event.kind === 'string' && event.kind.length > 0 && event.kind.length <= 24 && Number.isInteger(event.delta) && Math.abs(event.delta) <= 999 ? null : 'Not a counter';
     case 'designation':
       return event.which === 'monarch' || event.which === 'initiative' ? null : 'Not a designation';
+    case 'hand_shown':
+      // Only the hand's owner shows it (the seat check above), to other players at the table.
+      if (!Array.isArray(event.to) || event.to.length > 6) return 'Show your hand to whom?';
+      return event.to.every((s) => Number.isInteger(s) && s !== seat && !!state.players[s]) ? null : 'Show your hand to another player at the table';
     case 'monstrous':
     case 'become_copy':
       return mine(event.iid, { battlefield: true });
@@ -152,6 +156,8 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
 const BY_HAND_TYPES: ReadonlySet<TableEvent['type']> = new Set([
   'move', 'tap', 'counter', 'attach', 'choose', 'goad', 'monstrous', 'become_copy', 'phase', 'transform', 'reveal',
   'life', 'poison', 'player_counter', 'designation', 'venture', 'dungeon_completed', 'commander_casts', 'commander_damage',
+  // Your own hand shown to another player: yours alone (never in PLAYER_EVENTS, which would let anyone show anyone's).
+  'hand_shown',
 ]);
 /** Events about a player (their `seat` is that player, not the one acting). */
 const PLAYER_EVENTS: ReadonlySet<TableEvent['type']> = new Set(['life', 'poison', 'player_counter', 'designation', 'venture', 'dungeon_completed', 'commander_casts']);

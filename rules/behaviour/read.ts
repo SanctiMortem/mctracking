@@ -1806,6 +1806,11 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   // 401.5: the top card of a library kept revealed.
   if (/^Play with the top card of your library revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'you' });
   if (/^Players play with the top card of their libraries revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'each_player' });
+  // Hands kept revealed (701.20a: to every player) for as long as this applies; or looked at by its controller only.
+  if (/^Your opponents play with their hands revealed$/i.test(l)) return st({ kind: 'hand_revealed', who: 'each_opponent' });
+  if (/^Players play with their hands revealed$/i.test(l)) return st({ kind: 'hand_revealed', who: 'each_player' });
+  if (/^Play with your hand revealed$/i.test(l)) return st({ kind: 'hand_revealed', who: 'you' });
+  if (/^You may look at (?:each opponent's hand|the cards in your opponents' hands) any time$/i.test(l)) return st({ kind: 'hand_revealed', who: 'each_opponent', lookers: 'you' });
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }
