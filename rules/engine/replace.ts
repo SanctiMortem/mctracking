@@ -556,6 +556,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
       const from = ev.from ?? 'anywhere';
       if (from === 'battlefield' && !fromBattlefield) continue;
       if (from === 'not_battlefield' && fromBattlefield) continue;
+      // 108.2: "if a card would be put into …" (Dauthi Voidwalker) is about cards only, never a token.
+      if ((ev.what as { noun?: string }).noun === 'card' && card.isToken) continue;
       applies = fitsObject({ ...ev.what, quantifier: ev.what.quantifier === 'this' ? 'this' : 'a', noun: undefined }, obj, { controller: r.controller, sourceIid: r.sourceIid }) === true;
     } else if (ev.on === 'dies') {
       applies = fromBattlefield && /\bcreature\b/i.test(obj.typeLine) && fitsObject({ ...ev.what, quantifier: ev.what.quantifier === 'this' ? 'this' : 'a' }, obj, { controller: r.controller, sourceIid: r.sourceIid }) === true;

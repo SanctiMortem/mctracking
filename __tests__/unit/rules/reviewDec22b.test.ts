@@ -84,6 +84,47 @@ describe('the ninjutsu stop between first-strike and regular damage', () => {
   });
 });
 
+describe('"if a card would be put into an opponent\'s graveyard, exile it instead with a void counter" and tokens (108.2)', () => {
+  // Found by ai-sim (Goad them vs Goro Goro, seed 206): Dauthi Voidwalker's replacement took a Treasure token, the
+  // void counter then went on a token that had ceased to exist, the resolution threw and the game stalled.
+  const C: Record<string, CardSpec> = {
+    ...CARDS,
+    Voidkeeper: ['Creature — Shade', '', ['3', '2'], 2, '{B}{B}'],
+    Smash: ['Instant', 'Destroy target artifact.', undefined, 1, '{R}'],
+    Relic: ['Artifact', '', undefined, 1, '{1}'],
+  };
+  const R = {
+    Voidkeeper: rec('Voidkeeper', [{ kind: 'replacement', effect: { kind: 'instead', event: { on: 'put_into_graveyard', what: { quantifier: 'a', noun: 'card', owner: 'opponent' }, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }, { kind: 'add_counters', what: { quantifier: 'that' }, counter: 'void', amount: 1 }] } } as never]),
+    Smash: rec('Smash', [{ kind: 'spell', effects: [{ kind: 'destroy', what: { quantifier: 'target', types: ['artifact'] } }] }]),
+  };
+  const destroy = (g: LiveTable, target: string) => {
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Smash'), targets: { t0: [{ iid: target }] }, pay: { self: true } });
+    for (let i = 0; i < 6 && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+  };
+
+  it('a token destroyed goes to the graveyard and ceases to exist: nothing is exiled, the spell resolves', () => {
+    const g = new LiveTable(C, [['Smash'], ['Voidkeeper']], R).put(1, 'Voidkeeper');
+    g.act({ kind: 'start' });
+    g.t = apply(g.t, { type: 'token_create', seat: 0, def: { id: 'token:treasure', name: 'Treasure', typeLine: 'Token Artifact — Treasure', oracleText: '', imageNormal: null, imageSmall: null, faces: null, colors: [] }, count: 1 } as never);
+    const tok = g.t.players[0].zones.battlefield.find((i) => g.t.cards[i].isToken)!;
+    destroy(g, tok);
+    expect(g.t.cards[tok]).toBeUndefined();
+    expect(g.snap.stack.items).toHaveLength(0);
+    // Smash itself is a card going to its owner's graveyard: exiled with a void counter.
+    const smash = g.t.players[0].zones.exile.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Smash');
+    expect(smash && g.t.cards[smash].counters.void).toBe(1);
+  });
+
+  it('a card destroyed is still exiled with a void counter', () => {
+    const g = new LiveTable(C, [['Smash', 'Relic'], ['Voidkeeper']], R).put(0, 'Relic').put(1, 'Voidkeeper');
+    g.act({ kind: 'start' });
+    const relic = g.field('Relic')[0];
+    destroy(g, relic);
+    expect(g.t.players[0].zones.exile).toContain(relic);
+    expect(g.t.cards[relic].counters.void).toBe(1);
+  });
+});
+
 describe('the computer obeys the creatures the question picked already (508.1d, 509.1c)', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { AiPlayer } = require('@/rules/ai/player') as typeof import('@/rules/ai/player');
