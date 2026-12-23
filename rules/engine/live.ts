@@ -154,6 +154,13 @@ export interface RulesSnapshot {
   passLevel?: Record<string, PassLevel>;
   /** The seat that just cast or activated (117.3c: it keeps priority): not passed for until someone passes. */
   justActed?: number;
+  /**
+   * Seats that passed with "Resolve one" (`pass` with `one`): the next time priority reaches them while
+   * something is still on the stack they get a real stop (117.3b: after each resolution the active player
+   * gets priority, and each player in turn after them), so the stack resolves one item per tap. Dropped once
+   * used, and when the stack is empty. Public like a raised hand (it is the same "hold on", for this stack).
+   */
+  stopAfter?: number[];
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
   /** Mana a seat doesn't lose as steps and phases end, this turn ("until end of turn, you don't lose this mana"): at most this much stays. */
@@ -207,8 +214,12 @@ export type RulesAction =
   /** The `index`th ability of the card's record (face 0 unless given). */
   /** `x`: X for an ability with {X} in its cost (set on the pay sheet; asked when absent). */
   | { kind: 'activate'; seat: SeatId; iid: string; index: number; face?: number; targets?: Record<string, Target[]>; pay?: Payment; x?: number; /** A mana ability: the colour it makes ("any colour", {B} or {G}, Nykthos's chosen colour). */ color?: ManaKey }
-  /** `keep`: pass this once and keep holding every priority ("Pass once" under Hold: All); a plain pass ends Hold: All. */
-  | { kind: 'pass'; seat: SeatId; keep?: boolean }
+  /**
+   * `keep`: pass this once and keep holding every priority ("Pass once" under Hold: All); a plain pass ends Hold: All.
+   * `one`: "Resolve one": pass, and stop for me again at my next priority while the stack isn't empty, so only the top
+   * item resolves (117.4) before I can act again (the phone's big button when two or more items are on the stack).
+   */
+  | { kind: 'pass'; seat: SeatId; keep?: boolean; one?: boolean }
   /** "Hold": raise a hand for the next priority (`mode` 'next', the default) or every one ('all'); `on: false` lowers it. */
   | { kind: 'hold'; seat: SeatId; on?: boolean; mode?: 'next' | 'all' }
   /** The seat's pass level, kept for the game: 'casts' (pass all casts and triggers) or 'targeted' (also stop when targeted). */
@@ -3448,6 +3459,13 @@ class Live {
     this.hold(seat, true, 'next');
   }
 
+  /** "Resolve one": stop for this seat at its next priority while the stack still holds something. */
+  stopAgain(seat: SeatId) {
+    if (!this.stack.items.length) return;
+    const rest = (this.snap.stopAfter ?? []).filter((x) => x !== seat);
+    this.snap = { ...this.snap, stopAfter: [...rest, seat] };
+  }
+
   /** The seat's pass level, kept for the game. */
   setPassLevel(seat: SeatId, level: PassLevel) {
     if (!['casts', 'targeted', 'respond'].includes(level)) throw new Error('No such pass setting');
@@ -3471,6 +3489,8 @@ class Live {
       if (this.stack.items.length) {
         // Without the table's auto-pass nobody is passed for while something waits on the stack.
         if (!this.flowOn() || this.stopsOnStack(seat)) return;
+        // "Resolve one": this player passed for the top item only; this is their next priority with more to come.
+        if ((this.snap.stopAfter ?? []).includes(seat)) return;
         this.pass(seat);
         continue;
       }
@@ -4057,7 +4077,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
         case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay, action.x, action.color); break;
-        case 'pass': if (!action.keep) live.passedByHand(action.seat); live.pass(action.seat); live.skipIdle(); break;
+        case 'pass': if (!action.keep) live.passedByHand(action.seat); if (action.one) live.stopAgain(action.seat); live.pass(action.seat); live.skipIdle(); break;
         // (A question being asked stays asked: its choices are kept for the asked player's phone.)
         case 'hold': live.hold(action.seat, action.on ?? true, action.mode ?? 'next'); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
         case 'pass_level': live.setPassLevel(action.seat, action.level); if (prior.pending) live.snap.private = { ...prior.private }; break;
@@ -4133,6 +4153,12 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         const rest = (live.snap.holds ?? []).filter((x) => x !== at);
         live.snap = { ...live.snap, ...(rest.length ? { holds: rest } : {}) };
         if (!rest.length) delete live.snap.holds;
+      }
+      // "Resolve one" is used up at that player's stop with something still on the stack, and ends with the stack.
+      if (live.snap.stopAfter) {
+        const left = live.stack.items.length ? live.snap.stopAfter.filter((x) => !(x === at && !live.snap.pending)) : [];
+        if (left.length) live.snap = { ...live.snap, stopAfter: left };
+        else { const { stopAfter: _s, ...snap } = live.snap; void _s; live.snap = snap; }
       }
     }));
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
@@ -4361,6 +4387,14 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
     ...(snap.firstRoll ? { firstRoll: { seat: sw(snap.firstRoll.seat), rounds: snap.firstRoll.rounds.map((r) => r.map(([s, n]): [SeatId, number] => [sw(s), n])) } } : {}),
     ...(snap.topRevealed ? { topRevealed: snap.topRevealed.map(sw) } : {}),
     ...(snap.lookTop ? { lookTop: snap.lookTop.map(sw) } : {}),
+    // Who holds priority, passes one at a time, just acted, and each seat's pass setting: a phone reads its own
+    // as seat 0 (before, a guest's phone showed the host's pass setting and raised hand as its own).
+    ...(snap.holds ? { holds: snap.holds.map(sw) } : {}),
+    ...(snap.holdAll ? { holdAll: snap.holdAll.map(sw) } : {}),
+    ...(snap.stopAfter ? { stopAfter: snap.stopAfter.map(sw) } : {}),
+    ...(snap.justActed !== undefined ? { justActed: sw(snap.justActed) } : {}),
+    ...(snap.passLevel ? { passLevel: Object.fromEntries(Object.entries(snap.passLevel).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
+    ...(snap.keptMana ? { keptMana: Object.fromEntries(Object.entries(snap.keptMana).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),
     overlay: swapOverlaySeats(snap.overlay, sw),
   };
 }

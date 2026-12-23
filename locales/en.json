@@ -1003,7 +1003,8 @@
     "copy": {
       "badge": "Copy",
       "a11y": "A copy of {{name}}",
-      "really": "A copy, until it ends: really {{name}}"
+      "really": "A copy, until it ends: really {{name}}",
+      "untilEot": "Really {{name}}: a copy until end of turn"
     },
     "stackInfo": {
       "x": "X={{n}}",
@@ -1142,7 +1143,10 @@
       "stackTab": "Stack · {{n}} ›",
       "stackOpen": "The stack, {{n}} on it: open the list",
       "stackMenu": "Stack and history",
-      "stackMenuHint": "what is on it, what resolved, what the engine left to you"
+      "stackMenuHint": "what is on it, what resolved, what the engine left to you",
+      "allA11y": "Resolve all {{n}}: pass until the stack is empty or something stops you",
+      "resolveOneA11y": "Resolve the top item only: you get priority again before the next one",
+      "passOneA11y": "Pass for the top item only: you get priority again before the next one"
     },
     "players": {
       "turn": "turn",
@@ -1556,6 +1560,14 @@
       "plus": "Plus 1",
       "value": "Number {{n}}",
       "ok": "OK · {{n}}"
+    },
+    "stackOrder": {
+      "line": "{{n}}. {{name}} · {{kind}} · {{who}}",
+      "spell": "spell",
+      "ability": "ability",
+      "trigger": "trigger",
+      "you": "you",
+      "more": "+{{n}} more below"
     }
   },
   "aiKeys": {

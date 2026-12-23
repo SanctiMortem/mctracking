@@ -1003,7 +1003,8 @@
     "copy": {
       "badge": "Copia",
       "a11y": "Una copia de {{name}}",
-      "really": "Una copia, mientras dure: en realidad {{name}}"
+      "really": "Una copia, mientras dure: en realidad {{name}}",
+      "untilEot": "En realidad {{name}}: una copia hasta el final del turno"
     },
     "stackInfo": {
       "x": "X={{n}}",
@@ -1142,7 +1143,10 @@
       "stackTab": "Pila · {{n}} ›",
       "stackOpen": "La pila, {{n}} en ella: abrir la lista",
       "stackMenu": "Pila e historial",
-      "stackMenuHint": "lo que hay, lo que se resolvió, lo que el motor te dejó"
+      "stackMenuHint": "lo que hay, lo que se resolvió, lo que el motor te dejó",
+      "allA11y": "Resolver las {{n}}: pasar hasta que la pila quede vacía o algo te detenga",
+      "resolveOneA11y": "Resolver solo lo de arriba: vuelves a tener prioridad antes de lo siguiente",
+      "passOneA11y": "Pasar solo por lo de arriba: vuelves a tener prioridad antes de lo siguiente"
     },
     "players": {
       "turn": "turno",
@@ -1556,6 +1560,14 @@
       "plus": "Más 1",
       "value": "Número {{n}}",
       "ok": "OK · {{n}}"
+    },
+    "stackOrder": {
+      "line": "{{n}}. {{name}} · {{kind}} · {{who}}",
+      "spell": "hechizo",
+      "ability": "habilidad",
+      "trigger": "disparada",
+      "you": "tú",
+      "more": "+{{n}} más abajo"
     }
   },
   "aiKeys": {
