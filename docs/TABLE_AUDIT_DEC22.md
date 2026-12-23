@@ -11,16 +11,16 @@ Fixed in this batch unless listed here.
 
 | Finding | State |
 |---|---|
-| A-17 (part) | Looking at another player's hand: only when that player reveals it from their own phone. |
+| A-17 (part) | Fixed after the batch: a look is the looker's own question; lasting effects (static `hand_revealed`, snapshot `handsShown`) and by hand "Show my hand to <player>" (event `hand_shown`, owner only) show the hand to exactly those seats (`game/view.ts` `handViewers`), drawn in their strip. Not yet: a one-time look the engine can't read is by hand only (the owner shows it, then stops). |
 | A-12 (part) | Emerge and jump-start: honest by-hand note. Plot is not offered. |
 | A-03 (part) | Escalate and spree mode costs are not on the pay sheet total (modes are chosen after the sheet). |
 | S-06 (part) | "Renowned" is a mark only; the engine does not read it. Monstrous can be set, not cleared. |
 | H-10 (part) | Someone who controlled a hideaway land in between and lost it does not keep the look. |
-| Review | `become_copy` with any card id tells a phone whether that card exists at the table (predates the batch). Two phones on one seat: backgrounding one marks the seat away. The away countdown runs on the host's clock. |
+| Review | Fixed after the batch: `become_copy` gets one refusal for unknown and unseen cards (`COPY_UNSEEN`); presence is per connection (`table-server/src/presence.ts`); the away time is the server's, sent in `presence` with its clock and wait, the phone only displays it. |
 | Kardur / Galactus | Forced attackers are named in the attack question, not marked on their cards. |
 | Reflector Mage | The "can't cast spells named X" restriction shows on the player badge, not on the card in hand. |
 | Archpriest of Shadows | "Combat damage to a battle" stays blocked (battles are not supported). |
-| Birthing Pod (computer) | The computer never activates it (its cost sacrifices a real creature). |
+| Birthing Pod (computer) | Fixed after the batch: it sacrifices its cheapest non-commander creature for a search that costs strictly more, once a turn. It can't know whether its library holds a card of that mana value, so a search can find nothing. |
 
 ## New things on the phone (where to look)
 
