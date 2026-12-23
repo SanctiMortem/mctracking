@@ -12,8 +12,8 @@ Fixed in this batch unless listed here.
 | Finding | State |
 |---|---|
 | A-17 (part) | Looking at another player's hand: only when that player reveals it from their own phone. |
-| A-12 (part) | Emerge and jump-start: honest by-hand note. Plot is not offered. |
-| A-03 (part) | Escalate and spree mode costs are not on the pay sheet total (modes are chosen after the sheet). |
+| A-12 | Fixed after the batch (castingCostsDec22, castingCostsPhone): emerge on the hand menu with the sacrifice chosen on the pay sheet, jump-start from the graveyard, plot from the hand and plotted cards beside the hand. |
+| A-03 | Fixed after the batch: escalate, spree, tiered and entwine modes are chosen on the pay sheet first and its total includes them. Left: a mode with no legal target is not greyed on the sheet (the engine refuses it with why after the sheet); strive's extra cost is still taken after the targets (no pay sheet). |
 | S-06 (part) | "Renowned" is a mark only; the engine does not read it. Monstrous can be set, not cleared. |
 | H-10 (part) | Someone who controlled a hideaway land in between and lost it does not keep the look. |
 | Review | `become_copy` with any card id tells a phone whether that card exists at the table (predates the batch). Two phones on one seat: backgrounding one marks the seat away. The away countdown runs on the host's clock. |
