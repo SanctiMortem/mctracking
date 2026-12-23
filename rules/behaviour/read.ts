@@ -702,6 +702,18 @@ const EFFECT_READERS: Reader[] = [
     const o = m ? readObject(m[1].replace(/ that player controls$/i, '')) : null;
     return m && o ? { kind: 'damage', amount: { ref: 'that_much' }, to: { ...o, ...(/that player controls$/i.test(m[1]) ? { controller: 'that_player' as const } : {}) } } : null;
   },
+  // "Look at target player's hand" (a one-time look: COUNCIL 18k), "you look at that player's hand".
+  (s): Effect | null => {
+    const m = s.match(/^(?:you )?look at (target player|target opponent|that player|each opponent|each player|defending player)'s hand$/i);
+    const of = m ? who(m[1]) : null;
+    return of ? { kind: 'look_at', who: 'you', what: 'hand', of } : null;
+  },
+  // 701.20a: "Target player reveals their hand", "each opponent reveals their hand", "reveal your hand".
+  (s): Effect | null => {
+    const m = s.replace(/^reveal your hand$/i, 'you reveal your hand').match(/^(you|target player|target opponent|that player|each opponent|each player|defending player) reveals? (?:their|his or her|your) hand$/i);
+    const w = m ? who(m[1]) : null;
+    return w ? { kind: 'reveal', who: w, what: 'hand' } : null;
+  },
   // 500.7: "Take an extra turn after this one." / "Target player takes an extra turn after this one."
   (s): Effect | null => {
     const m = s.replace(/^take /i, 'you take ').match(/^(you|target player|target opponent) takes? an extra turn after this one$/i);

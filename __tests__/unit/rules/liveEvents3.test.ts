@@ -266,7 +266,8 @@ describe('quoted triggered abilities given to permanents (613.1f)', () => {
     byHand(g, { type: 'move', seat: 0, iids: [b2, g.field('Ogre')[0]], to: 'graveyard' });
     // Two triggers of the same player at once: they order them (603.3b).
     expect(g.question).toMatchObject({ kind: 'order_items' });
-    expect((g.question!.kind === 'order_items' ? g.question.items : []).map((x) => x.label).sort()).toEqual(['Bear (trigger)', 'Ogre (trigger)']);
+    // (Each says what it does too: "Bear (trigger) — you gain 1 life".)
+    expect((g.question!.kind === 'order_items' ? g.question.items : []).map((x) => x.label.replace(/ — .*$/, '')).sort()).toEqual(['Bear (trigger)', 'Ogre (trigger)']);
     settle(g, (q) => (q.kind === 'order_items' ? q.items.map((x) => x.id) : true));
     expect(life(g)).toBe(43);
   });

@@ -16,7 +16,7 @@ import type { TableCatalog } from '@/rules/engine/catalog';
 import { shownDef } from '@/game/faceDown';
 import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { modeWords, rulesStep, snapshotOf, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { activationCost, activationCostFromOthers, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
@@ -209,7 +209,7 @@ export interface PayAsk {
    * 601.2b before 601.2f: the modes of a spell whose total depends on them (escalate, spree, tiered, entwine), chosen
    * on the sheet so the total includes them; sent with the cast (the engine then doesn't ask).
    */
-  modes?: ModalCosts & { words: string[]; picked: number[] };
+  modes?: ModalCosts & { words: string[]; picked: number[]; /** 700.2a: modes that can't be chosen now, by number, with why (no legal target): greyed on the sheet. */ unavailable?: Record<string, string> };
   /** 702.119c: emerge: what may be sacrificed (with the mana value that comes off) and the one chosen. */
   emerge?: { from: string; among: { iid: string; name: string; manaValue: number }[]; pick?: string };
 }
@@ -574,6 +574,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const m = ask.modes;
       const most = m.entwine ? m.modes : m.max;
       const on = m.picked.includes(mode);
+      // 700.2a: a mode with no legal target can't be chosen (greyed on the sheet with why).
+      if (!on && m.unavailable?.[String(mode)]) return ask;
       // Choose one: a tap moves the choice. Otherwise a mode is added while there's room.
       const picked = on ? m.picked.filter((k) => k !== mode) : most === 1 ? [mode] : m.picked.length < most ? [...m.picked, mode].sort((a, b) => a - b) : m.picked;
       return repriced({ ...ask, modes: { ...m, picked } }, ask.x, ask.extras);
@@ -652,7 +654,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (mc) {
         const sp = catalog.behaviourOf(card.copyOf ?? card.defId)?.faces[0]?.abilities.find((x) => x.kind === 'spell');
         const modal = sp?.kind === 'spell' ? sp.effects.find((e) => e.kind === 'choose_modes') : undefined;
-        modes = { ...mc, words: modeWords(def?.oracleText, modal?.kind === 'choose_modes' ? modal.modes : []), picked: [] };
+        const spIndex = catalog.behaviourOf(card.copyOf ?? card.defId)?.faces[0]?.abilities.findIndex((x) => x.kind === 'spell') ?? -1;
+        const unavailable = spIndex >= 0 ? targetCheck(g.state, catalog.behaviourOf, SEAT, a.iid, 0, spIndex).unavailable : {};
+        modes = { ...mc, words: modeWords(def?.oracleText, modal?.kind === 'choose_modes' ? modal.modes : []), picked: [], ...(Object.keys(unavailable).length ? { unavailable } : {}) };
       }
       // 702.119c: emerge: what to sacrifice is chosen with the cost, on the sheet; its mana value comes off.
       if (a.alt?.alt === 'emerge') {

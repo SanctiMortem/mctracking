@@ -586,7 +586,9 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
           {ask.modes.words.map((w, k) => {
             const on = ask.modes!.picked.includes(k);
             const c = ask.modes!.costs[k];
-            return <Row key={`mode-${k}`} label={`${on ? '✓ ' : ''}${w}`} hint={c && c !== '{0}' ? `+${c}` : undefined} onPress={() => rules.togglePayMode(k)} />;
+            // 700.2a: a mode with no legal target is greyed, with why, before anything is paid.
+            const no = ask.modes!.unavailable?.[String(k)];
+            return <Row key={`mode-${k}`} label={`${on ? '✓ ' : ''}${w}`} hint={no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: no })) : c && c !== '{0}' ? `+${c}` : undefined} disabled={!!no} onPress={() => rules.togglePayMode(k)} />;
           })}
         </View>
       ) : null}

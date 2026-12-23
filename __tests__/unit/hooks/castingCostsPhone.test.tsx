@@ -35,7 +35,8 @@ const LADDER = def('Ladder', 'Instant', '{1}', 1);
 const TIERS = def('Tiers', 'Instant', '{1}', 1);
 const TWIN = def('Twin', 'Sorcery', '{1}', 1);
 const WASTES = def('Wastes', 'Basic Land', '', 0);
-const ALL = [GIANT, BEAR, EMERGER, JUMPER, PLOTTER, SPREE, LADDER, TIERS, TWIN, WASTES];
+const RAID = def('Raid', 'Sorcery', '{1}', 1);
+const ALL = [GIANT, BEAR, EMERGER, JUMPER, PLOTTER, SPREE, LADDER, TIERS, TWIN, WASTES, RAID];
 const gain = (n: number) => [{ kind: 'gain_life', who: 'you', amount: n }];
 const RECORDS: CouncilRecords = {
   Emerger: { name: 'Emerger', faces: [{ name: 'Emerger', abilities: [{ kind: 'keyword', name: 'emerge', param: '{5}' }] }] },
@@ -49,6 +50,8 @@ const RECORDS: CouncilRecords = {
   Tiers: { name: 'Tiers', faces: [{ name: 'Tiers', abilities: [{ kind: 'keyword', name: 'tiered' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 1, modeCosts: ['{0}', '{2}'], modes: [gain(1), gain(5)] }] }] }] },
   // Choose one — gain 1 life; gain 2 life. Entwine {2}.
   Twin: { name: 'Twin', faces: [{ name: 'Twin', abilities: [{ kind: 'keyword', name: 'entwine', param: '{2}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 1, modes: [gain(1), gain(2)] }] }] }] },
+  // Spree: + {1}: gain 1 life; + {2}: destroy target creature.
+  Raid: { name: 'Raid', faces: [{ name: 'Raid', abilities: [{ kind: 'keyword', name: 'spree' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modeCosts: ['{1}', '{2}'], modes: [gain(1), [{ kind: 'destroy', what: { quantifier: 'target', types: ['creature'] } }]] }] }] }] },
   Wastes: { name: 'Wastes', faces: [{ name: 'Wastes', abilities: [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}'] }], isManaAbility: true }] }] },
 } as never;
 
@@ -231,4 +234,19 @@ it('entwine: both modes chosen on the sheet add the entwine cost', () => {
   t.resolve();
   expect(t.g().state.players[0].life).toBe(43);
   expect(tappedCount(t)).toBe(3);
+});
+
+it('a mode with no legal target is greyed on the pay sheet with why, before anything is paid (700.2a)', () => {
+  // No creature anywhere: "destroy target creature" can't be chosen.
+  const t = table(['Wastes', 'Wastes', 'Wastes', 'Wastes'], ['Raid']);
+  act(() => { t.r().castOrActivate({ kind: 'cast', iid: t.inHand[0] }); });
+  expect(t.r().payAsk?.modes?.unavailable).toEqual({ 1: 'no legal target' });
+  render(<PaySheet state={t.g().state} rules={t.r()} />);
+  expect(screen.getByText('Can\'t choose: no legal target (700.2a)')).toBeTruthy();
+  screen.unmount();
+  act(() => { t.r().togglePayMode(1); });
+  expect(t.r().payAsk?.modes?.picked).toEqual([]);
+  act(() => { t.r().togglePayMode(0); });
+  expect(t.r().payAsk?.modes?.picked).toEqual([0]);
+  expect(t.r().payAsk?.total).toBe(2);
 });

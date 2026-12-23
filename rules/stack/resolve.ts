@@ -986,7 +986,26 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing. When the
   // engine can't tell, its controller says (never taken as true).
   if (item.condition !== undefined) {
-    let ok = evalCondition(item.condition, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ?? item.context?.cast ? { cast: item.cast ?? item.context?.cast } : {}) });
+    const condEnv = (overlay: typeof ctx.overlay) => ({ table, overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ?? item.context?.cast ? { cast: item.cast ?? item.context?.cast } : {}) });
+    let ok = evalCondition(item.condition, condEnv(ctx.overlay));
+    // 601.2h: "if no mana was spent to cast it" about the permanent that set it off (Satoru): the engine knows what was
+    // paid on the pay sheet; only after "I paid it myself" it doesn't, and then the question names that permanent and
+    // asks the number (remembered on it), never a yes/no about words.
+    const spentOf = item.context?.iid;
+    const spentCi = spentOf ? ctx.overlay?.castOf?.[spentOf] : undefined;
+    if (ok === null && spentOf && spentCi && spentCi.manaSpent === undefined && !spentCi.free && JSON.stringify(item.condition).includes('"mana_spent_to_cast"')) {
+      try {
+        const n = ask({ kind: 'number', seat: me, text: `${seatName(me)}: ${item.source.name} — how much mana was spent to cast ${table.defs[table.cards[spentOf]?.defId]?.name ?? 'it'}? (you paid it yourself)` });
+        if (typeof n === 'number') {
+          const info = { ...spentCi, manaSpent: Math.max(0, Math.floor(n)) };
+          out.overlayEvents.push({ type: 'cast_info', iid: spentOf, info });
+          ok = evalCondition(item.condition, condEnv({ ...ctx.overlay!, castOf: { ...ctx.overlay!.castOf, [spentOf]: info } }));
+        }
+      } catch (err) {
+        if (err instanceof NeedsAnswer) return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
+        throw err;
+      }
+    }
     if (ok === null) {
       try {
         const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name} — is it true that ${conditionWords(item.condition)}? (603.4)` });
@@ -1397,6 +1416,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * — on the battlefield, or in the zone the description names (a graveyard, a hand, exile).
    * `optional`: the player may choose fewer ("up to", "you may put …").
    */
+  /** "One of them": the candidates, without asking (the objects the effect before acted on, else the ones that set it off). */
+  const oneOfThose = (spec: ObjectSpec, chooser: SeatId) => {
+    const zone = spec.zone ?? 'battlefield';
+    const { quantifier: _q, count: _c, min: _m, zone: _z, noun: _n, notThis: _t, ...filter } = spec;
+    void _q; void _c; void _m; void _z; void _n; void _t;
+    const filtered = Object.keys(filter).length > 0;
+    const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => zoneNow(x) === zone && (!spec.notThis || x !== item.source.iid) && (!filtered || fits(x, { ...filter, quantifier: 'a', zone } as ObjectSpec, chooser)));
+    return { filter, filtered, those };
+  };
   const objects = (spec: ObjectSpec, i: number, chooser: SeatId = me, verb = 'choose', optional = false): string[] | null => {
     const zone = spec.zone ?? 'battlefield';
     const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone;
@@ -1498,10 +1526,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (spec.quantifier === 'one_of_those') {
       // The objects the effect before acted on; on a "one or more … enter" trigger with nothing before, the ones that entered.
       // ("Up to two land cards from among the cards milled this way": only those that fit, up to `count`; `min: 0` = up to.)
-      const { quantifier: _q, count: _c, min: _m, zone: _z, noun: _n, notThis: _t, ...filter } = spec;
-      void _q; void _c; void _m; void _z; void _n; void _t;
-      const filtered = Object.keys(filter).length > 0;
-      const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => zoneNow(x) === zone && (!spec.notThis || x !== item.source.iid) && (!filtered || fits(x, { ...filter, quantifier: 'a', zone } as ObjectSpec, chooser)));
+      const { filter, filtered, those } = oneOfThose(spec, chooser);
       const n = typeof spec.count === 'number' ? spec.count : 1;
       const least = Math.min(spec.min ?? 1, n);
       if (those.length <= least) return those;
@@ -2891,7 +2916,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const thatSpec = thatEff ? { ...objectOf(thatEff)!, zone: objectOf(thatEff)!.zone ?? ((thatEff as { from?: Zone }).from) } : null;
         const thatOne = thatSpec ? (() => { const r = objects(thatSpec, i); return r && r.length === 1 ? r[0] : null; })() : null;
         const shownNow = thatOne && (out.tableEvents.some((ev) => ev.type === 'reveal' && ev.iids.includes(thatOne)) || ['battlefield', 'graveyard', 'exile'].includes(zoneNow(thatOne) ?? '')) && !table.cards[thatOne]?.faceDown;
-        const itWords = (w: string) => (shownNow ? w.replace(/\bit\b/, publicName(table, thatOne!)) : w);
+        // "Suspect one of them?": them named, when they are permanents everyone sees (Frantic Scapegoat).
+        const thoseEff = e.effects.find((x) => objectOf(x)?.quantifier === 'one_of_those');
+        const those = thoseEff ? oneOfThose(objectOf(thoseEff)!, who[0]).those.filter((x) => zoneNow(x) === 'battlefield' && !table.cards[x]?.faceDown) : [];
+        const itWords = (w: string) => {
+          const named = shownNow ? w.replace(/\bit\b/, publicName(table, thatOne!)) : w;
+          if (!those.length || !/\bone of them\b/.test(named)) return named;
+          return named.replace(/\bone of them\b/, those.length === 1 ? publicName(table, those[0]) : `one of them (${those.map((x) => publicName(table, x)).join(', ')})`);
+        };
         const a = ask({ kind: 'may', seat: who[0], text: collectsEvidence(e.effects) ? `${seatName(who[0])}: ${item.source.name} — collect evidence X (choose X, then exile cards from your graveyard with total mana value X or more)?` : `${seatName(who[0])}: ${item.source.name} — ${e.effects.map((x) => itWords(effectWords(knownAmounts(x)))).map((w) => (selfWords && w.startsWith(selfWords) ? w.slice(selfWords.length) : w)).join(', then ')}?${onceKey ? ' (only once each turn)' : ''}` });
         if (a === undefined) return manual(`${seatName(who[0])} may: ${e.effects.map(effectWords).join(', then ')}`);
         tally.did = a === true;
@@ -3333,7 +3365,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const lifeForCost = e.altCosts?.length === 1 && e.altCosts[0].kind === 'pay_life' && typeof e.altCosts[0].amount === 'object' && 'stat' in e.altCosts[0].amount && e.altCosts[0].amount.stat === 'mana_value';
         if (e.altCosts?.length && !lifeForCost) manual('a spell cast this way has another cost: pay it by hand');
         const tied = (until === 'while_source_on_battlefield' || until === 'while_you_control_source') && item.source.iid ? { source: item.source.iid } : {};
-        if (playable.length) out.overlayEvents.push({ type: 'may_play', grant: { iids: playable, seat: who[0], mode: e.mode, until, by: me, turn: table.turn, zone: 'exile', ...tied, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(e.limit !== undefined ? { limit: e.limit } : {}), ...(lifeForCost ? { lifeForCost: true } : {}) } });
+        if (playable.length) out.overlayEvents.push({ type: 'may_play', grant: { iids: playable, seat: who[0], mode: e.mode, until, by: me, turn: table.turn, zone: 'exile', ...tied, ...(e.free ? { free: true } : {}), ...(e.anyManaType ? { anyManaType: true } : {}), ...(e.limit !== undefined ? { limit: e.limit, sourceName: item.source.name } : {}), ...(lifeForCost ? { lifeForCost: true } : {}) } });
         if (e.rest) manual(`the cards not played go ${e.rest.replace(/_/g, ' ')} when the time to play them is over — do that by hand`);
         return;
       }
@@ -4051,7 +4083,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (item.optional) {
       // Which object "it" is, when the trigger is about another one (several creatures died at once: one question each).
       const about = context.iid && context.iid !== item.source.iid && table.cards[context.iid] ? publicName(table, context.iid, '') : '';
-      const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name}${about ? ` (${about})` : ''} — ${item.effects.map(effectWords).join(', then ')}?` });
+      // The targets chosen as it went on the stack, by name ("return target creature …?" said nothing of which one).
+      const aimed = [...new Set(slots.flatMap((s) => legal[s.slot] ?? []).map((t) => ('iid' in t ? (table.cards[t.iid] ? publicName(table, t.iid) : '') : 'seat' in t ? seatName(t.seat) : '')).filter(Boolean))];
+      const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${item.source.name}${about ? ` (${about})` : ''} — ${item.effects.map(effectWords).join(', then ')}${aimed.length ? ` (target: ${aimed.join(', ')})` : ''}?` });
       if (a === undefined) manual('optional ("you may"): the controller decides');
       else if (!a) optionalDeclined = true;
     }

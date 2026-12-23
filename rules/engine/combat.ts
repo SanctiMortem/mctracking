@@ -565,7 +565,8 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
     if (!s.effect.by) return `${a} can't be blocked (${ctx.name(s.sourceIid)})`;
     const m = covers(s.effect.by, blocker, s);
     if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
-    else if (m) return `${a} can't be blocked by ${b} (${ctx.name(s.sourceIid)})`;
+    // "Can't be blocked except by creatures with haste" (Gingerbrute, Tin Street Dodger): the exception is the reason.
+    else if (m) return `${a} can't be blocked ${s.effect.by.lacksKeyword ? `except by creatures with ${s.effect.by.lacksKeyword}, and ${b} has no ${s.effect.by.lacksKeyword}` : `by ${b}`} (${ctx.name(s.sourceIid)})`;
   }
   for (const s of staticsOn(ctx, blocker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'block', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;

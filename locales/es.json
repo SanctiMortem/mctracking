@@ -1552,6 +1552,7 @@
       "untap": "No se endereza",
       "activate_abilities": "Sus habilidades no pueden activarse",
       "be_blocked": "No puede ser bloqueada",
+      "be_blocked_except": "No puede ser bloqueada excepto por criaturas con {{keyword}}",
       "attack_you": "No puede atacarte",
       "be_sacrificed": "No puede ser sacrificada",
       "be_targeted": "No puede ser objetivo de hechizos ni habilidades",
@@ -1590,6 +1591,8 @@
       "modesMany": "Elige de {{min}} a {{max}} modos",
       "modesEntwine": "o todos con entrelazar {{cost}}",
       "chooseModes": "Elige primero los modos",
+      "modeUnavailable": "No se puede elegir: {{why}}",
+      "modeNoTarget": "No se puede elegir: no hay objetivo legal (700.2a)",
       "emerge": "Sacrificar para emerger",
       "emergeOff": "−{{n}}",
       "chooseSacrifice": "Elige primero qué sacrificar"
