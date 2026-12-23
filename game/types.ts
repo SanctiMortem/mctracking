@@ -84,6 +84,11 @@ export interface CardInstance {
   faceDown: boolean;
   /** Exiled face down by an effect that lets nobody look at it (406.3): hidden from every seat, its owner's too, while it stays in exile. */
   unseen?: boolean;
+  /**
+   * Exiled face down under a hideaway permanent: players who controlled that permanent and stopped (it was
+   * stolen back, it left the battlefield). 406.3: once allowed to look, they keep looking while it stays in exile.
+   */
+  lookers?: SeatId[];
   /** 0 = front, 1 = back. */
   faceIndex: number;
   /** '+1/+1', '-1/-1', 'loyalty', 'charge', or a custom label → amount. */

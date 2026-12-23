@@ -8,6 +8,7 @@
  * wrong zone, not a reordering of the library). It never checks Magic rules.
  */
 import { FACE_DOWN_COPY_DEF } from './faceDown';
+import { hiddenUnder } from './linkedLook';
 import { autoPlace } from './layout';
 import { STEPS } from './types';
 import type {
@@ -244,6 +245,14 @@ function resetForZoneChange(card: CardInstance) {
   card.controller = card.owner;
 }
 
+/** 406.3: `seat` was allowed to look at the cards hidden under `host` (hideaway): it keeps that look while they stay in exile. */
+function rememberLooker(d: Draft, host: string, seat: SeatId) {
+  for (const x of hiddenUnder(d.next, host)) {
+    const c = d.card(x);
+    if (!(c.lookers ?? []).includes(seat)) c.lookers = [...(c.lookers ?? []), seat];
+  }
+}
+
 /** The seat whose battlefield (or phased-out cards) holds this card: the mat it is drawn on. */
 function seatOfField(state: TableState, iid: string): SeatId | null {
   const p = state.players.find((x) => x.zones.battlefield.includes(iid) || (x.zones.phased ?? []).includes(iid));
@@ -269,8 +278,11 @@ function moveOne(
 
   const card = d.card(iid);
   delete card.unseen; // 406.3: only while it stays in exile
+  delete card.lookers;
   // A phased-out permanent moved by hand leaves like any permanent (a token stops existing).
   const leavingBattlefield = (from === 'battlefield' || (from as string) === 'phased') && to !== 'battlefield';
+  // 406.3: a hideaway permanent leaving: whoever controlled it keeps looking at the card hidden under it.
+  if (leavingBattlefield) rememberLooker(d, iid, card.controller);
 
   if (from === 'battlefield' || (from as string) === 'phased') {
     // Anything attached to this card falls off but stays in play.
@@ -636,6 +648,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
     case 'control': {
       requireOnBattlefield(state, event.iid);
       if (!state.players[event.controller]) throw new TableError('No such seat');
+      // 406.3: the player losing a hideaway permanent keeps looking at the card hidden under it.
+      if (state.cards[event.iid].controller !== event.controller) rememberLooker(d, event.iid, state.cards[event.iid].controller);
       d.card(event.iid).controller = event.controller;
       break;
     }
