@@ -937,10 +937,12 @@ export class AiPlayer implements Opponent {
           // "Which players (up to two)" and the like: as many as asked, the chosen one first.
           return [pick, ...q.among.filter((a) => a !== pick && a !== `p${this.seat}`), ...q.among.filter((a) => a === `p${this.seat}` && a !== pick)].slice(0, Math.max(1, q.min));
         }
-        if (/attack .*with which creatures/i.test(q.text)) return this.attackers(view, q, chars);
+        // Creatures a requirement binds (508.1d, 509.1c) come picked already in the question: always in its answer.
+        const forced = (picked: string[]) => [...new Set([...(q.preset ?? []).filter((x) => q.among.includes(x)), ...picked])];
+        if (/attack .*with which creatures/i.test(q.text)) return forced(this.attackers(view, q, chars));
         // The ninjutsu it chose: return the attacker it planned to.
         if (/ninjutsu for .* return which unblocked attacker/i.test(q.text) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
-        if (/block with which creatures/i.test(q.text)) return this.blockers(view, q, s, chars);
+        if (/block with which creatures/i.test(q.text)) return forced(this.blockers(view, q, s, chars));
         const harmful = this.slotHarmful(s);
         if (harmful !== null) {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);

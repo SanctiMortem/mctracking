@@ -85,6 +85,19 @@ it('the look ends when the card leaves exile (a new object, 400.7)', () => {
   expect(canSee(g.t, gem, 1)).toBe(false);
 });
 
+it("each phone reads the lookers in its own numbering (the board puts its own seat at 0): Cara's phone doesn't think it may look", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { swapSeats } = require('@/game/view') as typeof import('@/game/view');
+  const { g, hollow, gem } = hidden();
+  g.t = apply(g.t, { type: 'control', seat: 0, iid: hollow, controller: 1 });
+  g.t = apply(g.t, { type: 'control', seat: 1, iid: hollow, controller: 0 });
+  const cara = swapSeats(viewFor(g.t, 2), 2, 0);
+  expect(canSee(cara, gem, 0)).toBe(false);
+  const ana = swapSeats(viewFor(g.t, 1), 1, 0);
+  expect(canSee(ana, gem, 0)).toBe(true);
+  expect(ana.cards[gem].lookers).toEqual(expect.arrayContaining([0, 1]));
+});
+
 it('a permanent with nothing hidden under it changing hands remembers nobody', () => {
   const { g } = hidden();
   const forest = g.hand('Forest', 1);

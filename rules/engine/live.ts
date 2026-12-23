@@ -1105,9 +1105,12 @@ class Live {
     if (!nj || !src) return null;
     const card = this.table.cards[src];
     const zone = this.zoneOf(src);
-    const there = !!card && card.owner === top.controller && (zone === 'hand' || (nj.from === 'command' && zone === 'command'));
+    // 702.49d: commander ninjutsu puts the card onto the battlefield from the hand or the command zone, whichever it is
+    // in now (activated from the hand, then put into the command zone in response: it still enters).
+    const commander = nj.from === 'command' || (!!card && (this.behaviourOf(card.defId)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && a.zone === 'command'));
+    const there = !!card && card.owner === top.controller && (zone === 'hand' || (commander && zone === 'command'));
     if (!there) {
-      this.note(`${top.source.name}: ninjutsu — the card is no longer in ${nj.from === 'command' ? 'the hand or command zone' : 'the hand'}, so nothing enters (702.49a)`);
+      this.note(`${top.source.name}: ninjutsu — the card is no longer in ${commander ? 'the hand or command zone' : 'the hand'}, so nothing enters (702.49a)`);
       return null;
     }
     return {
