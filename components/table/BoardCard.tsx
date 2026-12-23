@@ -62,8 +62,9 @@ interface Props {
   pt?: { power: number; toughness: number; tone: 'up' | 'down' | 'mixed' | 'same'; damage: number } | null;
   /** In combat (rules engine): attackers framed in red with whom they attack; blockers with what they block. */
   combat?: { role: 'attacker' | 'blocker'; label: string } | null;
-  /** Summoning sick (302.6): it can't attack or use {T} abilities yet. A small mark, not a counter. */
-  sick?: boolean;
+  /** Summoning sick (302.6): it can't attack or use {T} abilities yet. A small mark, not a counter. 'fresh': it entered
+   * this turn and isn't sick (shown while a card cares, Goro-Goro and Satoru). */
+  sick?: boolean | 'sick' | 'fresh';
   /** Its keywords as small icons (rules engine), temporary ones included. */
   keywords?: KeywordIcon[];
   /** Types an effect gave it ("Bear" from Beorn), as chips across the top. */
@@ -180,7 +181,11 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           </View>
         </View>
       ) : null}
-      {sick ? (
+      {sick === 'fresh' ? (
+        <View style={styles.fresh} pointerEvents="none" accessibilityLabel={tw('board.freshA11y', { name: face.name })} testID="fresh-mark">
+          <Text style={[styles.freshText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]}>{tw('board.fresh')}</Text>
+        </View>
+      ) : sick ? (
         <View style={styles.sick} pointerEvents="none" accessibilityLabel={`${face.name}: summoning sick, can't attack or tap yet`}>
           <Text style={[styles.sickText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]}>zZ</Text>
         </View>
@@ -293,6 +298,8 @@ const createStyles = tableStyles((T) => ({
   dimmed: { opacity: 0.35 },
   sick: { position: 'absolute', top: 2, right: 2, paddingHorizontal: 3, borderRadius: 5, backgroundColor: T.overlay },
   sickText: { fontFamily: T.fontMedium, color: T.muted, fontStyle: 'italic' },
+  fresh: { position: 'absolute', top: 2, right: 2, paddingHorizontal: 3, borderRadius: 5, backgroundColor: T.accent },
+  freshText: { fontFamily: T.fontMedium, color: T.onAccent },
   attackFrame: { ...StyleSheet.absoluteFillObject, borderWidth: 3, borderColor: T.danger },
   // Calm (Labs "Combat damage display", the default): the theme's gold, thinner; quiet badges.
   attackFrameCalm: { borderWidth: 2, borderColor: T.accent },

@@ -934,7 +934,14 @@
       "needsPermission": "only if a card lets you cast it from here (601.3): the engine will ask",
       "aftermathOnly": "Aftermath: cast this half only from your graveyard (702.127b)",
       "aftermath": "aftermath: from your graveyard, then exiled",
-      "omenThen": "then shuffled into your library"
+      "omenThen": "then shuffled into your library",
+      "emergeHint": "sacrifice a creature: its mana value comes off the cost",
+      "jumpStartHint": "discard a card; exiled afterwards",
+      "plotHint": "exile it face up; cast it free on a later turn, in your main phase",
+      "plotted": "Plotted (free)",
+      "plottedFree": "without paying its mana cost",
+      "plottedWait": "Plotted this turn: cast it free from your next turn (702.170d)",
+      "plottedTiming": "Only in your own main phase with an empty stack (702.170d)"
     },
     "divide": {
       "confirm": "Confirm the division",
@@ -1003,7 +1010,8 @@
     "copy": {
       "badge": "Copy",
       "a11y": "A copy of {{name}}",
-      "really": "A copy, until it ends: really {{name}}"
+      "really": "A copy, until it ends: really {{name}}",
+      "untilEot": "Really {{name}}: a copy until end of turn"
     },
     "stackInfo": {
       "x": "X={{n}}",
@@ -1048,7 +1056,8 @@
         "other": "Another cost",
         "bestow": "Bestowed",
         "prototype": "Prototype",
-        "sneak": "Sneak"
+        "sneak": "Sneak",
+        "jump-start": "Jump-start"
       },
       "you": "you",
       "countered": "countered",
@@ -1142,7 +1151,10 @@
       "stackTab": "Stack · {{n}} ›",
       "stackOpen": "The stack, {{n}} on it: open the list",
       "stackMenu": "Stack and history",
-      "stackMenuHint": "what is on it, what resolved, what the engine left to you"
+      "stackMenuHint": "what is on it, what resolved, what the engine left to you",
+      "allA11y": "Resolve all {{n}}: pass until the stack is empty or something stops you",
+      "resolveOneA11y": "Resolve the top item only: you get priority again before the next one",
+      "passOneA11y": "Pass for the top item only: you get priority again before the next one"
     },
     "players": {
       "turn": "turn",
@@ -1284,7 +1296,9 @@
       "foretold": "Foretold",
       "foretoldLater": "Foretold · from next turn",
       "foretoldWait": "Foretold this turn: cast it from your next turn (702.143a)",
-      "graveyardCastable": "{{n}} you may cast or play from your graveyard"
+      "graveyardCastable": "{{n}} you may cast or play from your graveyard",
+      "plotted": "Plotted · free",
+      "plottedLater": "Plotted · from next turn"
     },
     "byHand": {
       "menu": "By hand…",
@@ -1401,7 +1415,11 @@
       "hand": "Hand",
       "revealHand": "Reveal my hand",
       "revealHandHint": "everyone sees it; it's in the log",
-      "theirHand": "{{name}}'s hand stays hidden: to look at it, {{name}} reveals it from their own phone.",
+      "theirHand": "{{name}}'s hand stays hidden: to let you look at it, {{name}} shows it from their own phone.",
+      "showHandTo": "Show my hand to (only them; it's in the log):",
+      "handShownTo": "{{name}} sees it",
+      "stopShowingHand": "Stop showing my hand",
+      "theirHandShown": "{{name}} shows you their hand: the cards are in their details (tap their name twice).",
       "newItem": "Put something on the stack",
       "newItemHint": "no card: say what it does, the players resolve it",
       "newItemPlaceholder": "e.g. return the exiled card at the next end step",
@@ -1422,6 +1440,12 @@
       "cancel": "Cancel",
       "countersExile": "Counters…",
       "countersExileHint": "time (suspend), void"
+    },
+    "handShown": {
+      "theirs": "{{name}}'s hand, shown to you · {{n}}",
+      "read": "{{name}}'s card in hand: {{card}}. Read it",
+      "readHint": "in their hand: shown to you",
+      "mark": "{{name}} shows you their hand"
     },
     "libraryTop": {
       "read": "Look at the top card: {{name}}",
@@ -1528,6 +1552,7 @@
       "untap": "Doesn't untap",
       "activate_abilities": "Its abilities can't be activated",
       "be_blocked": "Can't be blocked",
+      "be_blocked_except": "Can't be blocked except by creatures with {{keyword}}",
       "attack_you": "Can't attack you",
       "be_sacrificed": "Can't be sacrificed",
       "be_targeted": "Can't be the target of spells or abilities",
@@ -1549,13 +1574,63 @@
       "exhaustedHint": "an exhaust ability can be activated only once",
       "poweredUp": "Power-up used",
       "poweredUpHint": "its power-up ability was activated",
-      "faceDownMine": "Your face-down card: tap to see which one"
+      "faceDownMine": "Your face-down card: tap to see which one",
+      "renowned": "Renowned",
+      "renownedHint": "renown: it stays renowned until it leaves the battlefield",
+      "monstrous": "Monstrous",
+      "monstrousHint": "monstrosity: it stays monstrous until it leaves the battlefield"
     },
     "number": {
       "minus": "Minus 1",
       "plus": "Plus 1",
       "value": "Number {{n}}",
       "ok": "OK · {{n}}"
+    },
+    "pay": {
+      "modes": "Choose {{n}} mode",
+      "modesMany": "Choose {{min}} to {{max}} modes",
+      "modesEntwine": "or all of them with entwine {{cost}}",
+      "chooseModes": "Choose the modes first",
+      "modeUnavailable": "Can't choose: {{why}}",
+      "modeNoTarget": "Can't choose: no legal target (700.2a)",
+      "emerge": "Sacrifice for emerge",
+      "emergeOff": "−{{n}}",
+      "chooseSacrifice": "Choose what to sacrifice first"
+    },
+    "duty": {
+      "goaded": "Goaded",
+      "block": "Must block",
+      "beBlocked": "Must be blocked",
+      "beBlockedAll": "All able must block it",
+      "attack": "Must attack",
+      "attackSeat": "Must attack {{name}}",
+      "attackYourOpponent": "Must attack one of your opponents",
+      "attackOpponentOf": "Must attack an opponent of {{name}}",
+      "attackMostLife": "Must attack the opponent with the most life",
+      "because": "because of {{name}}",
+      "presetHint": "Picked already: a rule says these must, if able. You can still change it; a declaration that breaks the rule is refused.",
+      "required": "Required · picked",
+      "requiredOff": "Required · tap to pick",
+      "attackYou": "Must attack you"
+    },
+    "stackOrder": {
+      "line": "{{n}}. {{name}} · {{kind}} · {{who}}",
+      "spell": "spell",
+      "ability": "ability",
+      "trigger": "trigger",
+      "you": "you",
+      "more": "+{{n}} more below"
+    },
+    "board": {
+      "fresh": "New",
+      "freshA11y": "{{name}} entered the battlefield this turn"
+    },
+    "ninjutsu": {
+      "hint": "{{cost}} · return an unblocked attacker to your hand; this enters tapped and attacking",
+      "barOne": "Ninjutsu: {{name}} can swap in",
+      "barMany": "Ninjutsu: {{n}} cards can swap in",
+      "barSub": "for one of your unblocked attackers · {{cost}}",
+      "barSubMany": "for one of your unblocked attackers"
     }
   },
   "aiKeys": {

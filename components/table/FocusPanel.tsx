@@ -76,6 +76,12 @@ interface Action {
   run: () => void;
 }
 
+/** The permanent is a copy only until end of turn (a copy effect with that duration, 707.2 / 611.2). */
+export function copyEndsThisTurn(state: TableState, iid: string): boolean {
+  const effects = (state.rules as { overlay?: { effects?: { kind: string; iid: string; until?: string }[] } } | undefined)?.overlay?.effects ?? [];
+  return effects.some((e) => e.kind === 'copy' && e.iid === iid && e.until === 'end_of_turn');
+}
+
 export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, sourced }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -110,6 +116,8 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   // A copy (707.2) is drawn as what it copies; what it really is stays readable below its name.
   const def = shownDef(state, card);
   const realName = card.copyOf && def?.id === card.copyOf ? state.defs[card.defId]?.name : undefined;
+  // "Until end of turn" (Scion of the Ur-Dragon): the copy effect's own duration, from the engine's overlay.
+  const copyUntilEot = !!realName && copyEndsThisTurn(state, iid);
   const mine = loc.seat === mySeat;
   // Never show another player's hidden card.
   // (A face-down card: whoever the view lets look at it, its controller, or a hideaway card's permanent's controller, 702.75a.)
@@ -203,7 +211,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
               {list.length > 1 && index >= 0 ? ` · ${index + 1} of ${list.length}` : ''}
               {card.tapped ? ' · tapped' : ''}
             </Text>
-            {realName && !hidden ? <Text style={styles.where} numberOfLines={2}>{tw('copy.really', { name: realName })}</Text> : null}
+            {realName && !hidden ? <Text style={styles.where} numberOfLines={2}>{tw(copyUntilEot ? 'copy.untilEot' : 'copy.really', { name: realName })}</Text> : null}
           </View>
           <Pressable onPress={() => onFocus(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close" style={styles.close}>
             <Feather name="x" size={20} color={T.text} />

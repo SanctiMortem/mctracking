@@ -934,7 +934,14 @@
       "needsPermission": "solo si una carta te deja lanzarla desde aquí (601.3): el motor te preguntará",
       "aftermathOnly": "Secuela: lanza esta mitad solo desde tu cementerio (702.127b)",
       "aftermath": "secuela: desde tu cementerio, luego se exilia",
-      "omenThen": "luego se baraja en tu biblioteca"
+      "omenThen": "luego se baraja en tu biblioteca",
+      "emergeHint": "sacrifica una criatura: su valor de maná se resta del coste",
+      "jumpStartHint": "descarta una carta; luego se exilia",
+      "plotHint": "exíliala boca arriba; lánzala gratis en un turno posterior, en tu fase principal",
+      "plotted": "Tramada (gratis)",
+      "plottedFree": "sin pagar su coste de maná",
+      "plottedWait": "Tramada este turno: lánzala gratis desde tu próximo turno (702.170d)",
+      "plottedTiming": "Solo en tu propia fase principal con la pila vacía (702.170d)"
     },
     "divide": {
       "confirm": "Confirmar el reparto",
@@ -1003,7 +1010,8 @@
     "copy": {
       "badge": "Copia",
       "a11y": "Una copia de {{name}}",
-      "really": "Una copia, mientras dure: en realidad {{name}}"
+      "really": "Una copia, mientras dure: en realidad {{name}}",
+      "untilEot": "En realidad {{name}}: una copia hasta el final del turno"
     },
     "stackInfo": {
       "x": "X={{n}}",
@@ -1048,7 +1056,8 @@
         "other": "Otro coste",
         "bestow": "Otorgado",
         "prototype": "Prototipo",
-        "sneak": "Sigilo"
+        "sneak": "Sigilo",
+        "jump-start": "Jump-start"
       },
       "you": "tú",
       "countered": "contrarrestado",
@@ -1142,7 +1151,10 @@
       "stackTab": "Pila · {{n}} ›",
       "stackOpen": "La pila, {{n}} en ella: abrir la lista",
       "stackMenu": "Pila e historial",
-      "stackMenuHint": "lo que hay, lo que se resolvió, lo que el motor te dejó"
+      "stackMenuHint": "lo que hay, lo que se resolvió, lo que el motor te dejó",
+      "allA11y": "Resolver las {{n}}: pasar hasta que la pila quede vacía o algo te detenga",
+      "resolveOneA11y": "Resolver solo lo de arriba: vuelves a tener prioridad antes de lo siguiente",
+      "passOneA11y": "Pasar solo por lo de arriba: vuelves a tener prioridad antes de lo siguiente"
     },
     "players": {
       "turn": "turno",
@@ -1284,7 +1296,9 @@
       "foretold": "Presagiada",
       "foretoldLater": "Presagiada · desde el próximo turno",
       "foretoldWait": "Presagiada este turno: lánzala desde tu próximo turno (702.143a)",
-      "graveyardCastable": "{{n}} que puedes lanzar o jugar desde tu cementerio"
+      "graveyardCastable": "{{n}} que puedes lanzar o jugar desde tu cementerio",
+      "plotted": "Tramada · gratis",
+      "plottedLater": "Tramada · desde el próximo turno"
     },
     "byHand": {
       "menu": "A mano…",
@@ -1401,7 +1415,11 @@
       "hand": "Mano",
       "revealHand": "Mostrar mi mano",
       "revealHandHint": "todos la ven; queda en el registro",
-      "theirHand": "La mano de {{name}} sigue oculta: para verla, {{name}} la muestra desde su propio teléfono.",
+      "theirHand": "La mano de {{name}} sigue oculta: para que la veas, {{name}} te la muestra desde su propio teléfono.",
+      "showHandTo": "Mostrar mi mano a (solo a ellos; queda en el registro):",
+      "handShownTo": "{{name}} la ve",
+      "stopShowingHand": "Dejar de mostrar mi mano",
+      "theirHandShown": "{{name}} te muestra su mano: las cartas están en sus detalles (toca su nombre dos veces).",
       "newItem": "Poner algo en la pila",
       "newItemHint": "sin carta: di lo que hace, los jugadores lo resuelven",
       "newItemPlaceholder": "p. ej. regresa la carta exiliada en el siguiente paso final",
@@ -1422,6 +1440,12 @@
       "cancel": "Cancelar",
       "countersExile": "Contadores…",
       "countersExileHint": "de tiempo (suspender), de vacío"
+    },
+    "handShown": {
+      "theirs": "Mano de {{name}}, mostrada a ti · {{n}}",
+      "read": "Carta en la mano de {{name}}: {{card}}. Léela",
+      "readHint": "en su mano: te la muestra",
+      "mark": "{{name}} te muestra su mano"
     },
     "libraryTop": {
       "read": "Mirar la carta de arriba: {{name}}",
@@ -1528,6 +1552,7 @@
       "untap": "No se endereza",
       "activate_abilities": "Sus habilidades no pueden activarse",
       "be_blocked": "No puede ser bloqueada",
+      "be_blocked_except": "No puede ser bloqueada excepto por criaturas con {{keyword}}",
       "attack_you": "No puede atacarte",
       "be_sacrificed": "No puede ser sacrificada",
       "be_targeted": "No puede ser objetivo de hechizos ni habilidades",
@@ -1549,13 +1574,63 @@
       "exhaustedHint": "una habilidad de agotar solo puede activarse una vez",
       "poweredUp": "Potenciación usada",
       "poweredUpHint": "se activó su habilidad de potenciación",
-      "faceDownMine": "Tu carta boca abajo: toca para ver cuál es"
+      "faceDownMine": "Tu carta boca abajo: toca para ver cuál es",
+      "renowned": "Renombrada",
+      "renownedHint": "renombre: sigue renombrada hasta que deje el campo de batalla",
+      "monstrous": "Monstruosa",
+      "monstrousHint": "monstruosidad: sigue monstruosa hasta que deje el campo de batalla"
     },
     "number": {
       "minus": "Menos 1",
       "plus": "Más 1",
       "value": "Número {{n}}",
       "ok": "OK · {{n}}"
+    },
+    "pay": {
+      "modes": "Elige {{n}} modo",
+      "modesMany": "Elige de {{min}} a {{max}} modos",
+      "modesEntwine": "o todos con entrelazar {{cost}}",
+      "chooseModes": "Elige primero los modos",
+      "modeUnavailable": "No se puede elegir: {{why}}",
+      "modeNoTarget": "No se puede elegir: no hay objetivo legal (700.2a)",
+      "emerge": "Sacrificar para emerger",
+      "emergeOff": "−{{n}}",
+      "chooseSacrifice": "Elige primero qué sacrificar"
+    },
+    "duty": {
+      "goaded": "Provocada",
+      "block": "Debe bloquear",
+      "beBlocked": "Debe ser bloqueada",
+      "beBlockedAll": "Todas las que puedan deben bloquearla",
+      "attack": "Debe atacar",
+      "attackSeat": "Debe atacar a {{name}}",
+      "attackYourOpponent": "Debe atacar a uno de tus oponentes",
+      "attackOpponentOf": "Debe atacar a un oponente de {{name}}",
+      "attackMostLife": "Debe atacar al oponente con más vidas",
+      "because": "por {{name}}",
+      "presetHint": "Ya elegidas: una regla dice que deben hacerlo si pueden. Puedes cambiarlo; una declaración que rompa la regla se rechaza.",
+      "required": "Obligatoria · elegida",
+      "requiredOff": "Obligatoria · tócala para elegirla",
+      "attackYou": "Debe atacarte"
+    },
+    "stackOrder": {
+      "line": "{{n}}. {{name}} · {{kind}} · {{who}}",
+      "spell": "hechizo",
+      "ability": "habilidad",
+      "trigger": "disparada",
+      "you": "tú",
+      "more": "+{{n}} más abajo"
+    },
+    "board": {
+      "fresh": "Nueva",
+      "freshA11y": "{{name}} entró al campo de batalla este turno"
+    },
+    "ninjutsu": {
+      "hint": "{{cost}} · devuelve a tu mano un atacante no bloqueado; esta entra girada y atacando",
+      "barOne": "Ninjutsu: {{name}} puede entrar",
+      "barMany": "Ninjutsu: {{n}} cartas pueden entrar",
+      "barSub": "por uno de tus atacantes no bloqueados · {{cost}}",
+      "barSubMany": "por uno de tus atacantes no bloqueados"
     }
   },
   "aiKeys": {

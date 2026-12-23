@@ -52,12 +52,15 @@ import { attachmentLines, attachmentsByHost, drawnWithHost } from './attachments
 import { ComingUpSheet } from './ComingUp';
 import { layeredLines, sourcedText } from './layered';
 import { turnMarks } from './turnMarks';
-import { combatMarks, sickCreatures, type CombatMark } from './combatMarks';
+import { combatMarks, creatureTurnMarks, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
+import { dutyChips } from './combatDuties';
+import { castBarred } from './castBarred';
 import { ExileTopSheet, LetPlaySheet, MayPlayBar, useElsewhere } from './MayPlayBar';
+import { NinjutsuBar, useNinjutsuReady } from './NinjutsuBar';
 import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AwaySeatBar } from './AwaySeatBar';
 import { useSheetSettle } from './sheetSettle';
@@ -268,6 +271,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
 
   // "You may cast that card" (Ragavan, impulse draws): which cards, and the words on them, wherever they lie.
   const elsewhere = useElsewhere(state, rules ?? null);
+  // Ninjas that can swap in right now (your priority after blocks, an unblocked attacker): said above the hand.
+  const ninjas = useNinjutsuReady(state, rules ?? null);
   const behaviourOf = rules?.catalog.behaviourOf;
   const permissionLines = useCallback((iid: string) => (behaviourOf ? permissionsFor(state, iid, behaviourOf).map((e) => permissionLabel(state, e, SEAT)) : []), [state, behaviourOf]);
   const allowedForMe = useCallback((iid: string) => (behaviourOf ? permissionsFor(state, iid, behaviourOf, [SEAT]).some((e) => e.seat === SEAT) : false), [state, behaviourOf]);
@@ -380,16 +385,19 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Power/toughness on the board: the engine's layer-7 result when it's on, else printed + counters.
   const ptEngine = rules ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf } : undefined;
   const ptFor = useCallback((iid: string) => ptOf(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Summoning-sick creatures (engine on): a small "zZ" so players see why one can't attack or tap.
-  const sick = useMemo(() => (rules ? sickCreatures(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Summoning-sick creatures (engine on): a small "zZ" so players see why one can't attack or tap; with a card that
+  // cares (Goro-Goro), a "new" mark on creatures that entered this turn and aren't sick.
+  const sick = useMemo(() => (rules ? creatureTurnMarks(state, rules.catalog.behaviourOf) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
-  const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // A card's details, in lines (FocusPanel, CardPeek): keywords and counters with their sources, what it
   // remembers or has on it, what is attached to it and what it is attached to.
   // (`panel`: the tap panel, which draws linked cards as cards and says where an exiled card is linked: not again in words.)
-  const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
+  // Hand cards a "can't cast" rule stops (Reflector Mage): dimmed, and why when one is lifted.
+  const barred = useMemo(() => (rules ? castBarred(state, SEAT, ptEngine) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT).map((s) => `${s.name} · ${s.source}`), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
   // Table games: what the other players just did slides in from the side.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
   // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
@@ -532,6 +540,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       open={handOpen}
       hint={choosingBottom ? tw('hand.pickBottom') : mulligan ? tw('hand.keepFirst') : handOpen && !lifted ? tw('hand.tapToLift') : null}
       onCommander={focusCard}
+      barred={barred}
       width={handW}
       cardW={wide ? Math.round(Math.min(76, Math.max(40, winH * 0.13))) : undefined}
       bottomInset={wide ? insets.bottom : 0}
@@ -581,6 +590,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {rules && !wide && !tablet ? <CallBar state={state} rules={rules} atTop /> : null}
         {rules && seats ? <AwaySeatBar state={state} rules={rules} seats={seats} /> : null}
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
+        {rules && !wide && !tablet ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} atTop /> : null}
 
         <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
           <Table state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined} />
@@ -624,12 +634,14 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               wide={wide}
               rest={sheet.kind !== 'none' || !!(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked))}
               others={handOthers}
+              barred={barred}
             />
           ) : null}
         </View>
         {/* The table needs this phone (another player's spell, their turn, a question whose sheet was closed): said just above the buttons. */}
         {rules && (wide || tablet) ? <CallBar state={state} rules={rules} /> : null}
         {rules && (wide || tablet) ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} /> : null}
+        {rules && (wide || tablet) ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} /> : null}
 
         {mulligan ? (
           <MulliganBar
@@ -938,8 +950,8 @@ interface TableProps {
   stackTokens?: boolean;
   /** A creature's power/toughness total for its badge. */
   ptFor?: (iid: string) => PtView | null;
-  /** Summoning-sick creatures (engine on). */
-  sick?: Set<string>;
+  /** Summoning-sick creatures, and those that entered this turn when a card cares (engine on). */
+  sick?: Map<string, 'sick' | 'fresh'>;
   /** Keyword icons of a permanent (engine on). */
   kwFor?: (iid: string) => KeywordIcon[];
   typesFor?: (iid: string) => TypeChip[];
@@ -1080,7 +1092,7 @@ function Mat({
   ptFor?: (iid: string) => PtView | null;
   marks?: { turn: number | null; acting: number | null };
   fight?: Map<string, CombatMark>;
-  sick?: Set<string>;
+  sick?: Map<string, 'sick' | 'fresh'>;
   kwFor?: (iid: string) => KeywordIcon[];
   typesFor?: (iid: string) => TypeChip[];
   onTucked?: (host: string, iid: string) => void;
@@ -1132,11 +1144,11 @@ function Mat({
               const own = state.cards[aid].controller === SEAT;
               return (
                 <View key={aid} style={[styles.attached, { top: peekDir * (attached.length - i) * CARD_W * 0.3 }]} testID={`attached-${aid}`}>
-                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} draggable={mine && own} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.has(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
+                  <FieldCard card={state.cards[aid]} def={shownDef(state, state.cards[aid])} selected={aid === focused || !!choices?.has(aid)} sharp={sharp} draggable={mine && own} onTap={own ? onTap : onLongPress} onLongPress={onLongPress} pt={ptFor?.(aid)} combat={fight?.get(aid)} sick={sick?.get(aid)} keywords={kwFor?.(aid)} types={typesFor?.(aid)} />
                 </View>
               );
             })}
-            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.has(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
+            <FieldCard peekName={card.faceDown && card.controller === SEAT && seesFace(state, id, SEAT) ? shownDef(state, card)?.name : undefined} card={card} def={shownDef(state, card)} selected={id === focused || !!choices?.has(id)} sharp={sharp} draggable={mine && !isPhased(id)} onTap={mine && !isPhased(id) ? onTap : onLongPress} onLongPress={onLongPress} count={groups.get(id)?.length} pt={isPhased(id) ? null : ptFor?.(id)} combat={fight?.get(id)} sick={sick?.get(id)} keywords={isPhased(id) ? undefined : kwFor?.(id)} types={isPhased(id) ? undefined : typesFor?.(id)} />
           </View>
         );
       })}
@@ -1177,7 +1189,7 @@ const FieldCard = memo(function FieldCard({
   count?: number;
   pt?: PtView | null;
   combat?: CombatMark;
-  sick?: boolean;
+  sick?: 'sick' | 'fresh';
   keywords?: KeywordIcon[];
   types?: TypeChip[];
   /** Your own face-down permanent (708.5): its name in a small tag, on your phone only, so the backs can be told apart. */
@@ -1513,6 +1525,7 @@ function Hand({
   width,
   cardW: given,
   bottomInset = 0,
+  barred,
 }: {
   state: TableState;
   picks: string[] | null;
@@ -1531,6 +1544,8 @@ function Hand({
   cardW?: number;
   /** Space kept for the home indicator when nothing sits under the hand (landscape). */
   bottomInset?: number;
+  /** Cards a "can't cast" rule stops now: drawn dimmed (castBarred.ts). */
+  barred?: Map<string, string>;
 }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -1563,7 +1578,7 @@ function Hand({
           {ids.map((id, i) => (
             <View key={id} style={[styles.handCard, { left: arc.slots[i].left + 4, top: arc.slots[i].top + ARC_TOP, transform: [{ rotate: `${arc.slots[i].rotate}deg` }] }]}>
               <DraggableCard iid={id} width={cardW} onTap={onTap} onLongPress={onTap} draggable={draggable}>
-                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={cardW} peek selected={!!picks?.includes(id)} />
+                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={cardW} peek selected={!!picks?.includes(id)} dimmed={!picks && barred?.has(id)} />
               </DraggableCard>
             </View>
           ))}

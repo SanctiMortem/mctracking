@@ -129,6 +129,10 @@ export function describe(before: TableState, event: TableEvent): string {
       return `Copied ${cardName(before, event.iid)}`;
     case 'top_revealed':
       return event.on ? 'Playing with the top card revealed' : 'Stopped revealing the top card';
+    case 'hand_shown':
+      return event.to.length
+        ? `Shows their hand to ${event.to.map((s) => before.players[s]?.name ?? 'a player').join(', ')}`
+        : 'Stopped showing their hand';
     case 'begin_turn':
       return `Turn ${before.turn + 1} begins`;
     case 'step':
@@ -159,7 +163,7 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'goad':
       return `${event.end ? 'No longer goaded:' : 'Goaded'} ${event.iids.map((i) => cardName(before, i)).join(', ')}`;
     case 'monstrous':
-      return `${cardName(before, event.iid)} became monstrous`;
+      return event.off ? `${cardName(before, event.iid)} is no longer monstrous` : `${cardName(before, event.iid)} became monstrous`;
     case 'designation':
       return event.which === 'monarch' ? 'Became the monarch' : 'Took the initiative';
     case 'venture':

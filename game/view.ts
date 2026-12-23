@@ -8,7 +8,7 @@
  *
  *  - another seat's hand and every library hold placeholder ids (`?<seat>h3`,
  *    `?<seat>l12`) that say nothing about the card, and those cards are not
- *    in `cards`;
+ *    in `cards` (unless that hand is shown to the viewer: `handViewers`);
  *  - a face-down card shows as `HIDDEN_DEF_ID` to everyone but its owner and
  *    controller;
  *  - `defs` holds only the cards the viewer can see right now;
@@ -61,6 +61,25 @@ export function looksAtOwnTop(state: TableState, seat: SeatId): boolean {
   return Array.isArray(seats) && seats.includes(seat);
 }
 
+/**
+ * The seats, besides its owner, that see `seat`'s hand right now: the owner showed it to them by hand
+ * (`PlayerState.handShownTo`), or a lasting effect the rules engine keeps says so (RulesSnapshot `handsShown`:
+ * "your opponents play with their hands revealed" shows it to every player, 701.20; "you may look at that
+ * player's hand any time" to the looker only). A one-time look is not here: it is the looker's own question.
+ */
+export function handViewers(state: TableState, seat: SeatId): SeatId[] {
+  const out = new Set<SeatId>(state.players[seat]?.handShownTo ?? []);
+  const shown = (state.rules as { handsShown?: unknown } | undefined)?.handsShown;
+  if (Array.isArray(shown)) {
+    for (const h of shown as { seat?: unknown; to?: unknown }[]) {
+      if (h?.seat !== seat || !Array.isArray(h.to)) continue;
+      for (const s of h.to) if (typeof s === 'number') out.add(s);
+    }
+  }
+  out.delete(seat);
+  return [...out].sort((a, b) => a - b);
+}
+
 /** How much of a card `viewer` sees, given where it is. */
 function visibility(
   state: TableState,
@@ -73,7 +92,9 @@ function visibility(
 ): Visibility {
   switch (zone) {
     case 'hand':
-      return viewer === holder.seat ? 'full' : 'none';
+      if (viewer === holder.seat) return 'full';
+      // Shown to this seat (by its owner, or by a lasting effect): this seat alone, not a spectator, not a third player.
+      return viewer !== null && handViewers(state, holder.seat).includes(viewer) ? 'full' : 'none';
     case 'library':
       if (holder.topRevealed && index === 0) return 'full';
       // "You may look at the top card of your library any time" (the engine's `lookTop`): that seat alone, whatever the top is now.
@@ -112,7 +133,7 @@ export function canSee(state: TableState, iid: string, viewer: Viewer, peek?: Pe
 }
 
 /** Whether `viewer` knows card `iid` exists under that id (face-down cards count). */
-function canTrack(state: TableState, iid: string, viewer: Viewer, peek?: Peek): boolean {
+export function canTrack(state: TableState, iid: string, viewer: Viewer, peek?: Peek): boolean {
   const card = state.cards[iid];
   if (!card) return false;
   for (const p of state.players) {
@@ -153,9 +174,10 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
   });
   // A spell on the stack is public (601.2a): its card waits in its owner's hand while it's there,
   // so it's sent to everyone by id (the hand still shows a placeholder in its place). Not face down.
-  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null } }[] } } | undefined)?.stack?.items ?? [];
+  // A ninjutsu ability's card stays revealed in its hand while the ability is on the stack (702.49b): public the same way.
+  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null }; ninjutsu?: unknown }[] } } | undefined)?.stack?.items ?? [];
   for (const it of stack) {
-    const iid = it.kind === 'spell' ? it.source.iid : null;
+    const iid = it.kind === 'spell' || (it.kind === 'activated' && it.ninjutsu) ? it.source.iid : null;
     const card = iid ? state.cards[iid] : undefined;
     if (!iid || !card || cards[iid] || card.faceDown) continue;
     cards[iid] = card;
@@ -369,14 +391,17 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
   for (const [iid, c] of Object.entries(state.cards)) {
     // Seats a card remembers: who goaded it (701.15), the player chosen for it.
     const goaded = c.goadedBy?.some((s) => s === a || s === b);
+    // Who keeps looking at a card hidden under a hideaway permanent they no longer control (406.3).
+    const lookers = c.lookers?.some((s) => s === a || s === b);
     const chosenSeat = (c.chosen?.player !== undefined && (Number(c.chosen.player) === a || Number(c.chosen.player) === b))
       // ("choose two players" as it entered; who is casting a card they don't own.)
       || c.chosen?.players !== undefined || c.chosen?.castBy !== undefined;
     cards[iid] =
-      c.owner === a || c.owner === b || c.controller === a || c.controller === b || goaded || chosenSeat
+      c.owner === a || c.owner === b || c.controller === a || c.controller === b || goaded || lookers || chosenSeat
         ? {
             ...c, owner: map(c.owner), controller: map(c.controller),
             ...(goaded ? { goadedBy: c.goadedBy!.map(map) } : {}),
+            ...(lookers ? { lookers: c.lookers!.map(map) } : {}),
             ...(chosenSeat ? { chosen: {
               ...c.chosen,
               ...(c.chosen!.player !== undefined ? { player: String(map(Number(c.chosen!.player))) } : {}),
@@ -395,7 +420,9 @@ export function swapSeats(state: TableState, a: SeatId, b: SeatId): TableState {
     cards,
     players: players.map((p, i) => {
       if (!p) return p;
-      const q = p.seat !== i ? { ...p, seat: i } : p;
+      const q0 = p.seat !== i ? { ...p, seat: i } : p;
+      // The seats a hand is shown to are seats too.
+      const q = q0.handShownTo ? { ...q0, handShownTo: q0.handShownTo.map(map).sort((x, y) => x - y) } : q0;
       return q.commanderDamage ? { ...q, commanderDamage: keys(q.commanderDamage) } : q;
     }),
     activeSeat: map(state.activeSeat),
@@ -419,6 +446,10 @@ export function swapEventSeats(event: TableEvent, a: SeatId, b: SeatId): TableEv
     return { ...event, seat: m(event.seat), to: m(event.to), commander: swapKey(event.commander, a, b) };
   }
   const s = event.seat === a ? b : event.seat === b ? a : event.seat;
+  if (event.type === 'hand_shown') {
+    const m = (x: SeatId) => (x === a ? b : x === b ? a : x);
+    return { ...event, seat: s, to: event.to.map(m) };
+  }
   if (event.type === 'starting_player') {
     const m = (x: SeatId) => (x === a ? b : x === b ? a : x);
     return { ...event, seat: s, rounds: event.rounds.map((r) => r.map(([seat, n]): [SeatId, number] => [m(seat), n])) };

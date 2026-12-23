@@ -139,7 +139,7 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared']);
+const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned']);
 /** Engine notes written with a number in the key: a Room's doors (709.5), power-up and exhaust abilities used (702.177a). */
 const NOTE_PATTERNS = [/^door\d$/, /^powerup:\d+:\d+$/, /^exhaust:\d+:\d+$/];
 /** The player's own choices "as it enters" / "choose a …" (607.2d), shown as "chosen …". */
@@ -153,6 +153,7 @@ export function chosenSubtitle(state: TableState, card: { chosen?: Record<string
     if (k === 'players') return ` · chose ${v.split(',').map((x) => state.players[Number(x)]?.name ?? 'a player').join(' and ')}`;
     if (k === 'prepared') return v === '1' ? ' · prepared' : '';
     if (k === 'bestowed') return v === '1' ? ' · bestowed' : '';
+    if (k === 'renowned') return v ? ' · renowned' : '';
     if (k === 'option' || CHOICE_KEYS.includes(k)) return ` · chose ${v}`;
     return '';
   }).join('');
@@ -201,6 +202,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     // Cast by a player who doesn't own it (from another player's exile).
     else if (k === 'castBy') { if (state.players[Number(v)] && Number(v) !== card.owner) out.push({ name: tw('notes.castBy', { name: Number(v) === viewer ? tw('status.you') : state.players[Number(v)].name }), source: tw('notes.castByHint') }); }
     else if (k === 'prepared') { if (v === '1') out.push({ name: tw('notes.prepared'), source: tw('notes.preparedHint') }); }
+    // 702.112b: renowned (by its renown ability, or marked by hand).
+    else if (k === 'renowned') { if (v) out.push({ name: tw('notes.renowned'), source: tw('notes.renownedHint') }); }
     else if (/^exhaust:/.test(k)) { if (v === '1') out.push({ name: tw('notes.exhausted'), source: tw('notes.exhaustedHint') }); }
     else if (/^powerup:/.test(k)) { if (v === '1') out.push({ name: tw('notes.poweredUp'), source: tw('notes.poweredUpHint') }); }
     else if (CHOICE_KEYS.includes(k)) out.push({ name: title(v), source: CHOSEN_WORDS[k] ?? `chosen ${k.replace(/_/g, ' ')}` });
@@ -226,7 +229,7 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   const held = Object.entries(o.exiledWith ?? {}).filter(([x, by]) => by === iid && state.cards[x]).map(([x]) => x);
   if (links && held.length) out.push({ name: tw('status.holds', { n: held.length }), source: held.map((x) => linkedName(state, x, viewer)).join(', ') });
   if (card.goadedBy?.length) out.push({ name: 'Goaded', source: `by ${card.goadedBy.map((s) => state.players[s]?.name ?? 'a player').join(', ')}`, until: 'until their next turn' });
-  if (card.monstrous) out.push({ name: 'Monstrous', source: 'monstrosity' });
+  if (card.monstrous) out.push({ name: tw('notes.monstrous'), source: tw('notes.monstrousHint') });
   const effects = ((o.effects ?? []) as Continuous[]).filter((e) => e.iid === iid);
   const shields = effects.filter((e) => e.kind === 'regen').length;
   if (shields) out.push({ name: shields > 1 ? `Regenerates ×${shields}` : 'Regenerates', source: 'a regeneration shield', until: 'until end of turn' });

@@ -41,6 +41,8 @@ import {
   type SeatSent,
   type TrackedWait,
 } from './push';
+import { awayAfter, awayInfo, presentSeatsOf } from './presence';
+import { ACT_FOR_WAIT_MS } from '../../rules/engine/actFor';
 
 const FLUSH_MS = 10_000;
 const RETRY_MS = 60_000;
@@ -87,7 +89,11 @@ type ClientMessage =
 /** Messages that are not table updates. */
 type ControlMessage =
   /** `away`: seats whose phone closed or went to the background (the host may act for them after a wait, rules/engine/actFor.ts). */
-  | { t: 'presence'; connected: number[]; away?: number[] }
+  | {
+      t: 'presence'; connected: number[]; away?: number[];
+      /** When each away seat went away, on the server's clock (ms); `now`: the server's clock as it sent this; `waitMs`: the wait before the host may act for one. The phone only displays these. */
+      awaySince?: Record<string, number>; now?: number; waitMs?: number;
+    }
   | { t: 'replaced' }
   | { t: 'dup'; ack: string }
   | { t: 'pong' }
@@ -172,8 +178,12 @@ export class Table extends DurableObject<Env> {
       if (at !== undefined) return at;
       return this.connectedSeats().includes(s) ? undefined : 0;
     };
-    const waitMs = Number(this.env.ACT_FOR_WAIT_MS) > 0 ? Number(this.env.ACT_FOR_WAIT_MS) : undefined;
-    return rulesPlug(buildCatalog([...bySeat].map(([seat, defs]) => ({ seat, defs })), RECORDS as unknown as CouncilRecords), undefined, { awaySince, ...(waitMs ? { waitMs } : {}) });
+    return rulesPlug(buildCatalog([...bySeat].map(([seat, defs]) => ({ seat, defs })), RECORDS as unknown as CouncilRecords), undefined, { awaySince, now: () => Date.now(), waitMs: this.actForWaitMs() });
+  }
+
+  /** How long a seat must be away before the host may act for it (the server's setting; phones are told it). */
+  private actForWaitMs(): number {
+    return Number(this.env.ACT_FOR_WAIT_MS) > 0 ? Number(this.env.ACT_FOR_WAIT_MS) : ACT_FOR_WAIT_MS;
   }
 
   private load(): TableEngine | null {
@@ -443,11 +453,12 @@ export class Table extends DurableObject<Env> {
 
   private broadcastPresence(except?: WebSocket) {
     const connected = this.connectedSeats(except);
-    const away = Object.keys(this.get<Record<string, number>>('pushAway') ?? {}).map(Number).filter((s) => Number.isInteger(s));
+    // Away seats with the server's time each left, and the server's clock: phones show the countdown from these.
+    const info = awayInfo(this.get<Record<string, number>>('pushAway') ?? {}, Date.now(), this.actForWaitMs());
     for (const sock of this.ctx.getWebSockets()) {
       if (sock === except) continue;
       const a = sock.deserializeAttachment() as Attachment | null;
-      if (a?.authed) this.send(sock, { t: 'presence', connected, away });
+      if (a?.authed) this.send(sock, { t: 'presence', connected, ...info });
     }
   }
 
@@ -489,17 +500,26 @@ export class Table extends DurableObject<Env> {
 
   private async appState(ws: WebSocket, att: Attachment, background: boolean) {
     ws.serializeAttachment({ ...att, fg: !background } satisfies Attachment);
-    this.setAway(att.seat!, background ? Date.now() : null);
+    // Away only when every phone on this seat is in the background or closed (one of two going to the background is not).
+    this.syncAway(att.seat!);
     this.broadcastPresence();
     await this.pushTick();
   }
 
-  /** A socket closed: if that seat has no other phone here, it is away from now. */
+  /** A socket closed: if that seat has no other phone here in the foreground, it is away (from when it last was here). */
   private async seatLeft(ws: WebSocket) {
     const a = ws.deserializeAttachment() as Attachment | null;
-    if (!a?.authed || a.seat === null || this.connectedSeats(ws).includes(a.seat)) return;
-    this.setAway(a.seat, Date.now());
+    if (!a?.authed || a.seat === null) return;
+    this.syncAway(a.seat, ws);
+    if (this.connectedSeats(ws).includes(a.seat)) return;
     await this.pushTick(Date.now(), ws);
+  }
+
+  /** The seat's away mark from all its connections now (`except`: a socket that is closing). */
+  private syncAway(seat: number, except?: WebSocket) {
+    const prev = (this.get<Record<string, number>>('pushAway') ?? {})[seat];
+    const next = awayAfter(prev, this.presentSeats(except).has(seat), Date.now());
+    if (next !== prev) this.setAway(seat, next ?? null);
   }
 
   private setAway(seat: number, since: number | null) {
@@ -515,13 +535,7 @@ export class Table extends DurableObject<Env> {
 
   /** Seats with a phone connected and in the foreground. */
   private presentSeats(except?: WebSocket): Set<number> {
-    const seats = new Set<number>();
-    for (const sock of this.ctx.getWebSockets()) {
-      if (sock === except) continue;
-      const a = sock.deserializeAttachment() as Attachment | null;
-      if (a?.authed && a.seat !== null && a.fg !== false) seats.add(a.seat);
-    }
-    return seats;
+    return presentSeatsOf(this.ctx.getWebSockets().filter((sock) => sock !== except).map((sock) => (sock.deserializeAttachment() as Attachment | null) ?? { authed: false, seat: null }));
   }
 
   /** The table changed: whom does it wait on now? Then send or schedule. */

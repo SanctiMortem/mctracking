@@ -65,14 +65,34 @@ export function castChips(item: StackItem): StackChip[] {
   return out;
 }
 
+/**
+ * The def whose ability this item is: what its source is now, unless the source became (or stopped being) a copy
+ * since the item went on the stack. Scion of the Ur-Dragon activated twice: once the first made it a copy of a
+ * Dragon, the second is still Scion's ability (113.7a), not the Dragon's ability with the same number.
+ */
+export function itemDefId(state: TableState, behaviourOf: BehaviourOf, item: StackItem): string | null {
+  const card = item.source.iid ? state.cards[item.source.iid] : undefined;
+  if (!card) return null;
+  const now = card.copyOf ?? card.defId;
+  const fits = (id: string) => {
+    const b = behaviourOf(id);
+    if (item.source.oracleId && b?.oracleId) return b.oracleId === item.source.oracleId;
+    return state.defs[id]?.name === item.source.name || (b?.faces ?? []).some((f) => f.name === item.source.name);
+  };
+  if (fits(now)) return now;
+  for (const id of [card.defId, card.copyOf]) if (id && id !== now && fits(id)) return id;
+  return now;
+}
+
 /** The ability of the record this item came from, and the face's own text. */
 function recordAbility(state: TableState, behaviourOf: BehaviourOf, item: StackItem) {
   if (!item.ability || !item.source.iid) return null;
   const card = state.cards[item.source.iid];
-  const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
+  const id = card ? itemDefId(state, behaviourOf, item) : null;
+  const b = id ? behaviourOf(id) : null;
   const face = b?.faces[item.ability.face] ?? b?.faces[0];
-  if (!b || !face || !card) return null;
-  const def = state.defs[card.copyOf ?? card.defId];
+  if (!b || !face || !card || !id) return null;
+  const def = state.defs[id];
   const text = def?.faces?.[item.ability.face]?.oracleText ?? def?.oracleText ?? null;
   return { ability: face.abilities[item.ability.index], own: face.abilities.length, text };
 }
@@ -128,6 +148,20 @@ export function stackInfo(state: TableState, snap: RulesSnapshot, behaviourOf: B
 /** One line for a caption ("X=7 · Kicked · from graveyard · • Draw a card"). */
 export function stackInfoLine(info: StackInfo): string {
   return [...info.chips.map((c) => c.text), ...info.modes.map((m) => `• ${m}`), ...(info.grantedBy ? [tw('stackInfo.givenBy', { name: info.grantedBy })] : [])].join(' · ');
+}
+
+/**
+ * The stack in order, top first, one line each with its place, what it is and whose (the stack card lists the
+ * items under the top one, so two of your own activations show as two, numbered).
+ */
+export function stackOrderLines(state: TableState, snap: Pick<RulesSnapshot, 'stack'>, viewer: SeatId = 0): string[] {
+  const items = [...snap.stack.items].reverse();
+  return items.map((it, k) => tw('stackOrder.line', {
+    n: k + 1,
+    name: it.source.name,
+    kind: tw(it.kind === 'spell' ? 'stackOrder.spell' : it.kind === 'triggered' ? 'stackOrder.trigger' : 'stackOrder.ability'),
+    who: it.controller === viewer ? tw('stackOrder.you') : state.players[it.controller]?.name ?? '',
+  }));
 }
 
 /** Why an item left the stack, for the history and the toast: "countered by Ana's Counterspell", "fizzled: no legal targets". */

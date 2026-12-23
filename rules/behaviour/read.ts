@@ -251,7 +251,7 @@ export function readObject(phrase: string): ObjectSpec | null {
       (spec.is ??= []).push('commander');
     } else if (words.length > 1 && (w === 'legendary' || w === 'basic' || w === 'snow')) {
       (spec.supertypes ??= []).push(w);
-    } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking' || w === 'goaded' || w === 'suspected')) {
+    } else if (words.length > 1 && (w === 'tapped' || w === 'untapped' || w === 'attacking' || w === 'blocking' || w === 'goaded' || w === 'suspected' || w === 'renowned' || w === 'monstrous')) {
       // ("goaded creatures", "all suspected creatures": 701.15, 701.60.)
       (spec.is ??= []).push(w);
     } else if ((capitalised.has(bare) || capitalised.has(w)) && /^[a-z]+(?:-[a-z]+)?$/.test(bare)) {
@@ -701,6 +701,18 @@ const EFFECT_READERS: Reader[] = [
     const m = s.match(/^(?:it|this) deals that much damage to (target .+)$/i);
     const o = m ? readObject(m[1].replace(/ that player controls$/i, '')) : null;
     return m && o ? { kind: 'damage', amount: { ref: 'that_much' }, to: { ...o, ...(/that player controls$/i.test(m[1]) ? { controller: 'that_player' as const } : {}) } } : null;
+  },
+  // "Look at target player's hand" (a one-time look: COUNCIL 18k), "you look at that player's hand".
+  (s): Effect | null => {
+    const m = s.match(/^(?:you )?look at (target player|target opponent|that player|each opponent|each player|defending player)'s hand$/i);
+    const of = m ? who(m[1]) : null;
+    return of ? { kind: 'look_at', who: 'you', what: 'hand', of } : null;
+  },
+  // 701.20a: "Target player reveals their hand", "each opponent reveals their hand", "reveal your hand".
+  (s): Effect | null => {
+    const m = s.replace(/^reveal your hand$/i, 'you reveal your hand').match(/^(you|target player|target opponent|that player|each opponent|each player|defending player) reveals? (?:their|his or her|your) hand$/i);
+    const w = m ? who(m[1]) : null;
+    return w ? { kind: 'reveal', who: w, what: 'hand' } : null;
   },
   // 500.7: "Take an extra turn after this one." / "Target player takes an extra turn after this one."
   (s): Effect | null => {
@@ -1683,6 +1695,9 @@ export function readCondition(text: string): Condition {
   if (/^(?:the|its) gift wasn't promised$/i.test(text)) return { kind: 'not', of: { kind: 'gift_promised' } };
   if (/^(?:this spell|this|it) was bargained$/i.test(text)) return { kind: 'bargained' };
   if (/^this is suspected$/i.test(text)) return { kind: 'suspected' };
+  // 702.112b, 701.37b: "if it isn't renowned", "as long as this creature is monstrous".
+  const mark = text.match(/^(?:this(?: creature| permanent)?|it) (is|isn't|is not) (renowned|monstrous)$/i);
+  if (mark) { const kind = mark[2].toLowerCase() as 'renowned' | 'monstrous'; return mark[1].toLowerCase() === 'is' ? { kind } : { kind: 'not', of: { kind } }; }
   if (/^you played a land this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'land_played', who: 'you' } };
   if (/^you(?:'ve)? gained life this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'gains_life', who: 'you' } };
   if (/^you attacked this turn$/i.test(text)) return { kind: 'this_turn', event: { on: 'attack_declared', who: 'you' } };
@@ -1806,6 +1821,11 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   // 401.5: the top card of a library kept revealed.
   if (/^Play with the top card of your library revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'you' });
   if (/^Players play with the top card of their libraries revealed$/i.test(l)) return st({ kind: 'top_revealed', who: 'each_player' });
+  // Hands kept revealed (701.20a: to every player) for as long as this applies; or looked at by its controller only.
+  if (/^Your opponents play with their hands revealed$/i.test(l)) return st({ kind: 'hand_revealed', who: 'each_opponent' });
+  if (/^Players play with their hands revealed$/i.test(l)) return st({ kind: 'hand_revealed', who: 'each_player' });
+  if (/^Play with your hand revealed$/i.test(l)) return st({ kind: 'hand_revealed', who: 'you' });
+  if (/^You may look at (?:each opponent's hand|the cards in your opponents' hands) any time$/i.test(l)) return st({ kind: 'hand_revealed', who: 'each_opponent', lookers: 'you' });
   if ((m = l.match(/^You may play (an|two|three) additional lands? on each of your turns$/))) {
     return st({ kind: 'extra_land', who: 'you', amount: readNumber(m[1]) as number });
   }

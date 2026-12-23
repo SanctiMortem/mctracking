@@ -84,6 +84,11 @@ export interface CardInstance {
   faceDown: boolean;
   /** Exiled face down by an effect that lets nobody look at it (406.3): hidden from every seat, its owner's too, while it stays in exile. */
   unseen?: boolean;
+  /**
+   * Exiled face down under a hideaway permanent: players who controlled that permanent and stopped (it was
+   * stolen back, it left the battlefield). 406.3: once allowed to look, they keep looking while it stays in exile.
+   */
+  lookers?: SeatId[];
   /** 0 = front, 1 = back. */
   faceIndex: number;
   /** '+1/+1', '-1/-1', 'loyalty', 'charge', or a custom label → amount. */
@@ -145,6 +150,11 @@ export interface PlayerState {
   commanderCasts: Record<string, number>;
   /** "Play with the top card of your library revealed". */
   topRevealed: boolean;
+  /**
+   * Seats this player shows their hand to, by hand ("Show my hand to Ana": only the hand's owner sets it; logged).
+   * Absent when nobody. Those seats get the hand's cards in their view (game/view.ts) until the owner stops.
+   */
+  handShownTo?: SeatId[];
   mulligans: number;
   /** Mulligan phase: kept the hand; `toBottom` cards still to put on the bottom. */
   kept: boolean;
@@ -183,7 +193,7 @@ export interface CastInfo {
   /** Times kicked: 1 for kicker, more for multikicker (702.33). */
   kicked?: number;
   /** An alternative or additional cost it was cast with. */
-  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak' | /** 702.62a: cast from exile as its last time counter was removed. */ 'suspend';
+  alt?: 'flashback' | 'overload' | 'evoke' | 'dash' | 'buyback' | 'escape' | 'madness' | 'foretell' | 'miracle' | 'emerge' | 'spectacle' | 'surge' | 'blitz' | 'plot' | 'disturb' | 'retrace' | 'aftermath' | 'warp' | 'impending' | 'cleave' | 'other' | 'bestow' | 'prototype' | 'sneak' | /** 702.133a: cast from the graveyard by discarding a card (exiled as it leaves the stack). */ 'jump-start' | /** 702.62a: cast from exile as its last time counter was removed. */ 'suspend';
   /** Without paying its mana cost (118.9). */
   free?: boolean;
   /** Mana spent to cast it, and its colours if the player entered them (W U B R G C). */
@@ -235,6 +245,8 @@ export interface CastInfo {
   offspring?: boolean;
   /** Rules engine: cast for its sneak cost (702.190b): what the unblocked creature returned to pay it was attacking. */
   sneakAttacks?: { defender: SeatId; planeswalker?: string };
+  /** Emerge (702.119c): the permanent chosen to sacrifice as the emerge cost was announced; its mana value comes off the total. */
+  emergeWith?: string;
 }
 
 export type LossReason = 'life' | 'poison' | 'commander_damage' | 'empty_library' | 'conceded' | 'card_effect';
@@ -352,6 +364,8 @@ export type TableEvent =
    */
   | { type: 'token_art'; seat: SeatId; defId: string; imageNormal: string | null; imageSmall: string | null }
   | { type: 'top_revealed'; seat: SeatId; on: boolean }
+  /** `seat` shows its hand to these seats from now on (replaces the earlier list; empty: to nobody). */
+  | { type: 'hand_shown'; seat: SeatId; to: SeatId[] }
   | { type: 'life'; seat: SeatId; delta: number }
   // Rules engine: turn structure. `seat` is the active player. The untap and draw
   // of a turn are their own events (untap_all, draw), made by the engine in those steps.
@@ -385,7 +399,7 @@ export type TableEvent =
   /** `seat` goads these creatures (701.15): they're goaded until `seat`'s next turn. */
   | { type: 'goad'; seat: SeatId; iids: string[]; /** Rules engine: these stop being goaded by `seat` (800.4m: the goading player left and their next turn would have begun). */ end?: boolean }
   /** A permanent becomes monstrous (701.37); its +1/+1 counters are their own event. */
-  | { type: 'monstrous'; seat: SeatId; iid: string }
+  | { type: 'monstrous'; seat: SeatId; iid: string; /** By hand: it is no longer monstrous (a mark set by mistake). */ off?: true }
   /** `seat` becomes the monarch (724) or takes the initiative (725). */
   | { type: 'designation'; seat: SeatId; which: 'monarch' | 'initiative' }
   /**

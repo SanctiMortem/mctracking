@@ -494,6 +494,95 @@ async function seated(decks: any[], user: string): Promise<[Phone, Phone]> {
     check(!!topOn(n) && topOn(n) === topOn(g), `[top revealed] Ana's phone gets Gabo's revealed top card (${topOn(n)})`);
     g.ws.close(); n.ws.close();
   }
+
+  // ── Looking at another player's hand (A-17): by hand ("Show my hand to Gabo"), and a lasting effect; Cara sees nothing ──
+  {
+    const win = card('Mind Window', 'Enchantment', 'Your opponents play with their hands revealed.');
+    const spy = card('Quiet Spy', 'Artifact', "You may look at each opponent's hand any time.");
+    const mine = { deckId: 'hs0', name: 'HS0', commanders: [], library: [{ def: win, quantity: 20 }, { def: spy, quantity: 20 }] };
+    const tid = crypto.randomUUID();
+    await setupTable(tid, [mine, deck(1), deck(2)], 'hs');
+    const [g, n, c] = [new Phone('hs0'), new Phone('hs1'), new Phone('hs2')];
+    for (const p of [g, n, c]) await p.connect(tid);
+    for (const p of [g, n, c]) await p.act({ kind: 'events', events: [{ type: 'keep', seat: p.seat }] });
+    await g.act({ kind: 'rules', action: { kind: 'start' } });
+    await new Promise((r) => setTimeout(r, 200));
+    const shown = (p: Phone, seat: number) => p.view.players[seat].zones.hand.filter((i: string) => !i.startsWith('?') && p.view.cards[i]).length;
+    const anaHand = () => n.view.players[1].zones.hand.length;
+    check(shown(g, 1) === 0 && shown(c, 1) === 0, "[hand] Ana's hand starts hidden from Gabo and Cara");
+    const forged = await g.act({ kind: 'rules', action: { kind: 'by_hand', seat: 0, events: [{ type: 'hand_shown', seat: 1, to: [0] }] } });
+    check(forged.t === 'reject', `[hand] Gabo can't show Ana's hand to himself (${forged.reason})`);
+    const plain = await g.act({ kind: 'events', events: [{ type: 'hand_shown', seat: 1, to: [0] }] });
+    check(plain.t === 'reject', `[hand] nor as a plain table event (${plain.reason})`);
+    const sh = await n.act({ kind: 'rules', action: { kind: 'by_hand', seat: 1, events: [{ type: 'hand_shown', seat: 1, to: [0] }] } });
+    await new Promise((r) => setTimeout(r, 200));
+    check(sh.t === 'update' && shown(g, 1) === anaHand() && anaHand() > 0, `[hand] Ana shows her hand to Gabo: his phone gets all ${anaHand()} cards (${shown(g, 1)})`);
+    check(shown(c, 1) === 0, "[hand] Cara's phone gets none of Ana's cards");
+    check(g.lines.concat(c.lines).some((l) => /Shows their hand to P0/.test(l)), '[hand] the log says Ana shows her hand to Gabo');
+    await n.act({ kind: 'rules', action: { kind: 'by_hand', seat: 1, events: [{ type: 'hand_shown', seat: 1, to: [] }] } });
+    await new Promise((r) => setTimeout(r, 200));
+    check(shown(g, 1) === 0, '[hand] Ana stops: Gabo has placeholders again');
+    // A lasting effect: Gabo's Quiet Spy (look at each opponent's hand any time): Gabo only.
+    const findMine = (name: string) => g.view.players[0].zones.hand.find((i: string) => g.view.defs[g.view.cards[i]?.defId]?.name === name);
+    const sp = findMine('Quiet Spy');
+    if (sp) {
+      await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [sp], to: 'battlefield' }] } });
+      await new Promise((r) => setTimeout(r, 200));
+      check(shown(g, 1) === anaHand() && shown(g, 2) > 0, `[hand] Quiet Spy out: Gabo looks at Ana's and Cara's hands (${shown(g, 1)}, ${shown(g, 2)})`);
+      check(shown(c, 1) === 0 && shown(n, 2) === 0, "[hand] Quiet Spy: Cara doesn't see Ana's, Ana doesn't see Cara's");
+      await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [sp], to: 'graveyard' }] } });
+      await new Promise((r) => setTimeout(r, 200));
+      check(shown(g, 1) === 0, '[hand] Quiet Spy gone: hidden again');
+    } else check(false, '[hand] no Quiet Spy in the opening hand');
+    // "Your opponents play with their hands revealed": every player sees Ana's and Cara's, nobody sees Gabo's.
+    const w = findMine('Mind Window');
+    if (w) {
+      await g.act({ kind: 'rules', action: { kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [w], to: 'battlefield' }] } });
+      await new Promise((r) => setTimeout(r, 200));
+      check(shown(g, 1) === anaHand() && shown(c, 1) === anaHand() && shown(n, 2) > 0, `[hand] Mind Window: Ana's hand is revealed to Gabo and Cara, Cara's to Ana (${shown(c, 1)}, ${shown(n, 2)})`);
+      check(shown(n, 0) === 0 && shown(c, 0) === 0, "[hand] Mind Window: Gabo's own hand stays hidden");
+    } else check(false, '[hand] no Mind Window in the opening hand');
+    for (const p of [g, n, c]) p.ws.close();
+  }
+
+  // ── Presence per connection and the away clock (review 2026-12-22): the server stamps, the phones display ──
+  {
+    const tid = crypto.randomUUID();
+    await setupTable(tid, [deck(0), deck(1)], 'pc');
+    const [g, n] = [new Phone('pc0'), new Phone('pc1')];
+    await g.connect(tid); await n.connect(tid);
+    const awayOf = (m: Msg) => Array.isArray(m.away) && m.away.includes(1);
+    let seen = g.wait((m) => m.t === 'presence' && awayOf(m));
+    const before = Date.now();
+    n.ws.send(JSON.stringify({ t: 'app', state: 'background' }));
+    let pm = await seen.catch(() => null);
+    check(!!pm, "[presence] Ana's only phone goes to the background: she is away");
+    const st = pm?.awaySince?.['1'];
+    check(typeof st === 'number' && typeof pm?.now === 'number' && st <= pm.now && Math.abs(st - before) < 60_000, `[away clock] the server stamped when she left, on its clock (since ${st}, now ${pm?.now})`);
+    check(typeof pm?.waitMs === 'number' && pm.waitMs > 0, `[away clock] the server says its wait (${pm?.waitMs} ms)`);
+    // A second phone signs in on Ana's seat (the newest wins, the old one is told it was replaced): she is here again.
+    const n2 = new Phone('pc1');
+    seen = g.wait((m) => m.t === 'presence' && !awayOf(m) && m.connected.includes(1));
+    const replaced = n.wait((m) => m.t === 'replaced');
+    await n2.connect(tid);
+    check(!!(await replaced.catch(() => null)), '[presence] the older phone hears it was replaced');
+    check(!!(await seen.catch(() => null)), '[presence] her new phone in the foreground: not away');
+    // The old phone's socket closing changes nothing: her new phone is still here.
+    await new Promise((r) => setTimeout(r, 300));
+    const late = g.wait((m) => m.t === 'presence');
+    try { n.ws.close(); } catch { /* already closed by the server */ }
+    const lm = await late.catch(() => null);
+    check(!lm || !awayOf(lm), '[presence] the replaced phone closing does not mark her away');
+    // The new phone goes to the background: away again, stamped anew; back: here.
+    seen = g.wait((m) => m.t === 'presence' && awayOf(m));
+    n2.ws.send(JSON.stringify({ t: 'app', state: 'background' }));
+    pm = await seen.catch(() => null);
+    check(!!pm && typeof pm.awaySince?.['1'] === 'number', '[presence] her only phone in the background: away, with a stamp');
+    seen = g.wait((m) => m.t === 'presence' && !awayOf(m));
+    n2.ws.send(JSON.stringify({ t: 'app', state: 'active' }));
+    check(!!(await seen.catch(() => null)), '[presence] back in the foreground: not away');
+    g.ws.close(); n2.ws.close();
+  }
   console.log(fails ? `${fails} FAILED` : 'ALL GOOD');
   process.exit(fails ? 1 : 0);
 })();

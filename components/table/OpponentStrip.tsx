@@ -11,6 +11,7 @@ import { BoardCard } from './BoardCard';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { TableEvent, TableState } from '@/game';
+import { isPlaceholder } from '@/game/view';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
@@ -45,6 +46,11 @@ interface Props {
 
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
+
+/** The cards of another player's hand this phone may see (they are shown to it; the others are placeholders). */
+export function shownHand(state: TableState, seat: number): string[] {
+  return (state.players[seat]?.zones.hand ?? []).filter((iid) => !isPlaceholder(iid) && !!state.cards[iid]);
+}
 
 /** A player's commanders (the cards themselves, not copies), in whatever zone they are; face-down ones are left out. */
 export function commandersOf(state: TableState, seat: number): string[] {
@@ -117,6 +123,19 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
                 ))}
               </View>
             ) : null}
+            {/* Their hand, when it is shown to this phone (they showed it, or "play with hands revealed"): tap one to read it. */}
+            {shownHand(state, p.seat).length ? (
+              <View testID={`shown-hand-${p.seat}`}>
+                <Text style={styles.handLabel} numberOfLines={1}>{tw('handShown.theirs', { name: p.name, n: shownHand(state, p.seat).length })}</Text>
+                <View style={styles.handCards}>
+                  {shownHand(state, p.seat).map((iid) => (
+                    <Pressable key={iid} onPress={() => (onRead ? onRead(iid) : setRead(iid))} hitSlop={4} accessibilityRole="button" accessibilityLabel={tw('handShown.read', { name: p.name, card: state.defs[state.cards[iid].defId]?.name ?? '' })}>
+                      <BoardCard def={state.defs[state.cards[iid].defId]} card={state.cards[iid]} width={34} />
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
             <PlayerBadges state={state} seat={p.seat} compact />
             {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
             {tiedCount ? <Text style={styles.floating} numberOfLines={2} accessibilityLabel={`${p.name}: ${tied.map((t) => `${poolText(t.mana)}, ${tiedLabel(t)}`).join('; ')}`}>{`◇ ${tw('mana.keptApartCount', { n: tiedCount })} · ${tiedLabel(tied[0])}${tied.length > 1 ? ' …' : ''}`}</Text> : null}
@@ -128,7 +147,7 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
       })}
     </ScrollView>
     {read && state.cards[read] ? (
-      <Sheet visible title={state.defs[state.cards[read].defId]?.name ?? 'Commander'} subtitle={state.cards[read].commander ? `${state.players[state.cards[read].owner]?.name ?? ''}'s commander` : tw('libraryTop.revealedHint')} onClose={() => setRead(null)}>
+      <Sheet visible title={state.defs[state.cards[read].defId]?.name ?? 'Commander'} subtitle={state.cards[read].commander ? `${state.players[state.cards[read].owner]?.name ?? ''}'s commander` : state.players[state.cards[read].owner]?.zones.hand.includes(read) ? tw('handShown.readHint') : tw('libraryTop.revealedHint')} onClose={() => setRead(null)}>
         <View style={styles.readCard}><BoardCard def={state.defs[state.cards[read].defId]} card={state.cards[read]} width={260} large /></View>
         {state.defs[state.cards[read].defId]?.oracleText ? <Text style={styles.readText}>{state.defs[state.cards[read].defId]!.oracleText}</Text> : null}
       </Sheet>
@@ -182,4 +201,6 @@ const createStyles = tableStyles((T) => ({
   cmdr: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2 },
   fight: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2, maxWidth: 260 },
   floating: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
+  handLabel: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 4 },
+  handCards: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2, maxWidth: 300 },
 }));

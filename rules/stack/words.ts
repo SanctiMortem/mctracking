@@ -54,6 +54,8 @@ export function amountWords(a: Amount | undefined): string {
   if ('stat' in a && 'of' in a) return `${a.of.quantifier === 'this' ? "this's" : 'its'} ${a.stat.replace('_', ' ')}`;
   if ('aggregate' in a) return `the ${a.aggregate} ${a.stat.replace('_', ' ')} among ${specWords(a.among, true)}`;
   if ('counters' in a) return typeof a.on === 'string' ? `the number of ${a.counters} counters ${a.on === 'you' ? 'you have' : `${a.on.replace(/_/g, ' ')} has`}` : `the number of ${a.counters} counters on ${specWords(a.on)}`;
+  // "the mana spent to cast it" names what it is about ("mana spent to cast is 0" said nothing of whom).
+  if ('ref' in a && a.ref === 'mana_spent_to_cast') return `the mana spent to cast ${typeof a.of === 'object' && a.of.quantifier === 'that' ? 'it' : 'this'}`;
   if ('ref' in a) return a.ref.replace(/_/g, ' ');
   if ('multiply' in a) return `${amountWords(a.multiply)} × ${a.by}`;
   if ('sum' in a) return a.sum.map(amountWords).join(' + ');
@@ -202,6 +204,16 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'choose': return `choose ${what || 'one'}`;
     case 'for_each': return `for each ${typeof x.of === 'object' ? specWords({ ...(x.of as ObjectSpec), quantifier: 'a' }).replace(/^an? /, '') : String(x.of).replace(/^each_/, '').replace(/_/g, ' ')}: ${all(x.effects)}`;
     case 'unparsed': return String(x.text ?? 'what the card says');
+    // "This can't be blocked except by creatures with haste this turn" (Gingerbrute): the exception is part of the rule.
+    case 'rule': {
+      const r = x.rule as { kind?: string; action?: string; what?: ObjectSpec; by?: ObjectSpec } | undefined;
+      if (r?.kind !== 'cant' || r.action !== 'be_blocked') return 'rule';
+      const subject = specWords(r.what);
+      const turn = x.duration === 'end_of_turn' ? ' this turn' : '';
+      if (!r.by) return `${subject} can't be blocked${turn}`;
+      if (r.by.lacksKeyword) return `${subject} can't be blocked except by creatures with ${r.by.lacksKeyword}${turn}`;
+      return `${subject} can't be blocked by ${specWords(r.by, true)}${turn}`;
+    }
     case 'pay': return `pay ${((x.costs as { kind: string; amount?: number; mana?: string }[]) ?? []).map((c) => (c.kind === 'pay_life' ? `${c.amount} life` : c.kind === 'mana' ? String(c.mana) : c.kind.replace(/_/g, ' '))).join(', ')}`;
     default: return x.kind.replace(/_/g, ' ');
   }

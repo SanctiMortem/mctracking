@@ -147,7 +147,7 @@ export default function LiveTableScreen() {
           findTokenArt={findTokenArt}
           onEnd={() => router.push(`/match/${params.matchId}/close` as never)}
           // The other players sit in the board's own players row; under it, what the line to the server says.
-          seats={{ mySeat: table.mySeat, connected: table.connected, away: table.away }}
+          seats={{ mySeat: table.mySeat, connected: table.connected, away: table.away, awayAt: table.awayAt, awayWaitMs: table.awayWaitMs }}
           header={
             <>
               {table.status === 'reconnecting' ? <Notice text="Reconnecting… your moves will be sent when the line is back." /> : null}

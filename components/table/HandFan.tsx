@@ -54,11 +54,13 @@ interface Props {
    * after the hand, each with its tag ("Ana's · this turn"). Lifted, cast and dragged like a hand card.
    */
   others?: { iid: string; tag: string }[];
+  /** Cards a "can't cast" rule stops now (castBarred.ts): drawn dimmed; lifted, the reason shows under the card. */
+  barred?: Map<string, string>;
 }
 
 export { fanCardWidth };
 
-export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false, rest = false, others = [] }: Props) {
+export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false, rest = false, others = [], barred }: Props) {
   const styles = useThemedStyles(createStyles);
   const { width: winW, height: screenH } = useWindowDimensions();
   const screenW = width ?? winW;
@@ -136,7 +138,8 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
               ]}
             >
               <DraggableCard iid={id} width={cardW * 0.7} onTap={onTap} onLongPress={onMore} draggable={!locked} handScroll={handScroll}>
-                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={lifted ? bigW : cardW} peek large selected={lifted || picked} />
+                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={lifted ? bigW : cardW} peek large selected={lifted || picked} dimmed={!picks && barred?.has(id)} />
+                {lifted && !picks && barred?.has(id) ? <View style={styles.barred} pointerEvents="none" testID={`hand-barred-${id}`}><Text style={styles.barredText} numberOfLines={4}>{barred.get(id)}</Text></View> : null}
                 {tags.has(id) ? <View style={styles.elsewhere} pointerEvents="none" testID={`hand-elsewhere-${id}`}><Text style={styles.elsewhereText} numberOfLines={2}>{tags.get(id)}</Text></View> : null}
               </DraggableCard>
             </View>
@@ -154,4 +157,7 @@ const createStyles = tableStyles((T) => ({
   // A card from elsewhere: a gold tag over its top edge (whose it is, until when).
   elsewhere: { position: 'absolute' as const, left: 4, right: 4, top: 4, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 6, backgroundColor: T.accent },
   elsewhereText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 10, textAlign: 'center' as const },
+  // A card a "can't cast" rule stops: why, over its lower half (the card itself is dimmed).
+  barred: { position: 'absolute' as const, left: 4, right: 4, bottom: 6, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6, backgroundColor: T.raised, borderWidth: 1, borderColor: T.danger },
+  barredText: { fontFamily: T.fontMedium, color: T.text, fontSize: 11, textAlign: 'center' as const },
 }));

@@ -87,6 +87,8 @@ export interface RulesOverlay {
   stamps?: Record<string, { at?: string; face?: string; seq?: number; counters?: Record<string, number>; n?: Record<string, number> }>;
   /** Cards a player may play from where they are (impulse draw, "you may cast it this turn"), until a time. */
   mayPlay?: MayPlay[];
+  /** Permissions with a limit that were used up ("you may play one of those cards", Nashi): the other cards, so a refusal can say why. Ends like `mayPlay`. */
+  mayPlaySpent?: MayPlay[];
   /**
    * The goldfish: a dummy opponent at a solo table (seat GOLDFISH = -1), so attacks, damage,
    * lifelink and commander damage have somewhere to go. Not a player of the table.
@@ -249,6 +251,8 @@ export interface MayPlay {
   anyManaType?: boolean;
   /** How many of these cards may be played this way in all ("you may play one of them"). */
   limit?: number;
+  /** The name of the card whose effect gave a limited permission (for "that one play was already used"). */
+  sourceName?: string;
   /** A spell cast this way is paid for with life equal to its mana value rather than its mana cost (118.9). */
   lifeForCost?: boolean;
   /** A spell cast this way costs this much more ("{2}"). */
@@ -424,6 +428,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
+        ...(o.mayPlaySpent ? { mayPlaySpent: o.mayPlaySpent.filter((x) => !ends(x, e)) } : {}),
         ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
       };
     case 'cleanup':
@@ -432,6 +437,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
+        ...(o.mayPlaySpent ? { mayPlaySpent: o.mayPlaySpent.filter((x) => !ends(x, e)) } : {}),
         ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
         ...(o.extraCombatsAfterMain ? { extraCombatsAfterMain: 0 } : {}),
@@ -517,7 +523,10 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), e.grant] };
     case 'may_play_used':
       // "You may play one of those cards": a permission with a limit is used up with the card (the others stay exiled).
-      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => (m.iids.includes(e.iid) ? { ...m, iids: m.limit !== undefined && m.limit <= 1 ? [] : m.iids.filter((x) => x !== e.iid), ...(m.limit !== undefined ? { limit: m.limit - 1 } : {}) } : m)).filter((m) => m.iids.length) };
+    {
+      const spent = (o.mayPlay ?? []).filter((m) => m.iids.includes(e.iid) && m.limit !== undefined && m.limit <= 1 && m.iids.length > 1).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid), limit: 0 }));
+      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => (m.iids.includes(e.iid) ? { ...m, iids: m.limit !== undefined && m.limit <= 1 ? [] : m.iids.filter((x) => x !== e.iid), ...(m.limit !== undefined ? { limit: m.limit - 1 } : {}) } : m)).filter((m) => m.iids.length), ...(spent.length || o.mayPlaySpent ? { mayPlaySpent: [...(o.mayPlaySpent ?? []), ...spent] } : {}) };
+    }
     case 'cast_info':
       return { ...o, seq, castOf: { ...(o.castOf ?? {}), [e.iid]: e.info } };
     case 'hidden': {
@@ -680,6 +689,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // 400.7: a card that left the zone it was given in ("you may cast that card") is a new object: the permission is gone.
     // 611.2b: "for as long as you control this" ends when that permanent leaves or changes controller.
     ...(o.mayPlay ? { mayPlay: pruneMayPlay(o.mayPlay, table, inPlay) } : {}),
+    ...(o.mayPlaySpent ? { mayPlaySpent: pruneMayPlay(o.mayPlaySpent, table, inPlay) } : {}),
   };
 }
 

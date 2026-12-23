@@ -28,7 +28,7 @@ import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timi
 import { exiledWithGrant } from '@/rules/engine/restrictions';
 import { toxicValue } from '@/rules/engine/keywordAbilities';
 import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
-import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
+import { targetCheck, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
@@ -39,7 +39,7 @@ import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
-const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb']);
+const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start']);
 
 const HARMFUL = new Set(['destroy', 'exile', 'damage', 'bounce', 'counter_spell', 'tap', 'gain_control', 'sacrifice', 'remove_counters', 'lose_life', 'discard', 'mill', 'phase_out']);
 
@@ -86,6 +86,13 @@ export interface AiOptions {
   rng?: Rng;
 }
 
+
+/** "Search for a card …; this becomes a copy of that card" (Scion of the Ur-Dragon): a search followed by a copy of what was found. */
+export function copiesFound(effects: unknown): boolean {
+  const j = JSON.stringify(effects ?? []);
+  return j.includes('"search_library"') && /"copyOf":\{"quantifier":"that"/.test(j);
+}
+
 export class AiPlayer implements Opponent {
   readonly weights: Weights;
   private readonly rng: Rng;
@@ -103,6 +110,8 @@ export class AiPlayer implements Opponent {
   private skipThisTurn = false;
   private lastWhy = '';
   private pendingX = 0;
+  /** The creature it chose to give up to a Birthing Pod-style ability it just activated (picked when the cost asks). */
+  private podSac: string | null = null;
 
   readonly plan: GamePlan | null;
   constructor(readonly seat: SeatId, readonly behaviourOf: BehaviourOf, opts: AiOptions = {}) {
@@ -322,6 +331,13 @@ export class AiPlayer implements Opponent {
     const mine = view.activeSeat === this.seat;
     const main = view.step === 'main1' || view.step === 'main2';
     if (s.stack.items.length) return this.planResponse(view, s); // responses only with a plan's held counterspell
+    // Ninjutsu (702.49a): after blocks, swap an unblocked attacker for a better Ninja it can pay for.
+    if (mine && (view.step === 'declare_blockers' || view.step === 'combat_damage')) {
+      const nj = this.ninjutsu(view, s, chars);
+      if (nj) return nj;
+    }
+    // After blocks on its own turn: an attacker that can become a copy of a card it searches for (Scion of the Ur-Dragon).
+    if (mine && view.step === 'declare_blockers') return this.combatCopy(view, s, chars);
     if (!mine || !main) return null;
 
     // 1. The land drop.
@@ -352,6 +368,65 @@ export class AiPlayer implements Opponent {
     const other = this.activations(view, s, chars, false, view.step === 'main2' ? undefined : 'untapped_creatures');
     if (other) return other;
     return null;
+  }
+
+  /**
+   * Ninjutsu (702.49a): with an unblocked attacker of its own, the computer swaps in a Ninja from its hand (or a
+   * commander ninjutsu card from the command zone) when it can pay for it and the Ninja is worth more in this combat:
+   * more power, or a combat-damage trigger of its own. It returns its least valuable unblocked attacker, never a
+   * commander and never a token worth keeping. Once per card and turn (the activation cap stops loops).
+   */
+  private ninjaBack: string | null = null;
+  private ninjutsu(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
+    const combat = s.overlay.combat;
+    const me = view.players[this.seat];
+    if (!combat || !me) return null;
+    const unblocked = combat.attackers.filter((a) => !a.blocked && view.cards[a.iid]?.controller === this.seat && me.zones.battlefield.includes(a.iid) && !view.cards[a.iid].commander);
+    if (!unblocked.length) return null;
+    const ev = this.ev(view);
+    const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
+    const power = (iid: string) => chars(iid)?.power ?? 0;
+    const keep = (iid: string) => this.value(view, chars, iid) + (view.cards[iid].isToken && power(iid) >= 3 ? 4 : 0);
+    const back = [...unblocked].sort((a, b) => keep(a.iid) - keep(b.iid))[0];
+    let best: { action: RulesAction; gain: number; name: string } | null = null;
+    for (const zone of ['hand', 'command'] as const) {
+      for (const iid of me.zones[zone]) {
+        const c = view.cards[iid];
+        if (!c) continue;
+        const b = this.bOf(view, iid);
+        const abilities = b?.faces[0]?.abilities ?? [];
+        const index = abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && (a.zone ?? 'hand') === zone);
+        const a = abilities[index];
+        if (!a || a.kind !== 'activated') continue;
+        const key = `act:${iid}:${index}`;
+        if (this.activated.has(key) || this.refused.has(key)) continue;
+        if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: 0 })) continue;
+        const mana = a.costs.filter((x): x is Extract<typeof x, { kind: 'mana' }> => x.kind === 'mana').map((x) => x.mana).join('');
+        const pay = this.payForAbility(view, iid, mana);
+        if (pay === null) continue;
+        const def = view.defs[c.defId];
+        const ninjaPower = Number(def?.power) || 0;
+        const onHit = abilities.some((x) => x.kind === 'triggered' && (x.event as { on?: string }).on === 'deals_combat_damage_to_player');
+        // Combat damage is about to be (or was just) dealt: a Ninja that comes in after the regular damage deals none.
+        if (view.step === 'combat_damage' && !(combat.damageSteps === 1 && combat.struckFirst.length)) continue;
+        const gain = ninjaPower - power(back.iid) + (onHit ? 3 : 0) + (zone === 'command' ? 1 : 0);
+        if (gain <= 0) continue;
+        if (!best || gain > best.gain) best = { action: { kind: 'activate', seat: this.seat, iid, index, face: 0, ...(pay !== 'none' ? { pay } : {}) }, gain, name: def?.name ?? 'a Ninja' };
+      }
+    }
+    if (!best || best.action.kind !== 'activate') return null;
+    this.activated.add(`act:${best.action.iid}:${best.action.index}`);
+    this.ninjaBack = back.iid;
+    this.lastWhy = `ninjutsu: ${best.name} in for ${this.nameOf(view, back.iid)}`;
+    return best.action;
+  }
+
+  /** A card with ninjutsu, and a creature of its own that can attack this turn (untapped, not summoning sick). */
+  private holdForNinjutsu(view: TableState, chars: CharsOf, iid: string, ours: string[]): boolean {
+    const ninja = (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && (a.zone ?? 'hand') === 'hand');
+    if (!ninja) return false;
+    const ev = this.ev(view);
+    return ours.some((x) => !view.cards[x]?.tapped && !summoningSick(ev, chars, x) && (chars(x)?.power ?? 0) > 0);
   }
 
   private spellEffects(view: TableState, iid: string): Effect[] {
@@ -398,8 +473,11 @@ export class AiPlayer implements Opponent {
     const landCount = me.zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
     // Cards an effect lets it cast from elsewhere: another player's exile (Ragavan-like), its own impulse draws, and
     // cards "exiled with" a permanent of its that lets it play them. One that is only allowed this turn is used now or lost.
-    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat);
+    // (A card plotted this turn waits for a later turn, 702.170d: not tried now.)
+    const grants = (s.overlay.mayPlay ?? []).filter((m) => m.seat === this.seat && !(m.plotted && (m.turn ?? 0) >= view.turn));
     const expiring = new Set(grants.filter((m) => m.until === 'end_of_turn').flatMap((m) => m.iids));
+    // "Without paying its mana cost" (a plotted card, a free grant): nothing to pay for it.
+    const freeGrant = new Set(grants.filter((m) => m.free).flatMap((m) => m.iids));
     const exiledWith = view.players.flatMap((p) => p.zones.exile).filter((i) => view.cards[i] && !isPlaceholder(i) && !!exiledWithGrant(ev, this.behaviourOf, this.seat, i));
     const grantedIids = [...grants.flatMap((m) => m.iids), ...exiledWith].filter((i) => view.cards[i] && !isPlaceholder(i));
     const yard = me.zones.graveyard.filter((i) => this.altsOf(view, i).some((a) => FROM_YARD.has(a.alt)));
@@ -415,6 +493,8 @@ export class AiPlayer implements Opponent {
       // A spell the engine can't read would leave its effect to the human: not cast. A permanent still has its body.
       if (!permanent && (!effects.length || hasUnread(effects))) continue;
       if (permanent && this.skipThisTurn) continue;
+      // A Ninja is kept for combat in main 1 while a creature of its own can attack (it comes in by ninjutsu instead).
+      if (view.step === 'main1' && me.zones.hand.includes(iid) && this.holdForNinjutsu(view, chars, iid, ours)) continue;
       const inYard = yard.includes(iid);
       // Alternative costs: the ones that cast a card from the graveyard (the plain cost otherwise); with a plan,
       // also overload and dash where the plan says so (when it can pay, else the plain cost).
@@ -446,6 +526,10 @@ export class AiPlayer implements Opponent {
         if (kinds.includes('counter_spell')) continue; // only useful as a response, which it doesn't make
         // A spell that must target a spell or ability (bounce / redirect / copy one): nothing on the stack, no legal target (601.2c).
         if (!snapOf(view)?.stack.items.length && needsStackTarget(effects)) continue;
+        // 601.2c: a required target with no legal choice now (Vendetta with no nonblack creature, Vandalblast with no
+        // artifact of theirs): the engine would refuse the cast. (An alternative cost without targets is weighed below.)
+        const spellIndex = this.bOf(view, iid)?.faces[0]?.abilities.findIndex((a) => a.kind === 'spell') ?? -1;
+        if (spellIndex >= 0 && !planAlt && targetCheck(view, this.behaviourOf, this.seat, iid, 0, spellIndex).problem) continue;
         if (this.isWipe(effects)) {
           if (theirs.length < ours.length + w.wipeMargin) continue;
           score += 5; why = `board wipe: they have ${theirs.length} creatures, I have ${ours.length}`;
@@ -473,7 +557,7 @@ export class AiPlayer implements Opponent {
         x = this.bestX(view, iid);
         if (x < 2) continue;
         score += x;
-      } else if (this.payFor(view, iid) === null) continue;
+      } else if (!freeGrant.has(iid) && this.payFor(view, iid) === null) continue;
       cands.push({ iid, score: score + this.jitter(5), why, x });
     }
     cands.sort((a, b) => b.score - a.score);
@@ -490,7 +574,7 @@ export class AiPlayer implements Opponent {
       this.lastWhy = `cast ${this.nameOf(view, best.iid)} (${best.why})`;
       return { kind: 'cast', seat: this.seat, iid: best.iid, info: { alt: best.alt.alt } as never, ...(pay && pay !== 'none' ? { pay } : {}) };
     }
-    const pay = this.payFor(view, best.iid, best.x ?? 0);
+    const pay = freeGrant.has(best.iid) ? 'none' : this.payFor(view, best.iid, best.x ?? 0);
     if (best.x !== undefined) this.pendingX = best.x;
     this.lastWhy = `cast ${this.nameOf(view, best.iid)}${best.x !== undefined ? ` with X=${best.x}` : ''} (${best.why})`;
     return { kind: 'cast', seat: this.seat, iid: best.iid, ...(best.x !== undefined ? { info: { x: best.x } } : {}), ...(pay && pay !== 'none' ? { pay } : {}) };
@@ -588,6 +672,8 @@ export class AiPlayer implements Opponent {
         }
         if (a.kind !== 'activated' || a.isManaAbility) continue;
         if ((a.zone ?? 'battlefield') !== 'battlefield') continue;
+        // "Becomes a copy of the card it finds" is kept for combat, once the blocks are known (combatCopy).
+        if (copiesFound(a.effects)) continue;
         if (hasUnread(a.effects) || hasUnread(a.costs)) continue; // by hand: left alone
         const kindsA = this.kinds(a.effects);
         const isEquip = kindsA.includes('attach') && /\bEquipment\b/.test(view.defs[c.defId]?.typeLine ?? '');
@@ -604,12 +690,18 @@ export class AiPlayer implements Opponent {
         // 0-power token (an Egg, a fodder token) fed to an outlet whose effect does something.
         const fodderOk = (x: (typeof a.costs)[number]) => x.kind === 'sacrifice' && x.what.quantifier !== 'this' && !!a.effects.length && this.fodderFor(view, chars, x.what as never, iid) !== null;
         if (a.costs.filter((x) => x.kind === 'sacrifice' && x.what.quantifier !== 'this').length > 1) continue;
-        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x))) continue;
+        // Birthing Pod class: "sacrifice a creature: search for a creature with mana value 1 more" — its cheapest
+        // non-commander creature, only when what it can find costs strictly more (once a turn, as every ability).
+        const podSac = !a.costs.some(fodderOk) ? this.podSacrifice(view, chars, a, iid) : null;
+        const podOk = (x: (typeof a.costs)[number]) => podSac !== null && x.kind === 'sacrifice' && x.what.quantifier !== 'this';
+        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x) && !podOk(x))) continue;
         if (selfSac && isCreature) continue;
         if (kindsA.includes('explore') && !creatures.length) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
         if (a.costs.some((x) => x.kind === 'loyalty' && typeof x.amount === 'number' && x.amount < 0 && (c.counters.loyalty ?? 0) + x.amount < 0)) continue;
         if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: c.faceIndex })) continue;
+        // 602.2b: a required target with no legal choice (Pendelhaven with no 1/1): the engine would refuse it.
+        if (targetCheck(view, this.behaviourOf, this.seat, iid, c.faceIndex, index).problem) continue;
         if (kindsA.some((k) => HARMFUL.has(k)) && !this.opponentsCreatures(view, chars).length && !kindsA.includes('damage')) continue;
         const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
         let x: number | undefined;
@@ -622,11 +714,132 @@ export class AiPlayer implements Opponent {
         if (pay === null) continue;
         this.activated.add(key);
         if (x !== undefined) this.pendingX = x;
-        this.lastWhy = `activate ${this.nameOf(view, iid)}${isEquip ? ' (equip)' : ''}${x !== undefined ? ` with X=${x}` : ''}`;
+        this.podSac = podSac;
+        this.lastWhy = `activate ${this.nameOf(view, iid)}${isEquip ? ' (equip)' : ''}${x !== undefined ? ` with X=${x}` : ''}${podSac ? `, giving up ${this.nameOf(view, podSac)}` : ''}`;
         return { kind: 'activate', seat: this.seat, iid, index, face: c.faceIndex, ...(x !== undefined ? { x } : {}), ...(pay !== 'none' ? { pay } : {}) };
       }
     }
     return null;
+  }
+
+  /** The card the computer wants its next copy-search to find, by the creature that searches (combatCopy). */
+  private copyWish: { iid: string; turn: number; blockedBy: string[]; defender: SeatId } | null = null;
+
+  /**
+   * Scion of the Ur-Dragon's line: after blocks, an attacker with "search for a card, this becomes a copy of it"
+   * activates it when some card it can find hits harder (or wins its fight) than it does now: the biggest hit
+   * unblocked (lethal by life, poison or commander damage first, double strike counted, a combat-damage trigger
+   * as a bonus), or a body that kills its blockers and survives. The search itself then picks that card (copyPick).
+   */
+  private combatCopy(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
+    const combat = s.overlay.combat;
+    if (!combat || combat.attackingSeat !== this.seat) return null;
+    const ev = this.ev(view);
+    const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
+    const library = view.players[this.seat].zones.library.filter((i) => view.cards[i] && !isPlaceholder(i));
+    for (const at of combat.attackers) {
+      const c = view.cards[at.iid];
+      if (!c || c.controller !== this.seat || c.faceDown) continue;
+      const abilities = this.bOf(view, at.iid)?.faces[c.faceIndex]?.abilities ?? [];
+      for (let index = 0; index < abilities.length; index++) {
+        const a = abilities[index];
+        if (a.kind !== 'activated' || a.isManaAbility || !copiesFound(a.effects)) continue;
+        const key = `act:${at.iid}:${index}`;
+        if (this.activated.has(key) || this.refused.has(key)) continue;
+        if (a.costs.some((x) => x.kind !== 'mana')) continue;
+        if (timingProblem(ev, timing, this.behaviourOf, this.seat, at.iid, { kind: 'activate', index, face: c.faceIndex })) continue;
+        const wish = { iid: at.iid, turn: view.turn, blockedBy: at.blockedBy, defender: at.defender };
+        const now = this.copyWorth(view, chars, at.iid, null, wish);
+        // The library is hidden from a view; the search shows what is there. Without the cards, guess from the deck it saw.
+        const known = library.filter((i) => view.defs[view.cards[i].defId]);
+        const best = known.length ? Math.max(...known.map((i) => this.copyWorth(view, chars, at.iid, view.cards[i].defId, wish))) : now + 1;
+        if (best <= now) continue;
+        const pay = this.payForAbility(view, at.iid, a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join(''));
+        if (pay === null) continue;
+        this.activated.add(key);
+        this.copyWish = wish;
+        this.lastWhy = `${this.nameOf(view, at.iid)} becomes a copy of something bigger after blocks`;
+        return { kind: 'activate', seat: this.seat, iid: at.iid, index, face: c.faceIndex, ...(pay !== 'none' ? { pay } : {}) };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * How good it is for the attacker `iid` to deal its combat damage as `defId` (null: as it is now): the damage it
+   * deals, lethal first (life, poison, 21 commander damage), double strike and a combat-damage trigger counted; blocked,
+   * whether it kills its blockers and survives.
+   */
+  private copyWorth(view: TableState, chars: CharsOf, iid: string, defId: string | null, wish: { blockedBy: string[]; defender: SeatId }): number {
+    const ch = chars(iid);
+    const card = view.cards[iid];
+    if (!ch || !card) return 0;
+    const b = defId ? this.behaviourOf(defId) : this.bOf(view, iid);
+    const def = defId ? view.defs[defId] : null;
+    if (defId && (!def || !/\bCreature\b/.test(def.typeLine ?? '') || !b)) return -1;
+    const kws = new Set([...(ch.keywords ?? []).filter(() => !defId), ...(b?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : []))]);
+    // Granted keywords (Atarka's double strike) stay on the object through a copy effect (707.2, 613.1a vs 613.1f).
+    for (const k of ch.keywords ?? []) if (!defId || ['double strike', 'first strike', 'trample'].includes(k)) kws.add(k);
+    const mod = (ch.power ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.power ?? ch.power ?? 0);
+    const tmod = (ch.toughness ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.toughness ?? ch.toughness ?? 0);
+    const power = defId ? Number(def!.power ?? 0) + (Number.isFinite(mod) ? mod : 0) : ch.power ?? 0;
+    const tough = defId ? Number(def!.toughness ?? 0) + (Number.isFinite(tmod) ? tmod : 0) : ch.toughness ?? 0;
+    const hits = power * (kws.has('double strike') ? 2 : 1);
+    const trigger = (b?.faces[0]?.abilities ?? []).some((a) => a.kind === 'triggered' && /deals_combat_damage/.test(JSON.stringify(a.event))) ? 3 : 0;
+    if (!wish.blockedBy.length) {
+      const them = view.players[wish.defender];
+      if (!them) return hits;
+      const infect = kws.has('infect');
+      const lethal = infect ? (them.poison ?? 0) + hits >= 10 : them.life <= hits;
+      const cmdr = card.commander && Object.entries(them.commanderDamage ?? {}).some(([k, n]) => k.endsWith(card.defId) && n + hits >= 21);
+      return (lethal || cmdr ? 1000 : 0) + (infect ? hits * ((them.poison ?? 0) > 0 ? 1.5 : 0.8) : hits) + trigger + (kws.has('lifelink') ? hits / 2 : 0);
+    }
+    const dmg = this.combatMaths(view);
+    const theirPower = wish.blockedBy.reduce((n, x) => n + dmg(x), 0);
+    const theirTough = wish.blockedBy.reduce((n, x) => n + (chars(x)?.toughness ?? 0), 0);
+    return (power >= theirTough || kws.has('deathtouch') ? 5 : 0) + (tough > theirPower || kws.has('indestructible') ? 5 : -5) + (kws.has('trample') ? Math.max(0, power - theirTough) : 0);
+  }
+
+  /** The search of the copy ability combatCopy activated: the card that is worth most to become. Null: not that search. */
+  private copyPick(view: TableState, s: RulesSnapshot, chars: CharsOf, among: string[]): string | null {
+    const w = this.copyWish;
+    if (!w || w.turn !== view.turn || s.pending?.kind !== 'resolve') return null;
+    const item = s.stack.items.find((i) => i.id === (s.pending as { itemId?: string }).itemId);
+    if (!item || item.source.iid !== w.iid || !copiesFound(item.effects)) return null;
+    const ranked = among.filter((i) => view.cards[i]).map((i) => [i, this.copyWorth(view, chars, w.iid, view.cards[i].defId, w)] as const).sort((x, y) => y[1] - x[1]);
+    return ranked[0]?.[0] ?? null;
+  }
+
+  /**
+   * Birthing Pod and its class: an ability whose cost sacrifices "a creature" and whose only effect searches the
+   * library for a creature card put onto the battlefield with mana value "the sacrificed one's + N" (N ≥ 1, `==`
+   * or `<=`). The creature to give up: the cheapest by mana value of its non-commander creatures (the least worth
+   * on a tie), never the source; only while its library has cards. Null: leave the ability alone.
+   */
+  private podSacrifice(view: TableState, chars: CharsOf, a: { costs: { kind: string; what?: unknown }[]; effects: unknown[] }, source: string): string | null {
+    const sacs = a.costs.filter((x) => x.kind === 'sacrifice' && (x.what as { quantifier?: string } | undefined)?.quantifier !== 'this');
+    if (sacs.length !== 1 || a.effects.length !== 1) return null;
+    const what = sacs[0].what as { quantifier?: string; count?: unknown; types?: string[] } & Record<string, unknown>;
+    if (what.quantifier !== 'a' || (what.count !== undefined && what.count !== 1) || !(what.types ?? []).includes('creature')) return null;
+    if (Object.keys(what).some((k) => !['quantifier', 'count', 'types', 'controller', 'noun'].includes(k))) return null;
+    const e = a.effects[0] as { kind?: string; to?: string; what?: { types?: string[]; stat?: { stat?: string; op?: string; value?: unknown } } };
+    if (e.kind !== 'search_library' || e.to !== 'battlefield' || !(e.what?.types ?? []).includes('creature')) return null;
+    const st = e.what?.stat;
+    if (st?.stat !== 'mana_value' || (st.op !== '==' && st.op !== '<=')) return null;
+    const sum = (st.value as { sum?: unknown[] } | undefined)?.sum;
+    if (!Array.isArray(sum) || sum.length !== 2) return null;
+    const n = sum.find((v) => typeof v === 'number') as number | undefined;
+    const ofThat = sum.find((v) => typeof v === 'object' && v !== null && (v as { stat?: string; of?: { quantifier?: string } }).stat === 'mana_value' && (v as { of?: { quantifier?: string } }).of?.quantifier === 'that');
+    if (n === undefined || n < 1 || !ofThat) return null;
+    // Something to find: its library isn't empty (what is in it is hidden from it too).
+    if (!view.players[this.seat].zones.library.length) return null;
+    const mine = view.players[this.seat].zones.battlefield.filter((iid) => {
+      const c = view.cards[iid];
+      return c && iid !== source && c.controller === this.seat && !c.faceDown && !c.commander && this.isCreature(chars, iid);
+    });
+    if (!mine.length) return null;
+    const mv = (iid: string) => view.defs[view.cards[iid].copyOf ?? view.cards[iid].defId]?.manaValue ?? 0;
+    return [...mine].sort((x, y) => mv(x) - mv(y) || this.value(view, chars, x) - this.value(view, chars, y))[0];
   }
 
   /**
@@ -706,6 +919,8 @@ export class AiPlayer implements Opponent {
         return { top, away: q.cards.filter((c) => !top.includes(c)) };
       }
       case 'search': {
+        const copy = q.max === 1 ? this.copyPick(view, s, chars, [...new Set([...q.among, ...q.unsure])]) : null;
+        if (copy) { set(`become ${this.nameOf(view, copy)}`); return [copy]; }
         const isLand = (i: string) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine);
         const lands = me.zones.battlefield.filter(isLand).length;
         // (`among` holds the unsure cards too.)
@@ -728,8 +943,12 @@ export class AiPlayer implements Opponent {
           // "Which players (up to two)" and the like: as many as asked, the chosen one first.
           return [pick, ...q.among.filter((a) => a !== pick && a !== `p${this.seat}`), ...q.among.filter((a) => a === `p${this.seat}` && a !== pick)].slice(0, Math.max(1, q.min));
         }
-        if (/attack .*with which creatures/i.test(q.text)) return this.attackers(view, q, chars);
-        if (/block with which creatures/i.test(q.text)) return this.blockers(view, q, s, chars);
+        // Creatures a requirement binds (508.1d, 509.1c) come picked already in the question: always in its answer.
+        const forced = (picked: string[]) => [...new Set([...(q.preset ?? []).filter((x) => q.among.includes(x)), ...picked])];
+        if (/attack .*with which creatures/i.test(q.text)) return forced(this.attackers(view, q, chars));
+        // The ninjutsu it chose: return the attacker it planned to.
+        if (/ninjutsu for .* return which unblocked attacker/i.test(q.text) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
+        if (/block with which creatures/i.test(q.text)) return forced(this.blockers(view, q, s, chars));
         const harmful = this.slotHarmful(s);
         if (harmful !== null) {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);
@@ -744,6 +963,13 @@ export class AiPlayer implements Opponent {
         }
         // Costs and "you choose" lists: give up the least, take the most.
         const losing = /sacrifice|discard|exile|destroy|put .* bottom|return .* to .* hand/i.test(q.text);
+        // The creature it planned to give up to a Birthing Pod-style ability: that one.
+        if (losing && this.podSac && q.among.includes(this.podSac) && q.min <= 1 && q.max >= 1 && /sacrific/i.test(q.text)) {
+          const pick = this.podSac;
+          this.podSac = null;
+          set(`give up ${this.nameOf(view, pick)} (the cheapest, for a better creature)`);
+          return [pick];
+        }
         const sorted = [...q.among].sort((a, b) => (losing ? val(a) - val(b) : val(b) - val(a)));
         const n = losing ? q.min : Math.max(q.min, q.max === Infinity ? q.among.length : Math.min(q.max, q.among.length));
         const pick = sorted.slice(0, n);

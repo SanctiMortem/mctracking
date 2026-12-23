@@ -312,6 +312,88 @@ export function attackChoices(view: EngineView, behaviourOf: BehaviourOf, chars?
   return out;
 }
 
+/**
+ * A requirement on a creature in combat, for its card on the board (508.1d, 509.1c): "attacks each
+ * combat if able" (and whom), goaded by a static ability, "blocks each combat if able", "must be
+ * blocked if able", "all creatures able to block it do so". Goad by an effect is on the card already
+ * (`goadedBy`). `source`: the card or effect that says so (its own name when it is printed on it).
+ */
+export interface CombatDuty {
+  kind: 'attack' | 'goaded' | 'block' | 'be_blocked' | 'be_blocked_all';
+  /** For 'attack': whom it must attack, from the rule's controller's side. */
+  whom?: 'you' | 'opponent' | 'opponent_most_life';
+  /** The rule's controller (whose "you" it is). */
+  controller: SeatId;
+  source: string;
+  sourceIid?: string;
+}
+
+/** Every creature on the battlefield bound by a combat requirement, with each requirement. Empty (and cheap) when nothing says so. */
+export function combatDuties(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Map<string, CombatDuty[]> {
+  const out = new Map<string, CombatDuty[]>();
+  const statics = activeStatics(view, behaviourOf);
+  if (!statics.some((s) => s.effect.kind === 'must' || s.effect.kind === 'goaded')) return out;
+  const ctx: Ctx = { view, behaviourOf, chars: chars ?? basicChars(view, behaviourOf), statics, name: (iid) => publicName(view.table, iid, 'that card') };
+  const warn: string[] = [];
+  const srcOf = (s: ActiveStatic) => ({ source: s.sourceName ?? ctx.name(s.sourceIid), ...(s.sourceIid ? { sourceIid: s.sourceIid } : {}) });
+  for (const iid of view.table.players.flatMap((p) => p.zones.battlefield)) {
+    const c = ctx.chars(iid);
+    if (!c || !isCreature(c)) continue;
+    const list: CombatDuty[] = [];
+    if (!view.table.cards[iid]?.goadedBy?.length) {
+      const g = staticsOn(ctx, iid, (s) => s.effect.kind === 'goaded', warn)[0];
+      if (g) list.push({ kind: 'goaded', controller: g.controller, ...srcOf(g) });
+    }
+    for (const s of staticsOn(ctx, iid, (s) => s.effect.kind === 'must', warn)) {
+      if (s.effect.kind !== 'must') continue;
+      const kind = s.effect.action === 'attack' ? 'attack' : s.effect.action === 'block' ? 'block' : s.effect.all ? 'be_blocked_all' : 'be_blocked';
+      list.push({ kind, controller: s.controller, ...(s.effect.action === 'attack' && s.effect.whom ? { whom: s.effect.whom } : {}), ...srcOf(s) });
+    }
+    if (list.length) out.set(iid, list);
+  }
+  return out;
+}
+
+/**
+ * The blockers of `defender` a requirement binds (509.1c), each with the words: "blocks each combat if
+ * able", "Squire must block Siren if able"; and the attackers that must be blocked by someone. For the
+ * block question to mark them before the player answers.
+ */
+export function blockDuties(view: EngineView, behaviourOf: BehaviourOf, defender: SeatId, chars?: CharsOf): { blockers: Record<string, string[]>; attackers: string[] } {
+  const combat = view.overlay.combat;
+  const out = { blockers: {} as Record<string, string[]>, attackers: [] as string[] };
+  if (!combat) return out;
+  const ctx = ctxOf(view, behaviourOf, chars);
+  if (!ctx.statics.some((s) => s.effect.kind === 'must' && s.effect.action !== 'attack')) return out;
+  const warn: string[] = [];
+  const able = ableBlockers(ctx, combat, [defender], warn);
+  for (const [b, ats] of able) {
+    for (const s of staticsOn(ctx, b, (s) => s.effect.kind === 'must' && s.effect.action === 'block', warn)) (out.blockers[b] ??= []).push(`${ctx.name(b)} blocks each combat if able (${s.sourceIid === b ? '509.1c' : ctx.name(s.sourceIid)})`);
+    for (const a of combat.attackers) {
+      if (!ats.includes(a.iid)) continue;
+      for (const s of staticsOn(ctx, a.iid, (s) => s.effect.kind === 'must' && s.effect.action === 'be_blocked', warn)) {
+        if (s.effect.kind !== 'must') continue;
+        const src = s.sourceIid === a.iid ? '509.1c' : ctx.name(s.sourceIid);
+        if (s.effect.all) (out.blockers[b] ??= []).push(`${ctx.name(b)} must block ${ctx.name(a.iid)} if able (${src})`);
+        else if (!out.attackers.includes(`${ctx.name(a.iid)} must be blocked if able (${src})`)) out.attackers.push(`${ctx.name(a.iid)} must be blocked if able (${src})`);
+      }
+    }
+  }
+  return out;
+}
+
+/** The attacker a requirement says this blocker must block ("all creatures able to block it do so"), or null. */
+export function mustBlockAttacker(view: EngineView, behaviourOf: BehaviourOf, blocker: string, chars?: CharsOf): string | null {
+  const combat = view.overlay.combat;
+  if (!combat) return null;
+  const ctx = ctxOf(view, behaviourOf, chars);
+  for (const a of combat.attackers) {
+    if (pairProblem(ctx, combat, blocker, a.iid, [])) continue;
+    if (staticsOn(ctx, a.iid, (s) => s.effect.kind === 'must' && s.effect.action === 'be_blocked' && !!s.effect.all, []).length) return a.iid;
+  }
+  return null;
+}
+
 /** Requirements the declaration fails although it could obey them (508.1d): the words, and the attack that obeys them. */
 function unmetAttackRequirements(ctx: Ctx, decl: AttackDecl[], warn: string[]): { iid: string; words: string[]; option: AttackOption }[] {
   const { table } = ctx.view;
@@ -483,7 +565,8 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
     if (!s.effect.by) return `${a} can't be blocked (${ctx.name(s.sourceIid)})`;
     const m = covers(s.effect.by, blocker, s);
     if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
-    else if (m) return `${a} can't be blocked by ${b} (${ctx.name(s.sourceIid)})`;
+    // "Can't be blocked except by creatures with haste" (Gingerbrute, Tin Street Dodger): the exception is the reason.
+    else if (m) return `${a} can't be blocked ${s.effect.by.lacksKeyword ? `except by creatures with ${s.effect.by.lacksKeyword}, and ${b} has no ${s.effect.by.lacksKeyword}` : `by ${b}`} (${ctx.name(s.sourceIid)})`;
   }
   for (const s of staticsOn(ctx, blocker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'block', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;

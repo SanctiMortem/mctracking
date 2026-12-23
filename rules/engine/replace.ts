@@ -556,6 +556,8 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
       const from = ev.from ?? 'anywhere';
       if (from === 'battlefield' && !fromBattlefield) continue;
       if (from === 'not_battlefield' && fromBattlefield) continue;
+      // 108.2: "if a card would be put into …" (Dauthi Voidwalker) is about cards only, never a token.
+      if ((ev.what as { noun?: string }).noun === 'card' && card.isToken) continue;
       applies = fitsObject({ ...ev.what, quantifier: ev.what.quantifier === 'this' ? 'this' : 'a', noun: undefined }, obj, { controller: r.controller, sourceIid: r.sourceIid }) === true;
     } else if (ev.on === 'dies') {
       applies = fromBattlefield && /\bcreature\b/i.test(obj.typeLine) && fitsObject({ ...ev.what, quantifier: ev.what.quantifier === 'this' ? 'this' : 'a' }, obj, { controller: r.controller, sourceIid: r.sourceIid }) === true;
@@ -747,7 +749,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           return true;
         });
         if (unsureCopy) ctx.notes.push(`${nameOf(table, iid)}: the engine doesn't know the number its text limits the copy by — choose only what it may copy`);
-        const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: e.optional ? 0 : Math.min(1, among.length), max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters as a copy of …` });
+        const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: e.optional ? 0 : Math.min(1, among.length), max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters as a copy of which permanent?${e.optional ? ` (choose none: it enters as ${nameOf(table, iid)})` : ''}` });
         if (a === undefined) { ctx.notes.push(`${nameOf(table, iid)}: choose what it enters as a copy of`); continue; }
         const pick = (a as string[]).find((x) => among.includes(x));
         if (!pick) continue;

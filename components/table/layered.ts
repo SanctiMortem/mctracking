@@ -93,10 +93,12 @@ export function layeredLines(state: TableState, iid: string, engine: PtEngine | 
   const CANT = ['attack', 'block', 'untap', 'activate_abilities', 'be_blocked', 'attack_you', 'be_sacrificed', 'be_targeted', 'be_regenerated', 'assign_combat_damage'];
   for (const s of statics) {
     const e = s.effect;
-    if (e.kind !== 'cant' || !e.what || !CANT.includes(e.action) || e.by || e.whom) continue;
+    // "Can't be blocked except by creatures with haste" (an activated Gingerbrute): the exception said with it.
+    const except = e.kind === 'cant' && e.action === 'be_blocked' && e.by && !e.whom ? e.by.lacksKeyword : undefined;
+    if (e.kind !== 'cant' || !e.what || !CANT.includes(e.action) || (e.by && !except) || e.whom) continue;
     // Its own words about itself ("This creature can't block") are printed on it: only another permanent's rule is news.
     if (!s.fromEffect && s.sourceIid === iid) continue;
-    out.push({ key: `cant:${e.action}:${s.sourceIid}`, text: tw(`layeredCant.${e.action}`), sources: s.fromEffect ? [{ name: s.sourceName ?? tw('layered.anEffect') }] : src(s.sourceIid) });
+    out.push({ key: `cant:${e.action}:${s.sourceIid}`, text: except ? tw('layeredCant.be_blocked_except', { keyword: except }) : tw(`layeredCant.${e.action}`), sources: s.fromEffect ? [{ name: s.sourceName ?? tw('layered.anEffect') }] : src(s.sourceIid) });
   }
   return out;
 }

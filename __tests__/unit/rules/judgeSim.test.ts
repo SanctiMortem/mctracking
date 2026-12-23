@@ -472,7 +472,9 @@ describe('judge sim findings', () => {
     for (let i = 0; i < 6 && g.t.step !== 'declare_blockers'; i++) { if (g.question) g.answer([]); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
     expect(g.snap.stack.priority).toBe(0); // Gabo can act (ninjutsu in hand): a stop
     g.act(0, { kind: 'activate', seat: 0, iid: ninja, index: idx, pay: { sources: [{ iid: g.field(0, 'Island'), index: 0 }, { iid: g.field(0, 'Swamp'), index: 0 }] } });
-    expect(g.find(0, 'Changeling Outcast', 'hand')).toHaveLength(1); // a new object in hand (400.7)
+    expect(g.find(0, 'Changeling Outcast', 'hand')).toHaveLength(1); // a new object in hand (400.7), returned as a cost
+    // The ability uses the stack: both players pass, then the Ninja enters.
+    g.act(0, { kind: 'pass', seat: 0 }).act(1, { kind: 'pass', seat: 1 });
     expect(g.t.cards[g.field(0, 'Ingenious Infiltrator')].tapped).toBe(true);
     for (let i = 0; i < 10 && g.t.step !== 'main2'; i++) { if (g.question) g.answer(g.question.kind === 'choose_objects' ? [] : 0); else g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! }); }
     expect(g.t.players[1].life).toBe(38);

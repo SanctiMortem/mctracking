@@ -131,6 +131,8 @@ export const MANA_GLYPHS: Record<string, string> = {
   'ability-investigate': '\u{e9ab}',
   'ability-islandwalk': '\u{ea76}',
   'ability-jumpstart': '\u{e95b}',
+  // (The engine's name for it, CastInfo.alt: the stack's "cast with" chip.)
+  'ability-jump-start': '\u{e95b}',
   'ability-kicker': '\u{e989}',
   'ability-landfall': '\u{e988}',
   'ability-learn': '\u{e994}',

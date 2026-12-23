@@ -466,7 +466,8 @@ export function defaultAnswer(q: Question): Answer {
     case 'may': return false;
     case 'pay': return false;
     // A limit on the whole choice: the least that keeps to it (none, when none is allowed).
-    case 'choose_objects': return q.total && q.min > 0 ? pickWithinTotal(q.among, q.total, q.max) : q.among.slice(0, q.min);
+    // Creatures that must attack or block (508.1d, 509.1c) are the question's own pick.
+    case 'choose_objects': return q.preset?.length && q.preset.length <= q.max && q.preset.length >= q.min && q.preset.every((x) => q.among.includes(x)) ? [...q.preset] : q.total && q.min > 0 ? pickWithinTotal(q.among, q.total, q.max) : q.among.slice(0, q.min);
     case 'order_library': return { top: [], away: q.cards };
     case 'choose_option': return 0;
     case 'search': return q.total ? pickWithinTotal(q.among, q.total, q.max) : [...new Set(q.among)].slice(0, q.max);

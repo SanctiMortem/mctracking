@@ -5,8 +5,25 @@
  * unknown card).
  */
 import { locate } from './core';
+import { FACE_DOWN_COPY_DEF } from './faceDown';
 import type { SeatId, TableEvent, TableState } from './types';
-import { canSee } from './view';
+import { canSee, canTrack } from './view';
+
+/** One refusal for a copy of a card that isn't at the table and of one this seat can't see: the answer never says which. */
+export const COPY_UNSEEN = "You can't make it a copy of that";
+
+/**
+ * Becoming a copy (707.2) by hand: of a permanent this seat knows is there, of a card it can see now (the
+ * nameless face-down 2/2 always). Ids it doesn't know, at the table or not, get the same refusal, so a phone can't
+ * probe for what is in another player's hand or library (and the copied card's def would reach every phone).
+ */
+function copyRefusal(state: TableState, event: Extract<TableEvent, { type: 'become_copy' }>, seat: SeatId): string | null {
+  if (typeof event.iid !== 'string' || !canTrack(state, event.iid, seat)) return COPY_UNSEEN;
+  if (event.of === null || event.of === FACE_DOWN_COPY_DEF.id) return null;
+  if (typeof event.of !== 'string') return COPY_UNSEEN;
+  const seen = Object.values(state.cards).some((c) => (c.defId === event.of || (c.copyOf === event.of && !c.faceDown)) && canSee(state, c.iid, seat));
+  return seen ? null : COPY_UNSEEN;
+}
 
 /**
  * A face-down card `seat` may not look at (another player's morph, a card exiled face down that only someone
@@ -34,6 +51,7 @@ const ANY_SEAT: ReadonlySet<TableEvent['type']> = new Set(['life', 'poison', 'ne
 export function validate(state: TableState, event: TableEvent, seat: SeatId): string | null {
   if (!state.players[event.seat]) return 'No such seat';
   if (!ANY_SEAT.has(event.type) && event.seat !== seat) return 'That is not your seat';
+  if (event.type === 'become_copy') { const why = copyRefusal(state, event, seat); if (why) return why; }
   // Next turn names the next player, but only the player whose turn it is ends it.
   if (event.type === 'next_turn' && state.phase === 'playing' && seat !== state.activeSeat) return 'Only the active player ends the turn';
   const blind = blindTo(state, event, seat);
@@ -122,6 +140,10 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
       return typeof event.kind === 'string' && event.kind.length > 0 && event.kind.length <= 24 && Number.isInteger(event.delta) && Math.abs(event.delta) <= 999 ? null : 'Not a counter';
     case 'designation':
       return event.which === 'monarch' || event.which === 'initiative' ? null : 'Not a designation';
+    case 'hand_shown':
+      // Only the hand's owner shows it (the seat check above), to other players at the table.
+      if (!Array.isArray(event.to) || event.to.length > 6) return 'Show your hand to whom?';
+      return event.to.every((s) => Number.isInteger(s) && s !== seat && !!state.players[s]) ? null : 'Show your hand to another player at the table';
     case 'monstrous':
     case 'become_copy':
       return mine(event.iid, { battlefield: true });
@@ -152,6 +174,8 @@ export function validate(state: TableState, event: TableEvent, seat: SeatId): st
 const BY_HAND_TYPES: ReadonlySet<TableEvent['type']> = new Set([
   'move', 'tap', 'counter', 'attach', 'choose', 'goad', 'monstrous', 'become_copy', 'phase', 'transform', 'reveal',
   'life', 'poison', 'player_counter', 'designation', 'venture', 'dungeon_completed', 'commander_casts', 'commander_damage',
+  // Your own hand shown to another player: yours alone (never in PLAYER_EVENTS, which would let anyone show anyone's).
+  'hand_shown',
 ]);
 /** Events about a player (their `seat` is that player, not the one acting). */
 const PLAYER_EVENTS: ReadonlySet<TableEvent['type']> = new Set(['life', 'poison', 'player_counter', 'designation', 'venture', 'dungeon_completed', 'commander_casts']);
@@ -166,6 +190,7 @@ const PLAYER_EVENTS: ReadonlySet<TableEvent['type']> = new Set(['life', 'poison'
 export function validateByHand(state: TableState, event: TableEvent, seat: SeatId): string | null {
   if (!BY_HAND_TYPES.has(event.type)) return "That can't be done by hand this way";
   if (!state.players[event.seat]) return 'No such seat';
+  if (event.type === 'become_copy') { if (event.seat !== seat) return 'That is not your seat'; const why = copyRefusal(state, event, seat); if (why) return why; }
   // About a player: checked as that player would be checked doing it themselves.
   if (PLAYER_EVENTS.has(event.type)) return validate(state, event, event.seat);
   if (event.seat !== seat) return 'That is not your seat';

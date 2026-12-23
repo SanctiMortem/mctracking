@@ -157,6 +157,13 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     return n === null ? [] : [triggered({ on: 'any_of', events: [{ on: 'blocks', what: THIS }, { on: 'becomes_blocked', what: THIS }] },
       [{ kind: 'pump', what: THIS, power: n, toughness: n, duration: 'end_of_turn' }])];
   },
+  // 702.112a: renown N. "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1
+  // counters on it and it becomes renowned." (An intervening "if": checked again as it resolves, 603.4; a second
+  // instance does nothing once the first has resolved, 702.112c.)
+  renown: (k) => {
+    const n = numberOf(k);
+    return n === null ? [] : [triggered({ on: 'deals_combat_damage_to_player', what: THIS }, [action('renown', '702.112', String(n))], { condition: { kind: 'not', of: { kind: 'renowned' } } })];
+  },
   // 702.130a: afflict N. When it becomes blocked, the defending player loses N life.
   afflict: (k) => {
     const n = numberOf(k);
@@ -266,6 +273,12 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
       triggered({ on: 'step', step: 'upkeep', whose: 'your' }, [{ kind: 'remove_counters', what: inExile, counter: 'time', amount: 1 }], { zone: 'exile', condition: suspended }),
       triggered({ on: 'last_counter_removed', counter: 'time', what: THIS }, [{ kind: 'cast_free', who: 'you', what: inExile, optional: true, alt: 'suspend' }], { zone: 'exile' }),
     ];
+  },
+  // 702.170a: "Plot [cost]": from the hand, any time you have priority in your main phase with an empty stack, a special
+  // action (no stack: rules/engine/live.ts) that pays [cost] and exiles it face up; it becomes plotted (cast free on a later turn, 702.170d).
+  plot: (k) => {
+    const cost = keywordCost(k);
+    return cost && cost.every((c) => c.kind === 'mana') ? [activated('plot', cost, [], { zone: 'hand', timing: 'sorcery' })] : [];
   },
   // 702.49d: commander ninjutsu works from the hand or the command zone (no commander tax: it isn't cast).
   'commander ninjutsu': (k) => {
@@ -379,6 +392,7 @@ export function keywordLabel(a: Ability, abilities: Ability[]): string | null {
     : a.keyword === 'station' ? ': tap another creature, charge counters equal to its power'
     : a.keyword === 'reconfigure' ? (a.effects[0]?.kind === 'attach' ? ': attach to a creature' : ': unattach')
     : a.keyword === 'suspend' ? ': exile it with its time counters'
+    : a.keyword === 'plot' ? ': exile it, cast it free on a later turn'
     : /cycling$/.test(a.keyword) ? ', discard this' : '';
   return `${cap(k?.name.toLowerCase() ?? a.keyword)}${k?.param ? ` ${k.param}` : ''}${what}`;
 }

@@ -36,7 +36,7 @@ import { tiedLabel, tiedOf } from './tiedMana';
 import { tw } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
-import { leftWords, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
+import { itemDefId, leftWords, stackInfo, stackInfoLine, stackOrderLines, stackTargetName } from './stackInfo';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
@@ -161,6 +161,11 @@ export function TurnButtons({ state, rules, small = true, compact }: { state: Ta
   const called = isCalled(state, snap);
   const theirs = items > 0 && snap.stack.items[items - 1].controller !== SEAT;
   const pass = () => rules.act({ kind: 'pass', seat: SEAT });
+  // Two or more on the stack at a table with the auto-pass: the big button resolves the top item only and
+  // stops for you again (117.3b: your priority comes back before the next one, so you can act in between,
+  // as with Scion of the Ur-Dragon's two activations); the small one lets the whole stack go ("All").
+  const oneByOne = resolveOneByOne(state, snap);
+  const passOne = () => rules.act({ kind: 'pass', seat: SEAT, one: true });
   const endTurn = () => {
     // In the end step or cleanup, or with nothing left you could do, it just goes; else it asks once.
     const late = state.step === 'end' || state.step === 'cleanup';
@@ -169,7 +174,9 @@ export function TurnButtons({ state, rules, small = true, compact }: { state: Ta
   };
   return (
     <View style={[styles.turn, compact && styles.turnCompact]}>
-      {!small ? null : !table && items > 1 ? (
+      {!small ? null : oneByOne ? (
+        <TurnButton compact={compact} label={tw('bar.all', { n: items })} a11y={tw('bar.allA11y', { n: items })} onPress={pass} disabled={blocked} />
+      ) : !table && items > 1 ? (
         // Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question.
         <TurnButton compact={compact} label={tw('bar.all', { n: items })} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={blocked} />
       ) : (
@@ -178,7 +185,7 @@ export function TurnButtons({ state, rules, small = true, compact }: { state: Ta
       {asking ? (
         <TurnButton big compact={compact} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
-        <TurnButton big compact={compact} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} onPress={pass} disabled={blocked} />
+        <TurnButton big compact={compact} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} a11y={oneByOne ? tw(theirs ? 'bar.passOneA11y' : 'bar.resolveOneA11y') : undefined} onPress={oneByOne ? passOne : pass} disabled={blocked} />
       ) : (
         <TurnButton big compact={compact} primary called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} onPress={pass} disabled={blocked} />
       )}
@@ -189,6 +196,15 @@ export function TurnButtons({ state, rules, small = true, compact }: { state: Ta
       </Panel>
     </View>
   );
+}
+
+/**
+ * The bottom bar resolves one item per tap (`pass` with `one`) when this phone holds priority at a table with
+ * the auto-pass and two or more items are on the stack: without it the table would pass for you after the top
+ * item resolved and let the rest go. Solo and older table games already resolve one per pass.
+ */
+export function resolveOneByOne(state: TableState, snap: RulesControls['snap']): boolean {
+  return state.players.length > 1 && snap.flow === 'auto' && snap.stack.items.length > 1 && snap.stack.priority === SEAT && !snap.pending;
 }
 
 type PassMode = 'respond' | 'casts' | 'targeted' | 'next' | 'all';
@@ -369,7 +385,7 @@ export function stackPeek(state: TableState, rules: RulesControls, it: RulesCont
   let info: ReturnType<typeof stackInfo> | null = null;
   try { info = stackInfo(state, rules.snap, rules.catalog.behaviourOf, it); } catch { info = null; }
   const line = info ? stackInfoLine(info) : '';
-  const own = it.kind !== 'spell' && it.ability && iid ? rules.abilitiesOf(iid).find((a) => a.index === it.ability!.index)?.label : undefined;
+  const own = it.kind !== 'spell' && it.ability && iid ? rules.abilitiesOf(iid, itemDefId(state, rules.catalog.behaviourOf, it)).find((a) => a.index === it.ability!.index)?.label : undefined;
   // A given ability isn't in the source's own text: its words come from what it does.
   const ability = own ?? (it.kind !== 'spell' ? info?.words ?? undefined : undefined);
   return { iid, caption: line ? `${caption} · ${line}` : caption, name: it.source.name, ...(ability ? { ability } : !iid || it.copy ? { ability: it.text } : {}) };
@@ -533,6 +549,10 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   };
   const autoPay = ask.suggested;
   const go = () => rules.pay(ask, { sources: picked, colors });
+  const m = ask.modes;
+  const modesTitle = !m ? '' : [m.min === m.max ? tw('pay.modes', { n: m.min }) : tw('pay.modesMany', { min: m.min, max: m.max }), m.entwine ? tw('pay.modesEntwine', { cost: m.entwine }) : ''].filter(Boolean).join(' ');
+  // Paying waits for the choices that make the total: enough modes, and what emerge sacrifices.
+  const waiting = m && m.picked.length < m.min ? tw('pay.chooseModes') : ask.emerge && !ask.emerge.pick ? tw('pay.chooseSacrifice') : null;
   return (
     <Panel visible title={ask.kind === 'turn_up' ? `Pay to turn ${name} face up` : `Pay to ${verb} ${name}${ask.faceDown ? ' face down' : ''}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
       {ask.x !== undefined ? (
@@ -559,6 +579,28 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
           )}
         </View>
       ))}
+      {/* 601.2b before 601.2f: modes whose costs make the total (escalate, spree, tiered, entwine), chosen here first. */}
+      {ask.modes ? (
+        <View accessibilityLabel={modesTitle}>
+          <Text style={styles.hint}>{modesTitle}</Text>
+          {ask.modes.words.map((w, k) => {
+            const on = ask.modes!.picked.includes(k);
+            const c = ask.modes!.costs[k];
+            // 700.2a: a mode with no legal target is greyed, with why, before anything is paid.
+            const no = ask.modes!.unavailable?.[String(k)];
+            return <Row key={`mode-${k}`} label={`${on ? '✓ ' : ''}${w}`} hint={no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: no })) : c && c !== '{0}' ? `+${c}` : undefined} disabled={!!no} onPress={() => rules.togglePayMode(k)} />;
+          })}
+        </View>
+      ) : null}
+      {/* 702.119c: emerge: what is sacrificed is chosen with the cost; its mana value comes off the total. */}
+      {ask.emerge ? (
+        <View accessibilityLabel={tw('pay.emerge')}>
+          <Text style={styles.hint}>{tw('pay.emerge')}</Text>
+          {ask.emerge.among.map((c) => (
+            <Row key={`emerge-${c.iid}`} label={`${ask.emerge!.pick === c.iid ? '✓ ' : ''}${c.name}`} hint={tw('pay.emergeOff', { n: c.manaValue })} onPress={() => rules.setPayEmerge(ask.emerge!.pick === c.iid ? null : c.iid)} />
+          ))}
+        </View>
+      ) : null}
       <View style={styles.payHead}>
         {/* With X chosen, the pips show what's paid: {X}{G} at X=3 as {3}{G}. */}
         <CostPips cost={ask.x !== undefined ? ask.cost.replace(/\{X\}/gi, ask.x ? `{${ask.x}}` : '') || '{0}' : ask.cost} size={26} />
@@ -611,7 +653,9 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         <Text style={styles.hint}>{covers ? 'Paying' : short ? `Paying ${paid} of ${ask.total}` : "Paying (colours don't match)"}</Text>
         <PoolPips pool={paying} size={18} />
       </View>
-      {confirmShort ? (
+      {waiting ? (
+        <Row primary disabled label={waiting} onPress={() => {}} />
+      ) : confirmShort ? (
         <>
           <Text style={styles.warn}>{`Paid ${paid} of ${ask.total}. Continue anyway?`}</Text>
           <Row primary label="Continue" hint="in case the engine missed a discount" onPress={() => rules.pay(ask, { sources: picked, colors, short: { paid, expected: ask.total } })} />
@@ -953,7 +997,7 @@ export function pickOnTable(snap: RulesControls['snap'], iid: string): boolean {
   const q = snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
   const key = draftKeyOf(snap);
   if (!key || q?.kind !== 'choose_objects' || !q.among.includes(iid)) return false;
-  const d = drafts.get(key) ?? { picked: [], away: [], num: '0' };
+  const d = drafts.get(key) ?? { picked: q.preset?.filter((x) => q.among.includes(x)) ?? [], away: [], num: '0' };
   const picked = d.picked.includes(iid) ? d.picked : q.max === 1 ? [iid] : d.picked.length < q.max ? [...d.picked, iid] : d.picked;
   drafts.set(key, { ...d, picked });
   if (drafts.size > 8) drafts.delete(drafts.keys().next().value as string);
@@ -1113,7 +1157,8 @@ function PlainNumber({ answer }: { answer: (a: Answer) => void }) {
 export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Question; state: TableState; answer: (a: Answer) => void; engine?: PtEngine; /** Keep the picks while the question is set aside (drafts). */ draftKey?: string }) {
   const styles = useThemedStyles(createStyles);
   const draft = draftKey ? drafts.get(draftKey) : undefined;
-  const [picked, setPicked] = useState<string[]>(draft?.picked ?? []);
+  // Creatures that must attack or block (508.1d, 509.1c) start picked; the player may still change it.
+  const [picked, setPicked] = useState<string[]>(draft?.picked ?? (q.kind === 'choose_objects' ? q.preset?.filter((x) => q.among.includes(x)) : undefined) ?? []);
   const [away, setAway] = useState<string[]>(draft?.away ?? []);
   const [num, setNum] = useState(draft?.num ?? '0');
   useEffect(() => { if (draftKey) drafts.set(draftKey, { picked, away, num }); }, [draftKey, picked, away, num]);
@@ -1192,15 +1237,23 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const totalBad = !!total && picked.length > 0 && !totalOk(sum, total.op, total.value);
       // Shown greyed out, with why they can't be chosen (creatures that can't block).
       const left = (q.kind === 'choose_objects' && q.left) || {};
+      // Required by a rule (must attack / must block): marked on each card, and why, above them.
+      const forced = (q.kind === 'choose_objects' && q.forced) || {};
       return (
         <>
+          {Object.keys(forced).length ? (
+            <View testID="choice-forced">
+              <Text style={styles.hint}>{tw('duty.presetHint')}</Text>
+              {Object.entries(forced).map(([id, why]) => <Text key={id} style={styles.hint}>{`⚔ ${why}`}</Text>)}
+            </View>
+          ) : null}
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : total && max === among.length ? (min > 0 ? `Choose at least ${min}` : 'Choose any number') : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
           {total ? <Text style={styles.hint} testID="choice-total">{`Total mana value: ${sum} (${totalLimitWords(total.op, total.value)})`}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
             {...(capped || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) } : {})}
-            hintOf={(id) => (left[id] ? left[id] : pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+            hintOf={(id) => (left[id] ? left[id] : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
             <View style={styles.stepper} testID="pile-stepper">
@@ -1422,6 +1475,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   }
   const card = top.source.iid ? state.cards[top.source.iid] : undefined;
   const who = top.controller === SEAT ? 'you' : state.players[top.controller]?.name ?? '';
+  const under = stackOrderLines(state, snap, SEAT).slice(1);
   const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
   const caption = `${top.text} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}`;
   // The words of the ability itself (a trigger or an activated ability), from the card that has it.
@@ -1429,7 +1483,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   try { info = stackInfo(state, snap, rules.catalog.behaviourOf, top); } catch { info = undefined; }
   // (A given ability isn't in its source's text: its words come from what it does, A-18.)
   const ability = top.kind !== 'spell' && top.ability && top.source.iid && state.cards[top.source.iid]
-    ? rules.abilitiesOf(top.source.iid).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label ?? info?.words ?? undefined
+    ? rules.abilitiesOf(top.source.iid, itemDefId(state, rules.catalog.behaviourOf, top)).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label ?? info?.words ?? undefined
     : top.kind === 'manual' ? top.text : top.kind !== 'spell' ? info?.words ?? undefined : undefined;
   // The way into the stack list: a tab under the card (there is no Stack button in the bar any more).
   const tab = onStack ? (
@@ -1459,6 +1513,8 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
             {ability ? <Text style={styles.topAbility} numberOfLines={6}>{ability}</Text> : null}
             <StackDetails state={state} rules={rules} item={top} info={info} compact />
             <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>
+            {/* What waits under it, in order and whose: two of your own activations show as two (117.3c). */}
+            {under.length ? <Text style={styles.topUnder} numberOfLines={3} testID="stack-under">{[...under.slice(0, 2), ...(under.length > 2 ? [tw('stackOrder.more', { n: under.length - 2 })] : [])].join('\n')}</Text> : null}
           </View>
         </Pressable>
         {/* Folding is its own button beside the card, with no touch margin reaching over it. */}
@@ -1621,6 +1677,7 @@ const createStyles = (t: AppTheme) => ({
   topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
   topAbility: { color: t.colors.text.primary, fontSize: 12, lineHeight: 16, marginTop: 2 },
   topState: { color: t.colors.priority, fontSize: 12, fontWeight: '600' as const, marginTop: 2 },
+  topUnder: { color: t.colors.text.secondary, fontSize: 11, marginTop: 2 },
   topFold: { width: 32, alignSelf: 'stretch' as const, alignItems: 'center' as const, justifyContent: 'center' as const, borderLeftWidth: 1, borderLeftColor: t.colors.border.subtle, marginLeft: 2 },
   topFoldText: { color: t.colors.text.secondary, fontSize: 20, fontWeight: '700' as const },
   divideRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 4 },

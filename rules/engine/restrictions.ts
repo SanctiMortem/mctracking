@@ -570,6 +570,27 @@ export function looksAtTop(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
   return s ? ruleSource(view, s) : null;
 }
 
+/**
+ * Hands shown for as long as a static ability applies ("your opponents play with their hands revealed": every
+ * player sees them, 701.20a; "you may look at each opponent's hand any time": its controller only). Per hand:
+ * the seats besides its owner that see it now. game/view.ts sends those seats the hand's cards, nobody else.
+ */
+export function handsShown(view: EngineView, behaviourOf: BehaviourOf, seats: SeatId[]): { seat: SeatId; to: SeatId[] }[] {
+  const out = new Map<SeatId, Set<SeatId>>();
+  for (const x of liveStatics(view, behaviourOf)) {
+    if (x.effect.kind !== 'hand_revealed' || !x.certain) continue;
+    const e = x.effect;
+    for (const seat of seats) {
+      if (!whoCoversSeat(e.who, seat, x.controller)) continue;
+      const to = e.lookers === 'you' ? [x.controller] : seats;
+      const set = out.get(seat) ?? new Set<SeatId>();
+      for (const s of to) if (s !== seat) set.add(s);
+      if (set.size) out.set(seat, set);
+    }
+  }
+  return [...out].sort(([a], [b]) => a - b).map(([seat, to]) => ({ seat, to: [...to].sort((a, b) => a - b) }));
+}
+
 // ─── For the resolver ─────────────────────────────────────────────────────────
 
 /**

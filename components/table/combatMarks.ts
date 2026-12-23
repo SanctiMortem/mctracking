@@ -77,3 +77,29 @@ export function sickCreatures(state: TableState, behaviourOf: BehaviourOf): Set<
   const chars = charsFor(view, behaviourOf);
   return new Set(state.players.flatMap((p) => p.zones.battlefield).filter((iid) => summoningSick(view, chars, iid)));
 }
+
+/**
+ * The turn marks on creatures (engine on): summoning sick ("zZ", 302.6), and, while a permanent on the battlefield cares
+ * about it (Goro-Goro and Satoru: "creatures you control that entered this turn"), "New" on a creature that entered this
+ * turn and isn't sick (it has haste). Goro-Goro playtest 2026-12-22: once his ability gives every creature haste the zZ
+ * marks vanish, and the player could no longer tell which creatures count. (A Ninja put in by ninjutsu is sick: zZ.)
+ */
+export function creatureTurnMarks(state: TableState, behaviourOf: BehaviourOf): Map<string, 'sick' | 'fresh'> {
+  const out = new Map<string, 'sick' | 'fresh'>();
+  const snap = snapshotOf(state);
+  if (!snap || state.phase !== 'playing') return out;
+  const view = { table: state, overlay: snap.overlay };
+  const chars = charsFor(view, behaviourOf);
+  const field = state.players.flatMap((p) => p.zones.battlefield);
+  for (const iid of field) if (summoningSick(view, chars, iid)) out.set(iid, 'sick');
+  const cares = field.some((iid) => {
+    const c = state.cards[iid];
+    return !!c && !c.faceDown && JSON.stringify(behaviourOf(c.copyOf ?? c.defId)?.faces ?? []).includes('"enteredThisTurn":true');
+  });
+  if (!cares) return out;
+  for (const iid of field) {
+    if (out.has(iid) || snap.overlay.entered?.[iid]?.turn !== state.turn) continue;
+    if (/\bCreature\b/.test(chars(iid)?.typeLine ?? '')) out.set(iid, 'fresh');
+  }
+  return out;
+}
