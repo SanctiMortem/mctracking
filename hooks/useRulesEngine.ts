@@ -69,7 +69,8 @@ export interface RulesControls {
   abilityPicker: string | null;
   pickAbility: (iid: string | null) => void;
   /** A card's triggered and activated abilities, as its text says them, for the picker. */
-  abilitiesOf: (iid: string) => { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[];
+  /** `asDef`: read another def the card has (its own when it is a copy now: an ability put on the stack before it became one). */
+  abilitiesOf: (iid: string, asDef?: string | null) => { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[];
   /** Long-press on a card with {T} abilities: "Just tap" or one of them. The card, or null. */
   tapPicker: string | null;
   pickTap: (iid: string | null) => void;
@@ -376,14 +377,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     return g.dispatch(r.events);
   }, [catalog, act]);
 
-  const abilitiesOf = useCallback((iid: string) => {
+  const abilitiesOf = useCallback((iid: string, asDef?: string | null) => {
     const g = gameRef.current;
     const card = g.state.cards[iid];
     if (!catalog || !card) return [];
     // A face-down card this seat may not look at has no abilities to list (against the computer this phone holds its real card).
     if (card.faceDown && !canSee(g.state, iid, SEAT)) return [];
-    const def = shownDef(g.state, card);
-    const b = catalog.behaviourOf(card.copyOf ?? card.defId);
+    const other = asDef && (asDef === card.defId || asDef === card.copyOf) ? asDef : null;
+    const def = other ? g.state.defs[other] : shownDef(g.state, card);
+    const b = catalog.behaviourOf(other ?? card.copyOf ?? card.defId);
     const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
     const text = def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText;
     const tl = triggeredLines(text);

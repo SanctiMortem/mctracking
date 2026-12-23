@@ -308,3 +308,30 @@ and the Scion combo in `__tests__/unit/rules/liveScionCopy.test.ts`.
 
 Not built from §2–7: response windows with timers, Wait, "Too fast?", shortcuts, per-step settings.
 
+### 9.1 Resolve one at a time (2026-12-22)
+
+Gabo: Scion of the Ur-Dragon, "stack two activated abilities and then resolve them while holding priority on
+each". Under §9 he kept priority after each activation (`justActed`), but a Pass then let the whole stack go:
+after the top item resolved he got priority back (117.3b) and the table passed for him at once, so the second
+activation resolved before he could act. Only Hold all gave him the stop.
+
+**Decision.** The rules give the active player priority after every resolution; the table only skips it to save
+taps. So the phone now chooses per tap, and the default follows the rules:
+- **Resolve** (the big button), with two or more items on the stack and your priority: `pass` with `one: true`.
+  The engine records the seat in `snap.stopAfter` and stops for it at its next priority while the stack is not
+  empty; the stop is used up there, and dropped when the stack empties. Each tap resolves exactly one item (117.4),
+  and in between you can activate again, use the copied Dragon's ability, or cast something.
+- **All N** (the small button, where End turn is, which is greyed with anything on the stack anyway): a plain
+  `pass`, the fast path: the stack resolves to the end unless something else stops someone.
+- With one item, or no auto-pass (solo, older games: each pass already resolves one), the buttons are as before.
+The quick common case is unchanged: one spell, one tap. Your own triggers still resolve without a stop (§2.2),
+because you only see the bar when you hold priority (after you acted, when targeted, when holding): a pile of
+Blood Artist triggers never asks one tap per item. To answer your own trigger, raise a hand (Hold next).
+
+`stopAfter`, `holds`, `holdAll`, `passLevel`, `justActed` and `keptMana` are now swapped into each phone's seat-0
+view (`swapSnapshotSeats`): before, a guest's phone read the host's raised hand and pass setting as its own.
+The stack card lists the items under the top one ("2. Scion of the Ur-Dragon · ability · you"). Code:
+`stopAgain` / `skipIdle` in `rules/engine/live.ts`, `resolveOneByOne` and `TurnButtons` in
+`components/table/RulesPanel.tsx`, `stackOrderLines` in `components/table/stackInfo.ts`. Tests:
+`__tests__/unit/rules/resolveOne.test.ts`, `__tests__/unit/hooks/resolveOnePhone.test.tsx`.
+
