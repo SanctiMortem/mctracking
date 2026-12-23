@@ -174,9 +174,10 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
   });
   // A spell on the stack is public (601.2a): its card waits in its owner's hand while it's there,
   // so it's sent to everyone by id (the hand still shows a placeholder in its place). Not face down.
-  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null } }[] } } | undefined)?.stack?.items ?? [];
+  // A ninjutsu ability's card stays revealed in its hand while the ability is on the stack (702.49b): public the same way.
+  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null }; ninjutsu?: unknown }[] } } | undefined)?.stack?.items ?? [];
   for (const it of stack) {
-    const iid = it.kind === 'spell' ? it.source.iid : null;
+    const iid = it.kind === 'spell' || (it.kind === 'activated' && it.ninjutsu) ? it.source.iid : null;
     const card = iid ? state.cards[iid] : undefined;
     if (!iid || !card || cards[iid] || card.faceDown) continue;
     cards[iid] = card;

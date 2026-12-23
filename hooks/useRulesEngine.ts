@@ -871,7 +871,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       list.forEach((a, index) => {
         if (a.kind !== 'activated' || a.zone !== zone) return;
         const d = why({ kind: 'activate', index, face: card.faceIndex });
-        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list) ?? 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? 'return an unblocked attacker; this attacks instead' : a.keyword === 'foretell' ? 'pay {2}: exile it face down; cast it on a later turn for its foretell cost' : a.keyword === 'plot' ? tw('cast.plotHint') : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list) ?? 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? tw('ninjutsu.hint', { cost: a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') }) : a.keyword === 'foretell' ? 'pay {2}: exile it face down; cast it on a later turn for its foretell cost' : a.keyword === 'plot' ? tw('cast.plotHint') : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
     }
     // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.

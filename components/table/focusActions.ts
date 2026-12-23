@@ -21,7 +21,14 @@ const isMain = (label: string) => label === 'Cast' || label === 'Play land' || l
 
 /** The main engine action: plain Cast first, then a named face or door ("Cast Brightclimb Pathway"), then Play land. */
 export function mainEngineAction(actions: CardAction[]): CardAction | null {
-  return actions.find((a) => a.label === 'Cast') ?? actions.find((a) => isMain(a.label) && a.label.startsWith('Cast')) ?? actions.find((a) => isMain(a.label)) ?? null;
+  const main = actions.find((a) => a.label === 'Cast') ?? actions.find((a) => isMain(a.label) && a.label.startsWith('Cast')) ?? actions.find((a) => isMain(a.label)) ?? null;
+  // In combat a Ninja's Cast waits for a main phase while its ninjutsu (or a sneak cast) can be used now: that is the
+  // button (702.49a, 702.190a; Goro-Goro playtest 2026-12-22, it was behind More).
+  if (!main || main.disabled) {
+    const swap = actions.find((a) => !a.disabled && (a.label === 'Ninjutsu' || /^Cast · Sneak/i.test(a.label)));
+    if (swap) return swap;
+  }
+  return main;
 }
 
 /** A button's words: an "Activate" row is named by what it does ("Equip {2}", "{2}{W}: Level 2"). */

@@ -67,6 +67,12 @@ export interface StackItem {
   copyExceptions?: import('../behaviour/types').CopyExceptions;
   /** An ability whose source permanent transformed while this was on the stack (701.27g): it won't transform it again. */
   sourceTransformed?: boolean;
+  /**
+   * A ninjutsu ability (702.49a): its costs (the returned attacker) are paid; as it resolves the card, if it is still in
+   * that zone, enters tapped and attacking what the returned creature attacked (702.49c). The card stays revealed while
+   * this is on the stack (702.49b): every phone sees it. The engine's word only (a phone can't set it).
+   */
+  ninjutsu?: { from: 'hand' | 'command'; defender: SeatId; planeswalker?: string; returned: string };
 }
 
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */

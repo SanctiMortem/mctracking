@@ -1617,6 +1617,17 @@
       "trigger": "trigger",
       "you": "you",
       "more": "+{{n}} more below"
+    },
+    "board": {
+      "fresh": "New",
+      "freshA11y": "{{name}} entered the battlefield this turn"
+    },
+    "ninjutsu": {
+      "hint": "{{cost}} · return an unblocked attacker to your hand; this enters tapped and attacking",
+      "barOne": "Ninjutsu: {{name}} can swap in",
+      "barMany": "Ninjutsu: {{n}} cards can swap in",
+      "barSub": "for one of your unblocked attackers · {{cost}}",
+      "barSubMany": "for one of your unblocked attackers"
     }
   },
   "aiKeys": {

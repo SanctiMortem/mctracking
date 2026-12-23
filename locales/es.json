@@ -1617,6 +1617,17 @@
       "trigger": "disparada",
       "you": "tú",
       "more": "+{{n}} más abajo"
+    },
+    "board": {
+      "fresh": "Nueva",
+      "freshA11y": "{{name}} entró al campo de batalla este turno"
+    },
+    "ninjutsu": {
+      "hint": "{{cost}} · devuelve a tu mano un atacante no bloqueado; esta entra girada y atacando",
+      "barOne": "Ninjutsu: {{name}} puede entrar",
+      "barMany": "Ninjutsu: {{n}} cartas pueden entrar",
+      "barSub": "por uno de tus atacantes no bloqueados · {{cost}}",
+      "barSubMany": "por uno de tus atacantes no bloqueados"
     }
   },
   "aiKeys": {
