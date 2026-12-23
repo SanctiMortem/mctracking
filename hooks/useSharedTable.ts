@@ -41,8 +41,19 @@ const PREDICTED: ReadonlySet<TableEvent['type']> = new Set([
 
 const RETRY_MS = [500, 1000, 2000, 4000, 8000, 15000];
 
+/**
+ * The away times the server stamped, on this phone's clock: the server sends when each seat left on ITS clock
+ * and its clock as it sent the message; the difference to this phone's clock moves them over. The phone only
+ * displays the countdown; the server decides whether the host may act (rules/engine/actFor.ts).
+ */
+export function awayOnPhoneClock(msg: { awaySince?: Record<string, number>; now?: number }, phoneNow: number): Record<string, number> {
+  if (!msg.awaySince || typeof msg.now !== 'number') return {};
+  const shift = phoneNow - msg.now;
+  return Object.fromEntries(Object.entries(msg.awaySince).filter(([, v]) => typeof v === 'number').map(([k, v]) => [k, v + shift]));
+}
+
 type ControlMessage =
-  | { t: 'presence'; connected: number[]; away?: number[] }
+  | { t: 'presence'; connected: number[]; away?: number[]; awaySince?: Record<string, number>; now?: number; waitMs?: number }
   | { t: 'replaced' }
   | { t: 'dup'; ack: string }
   | { t: 'pong' }
@@ -67,6 +78,9 @@ export interface SharedTable extends BoardGame {
   connected: number[];
   /** Seats whose phone closed or went to the background, in server numbering (the host may act for them after a wait). */
   away: number[];
+  /** When each away seat left (server numbering), the server's stamp moved to this phone's clock; and the server's wait. */
+  awayAt: Record<string, number>;
+  awayWaitMs?: number;
   ready: boolean;
   /** Push for this seat (build 1.1.0+): sent now and again after every reconnect. */
   setPush: (reg: PushRegistration | null) => void;
@@ -87,6 +101,8 @@ export function useSharedTable(url: string | null): SharedTable {
   const [seats, setSeats] = useState<Omit<SeatInfo, 'userId'>[]>([]);
   const [connected, setConnected] = useState<number[]>([]);
   const [away, setAway] = useState<number[]>([]);
+  const [awayAt, setAwayAt] = useState<Record<string, number>>({});
+  const [awayWaitMs, setAwayWaitMs] = useState<number | undefined>(undefined);
   const [log, setLog] = useState<ServerLogLine[]>([]);
   const [canUndo, setCanUndo] = useState(false);
   const [lastRoll, setLastRoll] = useState<string | null>(null);
@@ -178,6 +194,8 @@ export function useSharedTable(url: string | null): SharedTable {
         case 'presence':
           setConnected(msg.connected);
           setAway(Array.isArray(msg.away) ? msg.away : []);
+          setAwayAt(awayOnPhoneClock(msg, Date.now()));
+          setAwayWaitMs(typeof msg.waitMs === 'number' && msg.waitMs > 0 ? msg.waitMs : undefined);
           break;
         case 'replaced':
           stopped.current = true;
@@ -375,6 +393,8 @@ export function useSharedTable(url: string | null): SharedTable {
     mySeat: mySeat.current,
     connected,
     away,
+    awayAt,
+    awayWaitMs,
     setPush,
   };
 }

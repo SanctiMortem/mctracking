@@ -1411,7 +1411,11 @@
       "hand": "Hand",
       "revealHand": "Reveal my hand",
       "revealHandHint": "everyone sees it; it's in the log",
-      "theirHand": "{{name}}'s hand stays hidden: to look at it, {{name}} reveals it from their own phone.",
+      "theirHand": "{{name}}'s hand stays hidden: to let you look at it, {{name}} shows it from their own phone.",
+      "showHandTo": "Show my hand to (only them; it's in the log):",
+      "handShownTo": "{{name}} sees it",
+      "stopShowingHand": "Stop showing my hand",
+      "theirHandShown": "{{name}} shows you their hand: the cards are in their details (tap their name twice).",
       "newItem": "Put something on the stack",
       "newItemHint": "no card: say what it does, the players resolve it",
       "newItemPlaceholder": "e.g. return the exiled card at the next end step",
@@ -1432,6 +1436,12 @@
       "cancel": "Cancel",
       "countersExile": "Counters…",
       "countersExileHint": "time (suspend), void"
+    },
+    "handShown": {
+      "theirs": "{{name}}'s hand, shown to you · {{n}}",
+      "read": "{{name}}'s card in hand: {{card}}. Read it",
+      "readHint": "in their hand: shown to you",
+      "mark": "{{name}} shows you their hand"
     },
     "libraryTop": {
       "read": "Look at the top card: {{name}}",

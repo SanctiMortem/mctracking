@@ -150,6 +150,11 @@ export interface PlayerState {
   commanderCasts: Record<string, number>;
   /** "Play with the top card of your library revealed". */
   topRevealed: boolean;
+  /**
+   * Seats this player shows their hand to, by hand ("Show my hand to Ana": only the hand's owner sets it; logged).
+   * Absent when nobody. Those seats get the hand's cards in their view (game/view.ts) until the owner stops.
+   */
+  handShownTo?: SeatId[];
   mulligans: number;
   /** Mulligan phase: kept the hand; `toBottom` cards still to put on the bottom. */
   kept: boolean;
@@ -359,6 +364,8 @@ export type TableEvent =
    */
   | { type: 'token_art'; seat: SeatId; defId: string; imageNormal: string | null; imageSmall: string | null }
   | { type: 'top_revealed'; seat: SeatId; on: boolean }
+  /** `seat` shows its hand to these seats from now on (replaces the earlier list; empty: to nobody). */
+  | { type: 'hand_shown'; seat: SeatId; to: SeatId[] }
   | { type: 'life'; seat: SeatId; delta: number }
   // Rules engine: turn structure. `seat` is the active player. The untap and draw
   // of a turn are their own events (untap_all, draw), made by the engine in those steps.

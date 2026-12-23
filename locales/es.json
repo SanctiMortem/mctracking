@@ -1411,7 +1411,11 @@
       "hand": "Mano",
       "revealHand": "Mostrar mi mano",
       "revealHandHint": "todos la ven; queda en el registro",
-      "theirHand": "La mano de {{name}} sigue oculta: para verla, {{name}} la muestra desde su propio teléfono.",
+      "theirHand": "La mano de {{name}} sigue oculta: para que la veas, {{name}} te la muestra desde su propio teléfono.",
+      "showHandTo": "Mostrar mi mano a (solo a ellos; queda en el registro):",
+      "handShownTo": "{{name}} la ve",
+      "stopShowingHand": "Dejar de mostrar mi mano",
+      "theirHandShown": "{{name}} te muestra su mano: las cartas están en sus detalles (toca su nombre dos veces).",
       "newItem": "Poner algo en la pila",
       "newItemHint": "sin carta: di lo que hace, los jugadores lo resuelven",
       "newItemPlaceholder": "p. ej. regresa la carta exiliada en el siguiente paso final",
@@ -1432,6 +1436,12 @@
       "cancel": "Cancelar",
       "countersExile": "Contadores…",
       "countersExileHint": "de tiempo (suspender), de vacío"
+    },
+    "handShown": {
+      "theirs": "Mano de {{name}}, mostrada a ti · {{n}}",
+      "read": "Carta en la mano de {{name}}: {{card}}. Léela",
+      "readHint": "en su mano: te la muestra",
+      "mark": "{{name}} te muestra su mano"
     },
     "libraryTop": {
       "read": "Mirar la carta de arriba: {{name}}",
