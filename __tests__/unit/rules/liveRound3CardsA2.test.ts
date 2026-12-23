@@ -136,7 +136,7 @@ describe('passing the suspicion on: "you may suspect one of the other creatures;
     expect(g.t.cards[goat].chosen?.suspected).toBeTruthy();
     cast(g, 'Bear'); toQuestion(g);
     expect(g.question).toMatchObject({ kind: 'may' });
-    expect(g.question!.text).toMatch(/suspect one of them\?/);
+    expect(g.question!.text).toMatch(/suspect Bear\?/);
     g.act({ kind: 'answer', seat: 0, answer: true });
     settle(g);
     const bear = g.field('Bear')[0];

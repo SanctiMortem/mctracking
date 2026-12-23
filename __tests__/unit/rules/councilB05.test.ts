@@ -134,7 +134,8 @@ describe('506.4: removed from combat', () => {
     const g = start([['Seize'], []], [['Bear', 'Forest'], ['Drake']]);
     run(g, fight(['Bear'], ['Drake']), at('declare_blockers'));
     fire(g, 0, 'Seize', 'Drake');
-    expect(g.question?.text).toMatch(/^Combat damage: none/);
+    // Nobody deals combat damage: no "Combat damage: none" question (playtest dec22).
+    expect(g.question?.text ?? '').not.toMatch(/^Combat damage/);
     run(g, fight([]), at('main2'));
     expect(g.field('Bear').length).toBe(1);
     expect(life(g)).toEqual([40, 40]);

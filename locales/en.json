@@ -1552,6 +1552,7 @@
       "untap": "Doesn't untap",
       "activate_abilities": "Its abilities can't be activated",
       "be_blocked": "Can't be blocked",
+      "be_blocked_except": "Can't be blocked except by creatures with {{keyword}}",
       "attack_you": "Can't attack you",
       "be_sacrificed": "Can't be sacrificed",
       "be_targeted": "Can't be the target of spells or abilities",
@@ -1590,6 +1591,8 @@
       "modesMany": "Choose {{min}} to {{max}} modes",
       "modesEntwine": "or all of them with entwine {{cost}}",
       "chooseModes": "Choose the modes first",
+      "modeUnavailable": "Can't choose: {{why}}",
+      "modeNoTarget": "Can't choose: no legal target (700.2a)",
       "emerge": "Sacrifice for emerge",
       "emergeOff": "−{{n}}",
       "chooseSacrifice": "Choose what to sacrifice first"

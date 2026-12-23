@@ -28,7 +28,7 @@ import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timi
 import { exiledWithGrant } from '@/rules/engine/restrictions';
 import { toxicValue } from '@/rules/engine/keywordAbilities';
 import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
-import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
+import { targetCheck, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
@@ -526,6 +526,10 @@ export class AiPlayer implements Opponent {
         if (kinds.includes('counter_spell')) continue; // only useful as a response, which it doesn't make
         // A spell that must target a spell or ability (bounce / redirect / copy one): nothing on the stack, no legal target (601.2c).
         if (!snapOf(view)?.stack.items.length && needsStackTarget(effects)) continue;
+        // 601.2c: a required target with no legal choice now (Vendetta with no nonblack creature, Vandalblast with no
+        // artifact of theirs): the engine would refuse the cast. (An alternative cost without targets is weighed below.)
+        const spellIndex = this.bOf(view, iid)?.faces[0]?.abilities.findIndex((a) => a.kind === 'spell') ?? -1;
+        if (spellIndex >= 0 && !planAlt && targetCheck(view, this.behaviourOf, this.seat, iid, 0, spellIndex).problem) continue;
         if (this.isWipe(effects)) {
           if (theirs.length < ours.length + w.wipeMargin) continue;
           score += 5; why = `board wipe: they have ${theirs.length} creatures, I have ${ours.length}`;
@@ -696,6 +700,8 @@ export class AiPlayer implements Opponent {
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
         if (a.costs.some((x) => x.kind === 'loyalty' && typeof x.amount === 'number' && x.amount < 0 && (c.counters.loyalty ?? 0) + x.amount < 0)) continue;
         if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: c.faceIndex })) continue;
+        // 602.2b: a required target with no legal choice (Pendelhaven with no 1/1): the engine would refuse it.
+        if (targetCheck(view, this.behaviourOf, this.seat, iid, c.faceIndex, index).problem) continue;
         if (kindsA.some((k) => HARMFUL.has(k)) && !this.opponentsCreatures(view, chars).length && !kindsA.includes('damage')) continue;
         const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
         let x: number | undefined;

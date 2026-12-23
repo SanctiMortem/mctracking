@@ -335,6 +335,23 @@ export function modeWords(oracleText: string | null | undefined, modes: Effect[]
   return modes.map((m, k) => m.map((e) => { if (e.kind === 'unparsed') return e.text; try { return effectWords(e) || e.kind.replace(/_/g, ' '); } catch { return e.kind.replace(/_/g, ' '); } }).join(' · ') || `Mode ${k + 1}`);
 }
 
+/**
+ * A trigger's effects in words for the order question (603.3b), with the numbers known now (`known`). Once an
+ * effect brings in a new object ("reveal the top card", "create a token", a search), the later "that card's mana
+ * value" is about that new object, which nobody knows yet: those amounts stay in words, never the triggering
+ * creature's number (Yuriko).
+ */
+const NEW_THAT = new Set(['reveal', 'dig', 'look_at', 'search_library', 'create_token', 'mill', 'draw', 'reveal_until', 'exile_top', 'discover', 'manifest', 'surveil', 'scry']);
+export function triggerDoes(effects: Effect[], known: (e: Effect) => Effect): string {
+  let fresh = false;
+  return effects.map((e) => {
+    let w = '';
+    try { w = e.kind === 'unparsed' ? e.text : effectWords(fresh ? e : known(e)) || e.kind.replace(/_/g, ' '); } catch { w = e.kind.replace(/_/g, ' '); }
+    if (NEW_THAT.has(e.kind) || (e.kind === 'move' && (e as { from?: string }).from === 'library')) fresh = true;
+    return w;
+  }).filter(Boolean).join(', then ');
+}
+
 /** A permanent's ward cost ("{2}", "Pay 3 life"), from its printed ward or a granted "ward {N}"; null without ward. */
 export function wardCost(table: TableState, behaviourOf: BehaviourOf, iid: string, keywords: string[]): string | null {
   const w = wardOf(table, behaviourOf, iid, keywords);
@@ -784,6 +801,12 @@ class Live {
       return;
     }
     if (usedUp) throw new Error(`${name}: ${usedUp} lets you do that only once each turn`);
+    // "You may play one of those cards" (Nashi): the one play was used on another of them; the rest stay exiled.
+    const spent = (this.snap.overlay.mayPlaySpent ?? []).find((m) => m.seat === seat && m.iids.includes(iid));
+    if (spent) {
+      const by = spent.sourceName ?? 'the effect that exiled it';
+      throw new Error(`${name}: ${by} let you play only one of those cards, and that one play was already used (the others stay exiled)`);
+    }
     const where = zone === 'library' ? 'the top of the library' : zone === 'graveyard' ? 'the graveyard' : zone === 'exile' ? 'exile' : `the ${zone}`;
     // 305.1: a land is played from the hand unless something says otherwise; with nothing the engine sees,
     // it isn't a land play (the card's own menu still moves it by hand).
@@ -858,19 +881,18 @@ class Live {
     for (const seat of [...this.stack.mustOrder]) {
       const mine = this.stack.pendingTriggers.filter((x) => x.controller === seat);
       let ids = mine.map((x) => x.id);
-      // Each told apart by what it does (with the numbers known now) when two have the same name, and by what set it
-      // off when that isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla entered)").
+      // Each names its source and says what it does (with the numbers known now), and what set it off when that
+      // isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla)").
       const label = (x: StackItem) => {
         const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
-        const twin = mine.some((y) => y !== x && y.text === x.text);
-        const does = twin ? x.effects.map((e) => effectWords(withKnownAmounts(e, env))).filter(Boolean).join(', then ') : '';
+        const does = triggerDoes(x.effects, (e) => withKnownAmounts(e, env));
         const iid = x.context?.iid;
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
         return `${x.text}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
       };
       // Identical triggers (same ability, same targets): any order is the same, so don't ask.
       if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
-        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x) })), text: `${this.table.players[seat]?.name}: order your triggers` }) as string[];
+        const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x) })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first` }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
@@ -1533,6 +1555,32 @@ class Live {
    * 700.2a / 601.2c: the modes that can't be chosen now, each with why: a mode whose required target
    * has no legal choice. By mode number.
    */
+  /**
+   * 601.2c / 602.2b / 700.2a, before anything is cast or activated: why this spell or ability has no legal way to be
+   * put on the stack now (a required target with no legal choice; a modal one with fewer choosable modes than it
+   * needs), or null. Also the modes that can't be chosen, each with why. For the computer and the pay sheet.
+   */
+  targetCheck(seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string> } {
+    const card = this.table.cards[iid];
+    const b = card ? this.behaviourOf(card.copyOf ?? card.defId) : null;
+    const ab = b?.faces[face]?.abilities[index];
+    if (!b || !ab || !('effects' in ab)) return { problem: null, unavailable: {} };
+    const effects = ab.effects as Effect[];
+    const modal = effects.find((e) => e.kind === 'choose_modes');
+    if (modal?.kind === 'choose_modes') {
+      const unavailable = this.unavailableModes(b, face, index, iid, seat, modal.modes.length);
+      const free = modal.modes.length - Object.keys(unavailable).length;
+      return { problem: free < Math.max(1, modal.min) ? this.noModesWhy(unavailable) : null, unavailable };
+    }
+    const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets: {} }), id: '__check' } as StackItem;
+    for (const slot of targetSlots(item.effects)) {
+      if (slot.kind === 'player' || slot.min <= 0) continue;
+      const n = this.candidatesOf(item, slot).length;
+      if (n < slot.min) return { problem: n ? `it needs ${slot.min} legal targets and there ${n === 1 ? 'is' : 'are'} only ${n} (601.2c)` : 'no legal target for it (601.2c)', unavailable: {} };
+    }
+    return { problem: null, unavailable: {} };
+  }
+
   private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo): Record<string, string> {
     const out: Record<string, string> = {};
     // "Choose one that hasn't been chosen this turn": modes this permanent's ability already used this turn (400.7: this object only).
@@ -2022,6 +2070,8 @@ class Live {
       // (Free of its mana cost only: commander tax, cost increases and chosen additional costs are still mana spent on it, 118.9d.)
       if (cast.free) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, { mana: '{0}', label: def.name }, extras); if (!t?.total) cast.manaSpent = 0; else if (!pay?.self) cast.manaSpent = t.total; }
       else if (!pay?.self && !backDef) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras); if (t) cast.manaSpent = costTotal(t.parts); }
+      // Paid by the player's own hand: a cost of nothing is still known to be no mana.
+      else if (pay?.self && !backDef) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras); if (t && costTotal(t.parts) === 0) cast.manaSpent = 0; }
     }
     // 601.2b / 601.2h: additional costs ("as an additional cost to cast this, sacrifice a creature"):
     // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
@@ -3031,6 +3081,7 @@ class Live {
       return;
     }
     this.note(...r.manual.map(asInstruction));
+    this.note(...mayPlayWords(this.table, r, top.source.name));
     if (top.kind === 'manual' && !top.effects.length) this.note(`${top.text} — do it by hand`);
     if (r.outcome === 'fizzled') this.note(`${top.text}: fizzled, no legal targets (608.2b)`);
     this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled', ...(r.outcome === 'fizzled' ? { reason: 'no legal targets (608.2b)' } : {}) });
@@ -3945,8 +3996,9 @@ class Live {
     }
     if (!asked) {
       // Nothing to divide: the attacking player sees the plan and deals it.
+      // When nobody deals damage (every attacker blocked by nothing it can hurt, all 0 power) there is nothing to see: no question.
       const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
-      this.askCombat({ kind: 'choose_option', seat: combat.attackingSeat, options: ['Deal combat damage'], text: `Combat damage${plan.firstStrike ? ' (first strike)' : ''}: ${words(plan.lines).join(' · ') || 'none'}` });
+      if (plan.lines.length) this.askCombat({ kind: 'choose_option', seat: combat.attackingSeat, options: ['Deal combat damage'], text: `Combat damage${plan.firstStrike ? ' (first strike)' : ''}: ${words(plan.lines).join(' · ')}` });
     }
     return assign;
   }
@@ -4086,6 +4138,17 @@ function untouched(table: TableState): boolean {
 }
 
 /** `rng`: the dice for who goes first (tests and scripts give their own). */
+/**
+ * Before casting or activating (the computer, the pay sheet): whether a spell's or ability's required targets have a
+ * legal choice now (601.2c, 602.2b), and which of its modes can't be chosen (700.2a). Pure; nothing is applied.
+ * `face`/`index`: the ability (a spell's own `spell` ability for a card in hand). No engine running: nothing known.
+ */
+export function targetCheck(table: TableState, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string> } {
+  const snap = snapshotOf(table);
+  if (!snap) return { problem: null, unavailable: {} };
+  try { return new Live(table, snap, behaviourOf).targetCheck(seat, iid, face, index); } catch { return { problem: null, unavailable: {} }; }
+}
+
 export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
   let r = rulesStepOnce(table, action, behaviourOf, rng);
   // 800.4f–h: the player being asked has left the game (they conceded with the question open): the question is
@@ -4441,6 +4504,28 @@ export function asInstruction(note: string): string {
   return `${note} — do it by hand`;
 }
 
+/**
+ * "Exile the top card of that player's library. You may cast it this turn" (Ragavan, Nashi): the table is told who
+ * may play which card and until when. A card exiled face down is not named (406.3: only that player may look).
+ */
+export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEvents' | 'tableEvents'>, source: string): string[] {
+  const facedown = new Set(r.tableEvents.flatMap((e) => (e.type === 'move' && (e as { faceDown?: boolean }).faceDown ? e.iids : [])));
+  const until = (u: string) => (u === 'end_of_turn' ? 'this turn' : u === 'until_end_of_your_next_turn' ? 'until the end of their next turn' : u === 'end_of_your_next_turn' ? 'until the end of their next turn' : u === 'while_source_on_battlefield' || u === 'while_you_control_source' ? `for as long as they control ${source}` : 'for as long as it stays exiled');
+  return r.overlayEvents.flatMap((e) => {
+    if (e.type !== 'may_play' || e.grant.byHand) return [];
+    const g = e.grant;
+    const who = table.players[g.seat]?.name ?? 'The player';
+    const named = g.iids.filter((x) => !facedown.has(x) && !table.cards[x]?.faceDown).map((x) => nameOfCard(table, x));
+    const hidden = g.iids.length - named.length;
+    const cards = [...named, ...(hidden ? [hidden === 1 ? 'the card exiled face down' : `${hidden} cards exiled face down`] : [])].join(', ');
+    if (!cards) return [];
+    const owner = table.cards[g.iids[0]]?.owner;
+    const from = owner !== undefined && owner !== g.seat && table.players[owner] ? ` (${table.players[owner].name}'s card)` : '';
+    const one = g.limit !== undefined && g.iids.length > 1 ? `one of ${cards}` : cards;
+    return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until))}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}`];
+  });
+}
+
 /** What the phone says when the engine gave up on a step. */
 export const stuckWords = (what: string) => `The rules engine got stuck on ${what}: continue by hand`;
 
@@ -4570,6 +4655,7 @@ function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOver
     // What the phone shows or offers by seat: "you may play it" grants, effects on players, skipped steps,
     // the city's blessing, extra turns, who hurt whom, and who an effect gives control to.
     ...(o.mayPlay ? { mayPlay: o.mayPlay.map((m) => ({ ...m, seat: sw(m.seat), ...(m.by !== undefined ? { by: sw(m.by) } : {}) })) } : {}),
+    ...(o.mayPlaySpent ? { mayPlaySpent: o.mayPlaySpent.map((m) => ({ ...m, seat: sw(m.seat), ...(m.by !== undefined ? { by: sw(m.by) } : {}) })) } : {}),
     ...(o.playerEffects ? { playerEffects: o.playerEffects.map((e) => ({ ...e, seat: sw(e.seat), ...(e.by !== undefined ? { by: sw(e.by) } : {}) })) } : {}),
     ...(o.skips ? { skips: o.skips.map((s) => ({ ...s, seat: sw(s.seat) })) } : {}),
     ...(o.cityBlessing ? { cityBlessing: bySeat(o.cityBlessing) } : {}),
