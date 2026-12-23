@@ -118,3 +118,21 @@ it("after the first copy resolved, the second item still reads as Scion's abilit
   // The menu itself offers the copied Dragon's ability now (707.2).
   expect(t.r().abilitiesOf(scion).filter((a) => a.kind === 'activated')[0].label).toMatch(/^\{R\}: Ember Wyrm/);
 });
+
+it('on the phone: both activations paid on the pay sheet by tapping Forests (mana abilities while paying, 601.2g), both on the stack', async () => {
+  const SCION = def(NAME, 'Legendary Creature — Dragon Avatar', '', ['4', '4'], '{W}{U}{B}{R}{G}');
+  const t = await game([SCION]);
+  const [scion, ...forests] = t.onto(NAME, 'Forest', 'Forest', 'Forest', 'Forest');
+  const own = t.r().abilitiesOf(scion).find((a) => a.kind === 'activated')!;
+  for (let k = 1; k <= 2; k++) {
+    act(() => { t.r().castOrActivate({ kind: 'activate', iid: scion, index: own.index, face: own.face }); });
+    const ask = t.r().payAsk!;
+    expect(ask.total).toBe(2);
+    expect(ask.suggested).toHaveLength(2);
+    act(() => { t.r().pay(ask, { sources: ask.suggested! }); });
+    expect(t.r().snap.stack.items).toHaveLength(k);
+    expect(forests.filter((f) => t.g().state.cards[f].tapped)).toHaveLength(2 * k);
+  }
+  // 117.3c: still his priority with both on the stack.
+  expect(t.r().snap.stack.priority).toBe(0);
+});

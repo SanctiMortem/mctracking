@@ -86,6 +86,13 @@ export interface AiOptions {
   rng?: Rng;
 }
 
+
+/** "Search for a card …; this becomes a copy of that card" (Scion of the Ur-Dragon): a search followed by a copy of what was found. */
+export function copiesFound(effects: unknown): boolean {
+  const j = JSON.stringify(effects ?? []);
+  return j.includes('"search_library"') && /"copyOf":\{"quantifier":"that"/.test(j);
+}
+
 export class AiPlayer implements Opponent {
   readonly weights: Weights;
   private readonly rng: Rng;
@@ -322,6 +329,8 @@ export class AiPlayer implements Opponent {
     const mine = view.activeSeat === this.seat;
     const main = view.step === 'main1' || view.step === 'main2';
     if (s.stack.items.length) return this.planResponse(view, s); // responses only with a plan's held counterspell
+    // After blocks on its own turn: an attacker that can become a copy of a card it searches for (Scion of the Ur-Dragon).
+    if (mine && view.step === 'declare_blockers') return this.combatCopy(view, s, chars);
     if (!mine || !main) return null;
 
     // 1. The land drop.
@@ -588,6 +597,8 @@ export class AiPlayer implements Opponent {
         }
         if (a.kind !== 'activated' || a.isManaAbility) continue;
         if ((a.zone ?? 'battlefield') !== 'battlefield') continue;
+        // "Becomes a copy of the card it finds" is kept for combat, once the blocks are known (combatCopy).
+        if (copiesFound(a.effects)) continue;
         if (hasUnread(a.effects) || hasUnread(a.costs)) continue; // by hand: left alone
         const kindsA = this.kinds(a.effects);
         const isEquip = kindsA.includes('attach') && /\bEquipment\b/.test(view.defs[c.defId]?.typeLine ?? '');
@@ -627,6 +638,94 @@ export class AiPlayer implements Opponent {
       }
     }
     return null;
+  }
+
+  /** The card the computer wants its next copy-search to find, by the creature that searches (combatCopy). */
+  private copyWish: { iid: string; turn: number; blockedBy: string[]; defender: SeatId } | null = null;
+
+  /**
+   * Scion of the Ur-Dragon's line: after blocks, an attacker with "search for a card, this becomes a copy of it"
+   * activates it when some card it can find hits harder (or wins its fight) than it does now: the biggest hit
+   * unblocked (lethal by life, poison or commander damage first, double strike counted, a combat-damage trigger
+   * as a bonus), or a body that kills its blockers and survives. The search itself then picks that card (copyPick).
+   */
+  private combatCopy(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
+    const combat = s.overlay.combat;
+    if (!combat || combat.attackingSeat !== this.seat) return null;
+    const ev = this.ev(view);
+    const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
+    const library = view.players[this.seat].zones.library.filter((i) => view.cards[i] && !isPlaceholder(i));
+    for (const at of combat.attackers) {
+      const c = view.cards[at.iid];
+      if (!c || c.controller !== this.seat || c.faceDown) continue;
+      const abilities = this.bOf(view, at.iid)?.faces[c.faceIndex]?.abilities ?? [];
+      for (let index = 0; index < abilities.length; index++) {
+        const a = abilities[index];
+        if (a.kind !== 'activated' || a.isManaAbility || !copiesFound(a.effects)) continue;
+        const key = `act:${at.iid}:${index}`;
+        if (this.activated.has(key) || this.refused.has(key)) continue;
+        if (a.costs.some((x) => x.kind !== 'mana')) continue;
+        if (timingProblem(ev, timing, this.behaviourOf, this.seat, at.iid, { kind: 'activate', index, face: c.faceIndex })) continue;
+        const wish = { iid: at.iid, turn: view.turn, blockedBy: at.blockedBy, defender: at.defender };
+        const now = this.copyWorth(view, chars, at.iid, null, wish);
+        // The library is hidden from a view; the search shows what is there. Without the cards, guess from the deck it saw.
+        const known = library.filter((i) => view.defs[view.cards[i].defId]);
+        const best = known.length ? Math.max(...known.map((i) => this.copyWorth(view, chars, at.iid, view.cards[i].defId, wish))) : now + 1;
+        if (best <= now) continue;
+        const pay = this.payForAbility(view, at.iid, a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join(''));
+        if (pay === null) continue;
+        this.activated.add(key);
+        this.copyWish = wish;
+        this.lastWhy = `${this.nameOf(view, at.iid)} becomes a copy of something bigger after blocks`;
+        return { kind: 'activate', seat: this.seat, iid: at.iid, index, face: c.faceIndex, ...(pay !== 'none' ? { pay } : {}) };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * How good it is for the attacker `iid` to deal its combat damage as `defId` (null: as it is now): the damage it
+   * deals, lethal first (life, poison, 21 commander damage), double strike and a combat-damage trigger counted; blocked,
+   * whether it kills its blockers and survives.
+   */
+  private copyWorth(view: TableState, chars: CharsOf, iid: string, defId: string | null, wish: { blockedBy: string[]; defender: SeatId }): number {
+    const ch = chars(iid);
+    const card = view.cards[iid];
+    if (!ch || !card) return 0;
+    const b = defId ? this.behaviourOf(defId) : this.bOf(view, iid);
+    const def = defId ? view.defs[defId] : null;
+    if (defId && (!def || !/\bCreature\b/.test(def.typeLine ?? '') || !b)) return -1;
+    const kws = new Set([...(ch.keywords ?? []).filter(() => !defId), ...(b?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : []))]);
+    // Granted keywords (Atarka's double strike) stay on the object through a copy effect (707.2, 613.1a vs 613.1f).
+    for (const k of ch.keywords ?? []) if (!defId || ['double strike', 'first strike', 'trample'].includes(k)) kws.add(k);
+    const mod = (ch.power ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.power ?? ch.power ?? 0);
+    const tmod = (ch.toughness ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.toughness ?? ch.toughness ?? 0);
+    const power = defId ? Number(def!.power ?? 0) + (Number.isFinite(mod) ? mod : 0) : ch.power ?? 0;
+    const tough = defId ? Number(def!.toughness ?? 0) + (Number.isFinite(tmod) ? tmod : 0) : ch.toughness ?? 0;
+    const hits = power * (kws.has('double strike') ? 2 : 1);
+    const trigger = (b?.faces[0]?.abilities ?? []).some((a) => a.kind === 'triggered' && /deals_combat_damage/.test(JSON.stringify(a.event))) ? 3 : 0;
+    if (!wish.blockedBy.length) {
+      const them = view.players[wish.defender];
+      if (!them) return hits;
+      const infect = kws.has('infect');
+      const lethal = infect ? (them.poison ?? 0) + hits >= 10 : them.life <= hits;
+      const cmdr = card.commander && Object.entries(them.commanderDamage ?? {}).some(([k, n]) => k.endsWith(card.defId) && n + hits >= 21);
+      return (lethal || cmdr ? 1000 : 0) + (infect ? hits * ((them.poison ?? 0) > 0 ? 1.5 : 0.8) : hits) + trigger + (kws.has('lifelink') ? hits / 2 : 0);
+    }
+    const dmg = this.combatMaths(view);
+    const theirPower = wish.blockedBy.reduce((n, x) => n + dmg(x), 0);
+    const theirTough = wish.blockedBy.reduce((n, x) => n + (chars(x)?.toughness ?? 0), 0);
+    return (power >= theirTough || kws.has('deathtouch') ? 5 : 0) + (tough > theirPower || kws.has('indestructible') ? 5 : -5) + (kws.has('trample') ? Math.max(0, power - theirTough) : 0);
+  }
+
+  /** The search of the copy ability combatCopy activated: the card that is worth most to become. Null: not that search. */
+  private copyPick(view: TableState, s: RulesSnapshot, chars: CharsOf, among: string[]): string | null {
+    const w = this.copyWish;
+    if (!w || w.turn !== view.turn || s.pending?.kind !== 'resolve') return null;
+    const item = s.stack.items.find((i) => i.id === (s.pending as { itemId?: string }).itemId);
+    if (!item || item.source.iid !== w.iid || !copiesFound(item.effects)) return null;
+    const ranked = among.filter((i) => view.cards[i]).map((i) => [i, this.copyWorth(view, chars, w.iid, view.cards[i].defId, w)] as const).sort((x, y) => y[1] - x[1]);
+    return ranked[0]?.[0] ?? null;
   }
 
   /**
@@ -706,6 +805,8 @@ export class AiPlayer implements Opponent {
         return { top, away: q.cards.filter((c) => !top.includes(c)) };
       }
       case 'search': {
+        const copy = q.max === 1 ? this.copyPick(view, s, chars, [...new Set([...q.among, ...q.unsure])]) : null;
+        if (copy) { set(`become ${this.nameOf(view, copy)}`); return [copy]; }
         const isLand = (i: string) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine);
         const lands = me.zones.battlefield.filter(isLand).length;
         // (`among` holds the unsure cards too.)
