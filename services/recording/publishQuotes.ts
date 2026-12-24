@@ -55,3 +55,27 @@ export function quotesForPublish(i: PublishInput): PublishOutput {
     speakers: i.speakers.map((s) => (s.player && names.has(norm(s.player)) ? s : { ...s, evidence: '' })),
   };
 }
+
+/**
+ * The same rule for the "what happened" lines (narration_plays): a quote stays only when its voice
+ * belongs to an account player who approved. The voice is the speaker label, as the analysis mapped
+ * it with the players' fixes on top (`speakerMap`). Facts stay. Returns the plays to store and how many
+ * quotes went.
+ */
+export function playQuotesForPublish(
+  plays: unknown[],
+  speakerMap: Map<string, string | null>,
+  approvedNames: Set<string>,
+): { plays: unknown[]; cleared: number } {
+  const names = new Set([...approvedNames].map(norm));
+  let cleared = 0;
+  const out = plays.map((p) => {
+    const play = p as { speaker?: unknown; quote?: unknown } | null;
+    if (!play || typeof play !== 'object' || !play.quote) return p;
+    const who = typeof play.speaker === 'string' ? speakerMap.get(play.speaker) : null;
+    if (who && names.has(norm(who))) return p;
+    cleared++;
+    return { ...play, quote: null };
+  });
+  return { plays: out, cleared };
+}

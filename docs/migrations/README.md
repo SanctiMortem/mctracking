@@ -64,3 +64,13 @@ M2 recorder (branch `claude/recorder-m2-cf8573`, rides build 1.1.0). Four new ta
 **If the SQL is not applied yet:** nothing breaks and nothing 500s. `POST /api/push-devices` answers `200 { stored: false }`, `DELETE` answers `200`, table creation sends no invites, account deletion and the daily cron skip the table. Every query on `push_devices` catches Postgres `42P01` (undefined_table) and treats it as "feature off" (`services/pushDevices.ts`). No other table names `push_devices`, so no existing select is affected.
 
 **When copying it to `drizzle/`** name it `0021_push_devices.sql`.
+
+## 0022_narration_corrections.sql
+
+"What happened" (structured plays) and the players' fixes for the Labs AI recap (branch `claude/roast-accuracy-b801ca`, `docs/ROAST_ACCURACY_DEC24.md`). Two new tables, `narration_plays` and `narration_corrections`. Nothing existing is changed; safe to run twice. **Not applied anywhere.**
+
+**Order to release in:** any. The code is live before the SQL on purpose.
+
+**If the SQL is not applied yet:** nothing breaks and nothing 500s. Every query on the two tables catches Postgres `42P01` (undefined_table) and treats it as "feature off" (`services/recording/playsStore.ts`): the recap reads with no "What happened" list, saving a draft skips the plays, and the correction actions answer `409 CORRECTIONS_UNAVAILABLE`. No existing select names the new tables.
+
+**When copying it to `drizzle/`** name it `0022_narration_corrections.sql`.

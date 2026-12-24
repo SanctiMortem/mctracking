@@ -1,7 +1,11 @@
 /** LABS — turns a narration write result into the HTTP answer. Shared by the narration and roast routes. */
-import type { NarrationWriteResult } from '@/services/narration';
+import type { CorrectionResult } from '@/services/narration';
 
-export function narrationWriteResponse(result: NarrationWriteResult): Response {
+export function narrationWriteResponse(result: CorrectionResult): Response {
+  if ('unavailable' in result) {
+    // Migration 0022 not applied yet: fixes cannot be stored.
+    return Response.json({ error: 'CORRECTIONS_UNAVAILABLE', message: 'Fixing lines is not available yet' }, { status: 409 });
+  }
   if ('notFound' in result) {
     return Response.json({ error: 'NOT_FOUND', message: 'No narration for this match' }, { status: 404 });
   }

@@ -556,6 +556,44 @@ export const matchRoasts = pgTable(
 );
 
 // ─────────────────────────────────────────────
+// narration_plays — LABS (M2): "what happened", the structured plays the
+// analysis found (services/recording/plays.ts). One row per match; written
+// with the draft and never edited afterwards: people's fixes go to
+// narration_corrections and are laid over it on every read. Migration 0022.
+// ─────────────────────────────────────────────
+export const narrationPlays = pgTable(
+  'narration_plays',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    plays: jsonb('plays').$type<unknown[]>().notNull().default([]),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('narration_plays_match_id_unique').on(table.matchId)],
+);
+
+// ─────────────────────────────────────────────
+// narration_corrections — LABS (M2): one fix a player made to the recap's
+// facts. kind: 'play' (change fields of a line) | 'delete' | 'add' |
+// 'speaker' (that voice is this player, learned for the whole match) |
+// 'cause' (who / which card caused a log entry). Append-only overlay; undo
+// deletes the row. A new analysis run deletes every kind but 'speaker'.
+// ─────────────────────────────────────────────
+export const narrationCorrections = pgTable(
+  'narration_corrections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    kind: text('kind').notNull(),
+    target: text('target').notNull(),
+    patch: jsonb('patch').$type<Record<string, unknown>>().notNull().default({}),
+    createdBy: text('created_by').notNull(), // Clerk user ID
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('narration_corrections_match_id_idx').on(table.matchId)],
+);
+
+// ─────────────────────────────────────────────
 // stats_reports — LABS: the last AI stats report per user and subject (RPT-004)
 // One row per (user, kind, subject); re-analysing replaces it. `data` is the
 // data package the report was written from, so the saved numbers always

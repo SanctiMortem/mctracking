@@ -10,6 +10,9 @@
  *             { action: 'approve' | 'unapprove' }
  *             { action: 'publish' }          M2: the recording player, 24 h after the draft
  *             { action: 'report', kind, key }  M2 (R-A4): tell the developer; no text sent
+ *             { action: 'correct', correction }  fix a fact (overlay; services/recording/plays.ts)
+ *             { action: 'undo_correction' }      undo my last fix
+ *             { action: 'rewrite', headline, narrative, key_moments }  recap rewritten from the fixes (draft)
  *   PUT   → M2: the recording player's phone stores the draft it just wrote
  *           with its own Claude key (replaces an earlier draft; JSON only)
  *
@@ -21,7 +24,10 @@ import {
   type FlagKind,
   REPORT_KINDS,
   type ReportKind,
+  correctNarration,
   publishNarrationEarly,
+  rewriteNarrationText,
+  undoNarrationCorrection,
   reportNarrationPart,
   flagNarrationPart,
   getNarration,
@@ -55,7 +61,7 @@ export async function POST(req: Request) {
   const id = getRouteParam(req, 'id');
   if (!id) return Response.json({ error: 'BAD_REQUEST', message: 'Missing id' }, { status: 400 });
 
-  let body: { action?: unknown; kind?: unknown; key?: unknown };
+  let body: { action?: unknown; kind?: unknown; key?: unknown; correction?: unknown; headline?: unknown; narrative?: unknown; key_moments?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -83,6 +89,21 @@ export async function POST(req: Request) {
       return narrationWriteResponse(await unflagMyNarrationParts(userId, id));
     case 'publish':
       return narrationWriteResponse(await publishNarrationEarly(userId, id));
+    // Fix a fact of the recap (docs/ROAST_ACCURACY_DEC24.md): one correction or a list of up to 4.
+    case 'correct':
+      return narrationWriteResponse(await correctNarration(userId, id, body.correction));
+    case 'undo_correction':
+      return narrationWriteResponse(await undoNarrationCorrection(userId, id));
+    // The recap text rewritten on a phone from the corrected facts (draft only).
+    case 'rewrite': {
+      if (typeof body.headline !== 'string' || typeof body.narrative !== 'string') {
+        return Response.json({ error: 'BAD_REQUEST', message: 'headline and narrative are required' }, { status: 400 });
+      }
+      const moments = Array.isArray(body.key_moments) ? body.key_moments.filter((k): k is string => typeof k === 'string') : [];
+      return narrationWriteResponse(
+        await rewriteNarrationText(userId, id, { headline: body.headline, narrative: body.narrative, key_moments: moments }),
+      );
+    }
     case 'approve':
       return narrationWriteResponse(await setNarrationApproval(userId, id, true));
     case 'unapprove':
