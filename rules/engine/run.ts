@@ -178,16 +178,29 @@ function applyRecorded(t: TableState, e: TableEvent): TableState {
  * Regeneration (701.19): a permanent with a regeneration shield that would be destroyed isn't; the
  * shield is used up, the permanent is tapped, its damage is removed and it leaves combat (614.8).
  */
-function regenerate(events: TableEvent[], view: EngineView, notes: string[], behaviourOf?: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+function regenerate(events: TableEvent[], view: EngineView, notes: string[], behaviourOf?: BehaviourOf, choose?: (q: Question) => Answer): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
   const shields = new Map<string, number>();
   for (const x of view.overlay.effects ?? []) if (x.kind === 'regen') shields.set(x.iid, (shields.get(x.iid) ?? 0) + 1);
   if (!shields.size || !events.some((e) => e.type === 'move' && e.destroy && !e.noRegen)) return { events, overlayEvents: [] };
   const overlayEvents: OverlayEvent[] = [];
   const out: TableEvent[] = [];
+  /** Whether the controller of `iid` has its umbra armor apply instead of the regeneration shield (the armor then does it, below). */
+  const armorChosen = (iid: string, armors: string[]): boolean => {
+    if (!armors.length) return false;
+    const c = view.table.cards[iid];
+    const who = view.table.players[c.controller]?.name;
+    const options = [`Regenerate ${publicName(view.table, iid)} (tapped, out of combat)`, `${publicName(view.table, armors[0])} is destroyed instead (umbra armor)`];
+    const a = choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${publicName(view.table, iid)} would be destroyed — a regeneration shield and umbra armor both replace that; which applies? (616.1)` });
+    if (a === undefined) notes.push(`${publicName(view.table, iid)}: its regeneration shield was used; ${who} could have had ${publicName(view.table, armors[0])} destroyed instead (umbra armor, 616.1)`);
+    return a === 1;
+  };
   for (const e of events) {
     if (e.type !== 'move' || !e.destroy || e.noRegen) { out.push(e); continue; }
+    const armor = behaviourOf ? armorsOf(view, behaviourOf) : () => [];
     const saved = e.iids.filter((iid) => (shields.get(iid) ?? 0) > 0 && view.table.players.some((p) => p.zones.battlefield.includes(iid))
-      && !(behaviourOf && permanentCant(view, behaviourOf, iid, ['be_regenerated']))); // "can't be regenerated" as a standing rule
+      && !(behaviourOf && permanentCant(view, behaviourOf, iid, ['be_regenerated'])) // "can't be regenerated" as a standing rule
+      // 616.1: umbra armor (702.89a) replaces the same destruction: the permanent's controller chooses which applies.
+      && !armorChosen(iid, armor(iid).filter((x) => !e.iids.includes(x))));
     const rest = e.iids.filter((iid) => !saved.includes(iid));
     if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) });
     for (const iid of saved) {
@@ -268,14 +281,19 @@ function describeEnchant(spec: { types?: string[]; noun?: string; controller?: s
  * destroyed, instead all damage is removed from it and the Aura is destroyed. Not regeneration: it
  * doesn't tap the permanent, and "can't be regenerated" doesn't stop it.
  */
-function umbraArmor(events: TableEvent[], view: EngineView, notes: string[], behaviourOf: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
-  if (!events.some((e) => e.type === 'move' && e.destroy)) return { events, overlayEvents: [] };
+/** The Auras with umbra armor (702.89a) attached to a permanent. */
+function armorsOf(view: EngineView, behaviourOf: BehaviourOf): (host: string) => string[] {
   const onField = view.table.players.flatMap((p) => p.zones.battlefield);
-  const armorOf = (host: string) => onField.filter((x) => {
+  return (host) => onField.filter((x) => {
     const c = view.table.cards[x];
     if (!c || c.attachedTo !== host || c.faceDown) return false;
     return !!behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && /^(umbra|totem) armor$/i.test(a.name));
   });
+}
+
+function umbraArmor(events: TableEvent[], view: EngineView, notes: string[], behaviourOf: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+  if (!events.some((e) => e.type === 'move' && e.destroy)) return { events, overlayEvents: [] };
+  const armorOf = armorsOf(view, behaviourOf);
   const used = new Set<string>();
   const overlayEvents: OverlayEvent[] = [];
   const out: TableEvent[] = [];
@@ -581,7 +599,7 @@ export function settle(
     // 603.7c: "whenever … this turn" delayed triggers stop when their time ends (cleanup, end of combat, your next turn).
     for (const e of overlayEv) for (const dl of overlay.delayed ?? []) if (delayedEnds(dl, e, out.table)) overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
     // 701.19 / 614.8: regeneration replaces destruction.
-    const regen = regenerate(events, { table: out.table, overlay }, out.notes, behaviourOf);
+    const regen = regenerate(events, { table: out.table, overlay }, out.notes, behaviourOf, options.choose);
     events = regen.events;
     for (const e of regen.overlayEvents) overlay = applyOverlay(overlay, e);
     // 702.89a: umbra armor replaces the destruction of the enchanted permanent.

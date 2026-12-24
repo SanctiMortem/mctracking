@@ -10,7 +10,7 @@
  *  - replace-X01 614.12 / 616.1f: "enter untapped" from one permanent doesn't stop another's "enters with counters".
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { cast, type CardSpec, type LiveTable, life, notes, printed, type Q, picking, rec, settle, spell, table } from './liveZonesKit';
+import { cast, type CardSpec, kw, setup, type LiveTable, life, notes, printed, type Q, picking, rec, settle, spell, table } from './liveZonesKit';
 
 /** Answer with `answer` (undefined: the plain choice) and pass priority until `stop`; every question is logged in `asked`. */
 function run(g: LiveTable, answer: (q: Q) => unknown, stop: (g: LiveTable) => boolean, asked: string[] = []) {
@@ -175,3 +175,35 @@ describe('replace-04 · 614.1a, 701.36a: populate creates a token, so token repl
   });
 });
 
+describe('replace-03 · 616.1, 614.8, 702.89a: a regeneration shield and umbra armor replace the same destruction', () => {
+  const CARDS: Record<string, CardSpec> = { Umbra: ['Enchantment — Aura', 'Enchant creature', undefined, 3], Vigor: ['Instant', ''] };
+  const records: Record<string, CardBehaviour> = {
+    Umbra: rec('Umbra', [kw('enchant', 'creature'), kw('umbra armor')] as never),
+    Vigor: spell('Vigor', [{ kind: 'regenerate', what: { quantifier: 'each', types: ['creature'], controller: 'you' } }] as never),
+  };
+  const murder = (pick: RegExp) => {
+    const g = table(CARDS, [['Bear', 'Umbra', 'Vigor'], ['Murder']], records);
+    g.put(0, 'Bear', 'Umbra');
+    setup(g, { type: 'attach', seat: 0, iid: g.field('Umbra')[0], to: g.field('Bear')[0] } as never);
+    g.act({ kind: 'start' });
+    cast(g, 'Vigor'); settle(g);
+    giveSeat1Priority(g);
+    const asked: Q[] = [];
+    cast(g, 'Murder', 1, [g.field('Bear')[0]]);
+    settle(g, (q) => { asked.push(q); return q.kind === 'choose_option' ? Math.max(0, q.options.findIndex((o) => pick.test(o))) : true; });
+    return { g, asked: asked.filter((q) => q.seat === 0 && q.kind === 'choose_option' && /616\.1/.test(q.text)) };
+  };
+  it('replace-03: the controller is asked; choosing the armor keeps the creature untapped and the Aura goes', () => {
+    const { g, asked } = murder(/umbra armor/);
+    expect(asked).toHaveLength(1);
+    const bear = g.field('Bear')[0];
+    expect(g.t.cards[bear].tapped).toBe(false);
+    expect(g.field('Umbra')).toHaveLength(0);
+  });
+  it('replace-03: choosing the regeneration shield taps the creature and keeps the Aura', () => {
+    const { g, asked } = murder(/Regenerate/);
+    expect(asked).toHaveLength(1);
+    expect(g.t.cards[g.field('Bear')[0]].tapped).toBe(true);
+    expect(g.field('Umbra')).toHaveLength(1);
+  });
+});
