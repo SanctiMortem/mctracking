@@ -569,6 +569,8 @@ export function settle(
     by?: string | null;
     /** These events are a move the players made by hand (the engine doesn't hold it back). */
     byHand?: boolean;
+    /** A cost paid while a spell or ability is being cast or activated: no state-based actions yet (704.3, 117.5). */
+    noSba?: boolean;
   } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
@@ -773,7 +775,7 @@ export function settle(
   enchantPlayers(out, behaviourOf, options.choose);
   // 704.3: check, perform all at once, repeat until none apply.
   const declined = new Set<string>();
-  for (let guard = 0; guard < 50; guard++) {
+  for (let guard = 0; guard < (options.noSba ? 0 : 50); guard++) {
     tick('state-based actions');
     let chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
     // 506.4: an attacking or blocking creature that stops being a creature is removed from combat.

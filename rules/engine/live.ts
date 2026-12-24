@@ -564,9 +564,15 @@ class Live {
     throw new AskNeeded(q);
   };
 
+  /** 704.3 / 117.5: a cost paid mid-cast (Phyrexian life) settles without state-based actions; they are checked once the action is done. */
+  private holdSba = false;
+  private sbaHeld = false;
+  settleHeldSba() { if (!this.sbaHeld) return; this.sbaHeld = false; this.settleWith([], []); }
+
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
-    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}) });
+    if (this.holdSba) this.sbaHeld = true;
+    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(this.holdSba ? { noSba: true } : {}) });
     this.table = s.table;
     // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
     // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
@@ -1214,13 +1220,16 @@ class Live {
   }
 
   /**
-   * 601.2c comes before 601.2h (602.2b): targets are chosen before costs are paid. When a cost takes a
-   * permanent away (sacrifice, return to hand, exile from the battlefield), the object targets are asked
+   * 601.2c comes before 601.2h (602.2b): targets are chosen before costs are paid. When a cost changes
+   * the board (sacrifice, return to hand, exile, discard, mill; or removes loyalty or counters, after which
+   * state-based actions would run before a later question, 704.3 / 117.5), the object targets are asked
    * first, on the table as it is before paying: what will be sacrificed may be the target (the spell or
-   * ability then finds it gone as it resolves, 608.2b). Returns the targets, with the ones chosen here.
+   * ability then finds it gone as it resolves, 608.2b), and a planeswalker its own minus ability takes to 0
+   * is still on the battlefield. Returns the targets, with the ones chosen here.
    */
   private targetsFirst(item: NewItem, costs: Cost[], targets: Record<string, Target[]>): Record<string, Target[]> {
-    const leaves = (c: Cost): boolean => c.kind === 'sacrifice' || c.kind === 'return_to_hand' || (c.kind === 'exile' && c.what.zone === 'battlefield') || (c.kind === 'one_of' && c.options.some((o) => o.some(leaves)));
+    const leaves = (c: Cost): boolean => c.kind === 'sacrifice' || c.kind === 'return_to_hand' || c.kind === 'exile' || c.kind === 'discard' || c.kind === 'mill' || c.kind === 'remove_counters'
+      || (c.kind === 'loyalty' && (c.amount === '-X' || (typeof c.amount === 'number' && c.amount < 0))) || (c.kind === 'one_of' && c.options.some((o) => o.some(leaves)));
     if (!costs.some(leaves)) return targets;
     const weighed = { ...item, id: 'weighed' } as unknown as StackItem;
     let out = targets;
@@ -1504,7 +1513,8 @@ class Live {
         else kept.push(h.filter((x) => x !== 'life'));
       }
       parts = { ...parts, hybrid: kept };
-      if (life) this.settleWith([{ type: 'life', seat, delta: -life }], []);
+      // 119.4: 2 life may be paid at exactly 2 life; the loss (704.5a) waits until the cast is done (704.3, 117.5).
+      if (life) { this.holdSba = true; try { this.settleWith([{ type: 'life', seat, delta: -life }], []); } finally { this.holdSba = false; } }
     }
     if (!costTotal(parts)) return undefined;
     const now = this.snap.pool?.[String(seat)];
@@ -2059,7 +2069,7 @@ class Live {
     }
     // 702.143a: a foretold card is turned face up as it's cast.
     if (altPick?.alt === 'foretell' && card.faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: false }], []);
-    // 601.2c: targets before costs, when a cost takes a permanent away (it may be the target).
+    // 601.2c: targets before costs, when a cost changes the board (it may take the target away).
     const given = targets;
     if (!duringResolution && b && idx >= 0 && spell?.kind === 'spell' && cast.alt !== 'overload' && cast.half !== 'fuse') targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }), [...(spell.additionalCosts ?? []), ...(altPick?.costs ?? []), ...chosenCosts], targets);
     const chosenFirst = targets === given ? [] : Object.entries(targets).flatMap(([k, v]) => (given[k]?.length ? [] : v.flatMap((t) => ('iid' in t ? [t.iid] : []))));
@@ -2798,7 +2808,7 @@ class Live {
       this.rememberModes(b, face, index, iid, modes, options);
     }
     const withModes = modes ? { modes } : {};
-    // 602.2b with 601.2c: targets before costs, when a cost takes a permanent away (it may be the target).
+    // 602.2b with 601.2c: targets before costs, when a cost changes the board (sacrifice, discard, loyalty…).
     const given = targets;
     if (!byHand && !a.isManaAbility) targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets, ...withModes, ...(x !== undefined ? { cast: { x } } : {}) }), a.costs, targets);
     const chosenFirst = targets === given ? [] : Object.entries(targets).flatMap(([k, v]) => (given[k]?.length ? [] : v.flatMap((t) => ('iid' in t ? [t.iid] : []))));
@@ -4347,6 +4357,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'let_play': live.letPlay(action.seat, action.iid, action.mode, action.until); break;
         case 'by_hand': if (prior.pending) { live.snap.pending = prior.pending; live.snap.private = { ...prior.private }; } byHand(live, action.seat, action.events, action.edit); live.reaskCombat(); break;
       }
+      live.settleHeldSba();
       live.releaseHeldTriggers();
       live.flushFlex();
       // 117.3c: a player who just cast or activated something keeps priority; the table's auto-pass waits for them.
