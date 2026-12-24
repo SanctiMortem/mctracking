@@ -56,3 +56,34 @@ it('an item with no card at the table (a copy, an ability whose source left) sti
   fireEvent.press(screen.getByTestId('stack-top-show'));
   expect(rules.showPeek).toHaveBeenLastCalledWith(expect.objectContaining({ iid: '', name: 'Bolt', ability: top.text }));
 });
+
+it('UX-10: "Resolved" goes on its own time, even when the table changes again meanwhile (it stayed for turns)', () => {
+  jest.useFakeTimers();
+  const g = new LiveTable(CARDS, [[], ['Bolt']]);
+  g.t = { ...g.t, activeSeat: 1 };
+  g.act({ kind: 'start' });
+  g.act({ kind: 'cast', seat: 1, iid: g.hand('Bolt', 1), targets: { t0: [{ seat: 0 }] }, pay: { self: true } });
+  const { rerender } = render(<StackTop state={g.t} rules={controls(g)} />);
+  g.act({ kind: 'pass', seat: 1 }).act({ kind: 'pass', seat: 0 });
+  rerender(<StackTop state={g.t} rules={controls(g)} />);
+  act(() => { jest.advanceTimersByTime(600); });
+  // Another state arrives inside the message's time: a new snapshot with new arrays.
+  const next = { ...controls(g), snap: { ...g.snap, stack: { ...g.snap.stack, items: [...g.snap.stack.items], history: [...g.snap.stack.history] } } } as unknown as RulesControls;
+  rerender(<StackTop state={{ ...g.t }} rules={next} />);
+  expect(screen.getByText('Bolt · Resolved')).toBeTruthy();
+  act(() => { jest.advanceTimersByTime(900); });
+  expect(screen.queryByText(/Bolt/)).toBeNull();
+  jest.useRealTimers();
+});
+
+it('UX-09: a spell that was countered is what the message says, not that the counterspell resolved', () => {
+  const g = new LiveTable(CARDS, [['Bolt'], []]);
+  g.act({ kind: 'start' });
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Bolt'), targets: { t0: [{ seat: 1 }] }, pay: { self: true } });
+  const bolt = g.snap.stack.items[0];
+  const counter = { ...bolt, id: 'counter', controller: 1, text: 'Nope', source: { ...bolt.source, iid: 'x', name: 'Nope' } };
+  const at = (items: unknown[], history: unknown[]) => ({ snap: { ...g.snap, stack: { ...g.snap.stack, items, history } }, act: jest.fn(), showPeek: jest.fn(), abilitiesOf: () => [] }) as unknown as RulesControls;
+  const { rerender } = render(<StackTop state={g.t} rules={at([bolt, counter], [])} />);
+  rerender(<StackTop state={g.t} rules={at([], [{ item: bolt, outcome: 'countered' }, { item: counter, outcome: 'resolved' }])} />);
+  expect(screen.getByText(/^Bolt · .*ountered/)).toBeTruthy();
+});

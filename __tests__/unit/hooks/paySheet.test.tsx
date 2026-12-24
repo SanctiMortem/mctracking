@@ -42,7 +42,12 @@ it('the cost and the floating pool as pips; sources grouped with counts; auto-pa
   expect(screen.getByLabelText('Grove: 1 of 1 untapped')).toBeTruthy();
   fireEvent.press(screen.getByText('Tap 2 and cast'));
   expect(pay).toHaveBeenCalledWith(ask, { sources: forests.slice(0, 2), colors: {} });
+  // UX-07: the row that skips the payment ignores the second half of a double tap on Cast.
   fireEvent.press(screen.getByText('I paid it myself'));
+  expect(pay).toHaveBeenCalledTimes(1);
+  const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+  fireEvent.press(screen.getByText('I paid it myself'));
+  later.mockRestore();
   expect(pay).toHaveBeenLastCalledWith(ask, { self: true });
 });
 

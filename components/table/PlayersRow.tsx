@@ -55,7 +55,7 @@ interface Props {
   onLife: () => void;
   /** Undo here (the rules engine's step line holds it when the engine is on). */
   undo?: { can: boolean; onPress: () => void };
-  /** Landscape: the right column, chips two to a line, no top inset (the column has its own). */
+  /** Landscape: the narrow right column, one player to a line, no top inset (the column has its own). */
   column?: boolean;
 }
 
@@ -78,7 +78,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
   return (
     <View style={column ? styles.grid : [styles.row, { paddingTop: insets.top + 6 }]}>
       {others.length === 0 ? (
-        <View style={styles.titleBlock}>
+        <View style={[styles.titleBlock, column && styles.titleColumn]}>
           <Text style={styles.deckName} numberOfLines={1}>{deckName || 'Goldfish'}</Text>
           <Text style={styles.turn} numberOfLines={1}>{mulligan ? tw('players.mulligan') : (fish ? tw('players.goldfish', { life: fish.life }) + (fish.poison ? ` (${fish.poison} poison)` : '') : tw('players.turnN', { n: state.turn }))}</Text>
         </View>
@@ -92,7 +92,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
             const label = `${tw('players.label', { name: p.name, life: p.life, hand })}${active ? tw('players.theirTurn') : ''}${acting ? tw('players.toActLabel') : ''}${tw('players.showBoard')}`;
             return (
               <Pressable key={p.seat} testID={`player-${p.seat}`} onPress={() => (watching === p.seat ? onDetails(p.seat) : onWatch(p.seat))} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={tw('players.again')}
-                style={({ pressed }) => [styles.chip, column && styles.chipHalf, watching === p.seat && styles.chipWatched, active && styles.chipTurn, acting && styles.chipActing, p.lost && styles.lost, pressed && styles.pressed]}>
+                style={({ pressed }) => [styles.chip, column && styles.chipFull, watching === p.seat && styles.chipWatched, active && styles.chipTurn, acting && styles.chipActing, p.lost && styles.lost, pressed && styles.pressed]}>
                 <View style={styles.line}>
                   {online === null ? null : <View style={[styles.dot, online ? styles.online : styles.offline]} />}
                   <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
@@ -114,7 +114,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
           })}
         </Chips>
       )}
-      <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && others.length > 0 && styles.chipHalf, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
+      <Pressable onPress={onLife} accessibilityRole="button" accessibilityLabel={tw('players.life', { life: me.life, poison: me.poison })} style={({ pressed }) => [styles.lifeChip, column && styles.lifeColumn, marks.acting === SEAT && others.length > 0 && styles.chipActing, pressed && styles.pressed]}>
         <Feather name="heart" size={14} color={T.accent} />
         <Text style={styles.lifeValue}>{me.life}</Text>
         {calm && hits.get(`seat:${SEAT}`) ? <HitFloat key={hits.get(`seat:${SEAT}`)!.key} n={hits.get(`seat:${SEAT}`)!.n} /> : null}
@@ -151,10 +151,9 @@ function ChipBadges({ state, seat }: { state: TableState; seat: number }) {
   );
 }
 
-/** The chips: a sideways scroll in portrait; in the landscape column they wrap, two to a line. */
+/** The chips: a sideways scroll in portrait; in the landscape column, one under the other. */
 function Chips({ column, children }: { column: boolean; children: ReactNode }) {
   const styles = useThemedStyles(createStyles);
-  // In the column, the chips sit straight in the grid, so your life chip takes the next free half.
   return column ? <>{children}</> : (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.chips}>{children}</ScrollView>
   );
@@ -212,9 +211,11 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
 const createStyles = tableStyles((T) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 8, paddingBottom: 6, backgroundColor: T.panel, borderBottomWidth: 1, borderBottomColor: T.line },
   grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 6 },
-  // Solo in the column: the deck and turn take the line, your life the next.
-  chipHalf: { flexGrow: 0, flexBasis: '48%' as const, minWidth: 0, maxWidth: '48%' as const },
+  // The column: a player to a line, then your life with Undo beside it.
+  chipFull: { flexGrow: 1, flexBasis: '100%' as const, minWidth: 0 },
+  lifeColumn: { flex: 1, minWidth: 0, paddingHorizontal: 6, justifyContent: 'center' as const },
   titleBlock: { flex: 1, minWidth: 0, paddingLeft: 6 },
+  titleColumn: { flexBasis: '100%' as const, paddingLeft: 2 },
   deckName: { fontFamily: T.fontTitle, color: T.text, fontSize: 15 },
   turn: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12 },
   scroll: { flex: 1 },
@@ -241,7 +242,7 @@ const createStyles = tableStyles((T) => ({
   cmdrDamage: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, maxWidth: 120 },
   readCard: { alignItems: 'center' as const, marginBottom: 8 },
   readText: { fontFamily: T.font, color: T.text, fontSize: 14, lineHeight: 20 },
-  iconBtn: { width: 38, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  iconBtn: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
 }));

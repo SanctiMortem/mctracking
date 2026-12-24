@@ -112,7 +112,7 @@ it("the card's own menu: 'Mana' opens the sheet on that card, same behaviour; gr
   expect(t.r().manaSheet).toBe(druid);
   t.redraw();
   expect(screen.getByText('Mana · Elvish Archdruid')).toBeTruthy();
-  expect(screen.queryByLabelText(/^Elvish Mystic/)).toBeNull();
+  expect(screen.queryByLabelText(/^Elvish Mystic ·/)).toBeNull();
   fireEvent.press(screen.getByLabelText('Elvish Archdruid · {G}×3'));
   expect(t.pool()).toEqual({ G: 3 });
   // Tapped now: no Mana row in its menu.

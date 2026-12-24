@@ -11,6 +11,7 @@ import { MANA_KEYS } from '@/rules/engine/mana';
 
 import { MANA_FONT } from './cardIcons';
 import { MANA_GLYPHS } from './manaGlyphs';
+import { useTableColors } from './Sheet';
 
 /** The printed pip colours of Magic's mana symbols (content, like card art; not the app theme). */
 const PIP: Record<string, { bg: string; fg: string; name: string }> = {
@@ -65,13 +66,14 @@ export function PoolPips({ pool, size = 20 }: { pool: ManaPool | undefined; size
 
 /** What one source makes, as pips: its fixed mana, or its options ("B/G", five colours = ✶). */
 export function SourcePips({ makes, options, size = 22 }: { makes: ManaPool; options?: ManaKey[]; size?: number }) {
+  const T = useTableColors();
   if (options?.length) {
     if (options.length >= 5) return <Pip k="any" size={size} />;
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 1 }}>
         {options.map((k, i) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {i ? <Text style={{ color: '#888', fontSize: size * 0.5 }}>/</Text> : null}
+            {i ? <Text style={{ color: T.muted, fontSize: size * 0.5 }}>/</Text> : null}
             <Pip k={k} size={size * 0.8} />
           </View>
         ))}

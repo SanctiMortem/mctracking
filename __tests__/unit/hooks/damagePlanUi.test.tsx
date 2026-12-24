@@ -65,16 +65,16 @@ describe('the damage plan, on every phone', () => {
     render(<CombatPanel state={g.t} behaviourOf={g.behaviourOf} />);
     expect(screen.getByText('⚔ Combat · you attack')).toBeTruthy();
     expect(screen.getByText('Before damage')).toBeTruthy();
-    expect(rows()).toEqual(['Maw. Ana, blocked by Bear, Bear. 6 out, 4 back. Died: —', 'Kaalia. Ana · unblocked. 2 out. Died: —']);
-    expect(totals()).toEqual(['Ana · took 4 · life 40 → 36']);
+    expect(rows()).toEqual(['Maw. Ana, blocked by Bear, Bear. deals 6, takes 4.', 'Kaalia. Ana · unblocked. deals 2.']);
+    expect(totals()).toEqual(['Ana · will take 4 · life 40 → 36']);
   });
 
   it("Ana's phone: the same table, 'you' for her", () => {
     const g = dividing();
     render(<CombatPanel state={anaView(g.t)} behaviourOf={g.behaviourOf} />);
     expect(screen.getByText('⚔ Combat · Gabo attacks')).toBeTruthy();
-    expect(rows()[1]).toBe('Kaalia. you · unblocked. 2 out. Died: —');
-    expect(totals()).toEqual(['you · took 4 · life 40 → 36']);
+    expect(rows()[1]).toBe('Kaalia. you · unblocked. deals 2.');
+    expect(totals()).toEqual(['you · will take 4 · life 40 → 36']);
   });
 
   it('after damage: what was dealt and what died (both Bears, gone from the board but still named)', () => {
@@ -84,7 +84,7 @@ describe('the damage plan, on every phone', () => {
     render(<CombatPanel state={anaView(g.t)} behaviourOf={g.behaviourOf} />);
     expect(screen.getByText('⚔ Last combat')).toBeTruthy();
     expect(screen.getByText('Dealt')).toBeTruthy();
-    expect(rows()).toEqual(['Maw. you, blocked by Bear, Bear. 6 out, 4 back. Died: Bear, Bear', 'Kaalia. you · unblocked. 2 out. Died: —']);
+    expect(rows()).toEqual(['Maw. you, blocked by Bear, Bear. deals 6, takes 4. Died: Bear, Bear', 'Kaalia. you · unblocked. deals 2. Died: —']);
     expect(screen.queryByText('Before damage')).toBeNull();
   });
 

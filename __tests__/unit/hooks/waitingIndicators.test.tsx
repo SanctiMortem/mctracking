@@ -44,7 +44,7 @@ describe('waiting indicators at a table', () => {
     const g = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' });
     const c = { ...controls(g), snap: { ...g.snap, pending: { kind: 'combat', seat: 0, text: 'Gabo: attack with which creatures?' } }, promptHidden: true } as unknown as RulesControls;
     render(<CallBar state={g.t} rules={c} />);
-    fireEvent.press(screen.getByText('Gabo: attack with which creatures?'));
+    fireEvent.press(screen.getByText('Which creatures attack?'));
     expect(c.reopenPrompt).toHaveBeenCalled();
     expect(screen.getByText('Tap Answer to choose')).toBeTruthy();
   });

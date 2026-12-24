@@ -65,7 +65,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
   fireEvent.press(screen.getByText('Resolve'));
   // The question's sheet, and under it the bar that brings it back if it is ever lost.
-  expect(screen.getAllByText(/scry 1/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/scry 1/i).length).toBeGreaterThan(0);
   expect(screen.getByTestId('call-answer')).toBeTruthy();
   // The card menu closed on Cast a moment ago: the question waits for that close to settle (A-14, sheetSettle.ts).
   const done = await screen.findByText('Done', {}, { timeout: 2000 });

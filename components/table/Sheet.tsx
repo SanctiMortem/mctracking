@@ -6,6 +6,7 @@ import { type ReactNode, useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { tw } from './words';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
@@ -98,7 +99,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, scroll = tr
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={styles.wrap}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={tw('common.close')} />
         <View style={[styles.panel, { maxWidth, paddingBottom: insets.bottom + 12 }]}>
           {title ? (
             <View style={styles.header}>
@@ -106,7 +107,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, scroll = tr
                 <Text style={styles.title} numberOfLines={1}>{title}</Text>
                 {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
               </View>
-              <Pressable onPress={onClose} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
+              <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel={tw('common.close')}>
                 <Text style={styles.closeText}>✕</Text>
               </Pressable>
             </View>
@@ -181,7 +182,7 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 
 const createStyles = tableStyles((T) => ({
   wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)' },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: T.overlay },
   panel: {
     width: '100%',
     maxHeight: '88%',
@@ -202,7 +203,7 @@ const createStyles = tableStyles((T) => ({
   },
   title: { fontFamily: T.fontTitle, color: T.text, fontSize: 17 },
   subtitle: { fontFamily: T.font, color: T.muted, fontSize: 13, marginTop: 2 },
-  close: { padding: 4, marginLeft: 8 },
+  close: { width: 44, height: 44, marginVertical: -8, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
   closeText: { fontFamily: T.font, color: T.muted, fontSize: 18 },
   body: { flexGrow: 0 },
   bodyContent: { padding: 16, gap: 8 },
@@ -214,14 +215,18 @@ const createStyles = tableStyles((T) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    columnGap: 12,
+    paddingVertical: 6,
   },
   actionPrimary: { backgroundColor: T.accent },
   actionPressed: { opacity: 0.7 },
   actionDisabled: { opacity: 0.4 },
-  actionText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15 },
+  // Label and hint share the row, or the hint goes under it (320 pt, Spanish).
+  actionText: { fontFamily: T.fontMedium, color: T.text, fontSize: 15, flexShrink: 1 },
   actionTextPrimary: { color: T.onAccent },
   actionTextDanger: { color: T.danger },
-  actionHint: { fontFamily: T.font, color: T.muted, fontSize: 13 },
+  actionHint: { fontFamily: T.font, color: T.muted, fontSize: 13, flexShrink: 1 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
     paddingHorizontal: 12,

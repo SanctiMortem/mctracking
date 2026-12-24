@@ -242,7 +242,7 @@ it('a mode with no legal target is greyed on the pay sheet with why, before anyt
   act(() => { t.r().castOrActivate({ kind: 'cast', iid: t.inHand[0] }); });
   expect(t.r().payAsk?.modes?.unavailable).toEqual({ 1: 'no legal target' });
   render(<PaySheet state={t.g().state} rules={t.r()} />);
-  expect(screen.getByText('Can\'t choose: no legal target (700.2a)')).toBeTruthy();
+  expect(screen.getByText('Can\'t choose: no legal target')).toBeTruthy();
   screen.unmount();
   act(() => { t.r().togglePayMode(1); });
   expect(t.r().payAsk?.modes?.picked).toEqual([]);

@@ -76,7 +76,7 @@ export interface Box {
 
 /**
  * What the camera frames for a seat: the cards actually on that player's battlefield (tapped ones at
- * their turned size, Auras and Equipment peeking from their host), with half a card of margin, never
+ * their turned size, Auras and Equipment peeking from their host), with a little margin, never
  * smaller than about five cards across (one card shouldn't fill the screen). An empty battlefield
  * frames the middle of the mat, where the first cards land.
  */
@@ -116,9 +116,10 @@ export function battlefieldBox(state: TableState, mat: MatRect, only?: Set<strin
     const fy0 = mat.mirrored ? 1 - 0.82 : 0.2;
     return { x: mat.x + 0.2 * mat.width, y: mat.y + fy0 * mat.height, width: 0.6 * mat.width, height: 0.62 * mat.height };
   }
+  // Half a card above and below; at the sides only a sliver, since a wide row is what makes cards small on a phone.
   const margin = CARD_W / 2;
-  x0 -= margin;
-  x1 += margin;
+  x0 -= CARD_W * 0.15;
+  x1 += CARD_W * 0.15;
   y0 -= margin;
   y1 += margin;
   const minW = CARD_W * 5;

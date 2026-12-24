@@ -109,7 +109,7 @@ it('Answer pressed twice while the sheet should be up (so it is not on screen): 
   expect(c.showPeek).toHaveBeenCalledWith({ iid: bear });
   fireEvent.press(screen.getByTestId(`plain-card-${bear}`));
   expect(c.act).toHaveBeenCalledWith({ kind: 'answer', seat: 0, answer: [bear] });
-  for (const l of ['None', 'Let the engine choose', 'Skip it: continue by hand']) expect(screen.getByText(l)).toBeTruthy();
+  for (const l of ['None', 'Choose for me', "I'll do it by hand"]) expect(screen.getByText(l)).toBeTruthy();
   jest.useRealTimers();
 });
 
