@@ -186,6 +186,8 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     const n = numberOf(k);
     return n === null ? [] : [triggered({ on: 'enters', what: THIS }, [action('fabricate', '702.123', String(n))])];
   },
+  // 702.92a: living weapon. When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach it to that token.
+  'living weapon': () => [triggered({ on: 'enters', what: THIS }, [action('living weapon', '702.92')])],
   // 702.105a: "Whenever this creature attacks the player with the most life or tied for most life, put a
   // +1/+1 counter on this creature." (Checked when it attacks; the engine checks it again as it resolves.)
   dethrone: () => [triggered({ on: 'attacks', what: THIS }, [{ kind: 'add_counters', what: THIS, counter: '+1/+1', amount: 1 }],
@@ -805,6 +807,13 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     if (a === undefined) return h.manual(`fabricate ${n}: put ${n} +1/+1 counters on it, or create ${n} 1/1 colorless Servo artifact creature tokens`);
     if (a === 0 && here) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: src!, kind: '+1/+1', delta: n });
     else h.mintTokens(h.me, customTokenDef({ name: SERVO.name, power: '1', toughness: '1', colors: [], typeLine: 'Token Artifact Creature — Servo' }), n);
+  },
+  // 702.92a: the Germ, then this attached to it (one step: state-based actions look only once it is attached, 704.4).
+  // The Equipment gone by then: the Germ is created all the same.
+  'living weapon'(_e, _i, h) {
+    const src = h.item.source.iid;
+    const [germ] = h.mintTokens(h.me, customTokenDef({ name: 'Phyrexian Germ', power: '0', toughness: '0', colors: ['B'], typeLine: 'Token Creature — Phyrexian Germ' }), 1);
+    if (germ && src && h.zoneNow(src) === 'battlefield') h.out.tableEvents.push({ type: 'attach', seat: h.me, iid: src, to: germ });
   },
   // 702.116a: "for each opponent other than defending player, you may create a token that's a copy of this
   // creature that's tapped and attacking that player or a planeswalker they control. If one or more tokens
