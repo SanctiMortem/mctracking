@@ -19,7 +19,7 @@ import type { SeatId } from '@/game/types';
 import type { RulesOverlay } from '../state/overlay';
 import type { ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics, covers } from './statics';
+import { liveStatics, covers } from './statics';
 
 export type Quality =
   | { kind: 'everything' }
@@ -165,7 +165,7 @@ export function permanentQualities(
       chosen = nearChoice(view, iid);
       const me = opts.chars?.(iid);
       if (!chosen && opts.behaviourOf && view.overlay && me) {
-        for (const s of activeStatics({ table: view.table, overlay: view.overlay }, opts.behaviourOf)) {
+        for (const s of liveStatics({ table: view.table, overlay: view.overlay }, opts.behaviourOf)) {
           if (s.effect.kind !== 'grant_all' || !s.effect.keywords.some((x) => x.toLowerCase() === k.toLowerCase())) continue;
           if (covers(s.effect.what, me, s) !== true) continue;
           chosen = chosenOf(view.table, s.sourceIid);
@@ -190,7 +190,7 @@ function playerKeywordSources(view: EngineView, behaviourOf: BehaviourOf, seat: 
   const effects = (view.overlay as { playerEffects?: { seat: number; keywords?: string[] }[] }).playerEffects ?? [];
   for (const e of effects) if (e.seat === seat) for (const keyword of e.keywords ?? []) out.push({ keyword: keyword.toLowerCase(), source: null });
   // "You have hexproof", "you have protection from the chosen card type": static abilities of permanents.
-  for (const s of activeStatics(view, behaviourOf)) {
+  for (const s of liveStatics(view, behaviourOf)) {
     if (s.effect.kind !== 'grant_player' || !s.certain) continue;
     if (!view.table.players.some((p) => p.zones.battlefield.includes(s.sourceIid))) continue;
     if (!whoCovers(String(s.effect.who), seat, s.controller)) continue;

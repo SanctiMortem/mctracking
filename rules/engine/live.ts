@@ -45,7 +45,7 @@ import { ALT_KINDS, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendi
 import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
-import { activeStatics, choiceAllows, covers, levelOf } from './statics';
+import { liveStatics, choiceAllows, covers, levelOf } from './statics';
 import { detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
@@ -579,7 +579,7 @@ class Live {
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
-    this.sayUnsure(activeStatics(this.view, this.behaviourOf, true).filter((x) => !x.certain).map((x) => `${nameOfCard(this.table, x.sourceIid)}: the engine can't tell whether the condition of its static ability holds, so it isn't applied`), 'if it does hold, apply it by hand');
+    this.sayUnsure(liveStatics(this.view, this.behaviourOf, true).filter((x) => !x.certain).map((x) => `${nameOfCard(this.table, x.sourceIid)}: the engine can't tell whether the condition of its static ability holds, so it isn't applied`), 'if it does hold, apply it by hand');
     for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
@@ -785,7 +785,7 @@ class Live {
     const zones = zone === 'library' ? ['library_top', 'library'] : [zone];
     let usedUp: string | null = null;
     const covering: { key: string; once: boolean }[] = [];
-    for (const s of me ? activeStatics(this.view, this.behaviourOf) : []) {
+    for (const s of me ? liveStatics(this.view, this.behaviourOf) : []) {
       const e = s.effect;
       if (e.kind !== 'play_from' || s.controller !== seat || !(e.who === 'you' || e.who === 'each_player') || !zones.includes(e.zone)) continue;
       if (mode === 'play' && e.mode !== 'play') continue;
@@ -1441,7 +1441,7 @@ class Live {
     const mine = this.snap.topRevealed ?? [];
     if (!mine.length && !this.hasTopRevealed) return;
     const want = new Set<SeatId>();
-    for (const s of activeStatics(this.view, this.behaviourOf)) if (s.effect.kind === 'top_revealed') for (const p of this.table.players) if (!p.lost && (s.effect.who === 'each_player' || p.seat === s.controller)) want.add(p.seat);
+    for (const s of liveStatics(this.view, this.behaviourOf)) if (s.effect.kind === 'top_revealed') for (const p of this.table.players) if (!p.lost && (s.effect.who === 'each_player' || p.seat === s.controller)) want.add(p.seat);
     const events: TableEvent[] = [];
     let kept = mine.filter((x) => want.has(x));
     for (const p of this.table.players) {
@@ -1783,7 +1783,7 @@ class Live {
       // 702.127a, 709.3a: from the graveyard only the aftermath half has a permission of its own; the other half
       // is offered there only when something lets its controller cast spells from the graveyard.
       const yardOnlyAftermath = isSplit && zone === 'graveyard' && !duringResolution && !grant && (aftermath(0) || aftermath(1))
-        && !activeStatics(this.view, this.behaviourOf).some((s) => s.effect.kind === 'play_from' && s.controller === seat && s.effect.zone === 'graveyard');
+        && !liveStatics(this.view, this.behaviourOf).some((s) => s.effect.kind === 'play_from' && s.controller === seat && s.effect.zone === 'graveyard');
       const can = ([0, 1] as const).filter((k) => !(away && k === 1) && !(landPart && k === 0) && !(aftermath(k) && zone !== 'graveyard' && cast.half === undefined) && !(yardOnlyAftermath && !aftermath(k) && cast.half === undefined) && within(k)
         && !(duringResolution && (isSplit || isAdventure) && this.uncastableNow(seat, iid, k)));
       if (cast.half === undefined) {
@@ -2682,7 +2682,7 @@ class Live {
           // (702.171a: saddle N is paid the same way as crew N.)
           const crewLike = c.name === 'crew' || c.name === 'saddle';
           // "Crews Vehicles as though its power were 2 greater" / "… using its toughness rather than its power".
-          const crewRules = crewLike ? activeStatics(this.view, this.behaviourOf).flatMap((s) => (s.effect.kind === 'crew_power' && (!s.effect.only || s.effect.only === c.name) ? [{ s, e: s.effect }] : [])) : [];
+          const crewRules = crewLike ? liveStatics(this.view, this.behaviourOf).flatMap((s) => (s.effect.kind === 'crew_power' && (!s.effect.only || s.effect.only === c.name) ? [{ s, e: s.effect }] : [])) : [];
           const power = (x: string) => {
             const ch = chars(x);
             const info = crewRules.length ? objInfo(this.table, x) : null;
@@ -3471,7 +3471,7 @@ class Live {
     // 106.4: mana pools empty at the end of each step and phase …
     // … unless something says that player doesn't lose it ("if you would lose unspent mana, that mana becomes
     // red instead"; "you don't lose unspent red mana as steps and phases end").
-    const keepers = this.snap.pool || this.snap.tied ? activeStatics(this.view, this.behaviourOf).flatMap((s) => (s.effect.kind === 'keep_mana' ? [{ e: s.effect, seat: s.controller }] : [])) : [];
+    const keepers = this.snap.pool || this.snap.tied ? liveStatics(this.view, this.behaviourOf).flatMap((s) => (s.effect.kind === 'keep_mana' ? [{ e: s.effect, seat: s.controller }] : [])) : [];
     const keptOf = (seat: SeatId, mana: ManaPool): ManaPool => {
       const out: ManaPool = {};
       const mine = keepers.filter((k) => (k.e.who === 'you' ? k.seat === seat : k.e.who === 'each_player' ? true : k.e.who === 'each_opponent' ? k.seat !== seat : false));

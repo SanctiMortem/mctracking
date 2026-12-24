@@ -24,7 +24,7 @@ import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay'
 import { memoryFor, type GameEvent } from '../stack/triggers';
 import { basicChars, summoningSick, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics, covers, type ActiveStatic } from './statics';
+import { liveStatics, covers, type ActiveStatic } from './statics';
 import { evalAmount } from './conditions';
 import { modifyDamage, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
@@ -60,7 +60,7 @@ function ctxOf(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Ctx
   return {
     view, behaviourOf,
     chars: chars ?? basicChars(view, behaviourOf),
-    statics: activeStatics(view, behaviourOf),
+    statics: liveStatics(view, behaviourOf),
     name: (iid) => publicName(view.table, iid, 'that card'),
   };
 }
@@ -331,7 +331,7 @@ export interface CombatDuty {
 /** Every creature on the battlefield bound by a combat requirement, with each requirement. Empty (and cheap) when nothing says so. */
 export function combatDuties(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Map<string, CombatDuty[]> {
   const out = new Map<string, CombatDuty[]>();
-  const statics = activeStatics(view, behaviourOf);
+  const statics = liveStatics(view, behaviourOf);
   if (!statics.some((s) => s.effect.kind === 'must' || s.effect.kind === 'goaded')) return out;
   const ctx: Ctx = { view, behaviourOf, chars: chars ?? basicChars(view, behaviourOf), statics, name: (iid) => publicName(view.table, iid, 'that card') };
   const warn: string[] = [];

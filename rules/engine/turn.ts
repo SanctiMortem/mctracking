@@ -24,7 +24,7 @@ import type { CharsOf } from './characteristics';
 import { combatDamage, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { applyStack, type StackState } from '../stack/stack';
 import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
-import { activeStatics } from './statics';
+import { liveStatics } from './statics';
 import { untapDuring } from './restrictions';
 
 export const MAX_HAND_SIZE = 7; // 402.2
@@ -40,7 +40,7 @@ export function maxHandSize(view: EngineView | undefined, behaviourOf: Behaviour
   const covers = (who: string, controller: SeatId) => (who === 'you' ? seat === controller : who === 'each_opponent' || who === 'opponent' ? seat !== controller : true);
   let max: number | null = MAX_HAND_SIZE;
   const why: string[] = [];
-  const statics = activeStatics(view, behaviourOf);
+  const statics = liveStatics(view, behaviourOf);
   // 613.11: in timestamp order (the list is sorted by it): a later "is N" overrides an earlier "no maximum", and the other way round.
   for (const s of statics) {
     if (s.effect.kind === 'hand_size' && s.effect.set !== undefined && covers(s.effect.who, s.controller)) { max = s.effect.set; why.push(`${name(s.sourceIid)}: ${s.effect.set}`); }
@@ -178,7 +178,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   const skips = (what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main') => {
     const once = (view?.overlay.skips ?? []).some((x) => x.seat === seat && x.what === what);
     if (once) { overlayEvents.push({ type: 'skip', seat, what, used: true }); return true; }
-    return !!view && !!combat?.behaviourOf && activeStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'));
+    return !!view && !!combat?.behaviourOf && liveStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'));
   };
   if (!newTurn) {
     // (Said to the table, so nobody wonders where the step went.)

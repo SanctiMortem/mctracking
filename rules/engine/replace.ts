@@ -27,7 +27,7 @@ import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeReplacements, activeStatics, covers, type ActiveReplacement } from './statics';
+import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
@@ -255,7 +255,7 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
 export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent[] {
   tick('replacement effects');
   const { table } = ctx.view;
-  const reps = activeReplacements(ctx.view, ctx.behaviourOf);
+  const reps = liveReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
   const out: TableEvent[] = [];
   /** Cards each seat draws in this batch so far (for "can't draw more than one card each turn"). */
@@ -608,7 +608,7 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
  */
 export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
   const { table, overlay } = ctx.view;
-  const reps = activeReplacements(ctx.view, ctx.behaviourOf);
+  const reps = liveReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
   // The table as it was just before these permanents entered (worked out only when a rule needs it).
   let before: ReturnType<typeof charsFor> | null = null;
@@ -893,7 +893,7 @@ export type DamageTarget = { seat: SeatId } | { iid: string };
 export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: number, combat: boolean, ctx: ReplaceCtx): number {
   if (amount <= 0) return 0;
   const { table, overlay } = ctx.view;
-  const reps = activeReplacements(ctx.view, ctx.behaviourOf);
+  const reps = liveReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
   const victim = 'seat' in to ? null : chars(to.iid);
   const affected = 'seat' in to ? to.seat : victim?.controller ?? source.controller;
@@ -953,7 +953,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     steps.push({ label: `${pe.source ?? 'an effect'} (×${pe.damageFactor})`, apply: (n) => (n <= 0 ? n : n * pe.damageFactor!) });
   }
   // "Combat damage that would be dealt by creatures you control can't be prevented" (Questing Beast, 615.12).
-  const unpreventable = activeStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
+  const unpreventable = liveStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
     // "Damage can't be prevented this turn" (615.12): combat or not, from any source (or the sources it names).
     || s.effect.action === 'have_damage_prevented')
     && (!s.effect.what || covers(s.effect.what, source as ObjInfo, s) === true));

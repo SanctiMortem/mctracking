@@ -25,7 +25,7 @@ import { stationCreatureAt, turnMeta, type RulesOverlay } from '../state/overlay
 import { evalAmount } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo, rememberTable } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics, covers, timestampOf, type ActiveStatic } from './statics';
+import { activeStatics, covers, staticStands, timestampOf, type ActiveStatic } from './statics';
 import { tick } from './budget';
 import { manaCostValue } from './mana';
 import { publicName } from '@/game/faceDown';
@@ -273,7 +273,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   const inOrder = (steps: Step[]) => { steps.map((x, k) => ({ x, k })).sort((a, b) => a.x.ts - b.x.ts || a.k - b.k).forEach(({ x }) => x.run()); };
   const stamp = (seq: number) => seq * 100; // rules/engine/statics.ts `effectTimestamp`
   /** An ability its permanent lost (layer 6) doesn't apply from layer 6 on; what it did in earlier layers stays (613.6). */
-  const lost = (s: ActiveStatic) => !s.fromEffect && !!work.get(s.sourceIid)?.noAbilities;
+  const lostWhen = (iid: string) => { const w = work.get(iid); return w?.noAbilities ? w.lostAt ?? -Infinity : undefined; };
+  const lost = (s: ActiveStatic) => !staticStands(s, lostWhen);
 
   const began = new Map<ActiveStatic, Set<string>>();
   const apply = (s: ActiveStatic, kinds: StaticEffect['kind'][], fn: (w: Work, iid: string) => void) => {
