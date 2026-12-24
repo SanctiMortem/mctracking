@@ -84,7 +84,7 @@ export function bestowFromGraveyard(behaviourOf: BehaviourOf, defId: string): bo
 }
 
 /** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
-export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start';
+export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start' || !!cast?.exileAfter;
 
 /** The number of time counters an impending permanent enters with (702.176a), from its keyword. */
 export function impendingCounters(behaviourOf: BehaviourOf, defId: string): number {

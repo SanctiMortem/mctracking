@@ -216,6 +216,11 @@ export interface CastInfo {
   manaFrom?: string[];
   manaFromIds?: string[];
   manaFromUnsure?: boolean;
+  /** How much mana each of `manaFrom` made, and how much of the floating mana the spell took (for "each mana from a Treasure spent to cast it"). */
+  manaFromCounts?: number[];
+  manaFromSpent?: number;
+  /** Rules engine: the effect that let it be cast says "if that spell would be put into a graveyard, exile it instead"; the engine's word, never the phone's. */
+  exileAfter?: boolean;
   /** Bargained (702.166a): whether the optional sacrifice was paid as it was cast (absent: the engine didn't ask). */
   bargained?: boolean;
   /** Gift (702.174): the opponent promised a gift as it was cast; null: asked, and no gift was promised. */

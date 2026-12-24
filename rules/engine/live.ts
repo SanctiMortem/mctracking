@@ -1737,6 +1737,10 @@ class Live {
     delete cast.ownPermission;
     delete cast.splitSecond;
     // 118.9a: only one alternative cost: "without paying its mana cost" can't be claimed together with another one
+    if (!duringResolution) delete cast.exileAfter;
+    // 608.2g: "you may cast that card" as something resolves, with nothing said about its cost: it is paid like any cast.
+    const paidNow = duringResolution && !cast.free && !cast.alt;
+    if (paidNow && this.table.defs[card.defId]?.manaCost === '' && !this.table.defs[card.defId]?.manaValue) { this.note(`${nameOfCard(this.table, iid)} isn't cast: it has no mana cost, so its cost can't be paid (118.6)`); return false; }
     // (retrace and prototype are not alternative costs).
     if (info.free && info.alt && !duringResolution && (ALT_KINDS as readonly string[]).includes(info.alt) && info.alt !== 'retrace' && info.alt !== 'prototype' && info.alt !== 'jump-start') throw new Error(`${def?.name ?? 'That spell'}: only one alternative cost can be applied to a spell (118.9a): cast it with ${info.alt === 'other' ? 'its other cost' : info.alt} or without paying its mana cost, not both`);
     if ((zone === 'graveyard' || zone === 'exile') && !cast.alt && !duringResolution && !grant) {
@@ -1875,7 +1879,7 @@ class Live {
     // 107.3b: cast without paying its mana cost (cascade, "you may cast it without paying"): X is 0, nothing to choose.
     if (cast.x === undefined && cast.free && /\{X\}/.test(castCost ?? def.manaCost ?? '')) cast.x = 0;
     // (An effect's free cast: X written only in an additional cost or the effects is still chosen, 107.3b is about {X} in the mana cost.)
-    if (cast.x === undefined && (!duringResolution || (!/\{X\}/.test(castCost ?? '') && !!spell && spell.kind === 'spell' && !!spell.additionalCosts?.some((c) => JSON.stringify(c).includes('"X"')))) && (/\{X\}/.test(castCost ?? '') || (spell?.kind === 'spell' && JSON.stringify(spell.effects).includes('"X"')))) {
+    if (cast.x === undefined && (!duringResolution || paidNow || (!/\{X\}/.test(castCost ?? '') && !!spell && spell.kind === 'spell' && !!spell.additionalCosts?.some((c) => JSON.stringify(c).includes('"X"')))) && (/\{X\}/.test(castCost ?? '') || (spell?.kind === 'spell' && JSON.stringify(spell.effects).includes('"X"')))) {
       cast.x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: choose X for ${def.name}` })) || 0);
     }
     // "X can't be 0" (Lair of the Hydra, some X spells): refused as it's cast.
@@ -2066,7 +2070,7 @@ class Live {
     const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name, undefined, undefined, undefined, pay?.sources) : [];
     // The mana spent to cast it (601.2h), for "if no mana was spent to cast it" (Satoru): the cost the
     // engine works out, unless it's free or the player paid their own way (then their word: unknown).
-    if (cast.manaSpent === undefined && !duringResolution) {
+    if (cast.manaSpent === undefined && (!duringResolution || paidNow)) {
       // (Free of its mana cost only: commander tax, cost increases and chosen additional costs are still mana spent on it, 118.9d.)
       if (cast.free) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, { mana: '{0}', label: def.name }, extras); if (!t?.total) cast.manaSpent = 0; else if (!pay?.self) cast.manaSpent = t.total; }
       else if (!pay?.self && !backDef) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras); if (t) cast.manaSpent = costTotal(t.parts); }
@@ -2127,7 +2131,7 @@ class Live {
       }
       this.flushFlex(seat);
       if (!backCost && !pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand${cast.commanderTax ? ` (plus {${cast.commanderTax}} commander tax, 903.8)` : ''}`);
-    } else if (!cast.free && !duringResolution) {
+    } else if (!cast.free && (!duringResolution || paidNow)) {
       this.tapSources(seat, pay);
       // 601.2f: the total cost, with the reductions and taxes the engine knows.
       const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras);
@@ -3410,6 +3414,8 @@ class Live {
         const wasCast = this.cast(c.seat, c.iid, {}, c.info, undefined, true, undefined, c.mvMax) !== false;
         if (!wasCast && fromHand && this.zoneOf(c.iid) === 'hand') for (let i = notesBefore; i < this.snap.notes.length; i++) this.snap.notes[i] = this.snap.notes[i].split(fromHand).join(`${this.table.players[c.seat]?.name}'s card`);
         if (wasCast) continue;
+        // "If you do, …" (Conduit of Worlds): done once the spell has been cast, so it never stops that very cast.
+        if (wasCast && c.then?.length && this.stack.items.some((i) => i.kind === 'spell' && i.source.iid === c.iid)) this.resolveNow(c.seat, top.source.iid ?? c.iid, { oracleId: `then:${top.id}`, name: top.source.name, source: 'reader', version: 1, schema: 1, faces: [{ name: top.source.name, abilities: [{ kind: 'spell', effects: c.then }] }] } as unknown as CardBehaviour, 0, 0, c.then);
         // Not cast after all (an additional cost it couldn't pay, 601.2h): discover puts it into the hand, cascade on the bottom with the rest, in a random order.
         if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
         if (c.otherwise === 'bottom_random') {
@@ -4500,7 +4506,7 @@ function eventKinds(b: CardBehaviour): string[] {
  * (unless it already says so, or is only telling them what the engine did or what to check).
  */
 export function asInstruction(note: string): string {
-  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards); nothing there could be put| and found (no|only \d+) | leaves the stack and returns to /i.test(note)) return note;
+  if (/by hand|check|the engine |if you want|decides|\?$|more than one target|limits on|a different cost|it stays on the stack$|can't win the game \(|stays where it is \(400\.4a\)$|nothing is exchanged: |isn't cast: |searches only the top \d+ cards|can't search libraries|looked at the top (card|\d+ cards); nothing there could be put| and found (no|only \d+) | leaves the stack and returns to /i.test(note)) return note;
   return `${note} — do it by hand`;
 }
 

@@ -201,6 +201,7 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'may': return `${who}may ${all(x.effects)}`;
     // "If its mana value is at most 3, return it to the battlefield; otherwise return it to your hand."
     case 'if': return (x.else as unknown[] | undefined)?.length ? `if ${conditionWords(x.condition as Condition)}, ${all(x.then)}; otherwise ${all(x.else)}` : all(x.then);
+    case 'cast_now': return `${who}cast ${what} now, paying its costs`;
     case 'choose': return `choose ${what || 'one'}`;
     case 'for_each': return `for each ${typeof x.of === 'object' ? specWords({ ...(x.of as ObjectSpec), quantifier: 'a' }).replace(/^an? /, '') : String(x.of).replace(/^each_/, '').replace(/_/g, ' ')}: ${all(x.effects)}`;
     case 'unparsed': return String(x.text ?? 'what the card says');
