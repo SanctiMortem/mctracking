@@ -10,7 +10,7 @@
  *  - replace-X01 614.12 / 616.1f: "enter untapped" from one permanent doesn't stop another's "enters with counters".
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { cast, type CardSpec, type LiveTable, life, notes, printed, type Q, rec, settle, spell, table } from './liveZonesKit';
+import { cast, type CardSpec, type LiveTable, life, notes, printed, type Q, picking, rec, settle, spell, table } from './liveZonesKit';
 
 /** Answer with `answer` (undefined: the plain choice) and pass priority until `stop`; every question is logged in `asked`. */
 function run(g: LiveTable, answer: (q: Q) => unknown, stop: (g: LiveTable) => boolean, asked: string[] = []) {
@@ -141,6 +141,37 @@ describe('replace-05 · 615.7: a numbered shield is used up by damage outside a 
     expect(life(g)).toEqual([40, 40]); // Bear's 2 prevented and dealt back; Aegis takes it
     cast(g, 'Shock', 0, [{ seat: 0 }]); settle(g);
     expect(life(g)[0]).toBe(38);
+  });
+});
+
+describe('replace-04 · 614.1a, 701.36a: populate creates a token, so token replacement effects apply to it', () => {
+  const CARDS: Record<string, CardSpec> = { Lives: ['Enchantment', '', undefined, 4], Visit: ['Enchantment', '', undefined, 5], Muster: ['Sorcery', ''], Grow: ['Sorcery', ''] };
+  const soldier = { name: 'Soldier', power: '1', toughness: '1', colors: ['white'], types: ['creature', 'Soldier'] };
+  const records: Record<string, CardBehaviour> = {
+    // Twice that many tokens instead.
+    Lives: rec('Lives', [{ kind: 'replacement', effect: { kind: 'multiply', what: 'tokens', factor: 2, who: 'you' } }] as never),
+    // Creature tokens you would create are 4/4 Angels instead (Divine Visitation's shape).
+    Visit: rec('Visit', [{ kind: 'replacement', effect: { kind: 'instead', event: { on: 'token_created', who: 'you', what: { quantifier: 'a', types: ['creature'] } }, effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Angel', power: '4', toughness: '4', colors: ['white'], types: ['creature', 'Angel'], keywords: ['flying'] } }] } }] as never),
+    Muster: spell('Muster', [{ kind: 'create_token', who: 'you', amount: 1, token: soldier }] as never),
+    Grow: spell('Grow', [{ kind: 'keyword_action', name: 'populate', who: 'you', rule: '701.36' }] as never),
+  };
+  const tokens = (g: LiveTable) => g.t.players[0].zones.battlefield.filter((i) => g.t.cards[i].isToken).map((i) => g.t.defs[g.t.cards[i].defId].name);
+  it('replace-04: populate with a token doubler out makes two tokens', () => {
+    const g = table(CARDS, [['Lives', 'Muster', 'Grow'], []], records);
+    g.put(0, 'Lives');
+    g.act({ kind: 'start' });
+    cast(g, 'Muster'); settle(g);
+    expect(tokens(g)).toHaveLength(2);
+    cast(g, 'Grow'); settle(g, picking(g));
+    expect(tokens(g)).toEqual(['Soldier', 'Soldier', 'Soldier', 'Soldier']);
+  });
+  it('replace-04: populate under an "instead" token change makes the other token', () => {
+    const g = table(CARDS, [['Muster', 'Visit', 'Grow'], []], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Muster'); settle(g);
+    g.put(0, 'Visit');
+    cast(g, 'Grow'); settle(g, picking(g));
+    expect(tokens(g).sort()).toEqual(['Angel', 'Soldier']);
   });
 });
 

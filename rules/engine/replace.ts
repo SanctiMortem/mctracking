@@ -340,13 +340,15 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       }
       case 'copy': {
         // A token copy made as the table's own copy (707.8, a transformed permanent) is a token being created too (614.1a, "plus an additional token").
+        // Populate (701.36a) makes one this way too. So doublers, "plus an additional token" and "instead" effects
+        // apply as to any created token: worked out as that creation, each copy of the original then being the table's copy.
         const from = table.cards[e.iid];
         const fromDef = from ? (from.faceDown ? FACE_DOWN_COPY_DEF : table.defs[defIdOf(from)]) : undefined;
-        const changers = fromDef ? multiplies(reps, 'tokens').filter((r) => whoCovers(r.effect.who, e.seat, r.controller)) : [];
-        if (!fromDef || !changers.some((r) => r.effect.also)) { out.push(e); break; }
-        const made = plusTokens({ type: 'token_create', seat: e.seat, def: fromDef, count: 1 }, changers, ctx);
-        for (let k = 0; k < Math.max(1, made[0].count); k++) out.push(e);
-        out.push(...made.slice(1));
+        if (!fromDef) { out.push(e); break; }
+        for (const m of replaceEvents([{ type: 'token_create', seat: e.seat, def: fromDef, count: 1 }], ctx)) {
+          if (m.type === 'token_create' && m.def.id === fromDef.id && m.seat === e.seat) { for (let k = 0; k < m.count; k++) out.push(e); }
+          else out.push(m);
+        }
         break;
       }
       case 'counter': {
