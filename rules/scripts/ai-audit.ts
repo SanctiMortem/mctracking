@@ -52,7 +52,8 @@
  *    a return, damage, bounce, shuffle away, tap, goad, -N/-N, can't attack / block, gain control, counter a spell; also
  *    inside "if" and "you may") had its own permanent, its own spell or itself as that target. Counted also when no
  *    opposing target was legal (it needn't have used it; the reason says which). Not counted: a slot that only takes
- *    "you control" things, a flicker, a target that is helped as well, fights. Triggers' targets are not looked at.
+ *    "you control" things, a flicker, a target that is helped as well, fights,
+ *    a card in its own graveyard. Triggers' targets are not looked at.
  *  bad_discard — a discard at its own cleanup that put a land away while it had fewer than 5 lands on the
  *    battlefield and no land left in hand, or a nonland card while it had 7+ lands and kept a land in hand.
  *  unused_mana — mana in its pool (from its own mana abilities, its payments, or its own triggers) that was gone after
@@ -379,11 +380,13 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
       const theirs = S.players.flatMap((p) => p.zones.battlefield).filter((i) => S.cards[i] && S.cards[i].controller !== seat && !S.players[S.cards[i].controller]?.lost && creature(i));
       const me = S.players[seat];
       // Strict: everything of theirs hits back at once and none of it is blocked; poison and commander damage: not judged.
+      if (process.env.AUDIT_DEBUG) trace(`   no attack at life ${me.life}: theirs ${theirs.map((i) => `${nameOf(S, i)}${S.cards[i].tapped ? '(T)' : ''} ${hit(i)}`).join(', ')}`);
       if (theirs.reduce((n, i) => n + hit(i), 0) >= me.life) return;
       if (theirs.some((i) => chars(i)?.keywords.some((k) => /infect|toxic|poisonous/.test(k)) || (S.cards[i].commander && Object.values(me.commanderDamage ?? {}).some((n) => n + hit(i) >= 21)))) return;
       const good: { iid: string; d: SeatId }[] = [];
       for (const ch of attackChoices(ev, bO, chars)) {
         const c = S.cards[ch.iid];
+        if (process.env.AUDIT_DEBUG) trace(`   no attack: ${nameOf(S, ch.iid)} hits for ${hit(ch.iid)}, options ${ch.options.length}`);
         if (hit(ch.iid) <= 0) continue;
         // A creature kept home for its own {T} ability is a choice.
         const abs = bO(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities ?? [];
@@ -509,7 +512,8 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
       const pol = new Set(about.map(polarity));
       if (pol.has('harm') && !pol.has('help')) {
         judged.harmfulTargets++;
-        const mineT = chosen.find(isMine);
+        // (A card in its own graveyard exiled or put away for a benefit is not harm: permanents, players and spells only.)
+        const mineT = chosen.find((x) => isMine(x) && !('iid' in x && !onBattlefield(S, x.iid)));
         if (!mineT || spec?.controller === 'you') continue; // the card only takes its own
         if (about.some((e) => e.kind === 'exile') && comesBack) continue;
         const legal = legalOf(false);
