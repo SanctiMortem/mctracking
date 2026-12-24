@@ -344,7 +344,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   type Step4 = Step & { s?: ActiveStatic; only?: string; /** 305.7: sets a basic land type, so what it covers loses its abilities here. */ blanks: boolean };
   const steps4: Step4[] = [
     // 722.2b: a station permanent with enough charge counters is a creature with its box's power and toughness.
-    ...stationed.map((x): Step4 => ({ ts: x.ts, blanks: false, run: () => { const w = work.get(x.iid)!; if (!w.types.some((t) => t.toLowerCase() === 'creature')) w.types.push('Creature'); w.power = x.power; w.toughness = x.toughness; } })),
+    ...stationed.map((x): Step4 => ({ ts: x.ts, only: x.iid, blanks: false, run: () => { const w = work.get(x.iid)!; if (!w.types.some((t) => t.toLowerCase() === 'creature')) w.types.push('Creature'); w.power = x.power; w.toughness = x.toughness; } })),
     ...statics.filter((s) => s.effect.kind === 'add_types' || s.effect.kind === 'animate').map((s): Step4 => ({ ts: s.timestamp, s, blanks: s.effect.kind === 'animate' && basic(s.effect.setSubtypes), run: () => apply(s, ['add_types', 'animate'], (w) => {
       const e = s.effect;
       if (e.kind === 'add_types') {
