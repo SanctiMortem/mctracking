@@ -61,7 +61,7 @@ import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { lastKnown, lastLeft } from '../state/delayed';
 import { STEPS } from '@/game/types';
-import { EngineStuck, tick, withBudget } from './budget';
+import { EngineStuck, tick, timeUsed, withBudget } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
@@ -3706,6 +3706,16 @@ class Live {
     this.snap = { ...snap, passLevel: { ...rest, [String(seat)]: level } };
   }
 
+  /**
+   * Hundreds of triggers resolving in one step (Scute Swarm): between two of them is a place to stop before the
+   * step runs out of time and the engine gives up (rules/engine/budget.ts). The player with priority passes to go on.
+   */
+  pausesHere(share: number): boolean {
+    if (timeUsed() <= share) return false;
+    this.note(`${this.stack.items.length} more on the stack: pass to go on resolving`);
+    return true;
+  }
+
   skipIdle() {
     for (let guard = 0; guard < 600; guard++) {
       tick('passing priority');
@@ -3721,6 +3731,8 @@ class Live {
         if (!this.flowOn() || this.stopsOnStack(seat)) return;
         // "Resolve one": this player passed for the top item only; this is their next priority with more to come.
         if ((this.snap.stopAfter ?? []).includes(seat)) return;
+        // (With the active player if possible: the turn is theirs.)
+        if (guard > 0 && this.pausesHere(seat === this.table.activeSeat ? 0.5 : 0.7)) return;
         this.pass(seat);
         continue;
       }
@@ -4339,6 +4351,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           if (live.table.players.length > 1) throw new Error('Resolve all is for a solo table: everyone gets priority for each item');
           for (let guard = 0; guard < 5000 && live.stack.items.length && !live.snap.pending && live.stack.priority === action.seat; guard++) {
             tick('resolving the whole stack');
+            if (guard > 0 && live.pausesHere(0.5)) break;
             live.pass(action.seat);
           }
           live.skipIdle();

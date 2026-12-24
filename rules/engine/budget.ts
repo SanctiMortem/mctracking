@@ -19,18 +19,24 @@ export class EngineStuck extends Error {
 /** How much one step may do: rounds of any one loop, and time (Hermes on a phone runs this code many times slower than node). */
 export const BUDGET = { rounds: 20000, ms: 8000 };
 
-interface Budget { deadline: number; rounds: Map<string, number>; checks: number; limit: number }
+interface Budget { from: number; deadline: number; rounds: Map<string, number>; checks: number; limit: number }
 let active: Budget | null = null;
 
 /** Run one engine step under a budget. */
 export function withBudget<T>(fn: () => T, opts: { ms?: number; rounds?: number } = {}): T {
   const prev = active;
-  active = { deadline: Date.now() + (opts.ms ?? BUDGET.ms), rounds: new Map(), checks: 0, limit: opts.rounds ?? BUDGET.rounds };
+  const from = Date.now();
+  active = { from, deadline: from + (opts.ms ?? BUDGET.ms), rounds: new Map(), checks: 0, limit: opts.rounds ?? BUDGET.rounds };
   try {
     return fn();
   } finally {
     active = prev;
   }
+}
+
+/** How much of the step's time is used, 0 to 1 (0 outside a step): work that can stop halfway stops before the limit. */
+export function timeUsed(): number {
+  return active ? (Date.now() - active.from) / Math.max(1, active.deadline - active.from) : 0;
 }
 
 /** One round of an engine loop: throws `EngineStuck` when the step has done too much. */
