@@ -2162,8 +2162,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) {
           // "Sacrifice it / this": that object; otherwise the player chooses one of theirs.
           const keep = e.what.quantifier === 'this' || e.what.quantifier === 'that';
-          // "Sacrifice another creature": the source isn't one of the choices.
-          const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep ? e.what.quantifier : e.what.quantifier === 'another' ? 'another' : 'a' };
+          // "Sacrifice another creature": the source isn't one of the choices. "Sacrifice any number of lands" /
+          // "up to two creatures": from none to all (or that many), the player's choice (701.21a).
+          const q = e.what.quantifier;
+          const spec: ObjectSpec = { ...e.what, controller: 'you', quantifier: keep || q === 'another' || q === 'any_number' || q === 'up_to' ? q : 'a' };
           // "Sacrifices all creatures they control": every one of that player's, no choice (701.21a).
           const all = e.what.quantifier === 'each' || e.what.quantifier === 'another_each';
           const iids = all
@@ -2694,7 +2696,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const statLimit = e.what.stat ? (typeof e.what.stat.value === 'number' ? e.what.stat.value : st) : undefined;
         const statText = e.what.stat && statLimit !== undefined && statLimit !== null && !/ with (mana value|power|toughness)/.test(kindWords) ? ` with ${e.what.stat.stat === 'power_and_toughness' ? 'total power and toughness' : e.what.stat.stat.replace('_', ' ')} ${compareWords(e.what.stat.op, String(statLimit))}` : '';
         const searchText = (anyNumber ? `any number of ${searchWords(2, true, kindWords).replace(/^up to two /, '')}` : searchWords(n, !!e.upTo, kindWords)) + statText;
-        const a = ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, ...(must > 0 ? { min: must } : {}), to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), ...(total ? { total } : {}), text: `${seatName(seat)}: search for ${searchText}${total ? ` with ${totalWords(total)}` : ''}` });
+        // "Up to that many" with none (Scapeshift after sacrificing no land): still a search (and the shuffle), nothing to find or ask.
+        const a = n <= 0 && !anyNumber ? [] : ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, ...(must > 0 ? { min: must } : {}), to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), ...(total ? { total } : {}), text: `${seatName(seat)}: search for ${searchText}${total ? ` with ${totalWords(total)}` : ''}` });
         if (a === undefined) return manual(`search your library for ${describeSpec(e.what)} → ${e.to.replace('_', ' ')}${e.tapped ? ' tapped' : ''}${e.shuffle ? ', then shuffle' : ''}`);
         let picked = (a as string[]).filter((iid) => c.fit.includes(iid) || c.unsure.includes(iid)).slice(0, n);
         if (total) checkTotal(picked, total);

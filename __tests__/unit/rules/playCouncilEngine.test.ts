@@ -3,7 +3,7 @@
  * Made-up cards with records written like the council's (no printed card text).
  */
 import { blockRestriction } from '@/rules/engine/combat';
-import { chars, rec, setup, table, type CardSpec, type LiveTable } from './liveZonesKit';
+import { chars, names, nameOf, rec, settle, setup, table, type CardSpec, type LiveTable, type Q } from './liveZonesKit';
 
 /** Pass every question with the eager answer until the block question (or main 2) comes up; returns it. */
 function toBlockQuestion(g: LiveTable) {
@@ -62,5 +62,90 @@ describe('PC-01: "creatures with power less than this one\'s can\'t block" (Cham
     expect(toBlockQuestion(g)).toBeNull();
     expect(g.snap.notes.join('\n')).not.toMatch(/check whether/);
     expect(g.t.players[1].life).toBe(36);
+  });
+});
+
+describe('PC-02: "sacrifice any number of …" / "up to N …" lets the player choose how many (Scapeshift, 701.21a)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Shift: ['Sorcery', '', undefined, 4, '{2}{G}{G}'],
+    Cull: ['Sorcery', '', undefined, 2, '{1}{B}'],
+    Wing: ['Creature — Human Soldier', '', ['3', '3'], 3, '{2}{B}'],
+  };
+  const RECORDS = {
+    // "Sacrifice any number of lands. Search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle."
+    Shift: rec('Shift', [{ kind: 'spell', effects: [
+      { kind: 'sacrifice', who: 'you', what: { quantifier: 'any_number', types: ['land'] } },
+      { kind: 'search_library', countAmount: { ref: 'sacrificed_this_way' }, who: 'you', what: { quantifier: 'a', noun: 'card', zone: 'library', controller: 'you', types: ['land'] }, to: 'battlefield', tapped: true, upTo: true, shuffle: true }] }] as never),
+    // "Sacrifice up to two creatures. Draw a card for each creature sacrificed this way."
+    Cull: rec('Cull', [{ kind: 'spell', effects: [
+      { kind: 'sacrifice', who: 'you', what: { quantifier: 'up_to', count: 2, types: ['creature'] } },
+      { kind: 'draw', who: 'you', amount: { ref: 'sacrificed_this_way' } }] }] as never),
+    // "When this enters, you may sacrifice any number of other creatures. If you do, draw that many cards." (Sephiroth's shape)
+    Wing: rec('Wing', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [
+      { kind: 'may', who: 'you', effects: [{ kind: 'sacrifice', who: 'you', what: { quantifier: 'any_number', types: ['creature'], notThis: true } }], ifDo: [{ kind: 'draw', who: 'you', amount: { ref: 'sacrificed_this_way' } }] }] }] as never),
+  };
+  /** A table with `field` on seat 0's battlefield, `hand` in its hand and five more Forests in its library. */
+  const scene = (hand: string[], field: string[]) => {
+    const g = table(CARDS, [[...hand, ...field, 'Forest', 'Forest', 'Forest', 'Forest', 'Forest'], []], RECORDS, false);
+    g.put(0, ...field);
+    setup(g, { type: 'move', seat: 0, iids: [...g.t.players[0].zones.hand].filter((i) => nameOf(g, i) === 'Forest'), to: 'library' });
+    g.act({ kind: 'start' });
+    return g;
+  };
+  const asked: Q[] = [];
+  /** Answer the sacrifice question with the first `n` offered, a search with as many as it allows; "may": yes. */
+  const sacrificing = (g: LiveTable, n: number) => (q: Q): unknown => {
+    asked.push(q);
+    if (q.kind === 'choose_objects') return q.among.slice(0, n);
+    if (q.kind === 'search') return q.among.slice(0, q.max);
+    return true;
+  };
+  beforeEach(() => { asked.length = 0; });
+
+  it('any number of lands: asked 0..all; two sacrificed, then up to two found', () => {
+    const g = scene(['Shift'], ['Forest', 'Forest', 'Forest', 'Forest']);
+    const library = names(g, 'library').length;
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Shift'), pay: { self: true } });
+    settle(g, sacrificing(g, 2));
+    const sac = asked.find((q) => q.kind === 'choose_objects');
+    expect(sac && sac.kind === 'choose_objects' ? [sac.min, sac.max, sac.text] : null).toEqual([0, 4, 'Gabo: Shift — sacrifice any number of lands']);
+    const search = asked.find((q) => q.kind === 'search');
+    expect(search && search.kind === 'search' ? search.max : null).toBe(2);
+    expect(names(g, 'graveyard').filter((n) => n === 'Forest')).toHaveLength(2);
+    expect(names(g, 'battlefield').filter((n) => n === 'Forest')).toHaveLength(4);
+    expect(names(g, 'library')).toHaveLength(library - 2);
+  });
+
+  it('any number of lands: none sacrificed, nothing searched for', () => {
+    const g = scene(['Shift'], ['Forest', 'Forest', 'Forest', 'Forest']);
+    const library = names(g, 'library').length;
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Shift'), pay: { self: true } });
+    settle(g, sacrificing(g, 0));
+    expect(names(g, 'battlefield').filter((n) => n === 'Forest')).toHaveLength(4);
+    expect(names(g, 'graveyard')).toEqual(['Shift']);
+    expect(names(g, 'library')).toHaveLength(library);
+    // Still a search for up to zero cards (and its shuffle), with no question to answer.
+    expect(asked.some((q) => q.kind === 'search')).toBe(false);
+    expect(g.log.some((e) => e.type === 'search_library' && e.seat === 0)).toBe(true);
+  });
+
+  it('up to two creatures: asked 0..2, one sacrificed draws one', () => {
+    const g = scene(['Cull'], ['Bear', 'Elf', 'Ogre']);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Cull'), pay: { self: true } });
+    settle(g, sacrificing(g, 1));
+    const sac = asked.find((q) => q.kind === 'choose_objects');
+    expect(sac && sac.kind === 'choose_objects' ? [sac.min, sac.max] : null).toEqual([0, 2]);
+    expect(names(g, 'graveyard').sort()).toEqual(['Bear', 'Cull']);
+    expect(names(g, 'hand')).toEqual(['Forest']);
+  });
+
+  it('may sacrifice any number of other creatures, draw that many (Sephiroth\'s shape): two of two, not itself', () => {
+    const g = scene(['Wing'], ['Bear', 'Elf']);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Wing'), pay: { self: true } });
+    settle(g, sacrificing(g, 9));
+    const sac = asked.find((q) => q.kind === 'choose_objects');
+    expect(sac && sac.kind === 'choose_objects' ? [sac.min, sac.max, sac.among.map((i) => nameOf(g, i)).sort()] : null).toEqual([0, 2, ['Bear', 'Elf']]);
+    expect(names(g, 'battlefield')).toEqual(['Wing']);
+    expect(names(g, 'hand')).toEqual(['Forest', 'Forest']);
   });
 });
