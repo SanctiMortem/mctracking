@@ -3527,8 +3527,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         const iids = objects(what, i);
         if (iids === null) return manual(`${e.rule.kind.replace(/_/g, ' ')} ${e.duration.replace(/_/g, ' ')}`);
+        // 608.2h, 107.3: "base power and toughness X/X": the numbers are worked out once, now. The lasting rule keeps
+        // them as numbers: later nothing knows this ability's X.
+        let rule = e.rule;
+        if (rule.kind === 'set_pt' || rule.kind === 'pump_all') {
+          const [power, toughness] = [rule.power, rule.toughness].map((n) => (n === undefined ? undefined : amount(n)));
+          if (power === null || toughness === null) return manual(`${rule.kind === 'set_pt' ? 'base power and toughness' : 'power and toughness change'} ${e.duration.replace(/_/g, ' ')} (the engine can't work out the numbers)`);
+          rule = { ...rule, ...(power !== undefined ? { power } : {}), ...(toughness !== undefined ? { toughness } : {}) } as typeof rule;
+        }
         // "During its controller's next untap step": timed by that permanent's controller, not this effect's.
-        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'rule', iid, rule: e.rule, until: e.duration, by: e.duration === 'until_controllers_next_untap' ? table.cards[iid]?.controller ?? me : me, turn: table.turn, source: item.source.iid } });
+        for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'rule', iid, rule, until: e.duration, by: e.duration === 'until_controllers_next_untap' ? table.cards[iid]?.controller ?? me : me, turn: table.turn, source: item.source.iid } });
         return;
       }
       case 'change_targets': {

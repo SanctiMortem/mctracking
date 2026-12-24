@@ -198,3 +198,36 @@ describe('PC-11: an ability about an object that left reads what it last was, al
     expect(dies('Mourner', first).t.players[0].life).toBe(45);
   });
 });
+
+describe('PC-12: "creatures you control have base power and toughness X/X until end of turn" (Mirror Entity, 608.2h)', () => {
+  const CARDS: Record<string, CardSpec> = { Mirror: ['Creature — Shapeshifter', '', ['1', '1'], 3] };
+  const RECORDS = {
+    Mirror: rec('Mirror', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{X}' }], isManaAbility: false, effects: [
+      { kind: 'rule', rule: { kind: 'set_pt', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, power: 'X', toughness: 'X', layer: '7b' }, duration: 'end_of_turn' }] }] as never),
+  };
+  const withX = (x: number) => {
+    const g = table(CARDS, [['Mirror', 'Bear', 'Elf'], ['Ogre']], RECORDS, false);
+    g.put(0, 'Mirror', 'Bear').put(1, 'Ogre');
+    setup(g, { type: 'counter', seat: 0, iid: g.field('Bear')[0], kind: '+1/+1', delta: 1 });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Mirror')[0], index: 0, x, pay: { self: true } } as never);
+    return settle(g);
+  };
+  const size = (g: LiveTable, name: string, seat = 0) => { const c = chars(g, g.field(name, seat)[0]); return [c?.power, c?.toughness]; };
+
+  it('X = 3: 3/3 with counters on top, only yours, only the ones there as it resolved (611.2c)', () => {
+    const g = withX(3);
+    expect(size(g, 'Mirror')).toEqual([3, 3]);
+    expect(size(g, 'Bear')).toEqual([4, 4]);
+    expect(size(g, 'Ogre', 1)).toEqual([4, 4]);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Elf'), pay: { self: true } } as never);
+    settle(g);
+    expect(size(g, 'Elf')).toEqual([1, 1]);
+  });
+
+  it('X = 0: toughness 0 dies; a creature with a +1/+1 counter lives as a 1/1', () => {
+    const g = withX(0);
+    expect(names(g, 'graveyard')).toEqual(['Mirror']);
+    expect(size(g, 'Bear')).toEqual([1, 1]);
+  });
+});
