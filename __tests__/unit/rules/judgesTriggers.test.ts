@@ -50,6 +50,23 @@ for (const card of ['Kozilek, Butcher of Truth', 'Vigor']) for (const blank of [
   expect(s.zoneOf(k)).toBe('library');
 });
 
+it('triggers-X03: Ulamog, the Infinite Gyre without abilities dies: shuffled into the library', () => {
+  const card = 'Ulamog, the Infinite Gyre';
+  const s = new Scene([{ hand: ['Hush', 'Fell'], battlefield: [card], library: ['Island', 'Island'] }, { library: ['Island'] }], {
+    extra: [made('Hush', 'Sorcery', 'Creatures lose all abilities until end of turn.'), made('Fell', 'Sorcery', 'Destroy all creatures.')],
+    behaviours: { Fell: rec('Fell', [{ kind: 'spell', effects: [{ kind: 'destroy', what: { quantifier: 'each', types: ['creature'] } }] }]) },
+  });
+  s.start();
+  const k = s.find(card, 0, 'battlefield');
+  s.cast('Hush');
+  s.drain('r');
+  expect(s.chars(k)?.noAbilities).toBe(true);
+  s.cast('Fell');
+  s.drain('d');
+  expect(s.errors).toEqual([]);
+  expect(s.zoneOf(k)).toBe('library');
+});
+
 // 603.2c: two instructions of one resolution are two events (Tempt with Vengeance: yours, then one more for each opponent who accepted).
 it('triggers-02: Staff of the Storyteller gets a story counter for each creation event', () => {
   const s = new Scene([{ hand: ['Tempt with Vengeance'], battlefield: ['Staff of the Storyteller'], library: ['Island', 'Island'] }, { library: ['Island'] }]);
@@ -209,6 +226,35 @@ it('triggers-X02: Goldspan Dragon targeted twice by one spell makes one Treasure
   expect(s.all('Treasure', 0).length).toBe(1);
 });
 
+// The other tempting offers, with the opponents' part first and yours after it: the opponent who searched and found
+// nothing still counts as having searched.
+it('triggers-02: Tempt with Discovery, an opponent searches and finds nothing: you search again', () => {
+  const s = new Scene([{ hand: ['Tempt with Discovery'], library: ['Island', 'Forest', 'Swamp'] }, { library: ['Lab Bear'] }]);
+  s.start();
+  s.cast('Tempt with Discovery');
+  const lands: string[] = ['Island', 'Forest', 'Swamp'].map((n) => s.find(n, 0));
+  resolveThrough(s, 'Tempt', (q) => {
+    if (q.kind === 'may') return true;
+    const among = (q as { among?: string[] }).among ?? [];
+    const land = among.find((x) => lands.includes(x));
+    return land ? ([land] as Answer) : eagerAnswer(q);
+  });
+  s.drain('rest');
+  expect(s.errors).toEqual([]);
+  expect(lands.filter((x) => s.zoneOf(x) === 'battlefield').length).toBe(2);
+});
+it('triggers-02: Tempt with Bunnies, an opponent accepts: two draws, two Rabbits, two events', () => {
+  const s = new Scene([{ hand: ['Tempt with Bunnies'], battlefield: ['Staff of the Storyteller'], library: ['Island', 'Island', 'Island'] }, { library: ['Island', 'Island'] }]);
+  const staff = s.find('Staff of the Storyteller', 0, 'battlefield');
+  s.start();
+  s.cast('Tempt with Bunnies');
+  resolveThrough(s, 'Tempt');
+  s.drain('rest');
+  expect([s.all('Rabbit', 0).length, s.all('Rabbit', 1).length]).toEqual([2, 1]);
+  expect([s.t.players[0].zones.hand.length, s.t.players[1].zones.hand.length]).toEqual([2, 1]);
+  expect(s.t.cards[staff].counters.story ?? 0).toBe(2);
+});
+
 // "Create an X. Then create a Y." (as the reader reads it) is two events; "create an X and a Y" (one instruction, two
 // effects in the record) is one.
 const TOKENS = [
@@ -246,4 +292,15 @@ it('keywords-04: a spell targeting a ward creature with both its targets makes o
   expect(s.errors).toEqual([]);
   expect(s.snap!.stack.items.some((i) => i.source.name === T)).toBe(true);
   expect(s.snap!.stack.items.filter((i) => /ward/.test(i.text)).length).toBe(1);
+});
+it('keywords-04: two different ward creatures targeted by one spell make a ward trigger each', () => {
+  const W = 'Ward Turtle', V = 'Ward Tortoise', T = 'Twofold Trick';
+  const s = new Scene([{ hand: [T], library: ['Island'] }, { battlefield: [W, V], library: ['Island'] }], {
+    extra: [...[W, V].map((n) => made(n, 'Creature — Turtle', 'Ward {4}', { power: '4', toughness: '4' })), made(T, 'Instant', 'Tap target creature. Put a +1/+1 counter on target creature.')],
+  });
+  s.start();
+  s.cast(T);
+  for (const n of [W, V]) s.act({ kind: 'answer', seat: 0, answer: [s.find(n, 1, 'battlefield')] as never });
+  expect(s.errors).toEqual([]);
+  expect(s.snap!.stack.items.filter((i) => /ward/.test(i.text)).length).toBe(2);
 });
