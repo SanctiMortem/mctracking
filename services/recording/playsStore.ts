@@ -6,7 +6,7 @@
  * 42P01 (undefined_table), which is caught, so no route 500s and the recap reads as before.
  * Logs ids only, never text (R-S3). Neon HTTP has no transactions: each write is one statement.
  */
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 
 import { narrationCorrections, narrationPlays } from '@/db/schema';
 import { db } from '@/services/db';
@@ -76,36 +76,34 @@ export async function loadPlays(matchId: string, seatNames: string[]): Promise<S
   );
 }
 
-/** Null when the table is missing. */
-export async function insertCorrection(
+/**
+ * The fixes of one tap, in one statement: all or none are stored, and they share `created_at`
+ * (now() is fixed within a statement), which is how undo finds them. False when the table is missing.
+ */
+export async function insertCorrections(
   matchId: string,
   userId: string,
-  c: Pick<Correction, 'kind' | 'target' | 'patch'>,
-): Promise<string | null> {
+  fixes: Pick<Correction, 'kind' | 'target' | 'patch'>[],
+): Promise<boolean> {
+  if (fixes.length === 0) return true;
   return orOff(async () => {
-    const [row] = await db
-      .insert(narrationCorrections)
-      .values({ matchId, kind: c.kind, target: c.target, patch: c.patch as Record<string, unknown>, createdBy: userId })
-      .returning({ id: narrationCorrections.id });
-    return row.id;
-  }, null);
-}
-
-/** "Undo my last fix": the caller's newest correction (and the voice fix made with it in the same tap). */
-export async function undoLastCorrection(matchId: string, userId: string): Promise<boolean> {
-  return orOff(async () => {
-    const mine = await db
-      .select({ id: narrationCorrections.id, createdAt: narrationCorrections.createdAt })
-      .from(narrationCorrections)
-      .where(and(eq(narrationCorrections.matchId, matchId), eq(narrationCorrections.createdBy, userId)))
-      .orderBy(desc(narrationCorrections.createdAt))
-      .limit(2);
-    if (mine.length === 0) return false;
-    // One tap can store two rows (the line + "that voice is X"), written within a second.
-    const ids = mine.filter((m) => mine[0].createdAt.getTime() - m.createdAt.getTime() < 2000).map((m) => m.id);
-    for (const id of ids) await db.delete(narrationCorrections).where(eq(narrationCorrections.id, id));
+    await db.insert(narrationCorrections).values(
+      fixes.map((c) => ({ matchId, kind: c.kind, target: c.target, patch: c.patch as Record<string, unknown>, createdBy: userId })),
+    );
     return true;
   }, false);
+}
+
+/** "Undo my last fix": everything the caller's newest tap stored (the line + "that voice is X"). */
+export async function undoLastCorrection(matchId: string, userId: string): Promise<void> {
+  await orOff(async () => {
+    await db.execute(sql`
+      DELETE FROM narration_corrections
+      WHERE match_id = ${matchId} AND created_by = ${userId} AND created_at = (
+        SELECT max(created_at) FROM narration_corrections WHERE match_id = ${matchId} AND created_by = ${userId}
+      )
+    `);
+  }, undefined);
 }
 
 /** The stored plays as written (support deletion, publish scrub). */

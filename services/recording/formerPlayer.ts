@@ -70,6 +70,7 @@ export function scrubPlays(plays: unknown[], name: string, voices: Set<string>):
       result_owner: swap(play.result_owner),
       target_players: Array.isArray(play.target_players) ? play.target_players.map(swap) : play.target_players,
       candidates: Array.isArray(play.candidates) ? play.candidates.map(swap) : play.candidates,
+      holders: Array.isArray(play.holders) ? play.holders.map(swap) : play.holders,
       ...(play.quote && (voices.has(String(play.speaker)) || swap(play.actor) === FORMER_PLAYER) ? { quote: null } : {}),
     };
     if (JSON.stringify(next) !== JSON.stringify(play)) changed = true;

@@ -41,7 +41,7 @@ import {
   applyCorrections,
   parseCorrection,
 } from '@/services/recording/plays';
-import { insertCorrection, loadPlays, rawPlays, setRawPlays, undoLastCorrection } from '@/services/recording/playsStore';
+import { insertCorrections, loadPlays, rawPlays, setRawPlays, undoLastCorrection } from '@/services/recording/playsStore';
 import { playQuotesForPublish, quotesForPublish } from '@/services/recording/publishQuotes';
 import { canPublishEarly, isReviewFinished, publishEarlyFrom } from '@/services/recording/transcriptRules';
 
@@ -569,10 +569,7 @@ export async function correctNarration(userId: string, matchId: string, body: un
     if (typeof c === 'string') return { invalid: c };
     clean.push(c);
   }
-  for (const c of clean) {
-    const id = await insertCorrection(matchId, userId, c);
-    if (!id) return { unavailable: true };
-  }
+  if (!(await insertCorrections(matchId, userId, clean))) return { unavailable: true };
   return fresh(userId, matchId);
 }
 

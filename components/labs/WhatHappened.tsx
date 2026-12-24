@@ -13,7 +13,7 @@
  * Fixes are an overlay on the server; the AI's original is never changed.
  */
 import { useState } from 'react';
-import { Alert, Modal, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
 
@@ -107,7 +107,7 @@ export function WhatHappened({
             )}
           </View>
         )}
-        {canFix && isDraft && (narration.corrections_count ?? 0) > 0 && (
+        {canFix && isDraft && ((narration.corrections_count ?? 0) > 0 || plays.some((p) => p.deck_fixed)) && (
           <View style={styles.block}>
             <TouchableOpacity
               style={styles.button}
@@ -214,7 +214,7 @@ function FixForm({
         out.push({ ...line, patch: { ...line.patch, ...rest } });
         if (voice) {
           out.push(voice);
-          const n = sameVoiceLines(plays, play);
+          const n = sameVoiceLines(plays, play, actor);
           if (n > 0) message = t('fixes.sameVoice', { count: n });
         }
       } else if (Object.keys(rest).length) {
@@ -232,7 +232,7 @@ function FixForm({
   };
 
   return (
-    <View style={styles.backdrop}>
+    <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.sheet}>
         {play && (
           <Text style={styles.sheetLine}>
@@ -296,7 +296,7 @@ function FixForm({
           )}
         </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

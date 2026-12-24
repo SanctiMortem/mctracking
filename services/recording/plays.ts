@@ -78,6 +78,11 @@ export interface Play {
   deck_fixed?: boolean;
   /** Players whose decks hold the card, when the actor could not be settled from it. */
   candidates?: string[];
+  /**
+   * Set by checkPlays when a deck holds the card: everyone who could have used it. A learned voice
+   * never moves the line to a player who is not here (one speaker label often holds two people).
+   */
+  holders?: string[];
 }
 
 /** A play as everyone sees it, after the corrections. */
@@ -192,6 +197,9 @@ export function sanitizePlays(raw: unknown, players: string[], matchStartMs: num
       ...(Array.isArray(p.candidates)
         ? { candidates: p.candidates.map((c) => tablePlayer(c, players)).filter((c): c is string => !!c) }
         : {}),
+      ...(Array.isArray(p.holders)
+        ? { holders: p.holders.map((c) => tablePlayer(c, players)).filter((c): c is string => !!c) }
+        : {}),
     });
   }
   // A reply to a play that is not there is no reply.
@@ -246,26 +254,44 @@ export function cardOwners(idx: DeckIndex, card: string | null): string[] {
  */
 const OWN_CARD_ACTIONS: ReadonlySet<PlayAction> = new Set(['cast', 'counter', 'play_land', 'activate', 'trigger', 'token', 'attack', 'block', 'copy', 'steal', 'tutor']);
 
+/** What a player can do with a token or permanent that someone else's card gave them. */
+const RESULT_ACTIONS: ReadonlySet<PlayAction> = new Set(['attack', 'block', 'activate', 'trigger', 'tutor']);
+
 /**
  * The deck-ownership constraint (docs/ROAST_ACCURACY_DEC24.md §2): a card can only be used by a
  * player whose deck holds it, unless an earlier steal / copy handed it to someone else.
  *  - actor's deck has it → keep;
  *  - exactly one deck has it → that player is the actor (`deck_fixed`), even if the model said another;
  *  - several decks, none the actor's → actor unknown, `candidates` = those players (asks "Who did this?");
+ *  - what a card left behind belongs to whoever got it: Gabo may attack with the Bird from Faisan's
+ *    Swan Song, or search the land Salomon's Path to Exile gives;
  *  - no deck has it (unknown card, a mishearing, no decklists) → keep, unchanged.
  * Counters: a counter whose actor is the countered spell's actor is almost always a mix-up → review.
  */
 export function checkPlays(plays: Play[], idx: DeckIndex): Play[] {
   const lentTo = new Map<string, Set<string>>(); // card → players it was stolen / copied for
+  const gotFrom = new Map<string, Set<string>>(); // card → other players who got its token / result
+  const aimedAt = new Map<string, Set<string>>(); // card → players it was used on (they may search)
+  const add = (m: Map<string, Set<string>>, card: string, who: string) => {
+    const k = normalizeCard(card);
+    if (!m.has(k)) m.set(k, new Set());
+    m.get(k)!.add(who);
+  };
   const out: Play[] = [];
   for (const p0 of plays) {
     let p = p0;
     if (OWN_CARD_ACTIONS.has(p.action) && p.card) {
       const owners = cardOwners(idx, p.card);
-      const borrowed = lentTo.get(normalizeCard(p.card));
-      const allowed = new Set([...owners, ...(borrowed ?? [])]);
+      const k = normalizeCard(p.card);
+      const borrowed = new Set([
+        ...(lentTo.get(k) ?? []),
+        ...(RESULT_ACTIONS.has(p.action) ? gotFrom.get(k) ?? [] : []),
+        ...(p.action === 'tutor' ? aimedAt.get(k) ?? [] : []),
+      ]);
+      const allowed = new Set([...owners, ...borrowed]);
+      if (owners.length > 0) p = { ...p, holders: [...allowed] };
       if (owners.length > 0 && !(p.actor && allowed.has(p.actor))) {
-        if (owners.length === 1 && !borrowed?.size) {
+        if (owners.length === 1 && !borrowed.size) {
           p = { ...p, actor: owners[0], deck_fixed: true, confidence: Math.max(Math.min(p.confidence, 0.8), 0.7) };
         } else {
           p = { ...p, actor: null, candidates: [...allowed], confidence: Math.min(p.confidence, 0.4) };
@@ -274,17 +300,17 @@ export function checkPlays(plays: Play[], idx: DeckIndex): Play[] {
     }
     if ((p.action === 'steal' || p.action === 'copy') && p.target_card) {
       const gets = p.result_owner ?? p.actor;
-      if (gets) {
-        const k = normalizeCard(p.target_card);
-        if (!lentTo.has(k)) lentTo.set(k, new Set());
-        lentTo.get(k)!.add(gets);
-      }
+      if (gets) add(lentTo, p.target_card, gets);
     }
     if (p.action === 'counter' && p.responds_to && p.actor) {
       const countered = out.find((o) => o.id === p.responds_to);
       if (countered?.actor === p.actor) p = { ...p, confidence: Math.min(p.confidence, 0.4) };
     }
     if (p.action === 'token' && !p.result_owner && p.actor) p = { ...p, result_owner: p.actor };
+    if (p.card) {
+      if (p.result_owner && p.result_owner !== p.actor) add(gotFrom, p.card, p.result_owner);
+      for (const t of p.target_players) if (t !== p.actor) add(aimedAt, p.card, t);
+    }
     out.push(p);
   }
   return out;
@@ -404,6 +430,11 @@ export interface Overlaid {
   annotations: CauseLike[];
 }
 
+/** The decks do not rule `player` out for this line. */
+export function canHold(p: Pick<Play, 'holders'>, player: string): boolean {
+  return !p.holders?.length || p.holders.includes(player);
+}
+
 function needsReview(p: Play, corrected: boolean): boolean {
   if (corrected) return false;
   return !p.actor || p.confidence < PLAY_REVIEW_CONFIDENCE || (p.candidates?.length ?? 0) > 1;
@@ -433,11 +464,13 @@ export function applyCorrections(
   const byId = new Map<string, ShownPlay>();
   const order: string[] = [];
   for (const p of original.plays) {
-    const voice = p.speaker && p.actor_is_speaker && !fixedActor.has(p.id) ? learnedVoices.get(p.speaker) : undefined;
+    const said = p.speaker && p.actor_is_speaker && !fixedActor.has(p.id) ? learnedVoices.get(p.speaker) : undefined;
+    // The decks beat the voice: a label often mixes two people, so a card that player cannot hold stays put.
+    const voice = said && canHold(p, said) ? said : undefined;
     const learned = voice !== undefined;
     byId.set(p.id, {
       ...p,
-      ...(learned ? { actor: voice, confidence: voice ? 1 : 0, deck_fixed: false, candidates: undefined } : {}),
+      ...(learned ? { actor: voice, confidence: 1, deck_fixed: false, candidates: undefined } : {}),
       corrected: false,
       learned,
       added: false,
@@ -522,10 +555,12 @@ export function actorFix(play: Pick<Play, 'id' | 'speaker' | 'actor_is_speaker'>
   return out;
 }
 
-/** How many other lines a "that voice is X" would move (for "Also fixed N lines from the same voice"). */
-export function sameVoiceLines(plays: Play[], play: Pick<Play, 'id' | 'speaker' | 'actor_is_speaker'>): number {
-  if (!play.speaker || !play.actor_is_speaker) return 0;
-  return plays.filter((p) => p.id !== play.id && p.speaker === play.speaker && p.actor_is_speaker).length;
+/** How many other lines "that voice is `player`" really changes (for "Also fixed N lines from the same voice"). */
+export function sameVoiceLines(plays: ShownPlay[], play: Pick<Play, 'id' | 'speaker' | 'actor_is_speaker'>, player: string | null): number {
+  if (!play.speaker || !play.actor_is_speaker || !player) return 0;
+  return plays.filter(
+    (p) => p.id !== play.id && p.speaker === play.speaker && p.actor_is_speaker && !p.corrected && p.actor !== player && canHold(p, player),
+  ).length;
 }
 
 // ─── Plays in words (roast and recap rewrite input) ──────────────────────────

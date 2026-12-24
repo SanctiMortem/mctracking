@@ -172,6 +172,24 @@ describe('deck-ownership constraint', () => {
     expect(out[1].actor).toBe('Rulo');
   });
 
+  it('what a card left behind is used by whoever got it: the Bird attacks for Gabo, Path\'s target searches', () => {
+    const out = checkPlays(
+      [
+        play({ id: 'p1', action: 'cast', actor: 'Salomon', card: 'Path to Exile', target_players: ['Gabo'] }),
+        play({ id: 'p2', action: 'token', actor: 'Faisan', card: 'Swan Song', result_owner: 'Gabo' }),
+        play({ id: 'p3', action: 'tutor', actor: 'Gabo', card: 'Path to Exile' }),
+        play({ id: 'p4', action: 'attack', actor: 'Gabo', card: 'Swan Song' }),
+        // Getting the Bird does not let Gabo cast Swan Song, nor anyone else attack with it.
+        play({ id: 'p5', action: 'cast', actor: 'Gabo', card: 'Swan Song' }),
+        play({ id: 'p6', action: 'attack', actor: 'Rulo', card: 'Swan Song' }),
+      ],
+      idx,
+    );
+    expect(out.slice(2, 4).map((p) => [p.actor, p.confidence])).toEqual([['Gabo', 0.9], ['Gabo', 0.9]]);
+    expect(out[4]).toMatchObject({ actor: 'Faisan', deck_fixed: true });
+    expect(out[5]).toMatchObject({ actor: null, candidates: ['Faisan', 'Gabo'] });
+  });
+
   it('does not touch destroy / exile lines (their card may be someone else\'s)', () => {
     const [p] = checkPlays([play({ id: 'p1', action: 'exile', actor: 'Salomon', card: 'Prossh, Skyraider of Kher' })], idx);
     expect(p.actor).toBe('Salomon');
@@ -270,7 +288,8 @@ describe('corrections overlay', () => {
     ];
     const tap = actorFix(plays[0], 'Faisan');
     expect(tap.map((c) => c.kind)).toEqual(['play', 'speaker']);
-    expect(sameVoiceLines(plays, plays[0])).toBe(2);
+    const shown = applyCorrections({ plays, speakers: [], annotations: [] }, []).plays;
+    expect(sameVoiceLines(shown, shown[0], 'Faisan')).toBe(2);
     const o = applyCorrections({ plays, speakers: original.speakers, annotations: [] }, [
       fix({ kind: 'play', target: 'q4', patch: { actor: 'Salomon' } }),
       ...tap.map((c) => fix(c)),
@@ -281,6 +300,23 @@ describe('corrections overlay', () => {
     expect(by.q3.actor).toBe('Rulo');
     expect(by.q4.actor).toBe('Salomon');
     expect(o.speakerMap.get('rA:2')).toBe('Faisan');
+  });
+
+  it('one label holding two people: the decks keep Salomon\'s own cards with Salomon', () => {
+    const plays = checkPlays(
+      [
+        play({ id: 'q1', action: 'cast', actor: 'Salomon', card: 'Misheard Thing', speaker: 'rA:2', actor_is_speaker: true }),
+        play({ id: 'q2', action: 'cast', actor: 'Salomon', card: 'Path to Exile', speaker: 'rA:2', actor_is_speaker: true }),
+        play({ id: 'q3', action: 'cast', actor: 'Salomon', card: 'Sol Ring', speaker: 'rA:2', actor_is_speaker: true }),
+      ],
+      deckIndex(input.players),
+    );
+    const shown = applyCorrections({ plays, speakers: [], annotations: [] }, []).plays;
+    expect(sameVoiceLines(shown, shown[0], 'Faisan')).toBe(1);
+    const o = applyCorrections({ plays, speakers: [], annotations: [] }, actorFix(plays[0], 'Faisan').map((c) => fix(c)));
+    expect(o.plays.map((p) => p.actor)).toEqual(['Faisan', 'Salomon', 'Faisan']);
+    // The holders survive the trip through the server.
+    expect(sanitizePlays(plays, PLAYERS, null)[1].holders).toEqual(['Salomon']);
   });
 
   it('a fix of a line about someone else does not teach the voice', () => {

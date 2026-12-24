@@ -48,7 +48,7 @@ export async function runRoast(
       system: roastSystemPrompt(intensity),
       user: buildRoastUserMessage(narration, log, length, language, seats, intensity),
       schema: ROAST_SCHEMA,
-      // Comedy needs a draft-and-sharpen pass; 'low' gave safe, generic lines (Dec 24 eval).
+      // More room to plan the callbacks than 'low'. A judgement call: the Dec 24 eval did not compare efforts.
       effort: 'medium',
       maxTokens: 10000,
     });
