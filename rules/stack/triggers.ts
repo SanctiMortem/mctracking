@@ -587,8 +587,19 @@ export function contextOf(ev: GameEvent): TriggerContext {
   }
 }
 
-// 603.10a: leaves-the-battlefield abilities look back, and so does sacrificing a permanent (Korvold sacrificing itself).
-const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'sacrificed' || ((ev.kind === 'to_graveyard' || ev.kind === 'to_command') && ev.from === 'battlefield');
+// 603.10a: leaves-the-battlefield abilities look back, and so do sacrificing a permanent (Korvold sacrificing itself) and a card leaving a graveyard.
+const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'sacrificed' || ev.kind === 'left_graveyard' || ((ev.kind === 'to_graveyard' || ev.kind === 'to_command') && ev.from === 'battlefield');
+
+/**
+ * 603.6c: an ability that triggers on a card being put into a zone "from anywhere" is never a leaves-the-battlefield
+ * ability: it doesn't look back, even when the card came from the battlefield. (A card's own such ability works from
+ * the graveyard, see `arrivesInYard`; a token stops existing there, so its own is still heard from where it was.)
+ */
+function fromAnywhere(te: TriggerEvent, ev: GameEvent): boolean {
+  if (te.on === 'any_of') return te.events.every((e) => fromAnywhere(e, ev));
+  if (te.on !== 'put_into_graveyard' && te.on !== 'put_into_command_zone') return false;
+  return (te.from ?? 'anywhere') === 'anywhere' && !(te.what.quantifier === 'this' && 'obj' in ev && !!ev.obj?.isToken);
+}
 
 /** Extra copies from "triggers an additional time" effects the listener's controller has. */
 function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles']): number {
@@ -640,9 +651,17 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
 
   for (const ev of withDerived(events)) {
     const back = LOOKS_BACK(ev);
+    // Each ability is heard from where 603.10 looks for it: when the event looks back, the battlefield just before it for
+    // most abilities, the one just after it for the "from anywhere" ones.
+    const before = back ? lookBack.filter((l) => l.zone === 'battlefield') : [];
+    const now = lookForward.filter((l) => l.zone === 'battlefield');
+    /** Is this the wrong moment to hear that ability from (it is heard from the other list)? `at`: the listener's place in `listeners`. */
+    const elsewhere = (a: Extract<Ability, { kind: 'triggered' }>, at: number) => back && at < before.length + now.length && (at >= before.length) !== fromAnywhere(a.event, ev);
     const listeners = [
-      ...(back ? lookBack.filter((l) => l.zone === 'battlefield') : lookForward.filter((l) => l.zone === 'battlefield')),
-      ...lookForward.filter((l) => l.zone !== 'battlefield'),
+      ...before,
+      ...now,
+      // A card's own "when this leaves your graveyard" is on the card as it was there (603.10a).
+      ...(ev.kind === 'left_graveyard' ? lookBack : lookForward).filter((l) => l.zone !== 'battlefield'),
       ...(opts.spell && ev.kind === 'cast' && ev.iid === opts.spell.iid ? [opts.spell] : []),
     ];
     // "Permanents entering don't cause abilities of permanents your opponents control to trigger" (Elesh Norn, Mother of
@@ -652,13 +671,14 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       if (!matches(q.effect.cause, ev, { iid: q.by.iid, controller: q.by.controller })) continue;
       for (const seat of seats) if ((q.effect.whose === 'any' || (q.effect.whose === 'you') === (seat === q.by.controller)) && !silenced.has(seat)) silenced.set(seat, q.by);
     }
-    for (const l of listeners) {
+    for (const [at, l] of listeners.entries()) {
       if (!l.behaviour) continue;
       const stopper = l.zone === 'battlefield' ? silenced.get(l.controller) : undefined;
       if (stopper) {
         // Said, so the player sees why nothing happened: each of this permanent's abilities that would have triggered.
         l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability) => {
           if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield') return;
+          if (elsewhere(a, at)) return;
           if (matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined) !== true) return;
           const why = ev.kind === 'enters' ? `${ev.obj.name || 'a permanent'} entering` : ev.kind === 'dies' ? `${ev.obj.name || 'a creature'} dying` : 'that event';
           const line = `${stopper.behaviour?.name ?? 'A static ability'} stops ${l.behaviour!.name}'s triggered ability: ${why} doesn't cause it to trigger`;
@@ -673,7 +693,8 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // A triggered mana ability (605.1b: on tapping for mana, only adds mana) doesn't use the stack:
         // the engine adds its mana as the mana ability resolves (rules/engine/manaBoost.ts).
         if (a.event.on === 'tapped_for_mana' && a.effects.length && a.effects.every((e) => e.kind === 'add_mana')) return;
-        if ((a.zone ?? 'battlefield') !== l.zone && !(l.zone === 'graveyard' && ev.kind === 'to_graveyard' && ev.from !== 'battlefield' && ev.obj.iid === l.iid && arrivesInYard(a))) return;
+        if ((a.zone ?? 'battlefield') !== l.zone && !(l.zone === 'graveyard' && ev.kind === 'to_graveyard' && ev.obj.iid === l.iid && arrivesInYard(a))) return;
+        if (elsewhere(a, at)) return;
         if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
         if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
