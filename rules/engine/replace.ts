@@ -57,6 +57,11 @@ export interface ReplaceCtx {
    * choice would deal damage to you, prevent it"): the caller ends each (`effect_used`) and deals what it reflects.
    */
   used?: UsedShield[];
+  /**
+   * 615.7: what each numbered shield may prevent of the damage worked out now, by `seq`, when the shielded player
+   * split the shield between sources dealing damage at the same time (combat damage).
+   */
+  shieldCap?: Record<number, number>;
   /** Orders chosen earlier in this same batch of events (the overlay hears them only afterwards). */
   remembered?: Record<string, { set: string; order: string[] }>;
 }
@@ -993,12 +998,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     }
   }
   for (const x of unpreventable ? [] : overlay.effects ?? []) {
-    if (x.kind !== 'prevent') continue;
-    if ((x.combatOnly && !combat) || (x.noncombatOnly && combat)) continue;
-    if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) continue;
-    if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) continue;
-    if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) continue;
-    if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) continue;
+    if (x.kind !== 'prevent' || !preventFits(x, source, to, combat, affected)) continue;
     if (x.once) {
       // "The next time …": one event only. What it prevents is the damage as the effects ordered before it leave it (616.1).
       if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used && !shielded) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
@@ -1008,9 +1008,29 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     }
     const all = x.amount === 'all' || x.amount === undefined;
     if (all && !x.then?.length) { steps.push({ label: 'a prevention effect', apply: () => 0 }); continue; }
-    steps.push(shield({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, (x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') }));
+    const cap = ctx.shieldCap?.[x.seq];
+    steps.push(shield({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, Math.min((x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0), cap ?? Infinity)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') }));
   }
   return ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);
+}
+
+/** Whether a prevention effect a resolved spell set up covers this damage (its kind, whom it is dealt to, its source). */
+function preventFits(x: PreventEffect, source: Chars | ObjInfo, to: DamageTarget, combat: boolean, affected: SeatId): boolean {
+  if ((x.combatOnly && !combat) || (x.noncombatOnly && combat)) return false;
+  if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) return false;
+  if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) return false;
+  if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) return false;
+  if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) return false;
+  return true;
+}
+
+/**
+ * The shields with a number ("prevent the next 3 damage", 615.7) that would prevent damage from `source` to `to`:
+ * their `seq`, how much is left of each, and what each is called.
+ */
+export function numberedShields(view: EngineView, source: Chars | ObjInfo, to: DamageTarget, combat: boolean, affected: SeatId, used: Record<number, number> = {}): { seq: number; left: number; name: string }[] {
+  return (view.overlay.effects ?? []).flatMap((x) => (x.kind === 'prevent' && !x.once && typeof x.amount === 'number' && preventFits(x, source, to, combat, affected)
+    ? [{ seq: x.seq, left: Math.max(0, x.amount - (used[x.seq] ?? 0)), name: x.sourceName ?? (x.source ? nameOf(view.table, x.source) : 'A prevention effect') }] : []));
 }
 
 /** A one-shot prevention effect from a resolving spell ("prevent all combat damage that would be dealt this turn"). */

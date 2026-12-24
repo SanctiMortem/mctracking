@@ -207,3 +207,33 @@ describe('replace-03 · 616.1, 614.8, 702.89a: a regeneration shield and umbra a
     expect(g.field('Umbra')).toHaveLength(1);
   });
 });
+
+describe('replace-01 · 615.7: a numbered shield hit by several sources at once: the shielded player splits it', () => {
+  const CARDS: Record<string, CardSpec> = { Cleric: ['Creature — Cleric', 'Lifelink', ['2', '2'], 2], Aegis: ['Instant', ''] };
+  const records: Record<string, CardBehaviour> = { Aegis: spell('Aegis', [{ kind: 'prevent_damage', to: 'you', amount: 2, duration: 'end_of_turn' }] as never) };
+  const fight = (split: (q: Extract<Q, { kind: 'divide' }>) => number[] | undefined) => {
+    const g = table(CARDS, [['Bear', 'Cleric'], ['Aegis']], records);
+    g.put(0, 'Bear', 'Cleric');
+    g.act({ kind: 'start' });
+    giveSeat1Priority(g);
+    cast(g, 'Aegis', 1); settle(g);
+    const asked: Q[] = [];
+    run(g, (q) => attackWith(g, 'Bear', 'Cleric')(q) ?? (q.kind === 'divide' && /615\.7/.test(q.text) ? (asked.push(q), split(q)) : undefined), afterCombat);
+    return { g, asked };
+  };
+  const by = (q: Extract<Q, { kind: 'divide' }>, name: string) => q.parts.map((p) => (p.label.startsWith(name) ? 2 : 0));
+  it("replace-01: the defender is asked; the shield on the Cleric's damage: no lifelink, the Bear's 2 dealt", () => {
+    const { g, asked } = fight((q) => by(q, 'Cleric'));
+    expect(asked).toHaveLength(1);
+    expect(asked[0].seat).toBe(1);
+    expect(life(g)).toEqual([40, 38]);
+  });
+  it("replace-01: the shield on the Bear's damage: the Cleric's 2 dealt and gained", () => {
+    const { g } = fight((q) => by(q, 'Bear'));
+    expect(life(g)).toEqual([42, 38]);
+  });
+  it('replace-01: split 1 and 1: 2 dealt, 1 gained', () => {
+    const { g } = fight((q) => q.parts.map(() => 1));
+    expect(life(g)).toEqual([41, 38]);
+  });
+});
