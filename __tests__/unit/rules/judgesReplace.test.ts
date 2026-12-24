@@ -10,7 +10,7 @@
  *  - replace-X01 614.12 / 616.1f: "enter untapped" from one permanent doesn't stop another's "enters with counters".
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { cast, type CardSpec, type LiveTable, life, notes, printed, type Q, rec, table } from './liveZonesKit';
+import { cast, type CardSpec, type LiveTable, life, notes, printed, type Q, rec, settle, spell, table } from './liveZonesKit';
 
 /** Answer with `answer` (undefined: the plain choice) and pass priority until `stop`; every question is logged in `asked`. */
 function run(g: LiveTable, answer: (q: Q) => unknown, stop: (g: LiveTable) => boolean, asked: string[] = []) {
@@ -29,6 +29,9 @@ function run(g: LiveTable, answer: (q: Q) => unknown, stop: (g: LiveTable) => bo
   }
   throw new Error(`did not get there: ${g.t.step}`);
 }
+const giveSeat1Priority = (g: LiveTable) => { g.act({ kind: 'hold', seat: 1 }); g.act({ kind: 'pass', seat: 0 }); };
+const attackWith = (g: LiveTable, ...names: string[]) => (q: Q) => (q.kind === 'choose_objects' && /attack.* with which/.test(q.text) ? q.among.filter((i) => names.includes(g.t.defs[g.t.cards[i].defId].name)) : undefined);
+const afterCombat = (g: LiveTable) => g.t.step === 'main2' || g.t.step === 'end';
 const stackEmpty = (g: LiveTable) => !g.snap.stack.items.length && !g.snap.pending;
 
 
@@ -94,3 +97,50 @@ describe('replace-02 · 616.1, 702.16e, 615.5: protection is one prevention effe
     expect(g.field('Knight', 1)).toHaveLength(1);
   });
 });
+
+describe('replace-05 · 615.7: a numbered shield is used up by damage outside a resolution or combat', () => {
+  const CARDS: Record<string, CardSpec> = { Aegis: ['Instant', ''], Wastes: ['Land', ''], Palm: ['Instant', ''] };
+  const records: Record<string, CardBehaviour> = {
+    // Prevent the next 2 damage that would be dealt to you this turn.
+    Aegis: spell('Aegis', [{ kind: 'prevent_damage', to: 'you', amount: 2, duration: 'end_of_turn' }] as never),
+    // A painland's coloured mana ability (1 damage to you).
+    Wastes: rec('Wastes', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{B}', '{G}'], choice: 'one_of' }, { kind: 'damage', to: 'you', amount: 1 }], isManaAbility: true }] as never),
+    // The next time a source would deal damage to you this turn, prevent it; deal that much to that source's controller.
+    Palm: spell('Palm', [{ kind: 'prevent_damage', next: true, to: 'you', amount: 'all', duration: 'end_of_turn', then: [{ kind: 'damage', to: 'its_controller', amount: { ref: 'damage_prevented' } }] }] as never),
+  };
+  it("replace-05: a painland's 1 damage uses 1 of a 2-point shield: a Shock afterwards deals 1", () => {
+    const g = table(CARDS, [['Aegis', 'Wastes'], ['Shock']], records);
+    g.put(0, 'Wastes');
+    g.act({ kind: 'start' });
+    cast(g, 'Aegis'); settle(g);
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Wastes')[0], index: 0, color: 'G' } as never); settle(g);
+    expect(life(g)[0]).toBe(40);
+    giveSeat1Priority(g);
+    cast(g, 'Shock', 1, [{ seat: 0 }]); settle(g);
+    expect(life(g)[0]).toBe(39);
+  });
+  it('replace-05: damage dealt back by a "next time" shield uses up the shield of the player it hits: a second Shock deals 2', () => {
+    const g = table(CARDS, [['Aegis', 'Shock', 'Shock'], ['Palm']], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Aegis'); settle(g);
+    giveSeat1Priority(g);
+    cast(g, 'Palm', 1); settle(g);
+    cast(g, 'Shock', 0, [{ seat: 1 }]); settle(g); // prevented; 2 dealt back, taken by Aegis (0 left)
+    expect(life(g)).toEqual([40, 40]);
+    cast(g, 'Shock', 0, [{ seat: 0 }]); settle(g);
+    expect(life(g)[0]).toBe(38);
+  });
+  it('replace-05: combat damage dealt back by a "next time" shield also uses up the attacker\'s shield', () => {
+    const g = table(CARDS, [['Bear', 'Aegis', 'Shock'], ['Palm']], records);
+    g.put(0, 'Bear');
+    g.act({ kind: 'start' });
+    cast(g, 'Aegis'); settle(g);
+    giveSeat1Priority(g);
+    cast(g, 'Palm', 1); settle(g);
+    run(g, attackWith(g, 'Bear'), afterCombat);
+    expect(life(g)).toEqual([40, 40]); // Bear's 2 prevented and dealt back; Aegis takes it
+    cast(g, 'Shock', 0, [{ seat: 0 }]); settle(g);
+    expect(life(g)[0]).toBe(38);
+  });
+});
+

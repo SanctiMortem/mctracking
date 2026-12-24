@@ -1080,13 +1080,14 @@ export function combatDamage(
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
   const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], used: [], ...(opts.choose ? { choose: opts.choose } : {}) };
   for (const h of plan.lines) dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
-  // Prevention shields used up, and what a prevention effect does next (615.5, 615.7).
-  out.overlayEvents.push(...(replace.overlayOut ?? []));
-  // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say.
+  // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say;
+  // that damage uses up shields too (615.7), counted with this step's, and its player orders the effects (616.1).
   if (replace.used?.length) {
-    const s = shieldEvents(view, replace.used, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, { view, behaviourOf, notes: out.warnings }));
+    const s = shieldEvents(view, replace.used, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, replace));
     out.tableEvents.push(...s.tableEvents); out.overlayEvents.push(...s.overlayEvents); out.gameEvents.push(...s.gameEvents); out.warnings.push(...s.notes);
   }
+  // Prevention shields used up, and what a prevention effect does next (615.5, 615.7).
+  out.overlayEvents.push(...(replace.overlayOut ?? []));
   const dealt = [...new Set(plan.lines.map((h) => h.source))];
   const step = combat.damageSteps + 1;
   out.overlayEvents.push({
