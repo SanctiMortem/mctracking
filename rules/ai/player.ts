@@ -40,6 +40,7 @@ import { NORMAL } from './weights';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
+import { turnMeta } from '@/rules/state/overlay';
 import { costProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost } from '@/rules/behaviour/types';
 
@@ -269,6 +270,8 @@ export class AiPlayer implements Opponent {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat || c.tapped || iid === exclude || c.faceDown) continue;
       if (summoningSick(ev, chars, iid)) continue;
+      // A land it made a creature this turn is kept to attack: never tapped for mana.
+      if (isLandLine(view.defs[c.defId]?.typeLine) && !/\bCreature\b/.test(view.defs[c.defId]?.typeLine ?? '') && this.isCreature(chars, iid)) continue;
       const b = this.behaviourOf(c.copyOf ?? c.defId);
       // Every {T} mana ability of the permanent (a painland's {C} and its coloured one, a talisman's): one source
       // for the permanent, making any of their colours; the pay step then picks the harmless ability that will do.
@@ -396,6 +399,12 @@ export class AiPlayer implements Opponent {
     // 4. The best spell it can pay for.
     const cast = this.bestCast(view, s, chars);
     if (cast) return cast;
+    // 4a. A land or other permanent that makes itself a creature: in main 1 after the spells, when it can attack now
+    //     and would (activations' 'animate' pass).
+    if (view.step === 'main1') {
+      const anim = this.activations(view, s, chars, false, 'animate');
+      if (anim) return anim;
+    }
     // 4b. With a plan: turn a face-down creature face up when it can pay (any time it has priority, 702.37e).
     const up = this.faceUp(view);
     if (up) return up;
@@ -462,6 +471,30 @@ export class AiPlayer implements Opponent {
     if (!ninja) return false;
     const ev = this.ev(view);
     return ours.some((x) => !view.cards[x]?.tapped && !summoningSick(ev, chars, x) && (chars(x)?.power ?? 0) > 0);
+  }
+
+  /** The effect by which an ability makes its own source a creature ("becomes a 2/2 creature until end of turn"), or null. */
+  private selfAnimation(effects: Effect[]): Extract<Effect, { kind: 'becomes' }> | null {
+    const e = effects.find((x): x is Extract<Effect, { kind: 'becomes' }> => x.kind === 'becomes' && x.what.quantifier === 'this'
+      && ([...(x.addTypes ?? []), ...(x.setTypes ?? [])].some((t) => /creature/i.test(t)) || x.power !== undefined));
+    return e ?? null;
+  }
+
+  /**
+   * Animate `iid` now? Only when, as the creature it becomes, it can attack this turn (untapped, under my control
+   * since the turn began or hasty) and the attack rule would send it: no untapped opposing creature that can block it
+   * kills it without dying, and it has power.
+   */
+  private animateToAttack(view: TableState, chars: CharsOf, iid: string, e: Extract<Effect, { kind: 'becomes' }>): boolean {
+    const c = view.cards[iid];
+    if (!c || c.tapped || view.activeSeat !== this.seat) return false;
+    const ev = this.ev(view);
+    if (turnMeta(ev.table, ev.overlay, iid).sick && !(e.keywords ?? []).some((k) => /haste/i.test(k))) return false;
+    const p = typeof e.power === 'number' ? e.power : 0, t = typeof e.toughness === 'number' ? e.toughness : 0;
+    if (p <= 0) return false;
+    const flying = (e.keywords ?? []).some((k) => /flying/i.test(k));
+    const blockers = this.opponentsCreatures(view, chars).filter((b) => !view.cards[b]?.tapped && (!flying || this.kw(chars, b, 'flying') || this.kw(chars, b, 'reach')));
+    return !blockers.some((b) => (chars(b)?.power ?? 0) >= t && (chars(b)?.toughness ?? 0) > p);
   }
 
   /** Does one of these effects search a library for a land card (a fetch land, Cultivate)? */
@@ -736,7 +769,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Activated abilities worth using: equip in main 1; others once a turn. Never one the engine can't read. */
-  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'untapped_creatures', /** Leave the {T} abilities of mana sources for after casting. */ deferManaTaps = false): RulesAction | null {
+  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'untapped_creatures' | 'animate', /** Leave the {T} abilities of mana sources for after casting. */ deferManaTaps = false): RulesAction | null {
     const landCount = view.players[this.seat].zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
     const ev = this.ev(view);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
@@ -769,6 +802,10 @@ export class AiPlayer implements Opponent {
         if (equipOnly !== isEquip) continue;
         if (isEquip && (!creatures.length || (c.attachedTo && creatures.includes(c.attachedTo)))) continue;
         const isCreature = this.isCreature(chars, iid);
+        // "This becomes a creature until end of turn": only in the 'animate' pass, and only to attack now.
+        const animates = this.selfAnimation(a.effects);
+        if ((only === 'animate') !== !!animates) continue;
+        if (animates && (isCreature || !this.animateToAttack(view, chars, iid, animates))) continue;
         if (only === 'noncreature' && isCreature) continue;
         if (only === 'untapped_creatures' && isCreature && a.costs.some((x) => x.kind === 'tap')) continue;
         const selfSac = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
@@ -1181,7 +1218,7 @@ export class AiPlayer implements Opponent {
     const P = (i: string) => this.P(chars, i);
     const val = (i: string) => this.value(view, chars, i);
     // Small creatures that tap for mana or an ability do more at home.
-    const utility = (iid: string) => P(iid) <= 1 && (this.bOf(view, iid)?.faces[view.cards[iid]?.faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.costs.some((x) => x.kind === 'tap'));
+    const utility = (iid: string) => P(iid) <= 1 && !isLandLine(view.defs[view.cards[iid]?.defId]?.typeLine) && (this.bOf(view, iid)?.faces[view.cards[iid]?.faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.costs.some((x) => x.kind === 'tap'));
     const cands = q.among.filter((iid) => P(iid) > 0 && !utility(iid)).sort((a, b) => P(b) - P(a));
     if (!cands.length) { this.lastWhy = 'attack with nobody (no attacker worth sending)'; return []; }
     const opps = view.players.filter((p) => p.seat !== this.seat && !p.lost);

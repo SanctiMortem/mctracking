@@ -24,6 +24,8 @@ const CARDS: Record<string, CardSpec> = {
   'Sore Ford': ['Land', '', undefined, 0],
   'Tri Beast': ['Creature — Beast', '', ['4', '4'], 3, '{R}{G}{W}'],
   'Two Beast': ['Creature — Beast', '', ['3', '3'], 2, '{1}{G}'],
+  'Vault Hollow': ['Land', '', undefined, 0],
+  'Three Beast': ['Creature — Beast', '', ['3', '3'], 3, '{2}{G}'],
 };
 const RECS: Record<string, CardBehaviour> = {
   // {T}, pay 1 life, sacrifice this: search for a basic land card, put it onto the battlefield.
@@ -32,6 +34,8 @@ const RECS: Record<string, CardBehaviour> = {
   'Grave Pact Bolt': { ...spell('Grave Pact Bolt', []), faces: [{ name: 'Grave Pact Bolt', abilities: [{ kind: 'spell', additionalCosts: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'draw', who: 'you', amount: 2 }] }] }] } as unknown as CardBehaviour,
   // A painland: {T}: add {C}; {T}: add {R} or {W}, and it deals 1 damage to you.
   'Sore Ford': rec('Sore Ford', [mana(['{C}']), { kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{R}', '{W}'], choice: 'one_of' }, { kind: 'damage', to: 'you', amount: 1 }], isManaAbility: true }]),
+  // {T}: add {C}; {1}: this becomes a 2/2 creature until end of turn (a creature land).
+  'Vault Hollow': rec('Vault Hollow', [mana(['{C}']), act([{ kind: 'mana', mana: '{1}' }], [{ kind: 'becomes', what: { quantifier: 'this' }, addTypes: ['Creature'], power: 2, toughness: 2, duration: 'end_of_turn' }])]),
   // Search for a basic land card, put it onto the battlefield tapped.
   'Ramp Sorcery': spell('Ramp Sorcery', [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['land'], supertypes: ['basic'], noun: 'card' }, to: 'battlefield', tapped: true, shuffle: true }]),
 };
@@ -96,5 +100,33 @@ describe('PC-35: every mana ability of a permanent counts', () => {
     const a = decide(g, ai(g)) as Extract<RulesAction, { kind: 'cast' }>;
     expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Two Beast') });
     expect(a.pay?.sources).toContainEqual({ iid: g.field('Sore Ford')[0], index: 0 });
+  });
+});
+
+describe('PC-21: a land that makes itself a creature is animated only to attack, after spells', () => {
+  it('played this turn (it could not attack): not animated', () => {
+    const g = game([['Forest', 'Forest', 'Vault Hollow'], []], [['Forest', 'Forest'], []]);
+    const p = ai(g);
+    g.act(decide(g, p)!); // the land drop
+    expect(g.field('Vault Hollow')).toHaveLength(1);
+    expect(decide(g, p)).toMatchObject({ kind: 'pass' });
+  });
+
+  it('from an earlier turn, nothing to cast, an open board: animated (paid by the Forest), and it attacks', () => {
+    const g = game([['Forest', 'Vault Hollow'], []], [['Forest', 'Vault Hollow'], []]);
+    const p = ai(g);
+    const a = decide(g, p) as Extract<RulesAction, { kind: 'activate' }>;
+    expect(a).toMatchObject({ kind: 'activate', iid: g.field('Vault Hollow')[0], index: 1 });
+    expect(a.pay?.sources.map((x) => x.iid)).toEqual(g.field('Forest'));
+    g.act(a);
+    for (let i = 0; i < 4 && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    for (let i = 0; i < 6 && !/attack .*with which/i.test(g.question?.text ?? ''); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect([g.t.step, g.question?.text]).toEqual([expect.anything(), expect.stringMatching(/attack .*with which creatures/i)]);
+    expect((decide(g, p) as Extract<RulesAction, { kind: 'answer' }>).answer).toEqual(g.field('Vault Hollow'));
+  });
+
+  it('a spell it can cast takes the mana first: cast, not animated', () => {
+    const g = game([['Forest', 'Forest', 'Vault Hollow', 'Three Beast'], []], [['Forest', 'Forest', 'Vault Hollow'], []]);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'cast', iid: g.hand('Three Beast') });
   });
 });
