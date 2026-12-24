@@ -1159,6 +1159,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // "That spell's mana value" on a cast trigger: the spell as it was cast (its X included).
     if ('stat' in a && 'of' in a && a.stat === 'mana_value' && a.of.quantifier === 'that' && context.iid === undefined && context.lki?.manaValue !== undefined) return context.lki.manaValue;
+    // The creature a spell's cost chose, gone since, or the card it revealed: as it last was (608.2h).
+    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'that' && context.costChosen && context.iid === undefined) return context.lki?.[a.stat] ?? null;
     // "You may sacrifice a creature. If you do, … with mana value less than the sacrificed creature's": on an item about no
     // object of its own (no event object, no target), "that" is what this item's own sacrifice took, as it last existed
     // on the battlefield (608.2h). The table still holds it there until this item's events are applied.

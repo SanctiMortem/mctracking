@@ -22,7 +22,7 @@ import { byHand, type HandEdit } from './byHand';
 import { apply, commanderTax } from '@/game/core';
 import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
-import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, currentPT, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
@@ -310,6 +310,8 @@ const MAX_NOTES = 40;
 const MAX_HISTORY = 40;
 /** 104.4b: how many times running the same one or two triggers resolve before the table is told it may be a loop. */
 const LOOP_SEEN = 30;
+/** What an object last was, for "its power" once it is gone (608.2h). */
+const lkiOf = (o: Pick<ObjInfo, 'power' | 'toughness' | 'manaValue' | 'counters'>) => ({ ...(o.power !== undefined ? { power: o.power } : {}), ...(o.toughness !== undefined ? { toughness: o.toughness } : {}), ...(o.manaValue !== undefined ? { manaValue: o.manaValue } : {}), ...(o.counters && Object.keys(o.counters).length ? { counters: o.counters } : {}) });
 
 /** "Spend mana as though it were mana of any type": a mana cost with every coloured symbol turned generic ({1}{U}{U} → {3}; {X} stays). */
 export const anyTypeCost = (cost: string): string => {
@@ -589,6 +591,12 @@ class Live {
       if (e.kind !== 'leaves' || !e.obj.iid || !this.stack.items.some((i) => i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki)) continue;
       const was = { ...(e.obj.power !== undefined ? { power: e.obj.power } : {}), ...(e.obj.toughness !== undefined ? { toughness: e.obj.toughness } : {}), ...(e.obj.counters && Object.keys(e.obj.counters).length ? { counters: e.obj.counters } : {}), ...(e.obj.keywords ? { keywords: e.obj.keywords } : {}) };
       this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki ? { ...i, context: { ...(i.context ?? {}), srcLki: was } } : i)) };
+    }
+    // 608.2h, 400.7: the creature a spell's cost chose left the battlefield: the spell keeps it as it last was there.
+    for (const e of s.happened) {
+      if (e.kind !== 'leaves' || !e.obj.iid) continue;
+      const o = e.obj;
+      this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.context?.costChosen && i.context.iid === o.iid ? { ...i, context: { ...i.context, iid: undefined, lki: lkiOf(o) } } : i)) };
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
@@ -2083,6 +2091,7 @@ class Live {
     // (601.2f, 118.9d: also for a spell an effect casts "without paying its mana cost": only the mana cost is waived.
     // One that can't be paid then means the spell isn't cast, 601.2h.)
     let additional: TableEvent[] = [];
+    this.costObject = null;
     const toPay = [...(spell?.kind === 'spell' ? spell.additionalCosts ?? [] : []), ...chosenCosts];
     try { additional = toPay.length ? this.payCosts(seat, iid, toPay, def.name, undefined, cast.x, undefined, pay?.sources) : []; }
     catch (err) {
@@ -2098,6 +2107,10 @@ class Live {
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // "The sacrificed creature's power": what it was as it was sacrificed, with its counters and what was attached (608.2h).
     const paidWas = paidWith && this.zoneOf(paidWith) === 'battlefield' ? charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith) : null;
+    // "The creature you chose or the card you revealed" for a cost: "that" for the spell (608.2h); a revealed card as it was shown.
+    const named = paidWith ? null : this.costObject as { iid: string; revealed: boolean } | null;
+    const namedWas = named ? (named.revealed ? this.cardInHand(named.iid, seat) : charsFor(this.view, this.behaviourOf)(named.iid) ?? objInfo(this.table, named.iid)) : null;
+    const aboutCost = named && namedWas ? { context: { player: seat, costChosen: true, lki: lkiOf(namedWas), ...(named.revealed ? {} : { iid: named.iid }) } } : null;
     // An Aura spell targets what it will enchant (303.4a, 601.2c).
     // (702.146a: a disturbed card is cast as its back face: an Aura back face enchants its target.)
     const enchant = idx < 0 ? (altPick?.alt === 'bestow' ? BESTOW_TARGET : enchantSpec(b, altPick?.alt === 'disturb' && b?.faces[1] ? 1 : 0)) : null;
@@ -2112,7 +2125,7 @@ class Live {
     // 702.96b: overloaded, "target" becomes "each" (no targets).
     if (built && cast.alt === 'overload') { built.effects = overloaded(built.effects); built.targets = {}; }
     let item: NewItem = built
-      ? { ...built, ...(paidWith ? { context: { iid: paidWith, player: seat, ...(paidWas ? { lki: { ...(paidWas.power !== undefined ? { power: paidWas.power } : {}), ...(paidWas.toughness !== undefined ? { toughness: paidWas.toughness } : {}), ...(paidWas.manaValue !== undefined ? { manaValue: paidWas.manaValue } : {}), ...(paidWas.counters && Object.keys(paidWas.counters).length ? { counters: paidWas.counters } : {}) } } : {}) } } : {}) }
+      ? { ...built, ...(aboutCost ?? {}), ...(paidWith ? { context: { iid: paidWith, player: seat, ...(paidWas ? { lki: lkiOf(paidWas) } : {}) } } : {}) }
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: castName }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : enchantWho ? [{ kind: 'attach', what: { quantifier: 'this' }, to: { quantifier: 'this' }, player: enchantWho === 'opponent' ? 'target_opponent' : 'target_player' }] : [], targets, text: castName, origin: 'engine', cast };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     const helped: TableEvent[] = [];
@@ -2462,6 +2475,20 @@ class Live {
     this.note(`${who} unlocked ${halves[door].name} (${cost}${changedBy.length ? `: ${[...new Set(changedBy)].join(', ')}` : ''})`);
   }
 
+  /** A card shown from a hand, with its power and toughness there: printed, or worked out ("equal to the number of …", 604.3). */
+  private cardInHand(iid: string, seat: SeatId): ObjInfo | null {
+    const c = this.table.cards[iid];
+    const o = c ? objInfo(this.table, iid, { pt: currentPT(c, this.table.defs[c.defId]) }) : null;
+    const own = c ? (this.behaviourOf(c.defId)?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'static' && a.effect.kind === 'set_pt' && a.effect.layer === '7a' && a.effect.what.quantifier === 'this' ? [a.effect] : []))[0] : undefined;
+    if (!o || !own) return o;
+    const num = (a: Amount | undefined) => (a === undefined ? undefined : typeof a === 'number' ? a : evalAmount(a, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) }) ?? undefined);
+    const power = num(own.power) ?? o.power, toughness = num(own.toughness) ?? o.toughness;
+    return { ...o, ...(power !== undefined ? { power } : {}), ...(toughness !== undefined ? { toughness } : {}) };
+  }
+
+  /** What a cost just paid named without moving it: the creature chosen or the card revealed for it ("the creature you chose"). */
+  private costObject: { iid: string; revealed: boolean } | null = null;
+
   /**
    * Pay an activated ability's costs (602.2b, 601.2g-h), all of them before the ability exists:
    * {T} / {Q}, mana from the floating pool, life, sacrifices, discards, exiling, counters,
@@ -2625,6 +2652,15 @@ class Live {
           if (r === 'none') throw new Error(`${name}: you have no ${revealWords(c.what)} in hand to reveal`);
           if (r === 'unasked' || !r.length) throw new Error(`${name}: reveal ${revealWords(c.what, true)} to pay for it`);
           out.push({ type: 'reveal', seat, iids: r });
+          this.costObject = { iid: r[0], revealed: true };
+          break;
+        }
+        case 'choose': {
+          // "Choose a creature you control" as a cost (601.2b): nothing happens to it; the table is told which one.
+          const [chosen] = pick(c.what, 'battlefield', 1, `choose ${specWords({ ...c.what, controller: undefined })} you control`);
+          if (!chosen) throw new Error(`${name}: you control nothing to choose for it (118.3)`);
+          this.costObject = { iid: chosen, revealed: false };
+          this.note(`${name}: ${who} chose ${chars(chosen)?.name || nameOfCard(this.table, chosen)} for its cost`);
           break;
         }
         case 'return_to_hand': {
@@ -2647,9 +2683,23 @@ class Live {
         }
         case 'one_of': {
           // "Discard a card or pay {5}": the player picks one way to pay, then pays it.
-          const words = c.options.map((o) => o.map((x) => (x.kind === 'mana' ? x.mana : x.kind === 'unparsed' ? x.text : x.kind.replace(/_/g, ' '))).join(', '));
+          // 118.3, 601.2h: a way that can't be paid at all isn't offered; with none left the spell can't be cast. (Mana isn't judged here.)
+          const payable = (k: Cost): boolean => {
+            const n = 'what' in k && typeof k.what?.count === 'number' ? k.what.count : 1;
+            switch (k.kind) {
+              case 'sacrifice': return k.what.quantifier === 'this' || fitting(k.what, 'battlefield').filter((y) => !this.rules.cantSacrifice(y)).length >= n;
+              case 'discard': return k.what?.quantifier === 'this' || typeof k.amount !== 'number' || fitting(k.what ?? { quantifier: 'a', noun: 'card' }, 'hand').length >= k.amount;
+              case 'pay_life': return typeof k.amount !== 'number' || !cantPayLife(this.view, this.behaviourOf, seat, k.amount);
+              case 'choose': return fitting(k.what, 'battlefield').length > 0;
+              case 'reveal': return (k.what.zone ?? 'hand') !== 'hand' || fitting(k.what, 'hand').length > 0;
+              default: return true;
+            }
+          };
+          const ways = c.options.filter((o) => o.every(payable));
+          if (!ways.length) throw new Error(`${name}: none of the ways to pay its cost can be paid (118.3, 601.2h)`);
+          const words = ways.map((o) => o.map((x) => (x.kind === 'mana' ? x.mana : x.kind === 'unparsed' ? x.text : x.kind === 'choose' ? `choose ${specWords(x.what)}` : x.kind === 'reveal' ? `reveal ${revealWords(x.what, true)} from your hand` : x.kind.replace(/_/g, ' '))).join(', '));
           const k = c.options.length > 1 ? Number(this.choose({ kind: 'choose_option', seat, options: words, text: `${who}: ${name} — pay which?` })) : 0;
-          out.push(...this.payCosts(seat, iid, c.options[Number.isInteger(k) && k >= 0 && k < c.options.length ? k : 0] ?? [], name, pay, x, payFor));
+          out.push(...this.payCosts(seat, iid, ways[Number.isInteger(k) && k >= 0 && k < ways.length ? k : 0] ?? [], name, pay, x, payFor));
           break;
         }
         case 'keyword': {
@@ -2831,7 +2881,7 @@ class Live {
     const paidWith = paid[0] ?? (paidSelf ? iid : undefined);
     if (paidWith) {
       const was = charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith);
-      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters && Object.keys(was.counters).length ? { counters: was.counters } : {}) } } : {}) } };
+      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: lkiOf(was) } : {}) } };
     }
     // 702.184a: the creature tapped to station is "that creature" for the ability.
     const crewedBy = a.keyword === 'station' ? costs.flatMap((e) => (e.type === 'tap' && e.tapped ? e.iids : [])).find((x) => x !== iid) : undefined;

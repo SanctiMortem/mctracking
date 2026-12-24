@@ -94,6 +94,8 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
+  /** A spell's own cost chose this object ("choose a creature you control"): if it leaves the battlefield, `iid` goes and `lki` keeps it as it last was (608.2h, 400.7). */
+  costChosen?: boolean;
   /** For a "one or more" batch: each object's last known information, by the iid in `iids` (608.2h: "the total power of those creatures"). */
   lkis?: Record<string, NonNullable<TriggerContext['lki']>>;
   /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
