@@ -2394,6 +2394,7 @@ class Live {
     // One that can't be paid then means the spell isn't cast, 601.2h.)
     let additional: TableEvent[] = [];
     this.costObject = null;
+    this.costDiscard = null;
     // 601.2f: "spells that target this cost an additional 3 life to cast": paid with the other additional costs.
     const others = matter ? spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, priced)?.otherCosts ?? [] : [];
     for (const o of others) this.note(`${def.name}: ${o.from} adds to its cost: ${describeCost(o.cost)} (601.2f)`);
@@ -2416,6 +2417,7 @@ class Live {
     const named = paidWith ? null : this.costObject as { iid: string; revealed: boolean } | null;
     const namedWas = named ? (named.revealed ? this.cardInHand(named.iid, seat) : charsFor(this.view, this.behaviourOf)(named.iid) ?? objInfo(this.table, named.iid)) : null;
     const aboutCost = named && namedWas ? { context: { player: seat, costChosen: true, lki: lkiOf(namedWas), ...(named.revealed ? {} : { iid: named.iid }) } } : null;
+    const discarded = this.costDiscard as ObjInfo | null;
     const built = b && idx >= 0 ? stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }) : null;
     // 702.102c: fused, both halves' instructions, the left one first (each with its own targets).
     if (built && isSplit && cast.half === 'fuse') {
@@ -2427,6 +2429,8 @@ class Live {
     let item: NewItem = built
       ? { ...built, ...(aboutCost ?? {}), ...(paidWith ? { context: { iid: paidWith, player: seat, ...(paidWas ? { lki: lkiOf(paidWas) } : {}) } } : {}) }
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: castName }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : enchantWho ? [{ kind: 'attach', what: { quantifier: 'this' }, to: { quantifier: 'this' }, player: enchantWho === 'opponent' ? 'target_opponent' : 'target_player' }] : [], targets, text: castName, origin: 'engine', cast };
+    // (Only for a spell that asks about it.)
+    if (discarded && built && JSON.stringify(built.effects).includes('"that_is"')) item = { ...item, context: { ...(item.context ?? {}), paidCard: discarded } };
     // 601.2g-h: the mana is paid from the floating pool when it covers it (else the player paid by hand).
     const helped: TableEvent[] = [];
     let spentOn: NonNullable<Gives['spent']> = [];
@@ -2801,6 +2805,8 @@ class Live {
 
   /** What a cost just paid named without moving it: the creature chosen or the card revealed for it ("the creature you chose"). */
   private costObject: { iid: string; revealed: boolean } | null = null;
+  /** The one card a cost just paid discarded, as it was ("if the discarded card wasn't a land card"). */
+  private costDiscard: ObjInfo | null = null;
 
   /** What can pay a cost: the cards of `seat` in `zone` fitting `spec` (not `iid` itself unless the spec says so). */
   private costFitting(seat: SeatId, iid: string, sources?: Payment['sources']): (spec: ObjectSpec, zone: ZoneId) => string[] {
@@ -2923,6 +2929,7 @@ class Live {
           const ids = pick(c.what ?? { quantifier: 'a', noun: 'card' }, 'hand', n, `discard ${n}`);
           if (ids.length < n) throw new Error(`${name}: not enough cards to discard`);
           if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'graveyard' });
+          if (ids.length === 1) this.costDiscard = objInfo(this.table, ids[0]);
           break;
         }
         case 'exile': {
@@ -3532,7 +3539,7 @@ class Live {
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
-      boardSoFar: (tevs: TableEvent[], oevs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of oevs) o = applyOverlay(o, e); const t = tevs.length ? tableIf(this.table, tevs, o, o.memory, this.behaviourOf) : this.table; return { charsOf: charsFor({ table: t, overlay: o }, this.behaviourOf) }; },
+      boardSoFar: (tevs: TableEvent[], oevs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of oevs) o = applyOverlay(o, e); const t = tevs.length ? tableIf(this.table, tevs, o, o.memory, this.behaviourOf) : this.table; return { table: t, overlay: o, charsOf: charsFor({ table: t, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
     };
@@ -3610,7 +3617,7 @@ class Live {
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
-      boardSoFar: (tevs: TableEvent[], oevs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of oevs) o = applyOverlay(o, e); const t = tevs.length ? tableIf(this.table, tevs, o, o.memory, this.behaviourOf) : this.table; return { charsOf: charsFor({ table: t, overlay: o }, this.behaviourOf) }; },
+      boardSoFar: (tevs: TableEvent[], oevs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of oevs) o = applyOverlay(o, e); const t = tevs.length ? tableIf(this.table, tevs, o, o.memory, this.behaviourOf) : this.table; return { table: t, overlay: o, charsOf: charsFor({ table: t, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
       live: [...liveSeats(this.table), ...(this.table.players.length === 1 ? [GOLDFISH] : [])],
     });

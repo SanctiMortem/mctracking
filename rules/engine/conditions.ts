@@ -578,7 +578,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       const evs = turnEvents(env);
       let unsure = false;
       for (const e of evs) {
-        const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller });
+        const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller, ...(env.context?.iid ? { thatIid: env.context.iid } : {}) });
         if (m) return true;
         if (m === null) unsure = true;
       }

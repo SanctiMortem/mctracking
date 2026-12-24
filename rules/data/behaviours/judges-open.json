@@ -131,7 +131,23 @@
      ]
     }
    ],
-   "notes": "The -2 casts the card as it resolves, paying its costs; that spell is exiled instead of going to the graveyard. Judges council 2026-12-24 (open-09/10/11)."
+   "notes": "The -2 casts the card as it resolves, paying its costs; that spell is exiled instead of going to the graveyard. Judges council 2026-12-24 (open-09/10/11).",
+   "checks": [
+    {
+     "ruling": "2019-07-12",
+     "says": "The first ability also counts Chandra herself.",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].what.quantifier",
+     "equals": "each"
+    },
+    {
+     "ruling": "2019-07-12",
+     "says": "The card is cast as the ability resolves, for its costs.",
+     "kind": "field",
+     "path": "faces[0].abilities[2].effects[0].kind",
+     "equals": "cast_now"
+    }
+   ]
   },
   "ed14be15-8f8d-4fe3-a147-f5da8ed873bf": {
    "name": "Conduit of Worlds",
@@ -230,7 +246,23 @@
      ]
     }
    ],
-   "notes": "The lock on more spells is the \"if you do\", applied once the card has been cast. Judges council 2026-12-24 (open-09/10/11)."
+   "notes": "The lock on more spells is the \"if you do\", applied once the card has been cast. Judges council 2026-12-24 (open-09/10/11).",
+   "checks": [
+    {
+     "ruling": "2023-02-04",
+     "says": "The card is cast as the ability resolves.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].then[0].kind",
+     "equals": "cast_now"
+    },
+    {
+     "ruling": "2023-02-04",
+     "says": "Any spell you cast earlier this turn counts.",
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[1].condition.of.event.who",
+     "equals": "you"
+    }
+   ]
   },
   "c8f8b4ed-8455-45cd-a24c-e2f42cd5e5b1": {
    "name": "Hawkeye, Young Avenger",
