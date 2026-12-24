@@ -422,6 +422,14 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     }
   }
 
+  // 208.3: a face-down permanent an effect made a noncreature ("face down as a Forest land", Yedora) has no
+  // power and toughness: the 2/2 of 708.2a belongs to a face-down creature only.
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    if (!table.cards[iid].faceDown || w.types.some((t) => t.toLowerCase() === 'creature')) continue;
+    w.power = undefined; w.toughness = undefined; w.pt = [];
+  }
+
   // Layer 5: colours.
   inOrder([
     ...statics.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['animate'], (w) => { if (s.effect.kind === 'animate' && s.effect.colors) w.colors = s.effect.colors.map((c) => COLOR_CODE[c] ?? c); }) })),
