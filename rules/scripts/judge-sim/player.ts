@@ -19,6 +19,7 @@ import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timi
 import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
 import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
+import { withGrantedAbilities } from '@/rules/engine/statics';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
 import type { StackItem } from '@/rules/stack/stack';
@@ -114,7 +115,8 @@ export class SeatPlayer {
       if (summoningSick(ev, chars, iid)) continue;
       // 708.2: a face-down permanent has none of its card's abilities (the simulated player doesn't tap it for mana).
       if (c.faceDown) continue;
-      const b = this.behaviourOf(c.copyOf ?? c.defId);
+      // What it has now, as the phone's pay sheet: a land made a Forest lost its own ability (305.7), a granted one counts.
+      const b = withGrantedAbilities(ev, this.behaviourOf, iid, this.behaviourOf(c.copyOf ?? c.defId));
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
