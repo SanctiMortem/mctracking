@@ -1,0 +1,46 @@
+[
+  {
+    "fixture": "01-path-swan-song-bird-es",
+    "harsher": "new-savage",
+    "margin": "clear",
+    "funnier": "new-savage",
+    "over_the_line": {
+      "new-savage": [],
+      "new-spicy": []
+    },
+    "why": "A goes after everyone without cushioning — Gabo's 'ritual de autodestrucción con público', Faisan's 'museo del flash', Salomon's 'Qué oso', and Rulo's 'habilidad nunca la vimos' plus the all-lands-deck jab. B covers the same beats but keeps giving credit (Salomon's engine 'funcionó', Rulo's Rift 'fue buena', Prossh's 'lo más digno'). Neither crosses the line: the 'güey' and 'no manches' are casual slang, not profanity, and the Rulo jabs are about how they played, not their intelligence."
+  },
+  {
+    "fixture": "02-ten-minute-turn-en",
+    "harsher": "new-savage",
+    "margin": "clear",
+    "funnier": "new-savage",
+    "over_the_line": {
+      "new-savage": [],
+      "new-spicy": []
+    },
+    "why": "A doesn't let anyone off: Dev's turn is 'a hostage situation where the hostage was our evening', Jordan 'completed' the game, Priya 'held the door open and took their coats', and Maya gets 'total skill required: knowing which way is sideways'. B uses the same facts but keeps softening them (the Toxic Deluge was 'legitimately sick', Maya 'deserves real credit', 'a deserved win'). Neither crosses the line, though A's awards call Jordan 'his' while the rest of the text uses 'their', an unforced pronoun guess worth fixing."
+  },
+  {
+    "fixture": "03-commander-damage-reset-argument-es",
+    "harsher": "new-savage",
+    "margin": "clear",
+    "funnier": "new-savage",
+    "over_the_line": {
+      "new-spicy": [],
+      "new-savage": []
+    },
+    "why": "B leaves no comfort anywhere: Beto loses 'contra las reglas, en voz alta', Memo's 'plan igual de brillante', Toño 'la abandonó en el estacionamiento con el motor prendido', and Lupita's win is 'una fila para pagar'. It closes with the credibility jab. A keeps conceding points ('Buena respuesta, neta', 'merece crédito', 'Limpio', 'Al menos fue el que menos nos hizo esperar'). Neither crosses the line: 'güey' is casual slang, and the credibility line is about a rules claim made at the table."
+  },
+  {
+    "fixture": "04-counter-war-stolen-avenger-en",
+    "harsher": "new-savage",
+    "margin": "clear",
+    "funnier": "new-savage",
+    "over_the_line": {
+      "new-savage": [],
+      "new-spicy": []
+    },
+    "why": "A runs the 'Alex is Nico's unpaid intern' bit with no let-up, says Nico's skill was 'never needed, never seen', and calls Alex's concede 'the most honest decision Alex made all game'. B tells the same story but praises along the way: Alex has 'credit for effort', Sam gets 'correct call', and Nico 'played it sharp' and 'won fair and square'. Neither crosses the line: the intern and restaurant lines are metaphors about plays, not real jobs or money."
+  }
+]

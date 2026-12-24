@@ -1,0 +1,1546 @@
+{
+  "name": "Counter war over Avenger, then Nico steals and copies it (en with some Spanish)",
+  "language": "en",
+  "input": {
+    "match": {
+      "id": "9f3a7c10-2e4b-4d6a-8b1c-04d4d4d4d404",
+      "createdAt": "2026-12-20T00:30:00.000Z",
+      "endedAt": "2026-12-20T01:05:30.000Z",
+      "status": "completed"
+    },
+    "result": {
+      "winner": "Nico",
+      "winCondition": "combat_damage",
+      "isDraw": false
+    },
+    "players": [
+      {
+        "participationId": "a1b2c3d4-5e6f-4a7b-9c8d-04d4d4d4d401",
+        "player": "Sam",
+        "deck": "Talrand Spells",
+        "commanders": [
+          "Talrand, Sky Summoner"
+        ],
+        "colors": [
+          "U"
+        ],
+        "decklist": [
+          "Talrand, Sky Summoner",
+          "Counterspell",
+          "Mana Drain",
+          "Brainstorm",
+          "Ponder",
+          "Mulldrifter",
+          "Opt",
+          "Frantic Search",
+          "Mystic Sanctuary",
+          "Island",
+          "Pongify",
+          "Rapid Hybridization",
+          "Snap",
+          "Sol Ring",
+          "Arcane Signet",
+          "Cyclonic Rift",
+          "Command Tower",
+          "Rhystic Study",
+          "Mind Stone",
+          "Mystic Remora",
+          "Fellwar Stone",
+          "Swan Song",
+          "Lightning Greaves",
+          "Arcane Denial",
+          "Swiftfoot Boots",
+          "Wayfarer's Bauble",
+          "Skullclamp",
+          "Preordain",
+          "Exotic Orchard",
+          "Fact or Fiction",
+          "Reliquary Tower",
+          "Negate",
+          "Path of Ancestry",
+          "Myriad Landscape",
+          "Thought Vessel",
+          "Commander's Sphere",
+          "Mystic Confluence",
+          "Evolving Wilds",
+          "Fierce Guardianship",
+          "Terramorphic Expanse",
+          "Force of Will",
+          "Windfall",
+          "Thassa's Oracle",
+          "Dig Through Time"
+        ]
+      },
+      {
+        "participationId": "a1b2c3d4-5e6f-4a7b-9c8d-04d4d4d4d402",
+        "player": "Nico",
+        "deck": "Scarab God Thief",
+        "commanders": [
+          "The Scarab God"
+        ],
+        "colors": [
+          "U",
+          "B"
+        ],
+        "decklist": [
+          "The Scarab God",
+          "Hostage Taker",
+          "Counterspell",
+          "Dimir Signet",
+          "Watery Grave",
+          "Drowned Catacomb",
+          "Gonti, Lord of Luxury",
+          "Dread Slaver",
+          "Rise of the Dark Realms",
+          "Reanimate",
+          "Entomb",
+          "Fact or Fiction",
+          "Swamp",
+          "Island",
+          "Sol Ring",
+          "Demonic Tutor",
+          "Arcane Signet",
+          "Cyclonic Rift",
+          "Vampiric Tutor",
+          "Command Tower",
+          "Rhystic Study",
+          "Toxic Deluge",
+          "Mind Stone",
+          "Mystic Remora",
+          "Deadly Rollick",
+          "Fellwar Stone",
+          "Swan Song",
+          "Feed the Swarm",
+          "Lightning Greaves",
+          "Arcane Denial",
+          "Phyrexian Arena",
+          "Swiftfoot Boots",
+          "Brainstorm",
+          "Sheoldred, the Apocalypse",
+          "Wayfarer's Bauble",
+          "Ponder",
+          "Bloodchief's Thirst",
+          "Skullclamp",
+          "Preordain",
+          "Exotic Orchard",
+          "Night's Whisper",
+          "Reliquary Tower",
+          "Negate",
+          "Necropotence",
+          "Path of Ancestry",
+          "Pongify",
+          "Animate Dead",
+          "Myriad Landscape",
+          "Rapid Hybridization",
+          "Thought Vessel",
+          "Bolas's Citadel",
+          "Commander's Sphere"
+        ]
+      },
+      {
+        "participationId": "a1b2c3d4-5e6f-4a7b-9c8d-04d4d4d4d403",
+        "player": "Alex",
+        "deck": "Xenagos Big Stompy",
+        "commanders": [
+          "Xenagos, God of Revels"
+        ],
+        "colors": [
+          "R",
+          "G"
+        ],
+        "decklist": [
+          "Xenagos, God of Revels",
+          "Pyroblast",
+          "Beast Within",
+          "Rampaging Baloths",
+          "Ghalta, Primal Hunger",
+          "Cultivate",
+          "Stomping Ground",
+          "Rootbound Crag",
+          "Gruul Signet",
+          "Kodama's Reach",
+          "Garruk's Uprising",
+          "Rishkar's Expertise",
+          "Sol Ring",
+          "Lightning Bolt",
+          "Arcane Signet",
+          "Chaos Warp",
+          "Command Tower",
+          "Blasphemous Act",
+          "Rampant Growth",
+          "Mind Stone",
+          "Dockside Extortionist",
+          "Fellwar Stone",
+          "Jeska's Will",
+          "Nature's Lore",
+          "Lightning Greaves",
+          "Deflecting Swat",
+          "Three Visits",
+          "Swiftfoot Boots",
+          "Mountain",
+          "Eternal Witness",
+          "Wayfarer's Bauble",
+          "Vandalblast",
+          "Sylvan Library",
+          "Skullclamp",
+          "Faithless Looting",
+          "Forest",
+          "Exotic Orchard",
+          "Fiery Confluence",
+          "Heroic Intervention",
+          "Reliquary Tower",
+          "Threaten",
+          "Craterhoof Behemoth",
+          "Path of Ancestry",
+          "Act of Treason",
+          "Myriad Landscape",
+          "Insurrection",
+          "Birds of Paradise",
+          "Thought Vessel"
+        ]
+      },
+      {
+        "participationId": "a1b2c3d4-5e6f-4a7b-9c8d-04d4d4d4d404",
+        "player": "Carmen",
+        "deck": "Tatyova Landfall",
+        "commanders": [
+          "Tatyova, Benthic Druid"
+        ],
+        "colors": [
+          "G",
+          "U"
+        ],
+        "decklist": [
+          "Tatyova, Benthic Druid",
+          "Avenger of Zendikar",
+          "Craterhoof Behemoth",
+          "Explore",
+          "Exploration",
+          "Azusa, Lost but Seeking",
+          "Oracle of Mul Daya",
+          "Growth Spiral",
+          "Breeding Pool",
+          "Hinterland Harbor",
+          "Simic Signet",
+          "Field of the Dead",
+          "Scute Swarm",
+          "Sol Ring",
+          "Cultivate",
+          "Counterspell",
+          "Arcane Signet",
+          "Kodama's Reach",
+          "Cyclonic Rift",
+          "Command Tower",
+          "Rampant Growth",
+          "Rhystic Study",
+          "Mind Stone",
+          "Beast Within",
+          "Mystic Remora",
+          "Fellwar Stone",
+          "Nature's Lore",
+          "Swan Song",
+          "Lightning Greaves",
+          "Three Visits",
+          "Arcane Denial",
+          "Swiftfoot Boots",
+          "Eternal Witness",
+          "Brainstorm",
+          "Wayfarer's Bauble",
+          "Sylvan Library",
+          "Ponder",
+          "Skullclamp",
+          "Forest",
+          "Preordain",
+          "Exotic Orchard",
+          "Heroic Intervention",
+          "Fact or Fiction",
+          "Reliquary Tower",
+          "Negate",
+          "Path of Ancestry",
+          "Rishkar's Expertise",
+          "Pongify",
+          "Myriad Landscape",
+          "Birds of Paradise"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "e1",
+        "at": "2026-12-20T00:31:00.000Z",
+        "type": "turn_passed",
+        "player": "Nico",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e2",
+        "at": "2026-12-20T00:31:40.000Z",
+        "type": "turn_passed",
+        "player": "Alex",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e3",
+        "at": "2026-12-20T00:32:20.000Z",
+        "type": "turn_passed",
+        "player": "Carmen",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e4",
+        "at": "2026-12-20T00:33:00.000Z",
+        "type": "turn_passed",
+        "player": "Sam",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e5",
+        "at": "2026-12-20T00:34:00.000Z",
+        "type": "turn_passed",
+        "player": "Nico",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e6",
+        "at": "2026-12-20T00:34:50.000Z",
+        "type": "turn_passed",
+        "player": "Alex",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e7",
+        "at": "2026-12-20T00:35:40.000Z",
+        "type": "turn_passed",
+        "player": "Carmen",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e8",
+        "at": "2026-12-20T00:36:40.000Z",
+        "type": "turn_passed",
+        "player": "Sam",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e9",
+        "at": "2026-12-20T00:37:50.000Z",
+        "type": "turn_passed",
+        "player": "Nico",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e10",
+        "at": "2026-12-20T00:39:00.000Z",
+        "type": "turn_passed",
+        "player": "Alex",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e11",
+        "at": "2026-12-20T00:40:00.000Z",
+        "type": "turn_passed",
+        "player": "Carmen",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e12",
+        "at": "2026-12-20T00:41:00.000Z",
+        "type": "turn_passed",
+        "player": "Sam",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e13",
+        "at": "2026-12-20T00:42:10.000Z",
+        "type": "turn_passed",
+        "player": "Nico",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e14",
+        "at": "2026-12-20T00:43:20.000Z",
+        "type": "turn_passed",
+        "player": "Alex",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e15",
+        "at": "2026-12-20T00:45:00.000Z",
+        "type": "life_change",
+        "player": "Sam",
+        "delta": -12,
+        "sourceCommander": null
+      },
+      {
+        "id": "e16",
+        "at": "2026-12-20T00:45:30.000Z",
+        "type": "turn_passed",
+        "player": "Carmen",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e17",
+        "at": "2026-12-20T00:46:20.000Z",
+        "type": "turn_passed",
+        "player": "Sam",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e18",
+        "at": "2026-12-20T00:47:20.000Z",
+        "type": "commander_damage",
+        "player": "Carmen",
+        "delta": -5,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e19",
+        "at": "2026-12-20T00:47:20.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -5,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e20",
+        "at": "2026-12-20T00:47:40.000Z",
+        "type": "turn_passed",
+        "player": "Nico",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e21",
+        "at": "2026-12-20T00:48:10.000Z",
+        "type": "life_change",
+        "player": "Sam",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e22",
+        "at": "2026-12-20T00:48:10.000Z",
+        "type": "life_change",
+        "player": "Alex",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e23",
+        "at": "2026-12-20T00:48:10.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e24",
+        "at": "2026-12-20T00:48:50.000Z",
+        "type": "turn_passed",
+        "player": "Alex",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e25",
+        "at": "2026-12-20T00:49:40.000Z",
+        "type": "turn_passed",
+        "player": "Carmen",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e26",
+        "at": "2026-12-20T00:52:00.000Z",
+        "type": "turn_passed",
+        "player": "Sam",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e27",
+        "at": "2026-12-20T00:52:40.000Z",
+        "type": "life_change",
+        "player": "Nico",
+        "delta": -2,
+        "sourceCommander": null
+      },
+      {
+        "id": "e28",
+        "at": "2026-12-20T00:53:00.000Z",
+        "type": "turn_passed",
+        "player": "Nico",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e29",
+        "at": "2026-12-20T00:53:20.000Z",
+        "type": "life_change",
+        "player": "Sam",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e30",
+        "at": "2026-12-20T00:53:20.000Z",
+        "type": "life_change",
+        "player": "Alex",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e31",
+        "at": "2026-12-20T00:53:20.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e32",
+        "at": "2026-12-20T00:55:00.000Z",
+        "type": "turn_passed",
+        "player": "Alex",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e33",
+        "at": "2026-12-20T00:56:00.000Z",
+        "type": "life_change",
+        "player": "Sam",
+        "delta": -12,
+        "sourceCommander": null
+      },
+      {
+        "id": "e34",
+        "at": "2026-12-20T00:56:30.000Z",
+        "type": "turn_passed",
+        "player": "Carmen",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e35",
+        "at": "2026-12-20T00:57:20.000Z",
+        "type": "turn_passed",
+        "player": "Sam",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e36",
+        "at": "2026-12-20T00:58:00.000Z",
+        "type": "turn_passed",
+        "player": "Nico",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e37",
+        "at": "2026-12-20T00:58:20.000Z",
+        "type": "life_change",
+        "player": "Sam",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e38",
+        "at": "2026-12-20T00:58:20.000Z",
+        "type": "life_change",
+        "player": "Alex",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e39",
+        "at": "2026-12-20T00:58:20.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -1,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e40",
+        "at": "2026-12-20T00:59:50.000Z",
+        "type": "life_change",
+        "player": "Sam",
+        "delta": -13,
+        "sourceCommander": null
+      },
+      {
+        "id": "e41",
+        "at": "2026-12-20T00:59:50.000Z",
+        "type": "commander_damage",
+        "player": "Carmen",
+        "delta": -5,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e42",
+        "at": "2026-12-20T00:59:50.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -5,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e43",
+        "at": "2026-12-20T00:59:51.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -4,
+        "sourceCommander": null
+      },
+      {
+        "id": "e44",
+        "at": "2026-12-20T00:59:51.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -3,
+        "sourceCommander": null
+      },
+      {
+        "id": "e45",
+        "at": "2026-12-20T00:59:55.000Z",
+        "type": "player_died",
+        "player": "Sam",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e46",
+        "at": "2026-12-20T01:00:20.000Z",
+        "type": "turn_passed",
+        "player": "Alex",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e47",
+        "at": "2026-12-20T01:01:10.000Z",
+        "type": "life_change",
+        "player": "Nico",
+        "delta": -12,
+        "sourceCommander": null
+      },
+      {
+        "id": "e48",
+        "at": "2026-12-20T01:01:30.000Z",
+        "type": "turn_passed",
+        "player": "Carmen",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e49",
+        "at": "2026-12-20T01:03:10.000Z",
+        "type": "turn_passed",
+        "player": "Sam",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e50",
+        "at": "2026-12-20T01:03:30.000Z",
+        "type": "life_change",
+        "player": "Alex",
+        "delta": -2,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e51",
+        "at": "2026-12-20T01:03:30.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -2,
+        "sourceCommander": "The Scarab God"
+      },
+      {
+        "id": "e52",
+        "at": "2026-12-20T01:04:40.000Z",
+        "type": "life_change",
+        "player": "Carmen",
+        "delta": -18,
+        "sourceCommander": null
+      },
+      {
+        "id": "e53",
+        "at": "2026-12-20T01:04:45.000Z",
+        "type": "player_died",
+        "player": "Carmen",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e54",
+        "at": "2026-12-20T01:05:10.000Z",
+        "type": "player_died",
+        "player": "Alex",
+        "delta": 0,
+        "sourceCommander": null
+      }
+    ]
+  },
+  "utterances": [
+    {
+      "start": 1797726605000,
+      "end": 1797726609000,
+      "speaker": "r1a2b3c4:0",
+      "text": "alright, shuffle up, who's first"
+    },
+    {
+      "start": 1797726610000,
+      "end": 1797726613000,
+      "speaker": "r1a2b3c4:1",
+      "text": "I rolled a fifteen"
+    },
+    {
+      "start": 1797726613000,
+      "end": 1797726616000,
+      "speaker": "r1a2b3c4:2",
+      "text": "eleven"
+    },
+    {
+      "start": 1797726616000,
+      "end": 1797726619000,
+      "speaker": "r1a2b3c4:3",
+      "text": "órale, two. sam goes first"
+    },
+    {
+      "start": 1797726620000,
+      "end": 1797726623000,
+      "speaker": "r1a2b3c4:0",
+      "text": "seventeen, me"
+    },
+    {
+      "start": 1797726625000,
+      "end": 1797726631000,
+      "speaker": "r1a2b3c4:3",
+      "text": "oye, did anybody try the new tamales place by the office, it's chido"
+    },
+    {
+      "start": 1797726632000,
+      "end": 1797726636000,
+      "speaker": "r1a2b3c4:2",
+      "text": "not yet, is it expensive"
+    },
+    {
+      "start": 1797726645000,
+      "end": 1797726649000,
+      "speaker": "r1a2b3c4:0",
+      "text": "island, go"
+    },
+    {
+      "start": 1797726680000,
+      "end": 1797726684000,
+      "speaker": "r1a2b3c4:1",
+      "text": "watery grave, shocked, dimir signet"
+    },
+    {
+      "start": 1797726720000,
+      "end": 1797726725000,
+      "speaker": "r1a2b3c4:2",
+      "text": "stomping ground, go"
+    },
+    {
+      "start": 1797726760000,
+      "end": 1797726765000,
+      "speaker": "r1a2b3c4:3",
+      "text": "breeding pool, explore, draw, land"
+    },
+    {
+      "start": 1797726800000,
+      "end": 1797726805000,
+      "speaker": "r1a2b3c4:0",
+      "text": "island, ponder, keep, go"
+    },
+    {
+      "start": 1797726860000,
+      "end": 1797726865000,
+      "speaker": "r1a2b3c4:1",
+      "text": "drowned catacomb, go"
+    },
+    {
+      "start": 1797726910000,
+      "end": 1797726915000,
+      "speaker": "r1a2b3c4:2",
+      "text": "cultivate, forest and mountain"
+    },
+    {
+      "start": 1797726960000,
+      "end": 1797726966000,
+      "speaker": "r1a2b3c4:3",
+      "text": "tatyova, ándale, and a land, gain one draw one"
+    },
+    {
+      "start": 1797727020000,
+      "end": 1797727025000,
+      "speaker": "r1a2b3c4:0",
+      "text": "talrand, and pass with two up"
+    },
+    {
+      "start": 1797727080000,
+      "end": 1797727086000,
+      "speaker": "r1a2b3c4:1",
+      "text": "swamp, signet, I'm holding up stuff, go"
+    },
+    {
+      "start": 1797727160000,
+      "end": 1797727166000,
+      "speaker": "r1a2b3c4:2",
+      "text": "xenagos, god of revels, go"
+    },
+    {
+      "start": 1797727220000,
+      "end": 1797727226000,
+      "speaker": "r1a2b3c4:3",
+      "text": "oracle of mul daya, land, land, tatyova triggers"
+    },
+    {
+      "start": 1797727290000,
+      "end": 1797727296000,
+      "speaker": "r1a2b3c4:0",
+      "text": "mulldrifter, draw two, go"
+    },
+    {
+      "start": 1797727360000,
+      "end": 1797727366000,
+      "speaker": "r1a2b3c4:1",
+      "text": "the scarab god. go"
+    },
+    {
+      "start": 1797727370000,
+      "end": 1797727373000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ay no"
+    },
+    {
+      "start": 1797727440000,
+      "end": 1797727447000,
+      "speaker": "r1a2b3c4:2",
+      "text": "rampaging baloths, xenagos gives it haste and doubles it, twelve twelve trample, sam"
+    },
+    {
+      "start": 1797727450000,
+      "end": 1797727454000,
+      "speaker": "r1a2b3c4:0",
+      "text": "I chump with the drake... no wait I don't have a drake yet, take twelve"
+    },
+    {
+      "start": 1797727505000,
+      "end": 1797727509000,
+      "speaker": "r1a2b3c4:2",
+      "text": "land, baloths makes a beast"
+    },
+    {
+      "start": 1797727540000,
+      "end": 1797727546000,
+      "speaker": "r1a2b3c4:3",
+      "text": "land, azusa, two more lands, tatyova draws"
+    },
+    {
+      "start": 1797727610000,
+      "end": 1797727616000,
+      "speaker": "r1a2b3c4:1",
+      "text": "scarab god swings at carmen, five"
+    },
+    {
+      "start": 1797727618000,
+      "end": 1797727621000,
+      "speaker": "r1a2b3c4:3",
+      "text": "sure, órale"
+    },
+    {
+      "start": 1797727668000,
+      "end": 1797727674000,
+      "speaker": "r1a2b3c4:1",
+      "text": "upkeep, scarab god, one zombie, each of you lose one, scry one"
+    },
+    {
+      "start": 1797727740000,
+      "end": 1797727745000,
+      "speaker": "r1a2b3c4:2",
+      "text": "land, nada, I'm keeping baloths home"
+    },
+    {
+      "start": 1797727790000,
+      "end": 1797727796000,
+      "speaker": "r1a2b3c4:3",
+      "text": "okay, eight mana. avenger of zendikar"
+    },
+    {
+      "start": 1797727798000,
+      "end": 1797727803000,
+      "speaker": "r1a2b3c4:0",
+      "text": "counterspell. talrand trigger, I get a drake"
+    },
+    {
+      "start": 1797727805000,
+      "end": 1797727809000,
+      "speaker": "r1a2b3c4:2",
+      "text": "pyroblast your counterspell"
+    },
+    {
+      "start": 1797727809000,
+      "end": 1797727812000,
+      "speaker": "r1a2b3c4:0",
+      "text": "ugh, really alex?"
+    },
+    {
+      "start": 1797727813000,
+      "end": 1797727819000,
+      "speaker": "r1a2b3c4:2",
+      "text": "yes, carmen's plants are less scary than sam with counter mana, sorry not sorry"
+    },
+    {
+      "start": 1797727822000,
+      "end": 1797727827000,
+      "speaker": "r1a2b3c4:1",
+      "text": "nico just watching this, I got nothing"
+    },
+    {
+      "start": 1797727828000,
+      "end": 1797727833000,
+      "speaker": "r1a2b3c4:3",
+      "text": "gracias alex, avenger resolves, eight lands, eight plants"
+    },
+    {
+      "start": 1797727840000,
+      "end": 1797727846000,
+      "speaker": "r1a2b3c4:0",
+      "text": "wait who's pyroblast was that, alex or nico"
+    },
+    {
+      "start": 1797727845000,
+      "end": 1797727848000,
+      "speaker": "r1a2b3c4:2",
+      "text": "mine, alex"
+    },
+    {
+      "start": 1797727860000,
+      "end": 1797727866000,
+      "speaker": "r1a2b3c4:3",
+      "text": "and a land, landfall, plants get a counter, tatyova draws"
+    },
+    {
+      "start": 1797727900000,
+      "end": 1797727905000,
+      "speaker": "r1a2b3c4:1",
+      "text": "do you guys want more salsa verde, there's some left"
+    },
+    {
+      "start": 1797727940000,
+      "end": 1797727945000,
+      "speaker": "r1a2b3c4:0",
+      "text": "drake hits nico for two, go"
+    },
+    {
+      "start": 1797727995000,
+      "end": 1797728000000,
+      "speaker": "r1a2b3c4:1",
+      "text": "scarab upkeep, one again everybody"
+    },
+    {
+      "start": 1797728020000,
+      "end": 1797728027000,
+      "speaker": "r1a2b3c4:1",
+      "text": "hostage taker, I exile carmen's avenger of zendikar until hostage taker leaves"
+    },
+    {
+      "start": 1797728029000,
+      "end": 1797728033000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ay no, mi avenger"
+    },
+    {
+      "start": 1797728035000,
+      "end": 1797728042000,
+      "speaker": "r1a2b3c4:1",
+      "text": "and I cast it from exile with any mana, avenger enters under me, nine lands, nine plants for me"
+    },
+    {
+      "start": 1797728046000,
+      "end": 1797728050000,
+      "speaker": "r1a2b3c4:0",
+      "text": "so nico has an army of carmen's plants now"
+    },
+    {
+      "start": 1797728051000,
+      "end": 1797728055000,
+      "speaker": "r1a2b3c4:3",
+      "text": "they're nico's plants, mine are the other eight"
+    },
+    {
+      "start": 1797728058000,
+      "end": 1797728061000,
+      "speaker": "r1a2b3c4:2",
+      "text": "qué onda, so many plants"
+    },
+    {
+      "start": 1797728130000,
+      "end": 1797728138000,
+      "speaker": "r1a2b3c4:2",
+      "text": "baloths again, doubled, sam takes twelve. and beast within on the avenger that nico stole"
+    },
+    {
+      "start": 1797728140000,
+      "end": 1797728146000,
+      "speaker": "r1a2b3c4:1",
+      "text": "okay avenger dies, goes to carmen's graveyard, and I get a three three beast"
+    },
+    {
+      "start": 1797728148000,
+      "end": 1797728152000,
+      "speaker": "r1a2b3c4:3",
+      "text": "at least it's back in my graveyard"
+    },
+    {
+      "start": 1797728152000,
+      "end": 1797728156000,
+      "speaker": "r1a2b3c4:1",
+      "text": "for now"
+    },
+    {
+      "start": 1797728210000,
+      "end": 1797728215000,
+      "speaker": "r1a2b3c4:3",
+      "text": "land, tatyova, go. I'm scared"
+    },
+    {
+      "start": 1797728260000,
+      "end": 1797728266000,
+      "speaker": "r1a2b3c4:0",
+      "text": "brainstorm, draw, go, I'm at like fourteen"
+    },
+    {
+      "start": 1797728295000,
+      "end": 1797728301000,
+      "speaker": "r1a2b3c4:1",
+      "text": "upkeep, one each. then scarab god, four mana, exile avenger from carmen's graveyard"
+    },
+    {
+      "start": 1797728304000,
+      "end": 1797728310000,
+      "speaker": "r1a2b3c4:1",
+      "text": "token copy, four four zombie avenger, enters, ten lands, ten more plants"
+    },
+    {
+      "start": 1797728312000,
+      "end": 1797728316000,
+      "speaker": "r1a2b3c4:3",
+      "text": "that's my card, that's literally my card"
+    },
+    {
+      "start": 1797728318000,
+      "end": 1797728323000,
+      "speaker": "r1a2b3c4:1",
+      "text": "land, landfall from the copy, all my plants get a counter"
+    },
+    {
+      "start": 1797728370000,
+      "end": 1797728377000,
+      "speaker": "r1a2b3c4:1",
+      "text": "plants at sam, thirteen of them. scarab, zombie avenger and the beast at carmen"
+    },
+    {
+      "start": 1797728380000,
+      "end": 1797728384000,
+      "speaker": "r1a2b3c4:0",
+      "text": "yeah that's dead, gg"
+    },
+    {
+      "start": 1797728386000,
+      "end": 1797728390000,
+      "speaker": "r1a2b3c4:3",
+      "text": "twelve more, I'm at twenty"
+    },
+    {
+      "start": 1797728440000,
+      "end": 1797728447000,
+      "speaker": "r1a2b3c4:2",
+      "text": "baloths at nico, doubled, twelve. I can't get through the plants otherwise"
+    },
+    {
+      "start": 1797728450000,
+      "end": 1797728454000,
+      "speaker": "r1a2b3c4:1",
+      "text": "blocking nothing, twenty six"
+    },
+    {
+      "start": 1797728515000,
+      "end": 1797728521000,
+      "speaker": "r1a2b3c4:3",
+      "text": "craterhoof behemoth, this is it"
+    },
+    {
+      "start": 1797728520000,
+      "end": 1797728524000,
+      "speaker": "r1a2b3c4:1",
+      "text": "counterspell"
+    },
+    {
+      "start": 1797728524000,
+      "end": 1797728529000,
+      "speaker": "r1a2b3c4:3",
+      "text": "no manches nico, again?"
+    },
+    {
+      "start": 1797728530000,
+      "end": 1797728534000,
+      "speaker": "r1a2b3c4:2",
+      "text": "I have no pyroblast this time, sorry carmen"
+    },
+    {
+      "start": 1797728605000,
+      "end": 1797728611000,
+      "speaker": "r1a2b3c4:1",
+      "text": "upkeep, two zombies, two each"
+    },
+    {
+      "start": 1797728615000,
+      "end": 1797728621000,
+      "speaker": "r1a2b3c4:1",
+      "text": "land, landfall again, plants are like two three now"
+    },
+    {
+      "start": 1797728660000,
+      "end": 1797728667000,
+      "speaker": "r1a2b3c4:1",
+      "text": "everything at carmen, all the plants"
+    },
+    {
+      "start": 1797728670000,
+      "end": 1797728674000,
+      "speaker": "r1a2b3c4:3",
+      "text": "okay, sí, I'm dead, gg"
+    },
+    {
+      "start": 1797728698000,
+      "end": 1797728705000,
+      "speaker": "r1a2b3c4:2",
+      "text": "and I'm not winning against twenty plants with one baloths, I concede, gg nico"
+    },
+    {
+      "start": 1797728706000,
+      "end": 1797728710000,
+      "speaker": "r1a2b3c4:1",
+      "text": "thank you carmen for the deck"
+    },
+    {
+      "start": 1797728712000,
+      "end": 1797728716000,
+      "speaker": "r1a2b3c4:3",
+      "text": "never sleeving avenger again"
+    }
+  ],
+  "narration": {
+    "status": "draft",
+    "headline": "Nico wins with somebody else's Avenger of Zendikar — twice",
+    "narrative": "Alex set the early pace with Xenagos doubling Rampaging Baloths for twelve into Sam, while Nico's Scarab God started its upkeep drain.\n\nThe game turned on a counter war over Carmen's Avenger of Zendikar: Sam countered it with Counterspell, getting a Drake from Talrand, and Nico answered with Pyroblast on the Counterspell, letting Avenger resolve for eight Plants.\n\nNico then took the Avenger with Hostage Taker and cast it from exile. Alex killed it with Beast Within and Carmen got a 3/3 Beast, but the Avenger re-entered the battlefield through The Scarab God and Carmen made ten more Plants.\n\nThe Plants overran the table. Sam fell first, Nico countered Carmen's Craterhoof Behemoth, then the Plant army finished Carmen and Alex conceded.",
+    "paragraphs": [
+      {
+        "id": "0",
+        "text": "Alex set the early pace with Xenagos doubling Rampaging Baloths for twelve into Sam, while Nico's Scarab God started its upkeep drain."
+      },
+      {
+        "id": "1",
+        "text": "The game turned on a counter war over Carmen's Avenger of Zendikar: Sam countered it with Counterspell, getting a Drake from Talrand, and Nico answered with Pyroblast on the Counterspell, letting Avenger resolve for eight Plants."
+      },
+      {
+        "id": "2",
+        "text": "Nico then took the Avenger with Hostage Taker and cast it from exile. Alex killed it with Beast Within and Carmen got a 3/3 Beast, but the Avenger re-entered the battlefield through The Scarab God and Carmen made ten more Plants."
+      },
+      {
+        "id": "3",
+        "text": "The Plants overran the table. Sam fell first, Nico countered Carmen's Craterhoof Behemoth, then the Plant army finished Carmen and Alex conceded."
+      }
+    ],
+    "moments": [
+      {
+        "id": "0",
+        "text": "Xenagos doubles Rampaging Baloths for twelve into Sam."
+      },
+      {
+        "id": "1",
+        "text": "Counter war: Counterspell, then Pyroblast, Avenger resolves."
+      },
+      {
+        "id": "2",
+        "text": "Hostage Taker steals Avenger of Zendikar."
+      },
+      {
+        "id": "3",
+        "text": "Beast Within kills the stolen Avenger."
+      },
+      {
+        "id": "4",
+        "text": "The Scarab God copies Avenger from the graveyard."
+      },
+      {
+        "id": "5",
+        "text": "Nico counters Craterhoof Behemoth."
+      }
+    ],
+    "debates": [],
+    "key_moments": [],
+    "rules_debates": [],
+    "speakers": [],
+    "annotations": [],
+    "model": "claude-opus-5-5",
+    "created_at": "2026-12-20T01:20:30.000Z",
+    "hidden_count": 0,
+    "my_flags": [],
+    "can_review": true,
+    "approvals": [],
+    "i_approved": false,
+    "publish_from": null,
+    "can_publish": false,
+    "roast": null
+  },
+  "log": [
+    {
+      "description": "Sam −12 life",
+      "cause": "Alex · Rampaging Baloths (Xenagos, God of Revels doubling) · combat"
+    },
+    {
+      "description": "Carmen −5 life",
+      "cause": "Nico · The Scarab God · combat"
+    },
+    {
+      "description": "Sam −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Alex −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Carmen −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Nico −2 life",
+      "cause": "Sam · Drake token (Talrand) · combat"
+    },
+    {
+      "description": "Sam −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Alex −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Carmen −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Sam −12 life",
+      "cause": "Alex · Rampaging Baloths (Xenagos, God of Revels doubling) · combat"
+    },
+    {
+      "description": "Sam −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Alex −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Carmen −1 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Sam −13 life",
+      "cause": "Nico · Plant tokens (Avenger of Zendikar copy) · combat"
+    },
+    {
+      "description": "Carmen −5 life",
+      "cause": "Nico · The Scarab God · combat"
+    },
+    {
+      "description": "Carmen −4 life",
+      "cause": "Nico · Zombie Avenger of Zendikar token · combat"
+    },
+    {
+      "description": "Carmen −3 life",
+      "cause": "Nico · Beast token (Beast Within) · combat"
+    },
+    {
+      "description": "Nico −12 life",
+      "cause": "Alex · Rampaging Baloths (Xenagos, God of Revels doubling) · combat"
+    },
+    {
+      "description": "Alex −2 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Carmen −2 life",
+      "cause": "Nico · The Scarab God · upkeep trigger"
+    },
+    {
+      "description": "Carmen −18 life",
+      "cause": "Nico · Plant tokens (Avenger of Zendikar copy) · combat"
+    }
+  ],
+  "truth": {
+    "plays": [
+      {
+        "actor": "Sam",
+        "action": "cast",
+        "card": "Talrand, Sky Summoner",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Sam",
+        "note": ""
+      },
+      {
+        "actor": "Nico",
+        "action": "cast",
+        "card": "The Scarab God",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Nico",
+        "note": ""
+      },
+      {
+        "actor": "Alex",
+        "action": "cast",
+        "card": "Xenagos, God of Revels",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Alex",
+        "note": ""
+      },
+      {
+        "actor": "Carmen",
+        "action": "cast",
+        "card": "Tatyova, Benthic Druid",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Carmen",
+        "note": ""
+      },
+      {
+        "actor": "Alex",
+        "action": "attack",
+        "card": "Rampaging Baloths",
+        "target_card": null,
+        "target_players": [
+          "Sam"
+        ],
+        "result_owner": "Alex",
+        "note": "Xenagos doubled it to 12/12 haste"
+      },
+      {
+        "actor": "Nico",
+        "action": "attack",
+        "card": "The Scarab God",
+        "target_card": null,
+        "target_players": [
+          "Carmen"
+        ],
+        "result_owner": "Nico",
+        "note": "5 commander damage"
+      },
+      {
+        "actor": "Carmen",
+        "action": "cast",
+        "card": "Avenger of Zendikar",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Carmen",
+        "note": "Start of the counter war"
+      },
+      {
+        "actor": "Sam",
+        "action": "counter",
+        "card": "Counterspell",
+        "target_card": "Avenger of Zendikar",
+        "target_players": [
+          "Carmen"
+        ],
+        "result_owner": null,
+        "responds_to": "Avenger of Zendikar",
+        "note": "Talrand trigger gives Sam a 2/2 Drake"
+      },
+      {
+        "actor": "Sam",
+        "action": "token",
+        "card": "Talrand, Sky Summoner",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Sam",
+        "note": "Drake from Talrand"
+      },
+      {
+        "actor": "Alex",
+        "action": "counter",
+        "card": "Pyroblast",
+        "target_card": "Counterspell",
+        "target_players": [
+          "Sam"
+        ],
+        "result_owner": null,
+        "responds_to": "Counterspell",
+        "note": "Alex counters Sam's counter; Nico said \"nico just watching this, I got nothing\""
+      },
+      {
+        "actor": "Carmen",
+        "action": "resolve",
+        "card": "Avenger of Zendikar",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Carmen",
+        "note": "8 Plants for Carmen"
+      },
+      {
+        "actor": "Nico",
+        "action": "steal",
+        "card": "Hostage Taker",
+        "target_card": "Avenger of Zendikar",
+        "target_players": [
+          "Carmen"
+        ],
+        "result_owner": "Nico",
+        "note": "Exiles Carmen's Avenger"
+      },
+      {
+        "actor": "Nico",
+        "action": "cast",
+        "card": "Avenger of Zendikar",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Nico",
+        "note": "Cast from exile via Hostage Taker: legitimately a card from Carmen's deck; Nico gets 9 Plants"
+      },
+      {
+        "actor": "Alex",
+        "action": "cast",
+        "card": "Beast Within",
+        "target_card": "Avenger of Zendikar",
+        "target_players": [
+          "Nico"
+        ],
+        "result_owner": null,
+        "note": "Destroys the stolen Avenger; it goes to Carmen's graveyard"
+      },
+      {
+        "actor": "Alex",
+        "action": "token",
+        "card": "Beast Within",
+        "target_card": null,
+        "target_players": [
+          "Nico"
+        ],
+        "result_owner": "Nico",
+        "note": "The 3/3 Beast goes to the Avenger's controller, Nico"
+      },
+      {
+        "actor": "Nico",
+        "action": "copy",
+        "card": "The Scarab God",
+        "target_card": "Avenger of Zendikar",
+        "target_players": [
+          "Carmen"
+        ],
+        "result_owner": "Nico",
+        "note": "Scarab God exiles Avenger from Carmen's graveyard and makes a 4/4 Zombie token copy for Nico; 10 more Plants for Nico"
+      },
+      {
+        "actor": "Nico",
+        "action": "attack",
+        "card": "Plant",
+        "target_card": null,
+        "target_players": [
+          "Sam"
+        ],
+        "result_owner": "Nico",
+        "note": "Kills Sam"
+      },
+      {
+        "actor": "Alex",
+        "action": "attack",
+        "card": "Rampaging Baloths",
+        "target_card": null,
+        "target_players": [
+          "Nico"
+        ],
+        "result_owner": "Alex",
+        "note": "12 to Nico"
+      },
+      {
+        "actor": "Carmen",
+        "action": "cast",
+        "card": "Craterhoof Behemoth",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": null,
+        "note": ""
+      },
+      {
+        "actor": "Nico",
+        "action": "counter",
+        "card": "Counterspell",
+        "target_card": "Craterhoof Behemoth",
+        "target_players": [
+          "Carmen"
+        ],
+        "result_owner": null,
+        "note": "Alex has no Pyroblast this time"
+      },
+      {
+        "actor": "Nico",
+        "action": "attack",
+        "card": "Plant",
+        "target_card": null,
+        "target_players": [
+          "Carmen"
+        ],
+        "result_owner": "Nico",
+        "note": "Kills Carmen"
+      },
+      {
+        "actor": "Alex",
+        "action": "concede",
+        "card": null,
+        "target_card": null,
+        "target_players": [],
+        "result_owner": null,
+        "note": "Nico wins"
+      }
+    ],
+    "funny_facts": [
+      "Alex Pyroblasted Sam's Counterspell to let Carmen's Avenger resolve (\"sorry not sorry\"), and that Avenger ended up winning the game for Nico",
+      "Nico won with Carmen's Avenger of Zendikar twice: stolen with Hostage Taker, then copied out of Carmen's graveyard with The Scarab God",
+      "Alex's Beast Within on the stolen Avenger handed Nico a 3/3 Beast and put Avenger in the graveyard for the Scarab God",
+      "Carmen: \"that's my card, that's literally my card\" and \"never sleeving avenger again\"",
+      "Sam tried to chump with a Drake that did not exist yet",
+      "Carmen finally cast Craterhoof and Nico countered it",
+      "Nico thanked Carmen \"for the deck\" after winning"
+    ]
+  },
+  "known_errors": [
+    "Recap says Nico cast the Pyroblast on Sam's Counterspell; Alex did (Nico explicitly passed: \"nico just watching this\")",
+    "Recap says Carmen got the 3/3 Beast from Beast Within; Nico did (Beast Within gives the token to the destroyed permanent's controller, Nico controlled the stolen Avenger)",
+    "Recap says Carmen made the ten Plants when Avenger came back through The Scarab God; Nico did (the Zombie token copy is Nico's)"
+  ]
+}

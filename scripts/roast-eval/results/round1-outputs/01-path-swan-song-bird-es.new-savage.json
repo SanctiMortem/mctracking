@@ -1,0 +1,25 @@
+{
+  "title": "Gabo financia a Salomon y Rulo cobra la cuenta",
+  "roast": [
+    "Turno dos. Rulo mete a Yuriko por ninjutsu, voltea un Force of Will y le quita cinco vidas a cada quien. Un counterspell que no contrarrestó nada y aun así fue la carta más útil de la noche. Ahí se acabó la partida, nada más que los otros tres tardaron seis turnos más en enterarse.",
+    "Hablemos de Faisan. Deck llamado Raff Flash. Rhystic Study, Intangible Virtue, Raff Capashen, Murmuring Mystic. Mucho flash, cero destello. Y su gran momento: Swan Song contra el Heroic Intervention de Gabo. Bien jugado, ¿no? No. Swan Song le da el pájaro al dueño del hechizo contrarrestado. Faisan gastó su counter para regalarle a Gabo un 2/2 volador. Fue como robarle la cartera a alguien y dejarle un billete adentro por las molestias.",
+    "Y Gabo, con su pájaro de consolación, ¿a quién atacó? A Salomon, por dos. El que le acababa de mandar a Prossh al exilio con Path to Exile. Venganza de dos puntos. Qué miedo. Prossh entró a la mesa tres veces esta noche, que es más veces de las que entró en la conversación de quién era la amenaza.",
+    "Luego Rulo se aventó un Cyclonic Rift con overload y devolvió toda la mesa a las manos. Tres rivales recogiendo sus permanentes como quien recoge su ropa después de que lo corren de la fiesta. Y en la mesa limpia, Yuriko revela Scourge of Fleets: siete a cada uno. No manches, el deck de ninjas pegando con barcos.",
+    "Ahora, la obra maestra. Gabo, con Prossh en mesa, decide sacrificar ocho kobolds. Salomon tiene Blood Artist. Salomon tiene Teysa Karlov. Cada kobold, dos vidas. Gabo se quitó dieciséis vidas solito y Salomon ganó dieciséis. Neta, Gabo no jugó Commander, jugó a ser el banco de sangre de Salomon. Y luego le pegó a Salomon trece con Prossh, o sea, le devolvió casi todo el préstamo con intereses negativos. Hasta hubo debate de reglas para confirmar si de verdad se estaba matando tan bonito. Sí, güey. Sí se estaba.",
+    "Salomon, no te sientas a salvo. Teysa, Blood Artist, Gray Merchant of Asphodel por tres a cada quien, más nueve vidas, más dieciséis cortesía de Gabo. Toda la noche construyendo un colchón de vidas enorme. Rulo revela Draco: dieciséis a cada uno. Salomon vio el colchón, vio a Yuriko, y se rindió. Todo ese ahorro para el retiro y lo perdió en un volado.",
+    "Y Rulo, campeón. Siete minutos y medio en sus turnos, una vuelta de dos minutos cuarenta, casi el doble que cualquiera. Ganó volteando cartas de la parte de arriba del mazo. Force of Will, Sol Ring, Brainstorm, Scourge of Fleets, Draco, Mulldrifter. No ganó con estrategia, ganó con la lotería del deck. Lo más difícil que hizo en toda la noche fue sumar los números de las cartas volteadas."
+  ],
+  "verdicts": [
+    {"player": "Gabo", "verdict": "Sacrificó ocho kobolds para alimentar el Blood Artist del rival y murió primero; el kobold más leal de la mesa fue el que se quedó en la mano."},
+    {"player": "Faisan", "verdict": "Gastó un Swan Song para regalarle un pájaro al rival y su deck de flash nunca prendió; descanse en paz en el segundo lugar de los muertos."},
+    {"player": "Salomon", "verdict": "Juntó vidas toda la noche como si fueran a servir de algo y se rindió en cuanto Yuriko volteó un Draco."},
+    {"player": "Rulo", "verdict": "Ganó porque la parte de arriba de su mazo jugó mejor que él, y aun así se tardó más que nadie en sus turnos."}
+  ],
+  "awards": [
+    {"award": "Premio Donador Universal", "player": "Gabo", "reason": "Dieciséis vidas perdidas por sus propios sacrificios, directo a la cuenta de Salomon."},
+    {"award": "Premio Regalo con Moño", "player": "Faisan", "reason": "Contrarrestó el Heroic Intervention de Gabo y le dio de premio un pájaro 2/2 volador."},
+    {"award": "Premio Ahorro Perdido", "player": "Salomon", "reason": "Ganó más de veinticinco vidas entre Gray Merchant y Blood Artist y aun así se rindió."},
+    {"award": "Premio Rasca y Gana", "player": "Rulo", "reason": "Ganó volteando un Draco por dieciséis desde la cima del mazo."},
+    {"award": "Premio Glaciar", "player": "Rulo", "reason": "Siete minutos treinta y tres en sus turnos, más que nadie en la mesa."}
+  ]
+}

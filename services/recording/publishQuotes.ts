@@ -9,6 +9,7 @@
  * in them is replaced by "[…]" at publish. Pure, so it is unit tested; narration.ts applies it.
  */
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
+import { mapDebateText } from '@/services/rulesCheck/types';
 
 export interface PublishInput {
   /** Participation ids of account players who approved. */
@@ -51,7 +52,31 @@ export function quotesForPublish(i: PublishInput): PublishOutput {
     headline: dropLongQuotes(i.headline),
     narrative: dropLongQuotes(i.narrative),
     keyMoments: i.keyMoments.map(dropLongQuotes),
-    rulesDebates: i.rulesDebates.map((d) => ({ question: dropLongQuotes(d.question), outcome: dropLongQuotes(d.outcome) })),
+    rulesDebates: i.rulesDebates.map((d) => mapDebateText(d, dropLongQuotes)),
     speakers: i.speakers.map((s) => (s.player && names.has(norm(s.player)) ? s : { ...s, evidence: '' })),
   };
+}
+
+/**
+ * The same rule for the "what happened" lines (narration_plays): a quote stays only when its voice
+ * belongs to an account player who approved. The voice is the speaker label, as the analysis mapped
+ * it with the players' fixes on top (`speakerMap`). Facts stay. Returns the plays to store and how many
+ * quotes went.
+ */
+export function playQuotesForPublish(
+  plays: unknown[],
+  speakerMap: Map<string, string | null>,
+  approvedNames: Set<string>,
+): { plays: unknown[]; cleared: number } {
+  const names = new Set([...approvedNames].map(norm));
+  let cleared = 0;
+  const out = plays.map((p) => {
+    const play = p as { speaker?: unknown; quote?: unknown } | null;
+    if (!play || typeof play !== 'object' || !play.quote) return p;
+    const who = typeof play.speaker === 'string' ? speakerMap.get(play.speaker) : null;
+    if (who && names.has(norm(who))) return p;
+    cleared++;
+    return { ...play, quote: null };
+  });
+  return { plays: out, cleared };
 }

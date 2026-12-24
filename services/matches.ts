@@ -11,6 +11,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, lte, ne, or } from 'dr
 import { alias } from 'drizzle-orm/pg-core';
 
 import { db } from '@/services/db';
+import { deletePlaysForMatch } from '@/services/recording/playsStore';
 import {
   commanders,
   deckVersions,
@@ -1151,6 +1152,7 @@ export async function deleteMatch(
 
   // Delete in order: narration (LABS) → results → events → participations → match.
   // The narration rows reference the match and its events, so they go first.
+  await deletePlaysForMatch(matchId);
   await db.delete(matchRoasts).where(eq(matchRoasts.matchId, matchId));
   await db.delete(narrationApprovals).where(eq(narrationApprovals.matchId, matchId));
   await db.delete(narrationFlags).where(eq(narrationFlags.matchId, matchId));

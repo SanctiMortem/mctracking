@@ -21,11 +21,23 @@ import { useAuth } from '@clerk/clerk-expo';
 import i18n from 'i18next';
 import { useTranslation } from 'react-i18next';
 
+import { RulesDebates } from '@/components/labs/RulesDebates';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { apiFetch } from '@/services/api';
 import { isLabsEnabled } from '@/services/labs/aiKeys';
 import { ensureAiConsent } from '@/services/aiConsent';
-import { ROAST_FAILURE_TEXT, ROAST_MODEL, type RoastLogLine, runRoast } from '@/services/labs/roast';
+import { runRecapRewrite } from '@/services/labs/recapRewrite';
+import {
+  ROAST_FAILURE_TEXT,
+  ROAST_MODEL,
+  type RoastIntensity,
+  type RoastLogLine,
+  type RoastSeat,
+  runRoast,
+} from '@/services/labs/roast';
+import { DEFAULT_ROAST_INTENSITY, ROAST_INTENSITIES } from '@/services/labs/roastPrompt';
+import { runRulesCheck } from '@/services/labs/rulesCheckRun';
+import { type Correction, playLine } from '@/services/recording/plays';
 import type { FlagKind, Narration, NarrationAnnotation, ReportKind, RoastLength } from '@/services/narration';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
@@ -40,7 +52,16 @@ export type NarrationReview = {
   setApproved: (approved: boolean) => void;
   /** M2: the recording player publishes 24 h after the draft was shared (review finished). */
   publish: () => void;
-  roast: (length: RoastLength, log: RoastLogLine[]) => void;
+  roast: (length: RoastLength, log: RoastLogLine[], seats?: RoastSeat[], intensity?: RoastIntensity) => void;
+  /** Fix facts (docs/ROAST_ACCURACY_DEC24.md): one tap may store a line fix and a voice fix together. */
+  correct: (corrections: Pick<Correction, 'kind' | 'target' | 'patch'>[], notice?: string) => void;
+  undoCorrection: () => void;
+  /** Rewrite the recap text from the corrected facts (draft only), with this phone's Claude key. */
+  rewrite: (log: RoastLogLine[]) => void;
+  /** A short confirmation after a fix ("Also fixed 3 other lines from the same voice."). */
+  notice: string | null;
+  /** Ask what the official rules say about the debates that have no confirmed ruling yet. */
+  checkRules: () => void;
   deleteRoast: () => void;
   /** M2 (R-A4): report AI output to the developer (sends kind + key only, never text). */
   report: (kind: ReportKind, key: string) => void;
@@ -68,6 +89,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
   const [narration, setNarration] = useState<Narration | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const narrationRef = useRef(narration);
   narrationRef.current = narration;
   const language = i18n.language.startsWith('es') ? 'es' : 'en';
@@ -115,11 +137,13 @@ export function useNarration(matchId: string | undefined): NarrationState {
   const run = useCallback(async (work: () => Promise<string | null | void>) => {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       const failure = await work();
       if (failure) setError(failure);
-    } catch {
-      setError('Could not save that. Check the connection and try again.');
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      setError(status === 409 ? i18n.t('fixes.unavailable') : 'Could not save that. Check the connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -134,14 +158,47 @@ export function useNarration(matchId: string | undefined): NarrationState {
       setApproved: (approved) =>
         void run(() => send('narration', 'POST', { action: approved ? 'approve' : 'unapprove' })),
       publish: () => void run(() => send('narration', 'POST', { action: 'publish' })),
-      roast: (length, log) =>
+      notice,
+      correct: (corrections, message) =>
+        void run(async () => {
+          await send('narration', 'POST', { action: 'correct', correction: corrections });
+          if (message) setNotice(message);
+        }),
+      undoCorrection: () => void run(() => send('narration', 'POST', { action: 'undo_correction' })),
+      rewrite: (log) =>
         void run(async () => {
           const current = narrationRef.current;
           if (!current) return null;
           if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
-          const outcome = await runRoast(current, log, length, language);
+          const outcome = await runRecapRewrite(current, log, language);
+          if (!outcome.ok) return ROAST_FAILURE_TEXT[outcome.reason];
+          await send('narration', 'POST', { action: 'rewrite', ...outcome.rewrite });
+          return null;
+        }),
+      roast: (length, log, seats, intensity) =>
+        void run(async () => {
+          const current = narrationRef.current;
+          if (!current) return null;
+          if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
+          const outcome = await runRoast(current, log, length, language, seats, intensity);
           if (!outcome.ok) return ROAST_FAILURE_TEXT[outcome.reason];
           await send('roast', 'PUT', { length, content: outcome.roast, model: ROAST_MODEL });
+          return null;
+        }),
+      checkRules: () =>
+        void run(async () => {
+          const current = narrationRef.current;
+          const debates = (current?.debates ?? []).filter((d) => !d.ruling || d.ruling.verdict === 'unconfirmed');
+          if (!current || !debates.length) return null;
+          if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
+          const outcome = await runRulesCheck(debates, (current.plays ?? []).map((p) => playLine(p)), language, () => getTokenRef.current());
+          if (!outcome.ok) {
+            return outcome.reason === 'rules_unavailable' ? i18n.t('rulesCheck.unavailable') : ROAST_FAILURE_TEXT[outcome.reason];
+          }
+          await send('narration', 'POST', {
+            action: 'rulings',
+            rulings: debates.map((d, i) => ({ id: d.id, question: d.question, ruling: outcome.rulings[i] })),
+          });
           return null;
         }),
       deleteRoast: () => void run(() => send('roast', 'DELETE')),
@@ -151,7 +208,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
           Alert.alert(i18n.t('recording.reportSent'));
         }),
     }),
-    [busy, error, run, send, language],
+    [busy, error, notice, run, send, language],
   );
 
   return useMemo(
@@ -181,7 +238,7 @@ export function causeLabel(cause: NarrationAnnotation): string {
     .join(' · ');
 }
 
-function confirmHide(onConfirm: () => void, onReport?: () => void) {
+export function confirmHide(onConfirm: () => void, onReport?: () => void) {
   Alert.alert(
     'Hide this part?',
     'It disappears from the recap for everyone, and any roast is deleted. You can bring back what you hid.',
@@ -205,15 +262,19 @@ export function NarrationRecap({
   narration,
   review,
   log,
+  seats = [],
 }: {
   narration: Narration | null;
   review: NarrationReview;
   /** Log entries that have a visible cause, in order — the roast's second input. */
   log: RoastLogLine[];
+  /** Deck, result and turn times per seat — material for the roast. */
+  seats?: RoastSeat[];
 }) {
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
   const [showSpeakers, setShowSpeakers] = useState(false);
+  const [intensity, setIntensity] = useState<RoastIntensity>(DEFAULT_ROAST_INTENSITY);
   if (!narration) return null;
 
   const canFlag = narration.can_review && !review.busy;
@@ -250,18 +311,11 @@ export function NarrationRecap({
           </View>
         )}
 
-        {narration.debates.length > 0 && (
-          <View style={styles.block}>
-            <Text style={styles.blockTitle}>Rules debates</Text>
-            {narration.debates.map((d) => (
-              <Pressable key={d.id} {...flaggable('debate', d.id)}>
-                <Text style={styles.body}>
-                  <Text style={styles.strong}>{d.question}</Text> — {d.outcome}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
+        <RulesDebates
+          narration={narration}
+          review={review}
+          onHide={canFlag ? (id) => confirmHide(() => review.flag('debate', id), () => review.report('debate', id)) : undefined}
+        />
 
         <Text style={styles.meta}>
           {narration.annotations.length} log entries explained
@@ -367,18 +421,36 @@ export function NarrationRecap({
             </>
           ) : (
             <Text style={styles.meta}>
-              A satirical retelling of this match, written from the recap above with your Claude key. It teases
-              plays, not people.
+              A roast of this match, written from the recap and the fixed lines with your Claude key. It goes after
+              plays, decks and decisions, never people.
             </Text>
           )}
+          {narration.roast && narration.corrected_at && narration.corrected_at > narration.roast.created_at ? (
+            <Text style={styles.meta}>{t('fixes.roastStale')}</Text>
+          ) : null}
+          <View style={styles.row}>
+            <Text style={styles.meta}>{t('fixes.intensity')}</Text>
+            {ROAST_INTENSITIES.map((level) => (
+              <TouchableOpacity
+                key={level}
+                style={[styles.chip, intensity === level && styles.chipOn]}
+                onPress={() => setIntensity(level)}
+                accessibilityState={{ selected: intensity === level }}
+              >
+                <Text style={[styles.chipText, intensity === level && styles.chipTextOn]}>
+                  {t(`fixes.intensityLevels.${level}`)}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
           {review.busy ? (
             <ActivityIndicator style={styles.spinner} />
           ) : (
             <View style={styles.row}>
-              <TouchableOpacity style={styles.button} onPress={() => review.roast('short', log)}>
+              <TouchableOpacity style={styles.button} onPress={() => review.roast('short', log, seats, intensity)}>
                 <Text style={styles.buttonText}>{narration.roast ? 'New short roast' : 'Short roast'}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => review.roast('long', log)}>
+              <TouchableOpacity style={styles.button} onPress={() => review.roast('long', log, seats, intensity)}>
                 <Text style={styles.buttonText}>{narration.roast ? 'New long roast' : 'Long roast'}</Text>
               </TouchableOpacity>
               {narration.roast && (
@@ -398,10 +470,13 @@ export function NarrationRecap({
 export function NarrationCause({
   cause,
   onFlag,
+  onFix,
 }: {
   cause: NarrationAnnotation | undefined;
   /** Given when the viewer may hide this cause (a player of the match). */
   onFlag?: () => void;
+  /** Given when the viewer may fix who / which card caused it: a tap opens the fix sheet. */
+  onFix?: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   if (!cause) return null;
@@ -409,6 +484,7 @@ export function NarrationCause({
   return (
     <Pressable
       style={styles.cause}
+      onPress={onFix}
       onLongPress={onFlag ? () => confirmHide(onFlag) : undefined}
       delayLongPress={450}
     >
@@ -494,4 +570,14 @@ const createStyles = (t: AppTheme) => ({
   },
   causeConfidence: { color: t.colors.text.muted, fontWeight: t.typography.weight.regular },
   causeQuote: { color: t.colors.text.muted, fontSize: t.typography.size.caption, fontStyle: 'italic' as const },
+  chip: {
+    borderRadius: t.radius.sm,
+    borderWidth: 1,
+    borderColor: t.colors.border.default,
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+  },
+  chipOn: { backgroundColor: t.colors.accent.primary, borderColor: t.colors.accent.primary },
+  chipText: { color: t.colors.text.primary, fontSize: t.typography.size.caption },
+  chipTextOn: { color: t.colors.background.primary, fontWeight: t.typography.weight.semibold },
 });

@@ -31,6 +31,7 @@ import {
   type TranscriptUtterance,
 } from '@/db/schema';
 import { db } from '@/services/db';
+import { deletePlaysForMatch, rawPlays, setRawPlays } from '@/services/recording/playsStore';
 
 /** Pure: the transcript without the given speakers' lines. */
 export function withoutSpeakers(utterances: TranscriptUtterance[], labels: Set<string>): TranscriptUtterance[] {
@@ -98,6 +99,22 @@ export async function deletePersonLines(req: PersonRequest): Promise<PersonResul
     quotesRemoved = hit.length;
   }
 
+  // 2b. Quotes of the "what happened" lines in their voice.
+  if (labels.size > 0) {
+    const raw = await rawPlays(req.matchId);
+    let hit = 0;
+    const kept = raw.map((p) => {
+      const play = p as { speaker?: unknown; quote?: unknown } | null;
+      if (!play || typeof play !== 'object' || !play.quote || !labels.has(String(play.speaker))) return p;
+      hit++;
+      return { ...play, quote: null };
+    });
+    if (hit > 0) {
+      quotesRemoved += hit;
+      await setRawPlays(req.matchId, kept);
+    }
+  }
+
   // 3. Speaker evidence lines.
   let speakerEntriesCleared = 0;
   if (narration && labels.size > 0) {
@@ -122,6 +139,7 @@ export async function deleteMatchRecording(matchId: string): Promise<void> {
   if (ids.length > 0) await db.delete(recordingSegments).where(inArray(recordingSegments.recordingId, ids));
   await db.delete(matchRecordings).where(eq(matchRecordings.matchId, matchId));
   await db.delete(matchEventAnnotations).where(eq(matchEventAnnotations.matchId, matchId));
+  await deletePlaysForMatch(matchId);
   await db.delete(narrationFlags).where(eq(narrationFlags.matchId, matchId));
   await db.delete(narrationApprovals).where(eq(narrationApprovals.matchId, matchId));
   await db.delete(matchRoasts).where(eq(matchRoasts.matchId, matchId));

@@ -1,0 +1,25 @@
+{
+  "title": "Gabo se sacrificó ocho veces y Rulo ni volteó las cartas",
+  "roast": [
+    "Gabo sacrificó ocho kobolds para hacer crecer a Prossh. Ocho. Y cada uno le costó dos vidas, porque el Blood Artist de Salomon con Teysa lo cobraba doble. Dieciséis vidas en un solo turno, todas pagadas con sus propias criaturas. Güey, no te mató la mesa: te mató tu propio plan, y Salomon nomás puso la alcancía.",
+    "Y lo mejor: con esas dieciséis vidas Salomon subió a cuarenta y nueve. Gabo luego le pegó trece con Prossh, muy en su papel, y Salomon seguía arriba de donde empezó. Gabo no le estaba haciendo daño, le estaba haciendo un depósito a plazo fijo.",
+    "Hablemos de Faisan. Rhystic Study, Intangible Virtue, Raff Capashen, Murmuring Mystic. Un deck entero de flash para aparecer en el momento perfecto. Y su momento perfecto fue un Swan Song contra el Heroic Intervention de Gabo, que le regaló a Gabo un pájaro de 2/2. Faisan hizo cero daño en toda la partida. El daño más grande que causó fue darle un pájaro al rival. Sus turnos duraban treinta y tres segundos como máximo, y neta, se nota: no había nada que pensar.",
+    "Gabo, por su parte, lanzó a Prossh tres veces. Tres. La primera se la comió Path to Exile, la segunda se la llevó el Cyclonic Rift de Rulo, la tercera fue para alimentar al Blood Artist ajeno. Siete minutos y medio de turnos, el más lento de la mesa, incluido uno de dos minutos cuarenta, para terminar siendo el primero en morir. Ese pájaro de Swan Song fue lo más eficiente que tuvo su deck en toda la noche: dos de daño, cero vidas propias perdidas.",
+    "Salomon se armó el motor perfecto, Teysa más Blood Artist, cobró dieciséis vidas gratis, sacó a Gray Merchant para chuparle nueve más a la mesa, llegó a cuarenta y nueve. Y luego se rindió con diecisiete. Diecisiete vidas en la mano y prefirió irse a su casa. Qué oso, Salo: no te ganaron, te dio pena seguir viendo.",
+    "Y el campeón. Rulo jugó un Cyclonic Rift con overload que limpió todo y después se dedicó a voltear cartas. Force of Will, cinco. Scourge of Fleets, siete. Draco, dieciséis. Mulldrifter, cinco. Rulo no ganó la partida: su deck se ganó solo mientras él veía qué salía arriba. Es como ganar la lotería y presumir que eres muy bueno escogiendo números.",
+    "Pero el que se lleva la noche es Gabo. Lanzó a Prossh tres veces, se sacrificó dieciséis vidas a sí mismo, le hizo ganar cuarenta y nueve a Salomon y su mejor criatura fue un pájaro que le regaló el rival. Si Gabo vuelve a sacrificar un kobold, que Salomon le mande factura de una vez."
+  ],
+  "verdicts": [
+    {"player": "Gabo", "verdict": "Pagó dieciséis vidas con sus propios kobolds para engordar a Salomon y murió primero, con el pájaro del rival como su mejor carta."},
+    {"player": "Faisan", "verdict": "Un deck de flash que en toda la partida no hizo un solo punto de daño; su gran jugada fue regalarle un pájaro a Gabo."},
+    {"player": "Salomon", "verdict": "Llegó a cuarenta y nueve vidas gracias a Gabo y se rindió con diecisiete, como quien abandona el buffet con el plato lleno."},
+    {"player": "Rulo", "verdict": "Ganó volteando un Draco de la parte de arriba de su biblioteca; el mérito es del barajeo."}
+  ],
+  "awards": [
+    {"award": "Premio Alcancía Ajena", "player": "Gabo", "reason": "Dieciséis vidas perdidas sacrificando sus propios kobolds al Blood Artist de Salomon."},
+    {"award": "Premio Repartidor de Pájaros", "player": "Faisan", "reason": "Su Swan Song le dio a Gabo un 2/2 volador y fue lo más memorable que hizo con cero de daño en toda la noche."},
+    {"award": "Premio Rendición con Reservas", "player": "Salomon", "reason": "Se rindió con diecisiete vidas después de haber llegado a cuarenta y nueve."},
+    {"award": "Premio Lotería Nacional", "player": "Rulo", "reason": "Hasta treinta y cinco de daño por rival salieron de cartas reveladas, no de decisiones."},
+    {"award": "Premio Glaciar", "player": "Gabo", "reason": "Siete minutos y medio de turnos, los más lentos de la mesa, para morir primero."}
+  ]
+}

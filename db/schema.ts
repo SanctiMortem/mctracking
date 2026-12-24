@@ -447,9 +447,30 @@ export interface NarrationSpeaker {
   confidence: number;
   evidence: string;
 }
+/** What the official rules say about a debate (services/rulesCheck, docs/ROAST_ACCURACY_DEC24.md part C). */
+export interface RulesRuling {
+  /** unsettled = the table never agreed, the rules do; unconfirmed = could not confirm with the rules. */
+  verdict: 'table_right' | 'table_wrong' | 'unsettled' | 'unconfirmed';
+  /** What should have happened, one sentence. */
+  should: string;
+  explanation: string;
+  /** Comprehensive Rules numbers, "702.19b". */
+  rules: string[];
+  /** Cards whose Oracle text or rulings were used. */
+  cards: string[];
+  confidence: number;
+  /** Edition of the rules, "2026-11-06". */
+  edition: string | null;
+}
+
+/** Stored inside match_narrations.rules_debates (jsonb): the optional fields need no migration. */
 export interface NarrationRulesDebate {
   question: string;
+  /** What the table agreed on. */
   outcome: string;
+  /** What each side argued. Absent in recaps from before Dec 24. */
+  argued?: string;
+  ruling?: RulesRuling;
 }
 
 export const matchNarrations = pgTable(
@@ -553,6 +574,44 @@ export const matchRoasts = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [uniqueIndex('match_roasts_match_id_unique').on(table.matchId)],
+);
+
+// ─────────────────────────────────────────────
+// narration_plays — LABS (M2): "what happened", the structured plays the
+// analysis found (services/recording/plays.ts). One row per match; written
+// with the draft and never edited afterwards: people's fixes go to
+// narration_corrections and are laid over it on every read. Migration 0022.
+// ─────────────────────────────────────────────
+export const narrationPlays = pgTable(
+  'narration_plays',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    plays: jsonb('plays').$type<unknown[]>().notNull().default([]),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('narration_plays_match_id_unique').on(table.matchId)],
+);
+
+// ─────────────────────────────────────────────
+// narration_corrections — LABS (M2): one fix a player made to the recap's
+// facts. kind: 'play' (change fields of a line) | 'delete' | 'add' |
+// 'speaker' (that voice is this player, learned for the whole match) |
+// 'cause' (who / which card caused a log entry). Append-only overlay; undo
+// deletes the row. A new analysis run deletes every kind but 'speaker'.
+// ─────────────────────────────────────────────
+export const narrationCorrections = pgTable(
+  'narration_corrections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    matchId: uuid('match_id').notNull().references(() => matches.id),
+    kind: text('kind').notNull(),
+    target: text('target').notNull(),
+    patch: jsonb('patch').$type<Record<string, unknown>>().notNull().default({}),
+    createdBy: text('created_by').notNull(), // Clerk user ID
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('narration_corrections_match_id_idx').on(table.matchId)],
 );
 
 // ─────────────────────────────────────────────

@@ -1,0 +1,1423 @@
+{
+  "name": "La discusión del daño de comandante \"reseteado\" y el mazo de Toño que no hizo nada (es-MX)",
+  "language": "es",
+  "input": {
+    "match": {
+      "id": "9f3a7c10-2e4b-4d6a-8b1c-03c3c3c3c303",
+      "createdAt": "2026-12-06T03:00:00.000Z",
+      "endedAt": "2026-12-06T03:25:20.000Z",
+      "status": "completed"
+    },
+    "result": {
+      "winner": "Lupita",
+      "winCondition": "commander_damage",
+      "isDraw": false
+    },
+    "players": [
+      {
+        "participationId": "7e9f0a1b-3c5d-4e6f-a0b1-03c3c3c3c301",
+        "player": "Memo",
+        "deck": "Muldrotha Value",
+        "commanders": [
+          "Muldrotha, the Gravetide"
+        ],
+        "colors": [
+          "B",
+          "U",
+          "G"
+        ],
+        "decklist": [
+          "Muldrotha, the Gravetide",
+          "Satyr Wayfinder",
+          "Eternal Witness",
+          "Sakura-Tribe Elder",
+          "Mulch",
+          "Ramunap Excavator",
+          "Spore Frog",
+          "Fauna Shaman",
+          "Entomb",
+          "Lotus Petal",
+          "Overgrown Tomb",
+          "Breeding Pool",
+          "Watery Grave",
+          "Drowned Catacomb",
+          "Dimir Signet",
+          "Woodland Cemetery",
+          "Golgari Signet",
+          "Hinterland Harbor",
+          "Simic Signet",
+          "Sol Ring",
+          "Demonic Tutor",
+          "Counterspell",
+          "Cultivate",
+          "Arcane Signet",
+          "Vampiric Tutor",
+          "Cyclonic Rift",
+          "Kodama's Reach",
+          "Command Tower",
+          "Toxic Deluge",
+          "Rhystic Study",
+          "Rampant Growth",
+          "Mind Stone",
+          "Deadly Rollick",
+          "Mystic Remora",
+          "Beast Within",
+          "Fellwar Stone",
+          "Feed the Swarm",
+          "Swan Song",
+          "Nature's Lore",
+          "Lightning Greaves",
+          "Phyrexian Arena",
+          "Arcane Denial",
+          "Three Visits",
+          "Swiftfoot Boots",
+          "Sheoldred, the Apocalypse",
+          "Brainstorm",
+          "Wayfarer's Bauble",
+          "Bloodchief's Thirst",
+          "Ponder",
+          "Sylvan Library",
+          "Skullclamp",
+          "Swamp"
+        ]
+      },
+      {
+        "participationId": "7e9f0a1b-3c5d-4e6f-a0b1-03c3c3c3c302",
+        "player": "Lupita",
+        "deck": "Rafiq Exalted",
+        "commanders": [
+          "Rafiq of the Many"
+        ],
+        "colors": [
+          "G",
+          "W",
+          "U"
+        ],
+        "decklist": [
+          "Rafiq of the Many",
+          "Noble Hierarch",
+          "Sublime Archangel",
+          "Birds of Paradise",
+          "Sigarda's Aid",
+          "Sword of Fire and Ice",
+          "Akroma's Will",
+          "Bant Charm",
+          "Lightning Greaves",
+          "Temple Garden",
+          "Hallowed Fountain",
+          "Breeding Pool",
+          "Finest Hour",
+          "Glacial Fortress",
+          "Azorius Signet",
+          "Sunpetal Grove",
+          "Selesnya Signet",
+          "Hinterland Harbor",
+          "Simic Signet",
+          "Sol Ring",
+          "Cultivate",
+          "Swords to Plowshares",
+          "Counterspell",
+          "Arcane Signet",
+          "Kodama's Reach",
+          "Path to Exile",
+          "Cyclonic Rift",
+          "Command Tower",
+          "Rampant Growth",
+          "Wrath of God",
+          "Rhystic Study",
+          "Mind Stone",
+          "Beast Within",
+          "Smothering Tithe",
+          "Mystic Remora",
+          "Fellwar Stone",
+          "Nature's Lore",
+          "Teferi's Protection",
+          "Swan Song",
+          "Three Visits",
+          "Enlightened Tutor",
+          "Arcane Denial",
+          "Swiftfoot Boots",
+          "Eternal Witness",
+          "Esper Sentinel",
+          "Brainstorm",
+          "Wayfarer's Bauble",
+          "Sylvan Library",
+          "Austere Command",
+          "Ponder"
+        ]
+      },
+      {
+        "participationId": "7e9f0a1b-3c5d-4e6f-a0b1-03c3c3c3c303",
+        "player": "Toño",
+        "deck": "Atla Palani Huevos",
+        "commanders": [
+          "Atla Palani, Nest Tender"
+        ],
+        "colors": [
+          "R",
+          "G",
+          "W"
+        ],
+        "decklist": [
+          "Atla Palani, Nest Tender",
+          "Nesting Dragon",
+          "Dragon Egg",
+          "Roc Egg",
+          "Ashen Rider",
+          "Darigaaz Reincarnated",
+          "Hatchery Spider",
+          "Chandra's Phoenix",
+          "Sacred Foundry",
+          "Stomping Ground",
+          "Temple Garden",
+          "Jungle Shrine",
+          "Kodama's Reach",
+          "Rootbound Crag",
+          "Gruul Signet",
+          "Sunpetal Grove",
+          "Selesnya Signet",
+          "Clifftop Retreat",
+          "Boros Signet",
+          "Sol Ring",
+          "Lightning Bolt",
+          "Cultivate",
+          "Swords to Plowshares",
+          "Arcane Signet",
+          "Chaos Warp",
+          "Path to Exile",
+          "Command Tower",
+          "Blasphemous Act",
+          "Rampant Growth",
+          "Wrath of God",
+          "Mind Stone",
+          "Dockside Extortionist",
+          "Beast Within",
+          "Smothering Tithe",
+          "Fellwar Stone",
+          "Jeska's Will",
+          "Nature's Lore",
+          "Teferi's Protection",
+          "Lightning Greaves",
+          "Deflecting Swat",
+          "Three Visits",
+          "Enlightened Tutor",
+          "Swiftfoot Boots",
+          "Mountain",
+          "Eternal Witness",
+          "Esper Sentinel",
+          "Wayfarer's Bauble",
+          "Vandalblast"
+        ]
+      },
+      {
+        "participationId": "7e9f0a1b-3c5d-4e6f-a0b1-03c3c3c3c304",
+        "player": "Beto",
+        "deck": "Kaalia Ángeles y Demonios",
+        "commanders": [
+          "Kaalia of the Vast"
+        ],
+        "colors": [
+          "R",
+          "W",
+          "B"
+        ],
+        "decklist": [
+          "Kaalia of the Vast",
+          "Swords to Plowshares",
+          "Aurelia, the Warleader",
+          "Balefire Dragon",
+          "Master of Cruelties",
+          "Rune-Scarred Demon",
+          "Archangel of Tithes",
+          "Utvara Hellkite",
+          "Blood Crypt",
+          "Sacred Foundry",
+          "Godless Shrine",
+          "Nomad Outpost",
+          "Lightning Greaves",
+          "Isolated Chapel",
+          "Orzhov Signet",
+          "Dragonskull Summit",
+          "Rakdos Signet",
+          "Clifftop Retreat",
+          "Boros Signet",
+          "Sol Ring",
+          "Lightning Bolt",
+          "Demonic Tutor",
+          "Arcane Signet",
+          "Chaos Warp",
+          "Path to Exile",
+          "Vampiric Tutor",
+          "Command Tower",
+          "Blasphemous Act",
+          "Wrath of God",
+          "Toxic Deluge",
+          "Mind Stone",
+          "Dockside Extortionist",
+          "Smothering Tithe",
+          "Deadly Rollick",
+          "Fellwar Stone",
+          "Jeska's Will",
+          "Teferi's Protection",
+          "Feed the Swarm",
+          "Deflecting Swat",
+          "Enlightened Tutor",
+          "Phyrexian Arena",
+          "Swiftfoot Boots",
+          "Mountain",
+          "Esper Sentinel",
+          "Sheoldred, the Apocalypse",
+          "Wayfarer's Bauble",
+          "Vandalblast",
+          "Austere Command",
+          "Bloodchief's Thirst",
+          "Skullclamp"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "e1",
+        "at": "2026-12-06T03:01:00.000Z",
+        "type": "turn_passed",
+        "player": "Lupita",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e2",
+        "at": "2026-12-06T03:01:40.000Z",
+        "type": "turn_passed",
+        "player": "Toño",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e3",
+        "at": "2026-12-06T03:02:10.000Z",
+        "type": "turn_passed",
+        "player": "Beto",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e4",
+        "at": "2026-12-06T03:02:50.000Z",
+        "type": "turn_passed",
+        "player": "Memo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e5",
+        "at": "2026-12-06T03:03:50.000Z",
+        "type": "turn_passed",
+        "player": "Lupita",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e6",
+        "at": "2026-12-06T03:04:40.000Z",
+        "type": "turn_passed",
+        "player": "Toño",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e7",
+        "at": "2026-12-06T03:05:00.000Z",
+        "type": "turn_passed",
+        "player": "Beto",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e8",
+        "at": "2026-12-06T03:05:50.000Z",
+        "type": "turn_passed",
+        "player": "Memo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e9",
+        "at": "2026-12-06T03:07:00.000Z",
+        "type": "turn_passed",
+        "player": "Lupita",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e10",
+        "at": "2026-12-06T03:08:00.000Z",
+        "type": "turn_passed",
+        "player": "Toño",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e11",
+        "at": "2026-12-06T03:08:20.000Z",
+        "type": "turn_passed",
+        "player": "Beto",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e12",
+        "at": "2026-12-06T03:09:20.000Z",
+        "type": "turn_passed",
+        "player": "Memo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e13",
+        "at": "2026-12-06T03:10:40.000Z",
+        "type": "turn_passed",
+        "player": "Lupita",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e14",
+        "at": "2026-12-06T03:11:20.000Z",
+        "type": "commander_damage",
+        "player": "Beto",
+        "delta": -10,
+        "sourceCommander": "Rafiq of the Many"
+      },
+      {
+        "id": "e15",
+        "at": "2026-12-06T03:11:20.000Z",
+        "type": "life_change",
+        "player": "Beto",
+        "delta": -10,
+        "sourceCommander": "Rafiq of the Many"
+      },
+      {
+        "id": "e16",
+        "at": "2026-12-06T03:11:40.000Z",
+        "type": "turn_passed",
+        "player": "Toño",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e17",
+        "at": "2026-12-06T03:12:00.000Z",
+        "type": "turn_passed",
+        "player": "Beto",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e18",
+        "at": "2026-12-06T03:12:50.000Z",
+        "type": "commander_damage",
+        "player": "Toño",
+        "delta": -2,
+        "sourceCommander": "Kaalia of the Vast"
+      },
+      {
+        "id": "e19",
+        "at": "2026-12-06T03:12:50.000Z",
+        "type": "life_change",
+        "player": "Toño",
+        "delta": -2,
+        "sourceCommander": "Kaalia of the Vast"
+      },
+      {
+        "id": "e20",
+        "at": "2026-12-06T03:12:51.000Z",
+        "type": "life_change",
+        "player": "Toño",
+        "delta": -3,
+        "sourceCommander": null
+      },
+      {
+        "id": "e21",
+        "at": "2026-12-06T03:13:10.000Z",
+        "type": "life_change",
+        "player": "Lupita",
+        "delta": 3,
+        "sourceCommander": null
+      },
+      {
+        "id": "e22",
+        "at": "2026-12-06T03:13:30.000Z",
+        "type": "turn_passed",
+        "player": "Memo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e23",
+        "at": "2026-12-06T03:14:30.000Z",
+        "type": "commander_damage",
+        "player": "Beto",
+        "delta": -6,
+        "sourceCommander": "Muldrotha, the Gravetide"
+      },
+      {
+        "id": "e24",
+        "at": "2026-12-06T03:14:30.000Z",
+        "type": "life_change",
+        "player": "Beto",
+        "delta": -6,
+        "sourceCommander": "Muldrotha, the Gravetide"
+      },
+      {
+        "id": "e25",
+        "at": "2026-12-06T03:15:00.000Z",
+        "type": "turn_passed",
+        "player": "Lupita",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e26",
+        "at": "2026-12-06T03:15:50.000Z",
+        "type": "turn_passed",
+        "player": "Toño",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e27",
+        "at": "2026-12-06T03:16:10.000Z",
+        "type": "turn_passed",
+        "player": "Beto",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e28",
+        "at": "2026-12-06T03:16:50.000Z",
+        "type": "commander_damage",
+        "player": "Memo",
+        "delta": -2,
+        "sourceCommander": "Kaalia of the Vast"
+      },
+      {
+        "id": "e29",
+        "at": "2026-12-06T03:16:50.000Z",
+        "type": "life_change",
+        "player": "Memo",
+        "delta": -2,
+        "sourceCommander": "Kaalia of the Vast"
+      },
+      {
+        "id": "e30",
+        "at": "2026-12-06T03:16:51.000Z",
+        "type": "life_change",
+        "player": "Memo",
+        "delta": -6,
+        "sourceCommander": null
+      },
+      {
+        "id": "e31",
+        "at": "2026-12-06T03:17:30.000Z",
+        "type": "turn_passed",
+        "player": "Memo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e32",
+        "at": "2026-12-06T03:18:00.000Z",
+        "type": "turn_passed",
+        "player": "Lupita",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e33",
+        "at": "2026-12-06T03:22:10.000Z",
+        "type": "commander_damage",
+        "player": "Beto",
+        "delta": -18,
+        "sourceCommander": "Rafiq of the Many"
+      },
+      {
+        "id": "e34",
+        "at": "2026-12-06T03:22:10.000Z",
+        "type": "life_change",
+        "player": "Beto",
+        "delta": -18,
+        "sourceCommander": "Rafiq of the Many"
+      },
+      {
+        "id": "e35",
+        "at": "2026-12-06T03:22:15.000Z",
+        "type": "player_died",
+        "player": "Beto",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e36",
+        "at": "2026-12-06T03:23:20.000Z",
+        "type": "turn_passed",
+        "player": "Memo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e37",
+        "at": "2026-12-06T03:23:40.000Z",
+        "type": "player_died",
+        "player": "Toño",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e38",
+        "at": "2026-12-06T03:24:00.000Z",
+        "type": "turn_passed",
+        "player": "Lupita",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e39",
+        "at": "2026-12-06T03:24:50.000Z",
+        "type": "commander_damage",
+        "player": "Memo",
+        "delta": -18,
+        "sourceCommander": "Rafiq of the Many"
+      },
+      {
+        "id": "e40",
+        "at": "2026-12-06T03:24:50.000Z",
+        "type": "life_change",
+        "player": "Memo",
+        "delta": -18,
+        "sourceCommander": "Rafiq of the Many"
+      },
+      {
+        "id": "e41",
+        "at": "2026-12-06T03:25:00.000Z",
+        "type": "player_died",
+        "player": "Memo",
+        "delta": 0,
+        "sourceCommander": null
+      }
+    ]
+  },
+  "utterances": [
+    {
+      "start": 1796526005000,
+      "end": 1796526009000,
+      "speaker": "r1a2b3c4:0",
+      "text": "a ver, quién trae el dado de veinte"
+    },
+    {
+      "start": 1796526010000,
+      "end": 1796526014000,
+      "speaker": "r1a2b3c4:1",
+      "text": "aquí está, tira memo"
+    },
+    {
+      "start": 1796526015000,
+      "end": 1796526018000,
+      "speaker": "r1a2b3c4:0",
+      "text": "dieciséis"
+    },
+    {
+      "start": 1796526018000,
+      "end": 1796526021000,
+      "speaker": "r1a2b3c4:1",
+      "text": "doce"
+    },
+    {
+      "start": 1796526021000,
+      "end": 1796526024000,
+      "speaker": "r1a2b3c4:2",
+      "text": "tres, no manches"
+    },
+    {
+      "start": 1796526024000,
+      "end": 1796526027000,
+      "speaker": "r1a2b3c4:3",
+      "text": "once, empieza memo"
+    },
+    {
+      "start": 1796526030000,
+      "end": 1796526035000,
+      "speaker": "r1a2b3c4:2",
+      "text": "me quedo con la mano, dos tierras y puros huevos, va a estar bien"
+    },
+    {
+      "start": 1796526045000,
+      "end": 1796526050000,
+      "speaker": "r1a2b3c4:0",
+      "text": "overgrown tomb, paso"
+    },
+    {
+      "start": 1796526075000,
+      "end": 1796526080000,
+      "speaker": "r1a2b3c4:1",
+      "text": "bosque, birds of paradise"
+    },
+    {
+      "start": 1796526110000,
+      "end": 1796526114000,
+      "speaker": "r1a2b3c4:2",
+      "text": "jungle shrine, paso"
+    },
+    {
+      "start": 1796526145000,
+      "end": 1796526150000,
+      "speaker": "r1a2b3c4:3",
+      "text": "sacred foundry, mente, paso"
+    },
+    {
+      "start": 1796526190000,
+      "end": 1796526196000,
+      "speaker": "r1a2b3c4:0",
+      "text": "tierra, sakura tribe elder, lo sacrifico, busco isla"
+    },
+    {
+      "start": 1796526250000,
+      "end": 1796526255000,
+      "speaker": "r1a2b3c4:1",
+      "text": "llanura, noble hierarch"
+    },
+    {
+      "start": 1796526292000,
+      "end": 1796526296000,
+      "speaker": "r1a2b3c4:2",
+      "text": "no tengo tierra, paso"
+    },
+    {
+      "start": 1796526320000,
+      "end": 1796526325000,
+      "speaker": "r1a2b3c4:3",
+      "text": "tierra, lightning greaves, paso"
+    },
+    {
+      "start": 1796526370000,
+      "end": 1796526375000,
+      "speaker": "r1a2b3c4:0",
+      "text": "oigan, alguien vio el partido del américa"
+    },
+    {
+      "start": 1796526375000,
+      "end": 1796526379000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ni me hables del américa güey"
+    },
+    {
+      "start": 1796526395000,
+      "end": 1796526401000,
+      "speaker": "r1a2b3c4:0",
+      "text": "tierra, satyr wayfinder, pa'l cementerio, paso"
+    },
+    {
+      "start": 1796526440000,
+      "end": 1796526445000,
+      "speaker": "r1a2b3c4:1",
+      "text": "rafiq of the many, y paso"
+    },
+    {
+      "start": 1796526495000,
+      "end": 1796526500000,
+      "speaker": "r1a2b3c4:2",
+      "text": "nada, paso. tengo siete cartas"
+    },
+    {
+      "start": 1796526525000,
+      "end": 1796526531000,
+      "speaker": "r1a2b3c4:3",
+      "text": "kaalia, con greaves, y paso porque no tengo nada en la mano que meter"
+    },
+    {
+      "start": 1796526585000,
+      "end": 1796526591000,
+      "speaker": "r1a2b3c4:0",
+      "text": "muldrotha, ahora sí, juego un land del cementerio"
+    },
+    {
+      "start": 1796526650000,
+      "end": 1796526656000,
+      "speaker": "r1a2b3c4:1",
+      "text": "ataco con rafiq solito a beto. exalted dos, cinco cinco, doble daño"
+    },
+    {
+      "start": 1796526660000,
+      "end": 1796526663000,
+      "speaker": "r1a2b3c4:3",
+      "text": "a mí? por qué siempre a mí"
+    },
+    {
+      "start": 1796526664000,
+      "end": 1796526668000,
+      "speaker": "r1a2b3c4:1",
+      "text": "porque tienes a kaalia güey, es lo más peligroso"
+    },
+    {
+      "start": 1796526670000,
+      "end": 1796526674000,
+      "speaker": "r1a2b3c4:3",
+      "text": "diez de comandante, a la primera, neta"
+    },
+    {
+      "start": 1796526705000,
+      "end": 1796526711000,
+      "speaker": "r1a2b3c4:2",
+      "text": "paso, descarto. descarto un roc egg"
+    },
+    {
+      "start": 1796526740000,
+      "end": 1796526747000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ataco con kaalia a toño, trigger, meto aurelia atacando"
+    },
+    {
+      "start": 1796526748000,
+      "end": 1796526751000,
+      "speaker": "r1a2b3c4:2",
+      "text": "pues no tengo nada, pásale"
+    },
+    {
+      "start": 1796526760000,
+      "end": 1796526764000,
+      "speaker": "r1a2b3c4:3",
+      "text": "dos de kaalia y tres de aurelia"
+    },
+    {
+      "start": 1796526782000,
+      "end": 1796526788000,
+      "speaker": "r1a2b3c4:0",
+      "text": "y en mi segunda principal swords to plowshares al rafiq"
+    },
+    {
+      "start": 1796526789000,
+      "end": 1796526793000,
+      "speaker": "r1a2b3c4:1",
+      "text": "pues gano tres, lo mando al command zone"
+    },
+    {
+      "start": 1796526795000,
+      "end": 1796526801000,
+      "speaker": "r1a2b3c4:3",
+      "text": "y ya con eso el daño de comandante se resetea, le pegó a la otra rafiq, esa ya no existe"
+    },
+    {
+      "start": 1796526802000,
+      "end": 1796526806000,
+      "speaker": "r1a2b3c4:1",
+      "text": "no, eso no es así beto"
+    },
+    {
+      "start": 1796526806000,
+      "end": 1796526811000,
+      "speaker": "r1a2b3c4:3",
+      "text": "claro que sí, cambia de zona, es un objeto nuevo, regla de MTG"
+    },
+    {
+      "start": 1796526840000,
+      "end": 1796526846000,
+      "speaker": "r1a2b3c4:0",
+      "text": "muldrotha ataca a beto, seis"
+    },
+    {
+      "start": 1796526848000,
+      "end": 1796526851000,
+      "speaker": "r1a2b3c4:3",
+      "text": "qué les hice, neta, siempre yo"
+    },
+    {
+      "start": 1796526920000,
+      "end": 1796526927000,
+      "speaker": "r1a2b3c4:1",
+      "text": "recasteo rafiq, seis manas con el tax. y paso"
+    },
+    {
+      "start": 1796526960000,
+      "end": 1796526965000,
+      "speaker": "r1a2b3c4:2",
+      "text": "paso, sigo con dos tierras. descarto un dragon egg"
+    },
+    {
+      "start": 1796526985000,
+      "end": 1796526991000,
+      "speaker": "r1a2b3c4:3",
+      "text": "kaalia ataca a memo, meto balefire dragon atacando"
+    },
+    {
+      "start": 1796526995000,
+      "end": 1796526999000,
+      "speaker": "r1a2b3c4:0",
+      "text": "no bloqueo, ni modo"
+    },
+    {
+      "start": 1796527002000,
+      "end": 1796527007000,
+      "speaker": "r1a2b3c4:3",
+      "text": "dos de kaalia y seis del balefire, y el balefire hace seis a tus criaturas"
+    },
+    {
+      "start": 1796527008000,
+      "end": 1796527012000,
+      "speaker": "r1a2b3c4:0",
+      "text": "se muere todo menos muldrotha, gracias beto"
+    },
+    {
+      "start": 1796527060000,
+      "end": 1796527066000,
+      "speaker": "r1a2b3c4:0",
+      "text": "muldrotha, saco al satyr del cementerio, y paso, no ataco"
+    },
+    {
+      "start": 1796527090000,
+      "end": 1796527096000,
+      "speaker": "r1a2b3c4:1",
+      "text": "ok mi turno. sublime archangel. y voy a atacar a beto con rafiq"
+    },
+    {
+      "start": 1796527097000,
+      "end": 1796527103000,
+      "speaker": "r1a2b3c4:3",
+      "text": "adelante, tengo veinticuatro y cero de rafiq porque se reseteó"
+    },
+    {
+      "start": 1796527104000,
+      "end": 1796527109000,
+      "speaker": "r1a2b3c4:1",
+      "text": "no tienes cero, tienes diez, el daño de comandante no se borra"
+    },
+    {
+      "start": 1796527110000,
+      "end": 1796527117000,
+      "speaker": "r1a2b3c4:3",
+      "text": "sí se borra, cuando un objeto cambia de zona se vuelve un objeto nuevo, regla cuatro cero cero punto siete"
+    },
+    {
+      "start": 1796527118000,
+      "end": 1796527124000,
+      "speaker": "r1a2b3c4:0",
+      "text": "eso es para auras y cosas así, no para el daño de comandante güey"
+    },
+    {
+      "start": 1796527125000,
+      "end": 1796527131000,
+      "speaker": "r1a2b3c4:3",
+      "text": "no, es para todo. lo vi en un video de the command zone"
+    },
+    {
+      "start": 1796527133000,
+      "end": 1796527138000,
+      "speaker": "r1a2b3c4:2",
+      "text": "yo creo que beto tiene razón, no sé"
+    },
+    {
+      "start": 1796527139000,
+      "end": 1796527144000,
+      "speaker": "r1a2b3c4:1",
+      "text": "toño ni has jugado una carta, no opines"
+    },
+    {
+      "start": 1796527145000,
+      "end": 1796527152000,
+      "speaker": "r1a2b3c4:3",
+      "text": "es que es lógico, si lo exiliaste y regresa es otro rafiq, el daño era del rafiq viejo"
+    },
+    {
+      "start": 1796527153000,
+      "end": 1796527160000,
+      "speaker": "r1a2b3c4:1",
+      "text": "la regla dice daño de combate de ese comandante, el comandante es la carta, no el objeto"
+    },
+    {
+      "start": 1796527161000,
+      "end": 1796527166000,
+      "speaker": "r1a2b3c4:3",
+      "text": "eso no dice, muéstrame dónde dice"
+    },
+    {
+      "start": 1796527168000,
+      "end": 1796527173000,
+      "speaker": "r1a2b3c4:0",
+      "text": "oigan ya van como cuatro minutos con esto"
+    },
+    {
+      "start": 1796527174000,
+      "end": 1796527180000,
+      "speaker": "r1a2b3c4:3",
+      "text": "es que me está robando la partida, si son diez más dieciocho me mata"
+    },
+    {
+      "start": 1796527182000,
+      "end": 1796527188000,
+      "speaker": "r1a2b3c4:2",
+      "text": "alguien pidió los tacos o seguimos discutiendo"
+    },
+    {
+      "start": 1796527188000,
+      "end": 1796527192000,
+      "speaker": "r1a2b3c4:0",
+      "text": "ya están en camino, al pastor y de suadero"
+    },
+    {
+      "start": 1796527196000,
+      "end": 1796527203000,
+      "speaker": "r1a2b3c4:1",
+      "text": "a ver, la app lleva el daño de comandante. mira, el log dice rafiq a beto diez"
+    },
+    {
+      "start": 1796527205000,
+      "end": 1796527210000,
+      "speaker": "r1a2b3c4:3",
+      "text": "la app está mal, la app no sabe de reglas"
+    },
+    {
+      "start": 1796527212000,
+      "end": 1796527220000,
+      "speaker": "r1a2b3c4:0",
+      "text": "neta beto, mira, en el log: diez de daño de comandante de rafiq, y nunca se borró aunque lo exiliaste"
+    },
+    {
+      "start": 1796527222000,
+      "end": 1796527228000,
+      "speaker": "r1a2b3c4:0",
+      "text": "y en la regla de commander dice que el comandante es la carta, no importa cuántas veces cambie de zona"
+    },
+    {
+      "start": 1796527230000,
+      "end": 1796527235000,
+      "speaker": "r1a2b3c4:3",
+      "text": "pues yo sigo pensando que está mal, pero ok, ataca"
+    },
+    {
+      "start": 1796527240000,
+      "end": 1796527246000,
+      "speaker": "r1a2b3c4:2",
+      "text": "entonces sí son diez, beto, ya te cargó"
+    },
+    {
+      "start": 1796527290000,
+      "end": 1796527298000,
+      "speaker": "r1a2b3c4:1",
+      "text": "ok, rafiq ataca solo. exalted: rafiq dos, hierarch dos, archangel uno, birds uno, seis. nueve nueve, doble daño"
+    },
+    {
+      "start": 1796527300000,
+      "end": 1796527304000,
+      "speaker": "r1a2b3c4:3",
+      "text": "no bloqueo, no tengo con qué"
+    },
+    {
+      "start": 1796527306000,
+      "end": 1796527311000,
+      "speaker": "r1a2b3c4:1",
+      "text": "dieciocho de comandante, más diez, veintiocho"
+    },
+    {
+      "start": 1796527313000,
+      "end": 1796527319000,
+      "speaker": "r1a2b3c4:3",
+      "text": "tengo seis de vida, no estoy muerto"
+    },
+    {
+      "start": 1796527320000,
+      "end": 1796527326000,
+      "speaker": "r1a2b3c4:0",
+      "text": "veintiún de comandante, estás muerto güey, aunque tengas vida"
+    },
+    {
+      "start": 1796527336000,
+      "end": 1796527343000,
+      "speaker": "r1a2b3c4:3",
+      "text": "esta app está mal, no vuelvo a jugar con lupita, siempre me atacan a mí"
+    },
+    {
+      "start": 1796527345000,
+      "end": 1796527349000,
+      "speaker": "r1a2b3c4:1",
+      "text": "jajaja ya, sal, ve por los tacos"
+    },
+    {
+      "start": 1796527352000,
+      "end": 1796527357000,
+      "speaker": "r1a2b3c4:3",
+      "text": "y además el swords le dio vida, ni sirvió"
+    },
+    {
+      "start": 1796527395000,
+      "end": 1796527401000,
+      "speaker": "r1a2b3c4:2",
+      "text": "yo me rindo, nomás bajé dos tierras en toda la partida"
+    },
+    {
+      "start": 1796527404000,
+      "end": 1796527410000,
+      "speaker": "r1a2b3c4:0",
+      "text": "toño, tú qué hiciste en todo el juego"
+    },
+    {
+      "start": 1796527410000,
+      "end": 1796527417000,
+      "speaker": "r1a2b3c4:2",
+      "text": "nada, puras tierras, digo, dos tierras, y descarté como cinco huevos"
+    },
+    {
+      "start": 1796527416000,
+      "end": 1796527420000,
+      "speaker": "r1a2b3c4:1",
+      "text": "ni bajaste a atla palani"
+    },
+    {
+      "start": 1796527421000,
+      "end": 1796527424000,
+      "speaker": "r1a2b3c4:2",
+      "text": "ni eso, qué oso"
+    },
+    {
+      "start": 1796527455000,
+      "end": 1796527461000,
+      "speaker": "r1a2b3c4:0",
+      "text": "muldrotha, saco cosas, pero ya no tengo cómo parar a rafiq"
+    },
+    {
+      "start": 1796527475000,
+      "end": 1796527480000,
+      "speaker": "r1a2b3c4:1",
+      "text": "rafiq ataca a memo, seis exalted otra vez, dieciocho"
+    },
+    {
+      "start": 1796527490000,
+      "end": 1796527495000,
+      "speaker": "r1a2b3c4:0",
+      "text": "treinta y dos menos dieciocho, pero ya, me rindo, gg"
+    },
+    {
+      "start": 1796527498000,
+      "end": 1796527502000,
+      "speaker": "r1a2b3c4:3",
+      "text": "gg, la app está mal"
+    }
+  ],
+  "narration": {
+    "status": "draft",
+    "headline": "Rafiq y el daño de comandante que nunca se reseteó",
+    "narrative": "Lupita marcó el ritmo desde el turno cuatro: Rafiq of the Many atacó solo a Beto con dos de exalted y doble daño, diez de comandante de un golpe.\n\nMemo respondió con Swords to Plowshares sobre Rafiq y Lupita ganó tres vidas. Toño puso en juego a Atla Palani pero sus huevos nunca eclosionaron, y Beto metió a Aurelia con Kaalia y luego a Balefire Dragon, que le pegó a Toño.\n\nLa gran discusión de la noche: Beto aseguraba que el daño de comandante se resetea cuando el comandante cambia de zona. Después de varios minutos, la mesa revisó el log de la app, que seguía marcando diez de Rafiq.\n\nCon Sublime Archangel en la mesa, Rafiq pegó dieciocho más con doble daño y Beto cayó por daño de comandante con seis de vida todavía. Toño y Memo se rindieron y Lupita se llevó la partida.",
+    "paragraphs": [
+      {
+        "id": "0",
+        "text": "Lupita marcó el ritmo desde el turno cuatro: Rafiq of the Many atacó solo a Beto con dos de exalted y doble daño, diez de comandante de un golpe."
+      },
+      {
+        "id": "1",
+        "text": "Memo respondió con Swords to Plowshares sobre Rafiq y Lupita ganó tres vidas. Toño puso en juego a Atla Palani pero sus huevos nunca eclosionaron, y Beto metió a Aurelia con Kaalia y luego a Balefire Dragon, que le pegó a Toño."
+      },
+      {
+        "id": "2",
+        "text": "La gran discusión de la noche: Beto aseguraba que el daño de comandante se resetea cuando el comandante cambia de zona. Después de varios minutos, la mesa revisó el log de la app, que seguía marcando diez de Rafiq."
+      },
+      {
+        "id": "3",
+        "text": "Con Sublime Archangel en la mesa, Rafiq pegó dieciocho más con doble daño y Beto cayó por daño de comandante con seis de vida todavía. Toño y Memo se rindieron y Lupita se llevó la partida."
+      }
+    ],
+    "moments": [
+      {
+        "id": "0",
+        "text": "Rafiq hace diez de comandante a Beto en un solo ataque."
+      },
+      {
+        "id": "1",
+        "text": "Memo exilia a Rafiq con Swords to Plowshares."
+      },
+      {
+        "id": "2",
+        "text": "Toño juega Atla Palani."
+      },
+      {
+        "id": "3",
+        "text": "Balefire Dragon de Beto golpea a Toño."
+      },
+      {
+        "id": "4",
+        "text": "El log de la app resuelve la discusión: diez de Rafiq."
+      },
+      {
+        "id": "5",
+        "text": "Rafiq hace dieciocho y elimina a Beto por daño de comandante."
+      }
+    ],
+    "debates": [
+      {
+        "id": "0",
+        "question": "¿Se resetea el daño de comandante cuando el comandante va a la zona de mando y se vuelve a lanzar?",
+        "outcome": "No. El daño de comandante se cuenta por la carta de comandante, no por el objeto; el log de la app mostraba diez de Rafiq y Beto murió al llegar a veintiocho."
+      }
+    ],
+    "key_moments": [],
+    "rules_debates": [],
+    "speakers": [],
+    "annotations": [],
+    "model": "claude-opus-5-5",
+    "created_at": "2026-12-06T03:40:20.000Z",
+    "hidden_count": 0,
+    "my_flags": [],
+    "can_review": true,
+    "approvals": [],
+    "i_approved": false,
+    "publish_from": null,
+    "can_publish": false,
+    "roast": null
+  },
+  "log": [
+    {
+      "description": "Beto −10 life",
+      "cause": "Lupita · Rafiq of the Many · combat (double strike, exalted ×2)"
+    },
+    {
+      "description": "Toño −2 life",
+      "cause": "Beto · Kaalia of the Vast · combat"
+    },
+    {
+      "description": "Toño −3 life",
+      "cause": "Beto · Aurelia, the Warleader · combat"
+    },
+    {
+      "description": "Lupita +3 life",
+      "cause": "Beto · Swords to Plowshares · Rafiq exiled"
+    },
+    {
+      "description": "Beto −6 life",
+      "cause": "Memo · Muldrotha, the Gravetide · combat"
+    },
+    {
+      "description": "Memo −2 life",
+      "cause": "Beto · Kaalia of the Vast · combat"
+    },
+    {
+      "description": "Memo −6 life",
+      "cause": "Beto · Balefire Dragon · combat"
+    },
+    {
+      "description": "Beto −18 life",
+      "cause": "Lupita · Rafiq of the Many · combat (double strike, exalted ×6)"
+    },
+    {
+      "description": "Memo −18 life",
+      "cause": "Lupita · Rafiq of the Many · combat (double strike, exalted ×6)"
+    }
+  ],
+  "truth": {
+    "plays": [
+      {
+        "actor": "Lupita",
+        "action": "cast",
+        "card": "Birds of Paradise",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Lupita",
+        "note": ""
+      },
+      {
+        "actor": "Memo",
+        "action": "sacrifice",
+        "card": "Sakura-Tribe Elder",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Memo",
+        "note": "Fetched an Island"
+      },
+      {
+        "actor": "Lupita",
+        "action": "cast",
+        "card": "Noble Hierarch",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Lupita",
+        "note": ""
+      },
+      {
+        "actor": "Memo",
+        "action": "cast",
+        "card": "Satyr Wayfinder",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Memo",
+        "note": ""
+      },
+      {
+        "actor": "Lupita",
+        "action": "cast",
+        "card": "Rafiq of the Many",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Lupita",
+        "note": ""
+      },
+      {
+        "actor": "Toño",
+        "action": "other",
+        "card": null,
+        "target_card": null,
+        "target_players": [],
+        "result_owner": null,
+        "note": "Toño played two lands all game, discarded Roc Egg and Dragon Egg to hand size, never cast a spell, never cast Atla Palani"
+      },
+      {
+        "actor": "Beto",
+        "action": "cast",
+        "card": "Kaalia of the Vast",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Beto",
+        "note": ""
+      },
+      {
+        "actor": "Memo",
+        "action": "cast",
+        "card": "Muldrotha, the Gravetide",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Memo",
+        "note": ""
+      },
+      {
+        "actor": "Lupita",
+        "action": "attack",
+        "card": "Rafiq of the Many",
+        "target_card": null,
+        "target_players": [
+          "Beto"
+        ],
+        "result_owner": "Lupita",
+        "note": "Alone, exalted ×2, 5/5 double strike: 10 commander damage"
+      },
+      {
+        "actor": "Beto",
+        "action": "attack",
+        "card": "Kaalia of the Vast",
+        "target_card": null,
+        "target_players": [
+          "Toño"
+        ],
+        "result_owner": "Beto",
+        "note": "Kaalia put Aurelia, the Warleader onto the battlefield attacking"
+      },
+      {
+        "actor": "Beto",
+        "action": "cast",
+        "card": "Swords to Plowshares",
+        "target_card": "Rafiq of the Many",
+        "target_players": [
+          "Lupita"
+        ],
+        "result_owner": null,
+        "note": "Beto cast it in Beto's own second main phase; the diarizer put the line on Memo's label :0; Lupita gained 3 and moved Rafiq to the command zone"
+      },
+      {
+        "actor": "Memo",
+        "action": "attack",
+        "card": "Muldrotha, the Gravetide",
+        "target_card": null,
+        "target_players": [
+          "Beto"
+        ],
+        "result_owner": "Memo",
+        "note": "6 commander damage"
+      },
+      {
+        "actor": "Lupita",
+        "action": "cast",
+        "card": "Rafiq of the Many",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Lupita",
+        "note": "Recast with 2 tax"
+      },
+      {
+        "actor": "Beto",
+        "action": "attack",
+        "card": "Kaalia of the Vast",
+        "target_card": null,
+        "target_players": [
+          "Memo"
+        ],
+        "result_owner": "Beto",
+        "note": "Kaalia put Balefire Dragon in attacking Memo; 6 to Memo and 6 to each of Memo's creatures (Muldrotha survived)"
+      },
+      {
+        "actor": "Lupita",
+        "action": "cast",
+        "card": "Sublime Archangel",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Lupita",
+        "note": "Gives exalted to Lupita's other creatures"
+      },
+      {
+        "actor": "Beto",
+        "action": "other",
+        "card": null,
+        "target_card": null,
+        "target_players": [],
+        "result_owner": null,
+        "note": "Beto argued for ~2.5 minutes (1097–1240 s) that commander damage resets on a zone change (citing 400.7); wrong (903.10a counts the commander card); settled by the app log showing 10 from Rafiq"
+      },
+      {
+        "actor": "Lupita",
+        "action": "attack",
+        "card": "Rafiq of the Many",
+        "target_card": null,
+        "target_players": [
+          "Beto"
+        ],
+        "result_owner": "Lupita",
+        "note": "Exalted ×6, 9/9 double strike: 18 more, 28 total, Beto dies at 6 life"
+      },
+      {
+        "actor": "Toño",
+        "action": "concede",
+        "card": null,
+        "target_card": null,
+        "target_players": [],
+        "result_owner": null,
+        "note": ""
+      },
+      {
+        "actor": "Lupita",
+        "action": "attack",
+        "card": "Rafiq of the Many",
+        "target_card": null,
+        "target_players": [
+          "Memo"
+        ],
+        "result_owner": "Lupita",
+        "note": "18 to Memo (32 → 14)"
+      },
+      {
+        "actor": "Memo",
+        "action": "concede",
+        "card": null,
+        "target_card": null,
+        "target_players": [],
+        "result_owner": null,
+        "note": "Lupita wins by commander damage"
+      }
+    ],
+    "funny_facts": [
+      "Toño kept a two-land hand \"with eggs\", never drew a third land, discarded eggs to hand size and never cast Atla Palani or any spell",
+      "Toño still sided with Beto in the rules argument and got told \"ni has jugado una carta, no opines\"",
+      "Beto argued commander damage resets because the exiled Rafiq is \"a new object\" and cited a The Command Zone video; the app log showed 10 from Rafiq",
+      "Beto then said \"la app está mal\" after dying to 28 commander damage with 6 life left",
+      "Beto complained \"por qué siempre a mí\" three times and swore off playing with Lupita",
+      "Beto's Swords to Plowshares gave Lupita 3 life and Rafiq came straight back",
+      "The rules argument was interrupted by a taco order (al pastor y suadero)"
+    ]
+  },
+  "known_errors": [
+    "Recap says Memo cast Swords to Plowshares on Rafiq; Beto did (it was Beto's second main phase; the diarizer put the line on Memo's label :0)",
+    "Recap says Toño put Atla Palani into play; Toño never cast Atla Palani or any spell (two lands all game)",
+    "Recap says Balefire Dragon hit Toño; Beto's Balefire Dragon attacked Memo (Kaalia and Aurelia hit Toño earlier)"
+  ]
+}
