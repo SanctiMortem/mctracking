@@ -110,6 +110,8 @@ export function fittingCount(spec: ObjectSpec, cx: UsefulCtx): number | null {
 function amountNow(a: Amount | undefined, cx: UsefulCtx): number | null {
   if (a === undefined) return null;
   if (typeof a === 'number') return a;
+  // X is chosen as it is cast or activated (107.3): not known before (the engine would read a permanent's own cast X).
+  if (a === 'X' || JSON.stringify(a).includes('"X"')) return null;
   try { return evalAmount(a, condEnv(cx)); } catch { return null; }
 }
 
