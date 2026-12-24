@@ -4,6 +4,7 @@
  */
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
 import RECORDS_JSON from '@/rules/data/records.json';
+import { swapSnapshotSeats } from '@/rules/engine/live';
 import { cast, type CardSpec, chars, kw, type LiveTable, names, notes, picking, printed, type Q, rec, settle, setup, spell, table } from './liveZonesKit';
 
 const council = (name: string): CardBehaviour => {
@@ -257,6 +258,8 @@ describe('open-14: exert is chosen as the creature attacks (701.43d, 508.1g)', (
     expect(g.t.step).toBe('beginning_of_combat');
     expect(g.question).toMatchObject({ kind: 'may', seat: 0 });
     expect(g.snap.pending!.text).toMatch(/exert Combat Celebrant/);
+    // On the other seat's phone the attack the question is about points the right way too.
+    expect(swapSnapshotSeats(g.snap, 0, 1).pending).toMatchObject({ kind: 'combat', seat: 1, attackers: [{ iid: cel, defender: 0 }, { iid: bear, defender: 0 }] });
     g.act({ kind: 'answer', seat: 0, answer: true });
     expect(g.t.step).toBe('declare_attackers');
     expect(g.t.cards[cel].chosen?.exerted).toBe(String(g.t.turn));
