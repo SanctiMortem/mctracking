@@ -15,6 +15,8 @@ export interface WorthCtx extends UsefulCtx {
   value: (iid: string) => number;
   /** Can this creature of mine still attack this turn? (evasion and pumps until end of turn are worth nothing otherwise) */
   canAttack?: (iid: string) => boolean;
+  /** A creature that could attack this turn if it had haste. */
+  wantsHaste?: (iid: string) => boolean;
 }
 
 const isSpec = (x: unknown): x is ObjectSpec => !!x && typeof x === 'object' && typeof (x as { quantifier?: unknown }).quantifier === 'string';
@@ -181,7 +183,8 @@ function worth1(e: Effect, cx: WorthCtx): number {
       if (/^(stun|bribery)$/.test(e.counter)) return harm(e.what, 0.4);
       return help(e.what, /^\+\d\/\+\d$/.test(e.counter) ? 1.5 * n : /charge/.test(e.counter) ? 0.2 : 1);
     }
-    case 'grant': return e.removeAll || (e.remove?.length && !e.keywords.length) ? harm(e.what, 0.5) : help(e.what, 1, e.duration === 'end_of_turn' ? attacks : undefined);
+    case 'grant': if (cx.wantsHaste && e.duration === 'end_of_turn' && e.keywords.length === 1 && /^haste$/i.test(e.keywords[0])) return help(e.what, 2, cx.wantsHaste);
+      return e.removeAll || (e.remove?.length && !e.keywords.length) ? harm(e.what, 0.5) : help(e.what, 1, e.duration === 'end_of_turn' ? attacks : undefined);
     case 'untap': return help(e.what, 1, (i) => !!cx.view.cards[i]?.tapped);
     case 'becomes': return e.loseAbilities ? harm(e.what, 0.6) : e.power !== undefined || e.copyOf ? 1 : 0.2;
     case 'rule': {

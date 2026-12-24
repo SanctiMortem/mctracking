@@ -2,6 +2,7 @@
  * Sensible play by the computer (rules/ai/), one describe per class found by reading computer-vs-computer traces
  * (PC-20 …): made-up cards with their records given directly, run through the real engine.
  */
+import { apply } from '@/game/core';
 import { viewFor } from '@/game/view';
 import { aiStep } from '@/rules/ai/driver';
 import { AiPlayer } from '@/rules/ai/player';
@@ -633,5 +634,107 @@ describe('PC-49: questions are read by what they ask, never by a card\'s name', 
     const got = picks(g, p);
     expect([...got].sort()).toEqual([...want].sort());
     g.act({ kind: 'answer', seat: 0, answer: got as never });
+  });
+});
+
+describe('PC-50: from the mid audit', () => {
+  it('a land that became a Forest is tapped for its new mana, not the printed ability', () => {
+    const extra: Record<string, CardSpec> = { 'Split Vale': ['Land', '', undefined, 0] };
+    const recs = { 'Split Vale': rec('Split Vale', [{ kind: 'replacement', effect: { kind: 'enters_tapped', unless: { kind: 'controls', who: 'you', what: { quantifier: 'another', types: ['land'] }, atLeast: 2 } } } as never, mana(['{R}', '{G}'])]) };
+    const g = scene(['Mouse'], ['Split Vale'], [], extra, recs);
+    const iid = g.field('Split Vale')[0];
+    const overlay = { ...g.snap.overlay, effects: [...(g.snap.overlay.effects ?? []), { kind: 'becomes', iid, until: 'permanent', by: 0, turn: 1, setTypes: ['land', 'Forest'], seq: 1 }] };
+    g.t = { ...g.t, rules: { ...(g.t.rules as object), overlay } as never };
+    const a = decide(g, ai(g));
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Mouse') });
+    g.act(a!);
+    expect(g.stackNames().join()).toMatch(/Mouse/);
+  });
+  it('a Class goes up one level at a time', () => {
+    const lvl = (to: number) => act([{ kind: 'mana', mana: '{1}' }], [{ kind: 'level_up', to } as Effect]);
+    const g = scene([], ['Forest', 'Forest', 'Study'], [], { Study: ['Enchantment — Class', '', undefined, 1, '{G}'] }, { Study: rec('Study', [lvl(2), lvl(3)]) });
+    const id = g.field('Study')[0];
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'activate', index: 0 });
+    g.t = { ...g.t, cards: { ...g.t.cards, [id]: { ...g.t.cards[id], chosen: { level: '2' } } } };
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'activate', index: 1 });
+  });
+  it('"untap target creature": not with only untapped ones of mine; with a tapped one, that one', () => {
+    const extra: Record<string, CardSpec> = { Den: ['Artifact', '', undefined, 1, '{1}'] };
+    const recs = { Den: rec('Den', [act([{ kind: 'mana', mana: '{1}' }, { kind: 'tap' }], [{ kind: 'untap', what: target({ types: ['creature'] }) }])]) };
+    const g = scene([], ['Forest', 'Den', 'Colossus', 'Mouse'], ['Brute'], extra, recs);
+    g.t = apply(g.t, { type: 'tap', seat: 1, iids: g.field('Brute', 1), tapped: true });
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'pass' });
+    g.t = apply(g.t, { type: 'tap', seat: 0, iids: g.field('Mouse'), tapped: true });
+    const p = ai(g);
+    const a = decide(g, p);
+    expect(a).toMatchObject({ kind: 'activate', iid: g.field('Den')[0] });
+    g.act(a!);
+    expect(picks(g, p)).toEqual(g.field('Mouse'));
+  });
+  it('the spell first, Equipment with what is left', () => {
+    const extra: Record<string, CardSpec> = { Blade: ['Artifact — Equipment', '', undefined, 1, '{1}'] };
+    const recs = { Blade: rec('Blade', [{ ...act([{ kind: 'mana', mana: '{1}' }], [{ kind: 'attach', what: { quantifier: 'this' }, to: target({ types: ['creature'], controller: 'you' }) }]), timing: 'sorcery', keyword: 'equip' } as Ability]) };
+    const g = scene(['Pup'], ['Forest', 'Forest', 'Blade', 'Mouse'], [], extra, recs);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'cast', iid: g.hand('Pup') });
+    const g2 = scene([], ['Forest', 'Forest', 'Blade', 'Mouse'], [], extra, recs);
+    expect(decide(g2, ai(g2))).toMatchObject({ kind: 'activate', iid: g2.field('Blade')[0] });
+  });
+});
+
+describe('PC-51: several opponents, survival blocks, targets asked before the cost', () => {
+  it('three opponents: it attacks the open one, though another has less life, and says so when asked whom', () => {
+    const mine = ['Two Beast', 'Two Beast'];
+    const g = game([mine, ['Colossus'], [], ['Colossus']], [mine, ['Colossus'], [], ['Colossus']]);
+    withLife(g, 1, 20);
+    toAttack(g);
+    const p = ai(g);
+    const got = attackAnswer(g, p);
+    expect(got).toHaveLength(2);
+    g.act({ kind: 'answer', seat: 0, answer: got as never });
+    const q = g.question as { options: string[] };
+    const k = (decide(g, p) as { answer: number }).answer;
+    expect(q.options[k]).toMatch(/Cara$/);
+  });
+  it('a creature whose staying home would stop nothing attacks all the same', () => {
+    const extra: Record<string, CardSpec> = { Hawk: ['Creature — Bird', 'Flying', ['4', '4'], 4, '{3}{G}'] };
+    const recs = { Hawk: rec('Hawk', [kw('Flying')]) };
+    const g = withLife(game([['Pup'], ['Hawk']], [['Pup'], ['Hawk']], extra, recs), 0, 8);
+    g.t = apply(g.t, { type: 'tap', seat: 1, iids: g.field('Hawk', 1), tapped: true });
+    toAttack(g);
+    expect(attackAnswer(g)).toEqual(g.field('Pup'));
+  });
+  it('lethal damage: three attackers of 4, three small blockers, 5 life: all three block, never two on one', () => {
+    const at = ['Brute', 'Brute', 'Brute'], de = ['Pup', 'Pup', 'Mouse'];
+    const g = withLife(game([at, de], [at, de]), 1, 5);
+    toAttack(g);
+    g.act({ kind: 'answer', seat: 0, answer: g.field('Brute') as never });
+    for (let i = 0; i < 4 && !g.question; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(g.question?.text).toMatch(/block with which/);
+    expect([...((decide(g, ai(g, 1)) as { answer: string[] }).answer)].sort()).toEqual([...g.field('Pup', 1), ...g.field('Mouse', 1)].sort());
+  });
+  it('"sacrifice this: put a +1/+1 counter on target creature": on mine, though theirs is better', () => {
+    const extra: Record<string, CardSpec> = { Vial: ['Artifact', '', undefined, 1, '{1}'] };
+    const recs = { Vial: rec('Vial', [act([{ kind: 'mana', mana: '{1}' }, { kind: 'sacrifice', what: { quantifier: 'this' } }], [{ kind: 'add_counters', what: target({ types: ['creature'] }), counter: '+1/+1', amount: 1 }])]) };
+    const g = scene([], ['Forest', 'Vial', 'Mouse'], ['Colossus'], extra, recs);
+    const p = ai(g);
+    const a = decide(g, p);
+    expect(a).toMatchObject({ kind: 'activate', iid: g.field('Vial')[0] });
+    g.act(a!);
+    expect(picks(g, p)).toEqual(g.field('Mouse'));
+  });
+  it('not cast or activated for nothing: adapt with a counter on it, lands sacrificed for lands, "exile each attacker" in a main phase', () => {
+    const extra: Record<string, CardSpec> = { Shifter: SORC('{G}', 1), Wreck: SORC('{G}', 1), Growth: ['Creature — Ooze', '', ['0', '1'], 1, '{G}'] };
+    const lands: ObjectSpec = { quantifier: 'any_number', types: ['land'] };
+    const recs = {
+      Shifter: spell('Shifter', [{ kind: 'sacrifice', who: 'you', what: lands }, { kind: 'search_library', who: 'you', countAmount: { ref: 'sacrificed_this_way' }, what: { quantifier: 'a', noun: 'card', zone: 'library', types: ['land'] }, to: 'battlefield', upTo: true, shuffle: true } as never]),
+      Wreck: spell('Wreck', [{ kind: 'exile', what: { quantifier: 'each', types: ['creature'], is: ['attacking'], controller: 'target_player' } } as never]),
+      Growth: rec('Growth', [act([{ kind: 'mana', mana: '{G}' }], [{ kind: 'keyword_action', name: 'adapt', amount: 2, what: { quantifier: 'this' } } as never])]),
+    };
+    expect(decide(...[scene(['Shifter', 'Wreck'], ['Forest'], ['Colossus'], extra, recs)].flatMap((g) => [g, ai(g)]) as [LiveTable, AiPlayer])).toMatchObject({ kind: 'pass' });
+    const g = scene([], ['Forest', 'Growth'], [], extra, recs);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'activate' });
+    const id = g.field('Growth')[0];
+    g.t = { ...g.t, cards: { ...g.t.cards, [id]: { ...g.t.cards[id], counters: { '+1/+1': 2 } } } };
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'pass' });
   });
 });

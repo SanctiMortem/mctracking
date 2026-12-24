@@ -99,6 +99,8 @@ export function fittingCount(spec: ObjectSpec, cx: UsefulCtx): number | null {
     // Only what the computer can see: its own hand (never a library, never another player's hand).
     if (zone !== 'hand' || seats.length !== 1 || seats[0] !== cx.seat || raw.some(isPlaceholder)) return null;
   }
+  // "Creatures target player controls": not known whose, but none at all is none.
+  if (/^(?:target_player|target_opponent|that_player)$/.test(String(spec.controller))) return fittingCount({ ...spec, controller: undefined }, cx) === 0 ? 0 : null;
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
   // (Not about one object: how many to choose, and the "or a player" part. "Target … or player" can always hit a player.)
   if (spec.orPlayer) return null;
@@ -151,6 +153,8 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       if (fittingCount(what, cx) === 0) return `nothing to ${e.kind}`;
       // Every object it could act on is already in that state ("untap each creature you control" with all untapped).
       const states = what.is ?? [];
+      // One of mine to untap, one of theirs to tap: the other way round does nothing for it.
+      if (!what.controller && /target/.test(what.quantifier) && fittingCount({ ...what, controller: e.kind === 'untap' ? 'you' : 'opponent', is: [...states, want] }, cx) === 0) return `none of ${e.kind === 'untap' ? 'mine' : 'theirs'} to ${e.kind}`;
       if (states.includes(want === 'tapped' ? 'untapped' : 'tapped')) return `nothing ${want} to ${e.kind}`;
       return fittingCount({ ...what, is: [...states, want] }, cx) === 0 ? `every one is already ${e.kind === 'untap' ? 'untapped' : 'tapped'}` : null;
     }
@@ -167,6 +171,8 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
     case 'sacrifice': {
       // "Each opponent sacrifices a creature": the objects of those players that fit.
       const seats = seatsOf(e.who, cx);
+      // "Sacrifice any number of lands": the computer gives up none.
+      if (e.what.quantifier === 'any_number' && e.who === 'you') return 'it would give up nothing';
       if (e.what.quantifier === 'this' || e.what.quantifier === 'that' || !seats) return null;
       // (The description's own "you control" means the sacrificing player: the seats decide whose permanents count.)
       const live = liveSeats(cx);
@@ -177,7 +183,10 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       return none({ ...e.what, controller }, 'nothing to sacrifice');
     }
     case 'sacrifice_rest': return none(e.among, 'nothing to sacrifice');
-    case 'keyword_action': return isSpec(e.what) ? none(e.what, `nothing to ${e.name}`) : null;
+    case 'keyword_action':
+      // 701.46a: adapt does nothing with a +1/+1 counter already on it.
+      if (e.name === 'adapt' && cx.sourceIid && (cx.view.cards[cx.sourceIid]?.counters?.['+1/+1'] ?? 0) > 0) return 'it has +1/+1 counters already';
+      return isSpec(e.what) ? none(e.what, `nothing to ${e.name}`) : null;
     case 'draw': {
       const n = amountNow(e.amount, cx);
       if (n === 0) return 'draws no cards';
@@ -213,7 +222,8 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
     case 'counter_spell': case 'copy_spell': case 'change_targets':
       return (cx.view.rules as { stack?: { items?: unknown[] } } | undefined)?.stack?.items?.length ? null : 'nothing on the stack';
     case 'if': {
-      const holds = evalCondition(e.condition as Condition, condEnv(cx));
+      // "If it's a combat …": the computer casts in its main phases.
+      const holds = (e.condition as { kind: string }).kind === 'any_combat' && !cx.ev.overlay.combat ? false : evalCondition(e.condition as Condition, condEnv(cx));
       if (holds === true) return seqNothing(e.then, cx) ? `"if" holds, and ${seqNothing(e.then, cx)}` : null;
       if (holds === false) {
         if (!e.else?.length) return 'its condition is false now';
@@ -231,7 +241,19 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
     case 'unless_pays': return seqNothing(e.effects, cx);
     case 'repeat': return amountNow(e.times, cx) === 0 ? 'repeated no times' : seqNothing(e.effects, cx);
     case 'reflexive': return seqNothing(e.effects, cx);
-    case 'for_each': return isSpec(e.of) && fittingCount(e.of, cx) === 0 ? 'nothing to do it for' : null;
+    case 'for_each': {
+      if (isSpec(e.of)) return fittingCount(e.of, cx) === 0 ? 'nothing to do it for' : null;
+      // "Each opponent chooses a card in their graveyard. Exile it": nothing with those graveyards empty.
+      const pick = e.of === 'each_opponent' ? e.effects.find((x) => x.kind === 'choose') as { what?: ObjectSpec } | undefined : undefined;
+      return pick?.what?.zone === 'graveyard' && zoneSize(liveSeats(cx).filter((x) => x !== cx.seat), 'graveyard', cx) === 0 ? 'no cards in their graveyards' : null;
+    }
+    case 'gain_life': case 'lose_life': return amountNow(e.amount, cx) === 0 ? 'no life' : null;
+    case 'return_from_graveyard': {
+      // "Up to X cards, X the number of black permanents that player controls": at most what all opponents have.
+      const count = (e.what as { countAmount?: unknown }).countAmount;
+      if (count && amountNow(JSON.parse(JSON.stringify(count).replace(/"(?:target_player|target_opponent|that_player)"/g, '"opponent"')), cx) === 0) return 'returns no cards';
+      return fittingCount({ ...e.what, zone: e.what.zone ?? 'graveyard' }, cx) === 0 ? 'nothing fits (return from graveyard)' : null;
+    }
     case 'choose_modes': return e.modes.length && e.modes.every((m) => seqNothing(m, cx)) ? 'no mode does anything' : null;
     case 'choose_one': return e.options.length && e.options.every((m) => seqNothing(m, cx)) ? 'no option does anything' : null;
     case 'becomes': {
@@ -280,7 +302,8 @@ export function seqNothing(effects: Effect[], cx: UsefulCtx): string | null {
   if (!effects.length) return null;
   let first: string | null = null;
   for (const e of effects) {
-    const w = doesNothing(e, cx);
+    // "… for each card exiled this way", after effects that all do nothing: none.
+    const w = first && /"ref":"[a-z_]+_this_way"/.test(JSON.stringify(e)) && e.kind !== 'if' ? first : doesNothing(e, cx);
     if (w === null) return null;
     first ??= w;
   }
