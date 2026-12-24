@@ -26,7 +26,7 @@ import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf, ownTypeLine } from '@/rules/engine/halves';
 import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
-import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
+import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payLots, poolText, poolTotal, poolUnits, suggestSources, unitsOf, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { modalCostsOf, modeExtras, optionalCosts, optionalExtras, optionalInfo, spellCost, unlockCost, type ExtraCost, type ModalCosts, type OptionalCost } from '@/rules/engine/costs';
 
 /** How many times each optional additional cost on the sheet is paid. */
@@ -521,27 +521,21 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
    * What is left of a cost once the floating mana tied to this kind of spell or ability has paid its
    * part (106.6: the engine spends it first), with the line that says so for the sheet.
    */
-  const afterTied = useCallback((parts: CostParts, payFor?: PayFor): { parts: CostParts; lines: string[]; tied: TiedLine[] } => {
+  const afterTied = useCallback((parts: CostParts, payFor?: PayFor, sources: ManaSource[] = []): { parts: CostParts; lines: string[]; tied: TiedLine[] } => {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     const tied = tiedOf(s, SEAT);
     if (!catalog || !s || !tied.length) return { parts, lines: [], tied: [] };
     const view = { table: g.state, overlay: s.overlay };
-    let rest = parts;
-    const lines: string[] = [];
-    const shown: TiedLine[] = [];
-    for (const t of tied) {
+    const shown: TiedLine[] = tied.map((t) => {
       const may = tiedMayPay(view, catalog.behaviourOf, t, SEAT, payFor);
-      const line: TiedLine = { mana: t.mana, source: t.source, label: tiedLabel(t), pays: may === true ? 'yes' : may === null ? 'ask' : 'no', used: 0 };
-      shown.push(line);
-      if (may !== true) continue;
-      const r = payPartly(t.mana, rest);
-      if (!r.used) continue;
-      rest = r.rest;
-      line.used = r.used;
-      lines.push(`− ${r.used} (${poolText(t.mana)} from ${t.source})`);
-    }
-    return { parts: rest, lines, tied: shown };
+      return { mana: t.mana, source: t.source, label: tiedLabel(t), pays: may === true ? 'yes' : may === null ? 'ask' : 'no', used: 0 };
+    });
+    // As the engine pays (601.2h): it goes first, on the symbols the floating mana and the sources can't pay.
+    const pays = shown.filter((l) => l.pays === 'yes');
+    const paid = payLots(pays.map((l) => l.mana), parts, [...poolUnits(s.pool?.[String(SEAT)]), ...sources.flatMap(unitsOf)]);
+    pays.forEach((l, k) => { l.used = paid.used[k]; });
+    return { parts: paid.rest, lines: pays.filter((l) => l.used).map((l) => `− ${l.used} (${poolText(l.mana)} from ${l.source})`), tied: shown };
   }, [catalog]);
 
   /** The sheet's cost worked out again after X or an optional additional cost changed on it (601.2f). */
@@ -552,7 +546,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // A spell: its whole cost again (reductions apply to the generic part, X included, 601.2f); an ability: its mana cost with X.
     const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x ?? 0, ask.alt ?? (ask.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined), sheetExtras(ask, extras)) : { parts: parseCost(ask.cost, x ?? 0), lines: [ask.cost] };
     if (!sc) return ask;
-    const left = afterTied(sc.parts, { kind: ask.kind === 'cast' ? 'spell' : 'ability', iid: ask.iid });
+    const left = afterTied(sc.parts, { kind: ask.kind === 'cast' ? 'spell' : 'ability', iid: ask.iid }, ask.sources);
     const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, ask.sources);
     return { ...ask, ...(x !== undefined ? { x } : {}), ...(extras ? { extras } : {}), parts: left.parts, lines: [...sc.lines, ...left.lines], total: costTotal(left.parts), suggested: suggested ? suggested.map((y) => y.iid) : null, ...(left.tied.length ? { tied: left.tied } : {}) };
   }, [catalog, afterTied]);
@@ -596,11 +590,11 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (a.kind === 'cast' && a.faceDown) {
       const fd = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, null, [], { faceDown: true });
       // Mana kept apart that may pay for anything (it only stays longer) pays first, as the engine spends it.
-      const left = afterTied(fd?.parts ?? parseCost('{3}'));
+      const sources = manaSources();
+      const left = afterTied(fd?.parts ?? parseCost('{3}'), undefined, sources);
       const parts = left.parts;
       const go = () => act({ kind: 'cast', seat: SEAT, iid: a.iid, info: { faceDown: a.faceDown } });
       if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { go(); return; }
-      const sources = manaSources();
       const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
       setPayAsk({ kind: 'cast', iid: a.iid, faceDown: a.faceDown, cost: '{3}', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: ['{3} (face down)', ...(fd && fd.lines.length > 1 ? fd.lines.slice(1) : []), ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
@@ -614,10 +608,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (!back?.manaCost) { go(); return; }
       const tax = g.state.players[SEAT]?.zones.command.includes(a.iid) ? commanderTax(g.state, SEAT, card.defId) : 0;
       const payFor: PayFor = { kind: 'spell', iid: a.iid, typeLine: back.typeLine ?? '' };
-      const left = afterTied(parseCost(back.manaCost, 0, tax), payFor);
+      const sources = manaSources(undefined, payFor);
+      const left = afterTied(parseCost(back.manaCost, 0, tax), payFor, sources);
       const lines = [back.manaCost, ...(tax ? [`+ ${tax} (commander tax)`] : []), ...left.lines];
       if (!costTotal(left.parts) || payFromPool(s.pool?.[String(SEAT)], left.parts)) { go(); return; }
-      const sources = manaSources(undefined, payFor);
       const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, sources);
       setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, cost: back.manaCost, parts: left.parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
@@ -683,12 +677,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The spell as cast: a half has only its own types (709.3b), so mana "only for creature spells" doesn't pay for an Adventure.
     const halfType = a.kind === 'cast' && (a.half === 0 || a.half === 1) ? halvesOf(def)?.[a.half]?.typeLine : undefined;
     const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid, ...(halfType ? { typeLine: halfType } : {}) };
-    const left = afterTied(parts, payFor);
+    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
+    const left = afterTied(parts, payFor, sources);
     parts = left.parts;
     lines = [...lines, ...left.lines];
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
     if (!hasX && !extras && !modes && !emerge && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
-    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     const { backFace: _back, ...what } = a; // (the back face took its own path above)
     void _back;
@@ -714,10 +708,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!catalog || !s) return;
     const up = faceUpCost(g.state, catalog.behaviourOf, iid, s.overlay.castOf?.[iid]?.faceDown);
     if (!up) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
-    const left = afterTied(parseCost(up.cost));
+    const sources = manaSources(iid, { kind: 'face_up', iid });
+    const left = afterTied(parseCost(up.cost), undefined, sources);
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
-    const sources = manaSources(iid, { kind: 'face_up', iid });
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
@@ -731,10 +725,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (!catalog || !s || !halves) return;
     // The unlock cost after "unlock costs you pay cost {1} less" (709.5e), as the engine will charge it.
     const cost = unlockCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, halves[door]?.manaCost ?? '{0}').cost;
-    const left = afterTied(parseCost(cost));
+    const sources = manaSources(iid);
+    const left = afterTied(parseCost(cost), undefined, sources);
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'unlock', seat: SEAT, iid, door }); return; }
-    const sources = manaSources(iid);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);

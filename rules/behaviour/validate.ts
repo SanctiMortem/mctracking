@@ -263,7 +263,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       exile: { what: 'ObjectSpec', amount: 'Amount?' },
       mana_amount: { amount: 'Amount' },
       remove_counters: { counter: 'string', amount: 'Amount', from: 'ObjectSpec' },
-      tap_other: { what: 'ObjectSpec' }, untap_other: { what: 'ObjectSpec' }, one_of: { options: 'Cost[][]' }, return_to_hand: { what: 'ObjectSpec' }, reveal: { what: 'ObjectSpec' },
+      tap_other: { what: 'ObjectSpec' }, untap_other: { what: 'ObjectSpec' }, one_of: { options: 'Cost[][]' }, return_to_hand: { what: 'ObjectSpec' }, reveal: { what: 'ObjectSpec' }, choose: { what: 'ObjectSpec' },
       mill: { amount: 'Amount' },
       keyword: { name: 'string', param: 'string?', amount: 'Amount?' },
       unparsed: { text: 'string' },

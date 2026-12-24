@@ -1160,6 +1160,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // "That spell's mana value" on a cast trigger: the spell as it was cast (its X included).
     if ('stat' in a && 'of' in a && a.stat === 'mana_value' && a.of.quantifier === 'that' && context.iid === undefined && context.lki?.manaValue !== undefined) return context.lki.manaValue;
+    // The creature a spell's cost chose, gone since, or the card it revealed: as it last was (608.2h).
+    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'that' && context.costChosen && context.iid === undefined) return context.lki?.[a.stat] ?? null;
     // "You may sacrifice a creature. If you do, … with mana value less than the sacrificed creature's": on an item about no
     // object of its own (no event object, no target), "that" is what this item's own sacrifice took, as it last existed
     // on the battlefield (608.2h). The table still holds it there until this item's events are applied.
@@ -1899,6 +1901,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return undefined;
   };
 
+  /** "Each player searches their library": the player searching now, while each does it in turn. */
+  let searching: SeatId | null = null;
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
@@ -2663,8 +2667,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'search_library': {
-        const who = players(e.who, i);
-        if (!who || who.length !== 1) return manual('search a library (whose?)');
+        const who = searching !== null ? [searching] : players(e.who, i);
+        if (!who?.length) return manual('search a library (whose?)');
+        // "Each player searches their library": one after another in turn order (101.4), each asked their own question.
+        if (who.length > 1) {
+          let any = false;
+          for (const s of who) { searching = s; one(e, i); any = tally.did || any; }
+          searching = null;
+          tally.did = any;
+          return;
+        }
         const seat = who[0];
         // "Any number of …" (Protean Hulk): no count of its own; the limit is the total, if any (asked below).
         const anyNumber = e.what.quantifier === 'any_number';

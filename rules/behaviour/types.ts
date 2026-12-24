@@ -574,6 +574,8 @@ export type Cost =
   | { kind: 'one_of'; options: Cost[][] }
   | { kind: 'return_to_hand'; what: ObjectSpec }
   | { kind: 'reveal'; what: ObjectSpec }
+  /** "As an additional cost, choose a creature you control": nothing happens to it; it (or the card revealed) is "that" for the spell's effects (601.2b, 608.2h). */
+  | { kind: 'choose'; what: ObjectSpec }
   | { kind: 'mill'; amount: Amount }
   | { kind: 'keyword'; name: string; param?: string; /** How many, when computed ("an amount of {E} equal to its mana value"). */ amount?: Amount } // exert, {E} energy…
   | { kind: 'unparsed'; text: string };
