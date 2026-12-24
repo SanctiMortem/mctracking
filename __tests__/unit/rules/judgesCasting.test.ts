@@ -264,7 +264,7 @@ const divideTable = (records: Record<string, CardBehaviour>, hand: string[]) => 
 const hurt = (g: LiveTable, iid: string) => g.snap.overlay.damage?.[iid] ?? 0;
 
 it('casting-06: a spell announces its division as it is cast; a target gone loses its share, the other gets only its own', () => {
-  const g = divideTable({ Blast: spell('Blast', [divided('X')]), Lure: spell('Lure', [KILL]) }, ['Blast', 'Lure']);
+  const g = divideTable({ Blast: spell('Blast', [divided('X')]), Axe: spell('Axe', [KILL]) }, ['Blast', 'Axe']);
   const [ogre, bear] = [g.field('Ogre', 1)[0], g.field('Bear', 1)[0]];
   g.act({ kind: 'cast', seat: 0, iid: g.hand('Blast'), info: { x: 4 }, pay: { self: true } });
   g.act({ kind: 'answer', seat: 0, answer: [ogre, bear] as never });
@@ -272,7 +272,7 @@ it('casting-06: a spell announces its division as it is cast; a target gone lose
   expect(g.refusal({ kind: 'answer', seat: 0, answer: [4, 0] as never })).toMatch(/601\.2d/);
   g.act({ kind: 'answer', seat: 0, answer: [3, 1] as never });
   expect(g.snap.stack.items[0].division).toEqual({ t0: [3, 1] });
-  cast(g, 'Lure', 0, [bear]);
+  cast(g, 'Axe', 0, [bear]);
   const later: string[] = [];
   settle(g, (q) => { later.push(q.kind); return true; });
   expect(later).toEqual([]);
