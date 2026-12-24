@@ -509,6 +509,7 @@ export function detectAndRemember(
   const d = detectTriggers(events, lookBack, lookForward, {
     memory,
     spell,
+    entered: (l) => l.entered ?? (l.zone === 'battlefield' ? overlay.entered?.[l.iid]?.seq : undefined) ?? 0,
     condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
     amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
     // As it last was on the battlefield when the event is its own leaving (603.10a); else as it is now.
@@ -743,7 +744,7 @@ export function settle(
       for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) if (to === 'battlefield' && cantEnter(synced, iid)) out.notes.push(cantEnter(synced, iid)!); else backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
     }
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
-      grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
+      lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
     out.table = synced;
     out.overlay = d.overlay;
     // 702.131b: ascend. "Any time you control ten or more permanents": no stack, checked like a state-based action.
@@ -751,6 +752,10 @@ export function settle(
       out.overlay = applyOverlay(out.overlay, { type: 'city_blessing', seat });
       out.notes.push(`${out.table.players[seat]?.name} has the city's blessing for the rest of the game (ascend, 702.131b)`);
     }
+    // 400.7: a permanent as it was before this batch (603.10a) counts its once-a-turn triggers as the object it then was.
+    const enteredBefore = out.overlay.entered;
+    const lookBack = grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf))
+      .map((l) => (l.zone === 'battlefield' && enteredBefore?.[l.iid]?.seq !== overlay.entered?.[l.iid]?.seq ? { ...l, entered: enteredBefore?.[l.iid]?.seq ?? 0 } : l));
     out.triggered.push(...d.triggered);
     out.unsure.push(...d.unsure);
     if (d.stopped) out.notes.push(...d.stopped);
