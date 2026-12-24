@@ -650,7 +650,7 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
   const quoted = new Set<string>();
   for (const e of view.overlay.effects ?? []) if ((e.kind === 'grant' || e.kind === 'becomes') && e.abilities?.length) quoted.add(e.iid);
   // 707.9a: … and the ones a copy effect gave it ("except it has 'At the beginning of your upkeep, …'").
-  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (ex.abilities?.some((a) => a.kind === 'triggered' || a.kind === 'activated')) quoted.add(iid);
+  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (!view.table.cards[iid]?.faceDown && ex.abilities?.some((a) => a.kind === 'triggered' || a.kind === 'activated')) quoted.add(iid);
   const granting = activeStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
   if (granting.length) {
     for (const p of view.table.players) for (const iid of p.zones.battlefield) {

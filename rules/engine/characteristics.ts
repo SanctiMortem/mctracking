@@ -227,7 +227,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // Layer 1: a copy's "except …" (707.9): part of what it copies.
   for (const iid of iids) {
     const ex = overlay.copyExceptions?.[iid];
-    if (!ex) continue;
+    // 613.2b, 708.2a: face-down (layer 1b) comes after copy effects (1a): a plain 2/2, exceptions and all gone.
+    if (!ex || table.cards[iid].faceDown) continue;
     const w = work.get(iid)!;
     if (ex.notLegendary) w.supers = w.supers.filter((x) => x.toLowerCase() !== 'legendary');
     for (const t of ex.addTypes ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
