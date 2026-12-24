@@ -38,8 +38,10 @@ import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, compareWords, conditionWords, effectWords, optionWords, specWords } from './words';
 import { tick } from '../engine/budget';
+import { canPayRest as canPayParts, energyOf, isEnergy } from '../engine/payable';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
+import { mergeCopyExceptions } from '../engine/copyExceptions';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -877,8 +879,6 @@ function costSentence(costs: Cost[], amount: (a: Amount) => number | null): stri
 }
 
 /** Energy ({E}, 107.14), and how much of it. */
-const isEnergy = (c: Cost): c is Extract<Cost, { kind: 'keyword' }> => c.kind === 'keyword' && /^(energy|\{e\})$/i.test(c.name);
-const energyOf = (c: Extract<Cost, { kind: 'keyword' }>, amount: (a: Amount) => number | null): number | null => (c.amount !== undefined ? amount(c.amount) : ((c.param ?? '').match(/\{E\}/g) ?? ['']).length);
 
 function describeSpec(s: ObjectSpec): string {
   const what = [...(s.types ?? []), ...(s.anyTypes ?? [])].join(' or ') || s.noun || 'permanent';
@@ -1235,6 +1235,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // "That spell's mana value" on a cast trigger: the spell as it was cast (its X included).
     if ('stat' in a && 'of' in a && a.stat === 'mana_value' && a.of.quantifier === 'that' && context.iid === undefined && context.lki?.manaValue !== undefined) return context.lki.manaValue;
+    // The creature a spell's cost chose, gone since, or the card it revealed: as it last was (608.2h).
+    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'that' && context.costChosen && context.iid === undefined) return context.lki?.[a.stat] ?? null;
     // "You may sacrifice a creature. If you do, … with mana value less than the sacrificed creature's": on an item about no
     // object of its own (no event object, no target), "that" is what this item's own sacrifice took, as it last existed
     // on the battlefield (608.2h). The table still holds it there until this item's events are applied.
@@ -1820,11 +1822,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     const ev: GameEvent = { kind: 'damage', source: srcInfo, combat: false, amount: n, ...('seat' in t ? { toSeat: t.seat } : { toObj: objInfo(table, t.iid) ?? undefined }), ...(excess > 0 ? { excess } : {}) };
     (out.gameEvents ??= []).push(ev);
-    if ('seat' in t && t.seat !== me) out.overlayEvents.push({ type: 'hurt', seat: t.seat, by: me });
+    // 702.15b / 120.3f / 701.14: the damage is the source's, so its controller gains, poisons and is the one who hurt (a fight with another player's creature).
+    const dealer = srcInfo.controller ?? me;
+    if ('seat' in t && t.seat !== dealer) out.overlayEvents.push({ type: 'hurt', seat: t.seat, by: dealer });
     // 702.90b / 702.80a: damage from a source with infect gives a player poison counters, and from infect
     // or wither puts -1/-1 counters on a creature, instead of the usual result (120.3b, 120.3d): combat or not.
     const infect = srcKw.includes('infect'), wither = srcKw.includes('wither');
-    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n, by: me }); else life(t.seat, -n); }
+    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n, by: dealer }); else life(t.seat, -n); }
     else {
       // What it is now, after layers (a land that became a creature takes damage like one).
       const tl = (ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid)).toLowerCase();
@@ -1836,7 +1840,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
     }
     tally.damage_dealt_this_way += n;
-    if (srcKw.includes('lifelink')) { lifelinkGain(out.tableEvents, me, `${damageBatch}:${src ?? item.id}`, n); tally.life_gained_this_way += n; } // 702.15b; one gain per source and effect (120.3f)
+    if (srcKw.includes('lifelink')) { lifelinkGain(out.tableEvents, dealer, `${damageBatch}:${src ?? item.id}`, n); if (dealer === me) tally.life_gained_this_way += n; } // 702.15b; one gain per source and effect (120.3f)
   };
 
   /**
@@ -2019,41 +2023,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const counterHolders = (c: Extract<Cost, { kind: 'remove_counters' }>, seat: SeatId, n: number): string[] =>
     (c.from.quantifier === 'this' || c.from.quantifier === 'that' ? objects(c.from, -1, seat) ?? []
       : table.players.flatMap((p) => p.zones.battlefield).filter((x) => zoneNow(x) === 'battlefield' && fits(x, { ...c.from, quantifier: 'a', controller: 'you' }, seat))).filter((x) => countersNow(x, c.counter) >= n);
-  /**
-   * 118.3: could this player pay all of this now, its mana left out? Every part together: the life of all its parts, and
-   * a different object for each thing sacrificed, returned, exiled or discarded.
-   */
-  const canPayRest = (costs: Cost[], seat: SeatId): boolean => {
-    let lives = 0, energy = 0;
-    const picks: string[][] = [];
-    for (const c of costs) {
-      if (c.kind === 'mana' || c.kind === 'mana_amount' || c.kind === 'unparsed') continue; // (an unparsed cost: the player's word)
-      if (c.kind === 'pay_life') { lives += Math.max(0, amount(c.amount) ?? 0); continue; }
-      if (isEnergy(c)) { energy += energyOf(c, amount) ?? Infinity; continue; }
-      if (c.kind === 'one_of') { if (!c.options.some((o) => canPayRest([...costs.filter((x) => x !== c), ...o], seat))) return false; continue; }
-      if (c.kind === 'tap' || c.kind === 'untap') { const src = sourceOnBattlefield(); if (!src || tappedNow(src) === (c.kind === 'tap')) return false; continue; }
-      if (c.kind === 'mill') { const n = amount(c.amount); if (n !== null && (library[seat]?.length ?? 0) < n) return false; continue; }
-      if (c.kind === 'remove_counters') { const n = amount(c.amount); if (n !== null && !counterHolders(c, seat, n).length) return false; continue; }
-      const w = payWith(c, seat);
-      if (!w) continue;
-      if (w.among.length < w.n) return false;
-      if (c.kind !== 'tap_other' && c.kind !== 'untap_other' && c.kind !== 'reveal') for (let k = 0; k < w.n; k++) picks.push(w.among);
-    }
+  /** 118.3: could this player pay all of this now, its mana left out (payable.ts)? */
+  const canPayRest = (costs: Cost[], seat: SeatId): boolean => canPayParts(costs, {
+    amount,
     // 119.4: only life the player has; 119.8: not while they can't pay life.
-    if (lives > 0 && (lifeNow(seat) < lives || ctx.rules?.cantPayLife?.(seat, lives))) return false;
-    if (energy > energyNow(seat)) return false;
-    // 118.10: one object never pays two parts.
-    const holds = new Map<string, number>();
-    const place = (k: number, seen: Set<string>): boolean => picks[k].some((x) => {
-      if (seen.has(x)) return false;
-      seen.add(x);
-      const h = holds.get(x);
-      if (h !== undefined && !place(h, seen)) return false;
-      holds.set(x, k);
-      return true;
-    });
-    return picks.every((_, k) => place(k, new Set()));
-  };
+    life: (n) => lifeNow(seat) >= n && !ctx.rules?.cantPayLife?.(seat, n),
+    energy: () => energyNow(seat),
+    library: () => library[seat]?.length ?? 0,
+    source: (kind) => { const src = sourceOnBattlefield(); return !!src && tappedNow(src) === (kind === 'untap'); },
+    holders: (c, n) => counterHolders(c, seat, n),
+    among: (c) => payWith(c, seat),
+  });
   /** Take every part of a cost but its mana, from this player, really (118.1). */
   const payRest = (costs: Cost[], seat: SeatId) => {
     for (const [at, c] of costs.entries()) {
@@ -2202,6 +2182,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return payer !== me && !/^[a-z ]+: /.test(w) && 'who' in x && x.who === 'you' ? `${seatName(me)}: ${w}` : w;
   }).join(', then ');
 
+  /** "Each player searches their library": the player searching now, while each does it in turn. */
+  let searching: SeatId | null = null;
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
@@ -2716,7 +2698,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             // no name, types or abilities. Never the hidden card (nobody learns what it is from the copy).
             const hiddenNow = !!card.faceDown && zoneNow(iid) === 'battlefield';
             const def = hiddenNow ? customTokenDef({ name: 'Face-down creature', power: '2', toughness: '2', colors: [], typeLine: 'Token Creature' }) : table.defs[defIdOf(card)];
-            const exceptions: CopyExceptions = { ...(hiddenNow ? {} : ctx.overlay?.copyExceptions?.[iid] ?? {}), ...(e.token.exceptions ?? {}) };
+            const exceptions: CopyExceptions = mergeCopyExceptions(hiddenNow ? undefined : ctx.overlay?.copyExceptions?.[iid], e.token.exceptions);
             for (const seat of who) {
               // 707.8: a copy of a transformed permanent copies the face that's up (the table's own copy keeps the face).
               if (!hiddenNow && card.faceIndex !== 0 && zoneNow(iid) === 'battlefield' && zoneOf(table, iid)?.zone === 'battlefield' && !e.token.tapped) for (let k = 0; k < n; k++) out.tableEvents.push({ type: 'copy', seat, iid });
@@ -2864,10 +2846,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (zoneNow(iid) !== 'battlefield' || !table.cards[iid]) continue;
             out.tableEvents.push({ type: 'become_copy', seat: me, iid, of: defId, ...upFace });
             // The copied object's own exceptions come along (707.3), then this effect's.
-            const ex: CopyExceptions = { ...((down ? undefined : ctx.overlay?.copyExceptions?.[src]) ?? {}), ...(e.exceptions ?? {}) };
+            const ex: CopyExceptions = mergeCopyExceptions(down ? undefined : ctx.overlay?.copyExceptions?.[src], e.exceptions);
             out.overlayEvents.push({ type: 'copy_exceptions', iid, exceptions: Object.keys(ex).length ? ex : null });
             // A copy for a while: when the time is over it is what it was (the engine turns it back).
-            if (e.duration !== 'permanent') out.overlayEvents.push({ type: 'effect', effect: { kind: 'copy', iid, was: table.cards[iid].copyOf ?? null, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+            if (e.duration !== 'permanent') out.overlayEvents.push({ type: 'effect', effect: { kind: 'copy', iid, was: table.cards[iid].copyOf ?? null, wasExceptions: ctx.overlay?.copyExceptions?.[iid] ?? null, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
           }
           if (e.except && !e.exceptions) manual(`a copy "except ${e.except}": apply that by hand`);
           return;
@@ -2967,8 +2949,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'search_library': {
-        const who = players(e.who, i);
-        if (!who || who.length !== 1) return manual('search a library (whose?)');
+        const who = searching !== null ? [searching] : players(e.who, i);
+        if (!who?.length) return manual('search a library (whose?)');
+        // "Each player searches their library": one after another in turn order (101.4), each asked their own question.
+        if (who.length > 1) {
+          let any = false;
+          for (const s of who) { searching = s; one(e, i); any = tally.did || any; }
+          searching = null;
+          tally.did = any;
+          return;
+        }
         const seat = who[0];
         // "Any number of …" (Protean Hulk): no count of its own; the limit is the total, if any (asked below).
         const anyNumber = e.what.quantifier === 'any_number';
@@ -3755,6 +3745,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'keyword_action': {
+        // 614.1a: "if you would proliferate, proliferate twice instead": the replacing actions are done instead; each such
+        // effect applies once to the event (614.5), so the ones done instead are not replaced by it again.
+        const already = (e as { replacedBy?: string[] }).replacedBy ?? [];
+        const doers = players(e.who ?? 'you', i);
+        const inst = doers?.length === 1 ? ctx.rules?.actionInstead?.(doers[0], e.name, already) : null;
+        if (inst) {
+          if (!inst.effects.every((x) => x.kind === 'keyword_action' && x.name.toLowerCase() === e.name.toLowerCase())) return manual(`${inst.source}: replaces ${e.name} — do what it says instead by hand`);
+          run(inst.effects.map((x) => ({ ...x, replacedBy: [...already, inst.sourceIid] }) as unknown as Effect), false);
+          return;
+        }
         // 701.40, 701.58, 701.62: "… the creatures manifested this way": what this item put face down so far is its "those" (a repeat adds up).
         const faceDownMade = /^(manifest|manifest dread|cloak)$/.test(e.name);
         const onField = faceDownMade ? new Set(Object.keys(moved).filter((x) => moved[x] === 'battlefield')) : null;

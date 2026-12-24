@@ -76,7 +76,7 @@ it('becomes a blue artifact named Kettle with no abilities: name, types, colours
   const text = layeredLines(g.t, wolf, engine, 0).map(sourcedText);
   expect(text).toEqual(expect.arrayContaining([
     'Named Kettle (printed: Wolf) · from Teapot',
-    'Now: Artifact — Wolf · Artifact in addition · no longer Creature · from Teapot',
+    'Now: Artifact · Artifact in addition · no longer Creature Wolf · from Teapot', // 205.1a: no creature type once not a creature (judges layers-06)
     expect.stringMatching(/Colours: blue \(printed: green\) · from Teapot$/),
     "Loses all abilities: the text on the card doesn't apply · from Teapot",
   ]));

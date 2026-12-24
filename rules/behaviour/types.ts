@@ -574,6 +574,8 @@ export type Cost =
   | { kind: 'one_of'; options: Cost[][] }
   | { kind: 'return_to_hand'; what: ObjectSpec }
   | { kind: 'reveal'; what: ObjectSpec }
+  /** "As an additional cost, choose a creature you control": nothing happens to it; it (or the card revealed) is "that" for the spell's effects (601.2b, 608.2h). */
+  | { kind: 'choose'; what: ObjectSpec }
   | { kind: 'mill'; amount: Amount }
   | { kind: 'keyword'; name: string; param?: string; /** How many, when computed ("an amount of {E} equal to its mana value"). */ amount?: Amount } // exert, {E} energy…
   | { kind: 'unparsed'; text: string };
@@ -582,7 +584,7 @@ export type Cost =
 export type StaticEffect =
   | { kind: 'pump_all'; what: ObjectSpec; power: number | Amount; toughness: number | Amount; layer: '7c' }
   /** "This creature's power and toughness are each equal to …" (7a when it's a characteristic-defining ability, else 7b). */
-  | { kind: 'set_pt'; what: ObjectSpec; power?: Amount; toughness?: Amount; layer: '7a' | '7b' }
+  | { kind: 'set_pt'; what: ObjectSpec; power?: Amount; toughness?: Amount; layer: '7a' | '7b'; /** 613.6: the 7b half of one "… lose all abilities and have base power and toughness …" ability: it goes on once its layer-6 half applied, even after that removed the ability. */ withLoss?: boolean }
   | { kind: 'grant_all'; removeAll?: boolean; keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6'; /** With `keywordCost`: what the granted keyword costs besides ("… plus exile three other cards from your graveyard"). */ keywordExtraCosts?: Cost[] }
   | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
   | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }

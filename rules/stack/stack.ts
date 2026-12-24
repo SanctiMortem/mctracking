@@ -22,6 +22,7 @@ import type { Condition, CopyExceptions } from '../behaviour/types';
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { tick } from '../engine/budget';
+import { mergeCopyExceptions } from '../engine/copyExceptions';
 
 export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
 
@@ -94,6 +95,8 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
+  /** A spell's own cost chose this object ("choose a creature you control"): if it leaves the battlefield, `iid` goes and `lki` keeps it as it last was (608.2h, 400.7). */
+  costChosen?: boolean;
   /** For a "one or more" batch: each object's last known information, by the iid in `iids` (608.2h: "the total power of those creatures"). */
   lkis?: Record<string, NonNullable<TriggerContext['lki']>>;
   /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
@@ -153,6 +156,12 @@ export type StackEvent =
   /** A player orders their own pending triggers: first id goes on the stack first (lowest). */
   | { type: 'order_triggers'; seat: SeatId; ids: string[] }
   | { type: 'pass'; seat: SeatId }
+  /**
+   * A player took a special action (116.2: played a land, turned a permanent face up, unlocked a door, foretold,
+   * suspended, plotted). It is an action (117.4: passes before it aren't "in succession"), and the player
+   * receives priority afterwards (116.3), also once the triggers it caused are on the stack.
+   */
+  | { type: 'special_action'; seat: SeatId }
   /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
   | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled'; /** It isn't on top any more (something was put above it by hand while it was resolving). */ mid?: true; /** Fizzled: why, in words ("no legal targets, 608.2b"). */ reason?: string }
   /** Countered by a spell or ability (counter_spell effect). */
@@ -327,6 +336,13 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       }
       break;
     }
+    case 'special_action': {
+      // Only with priority (116.2); without it (never from the table) nothing changes.
+      if (s.priority !== event.seat) break;
+      s.actor = event.seat;
+      s.passed = [];
+      break;
+    }
     case 'resolve': {
       const at = s.items.findIndex((i) => i.id === event.id);
       // (`mid`: it was already resolving when something was put above it by hand; it finishes, 608.2.)
@@ -410,7 +426,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
           // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
           cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
           ...(original.kind === 'spell' ? { copy: true } : {}),
-          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: { ...(original.copyExceptions ?? {}), ...(event.exceptions ?? {}) } } : {}),
+          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: mergeCopyExceptions(original.copyExceptions, event.exceptions) } : {}),
         }));
       }
       s.passed = [];

@@ -1597,63 +1597,6 @@
     }
    ]
   },
-  "5542ea4d-34ab-4f89-8894-793a7038f501": {
-   "name": "Monstrous Emergence",
-   "faces": [
-    {
-     "name": "Monstrous Emergence",
-     "abilities": [
-      {
-       "kind": "spell",
-       "additionalCosts": [
-        {
-         "kind": "one_of",
-         "options": [
-          [
-           {
-            "kind": "unparsed",
-            "text": "choose a creature you control (as a cost)"
-           }
-          ],
-          [
-           {
-            "kind": "reveal",
-            "what": {
-             "quantifier": "a",
-             "noun": "card",
-             "types": [
-              "creature"
-             ],
-             "zone": "hand",
-             "controller": "you"
-            }
-           }
-          ]
-         ]
-        }
-       ],
-       "effects": [
-        {
-         "kind": "damage",
-         "to": {
-          "quantifier": "target",
-          "types": [
-           "creature"
-          ]
-         },
-         "amount": {
-          "stat": "power",
-          "of": {
-           "quantifier": "that"
-          }
-         }
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "4012b400-7dcd-43d6-8806-39a3cb743d8f": {
    "name": "Neyali, Suns' Vanguard",
    "faces": [

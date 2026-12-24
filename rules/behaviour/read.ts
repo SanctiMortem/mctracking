@@ -1845,7 +1845,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   // 613.1f: "Enchanted creature loses all abilities [and has base power and toughness 1/1]", "Creatures your opponents control lose all abilities".
   if ((m = l.match(/^(.+?) loses? all abilities(?: and (?:have|has) base power and toughness (\d+)\/(\d+))?$/))) {
     const o = readObject(m[1]);
-    if (o && !/target/.test(o.quantifier)) return [...st({ kind: 'grant_all', what: o, keywords: [], removeAll: true, layer: '6' }), ...(m[2] ? st({ kind: 'set_pt', what: o, power: Number(m[2]), toughness: Number(m[3]), layer: '7b' }) : [])];
+    if (o && !/target/.test(o.quantifier)) return [...st({ kind: 'grant_all', what: o, keywords: [], removeAll: true, layer: '6' }), ...(m[2] ? st({ kind: 'set_pt', what: o, power: Number(m[2]), toughness: Number(m[3]), layer: '7b', withLoss: true }) : [])];
   }
   // "Enchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1
   // [named …] [in addition to its other types]", and "… is an Insect artifact creature with base power and toughness 0/1

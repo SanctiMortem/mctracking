@@ -112,7 +112,7 @@ describe('keywords that are other ways to cast', () => {
     resolveStack(g);
     const lord = g.field('Tide Overlord')[0];
     expect(g.t.cards[lord].counters.time).toBe(4);
-    expect(chars(g, lord)?.typeLine).toBe('Enchantment — Avatar Horror');
+    expect(chars(g, lord)?.typeLine).toBe('Enchantment'); // 205.1a: not a creature, so no creature types (judges layers-06)
     passUntil(g, 'end');
     resolveStack(g);
     expect(g.t.cards[lord].counters.time).toBe(3);

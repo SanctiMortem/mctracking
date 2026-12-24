@@ -14,7 +14,7 @@ import type { Ability, Cost } from '../behaviour/types';
 import { charsFor, summoningSick } from './characteristics';
 import { withAllGranted } from './keywordAbilities';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, tiedMayPay, yieldColours, type PayFor } from './manaBoost';
-import { costTotal, parseCost, payPartly, poolTotal, sourcesCover, suggestSources, type CostParts, type ManaPool, type ManaSource, type TiedMana } from './mana';
+import { costTotal, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
 import { activateVerdict, activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 import { withGrantedAbilities } from './statics';
@@ -166,14 +166,11 @@ export function otherManaPossible(view: EngineView, behaviourOf: BehaviourOf, se
 }
 
 /** What a cost still needs after the floating mana that may only pay for certain things; `ask` when only the player knows whether some may pay. */
-export function afterTiedMana(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, tied: readonly TiedMana[], parts: CostParts, payFor?: PayFor): { parts: CostParts; ask: boolean } {
-  let rest = parts, ask = false;
-  for (const t of tied) {
-    const may = tiedMayPay(view, behaviourOf, t, seat, payFor);
-    if (may === null) ask = true;
-    if (may === true) rest = payPartly(t.mana, rest).rest;
-  }
-  return { parts: rest, ask };
+export function afterTiedMana(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, tied: readonly TiedMana[], parts: CostParts, payFor?: PayFor, others: ManaUnit[] = []): { parts: CostParts; ask: boolean } {
+  const says = tied.map((t) => tiedMayPay(view, behaviourOf, t, seat, payFor));
+  // As the engine pays (601.2h): it goes first, on the symbols the other mana can't pay.
+  const rest = payLots(tied.filter((_, k) => says[k] === true).map((t) => t.mana), parts, others).rest;
+  return { parts: rest, ask: says.includes(null) };
 }
 
 /** A cost without the Phyrexian symbols this much life could pay instead (107.4f: 2 life each). */
@@ -186,7 +183,8 @@ export interface ManaHave { pool?: ManaPool; tied?: readonly TiedMana[] }
 
 /** The sources to tap for this cost, floating mana first ([]: the floating mana does it); null when the engine can't cover it by itself. */
 export function autoPayment(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, parts: CostParts, have: ManaHave, o: { exclude?: readonly string[]; payFor?: PayFor; life?: number } = {}): ManaSource[] | null {
-  const left = afterTiedMana(view, behaviourOf, seat, have.tied ?? [], parts, o.payFor).parts;
+  const others = [...poolUnits(have.pool), ...strictSources(view, behaviourOf, seat, o).flatMap(unitsOf)];
+  const left = afterTiedMana(view, behaviourOf, seat, have.tied ?? [], parts, o.payFor, others).parts;
   for (const need of left.hybrid.some((h) => h.includes('life')) && o.life !== undefined ? [left, withoutPhyrexian(left, o.life)] : [left]) {
     if (!costTotal(need)) return [];
     const got = suggestSources(have.pool, need, sourcesFor(view, behaviourOf, seat, need, have.pool, o));
