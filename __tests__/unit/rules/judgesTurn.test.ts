@@ -281,7 +281,7 @@ describe('turn-00: conforming checks (judge 1)', () => {
     Growth: ['Instant', 'Target creature gets +3/+3 until end of turn.'] as [string, string],
     Zap: ['Instant', 'Zap deals 3 damage to any target.'] as [string, string],
     Ping: ['Instant', 'Ping deals 1 damage to any target.'] as [string, string],
-    Blink: ['Instant', "Exile target creature. Return it to the battlefield under its owner's control at the beginning of the next end step."] as [string, string, undefined, number],
+    Blink: ['Instant', "Exile target creature. Return it to the battlefield under its owner's control at the beginning of the next end step."] as unknown as CardSpec,
     Sifter: ['Enchantment', 'Whenever you discard a card, you gain 1 life.'] as [string, string],
   };
 
@@ -394,7 +394,7 @@ describe('turn-00: conforming checks (judge 1)', () => {
 
 describe('turn-00b: conforming checks (judge 1)', () => {
   const C = {
-    Threaten: ['Sorcery', 'Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.'] as [string, string],
+    Seize: ['Sorcery', 'Gain control of target creature until end of turn. Untap it. It gains haste until end of turn.'] as [string, string],
     Daunt: ['Instant', "Target creature can't block this turn."] as [string, string],
     Watcher: ['Enchantment', 'At the beginning of each upkeep, you gain 1 life.'] as [string, string],
     Twice: ['Enchantment', 'At the beginning of each upkeep, you lose 1 life.'] as [string, string],
@@ -402,11 +402,11 @@ describe('turn-00b: conforming checks (judge 1)', () => {
 
   describe('turn: more probes', () => {
     it('514.2: "gain control until end of turn" ends in the cleanup step', () => {
-      const g = table(C, [['Threaten'], ['Ogre']]);
+      const g = table(C, [['Seize'], ['Ogre']]);
       g.put(1, 'Ogre');
       g.act({ kind: 'start' });
       const ogre = g.field('Ogre', 1)[0];
-      cast(g, 'Threaten', 0, [ogre]); settle(g);
+      cast(g, 'Seize', 0, [ogre]); settle(g);
       expect(g.t.cards[ogre].controller).toBe(0);
       toStep(g, 'end');
       expect(g.t.cards[ogre].controller).toBe(0);
