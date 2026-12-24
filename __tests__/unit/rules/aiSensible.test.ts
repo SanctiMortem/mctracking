@@ -30,6 +30,16 @@ const CARDS: Record<string, CardSpec> = {
   'Fell Word': ['Sorcery', '', undefined, 2, '{1}{G}'],
   'Turn Doom': ['Sorcery', '', undefined, 2, '{1}{G}'],
   'Life Urn': ['Artifact', '', undefined, 1, '{1}'],
+  Boss: ['Legendary Creature — Giant', '', ['5', '5'], 5, '{4}{G}'],
+  Mouse: ['Creature — Mouse', '', ['1', '1'], 1, '{G}'],
+  Brute: ['Creature — Ogre', '', ['4', '4'], 4, '{3}{G}'],
+  Pup: ['Creature — Dog', '', ['2', '2'], 2, '{1}{G}'],
+  Wall: ['Creature — Wall', '', ['3', '3'], 3, '{2}{G}'],
+  Bully: ['Creature — Ogre', '', ['3', '3'], 3, '{2}{G}'],
+  'Heat Ray': ['Sorcery', '', undefined, 1, '{G}'],
+  Colossus: ['Creature — Giant', '', ['7', '7'], 7, '{6}{G}'],
+  'Stop Dial': ['Artifact', '', undefined, 1, '{1}'],
+  'Dark Pact': ['Sorcery', '', undefined, 1, '{G}'],
 };
 const RECS: Record<string, CardBehaviour> = {
   // {T}, pay 1 life, sacrifice this: search for a basic land card, put it onto the battlefield.
@@ -48,6 +58,14 @@ const RECS: Record<string, CardBehaviour> = {
   'Turn Doom': spell('Turn Doom', [{ kind: 'if', condition: { kind: 'turn', whose: 'your' }, then: [{ kind: 'destroy', what: target({ types: ['creature'] }) }] }]),
   // {2}, {T}: gain 1 life.
   'Life Urn': rec('Life Urn', [act([{ kind: 'mana', mana: '{2}' }, { kind: 'tap' }], [{ kind: 'gain_life', who: 'you', amount: 1 }])]),
+  // "Creatures with power 2 or less can't block this."
+  Bully: rec('Bully', [{ kind: 'static', effect: { kind: 'cant', action: 'block', what: { quantifier: 'each', types: ['creature'], stat: { stat: 'power', op: '<=', value: 2 } }, whom: { quantifier: 'this' } } } as never]),
+  // Heat Ray deals 3 damage to target creature.
+  'Heat Ray': spell('Heat Ray', [{ kind: 'damage', to: target({ types: ['creature'] }), amount: 3 }]),
+  // {1}, {T}: end the turn.
+  'Stop Dial': rec('Stop Dial', [act([{ kind: 'mana', mana: '{1}' }, { kind: 'tap' }], [{ kind: 'end_turn' }])]),
+  // You draw three cards and lose 5 life.
+  'Dark Pact': spell('Dark Pact', [{ kind: 'draw', who: 'you', amount: 3 }, { kind: 'lose_life', who: 'you', amount: 5 }]),
   // Search for a basic land card, put it onto the battlefield tapped.
   'Ramp Sorcery': spell('Ramp Sorcery', [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['land'], supertypes: ['basic'], noun: 'card' }, to: 'battlefield', tapped: true, shuffle: true }]),
 };
@@ -173,5 +191,86 @@ describe('PC-24: spells before small abilities', () => {
     expect(decide(g, ai(g))).toMatchObject({ kind: 'cast', iid: g.hand('Three Beast') });
     const g2 = game([['Forest', 'Forest', 'Life Urn'], []], [['Forest', 'Forest', 'Life Urn'], []]);
     expect(decide(g2, ai(g2))).toMatchObject({ kind: 'activate', iid: g2.field('Life Urn')[0] });
+  });
+});
+
+/** Pass in main 1 until the attack question comes (seat 0's turn). */
+const toAttack = (g: LiveTable) => { for (let i = 0; i < 6 && !/attack .*with which/i.test(g.question?.text ?? ''); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 }); return g; };
+const attackAnswer = (g: LiveTable, p = ai(g)) => (decide(g, p) as Extract<RulesAction, { kind: 'answer' }>).answer as string[];
+
+describe('PC-25: commander damage (903.10a) counts', () => {
+  it('a commander at 16 commander damage with 5 power is lethal through an open board, though life is 40', () => {
+    const g = game([['Boss'], ['Wall']], [['Boss'], []]);
+    const boss = g.field('Boss')[0];
+    g.t = { ...g.t, cards: { ...g.t.cards, [boss]: { ...g.t.cards[boss], commander: true } }, players: g.t.players.map((pl) => (pl.seat === 1 ? { ...pl, commanderDamage: { [`0:Boss`]: 16 } } : pl)) };
+    toAttack(g);
+    const p = ai(g);
+    expect(attackAnswer(g, p)).toEqual([boss]);
+    expect(p.why).toMatch(/21 commander damage/);
+  });
+
+  it('blocking: a 1/1 chumps a commander whose hit would reach 21, at 30 life', () => {
+    const g = game([['Mouse'], ['Boss']], [['Mouse'], ['Boss']]);
+    const boss = g.field('Boss', 1)[0];
+    g.t = { ...g.t, cards: { ...g.t.cards, [boss]: { ...g.t.cards[boss], commander: true } }, players: g.t.players.map((pl) => (pl.seat === 0 ? { ...pl, life: 30, commanderDamage: { [`1:Boss`]: 16 } } : pl)) };
+    // Seat 1's turn: it attacks with Boss; seat 0 is asked to block.
+    const players = [ai(g, 0), ai(g, 1)];
+    for (let i = 0; i < 300 && !/block with which/i.test(g.question?.text ?? ''); i++) {
+      const seat = g.snap.pending?.seat ?? g.snap.stack.priority ?? g.t.activeSeat;
+      const step = aiStep(g.t, seat, players[seat], g.behaviourOf);
+      if (!step) break;
+      g.t = step.events.reduce((t, e) => require('@/game').apply(t, e), g.t);
+    }
+    expect(g.question?.text).toMatch(/block with which/i);
+    expect(attackAnswer(g, players[0])).toEqual(g.field('Mouse'));
+  });
+});
+
+describe('PC-26: attacks see the best pair of blockers, and the engine\'s own block rules', () => {
+  it('a 4/4 does not attack into two untapped 2/2s; into one it does', () => {
+    const g = toAttack(game([['Brute'], ['Pup', 'Pup']], [['Brute'], ['Pup', 'Pup']]));
+    expect(attackAnswer(g)).toEqual([]);
+    const g2 = toAttack(game([['Brute'], ['Pup']], [['Brute'], ['Pup']]));
+    expect(attackAnswer(g2)).toEqual(g2.field('Brute'));
+  });
+
+  it('"creatures with power 2 or less can\'t block this": a 3/3 attacks past two 2/2s that could kill it together, since the engine says neither may block it', () => {
+    const g = toAttack(game([['Bully'], ['Pup', 'Pup']], [['Bully'], ['Pup', 'Pup']]));
+    expect(attackAnswer(g)).toEqual(g.field('Bully'));
+  });
+});
+
+describe('PC-27: a dominating board attacks as a set', () => {
+  it('six 2/2s against one 3/3 at 20 life: the attack goes', () => {
+    const g = toAttack(game([['Pup', 'Pup', 'Pup', 'Pup', 'Pup', 'Pup'], ['Wall']], [['Pup', 'Pup', 'Pup', 'Pup', 'Pup', 'Pup'], ['Wall']]));
+    expect(attackAnswer(g).length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('PC-36: damage that kills nothing is not worth a card', () => {
+  it('3 damage: aimed at the 3/3 it kills, not at the 7/7; against a lone 7/7 it is not cast', () => {
+    const g = game([['Forest', 'Heat Ray'], ['Colossus', 'Wall']], [['Forest'], ['Colossus', 'Wall']]);
+    const p = ai(g);
+    const a = decide(g, p);
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Heat Ray') });
+    g.act(a!);
+    expect((decide(g, p) as Extract<RulesAction, { kind: 'answer' }>).answer).toEqual(g.field('Wall', 1));
+    const g2 = game([['Forest', 'Heat Ray'], ['Colossus']], [['Forest'], ['Colossus']]);
+    expect(decide(g2, ai(g2))).toMatchObject({ kind: 'pass' });
+  });
+});
+
+describe('PC-37: never lose by its own hand', () => {
+  it('"end the turn" is never used in its own turn', () => {
+    const g = game([['Forest', 'Stop Dial'], []], [['Forest', 'Stop Dial'], []]);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'pass' });
+  });
+
+  it('"draw three, lose 5 life" at 4 life: not cast (at 20: cast)', () => {
+    const g = game([['Forest', 'Dark Pact'], []], [['Forest'], []]);
+    g.t = { ...g.t, players: g.t.players.map((pl) => (pl.seat === 0 ? { ...pl, life: 4 } : pl)) };
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'pass' });
+    const g2 = game([['Forest', 'Dark Pact'], []], [['Forest'], []]);
+    expect(decide(g2, ai(g2))).toMatchObject({ kind: 'cast', iid: g2.hand('Dark Pact') });
   });
 });

@@ -24,7 +24,7 @@ import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import type { SeatId, TableState } from '@/game/types';
 import { isPlaceholder } from '@/game/view';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
-import { combatDamageOf } from '@/rules/engine/combat';
+import { blockRestriction, combatDamageOf } from '@/rules/engine/combat';
 import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
@@ -41,7 +41,7 @@ import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
 import { turnMeta } from '@/rules/state/overlay';
-import { costProblem, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
+import { attachPolarity, costProblem, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost } from '@/rules/behaviour/types';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
@@ -207,7 +207,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; specific?: Map<string, ManaSource[]> } | null = null;
+  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -497,6 +497,28 @@ export class AiPlayer implements Opponent {
     return !blockers.some((b) => (chars(b)?.power ?? 0) >= t && (chars(b)?.toughness ?? 0) > p);
   }
 
+  /** Combat-free damage from these effects, when it is a known number aimed at objects (the most of them). */
+  private damageAmount(effects: Effect[]): number | null {
+    let n: number | null = null;
+    for (const e of effects) if (e.kind === 'damage' && typeof e.amount === 'number' && typeof e.to !== 'string') n = Math.max(n ?? 0, e.amount);
+    return n;
+  }
+
+  /**
+   * Would a damage spell or a fight kill something of theirs? Known damage: some creature of theirs with that much
+   * toughness or less (damage marked counted). A fight: one of mine with the power to kill one of theirs. Unknown: yes.
+   */
+  private killsSomething(view: TableState, chars: CharsOf, effects: Effect[], theirs: string[], ours: string[]): boolean {
+    const dmgOn = (i: string) => (snapOf(view)?.overlay.damage?.[i] ?? 0);
+    const left = (i: string) => this.T(chars, i) - dmgOn(i);
+    const kinds = this.kinds(effects);
+    if (kinds.includes('fight')) return ours.some((m) => theirs.some((t) => this.P(chars, m) >= left(t) || this.kw(chars, m, 'deathtouch')));
+    const n = this.damageAmount(effects);
+    if (n === null) return true;
+    const pws = view.players.filter((p) => p.seat !== this.seat).flatMap((p) => p.zones.battlefield).filter((i) => /\bPlaneswalker\b/.test(chars(i)?.typeLine ?? ''));
+    return pws.length > 0 || theirs.some((t) => left(t) <= n);
+  }
+
   /** Does one of these effects search a library for a land card (a fetch land, Cultivate)? */
   private findsLand(effects: unknown): boolean {
     let yes = false;
@@ -523,6 +545,9 @@ export class AiPlayer implements Opponent {
   }
 
   private sideProblem(view: TableState, effects: Effect[], sourceIid: string): string | null {
+    // Never lose the game by its own hand: life it would lose at or above its life total, ending its own turn.
+    if (ownLifeLoss(effects, this.uctx(view, sourceIid)) >= view.players[this.seat].life) return 'it would lose the game';
+    if (view.activeSeat === this.seat && JSON.stringify(effects).includes('"kind":"end_turn"')) return 'it would end my own turn';
     try { return targetSideProblem(targetSlots(effects), effects, this.uctx(view, sourceIid)); } catch { return null; }
   }
 
@@ -667,6 +692,8 @@ export class AiPlayer implements Opponent {
           const burnsPlayers = !kinds.includes('damage') && (kinds.includes('lose_life') || kinds.includes('discard') || kinds.includes('mill'));
           if (!aimed && !burnsPlayers) continue;
           if (kinds.includes('fight') && !ours.length) continue;
+          // Damage or a fight that kills nothing of theirs is not worth a card.
+          if (!burnsPlayers && !this.killsSomething(view, chars, effects, theirs, ours)) continue;
           score += w.removal;
           why = aimed ? 'removal on their best permanent' : 'at an opponent';
         } else if (kinds.includes('pump') || kinds.includes('grant')) {
@@ -1003,7 +1030,7 @@ export class AiPlayer implements Opponent {
 
   // ── Answering ──
 
-  private slotHarmful(s: RulesSnapshot): boolean | null {
+  private slotHarmful(s: RulesSnapshot, view?: TableState): boolean | null {
     const p = s.pending;
     if (!p || p.kind !== 'targets') return null;
     const item = s.stack.items.find((i) => i.id === p.itemId);
@@ -1015,7 +1042,8 @@ export class AiPlayer implements Opponent {
     // One reading of help and harm (rules/ai/useful.ts polarity), inside "if", "may", modes and the like.
     const pol = polarity(e);
     if (pol) return pol === 'harm';
-    if (e.kind === 'attach') return false;
+    // An Aura or Equipment: what its statics do to the object it is put on ("enchanted creature can't attack").
+    if (e.kind === 'attach') return view && item.source.iid ? attachPolarity(this.bOf(view, item.source.iid)?.faces[0]?.abilities as never) === 'harm' : false;
     return HARMFUL.has(e.kind);
   }
 
@@ -1041,7 +1069,13 @@ export class AiPlayer implements Opponent {
         const idle = unless && unless.effects.length ? this.idle(view, unless.effects, unless.source, undefined, unless.controller) : null;
         if (idle) { set(`don't pay ${q.costs} (${idle})`); return false; }
         const life = /life/i.test(q.costs);
-        const mana = (q.costs.match(/\{[^}]+\}/g) ?? []).join('');
+        // "Pay {X}" with nothing to pay X from is a "no" (X = 0 would do nothing); otherwise X is what it has.
+        if (/\{X\}/.test(q.costs)) {
+          const have = this.available(view);
+          if (have <= 0) { set(`don't pay ${q.costs} (no mana for X)`); return false; }
+          this.pendingX = Math.max(this.pendingX, have);
+        }
+        const mana = (q.costs.match(/\{[^}]+\}/g) ?? []).filter((m) => m !== '{X}').join('');
         const afford = !mana || (() => { try { return this.payForAbility(view, '', mana) !== null; } catch { return false; } })();
         const ok = life ? me.life > 14 : afford;
         set(`${ok ? 'pay' : "don't pay"} ${q.costs}`);
@@ -1104,13 +1138,17 @@ export class AiPlayer implements Opponent {
         // The ninjutsu it chose: return the attacker it planned to.
         if (/ninjutsu for .* return which unblocked attacker/i.test(q.text) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
         if (/block with which creatures/i.test(q.text)) return forced(this.blockers(view, q, s, chars));
-        const harmful = this.slotHarmful(s);
+        const harmful = this.slotHarmful(s, view);
         if (harmful !== null) {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);
           const ours = q.among.filter((i) => ctl(i) === this.seat);
           // Help goes to an opponent's object only when the question requires a choice.
           const pool = harmful ? (theirs.length ? theirs : ours) : (ours.length ? ours : q.min > 0 ? theirs : []);
-          const tv = (i: string) => val(i) + (harmful && ctl(i) !== this.seat ? this.targetBonus(view, chars, i) : 0);
+          // Known damage: the most valuable target it kills first (a 3-damage spell takes the 3/3, not the 7/7).
+          const item = s.pending?.kind === 'targets' ? s.stack.items.find((i) => i.id === (s.pending as { itemId: string }).itemId) : undefined;
+          const dmg = harmful && item ? this.damageAmount(item.effects) : null;
+          const killable = (i: string) => dmg !== null && view.cards[i] && this.T(chars, i) - (s.overlay.damage?.[i] ?? 0) <= dmg;
+          const tv = (i: string) => val(i) + (harmful && ctl(i) !== this.seat ? this.targetBonus(view, chars, i) + (killable(i) ? 100 : 0) : 0);
           const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));
           const pick = harmful && !theirs.length && q.min === 0 ? [] : sorted.slice(0, n);
@@ -1184,11 +1222,39 @@ export class AiPlayer implements Opponent {
   private T(chars: CharsOf, i: string) { return chars(i)?.toughness ?? 0; }
   private kw(chars: CharsOf, i: string, k: string) { return chars(i)?.keywords.includes(k) ?? false; }
 
-  /** Can `b` block `a`, as far as flying and reach go (the engine checks the rest). */
+  /**
+   * Can `b` block `a`, the two alone (509.1a-b)? The engine's own pair check (evasion keywords, "can't be blocked
+   * by creatures with power 2 or less", "can't block", menace aside), on the real combat or, while planning an
+   * attack, on one where `a` attacks `b`'s controller. Memoised per table seen.
+   */
   private canBlock(chars: CharsOf, b: string, a: string) {
-    if (this.kw(chars, a, 'flying') && !this.kw(chars, b, 'flying') && !this.kw(chars, b, 'reach')) return false;
-    if (this.kw(chars, a, 'shadow') && !this.kw(chars, b, 'shadow')) return false;
-    return !this.kw(chars, a, 'unblockable');
+    const m = this.memo;
+    const old = () => !(this.kw(chars, a, 'flying') && !this.kw(chars, b, 'flying') && !this.kw(chars, b, 'reach')) && !(this.kw(chars, a, 'shadow') && !this.kw(chars, b, 'shadow')) && !this.kw(chars, a, 'unblockable');
+    if (!m || m.chars !== chars) return old();
+    const key = `${b}|${a}`;
+    m.blocks ??= new Map();
+    const hit = m.blocks.get(key);
+    if (hit !== undefined) return hit;
+    let ok: boolean;
+    try {
+      const t = m.ev.table;
+      const real = m.ev.overlay.combat;
+      const defender = t.cards[b]?.controller ?? 0;
+      const combat = real?.attackers.some((x) => x.iid === a) ? real
+        : { attackingSeat: t.cards[a]?.controller ?? 0, attackers: [{ iid: a, defender, blockedBy: [], blocked: false }], blockers: {}, struckFirst: [], damageSteps: 0 };
+      // (Tapped now is the caller's to judge: the pair check sees it untapped.)
+      const untapped = t.cards[b]?.tapped ? { ...t, cards: { ...t.cards, [b]: { ...t.cards[b], tapped: false } } } : t;
+      ok = blockRestriction({ table: untapped, overlay: { ...m.ev.overlay, combat } }, this.behaviourOf, b, a, untapped === t ? chars : undefined) === null;
+    } catch { ok = old(); }
+    m.blocks.set(key, ok);
+    return ok;
+  }
+
+  /** Commander damage `a` has dealt to `seat` so far (903.10a), or null when `a` isn't a commander. */
+  private cmdSoFar(view: TableState, a: string, seat: SeatId): number | null {
+    const c = view.cards[a];
+    if (!c?.commander) return null;
+    return view.players[seat]?.commanderDamage?.[`${c.owner}:${c.defId}`] ?? 0;
   }
 
   /**
@@ -1246,27 +1312,35 @@ export class AiPlayer implements Opponent {
     // Lethal through the best blocks: each blocker stops the biggest attacker it can block. Life damage and poison
     // counters both count (infect damage is poison, not life); trample with deathtouch needs only 1 on a blocker (702.2c).
     const hit = (a: string, n: number) => (this.kw(chars, a, 'infect') ? { dmg: 0, poison: n > 0 ? (poisonPer.get(a) ?? 0) - P(a) + n : 0 } : { dmg: n, poison: n > 0 ? poisonPer.get(a) ?? 0 : 0 });
+    let cmdLethal = false;
     const reach = (list: string[]) => {
       const free = new Set(blockers);
       let dmg = 0, poison = 0;
-      const add = (x: { dmg: number; poison: number }) => { dmg += x.dmg; poison += x.poison; };
+      cmdLethal = false;
+      const add = (x: { dmg: number; poison: number }, a?: string) => {
+        dmg += x.dmg; poison += x.poison;
+        // 903.10a: 21 combat damage from one commander.
+        const so = a ? this.cmdSoFar(view, a, target.seat) : null;
+        if (so !== null && x.dmg > 0 && so + x.dmg >= 21) cmdLethal = true;
+      };
       for (const a of list) {
         const b = [...free].find((x) => this.canBlock(chars, x, a));
         const menace = this.kw(chars, a, 'menace');
         if (b && (!menace || free.size >= 2)) {
           free.delete(b);
           if (menace) { const b2 = [...free].find((x) => x !== b && this.canBlock(chars, x, a)); if (b2) free.delete(b2); }
-          if (this.kw(chars, a, 'trample')) add(hit(a, Math.max(0, P(a) - (this.kw(chars, a, 'deathtouch') ? 1 : this.T(chars, b)))));
+          if (this.kw(chars, a, 'trample')) add(hit(a, Math.max(0, P(a) - (this.kw(chars, a, 'deathtouch') ? 1 : this.T(chars, b)))), a);
           continue;
         }
-        add(hit(a, P(a)));
+        add(hit(a, P(a)), a);
       }
       return { dmg, poison };
     };
     const through = (list: string[]) => reach(list).dmg;
     const all = reach(cands);
-    if (all.dmg >= target.life || (all.poison > 0 && (target.poison ?? 0) + all.poison >= 10)) {
-      this.lastWhy = all.dmg >= target.life
+    if (all.dmg >= target.life || (all.poison > 0 && (target.poison ?? 0) + all.poison >= 10) || cmdLethal) {
+      this.lastWhy = cmdLethal && all.dmg < target.life ? `all in: 21 commander damage through the best blocks with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`
+        : all.dmg >= target.life
         ? `all in: lethal through the best blocks (${all.dmg} ≥ ${target.life}) with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`
         : `all in: ten poison through the best blocks (${target.poison ?? 0} + ${all.poison}) with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`;
       return cands;
@@ -1275,20 +1349,35 @@ export class AiPlayer implements Opponent {
     const good = cands.filter((a) => {
       const able = blockers.filter((b) => this.canBlock(chars, b, a) && !(this.kw(chars, a, 'menace') && blockers.length < 2));
       const killers = able.filter((b) => this.kills(chars, b, a));
-      if (!killers.length) return true; // no block kills it
+      if (!killers.length) {
+        // Two blockers that kill it together (their damage adds up), unless it takes one worth as much with it.
+        if (this.kw(chars, a, 'indestructible')) return true;
+        const pair = able.length >= 2 && [...able].sort((x, y) => P(y) - P(x)).slice(0, 2).reduce((n, b) => n + P(b), 0) >= this.T(chars, a);
+        return !pair || able.some((b) => this.kills(chars, a, b) && val(a) <= val(b) * w.tradeRatio);
+      }
       // Every block that kills it loses the blocker too, and that blocker is worth about as much.
       return killers.every((b) => this.kills(chars, a, b) && val(a) <= val(b) * w.tradeRatio);
     });
+    // Judged as a set: each blocker stops one attacker at most. With more than twice as many attackers as they have
+    // blockers, the wide attack goes (what gets through is real damage), the swing-back guard below still applies.
+    const wide = good.length < cands.length && cands.length >= 2 * blockers.length + 1 && through(cands) >= Math.min(target.life, 4);
 
     // The swing back: their creatures (all untap) against my life, minus what stays home to block.
     const vigilant = (i: string) => this.kw(chars, i, 'vigilance');
     const home = (attacking: string[]) => this.myCreatures(view, chars).filter((i) => !attacking.includes(i) || vigilant(i));
+    // Each creature at home stops one of theirs it can block (flying needs flying or reach); trample gets past it.
     const crackBack = (attacking: string[]) => {
-      const atk = theirs.map(P).sort((a, b) => b - a);
-      const stays = home(attacking).length;
-      return atk.slice(stays).reduce((n, p) => n + p, 0);
+      const free = home(attacking);
+      let n = 0;
+      for (const t of [...theirs].sort((a, b) => P(b) - P(a))) {
+        const b = free.find((x) => this.canBlock(chars, x, t));
+        if (!b) { n += P(t); continue; }
+        free.splice(free.indexOf(b), 1);
+        if (this.kw(chars, t, 'trample')) n += Math.max(0, P(t) - this.T(chars, b));
+      }
+      return n;
     };
-    const out = [...good];
+    const out = [...(wide ? cands : good)];
     while (out.length && me.life - crackBack(out) <= w.safetyLife) {
       // Keep the toughest attacker home (it blocks best).
       const keep = [...out].filter((i) => !vigilant(i)).sort((a, b) => this.T(chars, b) - this.T(chars, a))[0];
@@ -1333,6 +1422,15 @@ export class AiPlayer implements Opponent {
       if (pair) { for (const b of pair) block(b, a); if (!kw(a, 'trample')) left -= P(a); continue; }
       if (kw(a, 'menace')) continue;
       const b = survive ?? kill;
+      if (!b) continue;
+      block(b, a);
+      left -= kw(a, 'trample') ? Math.min(P(a), T(b)) : P(a);
+    }
+    // 903.10a: a commander whose damage would reach 21 is chumped first, whatever the life total.
+    for (const a of attackers.filter((x) => ![...plan.values()].includes(x))) {
+      const so = this.cmdSoFar(view, a, this.seat);
+      if (so === null || so + P(a) < 21 || kw(a, 'menace')) continue;
+      const b = [...free].filter((x) => this.canBlock(chars, x, a)).sort((x, y) => val(x) - val(y))[0];
       if (!b) continue;
       block(b, a);
       left -= kw(a, 'trample') ? Math.min(P(a), T(b)) : P(a);

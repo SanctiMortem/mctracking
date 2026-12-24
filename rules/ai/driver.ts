@@ -122,13 +122,18 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
   const decide = () => { try { return ai.decide(viewFor(state, seat)); } catch { return null; } }; // a bug in the opponent never stops the game: the plain choice below
   decided = decide();
   // A refused cast, activation or land play: noted (not tried again this turn) and the computer decides again,
-  // a few times, before falling back to a pass that would end its main phase.
+  // a few times, before falling back to a pass that would end its main phase. (The same action again: not retried.)
+  const triedOnce = new Set<string>();
   for (let again = 0; again < 5 && decided && !q && (decided.kind === 'cast' || decided.kind === 'activate' || decided.kind === 'play_land'); again++) {
+    const k = JSON.stringify(decided);
+    if (triedOnce.has(k)) { decided = null; break; }
+    triedOnce.add(k);
     const ev = tryRun(state, decided, behaviourOf, rng);
     if (ev) return { events: ev, action: decided, text: lineFor(state, seat, decided, q), why: ai.why, shown: !!lineFor(state, seat, decided, q), refused };
     refused++;
     ai.noteRefusal(refusalKey(decided), state.turn);
     decided = decide();
+    if (decided && triedOnce.has(JSON.stringify(decided))) decided = null;
   }
   const tries: { action: RulesAction; why: string }[] = [];
   if (decided) tries.push({ action: decided, why: ai.why });

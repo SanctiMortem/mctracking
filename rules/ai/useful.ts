@@ -387,3 +387,33 @@ export function targetSideProblem(slots: { effectIndex: number; kind: string; sp
   }
   return null;
 }
+
+/**
+ * An Aura's or Equipment's effect on what it is attached to, from its static abilities about "enchanted / equipped"
+ * objects: 'harm' ("can't attack or block", loses its abilities, -N/-N, a base 1/1 or less), 'help', or null.
+ */
+export function attachPolarity(abilities: { kind: string; effect?: unknown }[] | undefined): 'help' | 'harm' | null {
+  let help = false;
+  for (const a of abilities ?? []) {
+    if (a.kind !== 'static' || !a.effect) continue;
+    const e = a.effect as { kind: string; what?: ObjectSpec; power?: unknown; toughness?: unknown; removeAll?: boolean; keywords?: string[]; loseAbilities?: boolean };
+    const q = e.what?.quantifier;
+    if (q !== 'enchanted' && q !== 'equipped') continue;
+    if (e.kind === 'cant' || e.removeAll || e.loseAbilities || e.kind === 'lose_abilities') return 'harm';
+    const nums = [e.power, e.toughness].filter((x): x is number => typeof x === 'number');
+    if (e.kind === 'pump_all' && nums.some((n) => n < 0)) return 'harm';
+    if (e.kind === 'set_pt' && nums.some((n) => n <= 1)) return 'harm';
+    if (e.kind === 'pump_all' || e.kind === 'grant_all') help = true;
+  }
+  return help ? 'help' : null;
+}
+
+/** Life it would lose by its own hand from these effects ("you lose N life", "deals N damage to you"), as far as known. */
+export function ownLifeLoss(effects: Effect[], cx: UsefulCtx): number {
+  let n = 0;
+  for (const e of effects) {
+    if (e.kind === 'lose_life' && e.who === 'you') n += amountNow(e.amount, cx) ?? 0;
+    else if (e.kind === 'damage' && e.to === 'you') n += amountNow(e.amount, cx) ?? 0;
+  }
+  return n;
+}
