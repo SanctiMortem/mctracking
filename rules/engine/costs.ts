@@ -16,7 +16,7 @@ import { defIdOf, fitsObject, hasType, objInfo } from './objects';
 import { ownManaCost } from './halves';
 import { charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics } from './statics';
+import { liveStatics } from './statics';
 
 export interface SpellCost {
   parts: CostParts;
@@ -215,7 +215,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   };
   // (A change to what abilities cost to activate isn't about spells: rules/engine/timing.ts applies it, 602.2b.)
   // (A cost change on a player from a resolved effect is counted once, just below, not here as a static too.)
-  for (const s of activeStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid && s.effect.what.noun !== 'ability' && !(s.fromEffect && !s.sourceIid)) consider(s.effect, s.sourceIid, s.controller, false);
+  for (const s of liveStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid && s.effect.what.noun !== 'ability' && !(s.fromEffect && !s.sourceIid)) consider(s.effect, s.sourceIid, s.controller, false);
   // "The next face-down creature spell you cast this turn costs {3} less": an effect on the player, used up by this spell.
   const usedEffects: number[] = [];
   for (const pe of overlay.playerEffects ?? []) {
@@ -358,7 +358,7 @@ export function offeringChoices(view: EngineView, behaviourOf: BehaviourOf, seat
 export function unlockCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, printed: string): { cost: string; from: string[]; unknown: string[] } {
   let more = 0, less = 0;
   const from: string[] = [], unknown: string[] = [];
-  for (const s of activeStatics(view, behaviourOf)) {
+  for (const s of liveStatics(view, behaviourOf)) {
     if (s.effect.kind !== 'unlock_cost_change' || (s.effect.who === 'opponent' ? s.controller === seat : s.effect.who !== 'any' && s.controller !== seat)) continue;
     const d = s.effect.delta.match(/^([+-])\{(\d+)\}$/);
     if (!d) { unknown.push(s.sourceIid); continue; }

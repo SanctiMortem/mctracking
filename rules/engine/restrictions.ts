@@ -16,7 +16,7 @@ import { charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
-import { activeReplacements, activeStatics, covers, type ActiveStatic } from './statics';
+import { covers, liveReplacements, liveStatics, type ActiveStatic } from './statics';
 
 type Cant = Extract<StaticEffect, { kind: 'cant' }>;
 type CantAction = Cant['action'];
@@ -33,24 +33,8 @@ export function whoCoversSeat(who: Who | undefined, seat: SeatId, controller: Se
   }
 }
 
-/**
- * The statics that count right now: a permanent that lost all its abilities (613.1f) has none.
- * (Rules made by a resolved spell or ability aren't abilities of the permanent they're about.)
- */
-export function liveStatics(view: EngineView, behaviourOf: BehaviourOf): ActiveStatic[] {
-  // Asked many times per table state (every counter, every draw, every menu row): worked out once.
-  const byOverlay = cache.get(view.table) ?? new WeakMap<object, Map<BehaviourOf, ActiveStatic[]>>();
-  cache.set(view.table, byOverlay);
-  const byB = byOverlay.get(view.overlay) ?? new Map<BehaviourOf, ActiveStatic[]>();
-  byOverlay.set(view.overlay, byB);
-  const hit = byB.get(behaviourOf);
-  if (hit) return hit;
-  const chars = charsFor(view, behaviourOf);
-  const out = activeStatics(view, behaviourOf).filter((s) => s.fromEffect || !s.sourceIid || !chars(s.sourceIid)?.noAbilities);
-  byB.set(behaviourOf, out);
-  return out;
-}
-const cache = new WeakMap<object, WeakMap<object, Map<BehaviourOf, ActiveStatic[]>>>();
+/** The statics that count right now (613.1f): rules/engine/statics.ts. */
+export { liveStatics };
 
 const COMBAT_STEPS = new Set(['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
 
@@ -379,7 +363,7 @@ export function searchRule(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
   const no = playerCant(view, behaviourOf, seat, ['search_libraries']);
   if (no) return { top: 0, source: ruleSource(view, no) };
   let best: { top: number; source: string } | null = null;
-  for (const r of activeReplacements(view, behaviourOf)) {
+  for (const r of liveReplacements(view, behaviourOf)) {
     const e = r.effect;
     if (e.kind !== 'search_limit') continue;
     if (e.who === 'you' ? seat !== r.controller : e.who === 'opponent' ? seat === r.controller : false) continue;

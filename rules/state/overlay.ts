@@ -351,7 +351,7 @@ export type Continuous = {
       /** "… deals that much damage to that source's controller": the card that deals it back, by name. */
       reflect?: string }
   /** It became a copy of something for a while (707.2, layer 1): when this ends it is `was` again (null: itself). */
-  | { kind: 'copy'; was: string | null }
+  | { kind: 'copy'; was: string | null; /** The copy exceptions it had before (613.2a: the earlier copy effect, exceptions and all, applies again). */ wasExceptions?: import('../behaviour/types').CopyExceptions | null }
   /** "If it would die this turn, exile it instead" (614.6): a replacement on this one object. */
   | { kind: 'exile_if_dies' }
 );
@@ -402,8 +402,8 @@ function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'c
 }
 
 /** Copies made for a while that end at this moment (cleanup, a turn starting): each turns back into `was` (rules/engine/turn.ts). */
-export function endingCopies(o: RulesOverlay | undefined, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'turn_started'; seat?: SeatId }): { iid: string; was: string | null }[] {
-  return (o?.effects ?? []).flatMap((x) => (x.kind === 'copy' && ends(x, at) ? [{ iid: x.iid, was: x.was }] : []));
+export function endingCopies(o: RulesOverlay | undefined, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'turn_started'; seat?: SeatId }): { iid: string; was: string | null; wasExceptions: import('../behaviour/types').CopyExceptions | null }[] {
+  return (o?.effects ?? []).flatMap((x) => (x.kind === 'copy' && ends(x, at) ? [{ iid: x.iid, was: x.was, wasExceptions: x.wasExceptions ?? null }] : []));
 }
 
 export function emptyOverlay(): RulesOverlay {

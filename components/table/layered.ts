@@ -13,7 +13,7 @@ import type { SeatId, TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import type { StaticEffect } from '@/rules/behaviour/types';
 import { computeChars } from '@/rules/engine/characteristics';
-import { activeStatics, covers } from '@/rules/engine/statics';
+import { liveStatics, covers } from '@/rules/engine/statics';
 import type { Continuous } from '@/rules/state/overlay';
 
 import { MANA_GLYPHS } from './manaGlyphs';
@@ -67,7 +67,7 @@ export function layeredLines(state: TableState, iid: string, engine: PtEngine | 
 
   // What changes it, from one-shot effects (611.2) and from static abilities (611.3) that cover it.
   const effects = ((engine.overlay.effects ?? []) as Continuous[]).filter((e) => e.iid === iid);
-  const statics = activeStatics(view, engine.behaviourOf).filter((s) => s.certain && 'what' in s.effect && covers((s.effect as { what?: never }).what, now, s) === true);
+  const statics = liveStatics(view, engine.behaviourOf).filter((s) => s.certain && 'what' in s.effect && covers((s.effect as { what?: never }).what, now, s) === true);
   const by = (pick: (e: Continuous) => boolean, pickStatic: (s: StaticEffect) => boolean): LineSource[] => uniq([
     ...effects.filter(pick).flatMap((e) => src(e.source, tw('layered.anEffect'))),
     ...statics.filter((s) => pickStatic(s.effect)).flatMap((s) => (s.fromEffect ? [{ name: s.sourceName ?? tw('layered.anEffect') }] : src(s.sourceIid))),

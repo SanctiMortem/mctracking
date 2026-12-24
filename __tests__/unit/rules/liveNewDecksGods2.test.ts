@@ -297,7 +297,7 @@ describe('"{T}, mill a card: target player adds one mana of any color" (not a ma
     const g = table([['Wartriad'], ['Forest']]).put(0, 'Wartriad');
     const [triad] = g.field('Wartriad');
     main1(g);
-    expect(chars(g, triad)?.typeLine).toBe('Legendary Artifact — God');
+    expect(chars(g, triad)?.typeLine).toBe('Legendary Artifact'); // 205.1a: not a creature, so no God (judges layers-06)
     g.act({ kind: 'activate', seat: 0, iid: triad, index: 1 });
     g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
     expect(g.stackNames()).toEqual(['Wartriad']);

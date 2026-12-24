@@ -22,6 +22,7 @@ import type { Condition, CopyExceptions } from '../behaviour/types';
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { tick } from '../engine/budget';
+import { mergeCopyExceptions } from '../engine/copyExceptions';
 
 export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
 
@@ -422,7 +423,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
           // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
           cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
           ...(original.kind === 'spell' ? { copy: true } : {}),
-          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: { ...(original.copyExceptions ?? {}), ...(event.exceptions ?? {}) } } : {}),
+          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: mergeCopyExceptions(original.copyExceptions, event.exceptions) } : {}),
         }));
       }
       s.passed = [];

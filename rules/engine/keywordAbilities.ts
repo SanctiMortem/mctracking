@@ -20,7 +20,7 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, Cost, Effect, ObjectSpec, TokenSpec } from '../behaviour/types';
 import type { Answer, KeywordHelpers, Question } from '../stack/resolve';
 import type { OverlayEvent } from '../state/overlay';
-import { activeStatics, choiceAllows, covers, withGrantedAbilities } from './statics';
+import { liveStatics, choiceAllows, covers, withGrantedAbilities } from './statics';
 import type { Listener } from '../stack/triggers';
 import { charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
@@ -546,7 +546,7 @@ export function keywordEntryEvents(
   // 702.136b: each instance works separately: the printed ones, and one for each static ability that gives it.
   const card = table.cards[iid];
   const printed = ctx.behaviourOf && card && !card.faceDown ? (ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? []).filter((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'riot').length : 0;
-  const given = ctx.behaviourOf ? activeStatics(ctx.view, ctx.behaviourOf).filter((s) => s.effect.kind === 'grant_all' && s.effect.keywords.some((k) => k.toLowerCase() === 'riot') && covers(s.effect.what, me as Parameters<typeof covers>[1], s) === true).length : 0;
+  const given = ctx.behaviourOf ? liveStatics(ctx.view, ctx.behaviourOf).filter((s) => s.effect.kind === 'grant_all' && s.effect.keywords.some((k) => k.toLowerCase() === 'riot') && covers(s.effect.what, me as Parameters<typeof covers>[1], s) === true).length : 0;
   const times = Math.max(1, printed + given);
   if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot${times > 1 ? ` (${times} times, 702.136b)` : ''} — it enters with your choice of a +1/+1 counter or haste${times > 1 ? ', chosen for each' : ''}: do it by hand (702.136a)`); return devoured; }
   let counters = 0, haste = false;
@@ -576,7 +576,7 @@ export function grantedSpellKeywords(
   const xs = (def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0;
   const me = base ? { ...base, controller: seat, manaValue: (base.manaValue ?? def.manaValue ?? 0) + x * xs, ...(spell.info ?? {}) } : null;
   const given: string[] = [];
-  if (me) for (const s of activeStatics(view, behaviourOf)) {
+  if (me) for (const s of liveStatics(view, behaviourOf)) {
     if (s.effect.kind !== 'grant_all' || s.effect.what.noun !== 'spell' || !s.certain) continue;
     if (fitsObject({ ...s.effect.what, quantifier: 'a', noun: undefined, zone: undefined }, me, { controller: s.controller, sourceIid: s.sourceIid, ...(spell.earlier ? { earlierSpells: spell.earlier } : {}) }) === true) given.push(...s.effect.keywords.map((k) => k.toLowerCase()));
   }
@@ -650,8 +650,8 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
   const quoted = new Set<string>();
   for (const e of view.overlay.effects ?? []) if ((e.kind === 'grant' || e.kind === 'becomes') && e.abilities?.length) quoted.add(e.iid);
   // 707.9a: … and the ones a copy effect gave it ("except it has 'At the beginning of your upkeep, …'").
-  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (ex.abilities?.some((a) => a.kind === 'triggered' || a.kind === 'activated')) quoted.add(iid);
-  const granting = activeStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
+  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (!view.table.cards[iid]?.faceDown && ex.abilities?.some((a) => a.kind === 'triggered' || a.kind === 'activated')) quoted.add(iid);
+  const granting = liveStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
   if (granting.length) {
     for (const p of view.table.players) for (const iid of p.zones.battlefield) {
       const o = chars(iid);

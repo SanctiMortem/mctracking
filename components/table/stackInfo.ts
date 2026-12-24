@@ -14,7 +14,7 @@ import type { Effect } from '@/rules/behaviour/types';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { modeWords, type RulesSnapshot } from '@/rules/engine/live';
 import { charsFor } from '@/rules/engine/characteristics';
-import { activeStatics, covers } from '@/rules/engine/statics';
+import { liveStatics, covers } from '@/rules/engine/statics';
 import { effectWords } from '@/rules/stack/words';
 import type { StackItem } from '@/rules/stack/stack';
 import { MANA_GLYPHS } from './manaGlyphs';
@@ -125,7 +125,7 @@ export function grantedBy(state: TableState, snap: RulesSnapshot, behaviourOf: B
     const view = { table: state, overlay: snap.overlay };
     const obj = charsFor(view, behaviourOf)(iid);
     if (!obj) return null;
-    const s = activeStatics(view, behaviourOf).find((st) => st.sourceIid !== iid && (st.effect.kind === 'grant_all' || st.effect.kind === 'animate') && !!(st.effect as { abilities?: unknown[] }).abilities?.length && covers((st.effect as { what?: Parameters<typeof covers>[0] }).what, obj, st) === true);
+    const s = liveStatics(view, behaviourOf).find((st) => st.sourceIid !== iid && (st.effect.kind === 'grant_all' || st.effect.kind === 'animate') && !!(st.effect as { abilities?: unknown[] }).abilities?.length && covers((st.effect as { what?: Parameters<typeof covers>[0] }).what, obj, st) === true);
     return s ? nameOf(s.sourceIid) : null;
   } catch {
     return null;
