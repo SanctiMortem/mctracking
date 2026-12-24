@@ -1368,7 +1368,7 @@
           "noun": "card"
          },
          "to": "battlefield",
-         "shuffle": true
+         "shuffle": false
         },
         {
          "kind": "for_each",
@@ -1389,7 +1389,7 @@
               "noun": "card"
              },
              "to": "battlefield",
-             "shuffle": true
+             "shuffle": false
             }
            ]
           }
@@ -1417,8 +1417,30 @@
               "noun": "card"
              },
              "to": "battlefield",
-             "shuffle": true,
+             "shuffle": false,
              "newEvent": true
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "kind": "shuffle",
+         "who": "you"
+        },
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "did"
+           },
+           "then": [
+            {
+             "kind": "shuffle",
+             "who": "that_player"
             }
            ]
           }
@@ -1453,7 +1475,7 @@
      "expect": true
     }
    ],
-   "notes": "Same outcome; kept B, which puts the shuffle on each search (convention 16) instead of a separate shuffle effect. Judges 2026-12-24: separate instructions are separate events (`newEvent`, 603.2c, 608.2c): yours, then the opponents' together, then one more of yours for each who accepted (ruling)."
+   "notes": "One shuffle for each player who searched, at the end, as printed. Judges 2026-12-24: separate instructions are separate events (`newEvent`, 603.2c, 608.2c): yours, then the opponents' together, then one more of yours for each who accepted (ruling)."
   }
  }
 }
