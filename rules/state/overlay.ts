@@ -100,6 +100,8 @@ export interface RulesOverlay {
   extraCombats?: number;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
   extraCombatsAfterMain?: number;
+  /** 500.8: the additional combat phases running now follow the second main phase itself, so no main phase comes after them. */
+  noMainAfterCombat?: boolean;
   /** Main phases after the first begun this turn (505.1b: "your second main phase" is the first of them only). */
   mainPhases?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
@@ -166,7 +168,7 @@ export type OverlayEvent =
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
-  | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean }
+  | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
   | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
@@ -453,6 +455,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'skip': {
       const skips = [...(o.skips ?? [])];
       if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what });
+        ...(o.noMainAfterCombat ? { noMainAfterCombat: false } : {}),
       return { ...o, seq, skips };
     }
     case 'regen_used': {
@@ -493,8 +496,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       } };
     }
     case 'extra_combat':
-      if (e.afterMain) return { ...o, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)) };
-      return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)) };
+      if (e.afterMain) return { ...o, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
+      return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
     case 'extra_turn':
       // 500.7: the most recently created extra turn is taken first.
       // (A rule that comes with an extra turn is kept beside it, and holds for the turn once it starts.)

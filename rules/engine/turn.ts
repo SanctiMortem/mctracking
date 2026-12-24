@@ -17,7 +17,7 @@
  */
 import { publicName } from '@/game/faceDown';
 import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
-import { endingCopies, type OverlayEvent } from '../state/overlay';
+import { endingCopies, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import type { GameEvent } from '../stack/triggers';
 import type { CharsOf } from './characteristics';
@@ -63,6 +63,19 @@ export function nextLiveSeat(table: TableState, after: SeatId): SeatId {
     if (!table.players[seat].lost) return seat;
   }
   return after;
+}
+
+/**
+ * 500.8: where the turn goes after a combat phase, or after the second main phase, with the additional combat
+ * phases still to come. "After this main phase, there is an additional combat phase" (Full Throttle) made in the
+ * second main phase: the combats come right after it and then the end step, with no main phase in between or after;
+ * "… followed by an additional main phase" (Aggravated Assault) brings its own.
+ */
+export function afterPhase(phase: 'combat' | 'main2', o?: RulesOverlay): { step: Step; uses?: OverlayEvent } {
+  if ((o?.extraCombats ?? 0) > 0) return { step: 'beginning_of_combat', uses: { type: 'extra_combat', used: true, ...(phase === 'main2' ? { noMain: true } : {}) } };
+  if (phase === 'combat' && !o?.noMainAfterCombat) return { step: 'main2' };
+  if ((o?.extraCombatsAfterMain ?? 0) > 0) return { step: 'beginning_of_combat', uses: { type: 'extra_combat', used: true, afterMain: true } };
+  return { step: 'end' };
 }
 
 export interface Advance {
@@ -162,16 +175,18 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     // 725.2d-e: an effect ended the combat phase: straight to the next phase (another combat phase when one
     // was added, else the postcombat main phase); the end of combat step is skipped, so nothing triggers "at end of combat".
     overlayEvents.push({ type: 'end_combat', skip: 'done' });
-    if ((view.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
-    else step = 'main2';
+    const next = afterPhase('combat', view.overlay);
+    step = next.step;
+    if (next.uses) overlayEvents.push(next.uses);
   } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length) step = 'end_of_combat'; // 508.8
   else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
   else if (now === 'combat_damage') step = 'end_of_combat';
-  // 500.8: an additional combat phase straight after this one.
-  else if (now === 'end_of_combat' && (view?.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
-  // 500.8: "after this main phase, an additional combat phase followed by an additional main phase":
-  // from the second main phase the turn goes back into combat, then to a main phase again.
-  else if (now === 'main2' && (view?.overlay.extraCombatsAfterMain ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true, afterMain: true }); }
+  // 500.8: additional combat phases, straight after this one or after the second main phase.
+  else if (now === 'end_of_combat' || now === 'main2') {
+    const next = afterPhase(now === 'main2' ? 'main2' : 'combat', view?.overlay);
+    step = next.step;
+    if (next.uses) overlayEvents.push(next.uses);
+  }
   else step = STEPS[STEPS.indexOf(now) + 1];
   // 614.10: a step or phase a player was told to skip (Blinding Angel's "skips their next combat phase")
   // or always skips (a static "skip your draw step") doesn't happen: go straight on to what follows.
@@ -185,7 +200,13 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     const skipped = (what: 'upkeep' | 'draw' | 'combat', words: string) => { if (!skips(what)) return false; manual.push(`${table.players[seat]?.name} skips this ${words} (614.10)`); return true; };
     if (step === 'upkeep' && skipped('upkeep', 'upkeep step')) step = 'draw';
     if (step === 'draw' && skipped('draw', 'draw step')) step = 'main1';
-    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skipped('combat', 'combat phase')) step = 'main2';
+    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skipped('combat', 'combat phase')) {
+      // (One made in the second main phase has no main phase after it: on to the next such combat, or the end step.)
+      const afterMain2 = overlayEvents.some((e) => e.type === 'extra_combat' && e.noMain);
+      if (!afterMain2) step = 'main2';
+      else if ((view?.overlay.extraCombats ?? 0) > 1 && (view?.overlay.skips ?? []).some((x) => x.seat === seat && x.what === 'combat')) overlayEvents.push({ type: 'extra_combat', used: true, noMain: true });
+      else step = 'end';
+    }
   }
   if (!newTurn) tableEvents.push({ type: 'step', seat, step });
 
