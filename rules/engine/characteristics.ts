@@ -52,10 +52,10 @@ const COLOR_CODE: Record<string, string> = { white: 'W', blue: 'U', black: 'B', 
 const BASIC_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 
 /** Printed keywords of the face that's up. */
-export function printedKeywords(table: TableState, behaviourOf: BehaviourOf, iid: string): string[] {
+export function printedKeywords(table: TableState, behaviourOf: BehaviourOf, iid: string, /** The part being cast, when it isn't the face that is up. */ face?: number): string[] {
   const c = table.cards[iid];
   const b = c && behaviourOf(defIdOf(c));
-  return b ? (b.faces[c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [keywordWithQuality(a.name, a.param)] : [])) : [];
+  return b ? (b.faces[face ?? c.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [keywordWithQuality(a.name, a.param)] : [])) : [];
 }
 
 /**

@@ -552,7 +552,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const m = ask.modes;
   const modesTitle = !m ? '' : [m.min === m.max ? tw('pay.modes', { n: m.min }) : tw('pay.modesMany', { min: m.min, max: m.max }), m.entwine ? tw('pay.modesEntwine', { cost: m.entwine }) : ''].filter(Boolean).join(' ');
   // Paying waits for the choices that make the total: enough modes, and what emerge sacrifices.
-  const waiting = m && m.picked.length < m.min ? tw('pay.chooseModes') : ask.emerge && !ask.emerge.pick ? tw('pay.chooseSacrifice') : null;
+  const waiting = m && m.picked.length < m.min ? tw('pay.chooseModes') : ask.choice && ask.choice.pick === undefined ? tw('pay.chooseCost') : ask.emerge && !ask.emerge.pick ? tw('pay.chooseSacrifice') : null;
   return (
     <Panel visible title={ask.kind === 'turn_up' ? `Pay to turn ${name} face up` : `Pay to ${verb} ${name}${ask.faceDown ? ' face down' : ''}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
       {ask.x !== undefined ? (
@@ -590,6 +590,15 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
             const no = ask.modes!.unavailable?.[String(k)];
             return <Row key={`mode-${k}`} label={`${on ? '✓ ' : ''}${w}`} hint={no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: no })) : c && c !== '{0}' ? `+${c}` : undefined} disabled={!!no} onPress={() => rules.togglePayMode(k)} />;
           })}
+        </View>
+      ) : null}
+      {/* 601.2b before 601.2f: "discard a card or pay {5}": which one is part of the total below. */}
+      {ask.choice ? (
+        <View accessibilityLabel={tw('pay.additional')}>
+          <Text style={styles.hint}>{tw('pay.additional')}</Text>
+          {ask.choice.options.map((o, k) => (
+            <Row key={`choice-${k}`} label={`${ask.choice!.pick === k ? '✓ ' : ''}${o.words}`} hint={o.mana ? `+${o.mana}` : undefined} onPress={() => rules.setPayChoice(k)} />
+          ))}
         </View>
       ) : null}
       {/* 702.119c: emerge: what is sacrificed is chosen with the cost; its mana value comes off the total. */}

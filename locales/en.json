@@ -1595,6 +1595,8 @@
       "modeNoTarget": "Can't choose: no legal target (700.2a)",
       "emerge": "Sacrifice for emerge",
       "emergeOff": "−{{n}}",
+      "additional": "Additional cost: choose one",
+      "chooseCost": "Choose the additional cost first",
       "chooseSacrifice": "Choose what to sacrifice first"
     },
     "duty": {

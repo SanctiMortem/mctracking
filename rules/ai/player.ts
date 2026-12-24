@@ -1004,6 +1004,12 @@ export class AiPlayer implements Opponent {
       this.lastWhy = `block ${q.options[k]}`;
       return k;
     }
+    // 601.2b: "discard a card or pay {5}": the mana it planned covers the spell alone, so the way that costs no mana.
+    if (/ — pay which\?$/.test(text)) {
+      const k = Math.max(0, q.options.findIndex((o) => !/^pay \{/.test(o)));
+      this.lastWhy = `pays "${q.options[k]}"`;
+      return k;
+    }
     const COLOURS: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     if (q.options.length >= 2 && q.options.every((o) => COLOURS[o.toLowerCase()])) {
       const mine = [...view.players[this.seat].zones.hand, ...view.players[this.seat].zones.battlefield].flatMap((i) => view.defs[view.cards[i]?.defId]?.colors ?? []);

@@ -11,7 +11,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { BoardGame } from '@/components/table/GoldfishTable';
 import type { TableEvent, ZoneId } from '@/game';
-import { commanderTax } from '@/game/core';
 import type { TableCatalog } from '@/rules/engine/catalog';
 import { shownDef } from '@/game/faceDown';
 import { canSee } from '@/game/view';
@@ -27,16 +26,18 @@ import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf, ownTypeLine } from '@/rules/engine/halves';
 import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
 import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
-import { modalCostsOf, modeExtras, optionalCosts, optionalExtras, optionalInfo, spellCost, unlockCost, type ExtraCost, type ModalCosts, type OptionalCost } from '@/rules/engine/costs';
+import { costChoiceOf, modalCostsOf, modeExtras, optionalCosts, optionalExtras, optionalInfo, spellCost, spellPart, unlockCost, type CostChoice, type ExtraCost, type ModalCosts, type OptionalCost } from '@/rules/engine/costs';
 
 /** How many times each optional additional cost on the sheet is paid. */
 const extraCounts = (extras: PayAsk['extras']): Partial<Record<OptionalCost['key'], number>> => Object.fromEntries((extras ?? []).map((o) => [o.key, o.count]));
 /** Everything chosen on the sheet that changes a spell's total (601.2f): optional costs, the modes' costs, emerge's sacrifice. */
-function sheetExtras(ask: Pick<PayAsk, 'modes' | 'emerge'>, extras: PayAsk['extras']): ExtraCost[] {
+function sheetExtras(ask: Pick<PayAsk, 'modes' | 'emerge' | 'choice'>, extras: PayAsk['extras']): ExtraCost[] {
+  const paid = ask.choice?.pick !== undefined ? ask.choice.options[ask.choice.pick]?.mana : undefined;
   const em = ask.emerge?.among.find((x) => x.iid === ask.emerge?.pick);
   return [
     ...optionalExtras(extras ?? [], extraCounts(extras)),
     ...(ask.modes ? modeExtras(ask.modes, ask.modes.picked) : []),
+    ...(paid ? [{ mana: paid, label: 'additional cost' }] : []),
     ...(em && em.manaValue > 0 ? [{ mana: `{${em.manaValue}}`, label: `emerge: ${em.name}`, reduce: true }] : []),
   ];
 }
@@ -87,6 +88,8 @@ export interface RulesControls {
   setPayExtra: (key: OptionalCost['key'], count: number) => void;
   /** 601.2b: choose or unchoose a mode on the sheet (spells whose modes change the total: escalate, spree, tiered, entwine). */
   togglePayMode: (mode: number) => void;
+  /** 601.2b: choose which way a "discard a card or pay {5}" additional cost is paid. */
+  setPayChoice: (option: number) => void;
   /** 702.119c: the permanent to sacrifice for emerge (null: none chosen yet). */
   setPayEmerge: (iid: string | null) => void;
   /** Cast or activate through the pay step (no sheet when there's nothing to pay or the pool covers it). */
@@ -210,6 +213,8 @@ export interface PayAsk {
    * on the sheet so the total includes them; sent with the cast (the engine then doesn't ask).
    */
   modes?: ModalCosts & { words: string[]; picked: number[]; /** 700.2a: modes that can't be chosen now, by number, with why (no legal target): greyed on the sheet. */ unavailable?: Record<string, string> };
+  /** 601.2b: an additional cost that is one of several ("discard a card or pay {5}"): chosen on the sheet, so the total includes a mana option. */
+  choice?: CostChoice & { pick?: number };
   /** 702.119c: emerge: what may be sacrificed (with the mana value that comes off) and the one chosen. */
   emerge?: { from: string; among: { iid: string; name: string; manaValue: number }[]; pick?: string };
 }
@@ -550,7 +555,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const s = snapshotOf(g.state);
     if (!catalog || !s) return ask;
     // A spell: its whole cost again (reductions apply to the generic part, X included, 601.2f); an ability: its mana cost with X.
-    const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x ?? 0, ask.alt ?? (ask.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined), sheetExtras(ask, extras)) : (() => {
+    const askDef = g.state.defs[g.state.cards[ask.iid]?.defId ?? ''];
+    const halfNow = ask.half === undefined ? null : halvesOf(askDef);
+    const instead = ask.alt ?? (ask.backFace ? { mana: ask.cost, label: ask.backFace.name } : halfNow ? { mana: (ask.half === 'fuse' ? halfNow.map((h) => h.manaCost ?? '').join('') : halfNow[ask.half as 0 | 1].manaCost) || '{0}', label: askDef?.name ?? '' }
+      : (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined);
+    const part = spellPart(askDef, { back: !!ask.backFace, half: ask.half, alt: ask.alt?.alt });
+    const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x ?? 0, instead, sheetExtras(ask, extras), part ? { spell: part } : {}) : (() => {
       const card = g.state.cards[ask.iid];
       const ab = card ? catalog.behaviourOf(card.copyOf ?? card.defId)?.faces[ask.face ?? card.faceIndex]?.abilities[ask.index ?? -1] : undefined;
       const now = ab?.kind === 'activated' ? activationTotal({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, ab, x ?? 0) : null;
@@ -587,6 +597,11 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     });
   }, [repriced]);
 
+  /** 601.2b: the option chosen on the sheet for a "one of" additional cost; a mana option is part of the total (601.2f). */
+  const setPayChoice = useCallback((option: number) => {
+    setPayAsk((ask) => (!ask?.choice?.options[option] ? ask : repriced({ ...ask, choice: { ...ask.choice, pick: option } }, ask.x, ask.extras)));
+  }, [repriced]);
+
   /** 702.119c: the permanent chosen on the sheet to sacrifice for emerge; its mana value comes off the total. */
   const setPayEmerge = useCallback((iid: string | null) => {
     setPayAsk((ask) => (!ask?.emerge ? ask : repriced({ ...ask, emerge: { ...ask.emerge, ...(iid ? { pick: iid } : { pick: undefined }) } }, ask.x, ask.extras)));
@@ -617,14 +632,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const go = (pay?: Payment) => act({ kind: 'cast', seat: SEAT, iid: a.iid, info: { face: 1 }, ...(pay ? { pay } : {}) });
       // A deck loaded before the faces carried their costs: the engine can't know it; the player pays by hand.
       if (!back?.manaCost) { go(); return; }
-      const tax = g.state.players[SEAT]?.zones.command.includes(a.iid) ? commanderTax(g.state, SEAT, card.defId) : 0;
       const payFor: PayFor = { kind: 'spell', iid: a.iid, typeLine: back.typeLine ?? '' };
-      const left = afterTied(parseCost(back.manaCost, 0, tax), payFor);
-      const lines = [back.manaCost, ...(tax ? [`+ ${tax} (commander tax)`] : []), ...left.lines];
-      if (!costTotal(left.parts) || payFromPool(s.pool?.[String(SEAT)], left.parts)) { go(); return; }
+      // 601.2f, 712.6e: with commander tax and every cost change that fits that face.
+      const xBack = /\{X\}/.test(back.manaCost) ? 0 : undefined;
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, { mana: back.manaCost, label: back.name }, [], { spell: spellPart(def, { back: true }) });
+      const left = afterTied(sc?.parts ?? parseCost(back.manaCost), payFor);
+      const lines = [...(sc?.lines ?? [back.manaCost]), ...left.lines];
+      if (xBack === undefined && (!costTotal(left.parts) || payFromPool(s.pool?.[String(SEAT)], left.parts))) { go(); return; }
       const sources = manaSources(undefined, payFor);
       const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, sources);
-      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, cost: back.manaCost, parts: left.parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
+      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, ...(xBack !== undefined ? { x: xBack } : {}), cost: back.manaCost, parts: left.parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
     }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
@@ -637,6 +654,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     let extras: PayAsk['extras'];
     let modes: PayAsk['modes'];
     let emerge: PayAsk['emerge'];
+    let choice: PayAsk['choice'];
     // {X}: the sheet has an X stepper (107.3); the cost follows it. A spell's, or an ability's ({X}{R}{G}, {T}).
     const abilityCost = a.kind === 'activate' ? (() => {
       const ab = catalog.behaviourOf(card.copyOf ?? card.defId)?.faces[a.face ?? card.faceIndex]?.abilities[a.index!];
@@ -649,7 +667,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (a.kind === 'cast') {
       const halves = a.half !== undefined ? halvesOf(def) : null;
       const halfCost = halves ? (a.half === 'fuse' ? halves.map((h) => h.manaCost ?? '').join('') : halves[a.half as 0 | 1].manaCost) : null;
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : freeGrant ? { mana: '{0}', label: def.name } : null));
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : freeGrant ? { mana: '{0}', label: def.name } : null), [], (() => { const part = spellPart(def, { half: a.half, alt: a.alt?.alt }); return part ? { spell: part } : {}; })());
       if (!sc) { go(); return; }
       // 601.2b: optional additional costs (kicker, squad, …) are announced on the sheet, so it opens even when nothing else is due.
       const opts = a.half === undefined ? optionalCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, a.iid) : [];
@@ -663,6 +681,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const unavailable = spIndex >= 0 ? targetCheck(g.state, catalog.behaviourOf, SEAT, a.iid, 0, spIndex).unavailable : {};
         modes = { ...mc, words: modeWords(def?.oracleText, modal?.kind === 'choose_modes' ? modal.modes : []), picked: [], ...(Object.keys(unavailable).length ? { unavailable } : {}) };
       }
+      // 601.2b before 601.2f: "discard a card or pay {5}": which one makes the total, so it is chosen on the sheet.
+      const cc = a.half === undefined ? costChoiceOf(catalog.behaviourOf, card.copyOf ?? card.defId) : null;
+      if (cc) choice = cc;
       // 702.119c: emerge: what to sacrifice is chosen with the cost, on the sheet; its mana value comes off.
       if (a.alt?.alt === 'emerge') {
         const view = { table: g.state, overlay: s.overlay };
@@ -689,12 +710,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     parts = left.parts;
     lines = [...lines, ...left.lines];
     // Nothing to pay, or the floating mana covers it: one tap, no sheet.
-    if (!hasX && !extras && !modes && !emerge && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
+    if (!hasX && !extras && !modes && !emerge && !choice && (!cost || !costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts))) { go(); return; }
     const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
     const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
     const { backFace: _back, ...what } = a; // (the back face took its own path above)
     void _back;
-    setPayAsk({ ...what, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}), ...(extras ? { extras } : {}), ...(modes ? { modes } : {}), ...(emerge ? { emerge } : {}) });
+    setPayAsk({ ...what, cost: cost ?? '', parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines, ...(hasX ? { x: xMin, xMin } : {}), ...(left.tied.length ? { tied: left.tied } : {}), ...(extras ? { extras } : {}), ...(modes ? { modes } : {}), ...(emerge ? { emerge } : {}), ...(choice ? { choice } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
   castOrActivateRef.current = castOrActivate;
@@ -705,8 +726,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (ask.kind === 'turn_up') { act({ kind: 'turn_face_up', seat: SEAT, iid: ask.iid, pay: p }); return; }
     if (ask.kind === 'unlock') { act({ kind: 'unlock', seat: SEAT, iid: ask.iid, door: ask.door, pay: p }); return; }
     if (ask.kind === 'cast' && ask.faceDown) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { faceDown: ask.faceDown } }); return; }
-    if (ask.kind === 'cast' && ask.backFace) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { face: 1 } }); return; }
-    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.modes?.picked.length ? { modes: ask.modes.picked } : {}), ...(ask.x !== undefined || ask.alt || ask.half !== undefined || ask.extras ? { info: { ...(ask.extras ? optionalInfo(ask.extras, extraCounts(ask.extras)) : {}), ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt, ...(ask.alt.alt === 'warp' || ask.alt.alt === 'blitz' ? { altCost: ask.alt.mana } : {}), ...(ask.emerge?.pick ? { emergeWith: ask.emerge.pick } : {}) } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
+    if (ask.kind === 'cast' && ask.backFace) { act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, info: { face: 1, ...(ask.x !== undefined ? { x: ask.x } : {}) } }); return; }
+    if (ask.kind === 'cast') act({ kind: 'cast', seat: SEAT, iid: ask.iid, pay: p, ...(ask.modes?.picked.length ? { modes: ask.modes.picked } : {}), ...(ask.x !== undefined || ask.alt || ask.half !== undefined || ask.extras || ask.choice?.pick !== undefined ? { info: { ...(ask.choice?.pick !== undefined ? { costChoice: ask.choice.pick } : {}), ...(ask.extras ? optionalInfo(ask.extras, extraCounts(ask.extras)) : {}), ...(ask.x !== undefined ? { x: ask.x } : {}), ...(ask.alt ? { alt: ask.alt.alt, ...(ask.alt.alt === 'warp' || ask.alt.alt === 'blitz' ? { altCost: ask.alt.mana } : {}), ...(ask.emerge?.pick ? { emergeWith: ask.emerge.pick } : {}) } : {}), ...(ask.half !== undefined ? { half: ask.half } : {}) } } : {}) });
     else act({ kind: 'activate', seat: SEAT, iid: ask.iid, index: ask.index!, face: ask.face, pay: p, ...(ask.x !== undefined ? { x: ask.x } : {}) });
   }, [act]);
 
@@ -957,8 +978,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
-    [catalog, snap, local, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, setPayExtra, togglePayMode, setPayEmerge, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, promptBlocked, manaSheet, floatSources, floatMana, turnFaceUp],
+    () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayChoice, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
+    [catalog, snap, local, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, setPayExtra, togglePayMode, setPayChoice, setPayEmerge, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, promptBlocked, manaSheet, floatSources, floatMana, turnFaceUp],
   );
   return { game: catalog ? wrapped : game, rules };
 }

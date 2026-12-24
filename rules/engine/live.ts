@@ -55,7 +55,7 @@ import { canAct } from './autopass';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo } from './objects';
 import type { Ability, CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
-import { applyPayHelp, offeringChoices, payHelps, spellCost, unlockCost, type ExtraCost } from './costs';
+import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
@@ -1822,7 +1822,7 @@ class Live {
     const castName = backDef?.name ?? half?.name ?? (cast.alt === 'disturb' ? def.faces?.[1]?.name : undefined) ?? def.faces?.[0]?.name ?? def.name;
     // 702.103b: cast bestowed, it is an Aura enchantment spell (not a creature spell).
     const castType = cast.alt === 'bestow' ? `${(def.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` : backDef?.typeLine ?? half?.typeLine ?? (cast.alt === 'disturb' ? def.faces?.[1]?.typeLine : undefined) ?? def.faces?.[0]?.typeLine ?? def.typeLine ?? '';
-    const castCost = backDef ? null : half ? half.manaCost : ownManaCost(def);
+    const castCost = backDef ? backDef.manaCost ?? null : half ? half.manaCost : ownManaCost(def);
     // 118.6, 118.6a: a card known to have no mana cost (an empty one, not {0}) can't be cast by paying it: only for an
     // alternative cost or "without paying its mana cost". (A cost the table doesn't know, null, is left to the player.)
     if (!duringResolution && !cast.free && !cast.alt && !(grant as { cost?: string } | undefined)?.cost && !info.faceDown && !backDef && !half && def.manaCost === '' && !def.manaValue && !/\bLand\b/.test((def.typeLine ?? '').split(' — ')[0])) throw new Error(`${def.name}: it has no mana cost, so it can't be cast by paying one — only for an alternative cost or when an effect lets you cast it without paying its mana cost (118.6)`);
@@ -1898,7 +1898,7 @@ class Live {
     // 702.166a: bargain — "you may sacrifice an artifact, enchantment, or token" as it's cast; said on the spell either way.
     const bargain: TableEvent[] = [];
     const hasKeyword = (n: string) => b?.faces[face].abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === n);
-    if (!duringResolution && hasKeyword('bargain') && cast.bargained === undefined) {
+    if (hasKeyword('bargain') && cast.bargained === undefined) {
       const chars = charsFor(this.view, this.behaviourOf);
       const rules = this.rules;
       const can = this.table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
@@ -1911,7 +1911,7 @@ class Live {
       if (pick) bargain.push({ type: 'move', seat, iids: [pick], to: 'graveyard', sacrifice: true });
     }
     // 702.174a: gift — "you may choose an opponent" as it's cast (the gift is promised); said on the spell either way.
-    if (!duringResolution && hasKeyword('gift') && cast.gift === undefined) {
+    if (hasKeyword('gift') && cast.gift === undefined) {
       const opps = opponentsOf(this.table, seat).filter((x) => x !== GOLDFISH);
       const a = opps.length ? (this.choose({ kind: 'choose_objects', seat, among: opps.map((x) => `p${x}`), min: 0, max: 1, none: 'No gift', text: `${who}: ${def.name} — promise which opponent the gift? (702.174a)` }) as string[]) : [];
       const n = a.length ? Number((a[0] ?? '').slice(1)) : NaN;
@@ -1962,7 +1962,7 @@ class Live {
       }
       // 702.78a: conspire: as an additional cost, you may tap two untapped creatures you control that each share a
       // colour with it; when you cast it, if you did, a cast trigger copies it (new targets allowed).
-      if (kw('conspire') && !duringResolution) {
+      if (kw('conspire')) {
         const chars = charsFor(this.view, this.behaviourOf);
         const able = (this.table.players[seat]?.zones.battlefield ?? []).filter((x) => {
           const o = chars(x) ?? objInfo(this.table, x);
@@ -1978,7 +1978,7 @@ class Live {
       }
       // 702.157a: squad: paid any number of times as it is cast; as it enters, one token copy of it for each.
       const squad = kw('squad');
-      if (squad && !duringResolution) {
+      if (squad) {
         const m = mana(squad.param);
         const sc = m ? [{ kind: 'mana' as const, mana: m }] : keywordCost(squad);
         if (!sc) this.note(`${def.name}: the engine can't charge its squad cost (${squad.param ?? 'see the card'}) — pay it by hand and, when it enters, create a token copy of it for each time you paid it (702.157a)`);
@@ -2018,6 +2018,19 @@ class Live {
         } else if (!sorcerySpeed && this.table.step !== undefined && !hasFlash(this.view, this.behaviourOf, seat, iid, true)) throw new Error(`${def.name}: at this time it can only be cast with its offering (702.48a)`);
       }
     }
+    // 601.2b: "discard a card or pay {5}": which one is chosen now, before the targets; mana is part of the total (601.2f),
+    // so a reduction can take it off, and the rest is paid with the other additional costs.
+    const ownCosts: Cost[] = [];
+    for (const c of spell?.kind === 'spell' ? spell.additionalCosts ?? [] : []) {
+      const ch = costChoices([c])[0];
+      if (!ch) { ownCosts.push(c); continue; }
+      const sent = cast.costChoice;
+      const k = ch.options.length < 2 ? 0 : sent !== undefined && ch.options[sent] ? sent : Number(this.choose({ kind: 'choose_option', seat, options: ch.options.map((o) => o.words), text: `${who}: ${def.name} — pay which?` }));
+      const o = ch.options[Number.isInteger(k) && k >= 0 && k < ch.options.length ? k : 0];
+      if (!o) continue;
+      if (o.mana) extras.push({ mana: o.mana, label: 'additional cost' });
+      ownCosts.push(...o.other);
+    }
     // 118.9: an alternative cost chosen as it's cast (overload, dash, "rather than pay its mana cost").
     const ALT: readonly string[] = ALT_KINDS;
     const halfCost = twoWay && cast.half !== undefined ? (cast.half === 'fuse' ? halves!.map((h) => h.manaCost ?? '').join('') : halves![cast.half].manaCost) : null;
@@ -2025,9 +2038,14 @@ class Live {
     const grantCost = (grant as { cost?: string } | undefined)?.cost;
     const altPick = cast.alt && ALT.includes(cast.alt) && !duringResolution ? altCosts(this.view, this.behaviourOf, seat, iid).find((a) => a.alt === cast.alt && (!cast.altCost || a.mana === cast.altCost))
       : halfCost ? { alt: 'other' as const, label: def.name, mana: halfCost, costs: [] }
+      // 712.11b: a back face is cast for its own mana cost.
+      : backDef?.manaCost ? { alt: 'other' as const, label: castName, mana: backDef.manaCost, costs: [] }
       : grantCost && !cast.free ? { alt: 'other' as const, label: def.name, mana: grantCost, costs: [] }
       // "You may spend mana as though it were mana of any type to cast it": its cost, payable with any mana.
       : grant?.anyManaType && !cast.free && !cast.alt && def.manaCost ? { alt: 'other' as const, label: def.name, mana: anyTypeCost(def.manaCost), costs: [] } : undefined;
+    // What the cost changes look at: the half or face being cast, not the whole card (709.3b, 712.6e).
+    const part = spellPart(def, { back: !!backDef, half: twoWay ? cast.half : undefined, alt: cast.alt });
+    const asPart = part ? { spell: part } : {};
     if (cast.alt === 'foretell' && !duringResolution && card.chosen?.foretoldTurn === String(this.table.turn)) throw new Error(`${def.name}: it was foretold this turn — it can be cast for its foretell cost only on a later turn (702.143a)`);
     if (cast.alt && ALT.includes(cast.alt) && !duringResolution && !altPick) {
       const why = altCostWhyNot(this.view, this.behaviourOf, seat, iid, cast.alt);
@@ -2069,17 +2087,19 @@ class Live {
     if (altPick?.alt === 'foretell' && card.faceDown) this.settleWith([{ type: 'flip', seat, iid, faceDown: false }], []);
     // 601.2c: targets before costs, when a cost takes a permanent away (it may be the target).
     const given = targets;
-    if (!duringResolution && b && idx >= 0 && spell?.kind === 'spell' && cast.alt !== 'overload' && cast.half !== 'fuse') targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }), [...(spell.additionalCosts ?? []), ...(altPick?.costs ?? []), ...chosenCosts], targets);
+    if (!duringResolution && b && idx >= 0 && spell?.kind === 'spell' && cast.alt !== 'overload' && cast.half !== 'fuse') targets = this.targetsFirst(stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }), [...ownCosts, ...(altPick?.costs ?? []), ...chosenCosts], targets);
     const chosenFirst = targets === given ? [] : Object.entries(targets).flatMap(([k, v]) => (given[k]?.length ? [] : v.flatMap((t) => ('iid' in t ? [t.iid] : []))));
     const altExtra = altPick?.costs.length ? this.payCosts(seat, iid, altPick.costs, def.name, undefined, undefined, undefined, pay?.sources) : [];
     // The mana spent to cast it (601.2h), for "if no mana was spent to cast it" (Satoru): the cost the
     // engine works out, unless it's free or the player paid their own way (then their word: unknown).
+    // (A back face whose cost the table doesn't have, a deck loaded before faces carried theirs: the player's to pay.)
+    const unknownCost = !!backDef && !backDef.manaCost;
     if (cast.manaSpent === undefined && !duringResolution) {
       // (Free of its mana cost only: commander tax, cost increases and chosen additional costs are still mana spent on it, 118.9d.)
-      if (cast.free) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, { mana: '{0}', label: def.name }, extras); if (!t?.total) cast.manaSpent = 0; else if (!pay?.self) cast.manaSpent = t.total; }
-      else if (!pay?.self && !backDef) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras); if (t) cast.manaSpent = costTotal(t.parts); }
+      if (cast.free) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, { mana: '{0}', label: def.name }, extras, asPart); if (!t?.total) cast.manaSpent = 0; else if (!pay?.self) cast.manaSpent = t.total; }
+      else if (!pay?.self && !unknownCost) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, asPart); if (t) cast.manaSpent = costTotal(t.parts); }
       // Paid by the player's own hand: a cost of nothing is still known to be no mana.
-      else if (pay?.self && !backDef) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras); if (t && costTotal(t.parts) === 0) cast.manaSpent = 0; }
+      else if (pay?.self && !unknownCost) { const t = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, asPart); if (t && costTotal(t.parts) === 0) cast.manaSpent = 0; }
     }
     // 601.2b / 601.2h: additional costs ("as an additional cost to cast this, sacrifice a creature"):
     // chosen and paid as it's cast; without a way to pay them it can't be cast. What was sacrificed
@@ -2087,7 +2107,7 @@ class Live {
     // (601.2f, 118.9d: also for a spell an effect casts "without paying its mana cost": only the mana cost is waived.
     // One that can't be paid then means the spell isn't cast, 601.2h.)
     let additional: TableEvent[] = [];
-    const toPay = [...(spell?.kind === 'spell' ? spell.additionalCosts ?? [] : []), ...chosenCosts];
+    const toPay = [...ownCosts, ...chosenCosts];
     try { additional = toPay.length ? this.payCosts(seat, iid, toPay, def.name, undefined, cast.x, undefined, pay?.sources) : []; }
     catch (err) {
       if (!duringResolution || err instanceof AskNeeded) throw err;
@@ -2122,23 +2142,15 @@ class Live {
     const helped: TableEvent[] = [];
     let spentOn: NonNullable<Gives['spent']> = [];
     // The type of the spell as cast (a split card's half), for mana that pays only for some spells.
-    const spellTypeLine = half?.typeLine;
-    if (backDef && !cast.free && !duringResolution) {
-      // The back face's own mana cost, when the table's card carries it (712.11b); a deck loaded before
-      // faces had costs doesn't: then it is the player's to pay.
+    const spellTypeLine = backDef ? backDef.typeLine ?? '' : half?.typeLine;
+    if (unknownCost && !cast.free && !duringResolution) {
       this.tapSources(seat, pay);
-      const backCost = backDef.manaCost ?? null;
-      if (backCost && !pay?.self) {
-        const gives = this.payMana(seat, backCost, halfManaValue(backCost), castName, { x: cast.x, extra: cast.commanderTax, short: pay?.short, for: { kind: 'spell', iid, typeLine: backDef.typeLine ?? '' } });
-        if (gives?.cantBeCountered) { cast.cantBeCountered = true; item = { ...item, cast: { ...(item.cast ?? cast), cantBeCountered: true } }; this.note(`${castName} can't be countered (the mana spent on it says so)`); }
-        spentOn = gives?.spent ?? [];
-      }
       this.flushFlex(seat);
-      if (!backCost && !pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand${cast.commanderTax ? ` (plus {${cast.commanderTax}} commander tax, 903.8)` : ''}`);
+      if (!pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand${cast.commanderTax ? ` (plus {${cast.commanderTax}} commander tax, 903.8)` : ''}`);
     } else if (!cast.free && !duringResolution) {
       this.tapSources(seat, pay);
       // 601.2f: the total cost, with the reductions and taxes the engine knows.
-      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras);
+      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, asPart);
       // "The next … spell you cast this turn costs less": that effect is used up by this spell.
       if (total?.usedEffects?.length) this.snap = { ...this.snap, overlay: total.usedEffects.reduce((o, seq) => applyOverlay(o, { type: 'player_effect_remove', seq }), this.snap.overlay) };
       // A reduction of its own the engine couldn't judge (it looks at the spell's targets, chosen after the cost here): said, never dropped silently.
@@ -2150,7 +2162,7 @@ class Live {
       if (namesConvokers) { cast.convoked = []; cast.convokedTypes = {}; }
       if (parts && (!pay?.self || namesConvokers)) {
         const chars = charsFor(this.view, this.behaviourOf);
-        for (const help of payHelps(this.view, this.behaviourOf, seat, iid, parts, chars)) {
+        for (const help of payHelps(this.view, this.behaviourOf, seat, iid, parts, chars, part)) {
           const a = this.choose({ kind: 'choose_objects', seat, among: help.among, min: 0, max: help.max, none: 'Pay with mana', text: `${who}: ${def.name} — ${help.text}` }) as string[];
           const r = applyPayHelp(help, [...new Set(a.filter((x) => help.among.includes(x)))].slice(0, help.max), parts, chars);
           if (!r.used.length) continue;
@@ -2165,7 +2177,7 @@ class Live {
       if (pay?.short && cast.manaSpent !== undefined) cast.manaSpent = Math.max(0, Math.min(cast.manaSpent, pay.short.paid));
       const floating = poolTotal(this.snap.pool?.[String(seat)]);
       this.flexAdded[String(seat)] = 0;
-      const gives = this.payMana(seat, altPick ? altPick.mana : ownManaCost(def), def.manaValue ?? 0, def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(parts ? { parts } : {}), short: pay?.short, for: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) } });
+      const gives = this.payMana(seat, altPick ? altPick.mana : ownManaCost(def), (backDef ? castValue : def.manaValue) ?? 0, backDef ? castName : def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(parts ? { parts } : {}), short: pay?.short, for: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) } });
       // 106.6: what the mana spent on it gives the spell ("that spell can't be countered").
       if (gives?.cantBeCountered) { cast.cantBeCountered = true; item = { ...item, cast: { ...(item.cast ?? cast), cantBeCountered: true } }; this.note(`${def.name} can't be countered (the mana spent on it says so)`); }
       if (gives?.keywords?.length) this.note(`${def.name}: the mana spent on it gives it ${gives.keywords.join(', ')} — remember it by hand`);
@@ -2181,11 +2193,11 @@ class Live {
       }
       spentOn = gives?.spent ?? [];
       this.noteManaSpent(seat, cast, floating + (this.flexAdded[String(seat)] ?? 0), parts ? costTotal(parts) : undefined, !!pay?.self);
-    } else if (!backDef && cast.free) {
+    } else if (cast.free) {
       // 118.9d / 601.2f / 903.8: cast "without paying its mana cost" (by an effect, or with a free alternative
       // cost): only the mana cost is waived. Commander tax, cost increases and the additional costs chosen
       // (kicker, escalate, a spree mode) are still paid, from the sources named or the floating mana.
-      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, { mana: '{0}', label: def.name }, extras);
+      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, { mana: '{0}', label: def.name }, extras, asPart);
       if (total && total.total > 0) {
         if (!duringResolution) this.tapSources(seat, pay);
         this.note(`${def.name}: only its mana cost is free: ${total.lines.slice(1, -1).join(' ').replace(/^\+ /, '')} is still paid (118.9d)`);
@@ -2335,7 +2347,7 @@ class Live {
     const cast: CastInfo = { from: 'exile', face: 1 };
     const built = stackItemFrom({ behaviour: b, face: 1, index: idx, sourceIid: iid, controller: seat, targets, cast });
     this.tapSources(seat, pay);
-    const total = spellCost(this.view, this.behaviourOf, seat, iid, 0, { mana: prep.manaCost || '{0}', label: prep.name }, [], { spell: prep });
+    const total = spellCost(this.view, this.behaviourOf, seat, iid, 0, { mana: prep.manaCost || '{0}', label: prep.name }, [], { spell: { ...prep, colors: costColors(prep.manaCost), face: 1 } });
     if (total?.usedEffects?.length) this.snap = { ...this.snap, overlay: total.usedEffects.reduce((o, seq) => applyOverlay(o, { type: 'player_effect_remove', seq }), this.snap.overlay) };
     if (total && !pay?.self) cast.manaSpent = pay?.short ? Math.max(0, Math.min(total.total, pay.short.paid)) : total.total; // 601.2h: paid short = what was paid
     this.payMana(seat, total ? partsText(total.parts) : prep.manaCost, total?.total ?? prep.manaValue, prep.name, { self: pay?.self, short: pay?.short, ...(total ? { parts: total.parts } : {}), for: { kind: 'spell', iid, typeLine: prep.typeLine } });
