@@ -10,7 +10,7 @@
  *  - replace-X01 614.12 / 616.1f: "enter untapped" from one permanent doesn't stop another's "enters with counters".
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { cast, type CardSpec, kw, setup, type LiveTable, life, notes, printed, type Q, picking, rec, settle, spell, table } from './liveZonesKit';
+import { cast, type CardSpec, kw, setup, type LiveTable, life, names, notes, printed, type Q, picking, rec, settle, spell, table } from './liveZonesKit';
 
 /** Answer with `answer` (undefined: the plain choice) and pass priority until `stop`; every question is logged in `asked`. */
 function run(g: LiveTable, answer: (q: Q) => unknown, stop: (g: LiveTable) => boolean, asked: string[] = []) {
@@ -235,5 +235,69 @@ describe('replace-01 · 615.7: a numbered shield hit by several sources at once:
   it('replace-01: split 1 and 1: 2 dealt, 1 gained', () => {
     const { g } = fight((q) => q.parts.map(() => 1));
     expect(life(g)).toEqual([41, 38]);
+  });
+});
+
+describe('replace-06/07/08 · 614.1a: "instead" on milling, on a keyword action, on entering (shapes of council records)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Crystal: ['Legendary Artifact', '', undefined, 4],
+    Dominus: ['Legendary Artifact Creature — Phyrexian Horror', '', ['3', '5'], 4],
+    Mox: ['Artifact', '', undefined, 0],
+    Silt: ['Sorcery', ''],
+    Rush: ['Instant', ''],
+    Spread: ['Sorcery', ''],
+  };
+  const proliferate = { kind: 'keyword_action', name: 'proliferate', who: 'you', rule: '701.34' };
+  const records: Record<string, CardBehaviour> = {
+    // The Water Crystal's shape: an opponent mills that many plus four instead.
+    Crystal: rec('Crystal', [{ kind: 'replacement', effect: { kind: 'instead', event: { on: 'mills', who: 'opponent' }, effects: [{ kind: 'mill', who: 'that_player', amount: { sum: [{ ref: 'that_much' }, 4] } }] } }] as never),
+    // Tekuthal's shape: proliferate twice instead.
+    Dominus: rec('Dominus', [{ kind: 'replacement', effect: { kind: 'instead', event: { on: 'keyword_action', name: 'proliferate', who: 'you' }, effects: [proliferate, proliferate] } }] as never),
+    // Mox Diamond's shape: discard a land card as it would enter, or it goes to the graveyard instead.
+    Mox: rec('Mox', [{ kind: 'replacement', effect: { kind: 'instead', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'may', who: 'you', effects: [{ kind: 'pay', who: 'you', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', types: ['land'], noun: 'card' } }] }], ifDo: [{ kind: 'move', what: { quantifier: 'this' }, to: 'battlefield' }], ifNot: [{ kind: 'move', what: { quantifier: 'this' }, to: 'graveyard' }] }] } }] as never),
+    Silt: spell('Silt', [{ kind: 'mill', who: 'each_opponent', amount: 2 }] as never),
+    Rush: spell('Rush', [{ kind: 'mill', who: 'you', amount: 2 }] as never),
+    Spread: spell('Spread', [proliferate] as never),
+  };
+  it('replace-06: an opponent who would mill 2 mills 6, and the table is told', () => {
+    const g = table(CARDS, [['Crystal', 'Silt'], []], records);
+    g.put(0, 'Crystal');
+    g.act({ kind: 'start' });
+    cast(g, 'Silt'); settle(g, picking(g));
+    expect(names(g, 'graveyard', 1)).toHaveLength(6);
+    expect(notes(g)).toMatch(/mills 6 instead of 2/);
+  });
+  it('replace-06: its controller milling is not changed', () => {
+    const g = table(CARDS, [['Crystal', 'Rush'], []], records);
+    g.put(0, 'Crystal');
+    g.act({ kind: 'start' });
+    cast(g, 'Rush'); settle(g, picking(g));
+    expect(names(g, 'graveyard', 0).filter((n) => n !== 'Rush')).toHaveLength(2);
+  });
+  it('replace-07: proliferate under the Dominus is done twice: a +1/+1 counter becomes three', () => {
+    const g = table(CARDS, [['Dominus', 'Bear', 'Spread'], []], records);
+    g.put(0, 'Dominus', 'Bear');
+    setup(g, { type: 'counter', seat: 0, iid: g.field('Bear')[0], kind: '+1/+1', delta: 1 } as never);
+    g.act({ kind: 'start' });
+    cast(g, 'Spread'); settle(g, (q) => (q.kind === 'choose_objects' ? q.among : picking(g)(q)));
+    expect(g.t.cards[g.field('Bear')[0]].counters['+1/+1']).toBe(3);
+  });
+  it('replace-08: the Mox with a land discarded enters; the land is in the graveyard', () => {
+    const g = table(CARDS, [['Mox', 'Forest'], []], records);
+    g.act({ kind: 'start' });
+    const asked: Q[] = [];
+    cast(g, 'Mox'); settle(g, (q) => { asked.push(q); return q.kind === 'choose_objects' ? q.among.slice(0, 1) : true; });
+    expect(asked.filter((q) => q.seat === 0 && /614\.1a/.test(q.text))).toHaveLength(1);
+    expect(g.field('Mox')).toHaveLength(1);
+    expect(names(g, 'graveyard', 0)).toEqual(['Forest']);
+  });
+  it('replace-08: the Mox without a discard goes to the graveyard instead, and the table is told', () => {
+    const g = table(CARDS, [['Mox', 'Forest'], []], records);
+    g.act({ kind: 'start' });
+    cast(g, 'Mox'); settle(g, (q) => (q.kind === 'choose_objects' ? [] : true));
+    expect(g.field('Mox')).toHaveLength(0);
+    expect(names(g, 'graveyard', 0)).toEqual(['Mox']);
+    expect(names(g, 'hand', 0)).toEqual(['Forest']);
+    expect(notes(g)).toMatch(/Mox: no land card was discarded/);
   });
 });

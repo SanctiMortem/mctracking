@@ -425,20 +425,34 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         }
         const moved: TableEvent[] = [];
         const after: TableEvent[] = [];
+        const first: TableEvent[] = [];
         for (const iid of e.iids) {
-          const to = destination(iid, e.to, ctx, reps, after);
+          const to = destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after);
           moved.push({ ...e, iids: [iid], to, ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
         }
         // Keep one event when nothing changed, so the log reads the same.
+        out.push(...first);
         if (moved.every((m) => m.type === 'move' && m.to === e.to)) out.push(e);
         else out.push(...moved);
         out.push(...after);
         break;
       }
       case 'mill': {
-        const lib = (table.players[e.seat]?.zones.library ?? []).slice(0, Math.max(0, e.count));
+        // "If an opponent would mill one or more cards, they mill that many plus four instead" (614.1a): each once (614.5).
+        let count = e.count;
+        for (const r of reps) {
+          const x = r.effect;
+          if (count <= 0 || x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'mills' || !whoCovers((x.event as { who?: string }).who, e.seat, r.controller)) continue;
+          const m = x.effects.length === 1 && x.effects[0].kind === 'mill' && ['that_player', 'you'].includes(String(x.effects[0].who)) ? x.effects[0] : null;
+          const terms = m ? (typeof m.amount === 'number' ? [m.amount] : (m.amount as { sum?: unknown[] }).sum ?? [m.amount]) : [];
+          const n = terms.reduce<number | null>((t, a) => (t === null ? null : typeof a === 'number' ? t + a : (a as { ref?: string })?.ref === 'that_much' ? t + count : null), 0);
+          if (!m || n === null || (m.who === 'you' && r.controller !== e.seat)) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${table.players[e.seat]?.name}'s milling of ${count} — do it by hand`); continue; }
+          ctx.notes.push(`${nameOf(table, r.sourceIid)}: ${table.players[e.seat]?.name} mills ${n} instead of ${count} (614.1a)`);
+          count = n;
+        }
+        const lib = (table.players[e.seat]?.zones.library ?? []).slice(0, Math.max(0, count));
         const dest = lib.map((iid) => destination(iid, 'graveyard', ctx, reps));
-        if (dest.every((d) => d === 'graveyard')) { out.push(e); break; }
+        if (dest.every((d) => d === 'graveyard')) { out.push(count === e.count ? e : { ...e, count }); break; }
         lib.forEach((iid, k) => out.push({ type: 'move', seat: e.seat, iids: [iid], to: dest[k] }));
         break;
       }
@@ -515,6 +529,43 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
     }
   }
   return out;
+}
+
+/**
+ * 614.1a, 614.12: a card's own "if this would enter the battlefield, you may discard a land card instead; if you do,
+ * put it onto the battlefield; if you don't, put it into its owner's graveyard" (Mox Diamond's shape). Its controller is
+ * asked as it would enter; the discard goes in `first`. Where it goes: 'battlefield' or 'graveyard'.
+ */
+function entersInstead(iid: string, ctx: ReplaceCtx, first: TableEvent[]): 'battlefield' | 'graveyard' {
+  const { table } = ctx.view;
+  const card = table.cards[iid];
+  if (!card || table.players.some((p) => p.zones.battlefield.includes(iid))) return 'battlefield';
+  const abilities = ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? [];
+  for (const a of abilities) {
+    if (a.kind !== 'replacement' || a.effect.kind !== 'instead' || !('on' in a.effect.event) || a.effect.event.on !== 'enters' || a.effect.event.what?.quantifier !== 'this') continue;
+    const name = nameOf(table, iid);
+    const seat = card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.controller;
+    const who = table.players[seat]?.name;
+    const may = a.effect.effects.length === 1 && a.effect.effects[0].kind === 'may' ? a.effect.effects[0] : null;
+    const pay = may?.effects.length === 1 && may.effects[0].kind === 'pay' && may.effects[0].costs.length === 1 ? may.effects[0].costs[0] : null;
+    const goes = (xs: Effect[] | undefined) => (xs?.length === 1 && xs[0].kind === 'move' && (xs[0].what as ObjectSpec).quantifier === 'this' ? xs[0].to : null);
+    if (!may || !pay || pay.kind !== 'discard' || pay.amount !== 1 || goes(may.ifDo) !== 'battlefield' || goes(may.ifNot) !== 'graveyard') {
+      ctx.notes.push(`${name}: what it says happens instead of entering the battlefield is not done by the engine — do it by hand (614.1a)`);
+      return 'battlefield';
+    }
+    const spec = (pay.what ?? { quantifier: 'a', noun: 'card' }) as ObjectSpec;
+    const among = (table.players[seat]?.zones.hand ?? []).filter((x) => {
+      const o = x !== iid ? objInfo(table, x) : null;
+      return !!o && fitsObject({ ...spec, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined }, o, { controller: seat, sourceIid: iid }) === true;
+    });
+    const a2 = among.length ? ctx.choose?.({ kind: 'choose_objects', seat, among, min: 0, max: 1, none: `Don't discard (${name} goes to the graveyard)`, text: `${who}: ${name} would enter the battlefield — discard ${revealWords(spec, true)} so it does? If you don't, it goes to the graveyard instead (614.1a)` }) : [];
+    if (a2 === undefined) { ctx.notes.push(`${name}: it entered; ${who} must discard ${revealWords(spec, true)} for it, or put it into the graveyard instead — do that by hand (614.1a)`); return 'battlefield'; }
+    const pick = (a2 as string[]).find((x) => among.includes(x));
+    if (pick) { first.push({ type: 'move', seat, iids: [pick], to: 'graveyard' }); return 'battlefield'; }
+    ctx.notes.push(`${name}: no ${revealWords(spec)} was discarded, so it is put into the graveyard instead of entering (614.1a)`);
+    return 'graveyard';
+  }
+  return 'battlefield';
 }
 
 /** Where a card that would move to `to` actually goes (graveyard "exile instead", the commander's choice). */
