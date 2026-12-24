@@ -26,7 +26,7 @@ import { basicChars, summoningSick, type Chars, type CharsOf } from './character
 import type { BehaviourOf, EngineView } from './run';
 import { liveStatics, covers, type ActiveStatic } from './statics';
 import { evalAmount } from './conditions';
-import { modifyDamage, type ReplaceCtx } from './replace';
+import { modifyDamage, numberedShields, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
 import { excessDamage, lifelinkGain } from './excess';
 import { permanentQualities, qualityHit, qualityWords, sourceOf } from './protection';
@@ -1111,14 +1111,20 @@ export function combatDamage(
   if (plan.problems.length) { out.problems.push(...plan.problems); return out; }
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
   const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], used: [], ...(opts.choose ? { choose: opts.choose } : {}) };
-  for (const h of plan.lines) dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
-  // Prevention shields used up, and what a prevention effect does next (615.5, 615.7).
-  out.overlayEvents.push(...(replace.overlayOut ?? []));
-  // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say.
+  const caps = shieldSplits(view, plan.lines, ctx, replace);
+  plan.lines.forEach((h, i) => {
+    replace.shieldCap = caps[i];
+    dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
+  });
+  delete replace.shieldCap;
+  // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say;
+  // that damage uses up shields too (615.7), counted with this step's, and its player orders the effects (616.1).
   if (replace.used?.length) {
-    const s = shieldEvents(view, replace.used, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, { view, behaviourOf, notes: out.warnings }));
+    const s = shieldEvents(view, replace.used, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, replace));
     out.tableEvents.push(...s.tableEvents); out.overlayEvents.push(...s.overlayEvents); out.gameEvents.push(...s.gameEvents); out.warnings.push(...s.notes);
   }
+  // Prevention shields used up, and what a prevention effect does next (615.5, 615.7).
+  out.overlayEvents.push(...(replace.overlayOut ?? []));
   const dealt = [...new Set(plan.lines.map((h) => h.source))];
   const step = combat.damageSteps + 1;
   out.overlayEvents.push({
@@ -1133,6 +1139,45 @@ export function combatDamage(
     },
   });
   return out;
+}
+
+/**
+ * 615.7: a shield with a number ("prevent the next 2 damage") that two or more sources would deal damage to at the
+ * same time: the shielded player (the permanent's controller) chooses how much of each it prevents. Returns, per
+ * damage line, what each such shield may prevent of it (by the shield's `seq`); lines without a split get none.
+ */
+function shieldSplits(view: EngineView, lines: DamageLine[], ctx: Ctx, replace: ReplaceCtx): (Record<number, number> | undefined)[] {
+  const caps: (Record<number, number> | undefined)[] = lines.map(() => undefined);
+  const key = (to: DamageTo) => ('seat' in to ? `p${to.seat}` : to.iid);
+  for (const k of [...new Set(lines.map((l) => key(l.to)))]) {
+    const idx = lines.flatMap((l, i) => (key(l.to) === k && l.amount > 0 ? [i] : []));
+    if (new Set(idx.map((i) => lines[i].source)).size < 2) continue;
+    const to = lines[idx[0]].to;
+    const affected = 'seat' in to ? to.seat : ctx.chars(to.iid)?.controller ?? view.table.cards[to.iid]?.controller ?? 0;
+    const byShield = new Map<number, { left: number; name: string; lines: number[] }>();
+    for (const i of idx) for (const sh of numberedShields(view, ctx.chars(lines[i].source)!, to, true, affected)) {
+      const g = byShield.get(sh.seq) ?? { left: sh.left, name: sh.name, lines: [] };
+      g.lines.push(i);
+      byShield.set(sh.seq, g);
+    }
+    for (const [seq, g] of byShield) {
+      const sum = g.lines.reduce((n, i) => n + lines[i].amount, 0);
+      if (g.lines.length < 2 || g.left <= 0 || g.left >= sum) continue;
+      const total = g.left;
+      // The plain answer: in the order of the plan (what the engine did before asking).
+      let rest = total;
+      const preset = g.lines.map((i) => { const n = Math.min(rest, lines[i].amount); rest -= n; return n; });
+      const whom = 'seat' in to ? seatName(view, to.seat) : ctx.name(to.iid);
+      const who = seatName(view, affected);
+      const parts = g.lines.map((i) => ({ id: String(i), label: `${ctx.name(lines[i].source)} (${lines[i].amount} damage)` }));
+      const a = view.table.players[affected] && !view.table.players[affected].lost ? replace.choose?.({ kind: 'divide', seat: affected, total, parts, preset, split: true, text: `${who}: ${g.name} prevents the next ${total} damage to ${whom}, and ${sum} is dealt at once — how much of each source's damage does it prevent? (615.7)` }) : undefined;
+      const ok = Array.isArray(a) && a.length === g.lines.length && a.every((n, j) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= lines[g.lines[j]].amount) && (a as number[]).reduce((x, n) => x + n, 0) === total;
+      const split = ok ? (a as number[]) : preset;
+      if (!ok) replace.notes.push(`${g.name}: ${total} of the damage to ${whom} prevented, from ${g.lines.map((i, j) => `${ctx.name(lines[i].source)} ${split[j]}`).join(', ')} — ${who} chooses which damage it prevents (615.7)`);
+      g.lines.forEach((i, j) => { caps[i] = { ...(caps[i] ?? {}), [seq]: split[j] }; });
+    }
+  }
+  return caps;
 }
 
 /** Deal damage from `source` (combat or not): the events for life, loyalty, marked damage, counters, lifelink, commander damage. */

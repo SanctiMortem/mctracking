@@ -604,6 +604,11 @@ export interface TableRules {
   cascadePuts?(seat: SeatId): { put: ObjectSpec; tapped: boolean; source: string }[];
   /** Why this seat can't play a land now (305.2b no land play left, 305.3 not their turn, "you can't play lands"), or null. */
   cantPlayLand?(seat: SeatId): string | null;
+  /**
+   * "If you would proliferate, proliferate twice instead" (614.1a): the first replacement that applies to this seat doing
+   * this keyword action, not counting the permanents in `except` (614.5: one already applied to this event), or null.
+   */
+  actionInstead?(seat: SeatId, name: string, except: string[]): { effects: import('../behaviour/types').Effect[]; sourceIid: string; source: string } | null;
 }
 
 export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItems: StackItem[] = []): TableRules {
@@ -617,6 +622,17 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     playerShield: (seat, by, src) => (view.table.players[seat] ? playerProtected(view, behaviourOf, seat, by, src) : null),
     countersBarred: (iid, counter) => { const s = countersBarred(view, behaviourOf, iid, counter); return s ? ruleSource(view, s) : null; },
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
+    actionInstead: (seat, name, except) => {
+      for (const r of activeReplacements(view, behaviourOf)) {
+        const x = r.effect;
+        if (x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'keyword_action' || except.includes(r.sourceIid)) continue;
+        if (x.event.name.toLowerCase() !== name.toLowerCase() || x.event.what) continue;
+        const who = x.event.who;
+        if (who === 'you' ? seat !== r.controller : who === 'opponent' ? seat === r.controller : false) continue;
+        return { effects: x.effects, sourceIid: r.sourceIid, source: publicName(view.table, r.sourceIid) };
+      }
+      return null;
+    },
     cascadePuts: (seat) => liveStatics(view, behaviourOf).flatMap((s) => (s.effect.kind === 'as_you_cascade' && s.certain && s.controller === seat ? [{ put: s.effect.put, tapped: !!s.effect.tapped, source: ruleSource(view, s) }] : [])),
   };
 }

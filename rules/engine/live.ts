@@ -32,7 +32,7 @@ import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type Gam
 import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
 import { evalCondition } from './conditions';
-import type { UsedShield } from './replace';
+import type { ReplaceCtx, UsedShield } from './replace';
 import { conditionWords, effectWords, specWords } from '../stack/words';
 import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
@@ -3058,10 +3058,10 @@ class Live {
   }
 
   /** What a resolution reads from the table as it is now (the answers given so far included). */
-  private resolveCtx(answers: Answer[]) {
+  private resolveCtx(answers: Answer[], shields: Pick<ReplaceCtx, 'overlayOut' | 'shieldUsed' | 'used'>) {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
-      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
+      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
@@ -3080,13 +3080,30 @@ class Live {
   private resolveNow(seat: SeatId, iid: string, b: CardBehaviour, face: number, index: number, effects: Effect[]) {
     const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets: {} }), id: '__now', effects } as StackItem;
     const answers: Answer[] = [];
-    let r = resolveItem(this.table, item, this.resolveCtx(answers));
+    // 615.7: the prevention shields its damage uses up (worked out again with each answer, as the resolution is).
+    const fresh = () => ({ overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number>, used: [] as UsedShield[] });
+    let shields = fresh();
+    let r = resolveItem(this.table, item, this.resolveCtx(answers, shields));
     for (let guard = 0; r.outcome === 'needs_answer' && guard < 20; guard++) {
       answers.push(this.choose(r.question!));
-      r = resolveItem(this.table, item, this.resolveCtx(answers));
+      shields = fresh();
+      r = resolveItem(this.table, item, this.resolveCtx(answers, shields));
     }
     this.note(...r.manual.map(asInstruction));
-    this.settleWith(r.tableEvents, r.overlayEvents, r.gameEvents ?? [], r.copies);
+    this.settleWith(r.tableEvents, [...r.overlayEvents, ...shields.overlayOut], r.gameEvents ?? [], r.copies);
+    this.dealBack(shields.used);
+  }
+
+  /**
+   * One-shot prevention shields some damage just used (615.6): each ends, and one that deals the damage back does so.
+   * That damage is prevented and used up like any other (615.7), by the shields of the player it hits.
+   */
+  private dealBack(used: UsedShield[]) {
+    if (!used.length) return;
+    const more = { overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number>, used };
+    const s = shieldEvents(this.view, used, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...more }));
+    this.settleWith(s.tableEvents, [...s.overlayEvents, ...more.overlayOut], s.gameEvents);
+    this.note(...s.notes);
   }
 
   resolveTop(answers: Answer[], held: Triggered[] = []) {
@@ -3291,11 +3308,7 @@ class Live {
     if (returnedBy && src && this.zoneOf(src) === 'battlefield' && this.zoneOf(returnedBy) === 'battlefield') {
       this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'delayed_add', delayed: { id: `${top.id}:returned`, controller: top.controller, source: src, sourceName: top.source.name, event: { on: 'leaves', what: { quantifier: 'this' } }, effects: [{ kind: 'sacrifice', who: 'its_controller', what: { quantifier: 'that' } }], objects: [returnedBy], tracked: [returnedBy], turn: this.table.turn, ...(this.table.step ? { step: this.table.step } : {}) } }) };
     }
-    if (usedShields.length) {
-      const s = shieldEvents(this.view, usedShields, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }));
-      this.settleWith(s.tableEvents, s.overlayEvents, s.gameEvents);
-      this.note(...s.notes);
-    }
+    this.dealBack(usedShields);
     if (copied.length && this.hears('cast+copy')) {
       this.fire(copied.map((i): GameEvent => {
         const d = i.source.iid ? this.table.defs[this.table.cards[i.source.iid]?.defId] : undefined;
