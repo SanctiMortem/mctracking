@@ -4477,7 +4477,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
  * A question's words as the other seats may read them: the name of a card that is in a hand or a
  * library (or face down) and nowhere public is replaced by "a card". The choice "as it enters"
  * (614.12) is asked before the card is on the battlefield for everyone to see. The card being cast
- * is public as casting begins (601.2a), so a cast-time question may name it.
+ * is public as casting begins (601.2a), so a cast-time question may name it. A land type in rules words is not a name.
  */
 export function publicWords(table: TableState, snap: RulesSnapshot | null | undefined, text: string, /** The card being cast, played or activated: public as that begins (601.2a). */ acting?: string): string {
   const nameAt = (iid: string) => { const c = table.cards[iid]; return c ? table.defs[c.copyOf ?? c.defId]?.name ?? table.defs[c.defId]?.name : undefined; };
