@@ -274,9 +274,9 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       if (ON_OBJECTS.has(e.kind)) {
         const what = (e as { what?: unknown }).what;
         if (!isSpec(what)) return null;
-        // "Return … from your graveyard", "move … from exile": the zone it comes from.
+        // "Move … from exile": the zone it comes from.
         const from = (e as { from?: string }).from;
-        const spec = e.kind === 'return_from_graveyard' && !what.zone ? { ...what, zone: 'graveyard' as const } : from && !what.zone ? { ...what, zone: from as ObjectSpec['zone'] } : what;
+        const spec = from && !what.zone ? { ...what, zone: from as ObjectSpec['zone'] } : what;
         return fittingCount(spec, cx) === 0 ? `nothing fits (${e.kind.replace(/_/g, ' ')})` : null;
       }
       // Mana, life, tokens, extra turns, anything else: may well do something.
@@ -303,7 +303,7 @@ export function seqNothing(effects: Effect[], cx: UsefulCtx): string | null {
   let first: string | null = null;
   for (const e of effects) {
     // "… for each card exiled this way", after effects that all do nothing: none.
-    const w = first && /"ref":"[a-z_]+_this_way"/.test(JSON.stringify(e)) && e.kind !== 'if' ? first : doesNothing(e, cx);
+    const w: string | null = first && /"ref":"[a-z_]+_this_way"/.test(JSON.stringify(e)) && e.kind !== 'if' ? first : doesNothing(e, cx);
     if (w === null) return null;
     first ??= w;
   }

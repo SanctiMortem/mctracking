@@ -738,3 +738,42 @@ describe('PC-51: several opponents, survival blocks, targets asked before the co
     expect(decide(g, ai(g))).toMatchObject({ kind: 'pass' });
   });
 });
+
+describe('PC-52: pressing an advantage, X no bigger than needed', () => {
+  it('three 2/2s against one 4/4 blocker and 7 life: they attack; at 40 life they don\'t', () => {
+    const three = ['Pup', 'Pup', 'Pup'];
+    for (const [life, n] of [[7, 3], [40, 0]] as const) {
+      const g = withLife(game([three, ['Brute']], [three, ['Brute']]), 1, life);
+      toAttack(g);
+      expect(attackAnswer(g)).toHaveLength(n);
+    }
+  });
+  it('"X damage to any target" with six lands: X = 4 for the 4/4; all of it when that finishes a player', () => {
+    const six = Array(6).fill('Forest');
+    const extra: Record<string, CardSpec> = { Blaze: SORC('{X}{G}', 1) };
+    const recs = { Blaze: spell('Blaze', [{ kind: 'damage', to: 'any_target', amount: 'X' }]) };
+    const g = scene(['Blaze'], six, ['Brute'], extra, recs);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'cast', info: { x: 4 } });
+    withLife(g, 1, 5);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'cast', info: { x: 5 } });
+  });
+});
+
+describe('PC-53: "for each player, up to one permanent that player controls"', () => {
+  it('one target for each opponent, the best of each', () => {
+    const shapes: Effect[] = [
+      { kind: 'exile', what: { quantifier: 'any_number_target', types: ['creature'], controller: 'opponent', differentControllers: true } } as never,
+      { kind: 'for_each', of: 'each_opponent', effects: [{ kind: 'exile', what: { quantifier: 'up_to_target', count: 1, noun: 'permanent', notTypes: ['land'], controller: 'that_player' } }] } as never,
+    ];
+    for (const shape of shapes) {
+    const recs = { Grasp: rec('Grasp', [etbOf([shape])]) };
+    const g = game([['Forest', 'Grasp'], ['Colossus', 'Brute'], ['Pup', 'Mouse']], [['Forest'], ['Colossus', 'Brute'], ['Pup', 'Mouse']], { Grasp: ['Enchantment', '', undefined, 1, '{G}'] }, recs);
+    const p = ai(g);
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Grasp'), pay: { self: true } });
+    for (let i = 0; i < 6 && !g.question; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    const got = picks(g, p);
+    expect([...got].sort()).toEqual([...g.field('Colossus', 1), ...g.field('Pup', 2)].sort());
+    g.act({ kind: 'answer', seat: 0, answer: got as never });
+    }
+  });
+});

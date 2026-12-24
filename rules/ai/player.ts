@@ -41,7 +41,7 @@ import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
 import type { Opponent, Rng, Weights } from './types';
 import { NORMAL } from './weights';
 import { isModalDfc } from '@/rules/engine/halves';
-import { levelOf } from '@/rules/engine/statics';
+import { activeStatics, levelOf } from '@/rules/engine/statics';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
@@ -242,7 +242,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean> } | null = null;
+  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -284,7 +284,17 @@ export class AiPlayer implements Opponent {
     const m = this.memoFor(view);
     m.now ??= new Map();
     let b = m.now.get(iid);
-    if (b === undefined) { b = withAllGranted(m.ev, this.behaviourOf, iid, this.bOf(view, iid)); m.now.set(iid, b); }
+    if (b === undefined) {
+      const own = this.bOf(view, iid);
+      // (The full reading only for a permanent something changed: it is the dear part of a decision.)
+      m.gives ??= activeStatics(m.ev, this.behaviourOf).some((x) => (x.effect.kind === 'grant_all' || x.effect.kind === 'animate') && !!x.effect.abilities?.length);
+      m.touched ??= new Set([...(m.ev.overlay.effects ?? []).flatMap((x) => (x.kind === 'grant' || x.kind === 'becomes' ? [x.iid] : [])), ...Object.keys(m.ev.overlay.copyExceptions ?? {})]);
+      const ch = this.charsOf(view)(iid);
+      const printed = JSON.stringify(own?.faces[view.cards[iid]?.faceIndex ?? 0]?.abilities.flatMap((x) => (x.kind === 'keyword' ? [x.name.toLowerCase()] : [])) ?? []);
+      const same = !m.gives && !m.touched.has(iid) && !ch?.noAbilities && !ch?.keywords.some((k) => / /.test(k) && !printed.includes(k.split(' ')[0].toLowerCase()));
+      b = same ? own : withAllGranted(m.ev, this.behaviourOf, iid, own);
+      m.now.set(iid, b);
+    }
     return b;
   }
 
@@ -308,6 +318,8 @@ export class AiPlayer implements Opponent {
     const m = this.memoFor(view);
     const hit = m.sources.get(exclude ?? '');
     if (hit) return hit;
+    // The whole list is worked out once; without one permanent it is the same list less that one.
+    if (exclude) { const but = this.manaSources(view).filter((x) => x.iid !== exclude); m.sources.set(exclude, but); return but; }
     const ev = m.ev;
     const chars = this.charsOf(view);
     const out: ManaSource[] = [];
@@ -315,7 +327,7 @@ export class AiPlayer implements Opponent {
     m.specific ??= new Map();
     for (const iid of view.players.flatMap((p) => p.zones.battlefield)) {
       const c = view.cards[iid];
-      if (!c || c.controller !== this.seat || c.tapped || iid === exclude || c.faceDown) continue;
+      if (!c || c.controller !== this.seat || c.tapped || c.faceDown) continue;
       if (summoningSick(ev, chars, iid)) continue;
       // A land that is a creature now (animated, or made one for good) can attack: tapped for mana last of all.
       const alive = landCard(view, iid) && this.isCreature(chars, iid) ? 3 : 0;
@@ -382,6 +394,8 @@ export class AiPlayer implements Opponent {
 
   /** The sources to tap for these parts (rules/ai/pay.ts): null when they can't be paid. */
   private pick(view: TableState, parts: CostParts, exclude?: string): { iid: string; index: number }[] | null {
+    // More than everything it could tap for: no need to look for a way.
+    if (costTotal(parts) > this.available(view)) return null;
     const pool = snapOf(view)!.pool?.[String(this.seat)];
     const all = this.manaSources(view, exclude);
     const sources = this.keepBack.size ? all.filter((x) => !this.keepBack.has(x.iid)) : all;
@@ -431,6 +445,16 @@ export class AiPlayer implements Opponent {
   }
 
   payForAbility(view: TableState, iid: string, mana: string, x = 0): { sources: { iid: string; index: number }[] } | 'none' | null {
+    const m = this.memoFor(view);
+    const key = `ability|${iid}|${mana}|${x}`;
+    const known = this.keepBack.size ? undefined : m.pays?.get(key);
+    if (known !== undefined) return known;
+    const pay = this.payAbilityNow(view, iid, mana, x);
+    if (!this.keepBack.size) (m.pays ??= new Map()).set(key, pay);
+    return pay;
+  }
+
+  private payAbilityNow(view: TableState, iid: string, mana: string, x: number): { sources: { iid: string; index: number }[] } | 'none' | null {
     const s = snapOf(view)!;
     const parts = parseCost(mana, x);
     if (!costTotal(parts) || payFromPool(s.pool?.[String(this.seat)], parts)) return 'none';
@@ -1077,10 +1101,12 @@ export class AiPlayer implements Opponent {
       return best;
     }
     const uses = (JSON.stringify(effects).match(/"X"/g) ?? []).length;
-    const hits = effects.filter((e): e is Extract<Effect, { kind: 'damage' }> => e.kind === 'damage' && e.amount === 'X' && typeof e.to === 'object');
+    const hits = effects.filter((e): e is Extract<Effect, { kind: 'damage' }> => e.kind === 'damage' && e.amount === 'X' && (typeof e.to === 'object' || e.to === 'any_target'));
     if (!uses || hits.length !== uses) return max;
+    // (Lethal to a player with all of it: all of it.)
+    if (this.finishes(view, withX(effects, max), iid) !== null) return max;
     const left = (i: string) => this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0);
-    const dead = hits.flatMap((e) => fitting(e.to as ObjectSpec, this.uctx(view, iid))).filter((i) => view.cards[i]?.controller !== this.seat && this.isCreature(chars, i) && left(i) <= max)
+    const dead = hits.flatMap((e) => (typeof e.to === 'object' ? fitting(e.to as ObjectSpec, this.uctx(view, iid)) : this.opponentsCreatures(view, chars))).filter((i) => view.cards[i]?.controller !== this.seat && this.isCreature(chars, i) && left(i) <= max)
       .sort((a, b) => this.threat(view, chars, b) - this.threat(view, chars, a))[0];
     return dead ? Math.max(2, left(dead)) : max;
   }
@@ -1618,7 +1644,11 @@ export class AiPlayer implements Opponent {
             : val(i) + (untaps && view.cards[i]?.tapped ? 100 : 0) + (forNow && this.attackReady(view, chars, i) ? 100 : 0));
           const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));
-          const pick = harmful && !theirs.length && q.min === 0 ? [] : sorted.slice(0, n);
+          // "For each player, up to one permanent that player controls": the best of each controller.
+          const apart = !!item && (JSON.stringify(item.effects).includes('"differentControllers":true')
+            || item.effects.some((e) => e.kind === 'for_each' && (e.of === 'each_opponent' || e.of === 'each_player') && /"quantifier":"[a-z_]*target","count":1\b.*"controller":"that_player"/.test(JSON.stringify(e.effects))));
+          const picks = apart ? sorted.filter((i, k) => sorted.findIndex((y) => ctl(y) === ctl(i)) === k) : sorted;
+          const pick = harmful && !theirs.length && q.min === 0 ? [] : picks.slice(0, n);
           set(`target ${pick.map((p) => `${this.nameOf(view, p)}${ctl(p) === this.seat ? ' (mine)' : ''}`).join(', ') || 'none'} — ${harmful ? 'removal' : 'help'}`);
           return pick;
         }
@@ -1934,6 +1964,8 @@ export class AiPlayer implements Opponent {
     let wide: string[] | null = null;
     if (good.length < cands.length && cands.length >= 2 * blockers.length + 1) {
       const set = [...cands];
+      // The damage weighs more the closer it brings them to the end.
+      const press = Math.max(1, 20 / Math.max(1, target.life));
       for (;;) {
         const risky = set.filter((a) => !good.includes(a)).sort((a, b) => val(b) - val(a));
         const free = new Set(blockers);
@@ -1945,7 +1977,7 @@ export class AiPlayer implements Opponent {
           lost += val(a);
           if (this.kills(chars, a, b)) taken += val(b);
         }
-        if (!risky.length || (!view.cards[risky[0]].commander && lost <= through(set) + taken)) break;
+        if (!risky.length || (!view.cards[risky[0]].commander && lost <= through(set) * press + taken)) break;
         set.splice(set.indexOf(risky[0]), 1);
       }
       if (set.length > good.length && through(set) >= Math.min(target.life, 4)) wide = set;
