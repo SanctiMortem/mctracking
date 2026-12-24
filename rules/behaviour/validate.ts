@@ -273,7 +273,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
     tag: 'kind',
     kinds: {
       pump_all: { what: 'ObjectSpec', power: 'Amount', toughness: 'Amount', layer: `'7c'` },
-      set_pt: { what: 'ObjectSpec', power: 'Amount?', toughness: 'Amount?', layer: `'7a'|'7b'` },
+      set_pt: { what: 'ObjectSpec', power: 'Amount?', toughness: 'Amount?', layer: `'7a'|'7b'`, withLoss: 'boolean?' },
       grant_all: { removeAll: 'boolean?', keywordCost: `'its_mana_cost'?`, what: 'ObjectSpec', keywords: 'string[]', abilities: 'Ability[]?', remove: 'string[]?', layer: `'6'`, keywordExtraCosts: 'Cost[]?' },
       add_types: { what: 'ObjectSpec', types: 'string[]?', subtypes: `string[] / 'every_basic_land_type'|'every_creature_type'|'chosen_type'?`, layer: `'4'` },
       control: { what: 'ObjectSpec', who: 'Who', layer: `'2'` },

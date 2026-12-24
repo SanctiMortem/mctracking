@@ -453,13 +453,31 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // Layer 6: abilities. First, who lost all abilities (one-shot effects and "lose all abilities"
   // statics, read with the types of layer 4): their own abilities stop from here on. An ability that
   // would be removed by another effect waits for it (613.8, dependency), whatever the timestamps.
-  for (const e of effects) if ((e.kind === 'becomes' && e.loseAbilities) || (e.kind === 'grant' && e.removeAll)) loses(e.iid, stamp(e.seq));
-  for (const s of statics.filter((x) => !lost(x))) {
-    // "… loses all abilities": a static that says so (an Aura's "enchanted creature loses all abilities", "is a Forest land").
-    const takes = (s.effect.kind === 'grant_all' && s.effect.removeAll) || (s.effect.kind === 'animate' && s.effect.loseAbilities);
-    if (!takes || !s.certain) continue;
-    const what = (s.effect as { what?: ObjectSpec }).what;
-    for (const iid of s.effect.kind === 'animate' ? began.get(s) ?? [] : iids) if (s.effect.kind === 'animate' || covers(what, info(iid), s)) loses(iid, s.timestamp);
+  // 613.8a, 613.8c: an effect that takes all abilities waits for another that would take the ability it comes from;
+  // a loop goes by timestamps (613.8b); one whose ability is gone by its turn never applies (two "all other
+  // creatures lose all abilities": the older one wins and keeps its own).
+  type Taker = { ts: number; s?: ActiveStatic; hit: () => string[] };
+  const takers: Taker[] = [
+    ...effects.flatMap((e): Taker[] => ((e.kind === 'becomes' && e.loseAbilities) || (e.kind === 'grant' && e.removeAll) ? [{ ts: stamp(e.seq), hit: () => [e.iid] }] : [])),
+    ...statics.flatMap((s): Taker[] => {
+      // "… loses all abilities": a static that says so (an Aura's "enchanted creature loses all abilities", "is a Forest land").
+      const takes = (s.effect.kind === 'grant_all' && s.effect.removeAll) || (s.effect.kind === 'animate' && s.effect.loseAbilities);
+      if (!takes || !s.certain || lost(s)) return [];
+      const what = (s.effect as { what?: ObjectSpec }).what;
+      return [{ ts: s.timestamp, s, hit: () => (s.effect.kind === 'animate' ? [...(began.get(s) ?? [])] : iids.filter((iid) => covers(what, info(iid), s))) }];
+    }),
+  ].map((x, k) => ({ x, k })).sort((p, q) => p.x.ts - q.x.ts || p.k - q.k).map(({ x }) => x);
+  const hitOf = new Map<Taker, string[]>();
+  /** Permanents whose own "lose all abilities" static applied in layer 6: the rest of that ability goes on (613.6, withLoss). */
+  const tookFrom = new Set<string>();
+  const hitBy = (t: Taker) => hitOf.get(t) ?? hitOf.set(t, t.hit()).get(t)!;
+  for (let pending = takers; pending.length; ) {
+    const waits = (a: Taker) => !!a.s && pending.some((b) => b !== a && b.s !== a.s && hitBy(b).some((iid) => !staticStands(a.s!, (x) => (x === iid ? b.ts : lostWhen(x)))));
+    const at = Math.max(0, pending.findIndex((a) => !waits(a)));
+    const [t] = pending.splice(at, 1);
+    for (const iid of hitBy(t)) loses(iid, t.ts);
+    if (t.s && t.s.effect.kind === 'grant_all' && !t.s.fromEffect) tookFrom.add(t.s.sourceIid);
+    pending = pending.filter((x) => !x.s || !lost(x.s));
   }
   /** Given before it lost all abilities: gone with the rest (613.7: the later effect wins). */
   const before = (w: Work, ts: number) => w.lostAt !== undefined && ts < w.lostAt;
@@ -479,9 +497,35 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       counterSteps.push({ ts, run: () => { if (w.noAbilities && !(w.lostAt !== undefined && ts >= w.lostAt)) return; w.keywords.add(k); w.kw.set(k, { source: `a ${k} counter` }); } });
     }
   }
-  inOrder([
+  // 613.8a: in layer 6 an ability given only to permanents with (or without) a keyword ("other creatures you control
+  // with flying have indestructible") waits for the effects that give or take that keyword, whatever the
+  // timestamps; a loop goes by timestamps (613.8b). Checked again after each effect (613.8c).
+  type Step6 = Step & { s?: ActiveStatic };
+  const keyed = (s?: ActiveStatic) => !!s && s.certain && /Keyword/.test(JSON.stringify((s.effect as { what?: unknown }).what ?? ''));
+  const inOrder6 = (steps: Step6[]) => {
+    const pending = steps.map((x, k) => ({ x, k })).sort((a, b) => a.x.ts - b.x.ts || a.k - b.k).map(({ x }) => x);
+    if (!pending.some((x) => keyed(x.s))) { pending.forEach((x) => x.run()); return; }
+    const dependsOn = (a: Step6, b: Step6): boolean => {
+      if (!keyed(a.s) || b.s === a.s) return false;
+      const what = (a.s!.effect as { what?: ObjectSpec }).what;
+      const fits = () => iids.map((iid) => (covers(what, info(iid), a.s!) === true ? 1 : 0)).join('');
+      const pre = fits();
+      const saved = iids.map((iid) => { const w = work.get(iid)!; return { w, keywords: new Set(w.keywords), kw: new Map(w.kw) }; });
+      const said = warnings.length;
+      b.run();
+      const post = fits();
+      for (const { w, keywords, kw } of saved) { w.keywords = keywords; w.kw = kw; }
+      warnings.length = said;
+      return pre !== post;
+    };
+    while (pending.length) {
+      const at = Math.max(0, pending.findIndex((a) => !pending.some((b) => b !== a && dependsOn(a, b))));
+      pending.splice(at, 1)[0].run();
+    }
+  };
+  inOrder6([
     ...counterSteps,
-    ...late.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['grant_all'], (w) => {
+    ...late.map((s): Step6 => ({ ts: s.timestamp, s, run: () => apply(s, ['grant_all'], (w) => {
       if (s.effect.kind !== 'grant_all' || before(w, s.timestamp)) return;
       // "Spells you cast … have cascade" is about spells on the stack, never the permanents they become (113.6).
       if (s.effect.what.noun === 'spell') return;
@@ -492,7 +536,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       for (const a of s.effect.abilities ?? []) if (a.kind === 'keyword') { const k = keywordWithCost(a.name, a.param); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     }) })),
     // "… with flying" / the keyword abilities an animate static gives along with the new shape.
-    ...late.map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['animate'], (w) => {
+    ...late.map((s): Step6 => ({ ts: s.timestamp, s, run: () => apply(s, ['animate'], (w) => {
       if (s.effect.kind !== 'animate' || before(w, s.timestamp)) return;
       for (const a of s.effect.abilities ?? []) if (a.kind === 'keyword') { const k = keywordWithQuality(a.name, a.param); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     }) })),
@@ -560,7 +604,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   // An animate effect that began in layer 4 goes on here even if its ability was lost in layer 6 (613.6).
   inOrder([
     ...stationed.map((x): Step => ({ ts: x.ts, run: () => { const w = work.get(x.iid)!; w.power = x.power; w.toughness = x.toughness; w.pt.push({ kind: 'set', power: x.power, toughness: x.toughness, source: nameOf(x.iid) }); } })),
-    ...statics.filter((s) => s.effect.kind === 'animate' || !lost(s)).map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['set_pt', 'animate'], (w) => {
+    ...statics.filter((s) => s.effect.kind === 'animate' || !lost(s) || (s.effect.kind === 'set_pt' && s.effect.withLoss && tookFrom.has(s.sourceIid))).map((s): Step => ({ ts: s.timestamp, run: () => apply(s, ['set_pt', 'animate'], (w) => {
       const e = s.effect;
       if (e.kind === 'set_pt' && e.layer === '7b') {
         if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
