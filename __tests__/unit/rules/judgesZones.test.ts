@@ -185,7 +185,7 @@ describe('zones-03 (400.7, 113.7a, 610.3b): the source of an ability on the stac
     g.act({ kind: 'start' });
     cast(g, 'Zap', 0, [g.field('Homer')[0]]);
     // Undying resolves first: it goes on the stack last.
-    settle(g, (q: Q) => (q.kind === 'order_items' ? [...q.items].sort((a, b) => Number(/undying/i.test(a.text)) - Number(/undying/i.test(b.text))).map((i) => i.id) : true));
+    settle(g, (q: Q) => (q.kind === 'order_items' ? [...q.items].sort((a, b) => Number(/undying/i.test(a.label)) - Number(/undying/i.test(b.label))).map((i) => i.id) : true));
     expect(where(g, 'Homer')!.zone).toBe('battlefield');
     expect(plus(g, 'Homer')).toBe(1);
   });

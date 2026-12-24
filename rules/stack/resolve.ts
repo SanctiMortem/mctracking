@@ -38,6 +38,7 @@ import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, compareWords, conditionWords, effectWords, optionWords, specWords } from './words';
 import { tick } from '../engine/budget';
+import { AGE, mark, PART, STEP } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 import { mergeCopyExceptions } from '../engine/copyExceptions';
@@ -1388,12 +1389,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let counteredSources: string[] = [];
   /** The spells and abilities this item targets (or targeted: one it just countered is still known here). */
   const targetedStackItems = (): StackItem[] => Object.values(legal).flat().flatMap((t) => { const it = 'stackId' in t ? ctx.stackItems?.find((x) => x.id === t.stackId) : undefined; return it ? [it] : []; });
+  /** How many separate events (603.2c) and delayed triggers this resolution has made so far (see parts.ts). */
+  let part = 0, age = 0, step = 0;
+  /** What follows is a separate event from what this resolution did before it. */
+  const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); };
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
     // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
     // (A spell it targeted — "counter target spell. At the beginning of … that spell's mana value / its controller": that spell's card.)
     const spellCards = targetedStackItems().flatMap((x) => (x.kind === 'spell' && !x.copy && x.source.iid ? [x.source.iid] : []));
     const objs = lastAffected !== '@created' && !lastAffected.length ? (legalTargets().length ? legalTargets() : context.iid ? [context.iid] : spellCards) : lastAffected;
-    out.overlayEvents.push({ type: 'delayed_add', delayed: {
+    // 603.7a: it doesn't see what this resolution did before creating it.
+    const before = [...out.tableEvents, ...(out.gameEvents ?? [])];
+    if (before.length) mark(before, AGE, age++);
+    out.overlayEvents.push({ type: 'delayed_add', ...(before.length ? { [AGE]: age } : {}), delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
       event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
       // 400.7: the ones on the battlefield now are forgotten once they leave it.
@@ -1438,9 +1446,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => zoneNow(x) === zone && (!spec.notThis || x !== item.source.iid) && (!filtered || fits(x, { ...filter, quantifier: 'a', zone } as ObjectSpec, chooser)));
     return { filter, filtered, those };
   };
+  /** 603.6, 400.7: the object this trigger is about left the graveyard while it waited: the card is a new object, wherever it is now. */
+  const isNewObject = (iid: string): boolean => !!item.context?.gone?.includes(iid) && !moved[iid];
   const objects = (spec: ObjectSpec, i: number, chooser: SeatId = me, verb = 'choose', optional = false): string[] | null => {
     const zone = spec.zone ?? 'battlefield';
-    const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone;
+    const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone && !isNewObject(iid);
     // "Each creature target player controls": the player this effect targeted (still a legal target).
     if (spec.controller === 'target_player' && !TARGETED_OBJECT.has(spec.quantifier)) {
       const t = i < 0 ? undefined : (legal[`p${i}`] ?? []).find((x) => 'seat' in x);
@@ -1467,7 +1477,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 400.7e: "when this dies, you may exile it" (The Balrog of Moria): a trigger about its own source leaving the
     // battlefield finds the card it became in the graveyard (a public zone), for an effect that moves it on.
     if (spec.quantifier === 'this' && !spec.zone && item.kind === 'triggered' && item.source.iid && context.iid === item.source.iid && context.lki
-      && (effectKind === 'exile' || effectKind === 'bounce' || effectKind === 'move') && zoneNow(item.source.iid) === 'graveyard') return [item.source.iid];
+      && (effectKind === 'exile' || effectKind === 'bounce' || effectKind === 'move') && zoneNow(item.source.iid) === 'graveyard' && !isNewObject(item.source.iid)) return [item.source.iid];
     if (spec.quantifier === 'this') return inZone(item.source.iid) && !(sourceReplaced && zone === 'battlefield' && !moved[item.source.iid]) ? [item.source.iid] : [];
     // "It gains haste until end of turn" right after "create a token": the tokens this item just made
     // (only for effects that live beside the table: keywords, +N/+N, counters).
@@ -1929,12 +1939,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let searching: SeatId | null = null;
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
+  let looping = 0; // inside "for each …": all its passes are one event (608.2f)
+  /** What follows is a later instruction than what this resolution did before it (608.2c). Only told apart once cards have moved. */
+  const nextStep = () => { if (out.tableEvents.some((e) => e.type === 'move' || e.type === 'mill')) mark(out.tableEvents, STEP, step++); };
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
     tick(`resolving ${item.text || 'an ability'}`);
     const saved = parent;
     if (top) parent = i;
     nowAt = [out.tableEvents.length, out.overlayEvents.length];
+    const apart = 'newEvent' in e && !!e.newEvent;
+    if (apart) newEvent();
+    // "Destroy target creature and target land" is one instruction written as two effects of one kind.
+    if (apart || (!looping && effects[i - 1]?.kind !== e.kind)) nextStep();
+    if (e.kind === 'for_each') looping++;
     one(e, top ? i : parent);
+    if (e.kind === 'for_each') looping--;
     parent = saved;
   });
 
@@ -2972,7 +2991,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // "That player may … they may copy this spell": what they do under the "may", they do (707.10); what follows "if they do" is the controller's again.
           const mayBefore = mayBy; mayBy = who[0]; run(e.effects, false); mayBy = mayBefore;
           // "If you do" is true only when the action was done (a search that finds nothing was still a search).
-          if (first?.kind === 'discard' && first.amount === 'hand') tally.did = true;
+          // ("For each opponent who searches this way": so did the one who found nothing.)
+          if ((first?.kind === 'discard' && first.amount === 'hand') || first?.kind === 'search_library') tally.did = true;
           else if (first?.kind === 'discard' && tally.cards_discarded_this_way === discardedBefore) tally.did = false;
           if (tally.did !== false || first?.kind === 'search_library') { if (e.ifDo) run(e.ifDo, false); } else if (e.ifNot) run(e.ifNot, false);
         }
@@ -3544,7 +3564,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');
-        for (let k = 0; k < n; k++) run(e.effects, false);
+        // One at a time: each pass is an event of its own (603.2c).
+        for (let k = 0; k < n; k++) { if (k) { newEvent(); nextStep(); } run(e.effects, false); }
         return;
       }
       case 'extra_combat': {
@@ -4166,6 +4187,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (held.length && item.kind !== 'spell' && src && !sourceReplaced && zoneNow(src) === 'battlefield') out.overlayEvents.push({ type: 'exiled_with', source: src, iids: held });
     // 611.2b: "for as long as this remains on the battlefield" of a source that already left doesn't begin (what has its id now is a new object).
     if (sourceReplaced) out.overlayEvents = out.overlayEvents.filter((ev) => !((ev.type === 'effect' && lastsWithSource(ev.effect) && ev.effect.source === src) || (ev.type === 'may_play' && lastsWithSource(ev.grant) && ev.grant.source === src)));
+    const all = [...out.tableEvents, ...(out.gameEvents ?? [])];
+    if (part) mark(all, PART, part);
+    if (age) mark(all, AGE, age);
+    if (step) mark(out.tableEvents, STEP, step);
   } catch (err) {
     if (err instanceof NeedsAnswer) {
       return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };

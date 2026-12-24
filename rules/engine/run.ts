@@ -29,6 +29,7 @@ import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
+import { ageOf, carryMarks, fillMarks, sameMarks } from '../stack/parts';
 import { ascended, grantedListeners } from './keywordAbilities';
 import { enchantSpec } from './catalog';
 import { fitsObject } from './objects';
@@ -349,12 +350,12 @@ export function applyTableEvents(
   };
   let t = table;
   for (let i = 0; i < events.length; i++) {
-    const e = events[i];
+    const e = events[i], from0 = happened.length;
     // A run of counters (Voja putting X on each of 150 creatures): applied together and the cards
     // worked out once for the run, not once per counter (each recompute is the whole board).
     if (e.type === 'counter') {
       let j = i;
-      while (j < events.length && events[j].type === 'counter') j++;
+      while (j < events.length && events[j].type === 'counter' && sameMarks(events[j], e)) j++;
       const run = events.slice(i, j) as Extract<TableEvent, { type: 'counter' }>[];
       const t0 = t;
       for (const c of run) t = applyRecorded(t, c);
@@ -376,6 +377,7 @@ export function applyTableEvents(
         const kinds = Object.keys(p.counts);
         happened.push({ kind: 'counter_placed', obj: info(t, iid)!, counter: kinds[0], amount: kinds.reduce((n, k) => n + p.counts[k], 0), by: p.by, ...(kinds.length > 1 ? { counts: p.counts } : {}) });
       }
+      carryMarks(e, happened.slice(from0));
       i = j - 1;
       continue;
     }
@@ -438,6 +440,7 @@ export function applyTableEvents(
     if (e.type === 'tap') {
       for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped, ...(e.forMana ? { forMana: true } : {}) });
     }
+    carryMarks(e, happened.slice(from0));
   }
   return { table: t, happened };
 }
@@ -524,6 +527,7 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
 /** Detect triggers for one batch of events and add the batch to the turn's memory. */
 export function detectAndRemember(
   view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
+  /** Delayed triggers this very batch created, by id: they don't see the batch's events older than this (603.7a). */ since?: Map<string, number>,
 ): Detected {
   const { table, overlay } = view;
   const spell = typeof spellOrBehaviour === 'function' ? undefined : spellOrBehaviour;
@@ -561,7 +565,8 @@ export function detectAndRemember(
   for (const dl of overlay.delayed ?? []) {
     if (dl.bindCreated) continue;
     // A repeating one ("whenever … this turn") triggers for every such event; the others once.
-    const hits = events.filter((e) => delayedMatches(dl, e, table));
+    const made = since?.get(dl.id);
+    const hits = events.filter((e) => (made === undefined || (ageOf(e) ?? made) >= made) && delayedMatches(dl, e, table));
     if (!hits.length) continue;
     const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, source: 'reader', version: 1, schema: 1,
       faces: [{ name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
@@ -666,6 +671,7 @@ export function settle(
     });
     // 303.4g: an Aura with nothing to enchant doesn't enter.
     const replaced = options.byHand ? replaced0 : aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes);
+    fillMarks(replaced);
     const fishLife: GameEvent[] = [];
     for (const e of fish) {
       if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });
@@ -795,12 +801,13 @@ export function settle(
       const to = back?.kind === 'move' && typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
       for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) if (to === 'battlefield' && cantEnter(synced, iid)) out.notes.push(cantEnter(synced, iid)!); else backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
     }
+    const since = new Map(overlayEv.flatMap((e) => { const n = e.type === 'delayed_add' ? ageOf(e) : undefined; return n !== undefined && e.type === 'delayed_add' ? [[e.delayed.id, n] as [string, number]] : []; }));
     // 400.7: a permanent as it was before this batch (603.10a) counts its once-a-turn triggers as the object it then was.
     const enteredBefore = out.overlay.entered;
     const lookBack = grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf))
       .map((l) => (l.zone === 'battlefield' && enteredBefore?.[l.iid]?.seq !== overlay.entered?.[l.iid]?.seq ? { ...l, entered: enteredBefore?.[l.iid]?.seq ?? 0 } : l));
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
-      lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
+      lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf, undefined, since);
     out.table = synced;
     out.overlay = d.overlay;
     // 702.131b: ascend. "Any time you control ten or more permanents": no stack, checked like a state-based action.

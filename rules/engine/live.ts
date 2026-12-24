@@ -27,7 +27,7 @@ import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   type Answer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
-import { applyStack, apnap, emptyStack, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
+import { applyStack, apnap, emptyStack, newTargets, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type GameEvent, type Triggered } from '../stack/triggers';
 import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
@@ -666,12 +666,14 @@ class Live {
     for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
-    if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved });
+    if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved, fromYard: s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : [])) });
     // 113.7a: an ability on the stack whose source just left the battlefield keeps the source's last known values.
     // (It is gone for good, 400.7: what enters with its id later is a new object. So how it was cast and which cards it had exiled stay with the ability too.)
     for (const e of s.happened) {
-      const of = (i: StackItem) => i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki;
-      if (e.kind !== 'leaves' || !e.obj.iid || ![...this.stack.items, ...this.stack.pendingTriggers].some(of)) continue;
+      if (e.kind !== 'leaves' || !e.obj.iid) continue;
+      const left = e.obj.iid;
+      const of = (i: StackItem) => i.kind !== 'spell' && i.source.iid === left && !i.context?.srcLki;
+      if (![...this.stack.items, ...this.stack.pendingTriggers].some(of)) continue;
       const cast = overlayBefore.castOf?.[e.obj.iid];
       const held = Object.entries(overlayBefore.exiledWith ?? {}).filter(([, by]) => by === e.obj.iid).map(([x]) => x);
       const was = { ...(e.obj.power !== undefined ? { power: e.obj.power } : {}), ...(e.obj.toughness !== undefined ? { toughness: e.obj.toughness } : {}), ...(e.obj.counters && Object.keys(e.obj.counters).length ? { counters: e.obj.counters } : {}), ...(e.obj.keywords ? { keywords: e.obj.keywords } : {}), ...(cast ? { cast } : {}) };
@@ -827,7 +829,12 @@ class Live {
   }
 
   /** 601.2c / 603.3d: these targets were just chosen for an item: "whenever this becomes the target of …" triggers. */
-  private targeted(itemId: string, targets: Target[]) {
+  /**
+   * `had`: what the item targeted already. A spell or ability that names the same permanent or player with two of its
+   * targets made it "become the target" once (603.2c); a second choice of it is nothing new.
+   */
+  private targeted(itemId: string, chosen: Target[], had: Record<string, Target[]> = {}) {
+    const targets = newTargets(chosen, had);
     if (!targets.length || !this.hears('becomes_target')) return;
     const item = this.stack.items.find((i) => i.id === itemId);
     if (!item) return;
@@ -1070,7 +1077,7 @@ class Live {
     }
     if (targets !== item.targets) {
       this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets, reason: 'targets chosen' });
-      this.targeted(item.id, Object.entries(targets).flatMap(([k, v]) => (item.targets[k]?.length ? [] : v)));
+      this.targeted(item.id, Object.entries(targets).flatMap(([k, v]) => (item.targets[k]?.length ? [] : v)), item.targets);
     }
     if (this.snap.pending) return;
     const now = this.stack.items.find((i) => i.id === itemId)!;
@@ -1408,7 +1415,7 @@ class Live {
     // the goldfish to hit, a hundred times over), so it's taken without asking.
     if (item.kind === 'triggered' && among.length === 1 && slot.min === 1 && slot.max === 1) {
       this.stack = applyStack(this.stack, { type: 'fix_targets', seat: item.controller, id: item.id, targets: { ...item.targets, [slot.slot]: [this.targetOf(among[0])] }, reason: 'the only legal target' });
-      this.targeted(item.id, [this.targetOf(among[0])]);
+      this.targeted(item.id, [this.targetOf(among[0])], item.targets);
       this.askNextTargets();
       return;
     }
@@ -3184,8 +3191,9 @@ class Live {
         this.note(`${item.source.name}: strive, ${extra} more for ${ids.length} targets`);
       }
       // "Whenever this becomes the target of a spell or ability" (the item's controller chose them, 601.2c).
-      this.targeted(item.id, ids.map((x) => this.targetOf(x)));
-      if (!this.ward(item.id, ids)) return;
+      const fresh = newTargets(ids.map((x) => this.targetOf(x)), item.targets);
+      this.targeted(item.id, fresh);
+      if (!this.ward(item.id, fresh.flatMap((t) => ('iid' in t ? [t.iid] : [])))) return;
       // Any other slot (of this item or another new one) still to choose?
       this.askNextTargets();
       return;
@@ -3311,7 +3319,7 @@ class Live {
     for (const e of r.stackEvents) {
       const was = e.type === 'fix_targets' ? this.stack.items.find((i) => i.id === e.id)?.targets : undefined;
       this.stack = applyStack(this.stack, e);
-      if (was && e.type === 'fix_targets') retargeted.push({ id: e.id, fresh: Object.entries(e.targets).flatMap(([k, v]) => v.filter((t) => !(was[k] ?? []).some((o) => JSON.stringify(o) === JSON.stringify(t)))) });
+      if (was && e.type === 'fix_targets') retargeted.push({ id: e.id, fresh: newTargets(Object.values(e.targets).flat(), was) });
     }
     // 701.27g: a permanent that transformed isn't transformed again by its own abilities that were already on the stack.
     for (const e of r.tableEvents) if (e.type === 'transform' && this.stack.items.some((x) => x.kind !== 'spell' && x.source.iid === e.iid)) this.stack = applyStack(this.stack, { type: 'transformed', iid: e.iid });
@@ -3321,7 +3329,7 @@ class Live {
       const it = freshCopies[ct.nth];
       if (!it) continue;
       this.stack = applyStack(this.stack, { type: 'fix_targets', seat: it.controller, id: it.id, targets: ct.targets, reason: 'new targets for the copy (707.10c)' });
-      this.targeted(it.id, Object.entries(ct.targets).flatMap(([k, v]) => v.filter((t) => !(it.targets[k] ?? []).some((o) => JSON.stringify(o) === JSON.stringify(t)))));
+      this.targeted(it.id, Object.values(ct.targets).flat(), it.targets);
     }
     // 707.10: spell copies this resolution made ("whenever you cast or copy an instant or sorcery spell").
     const copied = r.stackEvents.some((e) => e.type === 'copy') ? this.stack.items.filter((i) => !wereOnStack.has(i.id) && i.kind === 'spell') : [];
