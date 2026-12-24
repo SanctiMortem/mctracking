@@ -1,10 +1,10 @@
 {
   "generatedAt": "2026-12-24",
-  "records": 1863,
-  "cardsWithChecks": 1144,
+  "records": 1864,
+  "cardsWithChecks": 1146,
   "tally": {
     "field": {
-      "pass": 1724,
+      "pass": 1728,
       "fail": 0,
       "cannot": 0
     },
@@ -14,15 +14,15 @@
       "cannot": 5
     },
     "causes": {
-      "pass": 212,
+      "pass": 213,
       "fail": 0,
-      "cannot": 6
+      "cannot": 5
     }
   },
   "cannot": {
     "triggers: the trigger filter uses something the engine can't check yet": 3,
-    "causes: its \"if\" condition doesn't hold on the test board": 3,
     "causes: not attached to anything on the test board": 2,
+    "causes: its \"if\" condition doesn't hold on the test board": 2,
     "causes: targets a spell": 1,
     "triggers: the engine doesn't see \"turned_face_up\" events yet": 1,
     "triggers: the engine doesn't see \"becomes_target\" events yet": 1
