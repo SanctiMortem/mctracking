@@ -52,9 +52,9 @@ import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import { activationKey, activationProblem, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
 import { canAct } from './autopass';
-import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo } from './objects';
-import type { Ability, CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
-import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payPartly, poolSymbols, poolText, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
+import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo, type ObjInfo } from './objects';
+import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
+import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
 import { applyPayHelp, offeringChoices, payHelps, spellCost, unlockCost, type ExtraCost } from './costs';
 import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
@@ -1510,23 +1510,27 @@ class Live {
     const now = this.snap.pool?.[String(seat)];
     // Mana tied to what it may pay for goes first (it's the least useful later), then the plain pool.
     const tied = this.snap.tied?.[String(seat)] ?? [];
-    let rest = parts;
+    /** The tied mana that may pay for this (said with the plain pool when the whole doesn't cover the cost). */
+    const may: TiedMana[] = [];
+    for (const t of tied) {
+      if (!costTotal(payLots(may.map((x) => x.mana), parts).rest)) break;
+      let ok = this.mayPay(t, seat, opts.for);
+      if (ok === null) ok = this.choose({ kind: 'may', seat, text: `${this.table.players[seat]?.name}: ${t.source} made ${poolText(t.mana)} that can be spent only ${t.spendOnly ? `to ${t.spendOnly}` : `on ${t.only ?? 'certain things'}`}. Does paying for ${what} count?` }) === true;
+      if (ok) may.push(t);
+    }
+    const tiedOk = may.map((t) => poolText(t.mana));
+    // 601.2h: which mana pays which symbol is the player's to choose: an "any" kept apart takes what the plain pool can't pay.
+    const paid = payLots(may.map((t) => t.mana), parts, poolUnits(now));
+    const rest = paid.rest;
     const after: TiedMana[] = [];
     let gives: Gives | undefined;
-    let tiedTotal = 0;
-    /** The tied mana that may pay for this (said with the plain pool when the whole doesn't cover the cost). */
-    const tiedOk: string[] = [];
     for (const t of tied) {
-      let ok = costTotal(rest) > 0 ? this.mayPay(t, seat, opts.for) : false;
-      if (ok === null) ok = this.choose({ kind: 'may', seat, text: `${this.table.players[seat]?.name}: ${t.source} made ${poolText(t.mana)} that can be spent only ${t.spendOnly ? `to ${t.spendOnly}` : `on ${t.only ?? 'certain things'}`}. Does paying for ${what} count?` }) === true;
-      if (ok) { tiedTotal += poolTotal(t.mana); tiedOk.push(poolText(t.mana)); }
-      const r = ok ? payPartly(t.mana, rest) : null;
-      if (!r || !r.used) { after.push(t); continue; }
-      rest = r.rest;
+      const k = may.indexOf(t);
+      if (k < 0 || !paid.used[k]) { after.push(t); continue; }
       if (t.onSpent && opts.for?.kind === 'spell') gives = { ...(gives ?? {}), spent: [...(gives?.spent ?? []), { source: t.source, sourceIid: t.sourceIid ?? null, chosen: t.chosen, onSpent: t.onSpent }] };
       if (t.grantsSpell && opts.for?.kind === 'spell') gives = { ...(gives ?? {}), ...(t.grantsSpell.cantBeCountered ? { cantBeCountered: true } : {}), ...(t.grantsSpell.keywords?.length ? { keywords: [...(gives?.keywords ?? []), ...t.grantsSpell.keywords] } : {}) };
       if (t.grantsSpell?.entersWith && opts.for?.kind === 'spell') gives = { ...(gives ?? {}), entersWith: [...(gives?.entersWith ?? []), t.grantsSpell.entersWith] };
-      if (poolTotal(r.left)) after.push({ ...t, mana: r.left });
+      if (poolTotal(paid.left[k])) after.push({ ...t, mana: paid.left[k] });
     }
     const commit = (pool: ManaPool) => { this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: pool }, ...(this.snap.tied || after.length ? { tied: { ...(this.snap.tied ?? {}), [String(seat)]: after } } : {}) }; };
     const left = payFromPool(now, rest);
