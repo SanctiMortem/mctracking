@@ -1268,12 +1268,6 @@
    "missing": "condition on what was milled this way; cast only one spell from among those cards"
   },
   {
-   "oracleId": "e8c36337-135c-460d-a1da-cc01743dda71",
-   "name": "Master of Barbs",
-   "batch": "night2-005",
-   "missing": "damage trigger once per batch"
-  },
-  {
    "oracleId": "800fb917-8898-4eba-9f94-aec6e9d75236",
    "name": "Mazemind Tome",
    "batch": "night2-005",

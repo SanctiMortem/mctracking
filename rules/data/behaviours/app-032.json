@@ -1611,8 +1611,21 @@
               ]
              }
             }
-           ],
-           "ifDo": [
+           ]
+          }
+         ],
+         "newEvent": true
+        },
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "did"
+           },
+           "then": [
             {
              "kind": "create_token",
              "who": "you",
@@ -1631,7 +1644,8 @@
               "keywords": [
                "haste"
               ]
-             }
+             },
+             "newEvent": true
             }
            ]
           }
@@ -1659,7 +1673,7 @@
      "says": "Creates tokens."
     }
    ],
-   "notes": "Identical records."
+   "notes": "Identical records. Judges 2026-12-24: separate instructions are separate events (`newEvent`, 603.2c, 608.2c): yours, then the opponents' together, then one more of yours for each who accepted (ruling)."
   },
   "fadf984c-c224-432a-87b9-b34f929b8409": {
    "name": "Temur Battlecrier",

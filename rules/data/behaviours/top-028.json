@@ -988,7 +988,8 @@
              "artifact",
              "Treasure"
             ]
-           }
+           },
+           "newEvent": true
           }
          ]
         }
@@ -1022,7 +1023,7 @@
      "ruling": "2023-11-10"
     }
    ],
-   "notes": "A kept: \"exiled a land/nonland card this way\" as a count of the exiled cards of that kind being at least 1; B's that_is/one_of_those means the same. Two separate ifs, one token each, per rulings."
+   "notes": "A kept: \"exiled a land/nonland card this way\" as a count of the exiled cards of that kind being at least 1; B's that_is/one_of_those means the same. Two separate ifs, one token each, per rulings. Judges 2026-12-24: separate instructions are separate events (`newEvent`, 603.2c, 608.2c): the Dinosaur, then the Treasure."
   },
   "a89ebf63-63c9-42cd-98b4-ec852cd9b0a8": {
    "name": "Grisly Salvage",

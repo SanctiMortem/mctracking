@@ -85,7 +85,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Angel's Grace** — damage cannot reduce life total below 1
 - **Hawkeye, Young Avenger** — damage increased by a computed amount
 - **Myr Battlesphere** — damage to the player or planeswalker this is attacking
-- **Master of Barbs** — damage trigger once per batch
 - **Summon: Fenrir** — delayed 'next spell you cast this turn' trigger; that permanent enters with an extra counter
 - **Magus Lucea Kane** — delayed trigger that expires at end of turn
 - **Chaos Defiler** — destroy one of the chosen permanents at random
