@@ -28,6 +28,14 @@ export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
 /** A chosen target: a card on the table, a player seat, or another item on the stack (for counterspells). */
 export type Target = { iid: string; /** 400.7: the object left the zone it was targeted in: an illegal target from then on, even if the card comes back. */ gone?: true } | { seat: SeatId } | { stackId: string };
 
+const targetKey = (t: Target) => ('seat' in t ? `p${t.seat}` : 'iid' in t ? t.iid : t.stackId);
+
+/** The targets in `chosen` that are new to an item that already had `had` (each once): what just became its target (603.2c, 702.21a). */
+export function newTargets(chosen: Target[], had: Record<string, Target[]> = {}): Target[] {
+  const known = new Set(Object.values(had).flat().filter((t) => !('iid' in t && t.gone)).map(targetKey));
+  return chosen.filter((t) => { const k = targetKey(t); if (known.has(k)) return false; known.add(k); return true; });
+}
+
 export interface StackItem {
   id: string;
   kind: StackItemKind;
