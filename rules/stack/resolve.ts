@@ -1898,6 +1898,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return undefined;
   };
 
+  /** "Each player searches their library": the player searching now, while each does it in turn. */
+  let searching: SeatId | null = null;
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
@@ -2662,8 +2664,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'search_library': {
-        const who = players(e.who, i);
-        if (!who || who.length !== 1) return manual('search a library (whose?)');
+        const who = searching !== null ? [searching] : players(e.who, i);
+        if (!who?.length) return manual('search a library (whose?)');
+        // "Each player searches their library": one after another in turn order (101.4), each asked their own question.
+        if (who.length > 1) {
+          let any = false;
+          for (const s of who) { searching = s; one(e, i); any = tally.did || any; }
+          searching = null;
+          tally.did = any;
+          return;
+        }
         const seat = who[0];
         // "Any number of …" (Protean Hulk): no count of its own; the limit is the total, if any (asked below).
         const anyNumber = e.what.quantifier === 'any_number';
