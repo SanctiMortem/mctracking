@@ -1955,8 +1955,8 @@
     },
     "where": {
       "stack": "En la pila",
-      "battlefield": "Tu campo de batalla",
-      "battlefieldOf": "Campo de batalla de {{name}}",
+      "battlefield": "Tu campo",
+      "battlefieldOf": "Campo de {{name}}",
       "hand": "Tu mano",
       "handOf": "Mano de {{name}}",
       "graveyard": "Tu cementerio",
