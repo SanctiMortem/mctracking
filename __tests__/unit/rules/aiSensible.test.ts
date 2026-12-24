@@ -7,7 +7,7 @@ import { aiStep } from '@/rules/ai/driver';
 import { AiPlayer } from '@/rules/ai/player';
 import type { Ability, CardBehaviour, Cost, Effect, ObjectSpec } from '@/rules/behaviour/types';
 import type { RulesAction } from '@/rules/engine/live';
-import { printed, rec, spell, table, type CardSpec } from './liveZonesKit';
+import { kw, printed, rec, spell, table, type CardSpec } from './liveZonesKit';
 import type { LiveTable } from './liveTable';
 
 const act = (costs: Cost[], effects: Effect[], more: Partial<Extract<Ability, { kind: 'activated' }>> = {}): Ability => ({ kind: 'activated', costs, effects, isManaAbility: false, ...more });
@@ -272,5 +272,28 @@ describe('PC-37: never lose by its own hand', () => {
     expect(decide(g, ai(g))).toMatchObject({ kind: 'pass' });
     const g2 = game([['Forest', 'Dark Pact'], []], [['Forest'], []]);
     expect(decide(g2, ai(g2))).toMatchObject({ kind: 'cast', iid: g2.hand('Dark Pact') });
+  });
+});
+
+describe('PC-30: discard by need', () => {
+  const discardQ = (g: LiveTable, among: string[]) => ({ kind: 'choose_objects', seat: 0, among, min: 1, max: 1, text: 'Gabo: discard a card' }) as never;
+  it('short of lands: the 7-drop goes, the land stays; with 7 lands: the land goes', () => {
+    const g = game([['Forest', 'Forest', 'Forest', 'Colossus'], []], [['Forest', 'Forest'], []]);
+    const p = ai(g);
+    const among = [g.hand('Forest'), g.hand('Colossus')];
+    expect(p.answer(viewFor(g.t, 0), discardQ(g, among), g.snap)).toEqual([g.hand('Colossus')]);
+    const seven = Array(8).fill('Forest');
+    const g2 = game([[...seven, 'Wall'], []], [[...seven.slice(1)], []]);
+    const among2 = [g2.hand('Forest'), g2.hand('Wall')];
+    expect(ai(g2).answer(viewFor(g2.t, 0), discardQ(g2, among2), g2.snap)).toEqual([g2.hand('Forest')]);
+  });
+});
+
+describe('PC-29: removal is not wasted', () => {
+  it('"destroy target creature" skips an indestructible creature worth more', () => {
+    const g = game([['Forest', 'Forest', 'Fell Word'], ['Colossus', 'Pup']], [['Forest', 'Forest'], ['Colossus', 'Pup']], {}, { Colossus: rec('Colossus', [kw('Indestructible')]) });
+    const p = ai(g);
+    g.act(decide(g, p)!);
+    expect((decide(g, p) as Extract<RulesAction, { kind: 'answer' }>).answer).toEqual(g.field('Pup', 1));
   });
 });

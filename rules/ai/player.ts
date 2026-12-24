@@ -1148,7 +1148,10 @@ export class AiPlayer implements Opponent {
           const item = s.pending?.kind === 'targets' ? s.stack.items.find((i) => i.id === (s.pending as { itemId: string }).itemId) : undefined;
           const dmg = harmful && item ? this.damageAmount(item.effects) : null;
           const killable = (i: string) => dmg !== null && view.cards[i] && this.T(chars, i) - (s.overlay.damage?.[i] ?? 0) <= dmg;
-          const tv = (i: string) => val(i) + (harmful && ctl(i) !== this.seat ? this.targetBonus(view, chars, i) + (killable(i) ? 100 : 0) : 0);
+          // "Destroy" does nothing to an indestructible permanent (702.12b): the last choice.
+          const destroys = !!item && JSON.stringify(item.effects).includes('"kind":"destroy"');
+          const futile = (i: string) => destroys && !!view.cards[i] && this.kw(chars, i, 'indestructible');
+          const tv = (i: string) => val(i) + (harmful && ctl(i) !== this.seat ? this.targetBonus(view, chars, i) + (killable(i) ? 100 : 0) - (futile(i) ? 200 : 0) : 0);
           const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));
           const pick = harmful && !theirs.length && q.min === 0 ? [] : sorted.slice(0, n);
@@ -1164,7 +1167,18 @@ export class AiPlayer implements Opponent {
           set(`give up ${this.nameOf(view, pick)} (the cheapest, for a better creature)`);
           return [pick];
         }
-        const sorted = [...q.among].sort((a, b) => (losing ? val(a) - val(b) : val(b) - val(a)));
+        // A discard keeps what it needs: lands while it is short of them, spells it can cast soon (PC-30).
+        const discarding = losing && /discard/i.test(q.text) && q.among.every((i) => me.zones.hand.includes(i));
+        const lands = me.zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
+        const landsInHand = me.zones.hand.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
+        const keepWorth = (i: string) => {
+          const d = view.defs[view.cards[i]?.defId];
+          if (isLandLine(d?.typeLine)) return lands + landsInHand <= 5 ? 20 : lands >= 7 ? 0 : 4;
+          const mv = d?.manaValue ?? 0;
+          return mv <= lands + 1 ? 6 + mv : 2 - (mv - lands) * 0.1;
+        };
+        const worth = discarding ? keepWorth : val;
+        const sorted = [...q.among].sort((a, b) => (losing ? worth(a) - worth(b) : worth(b) - worth(a)));
         const n = losing ? q.min : Math.max(q.min, q.max === Infinity ? q.among.length : Math.min(q.max, q.among.length));
         const pick = sorted.slice(0, n);
         set(`${losing ? 'give up' : 'choose'} ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'}`);
