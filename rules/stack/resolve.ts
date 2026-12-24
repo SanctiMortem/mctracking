@@ -28,6 +28,7 @@ import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Comparison, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
 import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { isSpent } from '../state/delayed';
 import { withReturned, type NewItem, type StackEvent, type StackItem, type StackItemKind, type Target, type TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, creatureTypes, defIdOf, fitsObject, hasType, objInfo, type ObjInfo } from '../engine/objects';
@@ -592,8 +593,11 @@ function fitsSpec(
   // 702.171c: the creatures tapped to saddle a permanent this turn; none from before either of them last entered (400.7).
   if (spec.saddledThis && extra.overlay) {
     const past = memory && memory.turn === table.turn ? memory.events : [];
-    const since = (x: string) => past.reduce((at, e, k) => (e.kind === 'enters' && e.obj.iid === x ? k : at), -1);
-    info.saddled = past.flatMap((e, k) => (e.kind === 'keyword_action' && e.name === 'saddled_by' && e.obj?.iid && e.by?.includes(iid) && k > since(iid) && k > since(e.obj.iid) ? [e.obj.iid] : []));
+    // The Mount this ability came from left since (608.2h): the ones that saddled the old object, up to then.
+    const left = extra.context?.srcLeft;
+    const upTo = (x: string) => (left && x === extra.sourceIid ? (left.turn === table.turn ? left.at : 0) : past.length);
+    const since = (x: string, end = past.length) => past.reduce((at, e, k) => (k < end && e.kind === 'enters' && e.obj.iid === x ? k : at), -1);
+    info.saddled = past.flatMap((e, k) => (e.kind === 'keyword_action' && e.name === 'saddled_by' && e.obj?.iid && e.by?.includes(iid) && k > since(iid) && k < upTo(e.obj.iid) && k > since(e.obj.iid, upTo(e.obj.iid)) ? [e.obj.iid] : []));
   }
   // "the top card of your library".
   if (zone === 'library') { const lib = table.players[card.owner]?.zones.library ?? []; info.libraryPosition = lib[0] === iid ? 'top' : lib[lib.length - 1] === iid ? 'bottom' : 'middle'; }
@@ -928,6 +932,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let optionalDeclined = false;
   const opponents = live.filter((x) => x !== me);
   const context: TriggerContext = { ...(withReturned(table, item.context) ?? {}) };
+  /** 603.7c, 400.7: a delayed trigger whose source left the battlefield since: the card with its id there now is another object. */
+  const oldSource = !!context.srcLeft && !!item.source.oracleId?.startsWith('delayed:');
   /** Per player: whether they did what the last "each player …" effect asked (sacrificed, discarded). */
   const didBy: Record<number, boolean> = {};
   /** The player an enclosing "that player may …" is about, while its effects run. */
@@ -1050,7 +1056,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (ok === false) return out;
   }
 
-  const sourceOnBattlefield = () => (item.source.iid && zoneOf(table, item.source.iid)?.zone === 'battlefield' ? item.source.iid : null);
+  const sourceOnBattlefield = () => (item.source.iid && !oldSource && zoneOf(table, item.source.iid)?.zone === 'battlefield' ? item.source.iid : null);
   const legalTargets = (): string[] => Object.values(legal).flat().flatMap((t) => ('iid' in t ? [t.iid] : []));
   const firstTargetIid = (): string | null => {
     for (const s of slots) for (const t of item.targets[s.slot] ?? []) if ('iid' in t) return t.iid;
@@ -1079,7 +1085,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // (Also an ability whose cost sacrificed its own source — "Sacrifice this: draw a card for each charge counter on it":
       // the cost's last-known information rides on the item with no other object named.)
       // 113.7a: the source left while this ability was on the stack: the counters it last had.
-      if (item.context?.srcLki && !item.context.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.srcLki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.srcLki.counters?.[a.counters] ?? 0;
+      if (item.context?.srcLki && !item.context.lki && (oldSource || zoneOf(table, item.source.iid)?.zone !== 'battlefield')) return a.counters === 'any' ? Object.values(item.context.srcLki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.srcLki.counters?.[a.counters] ?? 0;
       if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && (context.returned === item.source.iid || zoneOf(table, item.source.iid)?.zone !== 'battlefield')) return a.counters === 'any' ? Object.values(item.context.lki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.lki.counters?.[a.counters] ?? 0;
       // "The number of counters on it", of any kind: every kind it has, with the ones this item already put there.
       if (a.counters === 'any') return [...new Set([...Object.keys(table.cards[item.source.iid].counters), ...out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.iid === item.source.iid ? [ev.kind] : []))])].reduce((n, k) => n + Math.max(0, countersNow(item.source.iid!, k)), 0);
@@ -1205,7 +1211,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return mv ?? null;
     }
     // 113.7a: an ability whose source left the battlefield while it was on the stack reads the source as it last was.
-    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'this' && context.srcLki?.[a.stat] !== undefined && item.source.iid && zoneNow(item.source.iid) !== 'battlefield') return context.srcLki[a.stat]!;
+    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'this' && context.srcLki?.[a.stat] !== undefined && item.source.iid && (oldSource || zoneNow(item.source.iid) !== 'battlefield')) return context.srcLki[a.stat]!;
     if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness')) {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const c = iid ? table.cards[iid] : null;
@@ -1410,10 +1416,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
     // (A spell it targeted — "counter target spell. At the beginning of … that spell's mana value / its controller": that spell's card.)
     const spellCards = targetedStackItems().flatMap((x) => (x.kind === 'spell' && !x.copy && x.source.iid ? [x.source.iid] : []));
-    const objs = lastAffected !== '@created' && !lastAffected.length ? (legalTargets().length ? legalTargets() : context.iid ? [context.iid] : spellCards) : lastAffected;
+    const byContext = context.iid ? [context.iid] : null;
+    let objs = lastAffected !== '@created' && !lastAffected.length ? (legalTargets().length ? legalTargets() : byContext ?? spellCards) : lastAffected;
+    // 400.7: the permanent this ability came from left while it was on the stack: "it" isn't the card that came back.
+    const left = item.kind !== 'spell' ? context.srcLeft : undefined;
+    const lost = !!left && Array.isArray(objs) && objs.length > 0 && objs === byContext && objs[0] === item.source.iid && zoneNow(objs[0]) === 'battlefield';
+    if (lost) objs = [];
+    if (left && isSpent({ event, effects }, { source: true, objects: lost })) return;
     out.overlayEvents.push({ type: 'delayed_add', delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
-      event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
+      event, effects, ...(left ? { sourceLeft: left } : {}), objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
       // 400.7: the ones on the battlefield now are forgotten once they leave it.
       ...(objs !== '@created' && objs.some((x) => zoneNow(x) === 'battlefield') ? { tracked: objs.filter((x) => zoneNow(x) === 'battlefield') } : {}),
       turn: table.turn, ...(table.step ? { step: table.step } : {}), ...(repeats ? { repeats: true } : {}), ...(until ? { until } : {}),
@@ -1488,7 +1500,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // battlefield finds the card it became in the graveyard (a public zone), for an effect that moves it on.
     if (spec.quantifier === 'this' && !spec.zone && item.kind === 'triggered' && item.source.iid && context.iid === item.source.iid && context.lki
       && (effectKind === 'exile' || effectKind === 'bounce' || effectKind === 'move') && zoneNow(item.source.iid) === 'graveyard') return [item.source.iid];
-    if (spec.quantifier === 'this') return inZone(item.source.iid) ? [item.source.iid!] : [];
+    if (spec.quantifier === 'this') return inZone(item.source.iid) && !(oldSource && zone === 'battlefield') ? [item.source.iid!] : [];
     // "It gains haste until end of turn" right after "create a token": the tokens this item just made
     // (only for effects that live beside the table: keywords, +N/+N, counters).
     if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && (!firstTargetIid() || copiedTarget)) return [...createdNow];
@@ -2410,7 +2422,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         // 701.3a: attach the source (or what `what` names) to the target, if it's still legal.
-        const what = e.what.quantifier === 'this' ? (item.source.iid ? [item.source.iid] : []) : objects(e.what, i);
+        const what = e.what.quantifier === 'this' ? (item.source.iid && !oldSource ? [item.source.iid] : []) : objects(e.what, i);
         const to = TARGETED_OBJECT.has(e.to.quantifier) ? (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : [])) : objects(e.to, i);
         if (!what || !to) return manual('attach it by hand');
         const dest = to[0];

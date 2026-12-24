@@ -59,6 +59,7 @@ import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, 
 import { attackChoices, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
+import { lastKnown, lastLeft } from '../state/delayed';
 import { STEPS } from '@/game/types';
 import { EngineStuck, tick, withBudget } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
@@ -604,8 +605,10 @@ class Live {
     // 113.7a: an ability on the stack whose source just left the battlefield keeps the source's last known values.
     for (const e of s.happened) {
       if (e.kind !== 'leaves' || !e.obj.iid || !this.stack.items.some((i) => i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki)) continue;
-      const was = { ...(e.obj.power !== undefined ? { power: e.obj.power } : {}), ...(e.obj.toughness !== undefined ? { toughness: e.obj.toughness } : {}), ...(e.obj.counters && Object.keys(e.obj.counters).length ? { counters: e.obj.counters } : {}), ...(e.obj.keywords ? { keywords: e.obj.keywords } : {}) };
-      this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki ? { ...i, context: { ...(i.context ?? {}), srcLki: was } } : i)) };
+      const iid = e.obj.iid;
+      const left = lastLeft(this.snap.overlay.memory, iid);
+      const was = { srcLki: lastKnown(e.obj), ...(left ? { srcLeft: left } : {}) };
+      this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.kind !== 'spell' && i.source.iid === iid && !i.context?.srcLki ? { ...i, context: { ...(i.context ?? {}), ...was } } : i)) };
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);

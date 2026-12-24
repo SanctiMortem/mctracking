@@ -577,12 +577,13 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
   // 400.7: a permanent that left the battlefield is a new object: delayed triggers about it as a permanent
-  // ("sacrifice it at the beginning of the next end step") no longer find it, even if it comes back.
+  // ("sacrifice it at the beginning of the next end step") no longer find it, even if it comes back. One that
+  // still does something else is kept (Fortune: "exile … up to one creature that saddled it").
   const leftNow = events.flatMap((e) => (e.kind === 'leaves' && e.obj.iid ? [e.obj.iid] : []));
   if (leftNow.length) next = applyOverlay(next, { type: 'delayed_forget', iids: leftNow });
   // The monarch, the initiative and dungeon rooms (724, 725, 309.4c): triggers no card carries.

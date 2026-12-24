@@ -109,6 +109,8 @@ export interface TriggerContext {
   lkis?: Record<string, NonNullable<TriggerContext['lki']>>;
   /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
   srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[] };
+  /** When that was (400.7): "this" isn't the card that came back, and what the old object did ends there. */
+  srcLeft?: import('../state/delayed').SourceLeft;
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
