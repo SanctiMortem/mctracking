@@ -18,6 +18,7 @@ import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, pruneOv
 import { charsFor } from './characteristics';
 import { covers } from './statics';
 import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
+import { apnap } from '../stack/stack';
 import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { aurasStayPut, entryEvents, replaceEvents } from './replace';
@@ -720,7 +721,12 @@ export function settle(
       if (leavers.length) overlay = applyOverlay(overlay, { type: 'leave_combat', iids: leavers });
     }
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
-    if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
+    // 613.7m: permanents that enter at once get timestamps in APNAP order (the active player's first, then turn order;
+    // each player's own in the order they came).
+    const order = apnap({ activeSeat: table.activeSeat, seats: table.players.map((p) => p.seat) });
+    const rank = (iid: string) => { const k = order.indexOf(table.cards[iid]?.controller ?? -1); return k < 0 ? order.length : k; };
+    const stamped = arrived.map((iid, k) => ({ iid, k })).sort((a, b) => rank(a.iid) - rank(b.iid) || a.k - b.k).map((x) => x.iid);
+    if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: stamped, turn: table.turn });
     // 610.3: "exile … until this leaves the battlefield": the source left, so the cards it still holds return right
     // away (no stack, nobody gets priority first), all of them together (610.3d), under their owners' control (610.3c).
     const backNow: TableEvent[] = [];
