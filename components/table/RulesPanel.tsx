@@ -367,10 +367,12 @@ function Row({ label, hint, onPress, selected, danger, primary, disabled }: { la
 // ─── Stack ────────────────────────────────────────────────────────────────────
 
 /** "→ Grizzly Bears, Ana": what an item targets, in words. */
-export function targetWords(state: TableState, targets: Record<string, { iid?: string; seat?: SeatId; stackId?: string }[]>): string {
+export function targetWords(state: TableState, targets: Record<string, { iid?: string; seat?: SeatId; stackId?: string }[]>, /** 601.2d: how its damage or counters are divided among them, as announced. */ division?: Record<string, number[]>): string {
   // A target on the stack (a counterspell's): the spell's name and whose it is, not "a spell" (A-10).
   const snap = state.rules as unknown as RulesSnapshot | undefined;
+  const shares = Object.entries(targets).flatMap(([slot, ts]) => ts.map((_, k) => (division?.[slot]?.length === ts.length ? ` (${division[slot][k]})` : '')));
   const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? 'you' : t.seat === -1 ? 'the goldfish' : state.players[t.seat]?.name ?? 'a player') : 'stackId' in t && t.stackId ? stackTargetName(state, snap?.stack ? snap : undefined, t.stackId, SEAT) : 'a spell'));
+  names.forEach((n, k) => { names[k] = `${n}${shares[k]}`; });
   return names.length ? `→ ${names.join(', ')}` : '';
 }
 
@@ -424,7 +426,7 @@ export function StackSheet({ visible, state, rules, onClose, onFix }: { visible:
             {it.source.iid && state.cards[it.source.iid] ? <BoardCard def={shownDef(state, state.cards[it.source.iid])} card={state.cards[it.source.iid]} width={44} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={styles.rowText}>{it.text}</Text>
-              {targetWords(state, it.targets) ? <Text style={styles.hint}>{targetWords(state, it.targets)}</Text> : null}
+              {targetWords(state, it.targets, it.division) ? <Text style={styles.hint}>{targetWords(state, it.targets, it.division)}</Text> : null}
               <StackDetails state={state} rules={rules} item={it} />
             </View>
           </Pressable>
@@ -601,6 +603,12 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
           ))}
         </View>
       ) : null}
+      {/* 601.2c, 601.2f: "spells that target this cost {2} more": counted in here when it will be the target. */}
+      {ask.ifTargets?.map((t, k) => {
+        const more = [t.mana, ...t.other].filter(Boolean).join(', ');
+        return t.mana ? <Row key={`target-${k}`} label={`${t.on ? '✓ ' : ''}${tw('pay.ifTargets', { name: t.name })}`} hint={`+${more}`} onPress={() => rules.togglePayTarget(k)} />
+          : <Text key={`target-${k}`} style={styles.hint}>{`${tw('pay.ifTargets', { name: t.name })}: + ${more}`}</Text>;
+      })}
       {/* 702.119c: emerge: what is sacrificed is chosen with the cost; its mana value comes off the total. */}
       {ask.emerge ? (
         <View accessibilityLabel={tw('pay.emerge')}>
@@ -1486,7 +1494,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   const who = top.controller === SEAT ? 'you' : state.players[top.controller]?.name ?? '';
   const under = stackOrderLines(state, snap, SEAT).slice(1);
   const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
-  const caption = `${top.text} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}`;
+  const caption = `${top.text} (${who})${targetWords(state, top.targets, top.division) ? ` ${targetWords(state, top.targets, top.division)}` : ''}`;
   // The words of the ability itself (a trigger or an activated ability), from the card that has it.
   let info: ReturnType<typeof stackInfo> | undefined;
   try { info = stackInfo(state, snap, rules.catalog.behaviourOf, top); } catch { info = undefined; }
@@ -1517,7 +1525,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
         <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>
           {card ? <BoardCard def={shownDef(state, card)} card={card} width={70} /> : null}
           <View style={{ flex: 1 }}>
-            <Text style={styles.topCaption} numberOfLines={ability ? 2 : 4}>{ability ? `${top.source.name} · ${top.kind === 'triggered' ? 'triggered ability' : 'ability'} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}` : caption}</Text>
+            <Text style={styles.topCaption} numberOfLines={ability ? 2 : 4}>{ability ? `${top.source.name} · ${top.kind === 'triggered' ? 'triggered ability' : 'ability'} (${who})${targetWords(state, top.targets, top.division) ? ` ${targetWords(state, top.targets, top.division)}` : ''}` : caption}</Text>
             {/* An ability on the stack: its own words, not just the card's name. */}
             {ability ? <Text style={styles.topAbility} numberOfLines={6}>{ability}</Text> : null}
             <StackDetails state={state} rules={rules} item={top} info={info} compact />

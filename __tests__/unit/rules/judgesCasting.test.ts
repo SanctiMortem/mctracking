@@ -195,3 +195,132 @@ it('open-07: a back face is priced as itself: changes that fit that face apply, 
   g.act({ kind: 'cast', seat: 0, iid: bear, info: { face: 1 } });
   expect(notes(g)).toMatch(/no mana was paid for \{3\}\{R\}/);
 });
+
+// ─── Targets before costs (601.2c, 601.2f, 601.2i) ────────────────────────────
+
+const KILL = { kind: 'destroy', what: { quantifier: 'target', types: ['creature'] } } as unknown as Effect;
+const taxTable = (tax: Ability) => {
+  const g = table({ ...CARDS, Guard: ['Creature — Bird', '', ['1', '4'], 3] }, [['Lure'], ['Guard', 'Bear']], { Lure: spell('Lure', [KILL]), Guard: rec('Guard', [tax]) });
+  field(g, 1, 'Guard', 'Bear');
+  g.act({ kind: 'start' });
+  return g;
+};
+const targetTax = (delta: string, more: object = {}) => costChange({ ...SPELLS, targets: { quantifier: 'this' } }, delta, { who: 'opponent', ...more });
+
+it.each([['Guard', '{2}{U}'], ['Bear', '{U}']])('casting-01: a spell that targets %s costs %s: the targets come before the total', (name, cost) => {
+  const g = taxTable(targetTax('+{2}'));
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Lure') });
+  expect(g.question).toMatchObject({ kind: 'choose_objects', aim: { slot: 't0' } });
+  settle(g, picking(g, name));
+  expect(notes(g)).toContain(`no mana was paid for ${cost};`);
+  expect(names(g, 'graveyard', 1)).toEqual([name]);
+});
+
+it('casting-01: an additional cost in life for targeting it is paid by the caster', () => {
+  const g = taxTable(targetTax('', { extraCosts: [{ kind: 'pay_life', amount: 3 }] }));
+  const life = g.t.players[0].life;
+  cast(g, 'Lure', 0, [g.field('Guard', 1)[0]]);
+  expect(g.t.players[0].life).toBe(life - 3);
+  settle(g);
+  expect(names(g, 'graveyard', 1)).toEqual(['Guard']);
+});
+
+it('casting-01: before the targets are known the price says what each could add', () => {
+  const g = taxTable(targetTax('+{2}'));
+  const sc = spellCost({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf, 0, g.hand('Lure'))!;
+  expect(sc.total).toBe(1);
+  expect(sc.ifTargets).toEqual([{ iid: g.field('Guard', 1)[0], name: 'Guard', mana: '{2}', other: [] }]);
+});
+
+it('casting-09: "whenever you cast a spell that targets a permanent, gain control of those permanents" sees the targets', () => {
+  const g = table({ ...CARDS, Thief: ['Enchantment', '', undefined, 1] }, [['Lure', 'Whirl', 'Thief'], ['Bear', 'Ogre']], {
+    Lure: spell('Lure', [{ kind: 'tap', what: { quantifier: 'target', types: ['creature'] } } as unknown as Effect]),
+    Whirl: spell('Whirl', [draw(1)]),
+    Thief: rec('Thief', [{ kind: 'triggered', event: { on: 'cast', who: 'you', what: { quantifier: 'a', noun: 'spell', targets: { quantifier: 'one_or_more', noun: 'permanent' } } }, effects: [{ kind: 'gain_control', what: { quantifier: 'that', noun: 'permanent' }, duration: 'permanent' }] } as unknown as Ability]),
+  });
+  field(g, 0, 'Thief');
+  field(g, 1, 'Bear', 'Ogre');
+  g.act({ kind: 'start' });
+  cast(g, 'Whirl');
+  expect(g.stackNames()).toEqual(['Whirl']);
+  settle(g);
+  const bear = g.field('Bear', 1)[0];
+  cast(g, 'Lure', 0, [bear]);
+  expect(g.stackNames()).toEqual(['Lure', 'Thief']);
+  settle(g);
+  expect(g.t.cards[bear].controller).toBe(0);
+  expect(g.t.cards[g.field('Ogre', 1)[0]].controller).toBe(1);
+});
+
+// ─── The division is announced with the targets (601.2d, 603.3d) ──────────────
+
+const divided = (amount: unknown): Effect => ({ kind: 'damage', to: { quantifier: 'any_number_target', types: ['creature'] }, amount, divided: true }) as unknown as Effect;
+const divideTable = (records: Record<string, CardBehaviour>, hand: string[]) => {
+  const g = table({ ...CARDS, Titan: ['Creature — Giant', '', ['6', '6'], 6] }, [hand, ['Ogre', 'Bear', 'Elf']], records);
+  field(g, 1, 'Ogre', 'Bear', 'Elf');
+  g.act({ kind: 'start' });
+  return g;
+};
+const hurt = (g: LiveTable, iid: string) => g.snap.overlay.damage?.[iid] ?? 0;
+
+it('casting-06: a spell announces its division as it is cast; a target gone loses its share, the other gets only its own', () => {
+  const g = divideTable({ Blast: spell('Blast', [divided('X')]), Lure: spell('Lure', [KILL]) }, ['Blast', 'Lure']);
+  const [ogre, bear] = [g.field('Ogre', 1)[0], g.field('Bear', 1)[0]];
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Blast'), info: { x: 4 }, pay: { self: true } });
+  g.act({ kind: 'answer', seat: 0, answer: [ogre, bear] as never });
+  expect(g.question).toMatchObject({ kind: 'divide', total: 4 });
+  expect(g.refusal({ kind: 'answer', seat: 0, answer: [4, 0] as never })).toMatch(/601\.2d/);
+  g.act({ kind: 'answer', seat: 0, answer: [3, 1] as never });
+  expect(g.snap.stack.items[0].division).toEqual({ t0: [3, 1] });
+  cast(g, 'Lure', 0, [bear]);
+  const later: string[] = [];
+  settle(g, (q) => { later.push(q.kind); return true; });
+  expect(later).toEqual([]);
+  expect(hurt(g, ogre)).toBe(3);
+});
+
+it('casting-06: no more targets than there is damage, and one target takes it all', () => {
+  const g = divideTable({ Blast: spell('Blast', [divided('X')]) }, ['Blast']);
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Blast'), info: { x: 2 }, pay: { self: true } });
+  expect(g.question).toMatchObject({ kind: 'choose_objects', max: 2 });
+  const ogre = g.field('Ogre', 1)[0];
+  g.act({ kind: 'answer', seat: 0, answer: [ogre] as never });
+  expect(g.question).toBeUndefined();
+  settle(g);
+  expect(hurt(g, ogre)).toBe(2);
+});
+
+it('casting-06: giving up the division takes the spell back', () => {
+  const g = divideTable({ Blast: spell('Blast', [divided(4)]) }, ['Blast']);
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Blast'), info: { x: 0 }, pay: { self: true } });
+  g.act({ kind: 'answer', seat: 0, answer: [g.field('Ogre', 1)[0], g.field('Bear', 1)[0]] as never });
+  expect(g.question?.kind).toBe('divide');
+  g.act({ kind: 'cancel', seat: 0 });
+  expect(g.snap.pending).toBeUndefined();
+  expect(g.stackNames()).toEqual([]);
+  expect(names(g, 'hand')).toContain('Blast');
+});
+
+it('open-06: a trigger announces its division as it is put on the stack (603.3d)', () => {
+  const g = divideTable({ Titan: rec('Titan', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [divided(4)] } as unknown as Ability]) }, ['Titan']);
+  const [ogre, bear] = [g.field('Ogre', 1)[0], g.field('Bear', 1)[0]];
+  cast(g, 'Titan');
+  while (!g.snap.pending) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+  g.act({ kind: 'answer', seat: 0, answer: [ogre, bear] as never });
+  expect(g.question).toMatchObject({ kind: 'divide', total: 4 });
+  g.act({ kind: 'answer', seat: 0, answer: [2, 2] as never });
+  expect(g.snap.stack.items[0]).toMatchObject({ kind: 'triggered', division: { t0: [2, 2] } });
+  settle(g);
+  expect(hurt(g, ogre)).toBe(2);
+  expect(names(g, 'graveyard', 1)).toEqual(['Bear']);
+});
+
+it('casting-06: distributed counters are announced the same way', () => {
+  const g = divideTable({ Lure: spell('Lure', [{ kind: 'add_counters', what: { quantifier: 'target', count: 2, min: 1, types: ['creature'] }, counter: '+1/+1', amount: 3, distribute: true } as unknown as Effect]) }, ['Lure']);
+  const [ogre, bear] = [g.field('Ogre', 1)[0], g.field('Bear', 1)[0]];
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Lure'), pay: { self: true } });
+  g.act({ kind: 'answer', seat: 0, answer: [ogre, bear] as never });
+  g.act({ kind: 'answer', seat: 0, answer: [1, 2] as never });
+  settle(g);
+  expect([g.t.cards[ogre].counters['+1/+1'], g.t.cards[bear].counters['+1/+1']]).toEqual([1, 2]);
+});

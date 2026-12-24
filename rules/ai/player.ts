@@ -31,7 +31,7 @@ import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestS
 import { targetCheck, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
-import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
+import { targetSlots, type TargetSlot, type Answer, type Question } from '@/rules/stack/resolve';
 import type { Opponent, Rng, Weights } from './types';
 import { NORMAL } from './weights';
 import { faceUpCost } from '@/rules/engine/faceDown';
@@ -282,11 +282,20 @@ export class AiPlayer implements Opponent {
   /** The payment for casting `iid`: sources to tap, null when it can't be paid, 'none' when nothing is to pay. */
   payFor(view: TableState, iid: string, x = 0, alt?: { mana: string; label: string; alt?: string }): { sources: { iid: string; index: number }[] } | 'none' | null {
     const s = snapOf(view)!;
-    const sc = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null);
+    const now = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null);
+    // "Spells that target this cost {2} more": its targets come after this (601.2c), so it keeps enough for the dearest one.
+    const tax = this.aims(view, iid) ? (now?.ifTargets ?? []).map((t) => t.mana).filter(Boolean).sort((a, b) => costTotal(parseCost(b)) - costTotal(parseCost(a)))[0] : undefined;
+    const sc = tax ? spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null, [{ mana: tax, label: 'if it targets that' }]) : now;
     if (!sc || !costTotal(sc.parts)) return 'none';
     if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
     const got = suggestSources(s.pool?.[String(this.seat)], sc.parts, this.manaSources(view));
     return got ? { sources: got.map((g) => ({ iid: g.iid, index: g.index })) } : null;
+  }
+
+  /** Does casting this card choose a target? */
+  private aims(view: TableState, iid: string): boolean {
+    const c = view.cards[iid];
+    return !!c && !!this.behaviourOf(c.copyOf ?? c.defId)?.faces[0]?.abilities.some((a) => (a.kind === 'spell' && targetSlots(a.effects).length > 0) || (a.kind === 'keyword' && a.name.toLowerCase() === 'enchant'));
   }
 
   payForAbility(view: TableState, iid: string, mana: string, x = 0): { sources: { iid: string; index: number }[] } | 'none' | null {
@@ -860,13 +869,13 @@ export class AiPlayer implements Opponent {
 
   // ── Answering ──
 
-  private slotHarmful(s: RulesSnapshot): boolean | null {
+  private slotHarmful(s: RulesSnapshot, aim?: { effect: Effect; slot: string }): boolean | null {
     const p = s.pending;
-    if (!p || p.kind !== 'targets') return null;
-    const item = s.stack.items.find((i) => i.id === p.itemId);
-    if (!item) return null;
-    const slot = targetSlots(item.effects).find((x) => x.slot === p.slot);
-    const e = slot ? item.effects[slot.effectIndex] : undefined;
+    if (!p || (p.kind !== 'targets' && !aim)) return null;
+    const item = p.kind === 'targets' ? s.stack.items.find((i) => i.id === p.itemId) : undefined;
+    if (!item && !aim) return null;
+    const slot = aim ?? targetSlots(item!.effects).find((x) => p.kind === 'targets' && x.slot === p.slot);
+    const e = aim ? aim.effect : slot ? item!.effects[(slot as TargetSlot).effectIndex] : undefined;
     if (!e) return null;
     if (e.kind === 'fight') return slot!.slot.endsWith('b') || (JSON.stringify(e.b).includes('target') && !JSON.stringify(e.a).includes('target'));
     if (e.kind === 'pump') { const pw = (e as { power?: unknown }).power; return typeof pw === 'number' ? pw < 0 : false; }
@@ -906,7 +915,18 @@ export class AiPlayer implements Opponent {
         return pick;
       }
       case 'order_items': set('in the order offered'); return q.items.map((i) => i.id);
-      case 'divide': set("the engine's division"); return q.preset;
+      case 'divide': {
+        // Its own damage divided among targets (601.2d): enough for each of theirs it can kill, cheapest first, the rest to the last one.
+        if (!/ damage among its targets/.test(q.text)) { set("the engine's division"); return q.preset; }
+        const out = q.parts.map(() => 1);
+        let left = q.total - out.length;
+        const need = q.parts.map((x, k) => { const c = ctl(x.id) !== this.seat && !/^p-?\d+$/.test(x.id) ? chars(x.id) : null; return { k, n: c?.toughness !== undefined ? Math.max(0, c.toughness - (s.overlay.damage?.[x.id] ?? 0) - 1) : null }; });
+        for (const x of need.filter((y): y is { k: number; n: number } => y.n !== null).sort((a, b) => a.n - b.n)) if (x.n <= left) { out[x.k] += x.n; left -= x.n; }
+        const rest = q.parts.findIndex((x) => /^p-?\d+$/.test(x.id) && ctl(x.id) !== this.seat);
+        out[rest >= 0 ? rest : Math.max(0, q.parts.findIndex((x) => ctl(x.id) !== this.seat))] += left;
+        set(`divide ${out.join(' + ')}`);
+        return out;
+      }
       case 'order_library': {
         const lands = me.zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
         const keep = q.cards.filter((iid) => (lands < 6 ? true : !isLandLine(view.defs[view.cards[iid]?.defId]?.typeLine)));
@@ -949,7 +969,7 @@ export class AiPlayer implements Opponent {
         // The ninjutsu it chose: return the attacker it planned to.
         if (/ninjutsu for .* return which unblocked attacker/i.test(q.text) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
         if (/block with which creatures/i.test(q.text)) return forced(this.blockers(view, q, s, chars));
-        const harmful = this.slotHarmful(s);
+        const harmful = this.slotHarmful(s, q.aim);
         if (harmful !== null) {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);
           const ours = q.among.filter((i) => ctl(i) === this.seat);

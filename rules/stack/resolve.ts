@@ -19,6 +19,7 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { announcedShares } from './division';
 import { CREATURE_TYPES } from '../data/creatureTypes';
 import { costColors, halfManaValue, halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
@@ -337,7 +338,7 @@ export function triggerItems(
 export type Question =
   | { kind: 'may'; seat: SeatId; text: string }
   | { kind: 'pay'; seat: SeatId; costs: string; text: string }
-  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal }
+  | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
   | { kind: 'choose_option'; seat: SeatId; options: string[]; text: string }
@@ -2143,7 +2144,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         if (e.divided) {
           // "Divided as you choose among …" (601.2d): each target at least 1.
-          const shares = divideAmong(n, targets.map((t) => ('seat' in t ? { id: `p${t.seat}`, label: seatName(t.seat) } : { id: (t as { iid: string }).iid, label: objInfo(table, (t as { iid: string }).iid)?.name || 'it' })), 'damage');
+          const shares = announcedShares(item, `t${i}`, targets) ?? divideAmong(n, targets.map((t) => ('seat' in t ? { id: `p${t.seat}`, label: seatName(t.seat) } : { id: (t as { iid: string }).iid, label: objInfo(table, (t as { iid: string }).iid)?.name || 'it' })), 'damage');
           if (shares === null) return manual(`deal ${n} damage divided among ${targets.length} — do it by hand`);
           targets.forEach((t, k) => { if (shares[k] > 0) damageTo(t, shares[k]); });
         } else for (const t of targets) damageTo(t, n);
@@ -2352,7 +2353,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (iids === null || n === null) return manual(`put ${amountWords(e.amount)} ${e.counter} counter(s)`);
         if (e.distribute) {
           // "Distribute N counters among …" (601.2d): each one chosen gets at least one; how they're split is its controller's choice.
-          const shares = divideAmong(n, iids.map((iid) => ({ id: iid, label: objInfo(table, iid)?.name || 'it' })), `${e.counter} counters`);
+          const shares = announcedShares(item, `t${i}`, iids.map((iid) => ({ iid }))) ?? divideAmong(n, iids.map((iid) => ({ id: iid, label: objInfo(table, iid)?.name || 'it' })), `${e.counter} counters`);
           if (shares === null) return manual(`distribute ${n} ${e.counter} counters among ${iids.length} — do it by hand`);
           iids.forEach((iid, k) => { if (shares[k] > 0) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: shares[k] }); });
           return;

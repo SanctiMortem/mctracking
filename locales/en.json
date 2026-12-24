@@ -1597,6 +1597,7 @@
       "emergeOff": "−{{n}}",
       "additional": "Additional cost: choose one",
       "chooseCost": "Choose the additional cost first",
+      "ifTargets": "If it targets {{name}}",
       "chooseSacrifice": "Choose what to sacrifice first"
     },
     "duty": {
