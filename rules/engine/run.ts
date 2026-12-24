@@ -160,6 +160,37 @@ function cantEnter(t: TableState, iid: string): string | null {
   return /\b(Instant|Sorcery)\b/.test(front) ? `${t.defs[c.defId]?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays in exile (400.4a)` : null;
 }
 
+/**
+ * A card told to enter that didn't (an Aura with nothing to enchant, 303.4g; an entry replaced by something else): the
+ * rest of its entry can't be done either and is ignored (101.3): no "tapped", no counters, no attaching. Without this
+ * the table refuses the tap of a card that isn't on the battlefield, and the whole resolution with it.
+ */
+export function withoutFollowUps(asked: TableEvent[], events: TableEvent[], table: TableState): TableEvent[] {
+  const entering = (list: TableEvent[]) => list.flatMap((e) => (e.type === 'move' && e.to === 'battlefield' ? e.iids : []));
+  const enters = new Set(entering(events));
+  const stopped = new Set(entering(asked).filter((iid) => !enters.has(iid)));
+  if (!stopped.size) return events;
+  const here = new Set(table.players.flatMap((p) => p.zones.battlefield).filter((iid) => stopped.has(iid)));
+  const out = (iid: string | null) => iid !== null && stopped.has(iid) && !here.has(iid);
+  return events.flatMap((e): TableEvent[] => {
+    switch (e.type) {
+      case 'move': for (const iid of e.iids) here.delete(iid); return [e];
+      case 'tap':
+      case 'goad': {
+        const iids = e.iids.filter((iid) => !out(iid));
+        return iids.length === e.iids.length ? [e] : iids.length ? [{ ...e, iids }] : [];
+      }
+      case 'attach': return out(e.iid) || out(e.to) ? [] : [e];
+      case 'counter':
+      case 'transform':
+      case 'monstrous':
+      case 'become_copy':
+      case 'control': return out(e.iid) ? [] : [e];
+      default: return [e];
+    }
+  });
+}
+
 function applyRecorded(t: TableState, e: TableEvent): TableState {
   // A shuffle ordered in the middle of a resolution (608.2c) names the library as the resolver expected it; if an
   // earlier event was replaced meanwhile (a draw that didn't happen), the cards it didn't name go underneath
@@ -628,7 +659,7 @@ export function settle(
       return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
     });
     // 303.4g: an Aura with nothing to enchant doesn't enter.
-    const replaced = options.byHand ? replaced0 : aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes);
+    const replaced = options.byHand ? replaced0 : withoutFollowUps(events, aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes), out.table);
     const fishLife: GameEvent[] = [];
     for (const e of fish) {
       if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });

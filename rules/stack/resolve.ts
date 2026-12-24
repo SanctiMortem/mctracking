@@ -1622,15 +1622,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
     for (const iid of iids) {
-      // 400.4a: an instant or sorcery card can't enter the battlefield: it stays where it is.
-      const front = to === 'battlefield' && !table.cards[iid].isToken && !table.cards[iid].copyOf && zoneNow(iid) !== 'battlefield' ? (table.defs[table.cards[iid].defId]?.faces?.[0]?.typeLine ?? table.defs[table.cards[iid].defId]?.typeLine ?? '').split(' — ')[0] : '';
-      if (/\b(Instant|Sorcery)\b/.test(front) && !flags.faceDown) { manual(`${table.defs[table.cards[iid].defId]?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays where it is (400.4a)`); continue; }
+      if (to === 'battlefield' && !flags.faceDown && staysOut(iid)) continue;
       // 406.3: exiled face down straight from a library by an effect that lets nobody look: not even its owner sees it.
       const unseen = to === 'exile' && !!flags.faceDown && zoneNow(iid) === 'library' && !item.effects.some((x) => /^(look|dig|scry|surveil|search|reveal)/.test(x.kind));
       out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
       // 607.2a: "the exiled card" / "cards exiled with this" are the ones this very source exiled.
+  /** 400.4a: an instant or sorcery card (a double-faced card with such a front too) can't enter the battlefield: it stays where it is, said so. */
+  const staysOut = (iid: string): boolean => {
+    if (table.cards[iid].isToken || table.cards[iid].copyOf || zoneNow(iid) === 'battlefield') return false;
+    const def = table.defs[table.cards[iid].defId];
+    const front = (def?.faces?.[0]?.typeLine ?? def?.typeLine ?? '').split(' — ')[0];
+    if (!/\b(Instant|Sorcery)\b/.test(front)) return false;
+    manual(`${def?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays where it is (400.4a)`);
+    return true;
+  };
       if (to === 'exile' && !table.cards[iid].isToken && !exiledNow.includes(iid)) exiledNow.push(iid);
     }
     if (iids.length) lastAffected = iids;
@@ -1658,8 +1665,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   type EntersWith = { counter: string; amount: Amount; if?: ObjectSpec };
   const toBattlefield = (all: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: EntersWith | EntersWith[]; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
     // 712.11a: a card that isn't double-faced, told to enter transformed, stays where it is.
-    const iids = e.transformed ? all.filter((x) => (table.defs[table.cards[x]?.defId]?.faces?.length ?? 0) > 1) : all;
-    for (const x of all) if (!iids.includes(x)) manual(`${publicName(table, x)} isn't a double-faced card, so the engine left it where it is (712.11a)`);
+    const turned = e.transformed ? all.filter((x) => (table.defs[table.cards[x]?.defId]?.faces?.length ?? 0) > 1) : all;
+    for (const x of all) if (!turned.includes(x)) manual(`${publicName(table, x)} isn't a double-faced card, so the engine left it where it is (712.11a)`);
+    // 400.4a: what can't enter isn't tapped, given counters, controlled or put into combat either (101.3).
+    const iids = e.faceDown ? turned : turned.filter((x) => !staysOut(x));
     // 708.2 / 701.40: put onto the battlefield face down, it enters face down (a 2/2 creature with no name or abilities).
     const eventsBefore = out.tableEvents.length;
     moveEach(iids, 'battlefield', undefined, e.faceDown ? { faceDown: true } : {});
