@@ -678,6 +678,11 @@ export function settle(
     // "Tokens created with this" / "cards exiled with this": noted on the token or card (it forgets when it moves on).
     const by = isFirstBatch && options.by && out.table.cards[options.by] ? options.by : null;
     const marks = by ? madeWith(first.table, by, first.happened, replaced, behaviourOf) : [];
+    // 400.7, 607.2a: a permanent that enters with an id seen before is a new object: the cards its old self exiled aren't "exiled with" it.
+    if (entered.length) for (const p of first.table.players) for (const iid of p.zones.exile) {
+      const host = first.table.cards[iid]?.chosen?.exiledWith;
+      if (host && entered.includes(host) && !marks.some((m) => m.type === 'choose' && m.iid === iid && m.key === 'exiledWith')) marks.push({ type: 'choose', seat: first.table.cards[iid].owner, iid, key: 'exiledWith', value: null });
+    }
     const second = entry.length || marks.length
       ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }) : [])], overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
