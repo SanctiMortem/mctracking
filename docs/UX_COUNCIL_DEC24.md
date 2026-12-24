@@ -161,3 +161,8 @@ Seen only before the changes, then changed from code and tests: face-down cards,
 modal costs, game over. Reviewed from code only: forced attackers and blockers, reveals, hands shown, attachments.
 
 Not checked on a real phone, with VoiceOver or TalkBack, or in a game between two phones.
+
+Tests (`rules game table hooks i18n`): 3,057 passed, 4 failed. One was a test of the camera's old side margin, now updated
+and passing. Three are time limits on a machine that other sessions were loading: `rulesBoard`'s first test (passes with
+a longer limit), `soloResume` "offers Resume game" and `allWillBeOne`'s 120 triggers. All three also miss their limits on
+the code from before this branch. TypeScript: 23 errors, the known baseline, none in the files changed here.
