@@ -2482,6 +2482,19 @@ class Live {
         if (!got) { this.snap = beforePay; this.note(`${def.name} isn't cast: its cost wasn't paid (601.2h)`); return false; }
         this.tapSources(seat, { sources: got.map((s) => ({ iid: s.iid, index: s.index })) });
       }
+      // 601.2c, 601.2f: the sheet was paid before the targets were chosen. When they make it cost more ("spells that
+      // target this cost {2} more") and what was chosen paid the price shown, the rest comes from the player's other sources.
+      else if (paidNow && pay && !pay.self && parts && total && priced.targets) {
+        const shown = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, { ...priced, targets: undefined });
+        const key = String(seat), pool = this.snap.pool?.[key];
+        if (shown && total.total > shown.total && payFromPool(pool, shown.parts) && !payFromPool(pool, parts)) {
+          const got = autoPayment(this.view, this.behaviourOf, seat, parts, { pool, tied: this.snap.tied?.[key] }, { payFor: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) }, exclude: helped.flatMap((ev) => ('iids' in ev ? ev.iids : [])), life: this.table.players[seat]?.life });
+          if (got?.length) {
+            this.note(`${def.name} costs ${total.total - shown.total} more for its targets: ${who} also taps ${got.map((s) => nameOfCard(this.table, s.iid)).join(', ')} (601.2f)`);
+            this.tapSources(seat, { sources: got.map((s) => ({ iid: s.iid, index: s.index })) });
+          }
+        }
+      }
       const floating = poolTotal(this.snap.pool?.[String(seat)]);
       this.flexAdded[String(seat)] = 0;
       const gives = this.payMana(seat, altPick ? altPick.mana : ownManaCost(def), (backDef ? castValue : def.manaValue) ?? 0, backDef ? castName : def.name, { x: cast.x, extra: cast.commanderTax, self: pay?.self, ...(paidNow ? { strict: true } : {}), ...(parts ? { parts } : {}), short: pay?.short, for: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) } });
