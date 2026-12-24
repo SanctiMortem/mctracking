@@ -267,3 +267,43 @@ describe('PC-13: "put a +1/+1 counter on it, then double the +1/+1 counters on i
     expect(g.log.some((e) => 'double' in e)).toBe(false);
   });
 });
+
+describe('PC-14: a permanent\'s activated ability works only on the battlefield (113.6)', () => {
+  const CARDS: Record<string, CardSpec> = { Altar: ['Artifact', '', undefined, 3], Idol: ['Artifact', '', undefined, 2], Ember: ['Creature — Elemental', '', ['1', '1'], 2] };
+  const RECORDS = {
+    Altar: rec('Altar', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] }], isManaAbility: true }] as never),
+    Idol: rec('Idol', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{1}' }], effects: [{ kind: 'gain_life', who: 'you', amount: 1 }], isManaAbility: false }] as never),
+    // "{1}: Return this card from your graveyard to your hand", with no zone written down (113.6m).
+    Ember: rec('Ember', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{1}' }], effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'hand' }], isManaAbility: false }] as never),
+  };
+  const scene = (zone: 'graveyard' | 'hand' | 'battlefield') => {
+    const g = table(CARDS, [['Altar', 'Idol', 'Ember', 'Bear'], []], RECORDS, false);
+    const ids = { Altar: g.hand('Altar'), Idol: g.hand('Idol'), Ember: g.hand('Ember') };
+    g.put(0, 'Bear');
+    if (zone !== 'hand') setup(g, { type: 'move', seat: 0, iids: Object.values(ids), to: zone });
+    g.act({ kind: 'start' });
+    const use = (name: keyof typeof ids) => ({ kind: 'activate', seat: 0, iid: ids[name], index: 0, pay: { self: true } }) as never;
+    return { g, use };
+  };
+
+  it.each(['graveyard', 'hand'] as const)('in the %s: refused, mana ability or not, and nothing is sacrificed', (zone) => {
+    const { g, use } = scene(zone);
+    expect(g.refusal(use('Altar'))).toMatch(/Altar: that ability works only while it is on the battlefield \(113\.6\)/);
+    expect(g.refusal(use('Idol'))).toMatch(/113\.6/);
+    expect(names(g, 'battlefield')).toEqual(['Bear']);
+  });
+
+  it('on the battlefield it works', () => {
+    const { g, use } = scene('battlefield');
+    g.act(use('Altar'));
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true));
+    expect(names(g, 'graveyard')).toContain('Bear');
+  });
+
+  it('an ability that returns its own card from the graveyard still works there', () => {
+    const { g, use } = scene('graveyard');
+    g.act(use('Ember'));
+    settle(g);
+    expect(names(g, 'hand')).toContain('Ember');
+  });
+});

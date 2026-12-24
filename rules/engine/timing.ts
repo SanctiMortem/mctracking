@@ -176,11 +176,23 @@ export function activationCostFromOthers(view: EngineView, behaviourOf: Behaviou
 }
 
 /**
- * Why this ability can't be activated now whatever the timing (602.5b): its "Activate only if …"
- * doesn't hold, or it's "activate only once each turn" and was used. Null when it can (or the engine
+ * 113.6: where an activated ability works. The battlefield unless the record names another zone; an ability that
+ * discards or returns its own card from a hand or graveyard works there (113.6m), also when no zone was written down.
+ */
+function worksFrom(a: Extract<Ability, { kind: 'activated' }>): string {
+  if (a.zone) return a.zone;
+  const own = (p: object) => (p as { what?: { quantifier?: string } }).what?.quantifier === 'this';
+  if (a.costs.some((c) => c.kind === 'discard' && own(c))) return 'hand';
+  return a.effects.some((e) => e.kind === 'return_from_graveyard' && own(e)) ? 'graveyard' : 'battlefield';
+}
+
+/**
+ * Why this ability can't be activated now whatever the timing: its card isn't on the battlefield
+ * where the ability works (113.6), or (602.5b) its "Activate only if …" doesn't hold, or it's "activate only once each turn" and was used. Null when it can (or the engine
  * can't tell: then the player is asked as they activate it).
  */
 export function activationProblem(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number, ability: Extract<Ability, { kind: 'activated' }>, name = 'This ability', x?: number): string | null {
+  if (worksFrom(ability) === 'battlefield' && !view.table.players.some((p) => p.zones.battlefield.includes(iid))) return `${name}: that ability works only while it is on the battlefield (113.6)`;
   if (ability.oncePerTurn && view.overlay.memory?.turn === view.table.turn && view.overlay.memory.fired[activationKey(view, iid, face, index)]) return `${name}: activate only once each turn (602.5b)`;
   if (ability.restriction !== undefined && restrictionHolds(view, behaviourOf, seat, iid, ability, x) === false) return `${name}: activate only if ${conditionWords(ability.restriction)} (602.5b)`;
   // 702.177a: an exhaust ability is activated only once (for as long as the permanent stays the same object).
