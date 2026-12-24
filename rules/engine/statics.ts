@@ -173,7 +173,7 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   const kept = (ts: number) => !chars.noAbilities || (chars.lostAbilitiesAt !== undefined && ts >= chars.lostAbilitiesAt);
   const extra: Ability[] = [];
   for (const s of activeStatics(view, behaviourOf)) {
-    if (s.effect.kind === 'grant_all' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
+    if (s.effect.kind === 'grant_all' && (s.effect.what.zone ?? 'battlefield') === 'battlefield' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }

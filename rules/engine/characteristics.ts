@@ -468,6 +468,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (s.effect.kind !== 'grant_all' || before(w, s.timestamp)) return;
       // "Spells you cast … have cascade" is about spells on the stack, never the permanents they become (113.6).
       if (s.effect.what.noun === 'spell') return;
+      // "Each nonland card in your graveyard has escape", "cards in your hand have warp": those cards, never a permanent (113.6, 611.3a).
+      if (s.effect.what.zone !== undefined && s.effect.what.zone !== 'battlefield') return;
       if (s.effect.removeAll) w.keywords.clear();
       for (const r of s.effect.remove ?? []) w.keywords.delete(r.toLowerCase());
       for (const raw of s.effect.keywords) { const k = withChoice(raw.toLowerCase(), s.sourceIid).toLowerCase(); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }

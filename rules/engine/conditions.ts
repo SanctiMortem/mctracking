@@ -140,6 +140,7 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
     if (whose === 'any_opponent' && p.seat !== pick) continue;
     if (whose === 'that_player' && p.seat !== env.context?.player) continue;
     for (const iid of p.zones[zone] ?? []) {
+      if (env.overlay?.spells?.includes(iid)) continue; // on the stack, not in the zone it was cast from (601.2a)
       const seen = objInfo(env.table, iid);
       if (!seen) continue; // a card this phone can't see
       // 603.7c, 607.2a: "those cards still exiled" in a delayed trigger: only the cards its effect was about.
@@ -244,7 +245,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'life_total': return one === null ? null : one < 0 ? env.overlay?.goldfish?.life ?? null : env.table.players[one]?.life ?? null;
       // 702.105a (dethrone): the most life any player still in the game has.
       case 'greatest_life_total': return Math.max(...live(env).map((s) => env.table.players[s].life), ...(env.overlay?.goldfish ? [env.overlay.goldfish.life] : []));
-      case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.length ?? 0;
+      case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.filter((x) => !env.overlay?.spells?.includes(x)).length ?? 0; // (601.2a: a spell on the stack isn't in the hand)
       // 903.4: how many colours are in the colour identity of that player's commanders (War Room).
       case 'commander_identity_colors': return one === null ? null : commanderColours(env.table, one).length;
       // 103.4 / 903.7: the life total players start with (this table plays Commander).

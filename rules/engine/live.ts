@@ -73,6 +73,15 @@ import { castInfo, handsShown, looksAtTop, nextFreeCasts } from './restrictions'
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
 /** The steps of the combat phase (506.1): mana kept "until end of combat" stays through these. */
 const COMBAT_STEPS = new Set<string>(['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
+/** 601.2a: the cards of the spells on the stack, kept beside the table so that no count takes them for cards of the zone they were cast from. */
+function withSpellCards<T extends Pick<RulesSnapshot, 'stack' | 'overlay'>>(snap: T): T {
+  const now = snap.stack.items.flatMap((i) => (i.kind === 'spell' && !i.copy && i.source.iid ? [i.source.iid] : []));
+  const was = snap.overlay.spells;
+  if (now.length === (was?.length ?? 0) && now.every((x, k) => was![k] === x)) return snap;
+  const { spells: _s, ...overlay } = snap.overlay;
+  void _s;
+  return { ...snap, overlay: now.length ? { ...overlay, spells: now } : overlay } as T;
+}
 /** How much unspent mana each seat has (plain pool and mana with strings attached), or undefined when nobody has any. */
 function unspentOf(snap: Pick<RulesSnapshot, 'pool' | 'tied'>): Record<string, number> | undefined {
   const out: Record<string, number> = {};
@@ -483,7 +492,7 @@ class Live {
   snap: RulesSnapshot;
   constructor(table: TableState, snap: RulesSnapshot, readonly behaviourOf: BehaviourOf, private readonly replay: Answer[] = [], /** The step's random source (shuffles in a resolution): a seeded one replays the same game. */ readonly rng: Rng = defaultRng) {
     this.table = table;
-    this.snap = { ...snap, notes: [], private: {} };
+    this.snap = withSpellCards({ ...snap, notes: [], private: {} });
   }
 
   get view() {
@@ -505,7 +514,7 @@ class Live {
       },
     };
   }
-  set stack(s: StackState) { this.snap = { ...this.snap, stack: s }; }
+  set stack(s: StackState) { this.snap = withSpellCards({ ...this.snap, stack: s }); }
 
   note(...lines: string[]) { this.snap.notes.push(...lines.filter(Boolean)); }
   /**

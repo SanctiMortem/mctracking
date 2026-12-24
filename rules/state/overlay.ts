@@ -96,6 +96,8 @@ export interface RulesOverlay {
   goldfish?: { life: number; poison: number };
   /** Unspent mana each seat has floating now (pool and tied mana together), for "as long as you have six or more unspent mana". Kept by the live engine. */
   unspent?: Record<string, number>;
+  /** The cards of the spells on the stack: each waits at this table in the zone it was cast from, but isn't a card there any more (601.2a). Kept by the live engine with the stack. */
+  spells?: string[];
   /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
   extraCombats?: number;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
