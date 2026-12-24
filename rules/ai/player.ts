@@ -30,7 +30,7 @@ import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
 import { exiledWithGrant } from '@/rules/engine/restrictions';
 import { toxicValue } from '@/rules/engine/keywordAbilities';
-import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestSources, type ManaSource } from '@/rules/engine/mana';
+import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, sourcesCover, suggestSources, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { targetCheck, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
@@ -206,7 +206,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]> } | null = null;
+  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; specific?: Map<string, ManaSource[]> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -264,15 +264,18 @@ export class AiPlayer implements Opponent {
     const chars = this.charsOf(view);
     const out: ManaSource[] = [];
     m.sources.set(exclude ?? '', out);
+    m.specific ??= new Map();
     for (const iid of view.players.flatMap((p) => p.zones.battlefield)) {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat || c.tapped || iid === exclude || c.faceDown) continue;
       if (summoningSick(ev, chars, iid)) continue;
       const b = this.behaviourOf(c.copyOf ?? c.defId);
+      // Every {T} mana ability of the permanent (a painland's {C} and its coloured one, a talisman's): one source
+      // for the permanent, making any of their colours; the pay step then picks the harmless ability that will do.
+      const mine: ManaSource[] = [];
       (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
         if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
         if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
-        if (out.some((o) => o.iid === iid)) return;
         if (activationProblem(ev, this.behaviourOf, this.seat, iid, c.faceIndex, index, a, b?.name)) return;
         const makes = abilityMana(ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
@@ -280,10 +283,33 @@ export class AiPlayer implements Opponent {
         const options = yieldColours(manaYields(ev, this.behaviourOf, this.seat, iid, a.effects));
         // A land with a {T} ability of its own besides mana (a utility land) is tapped for mana after the plain lands.
         const utility = /\bLand\b/.test(tl) && this.hasTapUtility(b, c.faceIndex);
-        out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? (utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
+        const harmless = a.effects.every((e) => e.kind === 'add_mana');
+        mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: (/\bLand\b/.test(tl) ? (utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + (harmless ? 0 : 0.25) });
       });
+      if (!mine.length) continue;
+      mine.sort((x, y) => x.rank - y.rank || x.index - y.index);
+      m.specific!.set(iid, mine);
+      if (mine.length === 1 || !mine.every((x) => poolTotal(x.makes) === 1)) { out.push([...mine].sort((x, y) => poolTotal(y.makes) - poolTotal(x.makes) || x.rank - y.rank)[0]); continue; }
+      const colours = [...new Set(mine.flatMap((x) => (x.options?.length ? x.options : (Object.keys(x.makes) as ManaKey[]).filter((k) => k !== 'any'))))];
+      out.push(colours.length <= 1 ? mine[0] : { iid, index: mine[0].index, makes: { any: 1 }, options: colours, rank: mine[0].rank });
     }
     return out;
+  }
+
+  /**
+   * For each permanent the payment taps, the mana ability to use: the first that still pays the cost with the others
+   * (harmless before one that deals damage, as `manaSources` ordered them).
+   */
+  private whichAbility(view: TableState, pool: Parameters<typeof suggestSources>[0], parts: Parameters<typeof suggestSources>[1], got: ManaSource[]): { iid: string; index: number }[] {
+    const spec = this.memoFor(view).specific;
+    const chosen = [...got];
+    for (let i = 0; i < chosen.length; i++) {
+      const alts = spec?.get(chosen[i].iid);
+      if (!alts || alts.length < 2) continue;
+      const fit = alts.find((a) => sourcesCover(pool, parts, chosen.map((x, j) => (j === i ? a : x))));
+      if (fit) chosen[i] = fit;
+    }
+    return chosen.map((g) => ({ iid: g.iid, index: g.index }));
   }
 
   /** The payment for casting `iid`: sources to tap, null when it can't be paid, 'none' when nothing is to pay. */
@@ -293,7 +319,7 @@ export class AiPlayer implements Opponent {
     if (!sc || !costTotal(sc.parts)) return 'none';
     if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
     const got = suggestSources(s.pool?.[String(this.seat)], sc.parts, this.manaSources(view));
-    return got ? { sources: got.map((g) => ({ iid: g.iid, index: g.index })) } : null;
+    return got ? { sources: this.whichAbility(view, s.pool?.[String(this.seat)], sc.parts, got) } : null;
   }
 
   payForAbility(view: TableState, iid: string, mana: string, x = 0): { sources: { iid: string; index: number }[] } | 'none' | null {
@@ -301,7 +327,7 @@ export class AiPlayer implements Opponent {
     const parts = parseCost(mana, x);
     if (!costTotal(parts) || payFromPool(s.pool?.[String(this.seat)], parts)) return 'none';
     const got = suggestSources(s.pool?.[String(this.seat)], parts, this.manaSources(view, iid));
-    return got ? { sources: got.map((g) => ({ iid: g.iid, index: g.index })) } : null;
+    return got ? { sources: this.whichAbility(view, s.pool?.[String(this.seat)], parts, got) } : null;
   }
 
   // ── Deciding ──

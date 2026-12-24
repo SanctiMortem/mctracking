@@ -20,12 +20,18 @@ const CARDS: Record<string, CardSpec> = {
   'Green Cub': ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
   'Ramp Sorcery': ['Sorcery', '', undefined, 2, '{1}{G}'],
   'Twin Bear': ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  Plains: ['Basic Land — Plains', '({T}: Add {W}.)'],
+  'Sore Ford': ['Land', '', undefined, 0],
+  'Tri Beast': ['Creature — Beast', '', ['4', '4'], 3, '{R}{G}{W}'],
+  'Two Beast': ['Creature — Beast', '', ['3', '3'], 2, '{1}{G}'],
 };
 const RECS: Record<string, CardBehaviour> = {
   // {T}, pay 1 life, sacrifice this: search for a basic land card, put it onto the battlefield.
   'Dusty Flats': rec('Dusty Flats', [act([{ kind: 'tap' }, { kind: 'pay_life', amount: 1 }, { kind: 'sacrifice', what: { quantifier: 'this' } }], [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['land'], supertypes: ['basic'], noun: 'card' }, to: 'battlefield', shuffle: true }])]),
   // As an additional cost, sacrifice a creature. Draw two cards.
   'Grave Pact Bolt': { ...spell('Grave Pact Bolt', []), faces: [{ name: 'Grave Pact Bolt', abilities: [{ kind: 'spell', additionalCosts: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'draw', who: 'you', amount: 2 }] }] }] } as unknown as CardBehaviour,
+  // A painland: {T}: add {C}; {T}: add {R} or {W}, and it deals 1 damage to you.
+  'Sore Ford': rec('Sore Ford', [mana(['{C}']), { kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{R}', '{W}'], choice: 'one_of' }, { kind: 'damage', to: 'you', amount: 1 }], isManaAbility: true }]),
   // Search for a basic land card, put it onto the battlefield tapped.
   'Ramp Sorcery': spell('Ramp Sorcery', [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['land'], supertypes: ['basic'], noun: 'card' }, to: 'battlefield', tapped: true, shuffle: true }]),
 };
@@ -73,5 +79,22 @@ describe('PC-34: fetch lands and land searches', () => {
     const p = ai(g);
     expect(decide(g, p)).toMatchObject({ kind: 'cast', iid: g.hand('Ramp Sorcery') });
     expect(p.why).toMatch(/mana first/);
+  });
+});
+
+describe('PC-35: every mana ability of a permanent counts', () => {
+  it('a painland whose first ability makes {C} still pays the {R} of a three-colour card (its coloured ability)', () => {
+    const g = game([['Forest', 'Plains', 'Sore Ford', 'Tri Beast'], []], [['Forest', 'Plains', 'Sore Ford'], []]);
+    const a = decide(g, ai(g)) as Extract<RulesAction, { kind: 'cast' }>;
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Tri Beast') });
+    expect(a.pay?.sources).toContainEqual({ iid: g.field('Sore Ford')[0], index: 1 });
+    g.act(a);
+  });
+
+  it('for generic mana the painland uses its harmless {C}', () => {
+    const g = game([['Forest', 'Sore Ford', 'Two Beast'], []], [['Forest', 'Sore Ford'], []]);
+    const a = decide(g, ai(g)) as Extract<RulesAction, { kind: 'cast' }>;
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Two Beast') });
+    expect(a.pay?.sources).toContainEqual({ iid: g.field('Sore Ford')[0], index: 0 });
   });
 });
