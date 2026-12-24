@@ -38,7 +38,7 @@ import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, compareWords, conditionWords, effectWords, optionWords, specWords } from './words';
 import { tick } from '../engine/budget';
-import { AGE, mark, PART } from './parts';
+import { AGE, mark, PART, STEP } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 
@@ -1377,7 +1377,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** The spells and abilities this item targets (or targeted: one it just countered is still known here). */
   const targetedStackItems = (): StackItem[] => Object.values(legal).flat().flatMap((t) => { const it = 'stackId' in t ? ctx.stackItems?.find((x) => x.id === t.stackId) : undefined; return it ? [it] : []; });
   /** How many separate events (603.2c) and delayed triggers this resolution has made so far (see parts.ts). */
-  let part = 0, age = 0;
+  let part = 0, age = 0, step = 0;
   /** What follows is a separate event from what this resolution did before it. */
   const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); };
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
@@ -1908,13 +1908,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
+  let looping = 0; // inside "for each …": all its passes are one event (608.2f)
+  /** What follows is a later instruction than what this resolution did before it (608.2c). Only told apart once cards have moved. */
+  const nextStep = () => { if (out.tableEvents.some((e) => e.type === 'move' || e.type === 'mill')) mark(out.tableEvents, STEP, step++); };
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
     tick(`resolving ${item.text || 'an ability'}`);
     const saved = parent;
     if (top) parent = i;
     nowAt = [out.tableEvents.length, out.overlayEvents.length];
-    if ('newEvent' in e && e.newEvent) newEvent();
+    const apart = 'newEvent' in e && !!e.newEvent;
+    if (apart) newEvent();
+    // "Destroy target creature and target land" is one instruction written as two effects of one kind.
+    if (apart || (!looping && effects[i - 1]?.kind !== e.kind)) nextStep();
+    if (e.kind === 'for_each') looping++;
     one(e, top ? i : parent);
+    if (e.kind === 'for_each') looping--;
     parent = saved;
   });
 
@@ -3487,7 +3495,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const n = amount(e.times);
         if (n === null) return manual('repeat …');
         // One at a time: each pass is an event of its own (603.2c).
-        for (let k = 0; k < n; k++) { if (k) newEvent(); run(e.effects, false); }
+        for (let k = 0; k < n; k++) { if (k) { newEvent(); nextStep(); } run(e.effects, false); }
         return;
       }
       case 'extra_combat': {
@@ -4110,6 +4118,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const all = [...out.tableEvents, ...(out.gameEvents ?? [])];
     if (part) mark(all, PART, part);
     if (age) mark(all, AGE, age);
+    if (step) mark(out.tableEvents, STEP, step);
   } catch (err) {
     if (err instanceof NeedsAnswer) {
       return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };

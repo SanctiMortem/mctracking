@@ -23,7 +23,7 @@ import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, StaticEffect, TriggerEvent } from '../behaviour/types';
 import { defIdOf, enchantedPlayerOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
-import { partOf } from './parts';
+import { partOf, stepOf } from './parts';
 import { tick } from '../engine/budget';
 
 export type GameEvent =
@@ -651,15 +651,33 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   }
   const seats = [...new Set([...lookForward, ...lookBack].map((l) => l.controller))];
 
+  // Which instruction of the resolution each permanent first left the battlefield in, and last entered it in.
+  const leftIn = new Map<string, number>(), enteredIn = new Map<string, number>();
+  for (const e of events) {
+    const n = stepOf(e);
+    if (n === undefined || (e.kind !== 'leaves' && e.kind !== 'enters') || !e.obj.iid) continue;
+    if (e.kind === 'enters') enteredIn.set(e.obj.iid, n);
+    else if (!leftIn.has(e.obj.iid)) leftIn.set(e.obj.iid, n);
+  }
+
   for (const ev of withDerived(events)) {
     const back = LOOKS_BACK(ev);
+    const put = ev.kind === 'to_graveyard' || ev.kind === 'to_command';
+    const step = stepOf(ev);
     // Each ability is heard from where 603.10 looks for it: when the event looks back, the battlefield just before it for
-    // most abilities, the one just after it for the "from anywhere" ones.
-    const before = back ? lookBack.filter((l) => l.zone === 'battlefield') : [];
+    // most abilities, the one just after it for the "from anywhere" ones: that is not the end of the resolution, a later
+    // instruction may have taken the permanent away (it did see the event) or brought it (it didn't).
+    const before = back || (put && step !== undefined && leftIn.size) ? lookBack.filter((l) => l.zone === 'battlefield') : [];
     const now = lookForward.filter((l) => l.zone === 'battlefield');
     /** Is this the wrong moment to hear that ability from (it is heard from the other list)? `at`: the listener's place in `listeners`. */
-    const elsewhere = (a: Extract<Ability, { kind: 'triggered' }>, at: number) => back && at < before.length + now.length && (at >= before.length) !== fromAnywhere(a.event, ev);
-    const listeners = [
+    const elsewhere = (a: Extract<Ability, { kind: 'triggered' }>, at: number) => {
+      if (at >= before.length + now.length) return false;
+      const old = at < before.length;
+      if (!put || !fromAnywhere(a.event, ev)) return old !== back;
+      const iid = listeners[at].iid;
+      return step === undefined ? old : old ? !((leftIn.get(iid) ?? -1) > step) : (enteredIn.get(iid) ?? -1) > step;
+    };
+    const listeners: Listener[] = [
       ...before,
       ...now,
       // A card's own "when this leaves your graveyard" is on the card as it was there (603.10a).

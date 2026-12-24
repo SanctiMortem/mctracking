@@ -34,6 +34,44 @@ it('triggers-01: Gitrog and Turntimber Sower leaving with the land do not trigge
   expect(s.all('Plant', 0).length).toBe(0); // no Sower Plant
 });
 
+// 603.2, 603.6a, 603.6c: "from anywhere" is heard by the permanents there right after that one event, not at the end of the whole
+// resolution. One entry per case: the spell's effects, and how many cards The Gitrog Monster draws.
+const each = (...anyTypes: string[]) => ({ quantifier: 'each', anyTypes });
+const GITROG: [string, unknown[], number][] = [
+  ['the land goes, then a later instruction exiles it: it saw the land go', [{ kind: 'destroy', what: each('land') }, { kind: 'exile', what: each('creature') }], 1],
+  ['a land is milled, then a later instruction destroys it: it saw the land go', [{ kind: 'mill', who: 'you', amount: 1 }, { kind: 'destroy', what: each('creature') }], 1],
+  ['it is exiled first, then the land goes', [{ kind: 'exile', what: each('creature') }, { kind: 'destroy', what: each('land') }], 0],
+  ['it dies together with the land', [{ kind: 'destroy', what: each('land', 'creature') }], 0],
+  ['one instruction written as two destroys (Decimate) takes the land and it', [{ kind: 'destroy', what: each('land') }, { kind: 'destroy', what: each('creature') }], 0],
+  ['it stays', [{ kind: 'destroy', what: each('land') }, { kind: 'gain_life', who: 'you', amount: 1 }], 1],
+];
+for (const [what, effects, draws] of GITROG) it(`triggers-01: Gitrog: ${what}`, () => {
+  const s = new Scene([{ hand: ['Fell'], battlefield: ['The Gitrog Monster', 'Swamp'], library: ['Island', 'Island', 'Island', 'Island'] }, { library: ['Island'] }], {
+    extra: [made('Fell', 'Sorcery', 'Made up.')], behaviours: { Fell: rec('Fell', [{ kind: 'spell', effects }]) },
+  });
+  s.start();
+  const hand = s.t.players[0].zones.hand.length - 1; // the spell itself
+  s.cast('Fell');
+  s.drain('fell');
+  expect(s.errors).toEqual([]);
+  expect(s.t.players[0].zones.hand.length - hand).toBe(draws);
+});
+
+it('triggers-01: Gitrog put onto the battlefield after the land went, in the same resolution, does not trigger', () => {
+  const s = new Scene([{ hand: ['Fell'], battlefield: ['Swamp'], graveyard: ['The Gitrog Monster'], library: ['Island', 'Island', 'Island'] }, { library: ['Island'] }], {
+    extra: [made('Fell', 'Sorcery', 'Made up.')],
+    behaviours: { Fell: rec('Fell', [{ kind: 'spell', effects: [{ kind: 'destroy', what: each('land') }, { kind: 'move', what: { quantifier: 'each', types: ['creature'], zone: 'graveyard', owner: 'you' }, to: 'battlefield' }] }]) },
+  });
+  s.start();
+  const hand = s.t.players[0].zones.hand.length - 1; // the spell itself
+  s.cast('Fell');
+  s.drain('fell');
+  expect(s.errors).toEqual([]);
+  expect(s.zoneOf(s.find('The Gitrog Monster', 0, 'battlefield'))).toBe('battlefield');
+  expect(s.zoneOf(s.find('Swamp', 0, 'graveyard'))).toBe('graveyard');
+  expect(s.t.players[0].zones.hand.length).toBe(hand);
+});
+
 // 603.6c: "from anywhere" about the card itself works from the graveyard, where it has the ability again. The controls guard triggers-01.
 for (const card of ['Kozilek, Butcher of Truth', 'Vigor']) for (const blank of [false, true]) it(`triggers-X03: ${card} ${blank ? 'without abilities' : 'with its abilities (control)'} dies: shuffled into the library`, () => {
   const R = 'Hush', D = 'Fell';
