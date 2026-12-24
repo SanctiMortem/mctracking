@@ -13,6 +13,8 @@ import { STEPS, type Step, type TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { snapshotOf } from '@/rules/engine/live';
+import { afterPhase } from '@/rules/engine/turn';
+import type { RulesOverlay } from '@/rules/state/overlay';
 
 import { STEP_LABEL } from './RulesPanel';
 import { tableStyles } from './Sheet';
@@ -24,9 +26,10 @@ import { ComingUpPill } from './ComingUp';
 const SEAT = 0;
 
 /** "next: Attackers": the step after this one (untap and cleanup are never stopped in); after End, the turn ends. */
-function nextStepWord(step: Step): string {
+function nextStepWord(step: Step, overlay?: RulesOverlay): string {
   const i = STEPS.indexOf(step);
-  const after = STEPS.slice(i + 1).find((s) => s !== 'cleanup' && s !== 'untap');
+  // (Additional combat phases still to come: the turn goes back into combat, 500.8.)
+  const after = step === 'end_of_combat' || step === 'main2' ? afterPhase(step === 'main2' ? 'main2' : 'combat', overlay).step : STEPS.slice(i + 1).find((s) => s !== 'cleanup' && s !== 'untap');
   return after ? tw('label.next', { step: STEP_LABEL[after] }) : tw('label.nextTurn');
 }
 
@@ -37,7 +40,7 @@ export function turnLabelWords(state: TableState): { turn: string | null; acting
   // The turn and step, with the rules engine on (it knows the step); raised hands ("hold my next priority") after it.
   const hands = (snap?.holds ?? []).filter((s) => s !== SEAT).map(name).filter(Boolean);
   // …and where Next step goes from here (only when it would move: an empty stack, nothing asked).
-  const next = snap && state.step && !snap.stack.items.length && !snap.pending ? nextStepWord(state.step) : '';
+  const next = snap && state.step && !snap.stack.items.length && !snap.pending ? nextStepWord(state.step, snap.overlay) : '';
   const step = snap && state.step && state.phase === 'playing'
     ? [tw('label.step', { n: state.turn, step: STEP_LABEL[state.step] }), next, hands.length ? `✋ ${hands.join(', ')}` : ''].filter(Boolean).join(' · ')
     : null;

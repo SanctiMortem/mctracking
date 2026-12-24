@@ -82,6 +82,7 @@ const STRUCTS: Record<string, Fields> = {
 /** Amount objects are told apart by their first key. */
 const AMOUNT_BY_KEY: Record<string, Fields> = {
   countOf: { countOf: 'ObjectSpec' },
+  manaSpentFrom: { manaSpentFrom: 'ObjectSpec' },
   stat: { stat: STAT, of: 'ObjectSpec' },
   aggregate: { aggregate: `'greatest'|'total'`, stat: STAT, among: 'ObjectSpec' },
   counters: { counters: 'string', on: 'ObjectSpec / Who' },
@@ -156,6 +157,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       dig: { who: 'Who', amount: 'Amount', reveal: 'boolean?', take: 'Take?', rest: `'top_any_order'|'bottom_any_order'|'bottom_random'|'graveyard'|'exile'|'shuffle'|'stay'|'hand'` },
       impulse: { who: 'Who', from: 'Who', amount: 'Amount', mode: `'play'|'cast'`, until: `Duration / 'end_of_next_turn'|'resolution'`, free: 'boolean?', what: 'ObjectSpec?', faceDown: 'boolean?', anyManaType: 'boolean?', rest: `'bottom_random'|'bottom_any_order'|'graveyard'?`, limit: 'number?', altCosts: 'Cost[]?' },
       may_play: { who: 'Who', what: 'ObjectSpec', mode: `'play'|'cast'`, until: 'Duration', free: 'boolean?', anyManaType: 'boolean?', costChange: 'string?', costChangeFor: `'opponent'?` },
+      cast_now: { who: 'Who', what: 'ObjectSpec', exileAfter: 'boolean?', then: 'Effect[]?' },
       cast_free: { who: 'Who', what: 'ObjectSpec', mode: `'play'|'cast'?`, optional: 'boolean?' },
       roll_die: { who: 'Who', sides: 'number', results: 'DieResult[]?' },
       copy_spell: { who: 'Who?', what: 'ObjectSpec', newTargets: 'boolean?', times: 'Amount?', exceptions: 'CopyExceptions?' },
@@ -284,6 +286,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
         during: `'your_turn'|'opponents_turns'|'combat'?`, by: 'ObjectSpec?', whom: 'ObjectSpec?', unless: 'UnlessPay?', detail: 'string?', counter: 'string?', limit: 'number?', planeswalkers: 'boolean?',
       },
       goaded: { what: 'ObjectSpec' },
+      may_exert: { what: 'ObjectSpec' },
       choose_combat: { who: 'Who', attackers: 'boolean?', blockers: 'boolean?' },
       must: { what: 'ObjectSpec', action: `'attack'|'block'|'be_blocked'`, all: 'boolean?', whom: `'you'|'opponent'|'opponent_most_life'?` },
       extra_block: { what: 'ObjectSpec', amount: `number / 'any'` },
@@ -331,7 +334,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       enters_as_copy: { of: 'ObjectSpec', optional: 'boolean?', except: 'string?', exceptions: 'CopyExceptions?', duration: 'Duration?' },
       multiply: {
         source: 'ObjectSpec?', noncombatOnly: 'boolean?', during: `'your_turn'|'opponents_turns'?`, to: 'ObjectSpec / Who?', cause: 'TriggerEvent?',
-        what: `'tokens'|'counters'|'damage'|'life_gain'|'life_loss'|'triggers'|'mana'|'draws'`, factor: 'number?', round: `'down'|'up'?`, plus: 'number?', who: `${PLAYER3}?`,
+        what: `'tokens'|'counters'|'damage'|'life_gain'|'life_loss'|'triggers'|'mana'|'draws'`, factor: 'number?', round: `'down'|'up'?`, plus: 'number?', plusAmount: 'Amount?', who: `${PLAYER3}?`,
         filter: 'ObjectSpec / string?', counter: 'string?', atLeast: 'Amount?', effectOnly: 'boolean?', also: 'TokenSpec?',
       },
       instead: { event: 'TriggerEvent / Would', effects: 'Effect[]', optional: 'boolean?' },

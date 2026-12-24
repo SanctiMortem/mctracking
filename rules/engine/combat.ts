@@ -31,7 +31,7 @@ import { shieldEvents } from './shields';
 import { excessDamage, lifelinkGain } from './excess';
 import { permanentQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
-export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string; /** Its cost to attack was paid or settled by the table driver (508.1h). */ paid?: boolean }
+export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string; /** Its cost to attack was paid or settled by the table driver (508.1h). */ paid?: boolean; /** Its controller exerts it as it attacks (701.43d, 508.1g). */ exert?: boolean }
 export interface BlockDecl { blocker: string; attacker: string }
 /** Damage assignment for one attacker (or a blocker blocking several): where its damage goes. */
 export type Assignment = { to: { seat: SeatId } | { iid: string }; amount: number }[];
@@ -483,6 +483,8 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
   // 508.1f: attacking creatures without vigilance become tapped.
   const tap = decl.filter((a) => !has(ctx.chars(a.iid), 'vigilance')).map((a) => a.iid);
   if (tap.length) out.tableEvents.push({ type: 'tap', seat, iids: tap, tapped: true });
+  // 508.1g, 701.43d: the creatures exerted as they attack; "when you do" triggers now, as attackers are declared.
+  for (const a of decl) if (a.exert) out.tableEvents.push({ type: 'choose', seat, iid: a.iid, key: 'exerted', value: String(table.turn) }, { type: 'choose', seat, iid: a.iid, key: 'exertedBy', value: String(seat) });
   const combat: CombatState = {
     attackingSeat: seat,
     attackers: decl.map((a) => ({ iid: a.iid, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}), blockedBy: [], blocked: false })),
@@ -493,6 +495,7 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     const defenders = [...new Set(decl.map((a) => a.defender))];
     out.gameEvents.push({ kind: 'attack_declared', seat, count: decl.length, defenders, attackers: decl.map((a) => a.iid), players: [...new Set(decl.filter((a) => !a.planeswalker).map((a) => a.defender))] });
     for (const a of decl) out.gameEvents.push({ kind: 'attacks', obj: ctx.chars(a.iid)!, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}), alone: decl.length === 1 });
+    for (const a of decl) if (a.exert) out.gameEvents.push({ kind: 'keyword_action', seat, name: 'exert', obj: ctx.chars(a.iid)! });
   }
   return out;
 }
@@ -794,6 +797,13 @@ function unmetBlockRequirements(ctx: Ctx, combat: CombatState, perBlocker: Map<s
   const score = reqs.filter((r) => r.ok(perBlocker)).length;
   if (score >= best.score) return null;
   return { words: reqs.filter((r) => !r.ok(perBlocker) && r.ok(best.blocks)).map((r) => r.words), blocks: best.blocks };
+}
+
+/** The declared attackers their controller may exert as they attack (701.43d, 508.1g). */
+export function mayExert(view: EngineView, behaviourOf: BehaviourOf, decl: AttackDecl[], chars?: CharsOf): string[] {
+  const ctx = ctxOf(view, behaviourOf, chars);
+  if (!ctx.statics.some((s) => s.effect.kind === 'may_exert')) return [];
+  return decl.filter((a) => staticsOn(ctx, a.iid, (s) => s.effect.kind === 'may_exert', []).length).map((a) => a.iid);
 }
 
 /**

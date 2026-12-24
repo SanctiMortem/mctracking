@@ -10,7 +10,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
 
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 
 import { ManaSheet, payTitle, QuestionPrompt } from '@/components/table/RulesPanel';
 import { swapSeats, type CardDef, type TableDeck } from '@/game';
@@ -103,7 +103,7 @@ it('pay-01 phone: "I paid another way" is last, asks again, and takes nothing', 
   expect([t.hand(), t.tapped(t.land)]).toEqual([before + 1, false]);
 });
 
-it('pay-08 phone: mana made first in the Mana sheet: the question comes back and the floating mana pays', () => {
+it('pay-08 phone: mana made first in the Mana sheet: the question comes back and the floating mana pays', async () => {
   const t = phone(['Lab Confluence']);
   const before = t.hand();
   const v = t.show();
@@ -114,6 +114,8 @@ it('pay-08 phone: mana made first in the Mana sheet: the question comes back and
   act(() => { t.r().floatMana(src, 'G'); });
   act(() => { t.r().openManaSheet(null); });
   expect(t.q()?.kind).toBe('pay');
+  // (The question waits a moment for the Mana sheet to be gone.)
+  await waitFor(() => expect(t.r().promptBlocked).toBe(false));
   v.rerender(<QuestionPrompt state={t.g().state} rules={t.r()} />);
   fireEvent.press(screen.getByText('Pay {G}'));
   expect([t.hand(), t.r().snap.pool?.['0']?.G ?? 0, t.g().state.players[0].life]).toEqual([before + 1, 0, 39]);

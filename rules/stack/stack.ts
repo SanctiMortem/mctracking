@@ -99,8 +99,11 @@ export interface TriggerContext {
   costChosen?: boolean;
   /** For a "one or more" batch: each object's last known information, by the iid in `iids` (608.2h: "the total power of those creatures"). */
   lkis?: Record<string, NonNullable<TriggerContext['lki']>>;
-  /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
-  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[] };
+  /**
+   * 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack.
+   * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
+   */
+  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[]; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */

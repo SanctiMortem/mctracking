@@ -1602,6 +1602,7 @@
       "to": "¿Pagar {{cost}}? ({{words}})",
       "toDraw": "¿Pagar {{cost}} para robar una carta?",
       "toDrawMany": "¿Pagar {{cost}} para robar {{n}} cartas?",
+      "toCast": "¿Pagar {{cost}} para lanzar {{name}}?",
       "toToken": "¿Pagar {{cost}} para crear una ficha de {{name}}?",
       "or": "¿Pagar {{cost}}? Si no: {{words}}",
       "orDraw": "¿Pagar {{cost}}? Si no, robas una carta",

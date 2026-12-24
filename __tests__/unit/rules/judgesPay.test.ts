@@ -493,9 +493,75 @@ describe('sims-02: "you may tap two untapped creatures"', () => {
       const s = scene([{ battlefield: ['Kitt Kanto, Mayhem Diva', ...Array(others).fill('Lab Bear')], library: lib }, { battlefield: ['Lab Relic'], library: lib }]);
       const log: string[] = [];
       for (let i = 0; i < 40 && s.t.step !== 'declare_attackers' && s.t.turn === 3; i++) step(s, (q) => (q.kind === 'choose_objects' && /attack/.test(q.text) ? [] : undefined), log);
-      expect(log.filter((l) => /Kitt Kanto/.test(l) && /tap two/.test(l))).toHaveLength(others);
+      expect(log.filter((l) => /Kitt Kanto/.test(l) && /tap (two|2)/.test(l))).toHaveLength(others);
       const down = ['Kitt Kanto, Mayhem Diva', 'Lab Bear'].flatMap((n) => s.all(n)).filter((x) => tapped(s, x));
       expect(down).toHaveLength(others ? 2 : 0);
+    }
+  });
+});
+
+describe('open-09: "you may cast that card" as something resolves is paid for (608.2g, 601.2h)', () => {
+  const BOLT = made('Lab Zap', 'Instant', 'Lab Zap deals 1 damage to any target.', { manaCost: '{R}', manaValue: 1 });
+  const BLAZE = made('Lab Blaze', 'Sorcery', 'Lab Blaze deals X damage to any target.', { manaCost: '{X}{R}', manaValue: 1 });
+  const loyal = (s: Scene, name: string) => { const iid = s.find(name, 0, 'battlefield'); s.act({ kind: 'manual', seat: 0, events: [{ type: 'counter', seat: 0, iid, kind: 'loyalty', delta: 4 }] } as never); return iid; };
+  const torch = (lands: number, top = 'Lab Zap') => {
+    const s = scene([{ battlefield: ['Chandra, Torch of Defiance', ...Array(lands).fill('Mountain')], library: [top, ...lib] }, { library: lib }], [BOLT, BLAZE]);
+    s.act({ kind: 'activate', seat: 0, iid: loyal(s, 'Chandra, Torch of Defiance'), index: 0 } as never);
+    return s;
+  };
+  const life = (s: Scene) => s.t.players[1].life;
+  const takes: Ans = (q) => (q.kind === 'choose_objects' ? [q.among.includes('p1') ? 'p1' : q.among[0]] : undefined);
+  const upTapped = (s: Scene) => s.all('Mountain').filter((x) => tapped(s, x)).length;
+  it('open-09: Torch of Defiance: the sheet asks for {R}; paid, the land is tapped and the spell cast, no 2 damage', () => {
+    const s = torch(2);
+    let asked: Question | undefined;
+    drain(s, (q) => { if (q.kind === 'pay') asked = q; return takes(q); });
+    expect(asked).toMatchObject({ costs: '{R}', mana: { cost: '{R}', spell: true }, buys: { say: { do: 'cast', name: 'Lab Zap' } } });
+    expect([life(s), upTapped(s)]).toEqual([39, 1]);
+    expect(notes(s)).not.toMatch(/pay it by hand/);
+  });
+  it('open-09: Torch of Defiance: declined, or with no mana (not asked): not cast, 2 damage', () => {
+    for (const lands of [1, 0]) {
+      const s = torch(lands);
+      const log = drain(s, (q) => (q.kind === 'pay' ? false : takes(q)));
+      expect([life(s), upTapped(s)]).toEqual([38, 0]);
+      expect(log.filter((l) => /paying its costs/.test(l))).toHaveLength(lands);
+      expect(notes(s)).toMatch(/didn't cast Lab Zap/);
+      expect(s.t.players[0].zones.exile.map((x) => s.name(x))).toEqual(['Lab Zap']);
+    }
+  });
+  it('open-09: sources that don\'t cover it are refused and nothing is taken; the question stays', () => {
+    const s = torch(1);
+    for (let i = 0; i < 12 && s.question?.kind !== 'pay'; i++) step(s, takes, []);
+    expect(answer(s, { sources: [] })).toBe(false);
+    expect(errorOf(s)).toMatch(/doesn't cover/);
+    expect(s.question).toMatchObject({ kind: 'pay' });
+    drain(s, takes);
+    expect([life(s), upTapped(s)]).toEqual([39, 1]);
+  });
+  it('open-09: {X} is chosen on the sheet and paid', () => {
+    const s = torch(4, 'Lab Blaze');
+    drain(s, (q) => (q.kind === 'pay' ? { sources: s.all('Mountain').slice(0, 3).map((iid) => ({ iid, index: 0 })), x: 2 } : takes(q)));
+    expect([life(s), upTapped(s)]).toEqual([38, 3]);
+  });
+  it('open-09: mana made while it asks pays for it', () => {
+    const s = torch(1);
+    for (let i = 0; i < 12 && s.question?.kind !== 'pay'; i++) step(s, takes, []);
+    s.act({ kind: 'activate', seat: 0, iid: s.find('Mountain', 0, 'battlefield'), index: 0 } as never);
+    expect(s.question).toMatchObject({ kind: 'pay' });
+    answer(s, { sources: [] });
+    drain(s, takes);
+    expect([life(s), poolOf(s).R ?? 0]).toEqual([39, 0]);
+  });
+  it('open-09: the computer taps its land to cast it, or doesn\'t cast it', () => {
+    for (const lands of [1, 0]) {
+      const s = torch(lands);
+      const ai = new AiPlayer(0, s.behaviourOf);
+      for (let i = 0; i < 60 && (s.snap!.pending || s.snap!.stack.items.length); i++) {
+        const p = s.snap!;
+        if (p.pending && s.question?.kind !== 'choose_objects') { if (!s.act(ai.decide(viewFor(s.t, 0)) as never)) throw new Error(errorOf(s)); } else step(s, takes, []);
+      }
+      expect([life(s), upTapped(s)]).toEqual(lands ? [39, 1] : [38, 0]);
     }
   });
 });

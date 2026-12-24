@@ -532,7 +532,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const g = gameRef.current;
     const s = snapshotOf(g.state);
     if (!catalog || !s || q.kind !== 'pay' || !q.mana) return null;
-    const payFor: PayFor = { kind: 'resolution', iid: q.mana.iid ?? '' };
+    const payFor: PayFor = { kind: q.mana.spell ? 'spell' : 'resolution', iid: q.mana.iid ?? '' };
     const hasX = /\{X\}/i.test(q.mana.cost);
     const view = { table: g.state, overlay: s.overlay };
     const o = { payFor, ...(q.mana.exclude ? { exclude: q.mana.exclude } : {}) };

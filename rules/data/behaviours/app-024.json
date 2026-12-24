@@ -678,7 +678,8 @@
         },
         "op": ">=",
         "right": 8
-       }
+       },
+       "conditionOnTrigger": true
       }
      ]
     }
@@ -726,7 +727,7 @@
      "says": "Sacrificing a nonland does not."
     }
    ],
-   "notes": "Writers identical but both left the land-sacrifice trigger unconditional. By rule 722.2 every ability in the 8+ band needs 8 or more charge counters, so the trigger got the same charge condition as the keyword line (as done for Inspirit in an earlier batch). The 2+ band is an activation restriction. Being a 6/7 creature at 8+ comes from rule 722.2b, not recorded."
+   "notes": "Writers identical but both left the land-sacrifice trigger unconditional. By rule 722.2 every ability in the 8+ band needs 8 or more charge counters, so the trigger got the same charge condition as the keyword line (as done for Inspirit in an earlier batch). The 2+ band is an activation restriction. Being a 6/7 creature at 8+ comes from rule 722.2b, not recorded. The charge condition only gates triggering (conditionOnTrigger): it is no intervening \"if\" (603.4, 113.7a). Judges council 2026-12-24 (open-08)."
   },
   "94b15f1d-827b-45e9-a684-5d0c52ea0a09": {
    "name": "Hide in Plain Sight",

@@ -584,6 +584,7 @@ export function payTitle(q: PayQuestion): string {
   const name = s?.name ?? '';
   if (b.pay) {
     if (s?.do === 'draw') return tw(n === 1 ? 'resolvePay.toDraw' : 'resolvePay.toDrawMany', { cost, n });
+    if (s?.do === 'cast') return tw('resolvePay.toCast', { cost, name });
     if (s?.do === 'token') return tw('resolvePay.toToken', { cost, name });
     return tw('resolvePay.to', { cost, words: b.words });
   }

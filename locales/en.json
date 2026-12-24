@@ -1602,6 +1602,7 @@
       "to": "Pay {{cost}} to {{words}}?",
       "toDraw": "Pay {{cost}} to draw a card?",
       "toDrawMany": "Pay {{cost}} to draw {{n}} cards?",
+      "toCast": "Pay {{cost}} to cast {{name}}?",
       "toToken": "Pay {{cost}} to create a {{name}} token?",
       "or": "Pay {{cost}}? If not: {{words}}",
       "orDraw": "Pay {{cost}}? If not, you draw a card",

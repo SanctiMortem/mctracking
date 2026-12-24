@@ -203,6 +203,8 @@ export type Amount =
   | number
   | 'X'
   | { countOf: ObjectSpec }
+  /** "for each mana from a Treasure spent to cast them" (with `enters_with_counters` about another permanent): how much mana permanents like this made that paid for the permanent entering. */
+  | { manaSpentFrom: ObjectSpec }
   /** "equal to its power", "equal to that card's mana value". */
   | { stat: 'power' | 'toughness' | 'mana_value'; of: ObjectSpec }
   /** "the greatest power among creatures you control" / "the total power of …". */
@@ -411,6 +413,8 @@ export type Effect =
   /** Permission to play/cast specific cards (from exile, graveyard, …). */
   | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean; anyManaType?: boolean; /** "+{2}". */ costChange?: string; /** "A spell cast by an opponent this way costs {2} more": `costChange` applies only when the player allowed is an opponent of this effect's controller. */ costChangeFor?: 'opponent' }
   /** Cast (or, with mode 'play', also play as a land) right now without paying. */
+  /** "You may cast that card" during the resolution, paying its costs (608.2g). `exileAfter`: "if that spell would be put into a graveyard, exile it instead". `then`: "if you do, …", done once it has been cast. */
+  | { kind: 'cast_now'; who: Who; what: ObjectSpec; exileAfter?: boolean; then?: Effect[] }
   | { kind: 'cast_free'; who: Who; what: ObjectSpec; mode?: 'play' | 'cast'; optional?: boolean; /** Cast by suspend's last-counter trigger (702.62a): a creature cast this way has haste. */ alt?: 'suspend' }
   /** Roll a die; the result is `{ ref: 'die_result' }`. `results` lists what each range does, when the card has a table. */
   | { kind: 'roll_die'; who: Who; sides: number; results?: { min: number; max: number; effects: Effect[] }[] }
@@ -628,6 +632,8 @@ export type StaticEffect =
     }
   /** "Enchanted creature is goaded" (701.15): goaded by this permanent's controller for as long as this applies. */
   | { kind: 'goaded'; what: ObjectSpec }
+  /** "You may exert this creature as it attacks" (701.43d): asked as attackers are declared (508.1g). Its "when you do" is a triggered ability on the keyword action `exert` (607.2h). */
+  | { kind: 'may_exert'; what: ObjectSpec }
   /** "`who` chooses which creatures attack / block (and how)": the declarations are that player's to make (the rules still bind them). */
   | { kind: 'choose_combat'; who: Who; attackers?: boolean; blockers?: boolean }
   /**
@@ -729,7 +735,7 @@ export type ReplacementEffect =
   | { kind: 'as_enters_choose'; /** Options that may not be chosen ("a colour other than green"). */ exclude?: string[]; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'basic_land_type' | 'number' | /** One of the card's own named options ("choose Khans or Dragons"): abilities with `chosen` work only for theirs. */ 'option'; /** The names to choose from, for 'option'. */ options?: string[]; /** "Choose two players": how many (with 'player' / 'opponent'); they are `chosen_players`. */ count?: number }
   | { kind: 'enters_as_copy'; of: ObjectSpec; optional?: boolean; except?: string; exceptions?: CopyExceptions; duration?: Duration }
   /** Doubling Season, Hardened Scales (plus 1), Panharmonicon (triggers, plus 1). */
-  | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string; /** "If an EFFECT would put counters": counters put as a cost (a loyalty ability) aren't changed. */ effectOnly?: boolean; /** Tokens only: "those tokens plus an additional [token] are created instead" (614.1a): one more token of this kind for each creation, made with them; nothing is multiplied (`factor` and `plus` are unused). `filter`: which tokens being created make it apply. */ also?: TokenSpec }
+  | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; /** Damage only: "that much damage plus X", X worked out as the damage would be dealt. */ plusAmount?: Amount; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string; /** "If an EFFECT would put counters": counters put as a cost (a loyalty ability) aren't changed. */ effectOnly?: boolean; /** Tokens only: "those tokens plus an additional [token] are created instead" (614.1a): one more token of this kind for each creation, made with them; nothing is multiplied (`factor` and `plus` are unused). `filter`: which tokens being created make it apply. */ also?: TokenSpec }
   /** "If X would happen, Y instead." `event` says what is replaced. */
   | { kind: 'instead'; event: TriggerEvent | { would: string }; effects: Effect[]; optional?: boolean }
   /** "This creature enters prepared" (723.3a): a preparation card's permanent enters with the prepared designation. */

@@ -883,7 +883,7 @@ export class AiPlayer implements Opponent {
   private payAsked(view: TableState, q: Extract<Question, { kind: 'pay' }>, ask: ManaAsk, s: RulesSnapshot, set: (w: string) => void): Answer {
     const me = view.players[this.seat];
     const key = String(this.seat);
-    const o = { payFor: { kind: 'resolution' as const, iid: ask.iid ?? '' }, exclude: ask.exclude, life: me.life > 14 ? ask.life : 0 };
+    const o = { payFor: { kind: ask.spell ? 'spell' as const : 'resolution' as const, iid: ask.iid ?? '' }, exclude: ask.exclude, life: me.life > 14 ? ask.life : 0 };
     const have = { pool: s.pool?.[key], tied: s.tied?.[key] };
     const pays = (x: number) => { try { return autoPayment(this.ev(view), this.behaviourOf, this.seat, parseCost(ask.cost, x), have, o); } catch { return null; } };
     const no = (why: string) => { set(`don't pay ${q.costs}: ${why}`); return false; };
