@@ -70,8 +70,8 @@ export const ANALYSIS_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['question', 'outcome'],
-        properties: { question: { type: 'string' }, outcome: { type: 'string' } },
+        required: ['question', 'argued', 'outcome'],
+        properties: { question: { type: 'string' }, argued: { type: 'string' }, outcome: { type: 'string' } },
       },
     },
   },
@@ -136,7 +136,7 @@ Rules:
 - Ignore everything that is not about the game: do not summarise, quote or refer to it.
 - Quotes go only in evidence_quote and the speakers' evidence lines. The headline, narrative, key moments and rules debates never quote anyone: tell what happened in your own words.
 - No profanity, slurs or crude language anywhere, even if the table used it: leave it out or say it plainly.
-- If players argue about a rule, record the question and how it was settled. If the table's ruling disagrees with the log, the log wins.
+- If players argue or ask about a rule, add it to rules_debates: "question" = the rules question with the situation it came up in (the cards, who controls them, what was on the stack or in combat), "argued" = what each side claimed, by player when it is clear who, "outcome" = what the table agreed on and played, or that it was left open. Report the table's agreement as it was, even if you think it is wrong: never say or hint there whether it was correct, a separate step checks it against the rules. If what the table said it did disagrees with the log, the log wins.
 - The narrative is short: two or three paragraphs separated by a blank line, 150 words at most in total. Tell the arc of the game and the turning point. Key moments: six at most, one line each.
 - Write the headline, narrative, key moments, evidence lines and rules debates in ${lang}. Card names always stay in English, spelled as in the decklists.
 

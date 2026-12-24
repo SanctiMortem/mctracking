@@ -71,6 +71,7 @@ How to build the set (think it through before you write):
 Facts:
 - Use only what is in the input. Never invent a play, a card, a number or an outcome. You may exaggerate how something FELT ("that turn lasted a geological era"), never what happened. Use the numbers as given; do not add them up into new totals. If you are not sure who did something, joke about the confusion or leave it out; never pin it on someone.
 - When the lines in "What happened" disagree with the recap, the lines win: the players fixed them by hand. Lines marked [uncertain] are not facts about who did them.
+- Rules debates: when the input says the table was WRONG by the rules, being confidently wrong is prime material: roast the claim and the confidence, and get the correct ruling right. When it says the ruling could not be confirmed, never say who was right. Never claim a rules mistake the input does not mark. No rule numbers in the jokes, unless one lands the punchline.
 - Watch the stack: who cast a spell, who countered it and who got the token are often three different players. Get them right; it is funnier when it is true.
 - Never mention where the facts come from: no "the recap says", "the log shows", "according to the app", no headline, no input. You were at the table; you saw it.
 
@@ -145,7 +146,7 @@ export function buildRoastUserMessage(
     lines.push('', '# Key moments', ...narration.moments.map((m) => `- ${m.text}`));
   }
   if (narration.debates.length) {
-    lines.push('', '# Rules debates', ...narration.debates.map((d) => `- ${d.question} → ${d.outcome}`));
+    lines.push('', '# Rules debates', ...narration.debates.map(debateLine));
   }
   const plays: ShownPlay[] = narration.plays ?? [];
   if (plays.length) {
@@ -155,6 +156,16 @@ export function buildRoastUserMessage(
     lines.push('', '# Annotated log (in order)', ...log.map((l) => `- ${l.description} — ${l.cause}`));
   }
   return lines.join('\n');
+}
+
+function debateLine(d: Narration['debates'][number]): string {
+  const r = d.ruling;
+  const says = !r
+    ? ''
+    : r.verdict === 'unconfirmed'
+      ? ' | By the rules: could not be confirmed.'
+      : ` | By the rules (${[...r.rules, ...r.cards].join(', ')}): ${{ table_right: 'the table was RIGHT', table_wrong: 'the table was WRONG', unsettled: 'the table never settled it' }[r.verdict]}. ${r.should} ${r.explanation}`;
+  return `- ${d.question}${d.argued ? ` | Argued: ${d.argued}` : ''} | The table agreed: ${d.outcome}${says}`;
 }
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;

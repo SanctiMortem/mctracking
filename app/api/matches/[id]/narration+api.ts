@@ -13,6 +13,7 @@
  *             { action: 'correct', correction }  fix a fact (overlay; services/recording/plays.ts)
  *             { action: 'undo_correction' }      undo my last fix
  *             { action: 'rewrite', headline, narrative, key_moments }  recap rewritten from the fixes (draft)
+ *             { action: 'rulings', rulings: [{ id, question, ruling }] }  what the rules say per debate
  *   PUT   → M2: the recording player's phone stores the draft it just wrote
  *           with its own Claude key (replaces an earlier draft; JSON only)
  *
@@ -27,6 +28,7 @@ import {
   correctNarration,
   publishNarrationEarly,
   rewriteNarrationText,
+  saveRulings,
   undoNarrationCorrection,
   reportNarrationPart,
   flagNarrationPart,
@@ -61,7 +63,7 @@ export async function POST(req: Request) {
   const id = getRouteParam(req, 'id');
   if (!id) return Response.json({ error: 'BAD_REQUEST', message: 'Missing id' }, { status: 400 });
 
-  let body: { action?: unknown; kind?: unknown; key?: unknown; correction?: unknown; headline?: unknown; narrative?: unknown; key_moments?: unknown };
+  let body: { action?: unknown; kind?: unknown; key?: unknown; correction?: unknown; headline?: unknown; narrative?: unknown; key_moments?: unknown; rulings?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -94,6 +96,9 @@ export async function POST(req: Request) {
       return narrationWriteResponse(await correctNarration(userId, id, body.correction));
     case 'undo_correction':
       return narrationWriteResponse(await undoNarrationCorrection(userId, id));
+    // What the rules say about the debates, checked on a phone against /api/rules/lookup.
+    case 'rulings':
+      return narrationWriteResponse(await saveRulings(userId, id, body.rulings));
     // The recap text rewritten on a phone from the corrected facts (draft only).
     case 'rewrite': {
       if (typeof body.headline !== 'string' || typeof body.narrative !== 'string') {

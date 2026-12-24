@@ -1947,5 +1947,25 @@
       "spicy": "Picante",
       "savage": "Sin piedad"
     }
+  },
+  "rulesCheck": {
+    "title": "Debates de reglas",
+    "agreed": "La mesa acordó:",
+    "argued": "Qué se discutió:",
+    "should": "Lo que debió pasar:",
+    "rule": "regla {{rule}}",
+    "sources": "Reglas {{rules}}",
+    "edition": "edición {{date}}",
+    "more": "Qué dicen las reglas",
+    "less": "Ver menos",
+    "check": "Revisar con las reglas",
+    "checking": "Revisando…",
+    "unavailable": "No se pudieron cargar las reglas oficiales. Intenta de nuevo en un momento.",
+    "verdict": {
+      "table_right": "La mesa tenía razón",
+      "table_wrong": "La mesa se equivocó",
+      "unsettled": "Las reglas sí lo resuelven",
+      "unconfirmed": "No se pudo confirmar con las reglas"
+    }
   }
 }

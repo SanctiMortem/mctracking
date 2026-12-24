@@ -1947,5 +1947,25 @@
       "spicy": "Spicy",
       "savage": "Savage"
     }
+  },
+  "rulesCheck": {
+    "title": "Rules debates",
+    "agreed": "The table agreed:",
+    "argued": "Argued:",
+    "should": "What should have happened:",
+    "rule": "rule {{rule}}",
+    "sources": "Rules {{rules}}",
+    "edition": "edition {{date}}",
+    "more": "What the rules say",
+    "less": "Show less",
+    "check": "Check with the rules",
+    "checking": "Checking…",
+    "unavailable": "Could not load the official rules. Try again in a moment.",
+    "verdict": {
+      "table_right": "The table was right",
+      "table_wrong": "The table was wrong",
+      "unsettled": "The rules do settle it",
+      "unconfirmed": "Could not confirm with the rules"
+    }
   }
 }

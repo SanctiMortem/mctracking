@@ -447,9 +447,30 @@ export interface NarrationSpeaker {
   confidence: number;
   evidence: string;
 }
+/** What the official rules say about a debate (services/rulesCheck, docs/ROAST_ACCURACY_DEC24.md part C). */
+export interface RulesRuling {
+  /** unsettled = the table never agreed, the rules do; unconfirmed = could not confirm with the rules. */
+  verdict: 'table_right' | 'table_wrong' | 'unsettled' | 'unconfirmed';
+  /** What should have happened, one sentence. */
+  should: string;
+  explanation: string;
+  /** Comprehensive Rules numbers, "702.19b". */
+  rules: string[];
+  /** Cards whose Oracle text or rulings were used. */
+  cards: string[];
+  confidence: number;
+  /** Edition of the rules, "2026-11-06". */
+  edition: string | null;
+}
+
+/** Stored inside match_narrations.rules_debates (jsonb): the optional fields need no migration. */
 export interface NarrationRulesDebate {
   question: string;
+  /** What the table agreed on. */
   outcome: string;
+  /** What each side argued. Absent in recaps from before Dec 24. */
+  argued?: string;
+  ruling?: RulesRuling;
 }
 
 export const matchNarrations = pgTable(

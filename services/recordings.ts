@@ -41,6 +41,7 @@ import { canViewMatch } from '@/services/matches';
 import { MAX_PLAYS } from '@/services/recording/plays';
 import { savePlays } from '@/services/recording/playsStore';
 import { mergeUtterances, transcriptDeleteAfter } from '@/services/recording/transcriptRules';
+import { sanitizeRuling } from '@/services/rulesCheck/types';
 
 export const RECORDING_STATUSES = ['recording', 'handed_off', 'transcribing', 'analyzing', 'draft', 'failed', 'cancelled'] as const;
 export type RecordingStatus = (typeof RECORDING_STATUSES)[number];
@@ -378,7 +379,16 @@ export function parseRecapPayload(body: unknown): RecapPayload | string {
     narrative,
     key_moments: arr(b.key_moments).map((k) => str(k, 400)).filter(Boolean).slice(0, 12),
     rules_debates: arr(b.rules_debates)
-      .map((d: any) => ({ question: str(d?.question, 400), outcome: str(d?.outcome, 600) }))
+      .map((d: any): NarrationRulesDebate => {
+        const argued = str(d?.argued, 800).trim();
+        const ruling = sanitizeRuling(d?.ruling);
+        return {
+          question: str(d?.question, 400),
+          outcome: str(d?.outcome, 600),
+          ...(argued ? { argued } : {}),
+          ...(ruling ? { ruling } : {}),
+        };
+      })
       .filter((d) => d.question && d.outcome)
       .slice(0, 12),
     speakers: arr(b.speakers)

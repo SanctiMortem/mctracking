@@ -18,6 +18,8 @@ import type { TranscriptUtterance } from '@/db/schema';
 import { apiFetch } from '@/services/api';
 import { getAiKey } from '@/services/labs/aiKeys';
 import type { RecapInput } from '@/services/recordings';
+import { type Play, applyCorrections, playLine } from '@/services/recording/plays';
+import { runRulesCheck } from '@/services/labs/rulesCheckRun';
 import { runAnalysis } from '@/services/recording/analysis';
 import { buildKeyterms, transcribeSegment, type Uploader } from '@/services/recording/deepgram';
 import { fileSystemModule } from '@/services/recording/native';
@@ -239,6 +241,14 @@ async function processOne(rec0: LocalRecording, getToken: TokenGetter, force: bo
   const result = await runAnalysis(claude, input, utterances, language);
   if (!result.ok) {
     return progressOf(await setError(id, result.kind === 'key' ? 'key_anthropic' : result.kind === 'retry' ? 'network' : 'analysis'));
+  }
+  // What the official rules say about each debate. Optional: when it fails the recap is saved without
+  // it and the match screen offers "Check with the rules".
+  const debates = result.recap.rules_debates;
+  if (debates.length > 0) {
+    const lines = applyCorrections({ plays: (result.recap.plays ?? []) as Play[], speakers: [], annotations: [] }, []).plays.map((p) => playLine(p));
+    const checked = await runRulesCheck(debates, lines, language, getToken).catch(() => null);
+    if (checked?.ok) result.recap.rules_debates = debates.map((d, i) => (checked.rulings[i] ? { ...d, ruling: checked.rulings[i] } : d));
   }
   try {
     await apiFetch(`/api/matches/${matchId}/narration`, 'PUT', result.recap, await token());

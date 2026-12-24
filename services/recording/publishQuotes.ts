@@ -9,6 +9,7 @@
  * in them is replaced by "[…]" at publish. Pure, so it is unit tested; narration.ts applies it.
  */
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
+import { mapDebateText } from '@/services/rulesCheck/types';
 
 export interface PublishInput {
   /** Participation ids of account players who approved. */
@@ -51,7 +52,7 @@ export function quotesForPublish(i: PublishInput): PublishOutput {
     headline: dropLongQuotes(i.headline),
     narrative: dropLongQuotes(i.narrative),
     keyMoments: i.keyMoments.map(dropLongQuotes),
-    rulesDebates: i.rulesDebates.map((d) => ({ question: dropLongQuotes(d.question), outcome: dropLongQuotes(d.outcome) })),
+    rulesDebates: i.rulesDebates.map((d) => mapDebateText(d, dropLongQuotes)),
     speakers: i.speakers.map((s) => (s.player && names.has(norm(s.player)) ? s : { ...s, evidence: '' })),
   };
 }

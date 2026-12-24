@@ -11,6 +11,7 @@
  * replaced with "Former player". Re-running on an already scrubbed recap changes nothing.
  */
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
+import { mapDebateText } from '@/services/rulesCheck/types';
 
 export const FORMER_PLAYER = 'Former player';
 
@@ -41,7 +42,7 @@ export function scrubNarration(n: NarrationText, name: string): NarrationText {
     headline: r(n.headline),
     narrative: r(n.narrative),
     keyMoments: n.keyMoments.map(r),
-    rulesDebates: n.rulesDebates.map((d) => ({ question: r(d.question), outcome: r(d.outcome) })),
+    rulesDebates: n.rulesDebates.map((d) => mapDebateText(d, r)),
     speakers: n.speakers.map((s) =>
       isThem(s.player) ? { ...s, player: FORMER_PLAYER, evidence: '' } : { ...s, evidence: r(s.evidence) },
     ),

@@ -77,7 +77,7 @@ export type ClaudeRequest = {
   user: string;
   schema: unknown;
   /** Thinking is always on for this model; effort is the only depth control. */
-  effort: 'low' | 'medium';
+  effort: 'low' | 'medium' | 'high';
   maxTokens: number;
 };
 

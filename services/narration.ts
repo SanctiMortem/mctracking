@@ -43,6 +43,7 @@ import {
 } from '@/services/recording/plays';
 import { insertCorrections, loadPlays, rawPlays, setRawPlays, undoLastCorrection } from '@/services/recording/playsStore';
 import { playQuotesForPublish, quotesForPublish } from '@/services/recording/publishQuotes';
+import { sanitizeRuling } from '@/services/rulesCheck/types';
 import { canPublishEarly, isReviewFinished, publishEarlyFrom } from '@/services/recording/transcriptRules';
 
 export type NarrationAnnotation = {
@@ -82,7 +83,7 @@ export type Narration = {
   // ── Review (RCP-003). Ids are the keys to flag a part with. ──
   paragraphs: { id: string; text: string }[];
   moments: { id: string; text: string }[];
-  debates: { id: string; question: string; outcome: string }[];
+  debates: ({ id: string } & NarrationRulesDebate)[];
   /** Parts hidden by anyone. */
   hidden_count: number;
   /** Parts the caller hid, so they can bring them back. */
@@ -148,7 +149,7 @@ export function visibleParts(
       .map((text, i) => ({ id: String(i), text }))
       .filter((m) => keep('moment', Number(m.id))),
     debates: stored.rulesDebates
-      .map((d, i) => ({ id: String(i), question: d.question, outcome: d.outcome }))
+      .map((d, i) => ({ id: String(i), ...d }))
       .filter((d) => keep('debate', Number(d.id))),
     isEventHidden: (eventId: string) => hidden.has(`event:${eventId}`),
   };
@@ -570,6 +571,34 @@ export async function correctNarration(userId: string, matchId: string, body: un
     clean.push(c);
   }
   if (!(await insertCorrections(matchId, userId, clean))) return { unavailable: true };
+  return fresh(userId, matchId);
+}
+
+/**
+ * What the rules say about the debates, checked on a phone (services/labs/rulesCheck.ts). Each ruling
+ * names the question it answers, so one written for an older draft is ignored. On a draft the
+ * approvals start again (they were for a text without it); the roast goes, it argued without it.
+ */
+export async function saveRulings(userId: string, matchId: string, body: unknown): Promise<NarrationWriteResult> {
+  const list = (Array.isArray(body) ? body : []).slice(0, 12) as { id?: unknown; question?: unknown; ruling?: unknown }[];
+  const access = await loadAccess(userId, matchId);
+  if ('notFound' in access || !access.narration) return { notFound: true };
+  if (!access.canReview) return { forbidden: true };
+  let saved = 0;
+  const rulesDebates = access.narration.rulesDebates.map((d, i) => {
+    const mine = list.find((r) => r && r.id === String(i) && r.question === d.question);
+    const ruling = sanitizeRuling(mine?.ruling);
+    if (!ruling) return d;
+    saved++;
+    return { ...d, ruling };
+  });
+  if (!saved) return { invalid: 'no ruling matches a debate of this recap' };
+  if (access.narration.status !== 'published') {
+    await db.delete(narrationApprovals).where(eq(narrationApprovals.matchId, matchId));
+  }
+  await db.delete(matchRoasts).where(eq(matchRoasts.matchId, matchId));
+  // updatedAt is left alone (it measures how long the draft was visible).
+  await db.update(matchNarrations).set({ rulesDebates }).where(eq(matchNarrations.matchId, matchId));
   return fresh(userId, matchId);
 }
 

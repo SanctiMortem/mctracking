@@ -24,6 +24,7 @@ const READ_ONLY: NarrationReview = {
   setApproved: noop,
   publish: noop,
   roast: noop,
+  checkRules: noop,
   deleteRoast: noop,
   report: noop,
   correct: noop,
