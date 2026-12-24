@@ -247,11 +247,11 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
       ctx.notes.push(`${pick.applied.map(label).join(' then ')}: the order with the most tokens for ${table.players[ev.seat]?.name} (616.1)`);
     }
   }
-  return pick.groups.map((g, i) => (i === 0 ? { ...ev, count: g.count } : { type: 'token_create' as const, seat: ev.seat, def: g.def, count: g.count }));
+  return pick.groups.map((g, i) => (i === 0 ? { ...ev, count: g.count } : { type: 'token_create' as const, seat: ev.seat, def: g.def, count: g.count, /* what the effect says of its tokens is true of these too */ ...(ev.tapped ? { tapped: true } : {}) }));
 }
 
-/** Rewrite proposed table events through the replacement effects in play. */
-export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent[] {
+/** Rewrite proposed table events through the replacement effects in play. `origins`: filled with, for each event returned, the number of the proposed event it came from. */
+export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: number[]): TableEvent[] {
   tick('replacement effects');
   const { table } = ctx.view;
   const reps = activeReplacements(ctx.view, ctx.behaviourOf);
@@ -273,7 +273,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
 
   /** The last event of a token creation that got an additional token ("those tokens plus …"), to tell a second one right after it. */
   let plusJust: TableEvent | null = null;
-  for (const e of events) {
+  for (const [at, e] of events.entries()) {
     switch (e.type) {
       case 'untap_all': {
         // 502.3: everything of the active player untaps, except what "doesn't untap during its
@@ -506,6 +506,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       default:
         out.push(e);
     }
+    if (origins) while (origins.length < out.length) origins.push(at);
   }
   return out;
 }

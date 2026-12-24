@@ -21,6 +21,8 @@ import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryF
 import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { aurasStayPut, entryEvents, replaceEvents } from './replace';
+import { eventsForMinted, mintedMap, withMinted } from './minted';
+import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
@@ -575,11 +577,14 @@ export function settle(
   let isFirstBatch = true;
   const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = [], oneEvent = false) => {
     const before = out.table;
-    let overlay = out.overlay;
-    const seqBefore = overlay.seq;
-    for (const e of overlayEv) overlay = applyOverlay(overlay, e);
-    // 603.7c: "whenever … this turn" delayed triggers stop when their time ends (cleanup, end of combat, your next turn).
-    for (const e of overlayEv) for (const dl of overlay.delayed ?? []) if (delayedEnds(dl, e, out.table)) overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
+    const seqBefore = out.overlay.seq;
+    const withOverlayEvents = (evs: OverlayEvent[]) => {
+      let o = evs.reduce(applyOverlay, out.overlay);
+      // 603.7c: "whenever … this turn" delayed triggers stop when their time ends (cleanup, end of combat, your next turn).
+      for (const e of evs) for (const dl of o.delayed ?? []) if (delayedEnds(dl, e, out.table)) o = applyOverlay(o, { type: 'delayed_remove', id: dl.id });
+      return o;
+    };
+    let overlay = withOverlayEvents(overlayEv);
     // 701.19 / 614.8: regeneration replaces destruction.
     const regen = regenerate(events, { table: out.table, overlay }, out.notes, behaviourOf);
     events = regen.events;
@@ -592,8 +597,17 @@ export function settle(
     const overlayOut: OverlayEvent[] = [];
     const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
-    const fish = replaceEvents(events, rctx);
+    const origins: number[] = [];
+    let fish = replaceEvents(events, rctx, origins);
     const toFish = (e: TableEvent) => e.seat === GOLDFISH || (e.type === 'commander_damage' && e.to === GOLDFISH);
+    // 608.2c: "they gain haste", "put a counter on it": every token the creation made, a doubler's included.
+    const minted = mintedMap(events, fish, origins, out.table.nextIid, toFish);
+    if (minted) {
+      fish = fish.flatMap((e) => eventsForMinted(e, minted));
+      extra = extra.map((e) => withMinted(e, minted));
+      overlay = withOverlayEvents(overlayEv.flatMap((e) => eventsForMinted(e, minted)));
+      for (const e of [...regen.overlayEvents, ...armor.overlayEvents]) overlay = applyOverlay(overlay, e);
+    }
     // Skullbriar (counters_remain): its own move keeps its counters (not to a hand or library).
     const keeps = (iid: string) => {
       const c = out.table.cards[iid];
