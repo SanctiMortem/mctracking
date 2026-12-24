@@ -3484,7 +3484,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const inst = doers?.length === 1 ? ctx.rules?.actionInstead?.(doers[0], e.name, already) : null;
         if (inst) {
           if (!inst.effects.every((x) => x.kind === 'keyword_action' && x.name.toLowerCase() === e.name.toLowerCase())) return manual(`${inst.source}: replaces ${e.name} — do what it says instead by hand`);
-          run(inst.effects.map((x) => ({ ...x, replacedBy: [...already, inst.sourceIid] }) as Effect), false);
+          run(inst.effects.map((x) => ({ ...x, replacedBy: [...already, inst.sourceIid] }) as unknown as Effect), false);
           return;
         }
         // 701.40, 701.58, 701.62: "… the creatures manifested this way": what this item put face down so far is its "those" (a repeat adds up).

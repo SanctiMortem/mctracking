@@ -623,7 +623,7 @@ export function tableRules(view: EngineView, behaviourOf: BehaviourOf, stackItem
     countersBarred: (iid, counter) => { const s = countersBarred(view, behaviourOf, iid, counter); return s ? ruleSource(view, s) : null; },
     untargetable: (t, by) => ('seat' in t ? playerUntargetable(view, behaviourOf, t.seat, by) !== null : 'iid' in t ? permanentUntargetable(view, behaviourOf, t.iid, by) : false),
     actionInstead: (seat, name, except) => {
-      for (const r of activeReplacements(view, behaviourOf)) {
+      for (const r of liveReplacements(view, behaviourOf)) {
         const x = r.effect;
         if (x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'keyword_action' || except.includes(r.sourceIid)) continue;
         if (x.event.name.toLowerCase() !== name.toLowerCase() || x.event.what) continue;
