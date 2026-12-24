@@ -19,7 +19,7 @@
  * Mana abilities never use the stack (605.3); callers apply them directly.
  */
 import type { Condition, CopyExceptions } from '../behaviour/types';
-import type { CastInfo, SeatId } from '@/game/types';
+import type { CastInfo, SeatId, TableState } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { tick } from '../engine/budget';
 
@@ -75,6 +75,12 @@ export interface StackItem {
   ninjutsu?: { from: 'hand' | 'command'; defender: SeatId; planeswalker?: string; returned: string };
 }
 
+/** The context with `returned` set when the object that left is back on the battlefield on this table (400.7, 608.2h). */
+export function withReturned<C extends TriggerContext | undefined>(table: TableState, context: C): C {
+  const iid = context?.lki ? context.iid : undefined;
+  return iid && table.players.some((p) => p.zones.battlefield.includes(iid)) ? ({ ...context, returned: iid } as C) : context;
+}
+
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
 export interface TriggerContext {
   player?: SeatId;
@@ -94,6 +100,11 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
+  /**
+   * The object that left (`lki`) is back on the battlefield, by its card id: it returned before this resolves (or as it
+   * left), as a new object (400.7). What this ability asks about it is still answered by `lki` (608.2h).
+   */
+  returned?: string;
   /** For a "one or more" batch: each object's last known information, by the iid in `iids` (608.2h: "the total power of those creatures"). */
   lkis?: Record<string, NonNullable<TriggerContext['lki']>>;
   /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */

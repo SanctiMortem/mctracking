@@ -22,6 +22,7 @@ import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { aurasStayPut, entryEvents, replaceEvents } from './replace';
 import type { Answer, Question } from '../stack/resolve';
+import { withReturned } from '../stack/stack';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
@@ -509,7 +510,8 @@ export function detectAndRemember(
   const d = detectTriggers(events, lookBack, lookForward, {
     memory,
     spell,
-    condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
+    // (Back on the battlefield already as this triggers, exiled and returned at once: a new object, 400.7.)
+    condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context: withReturned(table, context), memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
     amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
     // As it last was on the battlefield when the event is its own leaving (603.10a); else as it is now.
     doubles: (f, l, by, ev) => { const o = 'obj' in ev && ev.obj?.iid === l.iid && ev.obj.typeLine ? ev.obj : infoOf?.(l.iid); return o ? covers(f, o, { sourceIid: by.iid, controller: by.controller, attachedTo: by.attachedTo }) : null; },

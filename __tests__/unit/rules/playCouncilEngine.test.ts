@@ -149,3 +149,52 @@ describe('PC-02: "sacrifice any number of …" / "up to N …" lets the player c
     expect(names(g, 'hand')).toEqual(['Forest', 'Forest']);
   });
 });
+
+describe('PC-11: an ability about an object that left reads what it last was, also once its card is back (400.7, 608.2h)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Vault: ['Legendary Artifact', '', undefined, 1],
+    Phoenix: ['Creature — Phoenix', '', ['2', '2'], 3],
+    Zap: ['Instant', '', undefined, 1],
+    Blink: ['Instant', '', undefined, 1],
+    Mourner: ['Creature — Human', '', ['1', '3'], 2],
+  };
+  const LEFT = { on: 'leaves', what: { quantifier: 'a', types: ['creature'], controller: 'you' } };
+  const RECORDS = {
+    // The Ozolith's shape: "whenever a creature you control leaves, if it had counters on it, put those counters on this."
+    Vault: rec('Vault', [{ kind: 'triggered', event: LEFT, condition: { kind: 'that_is', what: { quantifier: 'that', hasCounter: 'any' } }, effects: [
+      { kind: 'move_counters', from: { quantifier: 'that' }, to: { quantifier: 'this' }, counter: 'any', amount: 'all' }] }] as never),
+    Phoenix: rec('Phoenix', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, zone: 'graveyard', effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'battlefield' }] }] as never),
+    Zap: rec('Zap', [{ kind: 'spell', effects: [{ kind: 'destroy', what: { quantifier: 'target', types: ['creature'] } }] }] as never),
+    // "Whenever another creature you control dies, you gain life equal to its power."
+    Mourner: rec('Mourner', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'gain_life', who: 'you', amount: { stat: 'power', of: { quantifier: 'that' } } }] }] as never),
+  };
+  /** The Phoenix with three +1/+1 counters dies next to `other`; the trigger named `first` resolves first. */
+  const dies = (other: string, first: string) => {
+    const g = table(CARDS, [['Zap', 'Phoenix', other], []], RECORDS, false);
+    g.put(0, 'Phoenix', other);
+    const bird = g.field('Phoenix')[0];
+    setup(g, { type: 'counter', seat: 0, iid: bird, kind: '+1/+1', delta: 3 });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Zap'), targets: { t0: [{ iid: bird }] }, pay: { self: true } } as never);
+    let ordered = false;
+    settle(g, (q) => {
+      if (q.kind !== 'order_items') return true;
+      ordered = true;
+      // The first listed goes on the stack first, so it resolves last.
+      return [...q.items].sort((a, b) => Number(a.label.startsWith(first)) - Number(b.label.startsWith(first))).map((x) => x.id);
+    });
+    expect(ordered).toBe(true);
+    // Back as a new object, with no counters.
+    expect(g.t.cards[g.field('Phoenix')[0]].counters).toEqual({});
+    return g;
+  };
+
+  it.each(['Phoenix', 'Vault'])('the counters it had go to the Vault, with the %s trigger resolving first', (first) => {
+    const g = dies('Vault', first);
+    expect(g.t.cards[g.field('Vault')[0]].counters).toEqual({ '+1/+1': 3 });
+  });
+
+  it.each(['Phoenix', 'Mourner'])('"its power" is the power it had (5, not the returned 2), with the %s trigger resolving first', (first) => {
+    expect(dies('Mourner', first).t.players[0].life).toBe(45);
+  });
+});

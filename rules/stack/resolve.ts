@@ -28,7 +28,7 @@ import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Comparison, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
 import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
-import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
+import { withReturned, type NewItem, type StackEvent, type StackItem, type StackItemKind, type Target, type TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, creatureTypes, defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import { evalAmount, evalCondition, withKnownAmounts } from '../engine/conditions';
@@ -901,7 +901,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const me = item.controller;
   let optionalDeclined = false;
   const opponents = live.filter((x) => x !== me);
-  const context: TriggerContext = { ...(item.context ?? {}) };
+  const context: TriggerContext = { ...(withReturned(table, item.context) ?? {}) };
   /** Per player: whether they did what the last "each player …" effect asked (sacrificed, discarded). */
   const didBy: Record<number, boolean> = {};
   /** The player an enclosing "that player may …" is about, while its effects run. */
@@ -986,7 +986,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // 603.4: an intervening "if" is checked again; if it's false now, the ability does nothing. When the
   // engine can't tell, its controller says (never taken as true).
   if (item.condition !== undefined) {
-    const condEnv = (overlay: typeof ctx.overlay) => ({ table, overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ?? item.context?.cast ? { cast: item.cast ?? item.context?.cast } : {}) });
+    const condEnv = (overlay: typeof ctx.overlay) => ({ table, overlay, controller: me, sourceIid: item.source.iid, context: withReturned(table, item.context), memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ?? item.context?.cast ? { cast: item.cast ?? item.context?.cast } : {}) });
     let ok = evalCondition(item.condition, condEnv(ctx.overlay));
     // 601.2h: "if no mana was spent to cast it" about the permanent that set it off (Satoru): the engine knows what was
     // paid on the pay sheet; only after "I paid it myself" it doesn't, and then the question names that permanent and
@@ -1049,7 +1049,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // the cost's last-known information rides on the item with no other object named.)
       // 113.7a: the source left while this ability was on the stack: the counters it last had.
       if (item.context?.srcLki && !item.context.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.srcLki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.srcLki.counters?.[a.counters] ?? 0;
-      if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.lki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.lki.counters?.[a.counters] ?? 0;
+      if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && (context.returned === item.source.iid || zoneOf(table, item.source.iid)?.zone !== 'battlefield')) return a.counters === 'any' ? Object.values(item.context.lki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.lki.counters?.[a.counters] ?? 0;
       // "The number of counters on it", of any kind: every kind it has, with the ones this item already put there.
       if (a.counters === 'any') return [...new Set([...Object.keys(table.cards[item.source.iid].counters), ...out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.iid === item.source.iid ? [ev.kind] : []))])].reduce((n, k) => n + Math.max(0, countersNow(item.source.iid!, k)), 0);
       return countersNow(item.source.iid, a.counters);
@@ -1153,7 +1153,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // Last known information (608.2h): the object the ability is about already left the battlefield.
     // ("Its power" on a card's own "when this dies": the same, 603.10a.)
-    if ('stat' in a && 'of' in a && (a.of.quantifier === 'that' || (a.of.quantifier === 'this' && context.iid === item.source.iid)) && context.lki && context.iid && zoneNow(context.iid) !== 'battlefield') {
+    if ('stat' in a && 'of' in a && (a.of.quantifier === 'that' || (a.of.quantifier === 'this' && context.iid === item.source.iid)) && context.lki && context.iid && (context.returned === context.iid || zoneNow(context.iid) !== 'battlefield')) {
       const v = a.stat === 'mana_value' ? context.lki.manaValue : context.lki[a.stat];
       if (v !== undefined) return v;
     }
@@ -3681,7 +3681,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'move_counters': {
         // "Put those counters on this" about a permanent that left the battlefield: the counters it had as it
         // last existed there (608.2h) are put on the other; nothing is left to remove.
-        if (e.from.quantifier === 'that' && context.iid && context.lki && zoneNow(context.iid) !== 'battlefield') {
+        if (e.from.quantifier === 'that' && context.iid && context.lki && (context.returned === context.iid || zoneNow(context.iid) !== 'battlefield')) {
           const onto = objects(e.to, i, me, 'put the counters onto');
           if (onto === null) return manual(`put the counters it had onto ${describeSpec(e.to)}`);
           for (const [k, n] of Object.entries(context.lki.counters ?? {})) if (onto[0] && n > 0 && (e.counter === 'any' || e.counter === k)) out.tableEvents.push({ type: 'counter', seat: me, iid: onto[0], kind: k, delta: n });
