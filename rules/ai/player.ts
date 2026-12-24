@@ -41,7 +41,7 @@ import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
 import { turnMeta } from '@/rules/state/overlay';
-import { costProblem, usefulNow, type UsefulCtx } from './useful';
+import { costProblem, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost } from '@/rules/behaviour/types';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
@@ -522,6 +522,10 @@ export class AiPlayer implements Opponent {
     return { view, ev: m.ev, chars: this.charsOf(view), seat, sourceIid, ...(costs ? { costs } : {}) };
   }
 
+  private sideProblem(view: TableState, effects: Effect[], sourceIid: string): string | null {
+    try { return targetSideProblem(targetSlots(effects), effects, this.uctx(view, sourceIid)); } catch { return null; }
+  }
+
   private idle(view: TableState, effects: Effect[], sourceIid: string | null, costs?: Cost[], seat: SeatId = this.seat): string | null {
     const r = usefulNow(effects, this.uctx(view, sourceIid, costs, seat));
     return r.useful ? null : r.why;
@@ -652,6 +656,8 @@ export class AiPlayer implements Opponent {
         if (spellIndex >= 0 && !planAlt && targetCheck(view, this.behaviourOf, this.seat, iid, 0, spellIndex).problem) continue;
         // Every effect has nothing to act on now ("put a counter on each creature you control" with none): not cast.
         if (this.idle(view, effects, iid)) continue;
+        // Removal with only my own things to hit, help with only theirs: not cast.
+        if (!planAlt && this.sideProblem(view, effects, iid)) continue;
         if (this.isWipe(effects)) {
           if (theirs.length < ours.length + w.wipeMargin) continue;
           score += 5; why = `board wipe: they have ${theirs.length} creatures, I have ${ours.length}`;
@@ -834,6 +840,7 @@ export class AiPlayer implements Opponent {
         if (kindsA.some((k) => HARMFUL.has(k)) && !this.opponentsCreatures(view, chars).length && !kindsA.includes('damage')) continue;
         // Nothing for it to act on now (no green creature entered this turn for Oran-Rief): not activated.
         if (this.idle(view, a.effects, iid, a.costs)) continue;
+        if (this.sideProblem(view, a.effects, iid)) continue;
         // A mana source's other {T} ability waits until nothing is left to cast (its mana may pay for a spell).
         if (deferManaTaps && a.costs.some((x) => x.kind === 'tap') && this.manaSources(view).some((m) => m.iid === iid)) continue;
         const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
@@ -1002,8 +1009,10 @@ export class AiPlayer implements Opponent {
     const e = slot ? item.effects[slot.effectIndex] : undefined;
     if (!e) return null;
     if (e.kind === 'fight') return slot!.slot.endsWith('b') || (JSON.stringify(e.b).includes('target') && !JSON.stringify(e.a).includes('target'));
-    if (e.kind === 'pump') { const pw = (e as { power?: unknown }).power; return typeof pw === 'number' ? pw < 0 : false; }
-    if (e.kind === 'attach' || e.kind === 'grant' || e.kind === 'add_counters' || e.kind === 'untap' || e.kind === 'regenerate' || e.kind === 'return_from_graveyard') return false;
+    // One reading of help and harm (rules/ai/useful.ts polarity), inside "if", "may", modes and the like.
+    const pol = polarity(e);
+    if (pol) return pol === 'harm';
+    if (e.kind === 'attach') return false;
     return HARMFUL.has(e.kind);
   }
 
@@ -1096,7 +1105,8 @@ export class AiPlayer implements Opponent {
         if (harmful !== null) {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);
           const ours = q.among.filter((i) => ctl(i) === this.seat);
-          const pool = harmful ? (theirs.length ? theirs : ours) : (ours.length ? ours : theirs);
+          // Help goes to an opponent's object only when the question requires a choice.
+          const pool = harmful ? (theirs.length ? theirs : ours) : (ours.length ? ours : q.min > 0 ? theirs : []);
           const tv = (i: string) => val(i) + (harmful && ctl(i) !== this.seat ? this.targetBonus(view, chars, i) : 0);
           const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));

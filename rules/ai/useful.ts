@@ -316,3 +316,74 @@ export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | 
   }
   return null;
 }
+
+const HARM_KINDS = new Set(['destroy', 'exile', 'damage', 'bounce', 'counter_spell', 'tap', 'gain_control', 'sacrifice', 'lose_life', 'discard', 'mill', 'exile_if_dies', 'remove_from_combat', 'turn_face_down', 'sacrifice_rest']);
+const HELP_KINDS = new Set(['untap', 'regenerate', 'return_from_graveyard', 'prevent_damage', 'grant_player', 'gain_life', 'draw']);
+const HARM_COUNTERS = /^(-1\/-1|stun|shield_?less|bribery)$/i;
+
+/**
+ * Whether an effect helps or harms what it acts on (its target): 'harm', 'help', or null when it can't tell.
+ * Looks inside "if", "may", "unless … pays", "for each", "repeat", reflexive triggers and "choose one" (harm wins
+ * over help). Harm: destroy, exile, damage, bounce, tap, control, sacrifice, shuffle or move away from the
+ * battlefield, -N/-N, -1/-1 or stun counters, "can't attack / block / …", losing abilities or a smaller base
+ * size. Help: +N/+N, keywords, +1/+1 counters, untap, regenerate, return from a graveyard, prevention.
+ */
+export function polarity(e: Effect | undefined): 'help' | 'harm' | null {
+  if (!e) return null;
+  const all = (xs: (Effect[] | undefined)[]) => {
+    const got = xs.flatMap((x) => x ?? []).map(polarity);
+    return got.includes('harm') ? 'harm' : got.includes('help') ? 'help' : null;
+  };
+  switch (e.kind) {
+    case 'if': return all([e.then, e.else]);
+    case 'may': return all([e.effects, e.ifDo]);
+    case 'unless_pays': case 'for_each': case 'repeat': case 'reflexive': return all([e.effects]);
+    case 'choose_one': return all(e.options);
+    case 'choose_modes': return all(e.modes);
+    case 'pump': {
+      const n = (a: Amount) => (typeof a === 'number' ? a : null);
+      const p = n(e.power), t = n(e.toughness);
+      if ((p !== null && p < 0) || (t !== null && t < 0)) return 'harm';
+      return p === null && t === null ? null : 'help';
+    }
+    case 'add_counters': return HARM_COUNTERS.test(e.counter) ? 'harm' : 'help';
+    case 'grant': return e.removeAll || (e.remove?.length && !e.keywords.length) ? 'harm' : 'help';
+    case 'becomes': {
+      if (e.loseAbilities) return 'harm';
+      const small = [e.power, e.toughness].some((a) => typeof a === 'number' && a <= 1);
+      if (small && !e.addTypes?.length) return 'harm';
+      return e.copyOf ? null : e.power !== undefined || e.keywords?.length || e.addTypes?.length ? 'help' : null;
+    }
+    case 'shuffle': return e.what ? 'harm' : null;
+    case 'move': return (e.from ?? e.what.zone ?? 'battlefield') === 'battlefield' && e.to !== 'battlefield' ? 'harm' : e.to === 'battlefield' ? 'help' : null;
+    case 'rule': return (e.rule as { kind?: string }).kind === 'cant' ? 'harm' : null;
+    case 'phase_out': case 'attach': case 'fight': return null;
+    default:
+      if (HARM_KINDS.has(e.kind)) return 'harm';
+      if (HELP_KINDS.has(e.kind)) return 'help';
+      return null;
+  }
+}
+
+/**
+ * For required object targets: a harmful one needs an opponent's object it may hit, a helpful one an object of
+ * mine (else the computer would aim its removal at itself, or its pump at an opponent). The reason, or null.
+ * (Counts fitting objects with the engine's matcher; hexproof and the like are the engine's targetCheck.)
+ */
+export function targetSideProblem(slots: { effectIndex: number; kind: string; spec?: ObjectSpec; min: number }[], effects: Effect[], cx: UsefulCtx): string | null {
+  for (const sl of slots) {
+    if (sl.kind !== 'object' || !sl.spec || sl.min === 0) continue;
+    const pol = polarity(effects[sl.effectIndex]);
+    if (!pol) continue;
+    const spec = sl.spec;
+    if (spec.zone && spec.zone !== 'battlefield') continue;
+    if (pol === 'harm') {
+      if (spec.controller === 'you' || spec.orPlayer) continue;
+      if (fittingCount({ ...spec, controller: 'opponent' }, cx) === 0) return 'its only targets are mine (harmful)';
+    } else {
+      if (spec.controller === 'opponent') continue;
+      if (fittingCount({ ...spec, controller: 'you' }, cx) === 0) return 'its only targets are an opponent\u2019s (helpful)';
+    }
+  }
+  return null;
+}

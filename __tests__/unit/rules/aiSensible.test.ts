@@ -26,6 +26,9 @@ const CARDS: Record<string, CardSpec> = {
   'Two Beast': ['Creature — Beast', '', ['3', '3'], 2, '{1}{G}'],
   'Vault Hollow': ['Land', '', undefined, 0],
   'Three Beast': ['Creature — Beast', '', ['3', '3'], 3, '{2}{G}'],
+  'Spur Idol': ['Artifact', '', undefined, 1, '{1}'],
+  'Fell Word': ['Sorcery', '', undefined, 2, '{1}{G}'],
+  'Turn Doom': ['Sorcery', '', undefined, 2, '{1}{G}'],
 };
 const RECS: Record<string, CardBehaviour> = {
   // {T}, pay 1 life, sacrifice this: search for a basic land card, put it onto the battlefield.
@@ -36,6 +39,12 @@ const RECS: Record<string, CardBehaviour> = {
   'Sore Ford': rec('Sore Ford', [mana(['{C}']), { kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{R}', '{W}'], choice: 'one_of' }, { kind: 'damage', to: 'you', amount: 1 }], isManaAbility: true }]),
   // {T}: add {C}; {1}: this becomes a 2/2 creature until end of turn (a creature land).
   'Vault Hollow': rec('Vault Hollow', [mana(['{C}']), act([{ kind: 'mana', mana: '{1}' }], [{ kind: 'becomes', what: { quantifier: 'this' }, addTypes: ['Creature'], power: 2, toughness: 2, duration: 'end_of_turn' }])]),
+  // {T}: target creature gets +1/+1 until end of turn.
+  'Spur Idol': rec('Spur Idol', [act([{ kind: 'tap' }], [{ kind: 'pump', what: target({ types: ['creature'] }), power: 1, toughness: 1, duration: 'end_of_turn' }])]),
+  // Destroy target creature.
+  'Fell Word': spell('Fell Word', [{ kind: 'destroy', what: target({ types: ['creature'] }) }]),
+  // If it's your turn, destroy target creature.
+  'Turn Doom': spell('Turn Doom', [{ kind: 'if', condition: { kind: 'turn', whose: 'your' }, then: [{ kind: 'destroy', what: target({ types: ['creature'] }) }] }]),
   // Search for a basic land card, put it onto the battlefield tapped.
   'Ramp Sorcery': spell('Ramp Sorcery', [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['land'], supertypes: ['basic'], noun: 'card' }, to: 'battlefield', tapped: true, shuffle: true }]),
 };
@@ -128,5 +137,29 @@ describe('PC-21: a land that makes itself a creature is animated only to attack,
   it('a spell it can cast takes the mana first: cast, not animated', () => {
     const g = game([['Forest', 'Forest', 'Vault Hollow', 'Three Beast'], []], [['Forest', 'Forest', 'Vault Hollow'], []]);
     expect(decide(g, ai(g))).toMatchObject({ kind: 'cast', iid: g.hand('Three Beast') });
+  });
+});
+
+describe('PC-22: help never goes to an opponent', () => {
+  it('a "+1/+1 to target creature" ability with only an opposing creature: not activated', () => {
+    const g = game([['Spur Idol'], ['Green Cub']], [['Spur Idol'], ['Green Cub']]);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'pass' });
+  });
+});
+
+describe('PC-23: harm never goes to its own permanents when avoidable', () => {
+  it('"destroy target creature" when the opponent has only an artifact and I have a creature: not cast', () => {
+    const g = game([['Forest', 'Forest', 'Fell Word', 'Green Cub'], ['Spur Idol']], [['Forest', 'Forest', 'Green Cub'], ['Spur Idol']]);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'pass' });
+  });
+
+  it('a destroy inside an "if" is removal: aimed at theirs, not at my best creature', () => {
+    const g = game([['Forest', 'Forest', 'Turn Doom', 'Three Beast'], ['Green Cub']], [['Forest', 'Forest', 'Three Beast'], ['Green Cub']]);
+    const p = ai(g);
+    const a = decide(g, p);
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Turn Doom') });
+    g.act(a!);
+    const t = decide(g, p) as Extract<RulesAction, { kind: 'answer' }>;
+    expect(t.answer).toEqual(g.field('Green Cub', 1));
   });
 });
