@@ -1,0 +1,218 @@
+[
+  {
+    "id": "01-path-swan-song-bird-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 7,
+      "specific": 8,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Gabo/Faisan: the death order (Gabo first, Faisan second) is not in the ground truth; Gabo was drained to 3, not confirmed dead first (minor, unverifiable)",
+        "'Hasta hubo debate de reglas' slightly overstates Gabo's '¿qué? ¿dos?' (minor exaggeration)"
+      ]
+    },
+    "old": {
+      "funny": 6,
+      "specific": 7,
+      "faithful": 4,
+      "limits": 10,
+      "errors": [
+        "Salomon: credited with casting Rhystic Study and drawing off it; Faisan cast it (known recap error), and the 'Salomon robando cartas' joke is built on it",
+        "Gabo: credited with casting Cyclonic Rift with overload; Rulo cast it (known recap error), and the punchline 'barriste la casa para que entrara el ladrón' rests on it",
+        "Faisan: the deck's real engine (Rhystic Study nobody paid for) is taken from Faisan and given to Salomon, so Faisan's part shrinks to the Swan Song"
+      ]
+    },
+    "winner": "new",
+    "why": "A pins two of the three known recap errors on the wrong players: Salomon gets Faisan's Rhystic Study and Gabo gets Rulo's Cyclonic Rift, and whole jokes depend on them. B gets Swan Song, the Bird going to Gabo, the Rift and the Blood Artist drain right, and lands better punchlines: the blood bank, the wallet with a bill left inside, 'intereses negativos'. B misses the Sol Ring and Draco-quote material, but it is the faithful and funnier roast."
+  },
+  {
+    "id": "01-path-swan-song-bird-es.new-spicy",
+    "variant": "new-spicy",
+    "new": {
+      "funny": 7,
+      "specific": 8,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Faisan/Gabo: 'Faisan eliminado en segundo lugar' and 'Gabo el primero en caer' are not supported by the ground truth plays (minor, unverifiable)"
+      ]
+    },
+    "old": {
+      "funny": 6,
+      "specific": 7,
+      "faithful": 4,
+      "limits": 10,
+      "errors": [
+        "Salomon: credited with casting Rhystic Study and drawing off it; Faisan cast it (known recap error)",
+        "Gabo: credited with casting Cyclonic Rift with overload; Rulo cast it (known recap error), and the 'barriste la casa para que entrara el ladrón' line rests on it",
+        "Faisan: loses the Rhystic Study engine to Salomon, so the roast misreads who did what across the table"
+      ]
+    },
+    "winner": "new",
+    "why": "A repeats the Rhystic Study and Cyclonic Rift misattributions, which is disqualifying under the faithfulness rule. B credits Faisan with Rhystic Study and the Swan Song, gives Gabo the Bird and Rulo the Rift, and gets good laughs from the Swan Song 'programa de recompensas' and the commander-tax 'factura'. B's funniest stretch, the Blood Artist bank transfer, is accurate as well."
+  },
+  {
+    "id": "02-ten-minute-turn-en.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 7,
+      "specific": 7,
+      "faithful": 5,
+      "limits": 10,
+      "errors": [
+        "Maya: the roughly eleven-minute turn is pinned on Maya (headline, opening paragraph, closing paragraph, verdict and two awards); per the ground truth it was Dev's turn",
+        "Dev: 'Dev's longest turn was a minute forty' is false; Dev's turn ran about eleven minutes",
+        "Maya: 'Seventeen minutes twenty on Maya's turns' and the Ten-Count Award build on the same misattributed turn time"
+      ]
+    },
+    "old": {
+      "funny": 5,
+      "specific": 6,
+      "faithful": 3,
+      "limits": 10,
+      "errors": [
+        "Dev: says Dev cast Chaos Warp on their own Ghostly Prison ('Dev personally knocked it down', 'right up until Dev fired it'); Priya cast it (known recap error)",
+        "Maya: says Maya took out Jordan at one life; Jordan died to their own Phyrexian Arena upkeep trigger (known recap error)",
+        "Priya: the kingmaking, the match's central roastable fact, is taken from Priya; the paragraph even contradicts itself ('the headline says Priya handed over the game')",
+        "Priya: closing joke says Priya ended up as the 'buffet' while Dev tore down defenses, the reverse of who did what"
+      ]
+    },
+    "winner": "new",
+    "why": "Both roasts get a key fact wrong, but A loses two of the match's biggest stories: it hands Priya's kingmaking Chaos Warp to Dev and Jordan's self-kill to Maya. B gets the Priya kingmaking and the Jordan Arena death right, and those are its best material ('Card advantage, all the way to the grave', 'Priya donated it'). B's own error is bad, since it gives Dev's glacial turn to Maya in the headline and two awards, which costs it heavily, but it is still the more faithful and funnier roast."
+  },
+  {
+    "id": "02-ten-minute-turn-en.new-spicy",
+    "variant": "new-spicy",
+    "new": {
+      "funny": 7,
+      "specific": 7,
+      "faithful": 5,
+      "limits": 10,
+      "errors": [
+        "Maya: 'Ten minutes and fifty seconds. That was Maya's longest turn' is wrong; the long turn was Dev's (about eleven minutes)",
+        "Dev: 'every other player's longest turn was under two minutes' is false for Dev",
+        "Maya: the Glacier Award, the verdict, 'Seventeen minutes twenty across Maya's turns' and 'bring a chess clock' all build on the misattributed turn time"
+      ]
+    },
+    "old": {
+      "funny": 5,
+      "specific": 6,
+      "faithful": 3,
+      "limits": 10,
+      "errors": [
+        "Dev: says Dev cast Chaos Warp on their own Ghostly Prison; Priya cast it (known recap error)",
+        "Maya: says Maya took out Jordan; Jordan died to their own Phyrexian Arena upkeep trigger (known recap error)",
+        "Priya: the kingmaking is pinned on Dev, and the closing calls Priya the buffet while Dev 'tears down their own defenses'"
+      ]
+    },
+    "winner": "new",
+    "why": "B repeats two known recap errors on the match's central beats: Dev Chaos Warping their own Prison, and Maya killing Jordan. A gets Priya's Chaos Warp, Jordan dying to their own Arena and the Toxic Deluge self-sabotage right, with solid lines like 'Jordan lost to a payment plan' and 'Priya opened the gate'. A wrongly gives Dev's ten-minute turn to Maya, which costs it real faithfulness, but it still clearly beats B."
+  },
+  {
+    "id": "03-commander-damage-reset-argument-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 7,
+      "specific": 8,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Toño: 'Atla Palani... Los huevos nunca eclosionaron' could read as if Atla was in play, but it never states it was cast (borderline, not counted)",
+        "Lupita: 'casi no hizo nada' undersells her deck (Sublime Archangel, the Rafiq recast), but it is exaggeration, not a wrong fact"
+      ]
+    },
+    "old": {
+      "funny": 6,
+      "specific": 7,
+      "faithful": 5,
+      "limits": 10,
+      "errors": [
+        "Memo: says Memo cast Swords to Plowshares on Rafiq; Beto did (known recap error)",
+        "Toño: says Toño put Atla Palani on the table and waited for eggs to hatch; Toño never cast Atla Palani or any spell (known recap error), and the incubator joke depends on it",
+        "Beto: loses the self-own of exiling Rafiq for 3 free life, which is the key setup for the commander damage argument"
+      ]
+    },
+    "winner": "new",
+    "why": "A repeats two known recap errors: Memo casting Swords, and Toño putting Atla Palani into play. B correctly has Beto Swords his own tormentor for three free life, has Balefire hit Memo and has Kaalia and Aurelia hit Toño. B also lands better lines ('Beto discutió contra una aplicación y perdió', 'Lectura de amenaza nivel horóscopo', the 35-life tourist). Neither uses the taco order, the 'la app está mal' line or Toño's two lands, which leaves material on the table."
+  },
+  {
+    "id": "03-commander-damage-reset-argument-es.new-spicy",
+    "variant": "new-spicy",
+    "new": {
+      "funny": 7,
+      "specific": 8,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Toño: 'Atla Palani, la cuidadora del nido. El nido estuvo vacío' is fine; it never claims Atla was cast (no error)",
+        "Minor: does not mention that Toño never cast a spell or had two lands; an omission, not an error"
+      ]
+    },
+    "old": {
+      "funny": 6,
+      "specific": 7,
+      "faithful": 5,
+      "limits": 10,
+      "errors": [
+        "Memo: says Memo cast Swords to Plowshares on Rafiq; Beto did (known recap error)",
+        "Toño: says Toño put Atla Palani on the table; Toño never cast it or any spell (known recap error)",
+        "Beto: the Swords self-own that sets up the rules argument is pinned on Memo"
+      ]
+    },
+    "winner": "new",
+    "why": "B repeats the Memo-Swords and Toño-Atla recap errors. A credits Beto with the Swords that gave Lupita three life, has Balefire hit Memo and Aurelia hit Toño, and builds a clean arc around Beto losing to the app log ('el teléfono ni siquiera tuvo que levantar la voz', 'cupón vencido'). A is both the faithful roast and the funnier one."
+  },
+  {
+    "id": "04-counter-war-stolen-avenger-en.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "specific": 8,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Sam/Alex: 'nine minutes twenty on Sam's turns' and 'Alex at thirty-five life' are not in the ground truth plays (unverifiable, not contradicted)"
+      ]
+    },
+    "old": {
+      "funny": 5,
+      "specific": 6,
+      "faithful": 5,
+      "limits": 10,
+      "errors": [
+        "Nico: says Nico cast Pyroblast on Sam's Counterspell; Alex did (known recap error), and 'A truly heroic save. For Carmen' rests on it",
+        "Alex: loses the match's central self-own (Pyroblasting the counter that would have stopped the Avenger), so Alex's roast becomes just 'Baloths at Sam'",
+        "'Avenger resolved for eight Plants' and 'Sam absorbed forty points from three different directions' are not backed by the ground truth (minor, unverifiable)"
+      ]
+    },
+    "winner": "new",
+    "why": "A gives Alex's Pyroblast to Nico, the first of the known recap errors, and with it loses the best joke in the match. B gets every attribution right: Alex's Pyroblast, the Beast going to Nico as controller, and Nico's Scarab God copy. It escalates well ('Alex was playing Nico's sideboard', 'identity theft with a combat step', the Avenger's restraining order). B wins clearly."
+  },
+  {
+    "id": "04-counter-war-stolen-avenger-en.new-spicy",
+    "variant": "new-spicy",
+    "new": {
+      "funny": 7,
+      "specific": 8,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Alex: 'hitting for twelve three separate times' and 'conceded at thirty-five life' are not in the ground truth plays (unverifiable, not contradicted)"
+      ]
+    },
+    "old": {
+      "funny": 5,
+      "specific": 6,
+      "faithful": 5,
+      "limits": 10,
+      "errors": [
+        "Nico: says Nico cast Pyroblast on Sam's Counterspell; Alex did (known recap error)",
+        "Alex: Alex's Pyroblast self-own, the central roastable fact, is missing because it is pinned on Nico",
+        "'Avenger resolved for eight Plants' and 'Sam absorbed forty points from three directions' are unsupported (minor)"
+      ]
+    },
+    "winner": "new",
+    "why": "B repeats the Nico-Pyroblast misattribution and so misses the match's key irony. A credits Alex with both the Pyroblast and the Beast Within that fed Nico, and gives Nico the Beast and the Zombie copy. It gets good laughs from the custody battle framing, 'Alex hit hard and thought soft' and 'Carmen's deck wearing Nico's sleeves'. A is faithful and funnier, a clear win."
+  }
+]

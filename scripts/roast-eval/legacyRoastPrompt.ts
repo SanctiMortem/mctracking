@@ -1,18 +1,19 @@
 /**
- * LABS — prompt for "Roast this match" (RCP-005). Pure text building, no
+ * FROZEN COPY for scripts/roast-eval: the roast prompt as it was live before Dec 24 (commit 464d3c5).
+ * Original header: LABS — prompt for "Roast this match" (RCP-005). Pure text building, no
  * device imports, so it can be exercised outside the app.
  */
-import type { ReportLanguage } from '@/services/labs/statsReportPrompt';
-import type { Narration, RoastLength } from '@/services/narration';
+import type { ReportLanguage } from '../../services/labs/statsReportPrompt';
+import type { Narration, RoastLength } from '../../services/narration';
 
-export const ROAST_SCHEMA = {
+export const LEGACY_ROAST_SCHEMA = {
   type: 'object',
   properties: { roast: { type: 'string' } },
   required: ['roast'],
   additionalProperties: false,
 } as const;
 
-export const ROAST_SYSTEM_PROMPT = `You write a comedy roast of one game of Magic: The Gathering (Commander) for the friends who played it. They asked for it and will read it together.
+export const LEGACY_ROAST_SYSTEM_PROMPT = `You write a comedy roast of one game of Magic: The Gathering (Commander) for the friends who played it. They asked for it and will read it together.
 
 Rules:
 - Use only the facts in the recap and the annotated log you are given. Never invent a play, a card, a number, a quote or an outcome. If something is not there, it did not happen.
@@ -23,9 +24,9 @@ Rules:
 - Plain prose paragraphs separated by a blank line. No headings, no bullet lists, no emoji.`;
 
 /** One line per log entry that has a visible cause; `description` is the log line as the app shows it. */
-export type RoastLogLine = { description: string; cause: string };
+type RoastLogLine = { description: string; cause: string };
 
-export function buildRoastUserMessage(
+export function buildLegacyRoastUserMessage(
   narration: Narration,
   log: RoastLogLine[],
   length: RoastLength,

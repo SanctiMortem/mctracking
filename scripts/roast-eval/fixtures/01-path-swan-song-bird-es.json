@@ -1,0 +1,2089 @@
+{
+  "name": "Path to Exile, Swan Song and Gabo's consolation Bird (es-MX)",
+  "language": "es",
+  "input": {
+    "match": {
+      "id": "9f3a7c10-2e4b-4d6a-8b1c-01a1a1a1a101",
+      "createdAt": "2026-12-19T02:10:00.000Z",
+      "endedAt": "2026-12-19T02:31:40.000Z",
+      "status": "completed"
+    },
+    "result": {
+      "winner": "Rulo",
+      "winCondition": "combat_damage",
+      "isDraw": false
+    },
+    "players": [
+      {
+        "participationId": "5b1e2c40-7a1d-4f0e-9c11-0a8e1f3d2b01",
+        "player": "Gabo",
+        "deck": "Kobolds de Prossh",
+        "commanders": [
+          "Prossh, Skyraider of Kher"
+        ],
+        "colors": [
+          "B",
+          "R",
+          "G"
+        ],
+        "decklist": [
+          "Prossh, Skyraider of Kher",
+          "Heroic Intervention",
+          "Cultivate",
+          "Farseek",
+          "Llanowar Elves",
+          "Overgrown Tomb",
+          "Sol Ring",
+          "Ashnod's Altar",
+          "Goblin Bombardment",
+          "Pitiless Plunderer",
+          "Woodland Cemetery",
+          "Kodama's Reach",
+          "Blood Crypt",
+          "Dragonskull Summit",
+          "Rakdos Signet",
+          "Golgari Signet",
+          "Stomping Ground",
+          "Rootbound Crag",
+          "Gruul Signet",
+          "Demonic Tutor",
+          "Lightning Bolt",
+          "Arcane Signet",
+          "Vampiric Tutor",
+          "Chaos Warp",
+          "Command Tower",
+          "Toxic Deluge",
+          "Blasphemous Act",
+          "Rampant Growth",
+          "Mind Stone",
+          "Deadly Rollick",
+          "Dockside Extortionist",
+          "Beast Within",
+          "Fellwar Stone",
+          "Feed the Swarm",
+          "Jeska's Will",
+          "Nature's Lore",
+          "Lightning Greaves",
+          "Phyrexian Arena",
+          "Deflecting Swat",
+          "Three Visits",
+          "Swiftfoot Boots",
+          "Sheoldred, the Apocalypse",
+          "Mountain",
+          "Eternal Witness",
+          "Wayfarer's Bauble",
+          "Bloodchief's Thirst",
+          "Vandalblast",
+          "Sylvan Library",
+          "Skullclamp",
+          "Swamp",
+          "Faithless Looting",
+          "Forest"
+        ]
+      },
+      {
+        "participationId": "5b1e2c40-7a1d-4f0e-9c11-0a8e1f3d2b02",
+        "player": "Faisan",
+        "deck": "Raff Flash",
+        "commanders": [
+          "Raff Capashen, Ship's Mage"
+        ],
+        "colors": [
+          "W",
+          "U"
+        ],
+        "decklist": [
+          "Raff Capashen, Ship's Mage",
+          "Swan Song",
+          "Rhystic Study",
+          "Murmuring Mystic",
+          "Intangible Virtue",
+          "Smothering Tithe",
+          "Counterspell",
+          "Dovin's Veto",
+          "Fact or Fiction",
+          "Teferi's Protection",
+          "Hallowed Fountain",
+          "Island",
+          "Glacial Fortress",
+          "Azorius Signet",
+          "Sol Ring",
+          "Swords to Plowshares",
+          "Arcane Signet",
+          "Path to Exile",
+          "Cyclonic Rift",
+          "Command Tower",
+          "Wrath of God",
+          "Mind Stone",
+          "Mystic Remora",
+          "Fellwar Stone",
+          "Lightning Greaves",
+          "Enlightened Tutor",
+          "Arcane Denial",
+          "Swiftfoot Boots",
+          "Esper Sentinel",
+          "Brainstorm",
+          "Wayfarer's Bauble",
+          "Austere Command",
+          "Ponder",
+          "Skullclamp",
+          "Generous Gift",
+          "Preordain",
+          "Exotic Orchard",
+          "Land Tax",
+          "Reliquary Tower",
+          "Mother of Runes",
+          "Negate",
+          "Path of Ancestry",
+          "Flawless Maneuver",
+          "Pongify",
+          "Myriad Landscape",
+          "Plains",
+          "Rapid Hybridization",
+          "Thought Vessel",
+          "Ghostly Prison",
+          "Commander's Sphere"
+        ]
+      },
+      {
+        "participationId": "5b1e2c40-7a1d-4f0e-9c11-0a8e1f3d2b03",
+        "player": "Salomon",
+        "deck": "Teysa Aristócratas",
+        "commanders": [
+          "Teysa Karlov"
+        ],
+        "colors": [
+          "W",
+          "B"
+        ],
+        "decklist": [
+          "Teysa Karlov",
+          "Path to Exile",
+          "Blood Artist",
+          "Zulaport Cutthroat",
+          "Gray Merchant of Asphodel",
+          "Godless Shrine",
+          "Arcane Signet",
+          "Orzhov Signet",
+          "Cruel Celebrant",
+          "Pitiless Plunderer",
+          "Viscera Seer",
+          "Isolated Chapel",
+          "Sol Ring",
+          "Swords to Plowshares",
+          "Demonic Tutor",
+          "Vampiric Tutor",
+          "Command Tower",
+          "Wrath of God",
+          "Toxic Deluge",
+          "Mind Stone",
+          "Smothering Tithe",
+          "Deadly Rollick",
+          "Fellwar Stone",
+          "Teferi's Protection",
+          "Feed the Swarm",
+          "Lightning Greaves",
+          "Enlightened Tutor",
+          "Phyrexian Arena",
+          "Swiftfoot Boots",
+          "Esper Sentinel",
+          "Sheoldred, the Apocalypse",
+          "Wayfarer's Bauble",
+          "Austere Command",
+          "Bloodchief's Thirst",
+          "Skullclamp",
+          "Generous Gift",
+          "Swamp",
+          "Exotic Orchard",
+          "Land Tax",
+          "Night's Whisper",
+          "Reliquary Tower",
+          "Mother of Runes",
+          "Necropotence",
+          "Path of Ancestry",
+          "Flawless Maneuver",
+          "Animate Dead",
+          "Myriad Landscape",
+          "Plains",
+          "Reanimate",
+          "Thought Vessel"
+        ]
+      },
+      {
+        "participationId": "5b1e2c40-7a1d-4f0e-9c11-0a8e1f3d2b04",
+        "player": "Rulo",
+        "deck": "Yuriko Ninjas",
+        "commanders": [
+          "Yuriko, the Tiger's Shadow"
+        ],
+        "colors": [
+          "U",
+          "B"
+        ],
+        "decklist": [
+          "Yuriko, the Tiger's Shadow",
+          "Ornithopter",
+          "Cyclonic Rift",
+          "Mystic Remora",
+          "Ingenious Infiltrator",
+          "Force of Will",
+          "Scourge of Fleets",
+          "Draco",
+          "Mulldrifter",
+          "Brainstorm",
+          "Watery Grave",
+          "Sol Ring",
+          "Changeling Outcast",
+          "Gingerbrute",
+          "Fallen Shinobi",
+          "Drowned Catacomb",
+          "Dimir Signet",
+          "Counterspell",
+          "Demonic Tutor",
+          "Arcane Signet",
+          "Vampiric Tutor",
+          "Command Tower",
+          "Rhystic Study",
+          "Toxic Deluge",
+          "Mind Stone",
+          "Deadly Rollick",
+          "Fellwar Stone",
+          "Swan Song",
+          "Feed the Swarm",
+          "Lightning Greaves",
+          "Arcane Denial",
+          "Phyrexian Arena",
+          "Swiftfoot Boots",
+          "Sheoldred, the Apocalypse",
+          "Wayfarer's Bauble",
+          "Ponder",
+          "Bloodchief's Thirst",
+          "Skullclamp",
+          "Preordain",
+          "Swamp",
+          "Exotic Orchard",
+          "Fact or Fiction",
+          "Night's Whisper",
+          "Reliquary Tower",
+          "Negate",
+          "Necropotence",
+          "Path of Ancestry",
+          "Pongify",
+          "Animate Dead",
+          "Myriad Landscape",
+          "Rapid Hybridization",
+          "Reanimate"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "e1",
+        "at": "2026-12-19T02:11:10.000Z",
+        "type": "turn_passed",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e2",
+        "at": "2026-12-19T02:11:35.000Z",
+        "type": "turn_passed",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e3",
+        "at": "2026-12-19T02:11:50.000Z",
+        "type": "turn_passed",
+        "player": "Rulo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e4",
+        "at": "2026-12-19T02:12:05.000Z",
+        "type": "turn_passed",
+        "player": "Gabo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e5",
+        "at": "2026-12-19T02:12:45.000Z",
+        "type": "turn_passed",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e6",
+        "at": "2026-12-19T02:13:18.000Z",
+        "type": "turn_passed",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e7",
+        "at": "2026-12-19T02:13:35.000Z",
+        "type": "turn_passed",
+        "player": "Rulo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e8",
+        "at": "2026-12-19T02:14:00.000Z",
+        "type": "commander_damage",
+        "player": "Gabo",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e9",
+        "at": "2026-12-19T02:14:00.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e10",
+        "at": "2026-12-19T02:14:02.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -5,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e11",
+        "at": "2026-12-19T02:14:02.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -5,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e12",
+        "at": "2026-12-19T02:14:02.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": -5,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e13",
+        "at": "2026-12-19T02:14:22.000Z",
+        "type": "turn_passed",
+        "player": "Gabo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e14",
+        "at": "2026-12-19T02:15:00.000Z",
+        "type": "turn_passed",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e15",
+        "at": "2026-12-19T02:15:32.000Z",
+        "type": "turn_passed",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e16",
+        "at": "2026-12-19T02:16:02.000Z",
+        "type": "turn_passed",
+        "player": "Rulo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e17",
+        "at": "2026-12-19T02:16:25.000Z",
+        "type": "turn_passed",
+        "player": "Gabo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e18",
+        "at": "2026-12-19T02:17:20.000Z",
+        "type": "turn_passed",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e19",
+        "at": "2026-12-19T02:17:52.000Z",
+        "type": "turn_passed",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e20",
+        "at": "2026-12-19T02:19:10.000Z",
+        "type": "commander_damage",
+        "player": "Rulo",
+        "delta": -2,
+        "sourceCommander": "Teysa Karlov"
+      },
+      {
+        "id": "e21",
+        "at": "2026-12-19T02:19:10.000Z",
+        "type": "life_change",
+        "player": "Rulo",
+        "delta": -2,
+        "sourceCommander": "Teysa Karlov"
+      },
+      {
+        "id": "e22",
+        "at": "2026-12-19T02:19:22.000Z",
+        "type": "turn_passed",
+        "player": "Rulo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e23",
+        "at": "2026-12-19T02:19:40.000Z",
+        "type": "commander_damage",
+        "player": "Faisan",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e24",
+        "at": "2026-12-19T02:19:40.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e25",
+        "at": "2026-12-19T02:19:42.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e26",
+        "at": "2026-12-19T02:19:42.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e27",
+        "at": "2026-12-19T02:19:42.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e28",
+        "at": "2026-12-19T02:20:00.000Z",
+        "type": "turn_passed",
+        "player": "Gabo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e29",
+        "at": "2026-12-19T02:22:22.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": -2,
+        "sourceCommander": null
+      },
+      {
+        "id": "e30",
+        "at": "2026-12-19T02:22:40.000Z",
+        "type": "turn_passed",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e31",
+        "at": "2026-12-19T02:23:02.000Z",
+        "type": "turn_passed",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e32",
+        "at": "2026-12-19T02:23:26.000Z",
+        "type": "commander_damage",
+        "player": "Rulo",
+        "delta": -2,
+        "sourceCommander": "Teysa Karlov"
+      },
+      {
+        "id": "e33",
+        "at": "2026-12-19T02:23:26.000Z",
+        "type": "life_change",
+        "player": "Rulo",
+        "delta": -2,
+        "sourceCommander": "Teysa Karlov"
+      },
+      {
+        "id": "e34",
+        "at": "2026-12-19T02:23:40.000Z",
+        "type": "turn_passed",
+        "player": "Rulo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e35",
+        "at": "2026-12-19T02:24:40.000Z",
+        "type": "commander_damage",
+        "player": "Gabo",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e36",
+        "at": "2026-12-19T02:24:40.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e37",
+        "at": "2026-12-19T02:24:41.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -2,
+        "sourceCommander": null
+      },
+      {
+        "id": "e38",
+        "at": "2026-12-19T02:24:46.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -7,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e39",
+        "at": "2026-12-19T02:24:46.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -7,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e40",
+        "at": "2026-12-19T02:24:46.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": -7,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e41",
+        "at": "2026-12-19T02:25:05.000Z",
+        "type": "turn_passed",
+        "player": "Gabo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e42",
+        "at": "2026-12-19T02:25:35.000Z",
+        "type": "turn_passed",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e43",
+        "at": "2026-12-19T02:25:55.000Z",
+        "type": "turn_passed",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e44",
+        "at": "2026-12-19T02:26:12.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -3,
+        "sourceCommander": null
+      },
+      {
+        "id": "e45",
+        "at": "2026-12-19T02:26:12.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -3,
+        "sourceCommander": null
+      },
+      {
+        "id": "e46",
+        "at": "2026-12-19T02:26:12.000Z",
+        "type": "life_change",
+        "player": "Rulo",
+        "delta": -3,
+        "sourceCommander": null
+      },
+      {
+        "id": "e47",
+        "at": "2026-12-19T02:26:13.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": 9,
+        "sourceCommander": null
+      },
+      {
+        "id": "e48",
+        "at": "2026-12-19T02:26:30.000Z",
+        "type": "turn_passed",
+        "player": "Rulo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e49",
+        "at": "2026-12-19T02:26:43.000Z",
+        "type": "commander_damage",
+        "player": "Faisan",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e50",
+        "at": "2026-12-19T02:26:43.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e51",
+        "at": "2026-12-19T02:26:46.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e52",
+        "at": "2026-12-19T02:26:46.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e53",
+        "at": "2026-12-19T02:26:46.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e54",
+        "at": "2026-12-19T02:27:00.000Z",
+        "type": "turn_passed",
+        "player": "Gabo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e55",
+        "at": "2026-12-19T02:27:55.000Z",
+        "type": "turn_passed",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e56",
+        "at": "2026-12-19T02:28:10.000Z",
+        "type": "turn_passed",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e57",
+        "at": "2026-12-19T02:28:25.000Z",
+        "type": "turn_passed",
+        "player": "Rulo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e58",
+        "at": "2026-12-19T02:28:45.000Z",
+        "type": "turn_passed",
+        "player": "Gabo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e59",
+        "at": "2026-12-19T02:29:40.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -16,
+        "sourceCommander": null
+      },
+      {
+        "id": "e60",
+        "at": "2026-12-19T02:29:40.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": 16,
+        "sourceCommander": null
+      },
+      {
+        "id": "e61",
+        "at": "2026-12-19T02:29:50.000Z",
+        "type": "commander_damage",
+        "player": "Salomon",
+        "delta": -13,
+        "sourceCommander": "Prossh, Skyraider of Kher"
+      },
+      {
+        "id": "e62",
+        "at": "2026-12-19T02:29:50.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": -13,
+        "sourceCommander": "Prossh, Skyraider of Kher"
+      },
+      {
+        "id": "e63",
+        "at": "2026-12-19T02:30:00.000Z",
+        "type": "turn_passed",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e64",
+        "at": "2026-12-19T02:30:12.000Z",
+        "type": "turn_passed",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e65",
+        "at": "2026-12-19T02:30:28.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -2,
+        "sourceCommander": null
+      },
+      {
+        "id": "e66",
+        "at": "2026-12-19T02:30:28.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": 2,
+        "sourceCommander": null
+      },
+      {
+        "id": "e67",
+        "at": "2026-12-19T02:30:40.000Z",
+        "type": "turn_passed",
+        "player": "Rulo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e68",
+        "at": "2026-12-19T02:30:50.000Z",
+        "type": "commander_damage",
+        "player": "Faisan",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e69",
+        "at": "2026-12-19T02:30:50.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -1,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e70",
+        "at": "2026-12-19T02:30:50.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -2,
+        "sourceCommander": null
+      },
+      {
+        "id": "e71",
+        "at": "2026-12-19T02:30:56.000Z",
+        "type": "life_change",
+        "player": "Gabo",
+        "delta": -16,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e72",
+        "at": "2026-12-19T02:30:56.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -16,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e73",
+        "at": "2026-12-19T02:30:56.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": -16,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e74",
+        "at": "2026-12-19T02:30:59.000Z",
+        "type": "life_change",
+        "player": "Faisan",
+        "delta": -5,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e75",
+        "at": "2026-12-19T02:30:59.000Z",
+        "type": "life_change",
+        "player": "Salomon",
+        "delta": -5,
+        "sourceCommander": "Yuriko, the Tiger's Shadow"
+      },
+      {
+        "id": "e76",
+        "at": "2026-12-19T02:31:03.000Z",
+        "type": "player_died",
+        "player": "Gabo",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e77",
+        "at": "2026-12-19T02:31:04.000Z",
+        "type": "player_died",
+        "player": "Faisan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e78",
+        "at": "2026-12-19T02:31:30.000Z",
+        "type": "player_died",
+        "player": "Salomon",
+        "delta": 0,
+        "sourceCommander": null
+      }
+    ]
+  },
+  "utterances": [
+    {
+      "start": 1797646205000,
+      "end": 1797646209000,
+      "speaker": "r1a2b3c4:0",
+      "text": "bueno ya, quién empieza, tiren dado"
+    },
+    {
+      "start": 1797646210000,
+      "end": 1797646213000,
+      "speaker": "r1a2b3c4:2",
+      "text": "yo saqué diecisiete"
+    },
+    {
+      "start": 1797646214000,
+      "end": 1797646217000,
+      "speaker": "r1a2b3c4:0",
+      "text": "veinte, empiezo yo güey"
+    },
+    {
+      "start": 1797646219000,
+      "end": 1797646224000,
+      "speaker": "r1a2b3c4:1",
+      "text": "oigan ya pidieron las pizzas o qué, me muero de hambre"
+    },
+    {
+      "start": 1797646225000,
+      "end": 1797646229000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ya, llegan en cuarenta minutos dice la app"
+    },
+    {
+      "start": 1797646231000,
+      "end": 1797646236000,
+      "speaker": "r1a2b3c4:2",
+      "text": "no manches esta mano no tiene ni una tierra, mulligan"
+    },
+    {
+      "start": 1797646237000,
+      "end": 1797646240000,
+      "speaker": "r1a2b3c4:0",
+      "text": "el primero es gratis salo"
+    },
+    {
+      "start": 1797646242000,
+      "end": 1797646246000,
+      "speaker": "r1a2b3c4:2",
+      "text": "ok me quedo con esta, dos tierras y un sol ring"
+    },
+    {
+      "start": 1797646260000,
+      "end": 1797646265000,
+      "speaker": "r1a2b3c4:0",
+      "text": "overgrown tomb y sol ring. paso"
+    },
+    {
+      "start": 1797646280000,
+      "end": 1797646284000,
+      "speaker": "r1a2b3c4:1",
+      "text": "isla, tapada, paso"
+    },
+    {
+      "start": 1797646300000,
+      "end": 1797646305000,
+      "speaker": "r1a2b3c4:2",
+      "text": "godless shrine y arcane signet, no hago nada más"
+    },
+    {
+      "start": 1797646313000,
+      "end": 1797646318000,
+      "speaker": "r1a2b3c4:3",
+      "text": "watery grave, bajo un ornito der, paso"
+    },
+    {
+      "start": 1797646330000,
+      "end": 1797646336000,
+      "speaker": "r1a2b3c4:0",
+      "text": "tierra, cultivate, busco un bosque y una montaña"
+    },
+    {
+      "start": 1797646370000,
+      "end": 1797646375000,
+      "speaker": "r1a2b3c4:2",
+      "text": "isla y rhystic study, alguien paga"
+    },
+    {
+      "start": 1797646376000,
+      "end": 1797646378000,
+      "speaker": "r1a2b3c4:0",
+      "text": "no pago"
+    },
+    {
+      "start": 1797646379000,
+      "end": 1797646381000,
+      "speaker": "r1a2b3c4:3",
+      "text": "no"
+    },
+    {
+      "start": 1797646382000,
+      "end": 1797646385000,
+      "speaker": "r1a2b3c4:2",
+      "text": "no pago, ni madres"
+    },
+    {
+      "start": 1797646386000,
+      "end": 1797646389000,
+      "speaker": "r1a2b3c4:1",
+      "text": "robo robo robo jaja"
+    },
+    {
+      "start": 1797646403000,
+      "end": 1797646408000,
+      "speaker": "r1a2b3c4:2",
+      "text": "tierra, orzhov signet, paso"
+    },
+    {
+      "start": 1797646420000,
+      "end": 1797646426000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ataco con el ornithopter a gabo, nadie bloquea, ninjutsu, yuriko"
+    },
+    {
+      "start": 1797646428000,
+      "end": 1797646431000,
+      "speaker": "r1a2b3c4:0",
+      "text": "no manches, a la primera"
+    },
+    {
+      "start": 1797646433000,
+      "end": 1797646438000,
+      "speaker": "r1a2b3c4:3",
+      "text": "trigger de yuriko, revelo... force of will, cinco"
+    },
+    {
+      "start": 1797646439000,
+      "end": 1797646443000,
+      "speaker": "r1a2b3c4:1",
+      "text": "no inventes, cinco a cada quien"
+    },
+    {
+      "start": 1797646444000,
+      "end": 1797646447000,
+      "speaker": "r1a2b3c4:2",
+      "text": "cinco, qué oso"
+    },
+    {
+      "start": 1797646464000,
+      "end": 1797646470000,
+      "speaker": "r1a2b3c4:1",
+      "text": "oye y qué onda con tu chamba, sí te dieron el aumento"
+    },
+    {
+      "start": 1797646471000,
+      "end": 1797646476000,
+      "speaker": "r1a2b3c4:3",
+      "text": "nel, me dijeron que en enero, puro cuento"
+    },
+    {
+      "start": 1797646485000,
+      "end": 1797646490000,
+      "speaker": "r1a2b3c4:0",
+      "text": "tierra, farseek, y paso, tengo cinco"
+    },
+    {
+      "start": 1797646506000,
+      "end": 1797646512000,
+      "speaker": "r1a2b3c4:1",
+      "text": "tierra, intangible virtue, y en tu end step el raff, con flash"
+    },
+    {
+      "start": 1797646518000,
+      "end": 1797646522000,
+      "speaker": "r1a2b3c4:1",
+      "text": "y murmuring mystic, ya con eso"
+    },
+    {
+      "start": 1797646523000,
+      "end": 1797646527000,
+      "speaker": "r1a2b3c4:0",
+      "text": "ya va a empezar con sus pajaritos"
+    },
+    {
+      "start": 1797646538000,
+      "end": 1797646544000,
+      "speaker": "r1a2b3c4:2",
+      "text": "teysa karlov. y ahora sí pago el uno del rhystic, ya ni modo"
+    },
+    {
+      "start": 1797646566000,
+      "end": 1797646571000,
+      "speaker": "r1a2b3c4:3",
+      "text": "mystic remora y paso"
+    },
+    {
+      "start": 1797646605000,
+      "end": 1797646609000,
+      "speaker": "r1a2b3c4:0",
+      "text": "seis manas. prossh"
+    },
+    {
+      "start": 1797646610000,
+      "end": 1797646613000,
+      "speaker": "r1a2b3c4:1",
+      "text": "alguien responde, no"
+    },
+    {
+      "start": 1797646614000,
+      "end": 1797646617000,
+      "speaker": "r1a2b3c4:0",
+      "text": "trigger, seis kobolds"
+    },
+    {
+      "start": 1797646618000,
+      "end": 1797646622000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ya llenó la mesa de lagartijas"
+    },
+    {
+      "start": 1797646623000,
+      "end": 1797646626000,
+      "speaker": "r1a2b3c4:0",
+      "text": "son kobolds güey"
+    },
+    {
+      "start": 1797646648000,
+      "end": 1797646653000,
+      "speaker": "r1a2b3c4:1",
+      "text": "tierra, smothering tithe y paso con manas abiertos"
+    },
+    {
+      "start": 1797646680000,
+      "end": 1797646685000,
+      "speaker": "r1a2b3c4:2",
+      "text": "blood artist, y luego, path to exile al prossh"
+    },
+    {
+      "start": 1797646686000,
+      "end": 1797646690000,
+      "speaker": "r1a2b3c4:0",
+      "text": "en respuesta heroic intervention"
+    },
+    {
+      "start": 1797646691000,
+      "end": 1797646694000,
+      "speaker": "r1a2b3c4:1",
+      "text": "murmuring, trigger, otro pájaro... no espera, ese es el mío"
+    },
+    {
+      "start": 1797646695000,
+      "end": 1797646700000,
+      "speaker": "r1a2b3c4:1",
+      "text": "y yo en respuesta swan song a tu heroic intervention"
+    },
+    {
+      "start": 1797646701000,
+      "end": 1797646705000,
+      "speaker": "r1a2b3c4:0",
+      "text": "no manches faisan, neta, de qué lado estás"
+    },
+    {
+      "start": 1797646706000,
+      "end": 1797646711000,
+      "speaker": "r1a2b3c4:1",
+      "text": "el prossh me iba a matar güey, nada personal"
+    },
+    {
+      "start": 1797646712000,
+      "end": 1797646717000,
+      "speaker": "r1a2b3c4:2",
+      "text": "bueno, swan song resuelve, tengo que crear un pájaro dos dos volador"
+    },
+    {
+      "start": 1797646718000,
+      "end": 1797646722000,
+      "speaker": "r1a2b3c4:2",
+      "text": "y resuelve el path, se va tu prossh"
+    },
+    {
+      "start": 1797646723000,
+      "end": 1797646728000,
+      "speaker": "r1a2b3c4:0",
+      "text": "lo mando al command zone, y busco mi básica, un swamp"
+    },
+    {
+      "start": 1797646729000,
+      "end": 1797646732000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ja, pájaro de consolación"
+    },
+    {
+      "start": 1797646734000,
+      "end": 1797646739000,
+      "speaker": "r1a2b3c4:1",
+      "text": "y por cierto nadie pagó rhystic, robo dos"
+    },
+    {
+      "start": 1797646746000,
+      "end": 1797646750000,
+      "speaker": "r1a2b3c4:2",
+      "text": "ataco a rulo con teysa"
+    },
+    {
+      "start": 1797646770000,
+      "end": 1797646774000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ataco con yuriko a faisan"
+    },
+    {
+      "start": 1797646775000,
+      "end": 1797646778000,
+      "speaker": "r1a2b3c4:1",
+      "text": "no bloqueo"
+    },
+    {
+      "start": 1797646778000,
+      "end": 1797646783000,
+      "speaker": "r1a2b3c4:3",
+      "text": "trigger, revelo... sol ring jaja, uno"
+    },
+    {
+      "start": 1797646784000,
+      "end": 1797646787000,
+      "speaker": "r1a2b3c4:0",
+      "text": "jajaja uno, qué tristeza"
+    },
+    {
+      "start": 1797646812000,
+      "end": 1797646817000,
+      "speaker": "r1a2b3c4:2",
+      "text": "ya llegó el repartidor, alguien baje"
+    },
+    {
+      "start": 1797646818000,
+      "end": 1797646822000,
+      "speaker": "r1a2b3c4:3",
+      "text": "yo voy, quién trae cambio"
+    },
+    {
+      "start": 1797646900000,
+      "end": 1797646905000,
+      "speaker": "r1a2b3c4:1",
+      "text": "esta de pepperoni está bien buena"
+    },
+    {
+      "start": 1797646906000,
+      "end": 1797646910000,
+      "speaker": "r1a2b3c4:0",
+      "text": "pásame la valentina porfa"
+    },
+    {
+      "start": 1797646925000,
+      "end": 1797646931000,
+      "speaker": "r1a2b3c4:0",
+      "text": "bueno, prossh otra vez, con el tax son ocho"
+    },
+    {
+      "start": 1797646932000,
+      "end": 1797646935000,
+      "speaker": "r1a2b3c4:1",
+      "text": "no tengo nada, resuelve"
+    },
+    {
+      "start": 1797646935000,
+      "end": 1797646938000,
+      "speaker": "r1a2b3c4:0",
+      "text": "ocho kobolds"
+    },
+    {
+      "start": 1797646940000,
+      "end": 1797646944000,
+      "speaker": "r1a2b3c4:0",
+      "text": "y ataco a salo con el pájaro"
+    },
+    {
+      "start": 1797646945000,
+      "end": 1797646948000,
+      "speaker": "r1a2b3c4:2",
+      "text": "ay, el pinche pájaro"
+    },
+    {
+      "start": 1797646995000,
+      "end": 1797647000000,
+      "speaker": "r1a2b3c4:2",
+      "text": "zulaport cutthroat y ataco a rulo con teysa"
+    },
+    {
+      "start": 1797647030000,
+      "end": 1797647034000,
+      "speaker": "r1a2b3c4:3",
+      "text": "upkeep, la remora, nadie pagó, robo"
+    },
+    {
+      "start": 1797647040000,
+      "end": 1797647047000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ok, siete manas, cyclonic rift con overload"
+    },
+    {
+      "start": 1797647048000,
+      "end": 1797647053000,
+      "speaker": "r1a2b3c4:0",
+      "text": "rulo acaba de tirar cyclonic rift, neta?"
+    },
+    {
+      "start": 1797647054000,
+      "end": 1797647058000,
+      "speaker": "r1a2b3c4:2",
+      "text": "no manches, se fueron mis signets"
+    },
+    {
+      "start": 1797647058000,
+      "end": 1797647062000,
+      "speaker": "r1a2b3c4:1",
+      "text": "alguien tiene respuesta, yo no"
+    },
+    {
+      "start": 1797647062000,
+      "end": 1797647067000,
+      "speaker": "r1a2b3c4:0",
+      "text": "mis kobolds, todos a la mano, bueno son tokens, desaparecen"
+    },
+    {
+      "start": 1797647068000,
+      "end": 1797647072000,
+      "speaker": "r1a2b3c4:1",
+      "text": "y tu pájaro también gabo, adiós"
+    },
+    {
+      "start": 1797647075000,
+      "end": 1797647081000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ataco con todo a gabo, yuriko y el ornithopter, ninjutsu, ingenious infiltrator"
+    },
+    {
+      "start": 1797647083000,
+      "end": 1797647088000,
+      "speaker": "r1a2b3c4:3",
+      "text": "trigger de yuriko, revelo... scourge of fleets, siete"
+    },
+    {
+      "start": 1797647089000,
+      "end": 1797647093000,
+      "speaker": "r1a2b3c4:2",
+      "text": "siete, qué oso"
+    },
+    {
+      "start": 1797647115000,
+      "end": 1797647121000,
+      "speaker": "r1a2b3c4:0",
+      "text": "prossh al command zone otra vez. tiro un llanowar y paso, qué asco"
+    },
+    {
+      "start": 1797647142000,
+      "end": 1797647147000,
+      "speaker": "r1a2b3c4:1",
+      "text": "raff otra vez y paso"
+    },
+    {
+      "start": 1797647162000,
+      "end": 1797647168000,
+      "speaker": "r1a2b3c4:2",
+      "text": "recasteo teysa, y gary, gray merchant, devoción tres"
+    },
+    {
+      "start": 1797647169000,
+      "end": 1797647173000,
+      "speaker": "r1a2b3c4:2",
+      "text": "cada quien pierde tres, gano nueve"
+    },
+    {
+      "start": 1797647175000,
+      "end": 1797647178000,
+      "speaker": "r1a2b3c4:3",
+      "text": "pinche gary"
+    },
+    {
+      "start": 1797647195000,
+      "end": 1797647200000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ataco a faisan con yuriko"
+    },
+    {
+      "start": 1797647200000,
+      "end": 1797647203000,
+      "speaker": "r1a2b3c4:1",
+      "text": "no bloqueo, ya qué"
+    },
+    {
+      "start": 1797647204000,
+      "end": 1797647208000,
+      "speaker": "r1a2b3c4:3",
+      "text": "revelo... brainstorm, uno"
+    },
+    {
+      "start": 1797647230000,
+      "end": 1797647236000,
+      "speaker": "r1a2b3c4:0",
+      "text": "oigan mañana tengo junta a las ocho, qué hora es"
+    },
+    {
+      "start": 1797647237000,
+      "end": 1797647240000,
+      "speaker": "r1a2b3c4:1",
+      "text": "las once y media güey"
+    },
+    {
+      "start": 1797647241000,
+      "end": 1797647245000,
+      "speaker": "r1a2b3c4:2",
+      "text": "pues ya acabemos, yo también trabajo"
+    },
+    {
+      "start": 1797647250000,
+      "end": 1797647256000,
+      "speaker": "r1a2b3c4:0",
+      "text": "diez manas, prossh por tercera vez"
+    },
+    {
+      "start": 1797647257000,
+      "end": 1797647260000,
+      "speaker": "r1a2b3c4:1",
+      "text": "no tengo counter, pásale"
+    },
+    {
+      "start": 1797647260000,
+      "end": 1797647263000,
+      "speaker": "r1a2b3c4:0",
+      "text": "diez kobolds"
+    },
+    {
+      "start": 1797647263000,
+      "end": 1797647267000,
+      "speaker": "r1a2b3c4:3",
+      "text": "pinches lagartijas otra vez"
+    },
+    {
+      "start": 1797647280000,
+      "end": 1797647285000,
+      "speaker": "r1a2b3c4:1",
+      "text": "paso, me guardo manas"
+    },
+    {
+      "start": 1797647312000,
+      "end": 1797647316000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ataco a gabo con yuriko"
+    },
+    {
+      "start": 1797647316000,
+      "end": 1797647320000,
+      "speaker": "r1a2b3c4:0",
+      "text": "bloqueo con un kobold"
+    },
+    {
+      "start": 1797647335000,
+      "end": 1797647340000,
+      "speaker": "r1a2b3c4:0",
+      "text": "ok, ataco a salo con prossh"
+    },
+    {
+      "start": 1797647341000,
+      "end": 1797647345000,
+      "speaker": "r1a2b3c4:2",
+      "text": "a mí? por qué a mí"
+    },
+    {
+      "start": 1797647345000,
+      "end": 1797647349000,
+      "speaker": "r1a2b3c4:0",
+      "text": "porque tienes como cuarenta güey"
+    },
+    {
+      "start": 1797647350000,
+      "end": 1797647356000,
+      "speaker": "r1a2b3c4:0",
+      "text": "sacrifico kobolds, uno, dos, tres, prossh crece"
+    },
+    {
+      "start": 1797647357000,
+      "end": 1797647364000,
+      "speaker": "r1a2b3c4:2",
+      "text": "cada kobold que se muere es blood artist, y con teysa se dispara dos veces, pierdes dos por cada uno"
+    },
+    {
+      "start": 1797647365000,
+      "end": 1797647368000,
+      "speaker": "r1a2b3c4:0",
+      "text": "qué? dos?"
+    },
+    {
+      "start": 1797647368000,
+      "end": 1797647373000,
+      "speaker": "r1a2b3c4:2",
+      "text": "sí, teysa duplica los triggers de muerte, lee la carta"
+    },
+    {
+      "start": 1797647374000,
+      "end": 1797647378000,
+      "speaker": "r1a2b3c4:1",
+      "text": "neta sí, lo dice teysa"
+    },
+    {
+      "start": 1797647378000,
+      "end": 1797647383000,
+      "speaker": "r1a2b3c4:0",
+      "text": "ya sacrifiqué ocho... no manches, quedé en tres"
+    },
+    {
+      "start": 1797647384000,
+      "end": 1797647388000,
+      "speaker": "r1a2b3c4:3",
+      "text": "jajaja se mató solo"
+    },
+    {
+      "start": 1797647388000,
+      "end": 1797647392000,
+      "speaker": "r1a2b3c4:0",
+      "text": "bueno, prossh le pega trece a salo"
+    },
+    {
+      "start": 1797647418000,
+      "end": 1797647422000,
+      "speaker": "r1a2b3c4:2",
+      "text": "ataco a gabo con teysa"
+    },
+    {
+      "start": 1797647422000,
+      "end": 1797647425000,
+      "speaker": "r1a2b3c4:0",
+      "text": "bloqueo con kobold"
+    },
+    {
+      "start": 1797647425000,
+      "end": 1797647430000,
+      "speaker": "r1a2b3c4:2",
+      "text": "se muere el kobold, blood artist dos veces, a gabo"
+    },
+    {
+      "start": 1797647431000,
+      "end": 1797647434000,
+      "speaker": "r1a2b3c4:0",
+      "text": "quedo en uno, gracias"
+    },
+    {
+      "start": 1797647446000,
+      "end": 1797647451000,
+      "speaker": "r1a2b3c4:3",
+      "text": "ataco a faisan con yuriko y el infiltrator"
+    },
+    {
+      "start": 1797647452000,
+      "end": 1797647456000,
+      "speaker": "r1a2b3c4:3",
+      "text": "primer trigger, revelo... draco, dieciséis"
+    },
+    {
+      "start": 1797647457000,
+      "end": 1797647461000,
+      "speaker": "r1a2b3c4:1",
+      "text": "dieciséis? no manches, estoy muerto"
+    },
+    {
+      "start": 1797647461000,
+      "end": 1797647464000,
+      "speaker": "r1a2b3c4:0",
+      "text": "yo también, ni modo"
+    },
+    {
+      "start": 1797647465000,
+      "end": 1797647469000,
+      "speaker": "r1a2b3c4:2",
+      "text": "quién mete draco en un mazo, qué oso rulo"
+    },
+    {
+      "start": 1797647470000,
+      "end": 1797647474000,
+      "speaker": "r1a2b3c4:3",
+      "text": "y el segundo, mulldrifter, cinco más"
+    },
+    {
+      "start": 1797647478000,
+      "end": 1797647485000,
+      "speaker": "r1a2b3c4:2",
+      "text": "ya me voy, con diecisiete contra yuriko y rulo con cuatro cartas, no gano. gg"
+    },
+    {
+      "start": 1797647486000,
+      "end": 1797647489000,
+      "speaker": "r1a2b3c4:3",
+      "text": "gg"
+    },
+    {
+      "start": 1797647490000,
+      "end": 1797647495000,
+      "speaker": "r1a2b3c4:1",
+      "text": "neta debí dejar que salvaras el prossh gabo"
+    }
+  ],
+  "narration": {
+    "status": "draft",
+    "headline": "Rulo y Yuriko se llevan la mesa con un Draco de dieciséis",
+    "narrative": "La partida arrancó con Salo mandando la primera mano a mulligan y Rulo metiendo a Yuriko por ninjutsu desde el segundo turno: un Force of Will revelado le quitó cinco vidas a cada rival antes de que llegaran las pizzas.\n\nSalomon armó su motor temprano con Teysa Karlov y un Rhystic Study que nadie quiso pagar. Cuando Gabo bajó a Prossh con seis kobolds, Salomon respondió con Path to Exile; Gabo intentó salvarlo con Heroic Intervention, pero Faisan lo contrarrestó con Swan Song y Salomon se quedó con un pájaro volador de 2/2 como premio.\n\nGabo lanzó un Cyclonic Rift con overload que devolvió todo a la mano, y Rulo aprovechó la mesa limpia para pegar con Yuriko e Ingenious Infiltrator y revelar Scourge of Fleets por siete.\n\nEl final llegó cuando Gabo sacrificó ocho kobolds para crecer a Prossh: cada muerte disparó dos veces el Blood Artist de Salomon gracias a Teysa y Gabo quedó en tres. Rulo cerró con un Draco revelado por dieciséis y un Mulldrifter; Gabo y Faisan murieron y Salomon se rindió.",
+    "paragraphs": [
+      {
+        "id": "0",
+        "text": "La partida arrancó con Salo mandando la primera mano a mulligan y Rulo metiendo a Yuriko por ninjutsu desde el segundo turno: un Force of Will revelado le quitó cinco vidas a cada rival antes de que llegaran las pizzas."
+      },
+      {
+        "id": "1",
+        "text": "Salomon armó su motor temprano con Teysa Karlov y un Rhystic Study que nadie quiso pagar. Cuando Gabo bajó a Prossh con seis kobolds, Salomon respondió con Path to Exile; Gabo intentó salvarlo con Heroic Intervention, pero Faisan lo contrarrestó con Swan Song y Salomon se quedó con un pájaro volador de 2/2 como premio."
+      },
+      {
+        "id": "2",
+        "text": "Gabo lanzó un Cyclonic Rift con overload que devolvió todo a la mano, y Rulo aprovechó la mesa limpia para pegar con Yuriko e Ingenious Infiltrator y revelar Scourge of Fleets por siete."
+      },
+      {
+        "id": "3",
+        "text": "El final llegó cuando Gabo sacrificó ocho kobolds para crecer a Prossh: cada muerte disparó dos veces el Blood Artist de Salomon gracias a Teysa y Gabo quedó en tres. Rulo cerró con un Draco revelado por dieciséis y un Mulldrifter; Gabo y Faisan murieron y Salomon se rindió."
+      }
+    ],
+    "moments": [
+      {
+        "id": "0",
+        "text": "Turno 2: Yuriko revela Force of Will, cinco a cada rival."
+      },
+      {
+        "id": "1",
+        "text": "Salomon lanza Rhystic Study y nadie paga."
+      },
+      {
+        "id": "2",
+        "text": "Swan Song de Faisan contra el Heroic Intervention de Gabo; Path exilia a Prossh y Salomon crea un pájaro 2/2."
+      },
+      {
+        "id": "3",
+        "text": "Cyclonic Rift con overload limpia la mesa."
+      },
+      {
+        "id": "4",
+        "text": "Gabo pierde 16 vidas por sus propios sacrificios con el Blood Artist de Salomon y Teysa."
+      },
+      {
+        "id": "5",
+        "text": "Draco revelado por Yuriko: dieciséis a cada uno."
+      }
+    ],
+    "debates": [
+      {
+        "id": "0",
+        "question": "¿Teysa Karlov duplica los triggers de Blood Artist cuando muere una criatura de otro jugador?",
+        "outcome": "Sí: Teysa duplica cualquier habilidad disparada por la muerte de una criatura que controle Salomon, y Blood Artist mira cualquier criatura; Gabo perdió dos por kobold."
+      }
+    ],
+    "key_moments": [],
+    "rules_debates": [],
+    "speakers": [],
+    "annotations": [],
+    "model": "claude-opus-5-5",
+    "created_at": "2026-12-19T02:46:40.000Z",
+    "hidden_count": 0,
+    "my_flags": [],
+    "can_review": true,
+    "approvals": [],
+    "i_approved": false,
+    "publish_from": null,
+    "can_publish": false,
+    "roast": null
+  },
+  "log": [
+    {
+      "description": "Gabo −1 life",
+      "cause": "Rulo · Yuriko · combat (commander ninjutsu)"
+    },
+    {
+      "description": "Gabo −5 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Force of Will)"
+    },
+    {
+      "description": "Faisan −5 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Force of Will)"
+    },
+    {
+      "description": "Salomon −5 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Force of Will)"
+    },
+    {
+      "description": "Rulo −2 life",
+      "cause": "Salomon · Teysa Karlov · combat"
+    },
+    {
+      "description": "Faisan −1 life",
+      "cause": "Rulo · Yuriko · combat"
+    },
+    {
+      "description": "Gabo −1 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Sol Ring)"
+    },
+    {
+      "description": "Faisan −1 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Sol Ring)"
+    },
+    {
+      "description": "Salomon −1 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Sol Ring)"
+    },
+    {
+      "description": "Salomon −2 life",
+      "cause": "Gabo · Bird token (from Swan Song) · combat"
+    },
+    {
+      "description": "Rulo −2 life",
+      "cause": "Salomon · Teysa Karlov · combat"
+    },
+    {
+      "description": "Gabo −1 life",
+      "cause": "Rulo · Yuriko · combat"
+    },
+    {
+      "description": "Gabo −2 life",
+      "cause": "Rulo · Ingenious Infiltrator · combat"
+    },
+    {
+      "description": "Gabo −7 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Scourge of Fleets)"
+    },
+    {
+      "description": "Faisan −7 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Scourge of Fleets)"
+    },
+    {
+      "description": "Salomon −7 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Scourge of Fleets)"
+    },
+    {
+      "description": "Gabo −3 life",
+      "cause": "Salomon · Gray Merchant of Asphodel · trigger"
+    },
+    {
+      "description": "Faisan −3 life",
+      "cause": "Salomon · Gray Merchant of Asphodel · trigger"
+    },
+    {
+      "description": "Rulo −3 life",
+      "cause": "Salomon · Gray Merchant of Asphodel · trigger"
+    },
+    {
+      "description": "Salomon +9 life",
+      "cause": "Salomon · Gray Merchant of Asphodel · trigger"
+    },
+    {
+      "description": "Faisan −1 life",
+      "cause": "Rulo · Yuriko · combat"
+    },
+    {
+      "description": "Gabo −1 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Brainstorm)"
+    },
+    {
+      "description": "Faisan −1 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Brainstorm)"
+    },
+    {
+      "description": "Salomon −1 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Brainstorm)"
+    },
+    {
+      "description": "Gabo −16 life",
+      "cause": "Salomon · Blood Artist · trigger (doubled by Teysa Karlov)"
+    },
+    {
+      "description": "Salomon +16 life",
+      "cause": "Salomon · Blood Artist · trigger (doubled by Teysa Karlov)"
+    },
+    {
+      "description": "Salomon −13 life",
+      "cause": "Gabo · Prossh, Skyraider of Kher · combat"
+    },
+    {
+      "description": "Gabo −2 life",
+      "cause": "Salomon · Blood Artist · trigger (doubled by Teysa Karlov)"
+    },
+    {
+      "description": "Salomon +2 life",
+      "cause": "Salomon · Blood Artist · trigger (doubled by Teysa Karlov)"
+    },
+    {
+      "description": "Faisan −1 life",
+      "cause": "Rulo · Yuriko · combat"
+    },
+    {
+      "description": "Faisan −2 life",
+      "cause": "Rulo · Ingenious Infiltrator · combat"
+    },
+    {
+      "description": "Gabo −16 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Draco)"
+    },
+    {
+      "description": "Faisan −16 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Draco)"
+    },
+    {
+      "description": "Salomon −16 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Draco)"
+    },
+    {
+      "description": "Faisan −5 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Mulldrifter)"
+    },
+    {
+      "description": "Salomon −5 life",
+      "cause": "Rulo · Yuriko · trigger (revealed Mulldrifter)"
+    }
+  ],
+  "truth": {
+    "plays": [
+      {
+        "actor": "Rulo",
+        "action": "activate",
+        "card": "Yuriko, the Tiger's Shadow",
+        "target_card": null,
+        "target_players": [
+          "Gabo"
+        ],
+        "result_owner": "Rulo",
+        "note": "Commander ninjutsu off an unblocked Ornithopter; trigger reveals Force of Will for 5 to each opponent"
+      },
+      {
+        "actor": "Faisan",
+        "action": "cast",
+        "card": "Rhystic Study",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Faisan",
+        "note": "Faisan cast it; diarizer put Faisan's line on Salomon's label (:2). Nobody paid"
+      },
+      {
+        "actor": "Faisan",
+        "action": "cast",
+        "card": "Intangible Virtue",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Faisan",
+        "note": "Faisan's token anthem"
+      },
+      {
+        "actor": "Faisan",
+        "action": "cast",
+        "card": "Raff Capashen, Ship's Mage",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Faisan",
+        "note": "Flashed in at Salomon's end step"
+      },
+      {
+        "actor": "Faisan",
+        "action": "cast",
+        "card": "Murmuring Mystic",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Faisan",
+        "note": "Faisan's bird-maker, irrelevant to the Swan Song Bird"
+      },
+      {
+        "actor": "Salomon",
+        "action": "cast",
+        "card": "Teysa Karlov",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Salomon",
+        "note": "Doubles death triggers"
+      },
+      {
+        "actor": "Gabo",
+        "action": "cast",
+        "card": "Prossh, Skyraider of Kher",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Gabo",
+        "note": "First cast, 6 Kobold tokens"
+      },
+      {
+        "actor": "Salomon",
+        "action": "cast",
+        "card": "Blood Artist",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Salomon",
+        "note": "Later drains Gabo for Gabo's own sacrifices"
+      },
+      {
+        "actor": "Salomon",
+        "action": "cast",
+        "card": "Path to Exile",
+        "target_card": "Prossh, Skyraider of Kher",
+        "target_players": [
+          "Gabo"
+        ],
+        "result_owner": null,
+        "note": "Targets Gabo's commander"
+      },
+      {
+        "actor": "Gabo",
+        "action": "cast",
+        "card": "Heroic Intervention",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Gabo",
+        "responds_to": "Path to Exile",
+        "note": "Gabo tries to give Gabo's permanents hexproof in response"
+      },
+      {
+        "actor": "Faisan",
+        "action": "counter",
+        "card": "Swan Song",
+        "target_card": "Heroic Intervention",
+        "target_players": [
+          "Gabo"
+        ],
+        "result_owner": null,
+        "responds_to": "Heroic Intervention",
+        "note": "Faisan counters Gabo's protection (\"el prossh me iba a matar\")"
+      },
+      {
+        "actor": "Faisan",
+        "action": "token",
+        "card": "Swan Song",
+        "target_card": null,
+        "target_players": [
+          "Gabo"
+        ],
+        "result_owner": "Gabo",
+        "note": "Swan Song: the countered spell's controller (Gabo) creates the 2/2 blue flying Bird. Gabo said it on Salomon's label (:2)"
+      },
+      {
+        "actor": "Salomon",
+        "action": "exile",
+        "card": "Path to Exile",
+        "target_card": "Prossh, Skyraider of Kher",
+        "target_players": [
+          "Gabo"
+        ],
+        "result_owner": null,
+        "note": "Path resolves; Gabo moves Prossh to the command zone and fetches a basic Swamp"
+      },
+      {
+        "actor": "Gabo",
+        "action": "cast",
+        "card": "Prossh, Skyraider of Kher",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Gabo",
+        "note": "Second cast with 2 tax, 8 Kobolds"
+      },
+      {
+        "actor": "Gabo",
+        "action": "attack",
+        "card": "Bird",
+        "target_card": null,
+        "target_players": [
+          "Salomon"
+        ],
+        "result_owner": "Gabo",
+        "note": "Gabo's Swan Song Bird hits Salomon for 2"
+      },
+      {
+        "actor": "Rulo",
+        "action": "cast",
+        "card": "Cyclonic Rift",
+        "target_card": null,
+        "target_players": [
+          "Gabo",
+          "Faisan",
+          "Salomon"
+        ],
+        "result_owner": null,
+        "note": "Rulo cast it overloaded; Gabo only commented on it (\"rulo acaba de tirar cyclonic rift, neta?\")"
+      },
+      {
+        "actor": "Rulo",
+        "action": "trigger",
+        "card": "Yuriko, the Tiger's Shadow",
+        "target_card": "Scourge of Fleets",
+        "target_players": [
+          "Gabo",
+          "Faisan",
+          "Salomon"
+        ],
+        "result_owner": null,
+        "note": "Revealed MV 7"
+      },
+      {
+        "actor": "Salomon",
+        "action": "cast",
+        "card": "Gray Merchant of Asphodel",
+        "target_card": null,
+        "target_players": [
+          "Gabo",
+          "Faisan",
+          "Rulo"
+        ],
+        "result_owner": "Salomon",
+        "note": "Devotion 3, drains 9"
+      },
+      {
+        "actor": "Gabo",
+        "action": "cast",
+        "card": "Prossh, Skyraider of Kher",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Gabo",
+        "note": "Third cast, 10 mana, 10 Kobolds"
+      },
+      {
+        "actor": "Gabo",
+        "action": "sacrifice",
+        "card": "Kobolds of Kher Keep",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Gabo",
+        "note": "Sacrificed 8 Kobolds to pump Prossh; each death triggered Salomon's Blood Artist twice (Teysa), Gabo lost 16"
+      },
+      {
+        "actor": "Salomon",
+        "action": "trigger",
+        "card": "Blood Artist",
+        "target_card": null,
+        "target_players": [
+          "Gabo"
+        ],
+        "result_owner": "Salomon",
+        "note": "Salomon gains 16, Gabo to 3"
+      },
+      {
+        "actor": "Gabo",
+        "action": "attack",
+        "card": "Prossh, Skyraider of Kher",
+        "target_card": null,
+        "target_players": [
+          "Salomon"
+        ],
+        "result_owner": "Gabo",
+        "note": "13 commander damage to Salomon"
+      },
+      {
+        "actor": "Rulo",
+        "action": "trigger",
+        "card": "Yuriko, the Tiger's Shadow",
+        "target_card": "Draco",
+        "target_players": [
+          "Gabo",
+          "Faisan",
+          "Salomon"
+        ],
+        "result_owner": null,
+        "note": "Draco revealed: 16 to each opponent; Gabo dies; second trigger Mulldrifter for 5 finishes Faisan"
+      },
+      {
+        "actor": "Salomon",
+        "action": "concede",
+        "card": null,
+        "target_card": null,
+        "target_players": [],
+        "result_owner": null,
+        "note": "Salomon conceded at 17 life; Rulo wins"
+      }
+    ],
+    "funny_facts": [
+      "Faisan Swan Songed Gabo's Heroic Intervention so Salomon's Path could exile Prossh, then at the end said \"neta debí dejar que salvaras el prossh\"",
+      "Gabo's only reward for losing Prossh was a 2/2 Bird from Swan Song, which got bounced by Rift two turns later",
+      "Gabo sacrificed 8 Kobolds into Salomon's Blood Artist doubled by Teysa and drained himself from 19 to 3, asking \"¿qué? ¿dos?\" halfway through",
+      "Yuriko revealed Sol Ring for a whole 1 damage (\"jajaja uno, qué tristeza\")",
+      "Rulo runs Draco just to reveal it off Yuriko for 16; Salomon: \"quién mete draco en un mazo\"",
+      "Nobody paid for Faisan's Rhystic Study and Faisan drew off everything",
+      "Gabo cast Prossh three times (6, 8 and 10 mana)",
+      "Salomon mulliganed a zero-land hand on turn zero"
+    ]
+  },
+  "known_errors": [
+    "Recap says Salomon created the 2/2 flying Bird; Gabo did (Swan Song gives the Bird to the countered spell's controller, and Gabo's Heroic Intervention was countered). Gabo's line \"tengo que crear un pájaro\" was on Salomon's label",
+    "Recap says Salomon cast Rhystic Study; Faisan did (the diarizer put Faisan's line on Salomon's label :2, and Salomon's deck is W/B)",
+    "Recap says Gabo cast Cyclonic Rift; Rulo cast it. Gabo only remarked \"rulo acaba de tirar cyclonic rift, neta?\""
+  ]
+}

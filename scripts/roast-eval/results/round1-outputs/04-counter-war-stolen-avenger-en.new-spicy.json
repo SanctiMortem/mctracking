@@ -1,0 +1,52 @@
+{
+  "title": "One Avenger, four owners, and Nico keeps the receipt",
+  "roast": [
+    "Every game has a story. This one has a custody battle. Avenger of Zendikar was cast by Carmen, countered by Sam, rescued by Alex, kidnapped by Nico, killed by Alex, and resurrected by Nico. The only person it never really worked for was the one who put it in the deck.",
+    "Start with the counter war. Sam casts Counterspell on the Avenger and Talrand makes a Drake. Correct play. Textbook. Then Alex, who is playing a Xenagos stompy deck and should have zero opinions about blue spells, casts Pyroblast on Sam's Counterspell. The Avenger resolves. Alex won the counter war for the player who was about to lose the Avenger anyway.",
+    "Because Nico was waiting. Hostage Taker takes the Avenger, Nico casts it from exile, and suddenly Carmen's best creature is on Nico's side. Alex, realizing the mistake, answers with Beast Within. Avenger dies. The 3/3 Beast goes to its controller, which was Nico. So Alex's fix for helping Nico was to help Nico a little more. Then The Scarab God pulled the Avenger back out of the graveyard as a Zombie copy for Nico. Third time's the charm.",
+    "Sam, meanwhile, made the best decision of the game and was rewarded by going out first. Alex's Rampaging Baloths, doubled by Xenagos, hit Sam for twelve, then twelve again, and Nico's Plants did the rest. Sam's big Talrand payoff was one Drake that hit Nico for two. Talrand summoned the sky and the sky sent a single bird.",
+    "And let's not skip Alex's other contribution: Rampaging Baloths, doubled by Xenagos, hitting for twelve three separate times. Twice into Sam, once into Nico. That's thirty-six damage of real pressure, and Alex spent the rest of the game undoing it by handing Nico creatures. Alex hit hard and thought soft. Xenagos is the God of Revels, and Alex partied so hard at the counter war that Alex forgot who was hosting.",
+    "Carmen got the hardest version of this lesson. Carmen's Avenger got stolen, Carmen's Craterhoof Behemoth got countered by Nico, and Carmen died to eighteen damage from Plants spawned by a copy of Carmen's own Avenger. Carmen didn't lose to Nico's deck. Carmen lost to Carmen's deck wearing Nico's sleeves.",
+    "Nico gets the trophy and very little of the credit. Nico's win came from a stolen creature, a free Beast and a graveyard copy, with Alex doing the setup twice. And Alex, after all that help, conceded at thirty-five life. Alex had more life than anyone and less reason to stay."
+  ],
+  "verdicts": [
+    {
+      "player": "Sam",
+      "verdict": "Made the right call on the Avenger and still went out first, with one Drake to show for it."
+    },
+    {
+      "player": "Nico",
+      "verdict": "Won with Carmen's creature, Alex's help and The Scarab God's recycling."
+    },
+    {
+      "player": "Alex",
+      "verdict": "Pyroblasted the wrong spell, Beast Withined a free 3/3 to Nico, then conceded with the highest life total at the table."
+    },
+    {
+      "player": "Carmen",
+      "verdict": "Brought Avenger of Zendikar and Craterhoof Behemoth and got beaten by the first and denied the second."
+    }
+  ],
+  "awards": [
+    {
+      "award": "The Custody Battle Award",
+      "player": "Nico",
+      "reason": "Ended up with Avenger of Zendikar twice, once stolen and once copied from the graveyard."
+    },
+    {
+      "award": "The Wrong Counter Award",
+      "player": "Alex",
+      "reason": "Pyroblasted Sam's Counterspell so the Avenger could resolve."
+    },
+    {
+      "award": "The Sky Summoner, Barely Award",
+      "player": "Sam",
+      "reason": "One Drake token, two damage to Nico, eliminated first."
+    },
+    {
+      "award": "The Stolen Identity Award",
+      "player": "Carmen",
+      "reason": "Killed by Plants from a copy of Carmen's own Avenger."
+    }
+  ]
+}
