@@ -11,6 +11,7 @@ import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, offTheBattlefield, type ObjInfo, type Perspective } from './objects';
 import type { BehaviourOf, EngineView } from './run';
+import { oncePerMoment } from './viewCache';
 
 export interface ActiveStatic {
   sourceIid: string;
@@ -52,6 +53,13 @@ export const effectTimestamp = (seq: number): number => seq * 100;
  * `includeUncertain` lists those too, marked `certain: false`, for telling the players about them.
  */
 export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain = false): ActiveStatic[] {
+  if (includeUncertain) return listStatics(view, behaviourOf, true);
+  // Asked for several times about the same moment (the layers, the trigger detector, costs, combat): worked out once.
+  return [...certainStatics(view, behaviourOf)];
+}
+const certainStatics = oncePerMoment((view, behaviourOf) => listStatics(view, behaviourOf, false));
+
+function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain: boolean): ActiveStatic[] {
   const out: ActiveStatic[] = [];
   const { table, overlay } = view;
   for (const p of table.players) {
@@ -71,7 +79,7 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
           if (a.door !== undefined && zone === 'battlefield' && c.chosen?.[`door${a.door}`] !== '1') continue;
           let certain = true;
           if (a.condition !== undefined) {
-            const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, memory: overlay.memory });
+            const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, get memory() { return overlay.memory; } });
             if (ok === false) continue;
             if (ok === null) { if (!includeUncertain) continue; certain = false; }
           }
@@ -155,9 +163,17 @@ export function covers(spec: ObjectSpec | undefined, obj: ObjInfo, s: { sourceIi
     if (!s.attachedTo || obj.iid !== s.attachedTo) return false;
     return fitsObject({ ...spec, quantifier: 'a' }, obj, { controller: s.controller, sourceIid: s.sourceIid, amount });
   }
-  const q = spec.quantifier === 'each' || spec.quantifier === 'a' || spec.quantifier === 'one_or_more' ? 'a' : spec.quantifier;
   // `amount` works out a number the filter compares with ("power less than this creature's"): without it, unknown.
-  return fitsObject({ ...spec, quantifier: q }, obj, { controller: s.controller, sourceIid: s.sourceIid, amount });
+  return fitsObject(perObject(spec), obj, { controller: s.controller, sourceIid: s.sourceIid, amount });
+}
+
+/** "Each creature …" as a description of one object, kept per description (asked for every permanent on every look). */
+const perObjectCache = new WeakMap<ObjectSpec, ObjectSpec>();
+function perObject(spec: ObjectSpec): ObjectSpec {
+  if (spec.quantifier !== 'each' && spec.quantifier !== 'one_or_more') return spec;
+  let one = perObjectCache.get(spec);
+  if (!one) { one = { ...spec, quantifier: 'a' }; perObjectCache.set(spec, one); }
+  return one;
 }
 
 /**

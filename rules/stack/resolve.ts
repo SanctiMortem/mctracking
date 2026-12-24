@@ -518,11 +518,19 @@ export interface Resolution {
   copyTargets?: { nth: number; targets: Record<string, Target[]> }[];
 }
 
-function zoneOf(table: TableState, iid: string): { seat: SeatId; zone: ZoneId } | null {
-  for (const p of table.players) {
-    for (const z of Object.keys(p.zones) as ZoneId[]) if (p.zones[z].includes(iid)) return { seat: p.seat, zone: z };
+/** Where every card is, listed once per table (a resolution asks for hundreds of cards on a big board). */
+const placesOf = new WeakMap<TableState, Map<string, { readonly seat: SeatId; readonly zone: ZoneId }>>();
+function zoneOf(table: TableState, iid: string): { readonly seat: SeatId; readonly zone: ZoneId } | null {
+  let places = placesOf.get(table);
+  if (!places) {
+    places = new Map();
+    for (const p of table.players) for (const zone of Object.keys(p.zones) as ZoneId[]) {
+      const at = { seat: p.seat, zone };
+      for (const x of p.zones[zone]) if (!places.has(x)) places.set(x, at);
+    }
+    placesOf.set(table, places);
   }
-  return null;
+  return places.get(iid) ?? null;
 }
 
 function typeLineOf(table: TableState, iid: string): string {
