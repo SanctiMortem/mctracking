@@ -20,7 +20,7 @@ import { keywordEntryEvents } from './keywordAbilities';
 import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import { apply } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
-import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, Who } from '../behaviour/types';
+import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, TokenSpec, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
@@ -179,75 +179,137 @@ function tokenInfo(def: CardDef, seat: SeatId): ObjInfo {
 
 type TokenChange = ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'multiply' }> };
 
+const COLOR_LETTER: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+
 /**
- * "If one or more tokens would be created under your control, those tokens plus an additional
- * [token] are created instead" (614.1a), beside any doublers. One creation is one event: each
- * effect applies to it once (614.5), and after each one the others are looked at again against
- * what would now be created (616.1f), so an effect about artifact tokens sees a Food another one
- * added. Additions alone come out the same in any order; with a doubler the order changes the
- * result and the player creating the tokens chooses it (616.1). The extra tokens are their own
- * events right after the original ones (created with them; the first tokens keep their ids).
+ * The card definition of a token a record describes (111.4, 111.10): a predefined one (Treasure, Food…)
+ * from its own rules, any other from the record's own size, colours, types, keywords and abilities —
+ * nothing taken from another token. Null for one the engine doesn't make itself (a copy, a computed size,
+ * counters or attacking: the creation says more than what the token is).
  */
-function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: TokenChange[], ctx: ReplaceCtx): Extract<TableEvent, { type: 'token_create' }>[] {
+function tokenDefOf(t: TokenSpec): CardDef | null {
+  if (t.copyOf || t.sizeAmount !== undefined || t.counters?.length || t.attacking || t.power === 'X' || t.toughness === 'X') return null;
+  const pre = !t.power && predefinedTokenDef(t.name);
+  return pre || customTokenDef({
+    name: t.name, power: t.power ?? null, toughness: t.toughness ?? null,
+    ...(t.abilities?.length ? { abilities: t.abilities } : {}),
+    colors: (t.colors ?? []).map((c) => COLOR_LETTER[c] ?? '').filter(Boolean),
+    typeLine: tokenTypeLine(t),
+    ...(t.keywords?.length ? { keywords: t.keywords } : {}),
+  });
+}
+
+type TokenInstead = ActiveReplacement & { effect: Extract<ReplacementEffect, { kind: 'instead' }> };
+/** One replacement effect on a creation of tokens: a doubler, "plus an additional [token]", or "[other tokens] instead". */
+type TokenStep = { kind: 'change'; r: TokenChange } | { kind: 'instead'; r: TokenInstead; /** Which tokens it replaces. */ what?: ObjectSpec; /** One the engine leaves to the players: said when it would apply. */ byHand?: boolean; makes: { def: CardDef; amount: (total: number) => number }[] };
+type InsteadStep = Extract<TokenStep, { kind: 'instead' }>;
+
+/** "If you would create a [token], instead create …" effects that apply to tokens `seat` would create: what each makes (`byHand` for one the engine can't do itself). */
+function insteadSteps(reps: ActiveReplacement[], seat: SeatId): InsteadStep[] {
+  const out: InsteadStep[] = [];
+  for (const r of reps) {
+    const x = r.effect;
+    if (x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'token_created') continue;
+    if (!whoCovers(x.event.who, seat, r.controller)) continue;
+    const per = x.event.what?.quantifier === 'a';
+    const makes: { def: CardDef; amount: (total: number) => number }[] = [];
+    for (const y of x.effects) {
+      const def = y.kind === 'create_token' ? tokenDefOf(y.token) : null;
+      if (y.kind !== 'create_token' || !def) { makes.length = 0; break; }
+      const a = y.amount;
+      // "That many" (Divine Visitation); "instead create one of each" for "a token": that many of each (one for each token replaced).
+      if (typeof a === 'object' && 'ref' in a && a.ref === 'that_much') makes.push({ def, amount: (n) => n });
+      else if (typeof a === 'number') makes.push({ def, amount: (n) => (per ? a * n : a) });
+      else { makes.length = 0; break; }
+    }
+    out.push({ kind: 'instead', r: r as TokenInstead, ...(x.event.what ? { what: x.event.what } : {}), ...(makes.length ? {} : { byHand: true }), makes });
+  }
+  return out;
+}
+
+/**
+ * Tokens being created and the replacement effects that change them (614.1a): doublers, "those tokens plus an
+ * additional [token]", and "[other tokens] are created instead". One creation is one event: each effect applies
+ * to it once (614.5), and after each one the others are looked at again against what would now be created
+ * (616.1f), so an effect about artifact tokens sees a Food another one added, and a Food another one added is
+ * replaced by an effect about Food. When the order changes the result the player creating the tokens chooses
+ * it (616.1). The extra tokens are their own events right after the original ones (created with them; the
+ * first tokens keep their ids). `insteads`: none for a token copy (the table makes it as a copy).
+ */
+function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: TokenChange[], ctx: ReplaceCtx, insteads: InsteadStep[] = []): Extract<TableEvent, { type: 'token_create' }>[] {
   const { table } = ctx.view;
-  type Group = { def: CardDef; count: number };
-  const fits = (r: TokenChange, g: Group) => !r.effect.filter || typeof r.effect.filter === 'string'
-    || fitsObject({ ...r.effect.filter, quantifier: 'a', noun: undefined }, tokenInfo(g.def, ev.seat), { controller: r.controller, sourceIid: r.sourceIid }) === true;
-  const COLOR: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+  /** `orig`: the original tokens, or what replaced them (they keep how they're created: tapped). */
+  type Group = { def: CardDef; count: number; orig: boolean };
+  const fitsSpec = (spec: ObjectSpec | string | undefined, r: ActiveReplacement, g: Group) => !spec || typeof spec === 'string'
+    || fitsObject({ ...spec, quantifier: 'a', noun: undefined }, tokenInfo(g.def, ev.seat), { controller: r.controller, sourceIid: r.sourceIid }) === true;
+  const fits = (s: TokenStep, g: Group) => fitsSpec(s.kind === 'change' ? s.r.effect.filter : s.what, s.r, g);
   /** The extra token's definition (111.4, 111.10), or null when it isn't a fixed kind of token. */
   const extra = new Map<TokenChange, CardDef>();
-  const live = rs.filter((r) => {
+  const live: TokenStep[] = [...insteads.filter((s) => !s.byHand), ...rs.filter((r) => {
     const t = r.effect.also;
     if (!t) return true;
-    if (t.copyOf || t.sizeAmount !== undefined || t.counters?.length || t.attacking) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: create its additional ${t.name} token by hand`); return false; }
-    const pre = !t.power && predefinedTokenDef(t.name);
-    const def = pre || customTokenDef({
-      name: t.name, power: t.power ?? null, toughness: t.toughness ?? null,
-      ...(t.abilities?.length ? { abilities: t.abilities } : {}),
-      colors: (t.colors ?? []).map((c) => COLOR[c] ?? '').filter(Boolean),
-      typeLine: tokenTypeLine(t),
-      ...(t.keywords?.length ? { keywords: t.keywords } : {}),
-    });
+    const def = tokenDefOf(t);
+    if (!def) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: create its additional ${t.name} token by hand`); return false; }
     const src = table.cards[r.sourceIid];
     extra.set(r, def.madeBy || def.imageNormal || !src || src.faceDown ? def : { ...def, madeBy: nameOf(table, r.sourceIid) });
     return true;
-  });
-  const label = (r: TokenChange) => (r.effect.also ? `${nameOf(table, r.sourceIid)} (+1 ${r.effect.also.name})` : stepOf(r, table).label);
+  }).map((r): TokenStep => ({ kind: 'change', r }))];
+  const label = (s: TokenStep) => (s.kind === 'instead' ? `${nameOf(table, s.r.sourceIid)} (${s.makes.map((m) => m.def.name).join(', ')} instead)` : s.r.effect.also ? `${nameOf(table, s.r.sourceIid)} (+1 ${s.r.effect.also.name})` : stepOf(s.r, table).label);
+  const madeBy = ev.def.madeBy;
+  /** Tokens of the same kind made the same way are one group, where the first of them is. */
+  const merge = (gs: Group[]): Group[] => gs.reduce<Group[]>((acc, g) => {
+    const same = acc.findIndex((x) => x.def.id === g.def.id && x.orig === g.orig);
+    return same >= 0 ? acc.map((x, i) => (i === same ? { ...x, count: x.count + g.count } : x)) : [...acc, g];
+  }, []);
   /** Apply the effects in this order of preference: each time, the first one not yet applied that applies now. */
-  const run = (order: TokenChange[]): { groups: Group[]; applied: TokenChange[] } => {
-    let groups: Group[] = [{ def: ev.def, count: ev.count }];
+  const run = (order: TokenStep[]): { groups: Group[]; applied: TokenStep[] } => {
+    let groups: Group[] = [{ def: ev.def, count: ev.count, orig: true }];
     const left = [...order];
-    const applied: TokenChange[] = [];
+    const applied: TokenStep[] = [];
     for (;;) {
-      const k = left.findIndex((r) => groups.some((g) => fits(r, g)));
+      const k = left.findIndex((s) => groups.some((g) => g.count > 0 && fits(s, g)));
       if (k < 0) break;
-      const [r] = left.splice(k, 1);
-      applied.push(r);
-      const def = extra.get(r);
-      if (def) {
-        const same = groups.findIndex((g, i) => i > 0 && g.def.id === def.id);
-        groups = same > 0 ? groups.map((g, i) => (i === same ? { ...g, count: g.count + 1 } : g)) : [...groups, { def, count: 1 }];
-      } else { const st = stepOf(r, table); groups = groups.map((g) => (fits(r, g) ? { ...g, count: st.apply(g.count) } : g)); }
+      const [s] = left.splice(k, 1);
+      applied.push(s);
+      if (s.kind === 'instead') {
+        // Every token it is about is replaced, all at once (614.5); the others stay as they were.
+        const hit = groups.filter((g) => g.count > 0 && fits(s, g));
+        // (Those created tapped and an addition that isn't: what replaces each keeps that, when it's so many for each.)
+        const sum = (gs: Group[]) => gs.reduce((n, g) => n + g.count, 0);
+        const perToken = s.makes.every((m) => m.amount(2) === 2 * m.amount(1));
+        const parts = perToken ? [hit.filter((g) => g.orig), hit.filter((g) => !g.orig)].filter((p) => p.length) : [hit];
+        const made = parts.flatMap((p) => s.makes.map((m) => ({ def: madeBy && !m.def.madeBy ? { ...m.def, madeBy } : m.def, count: m.amount(sum(p)), orig: p.some((g) => g.orig) })));
+        // In the place of the first of them (the original event keeps its place and ids when it is one).
+        const at = groups.findIndex((g) => hit.includes(g));
+        groups = merge([...groups.slice(0, at), ...made, ...groups.slice(at + 1).filter((g) => !hit.includes(g))]);
+        continue;
+      }
+      const def = extra.get(s.r);
+      if (def) groups = merge([...groups, { def, count: 1, orig: false }]);
+      else { const st = stepOf(s.r, table); groups = groups.map((g) => (fits(s, g) ? { ...g, count: st.apply(g.count) } : g)); }
     }
     return { groups, applied };
   };
-  const words = (gs: Group[]) => gs.map((g) => `${g.count} ${g.def.name}`).join(', ');
-  const key = (gs: Group[]) => gs.map((g) => `${g.def.id}=${g.count}`).sort().join(';');
-  const outcomes: { groups: Group[]; applied: TokenChange[] }[] = [];
+  /** One entry for each kind of token, however it came to be made (tapped or not matters only when these are created tapped). */
+  const kinds = (gs: Group[]) => merge(gs.filter((g) => g.count > 0).map((g) => ({ ...g, orig: g.orig || !ev.tapped })));
+  const words = (gs: Group[]) => merge(gs.filter((g) => g.count > 0).map((g) => ({ ...g, orig: true }))).map((g) => `${g.count} ${g.def.name}`).join(', ');
+  const key = (gs: Group[]) => kinds(gs).map((g) => `${g.def.id}${g.orig ? '' : '*'}=${g.count}`).sort().join(';');
+  const outcomes: { groups: Group[]; applied: TokenStep[] }[] = [];
   for (const o of permutations(live, 24)) { const r = run(o); if (!outcomes.some((x) => key(x.groups) === key(r.groups))) outcomes.push(r); }
+  // The one with the most tokens first: the plain answer (and the one taken when there's nobody to ask).
+  const total = (o: { groups: Group[] }) => o.groups.reduce((n, g) => n + g.count, 0);
+  outcomes.sort((x, y) => total(y) - total(x));
   let pick = outcomes[0];
   if (outcomes.length > 1) {
-    // 616.1: the order matters (an addition and a doubler): the player who would create the tokens chooses.
+    // 616.1: the order matters: the player who would create the tokens chooses.
     const options = outcomes.map((o) => `${o.applied.map(label).join(' then ')}: ${words(o.groups)}`);
-    const a = ctx.choose?.({ kind: 'choose_option', seat: ev.seat, options, text: `${table.players[ev.seat]?.name}: ${words([{ def: ev.def, count: ev.count }])} token${ev.count === 1 ? '' : 's'} would be created — apply the replacement effects in which order? (616.1)` });
+    const a = ctx.choose?.({ kind: 'choose_option', seat: ev.seat, options, text: `${table.players[ev.seat]?.name}: ${words([{ def: ev.def, count: ev.count, orig: true }])} token${ev.count === 1 ? '' : 's'} would be created — apply the replacement effects in which order? (616.1)` });
     if (typeof a === 'number' && outcomes[a]) pick = outcomes[a];
-    else {
-      const total = (o: { groups: Group[] }) => o.groups.reduce((n, g) => n + g.count, 0);
-      pick = outcomes.reduce((best, o) => (total(o) > total(best) ? o : best), outcomes[0]);
-      ctx.notes.push(`${pick.applied.map(label).join(' then ')}: the order with the most tokens for ${table.players[ev.seat]?.name} (616.1)`);
-    }
+    else ctx.notes.push(`${pick.applied.map(label).join(' then ')}: the order with the most tokens for ${table.players[ev.seat]?.name} (616.1)`);
   }
-  return pick.groups.map((g, i) => (i === 0 ? { ...ev, count: g.count } : { type: 'token_create' as const, seat: ev.seat, def: g.def, count: g.count }));
+  for (const s of insteads) if (s.byHand && [{ def: ev.def, count: ev.count, orig: true }, ...pick.groups].some((g) => fits(s, g))) ctx.notes.push(`${nameOf(table, s.r.sourceIid)}: replace the tokens by hand`);
+  // (None of a kind: no event — the table makes at least one token for each.)
+  return pick.groups.filter((g) => g.count > 0).map((g, i) => (i === 0 && g.orig ? { ...ev, def: g.def, count: g.count } : { type: 'token_create' as const, seat: ev.seat, def: g.def, count: g.count, ...(g.orig && ev.tapped ? { tapped: true } : {}) }));
 }
 
 /** Rewrite proposed table events through the replacement effects in play. */
@@ -297,45 +359,22 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       case 'token_create': {
         if (e.emblem) { out.push(e); break; } // 114.1: an emblem is not a token
         if (e.notCreated) { out.push(e); break; } // 111.13: a spell copy becoming a token isn't "created": no doublers, no "instead"
-        // "Instead" (Divine Visitation): tokens of one kind become another.
-        let ev = e;
-        let changedBy = '';
-        for (const r of reps) {
-          const x = r.effect;
-          if (x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'token_created') continue;
-          if (!whoCovers(x.event.who, e.seat, r.controller)) continue;
-          if (x.event.what && !fitsObject({ ...x.event.what, quantifier: 'a', noun: undefined }, tokenInfo(e.def, e.seat), { controller: r.controller, sourceIid: r.sourceIid })) continue;
-          const make = x.effects.length === 1 && x.effects[0].kind === 'create_token' ? x.effects[0] : null;
-          if (!make || make.token.copyOf) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replace the tokens by hand`); continue; }
-          changedBy = nameOf(table, r.sourceIid);
-          ev = { ...ev, def: { ...e.def, id: `token:${make.token.name}:${make.token.power ?? ''}/${make.token.toughness ?? ''}`, name: make.token.name, power: make.token.power ?? null, toughness: make.token.toughness ?? null, typeLine: tokenTypeLine(make.token) } };
-        }
-        // "Those tokens plus an additional [token]" (614.1a): worked out with the doublers, in the order the player picks.
-        const changers = multiplies(reps, 'tokens').filter((r) => whoCovers(r.effect.who, ev.seat, r.controller));
-        if (changers.some((r) => r.effect.also)) {
-          const made = plusTokens(ev, changers, ctx);
+        // "Instead" (Divine Visitation, Academy Manufactor), "those tokens plus an additional [token]" (614.1a) and
+        // doublers: worked out together, each looked at again after every other (616.1f), in the order the player picks.
+        const changers = multiplies(reps, 'tokens').filter((r) => whoCovers(r.effect.who, e.seat, r.controller));
+        const insteads = insteadSteps(reps, e.seat);
+        if (changers.some((r) => r.effect.also) || insteads.some((s) => !s.byHand)) {
+          const made = plusTokens(e, changers, ctx, insteads);
           // 614.5: once for each creation. Two kinds made together by one effect reach the engine as two creations in a row.
           const last = out[out.length - 1];
-          if (made.length > 1 && plusJust && last === plusJust && last.seat === ev.seat) ctx.notes.push(`${changers.filter((r) => r.effect.also).map((r) => nameOf(table, r.sourceIid)).join(', ')}: a token was added for each kind of token created; if one effect created those kinds at the same time, only one is added (614.5): remove the other by hand`);
+          if (changers.some((r) => r.effect.also) && made.length > 1 && plusJust && last === plusJust && last.seat === e.seat) ctx.notes.push(`${changers.filter((r) => r.effect.also).map((r) => nameOf(table, r.sourceIid)).join(', ')}: a token was added for each kind of token created; if one effect created those kinds at the same time, only one is added (614.5): remove the other by hand`);
           out.push(...made);
-          plusJust = made.length > 1 ? out[out.length - 1] : null;
+          plusJust = made.length > 1 && changers.some((r) => r.effect.also) ? out[out.length - 1] : null;
           break;
         }
-        const doublers = (def: CardDef) => multiplies(reps, 'tokens')
-          .filter((r) => whoCovers(r.effect.who, ev.seat, r.controller))
-          .filter((r) => !r.effect.filter || typeof r.effect.filter === 'string' || fitsObject({ ...r.effect.filter, quantifier: 'a', noun: undefined }, tokenInfo(def, ev.seat), { controller: r.controller, sourceIid: r.sourceIid }) === true);
-        let count = ev.count;
-        let rs = doublers(ev.def);
-        // 616.1: tokens that become another kind, and an effect that counts only the kind they were: the player
-        // creating them chooses which applies first; what still applies is looked at again after it (616.1f).
-        const early = changedBy ? doublers(e.def).filter((r) => !rs.includes(r)) : [];
-        if (early.length) {
-          const options = [changedBy, ...early.map((r) => nameOf(table, r.sourceIid))];
-          const a = ctx.choose?.({ kind: 'choose_option', seat: e.seat, options, text: `${table.players[e.seat]?.name}: ${e.count} ${e.def.name} token(s) — several effects change them; which applies first? (616.1)` });
-          if (a === undefined) ctx.notes.push(`${options.join(', ')}: each changes those tokens; ${changedBy} was applied first — ${table.players[e.seat]?.name} chooses (616.1)`);
-          else if (typeof a === 'number' && a > 0) { count = ordered(count, [early[a - 1], ...early.filter((_, k) => k !== a - 1)].map((r) => stepOf(r, table)), ev.seat, `${e.count} ${e.def.name} token(s)`, 'max', ctx); rs = rs.filter((r) => !early.includes(r)); }
-        }
-        out.push({ ...ev, count: ordered(count, rs.map((r) => stepOf(r, table)), ev.seat, `${count} ${ev.def.name} token(s)`, 'max', ctx) });
+        for (const s of insteads) if (s.byHand && (!s.what || fitsObject({ ...s.what, quantifier: 'a', noun: undefined }, tokenInfo(e.def, e.seat), { controller: s.r.controller, sourceIid: s.r.sourceIid }))) ctx.notes.push(`${nameOf(table, s.r.sourceIid)}: replace the tokens by hand`);
+        const rs = changers.filter((r) => !r.effect.filter || typeof r.effect.filter === 'string' || fitsObject({ ...r.effect.filter, quantifier: 'a', noun: undefined }, tokenInfo(e.def, e.seat), { controller: r.controller, sourceIid: r.sourceIid }) === true);
+        out.push({ ...e, count: ordered(e.count, rs.map((r) => stepOf(r, table)), e.seat, `${e.count} ${e.def.name} token(s)`, 'max', ctx) });
         break;
       }
       case 'copy': {
