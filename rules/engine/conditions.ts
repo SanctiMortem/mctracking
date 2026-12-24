@@ -28,6 +28,8 @@ export interface CondEnv {
   infoOf?: (iid: string) => ObjInfo | null;
   /** How the spell being resolved was cast (for a permanent, the overlay's record is used). */
   cast?: CastInfo;
+  /** How the permanent another one's rule is about was cast as it enters (null: it wasn't cast), for `manaSpentFrom`. */
+  enteringCast?: CastInfo | null;
   /** The colour chosen as the ability resolves ("choose a color … your devotion to that color"): W U B R G. */
   chosenColor?: string;
 }
@@ -201,6 +203,19 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if (a === 'X') return castInfo(env)?.x ?? null;
   if (typeof a !== 'object') return null;
   if ('countOf' in a) return count(a.countOf, env, pick);
+  // "for each mana from a Treasure spent to cast them": the mana the engine saw pay for it, by where it came from.
+  if ('manaSpentFrom' in a) {
+    const ci = env.enteringCast;
+    if (ci === undefined) return null;
+    if (ci === null) return 0; // not cast: no mana was spent on it
+    if (!ci.manaFrom) return ci.free || ci.manaSpent === 0 ? 0 : null;
+    const fit = ci.manaFrom.map((typeLine) => fitsObject({ ...a.manaSpentFrom, quantifier: 'a', controller: undefined, noun: undefined }, { controller: env.controller, typeLine }, { controller: env.controller }));
+    if (fit.every((x) => x === false)) return 0;
+    if (ci.manaFromSpent === undefined || !ci.manaFromCounts) return null;
+    if (fit.every((x) => x === true)) return ci.manaFromSpent;
+    // Mixed sources: known when all the mana they made went into it.
+    return !fit.includes(null) && ci.manaFromCounts.reduce((x, y) => x + y, 0) === ci.manaFromSpent ? ci.manaFromCounts.reduce((n, k, i) => n + (fit[i] ? k : 0), 0) : null;
+  }
   if ('devotion' in a) {
     const colors = a.devotion === 'chosen_color' ? (env.chosenColor ? [env.chosenColor] : null) : a.devotion;
     return colors ? devotion(env, env.controller, colors) : null;

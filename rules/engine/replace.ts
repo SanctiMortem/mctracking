@@ -25,7 +25,7 @@ import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
-import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
@@ -253,11 +253,11 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
       ctx.notes.push(`${pick.applied.map(label).join(' then ')}: the order with the most tokens for ${table.players[ev.seat]?.name} (616.1)`);
     }
   }
-  return pick.groups.map((g, i) => (i === 0 ? { ...ev, count: g.count } : { type: 'token_create' as const, seat: ev.seat, def: g.def, count: g.count }));
+  return pick.groups.map((g, i) => (i === 0 ? { ...ev, count: g.count } : { type: 'token_create' as const, seat: ev.seat, def: g.def, count: g.count, /* what the effect says of its tokens is true of these too */ ...(ev.tapped ? { tapped: true } : {}) }));
 }
 
-/** Rewrite proposed table events through the replacement effects in play. */
-export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent[] {
+/** Rewrite proposed table events through the replacement effects in play. `origins`: filled with, for each event returned, the number of the proposed event it came from. */
+export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: number[]): TableEvent[] {
   tick('replacement effects');
   const { table } = ctx.view;
   const reps = liveReplacements(ctx.view, ctx.behaviourOf);
@@ -279,7 +279,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
 
   /** The last event of a token creation that got an additional token ("those tokens plus …"), to tell a second one right after it. */
   let plusJust: TableEvent | null = null;
-  for (const e of events) {
+  for (const [at, e] of events.entries()) {
     switch (e.type) {
       case 'untap_all': {
         // 502.3: everything of the active player untaps, except what "doesn't untap during its
@@ -528,6 +528,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       default:
         out.push(e);
     }
+    if (origins) while (origins.length < out.length) origins.push(at);
   }
   return out;
 }
@@ -759,9 +760,9 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         // 614.12: the number is fixed before the permanent is on the battlefield, so what the entering permanents'
         // own static abilities do to others (a lord raising that toughness) isn't counted yet.
         const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
-          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore() }
+          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore(), enteringCast: me.isToken ? null : ctx.castOf?.[iid] ?? null }
           : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: copied && ctx.castOf[iid].x === undefined ? { ...ctx.castOf[iid], x: 0 } : ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
-        if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
+        if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${typeof e.amount === 'object' && 'manaSpentFrom' in e.amount ? `extra ${e.counter} counters, one for each mana ${groupWords({ ...e.amount.manaSpentFrom, quantifier: 'a' })} made that was spent to cast it (${nameOf(table, r.sourceIid)}): the engine can't tell how many` : `${JSON.stringify(e.amount)} ${e.counter} counters`} — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
       if (e.kind === 'as_enters_choose' && r.sourceIid === iid) {
@@ -1003,6 +1004,13 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
       const floor = evalAmount(e.atLeast, { table, overlay, controller: r.controller, sourceIid: r.sourceIid, infoOf: chars });
       if (floor === null) ctx.notes.push(`${nameOf(table, r.sourceIid)}: raise that damage to its minimum by hand`);
       else steps.push({ label: `${nameOf(table, r.sourceIid)} (at least ${floor})`, apply: (n) => (n > 0 && n < floor ? floor : n) });
+      continue;
+    }
+    if (e.plusAmount !== undefined) {
+      // "That much damage plus X, where X is this creature's power" (614.1a): X as it is now (never less than nothing, 107.1b).
+      const more = evalAmount(e.plusAmount, { table, overlay, controller: r.controller, sourceIid: r.sourceIid, infoOf: chars });
+      if (more === null) ctx.notes.push(`${nameOf(table, r.sourceIid)}: add its extra damage by hand`);
+      else if (more > 0) steps.push({ label: `${nameOf(table, r.sourceIid)} (+${more})`, id: r.sourceIid, apply: (n) => (n > 0 ? n + more : n) });
       continue;
     }
     steps.push(stepOf(r, table));

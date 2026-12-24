@@ -481,7 +481,7 @@ export interface Resolution {
   /** Spells this resolution lets a player cast now (cast_free): the caller casts them with this info. */
   /** `otherwise`: where the card goes when it can't be cast after all (cascade: the bottom with the rest; discover: the hand). */
   /** `mvMax`: the spell as cast (a split card's half, an Adventure, a Room's door) must have this mana value or less (702.85a, 701.57a). */
-  casts?: { seat: SeatId; iid: string; info: CastInfo; otherwise?: 'bottom_random' | 'hand'; mvMax?: number }[];
+  casts?: { seat: SeatId; iid: string; info: CastInfo; otherwise?: 'bottom_random' | 'hand'; mvMax?: number; /** "If you do, …": done once the spell has been cast. */ then?: Effect[] }[];
   /** Cards to put on the bottom of a library in a random order (cascade's rest, 702.85a): the engine has no randomness, the caller orders them. */
   bottomRandom?: { seat: SeatId; iids: string[] }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
@@ -3209,6 +3209,27 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         out.tableEvents.push({ type: 'dice', seat: who[0], sides: e.sides, result: r });
         tally.die_result = r;
         for (const row of e.results ?? []) if (r >= row.min && r <= row.max) run(row.effects, false);
+        return;
+      }
+      case 'cast_now': {
+        // "You may cast that card" as this resolves, paying its costs (608.2g): the caller casts it, charges it, and then does the "if you do".
+        const who = players(e.who, i);
+        const those = objects(e.what, i);
+        if (!who || who.length !== 1 || those === null) return manual('cast that card now, paying its costs');
+        const seat = who[0];
+        tally.did = false;
+        const card = those[0];
+        const at = card && table.cards[card] ? zoneNow(card) : undefined;
+        if (!card || !at || at === 'battlefield' || at === 'gone') return;
+        const o = objInfo(table, card);
+        if (o && /\bland\b/i.test(o.typeLine.split(' — ')[0])) return; // 305.9
+        const cost = table.defs[defIdOf(table.cards[card])]?.manaCost;
+        if (cost === '' && !o?.manaValue) { out.manual.push(`${o?.name ?? 'That card'} isn't cast: it has no mana cost (118.6)`); return; }
+        const a = ask({ kind: 'pay', seat, costs: cost || 'its cost', text: `${seatName(seat)}: ${item.source.name} — cast ${o?.name || 'that card'} now, paying its costs?${e.exileAfter ? ' (it is exiled instead of going to the graveyard)' : ''}` });
+        if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'that card'} now, paying its costs`);
+        if (a !== true) return;
+        (out.casts ??= []).push({ seat, iid: card, info: { from: at as ZoneId, ...(e.exileAfter ? { exileAfter: true } : {}) }, ...(e.then?.length ? { then: e.then } : {}) });
+        tally.did = true;
         return;
       }
       case 'cast_free': {

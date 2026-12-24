@@ -1,0 +1,335 @@
+{
+ "batch": "judges-open",
+ "createdAt": "2026-12-24T00:00:00.000Z",
+ "by": "judges' council (open items)",
+ "records": {
+  "626e8acc-20da-496c-9a79-bfbf7529c01d": {
+   "name": "Chandra, Acolyte of Flame",
+   "typeLine": "Legendary Planeswalker — Chandra",
+   "faces": [
+    {
+     "name": "Chandra, Acolyte of Flame",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "planeswalker"
+          ]
+         },
+         "counter": "loyalty",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 0
+        }
+       ],
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Elemental",
+          "power": "1",
+          "toughness": "1",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Elemental"
+          ]
+         }
+        },
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "that"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "permanent"
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "sacrifice",
+           "who": "you",
+           "what": {
+            "quantifier": "that"
+           }
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -2
+        }
+       ],
+       "effects": [
+        {
+         "kind": "cast_now",
+         "who": "you",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "anyTypes": [
+           "instant",
+           "sorcery"
+          ],
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": 3
+          },
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "exileAfter": true
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "The -2 casts the card as it resolves, paying its costs; that spell is exiled instead of going to the graveyard. Judges council 2026-12-24 (open-09/10/11)."
+  },
+  "ed14be15-8f8d-4fe3-a147-f5da8ed873bf": {
+   "name": "Conduit of Worlds",
+   "typeLine": "Artifact",
+   "faces": [
+    {
+     "name": "Conduit of Worlds",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ],
+         "noun": "card"
+        },
+        "zone": "graveyard",
+        "mode": "play"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "choose",
+         "who": "you",
+         "choice": "object",
+         "what": {
+          "quantifier": "target",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "battle",
+           "creature",
+           "enchantment",
+           "planeswalker"
+          ],
+          "notTypes": [
+           "land"
+          ],
+          "zone": "graveyard",
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "not",
+          "of": {
+           "kind": "this_turn",
+           "event": {
+            "on": "cast",
+            "what": {
+             "quantifier": "a",
+             "noun": "spell"
+            },
+            "who": "you"
+           }
+          }
+         },
+         "then": [
+          {
+           "kind": "cast_now",
+           "who": "you",
+           "what": {
+            "quantifier": "that",
+            "zone": "graveyard"
+           },
+           "then": [
+            {
+             "kind": "rule",
+             "rule": {
+              "kind": "cant",
+              "who": "you",
+              "action": "cast_spells"
+             },
+             "duration": "end_of_turn"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "The lock on more spells is the \"if you do\", applied once the card has been cast. Judges council 2026-12-24 (open-09/10/11)."
+  },
+  "c8f8b4ed-8455-45cd-a24c-e2f42cd5e5b1": {
+   "name": "Hawkeye, Young Avenger",
+   "typeLine": "Legendary Creature — Human Archer Hero",
+   "faces": [
+    {
+     "name": "Hawkeye, Young Avenger",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "reach",
+       "rule": "702.17"
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "multiply",
+        "what": "damage",
+        "plusAmount": {
+         "stat": "power",
+         "of": {
+          "quantifier": "this"
+         }
+        },
+        "noncombatOnly": true,
+        "source": {
+         "quantifier": "a",
+         "noun": "object",
+         "controller": "you"
+        },
+        "to": {
+         "quantifier": "a",
+         "noun": "permanent",
+         "controller": "opponent",
+         "orPlayer": "opponent"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "X is the power as the damage would be dealt; noncombat damage only. Judges council 2026-12-24 (open-09/10/11)."
+  },
+  "4fca09ac-8134-43d9-a84b-686db5e2bf69": {
+   "name": "Kalain, Reclusive Painter",
+   "typeLine": "Legendary Creature — Human Elf Bard",
+   "faces": [
+    {
+     "name": "Kalain, Reclusive Painter",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Treasure",
+          "types": [
+           "artifact",
+           "Treasure"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_with_counters",
+        "what": {
+         "quantifier": "another_each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "counter": "+1/+1",
+        "amount": {
+         "manaSpentFrom": {
+          "quantifier": "a",
+          "subtypes": [
+           "Treasure"
+          ]
+         }
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "One counter per mana made by a Treasure, not per Treasure. Judges council 2026-12-24 (open-09/10/11)."
+  }
+ }
+}
