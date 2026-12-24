@@ -1,7 +1,7 @@
 {
  "batch": "playcouncil-001",
  "createdAt": "2026-12-24T16:00:00.000Z",
- "by": "play council: one author, no second reviewer yet",
+ "by": "council: author + independent reviewer",
  "records": {
   "dc440b62-0bf0-4f23-9210-3550ff0a8d4d": {
    "name": "Fortune, Loyal Steed",
@@ -89,7 +89,30 @@
      ]
     }
    ],
-   "notes": "The saddler is one the player may choose as combat ends; both cards come back together, as new objects."
+   "notes": "The saddler is one the player may choose as combat ends; both cards come back together, as new objects. Reviewed 2026-12-24 against the text and rulings: the record is right. Open in the engine, not here: if Fortune leaves the battlefield before end of combat the delayed ability is dropped whole (overlay delayed_forget), but a 2024-04-12 ruling lets the saddler still be exiled and returned.",
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].conditionOnTrigger",
+     "equals": true,
+     "ruling": "2024-04-12",
+     "says": "being saddled matters only as it is declared as an attacker, not later"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].effects[1].what.quantifier",
+     "equals": "up_to",
+     "ruling": "2024-04-12",
+     "says": "the saddler is chosen as the delayed ability resolves, not targeted, and may be none"
+    },
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].event.step",
+     "equals": "end_combat",
+     "ruling": "2024-04-12",
+     "says": "a delayed ability made by the attack trigger does the exiling at end of combat"
+    }
+   ]
   },
   "1939679b-ea2e-4a75-b3ce-d7af68437484": {
    "name": "Michelangelo, Improviser",
@@ -135,7 +158,25 @@
      ]
     }
    ],
-   "notes": "Both cards enter together; choosing none is the \"may\"."
+   "notes": "Both cards enter together; choosing none is the \"may\". Reviewed 2026-12-24 against the text and rulings: the record is right. A card that is both a creature and a land counts as either.",
+   "checks": [
+    {
+     "kind": "field",
+     "path": "faces[0].abilities[1].effects[0].kind",
+     "equals": "move",
+     "ruling": "2026-01-27",
+     "says": "the land is put onto the battlefield, not played, so a land already played this turn does not matter"
+    },
+    {
+     "kind": "causes",
+     "face": 0,
+     "ability": 1,
+     "event": "land_played",
+     "expect": false,
+     "ruling": "2026-01-27",
+     "says": "putting a land in this way is not playing a land"
+    }
+   ]
   }
  }
 }
