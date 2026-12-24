@@ -69,11 +69,11 @@ describe('zones-02 (500.8)', () => {
   const twoCombats = spell('Throttle', [{ kind: 'extra_combat' }, { kind: 'extra_combat' }]);
   const comboWithMain = spell('Throttle', [{ kind: 'extra_combat', thenMainPhase: true } as never]);
   /** Play seat 0's turn, casting Throttle in `when`, attacking seat 1 with the Guard (vigilance) whenever asked; the steps it went through. */
-  function turn(record: CardBehaviour, when: 'main1' | 'main2') {
-    const g = table(CARDS, [['Throttle', 'Guard'], ['Elf'], ['Elf']], { Throttle: record });
-    g.put(0, 'Guard');
+  function turn(record: CardBehaviour, when: 'main1' | 'main2', attacker = 'Guard') {
+    const g = table(CARDS, [['Throttle', attacker], ['Elf'], ['Elf']], { Throttle: record });
+    g.put(0, attacker);
     g.act({ kind: 'start' });
-    const guard = g.field('Guard')[0];
+    const guard = g.field(attacker)[0];
     let done = false;
     let label = '';
     const steps: string[] = [];
@@ -96,6 +96,12 @@ describe('zones-02 (500.8)', () => {
     expect(r.life).toBe(40 - 2 * 3);
     expect(r.mains).toBe(1);
     expect(r.label).toContain('combat'); // the phone says where Next step goes
+  });
+  it('zones-02: "at the beginning of each combat this turn, untap …" made in main 2 works in both (Full Throttle)', () => {
+    const untaps = spell('Throttle', [{ kind: 'extra_combat' }, { kind: 'extra_combat' }, { kind: 'delayed', event: { on: 'step', step: 'combat', whose: 'each' }, repeatsUntil: 'end_of_turn', effects: [{ kind: 'untap', what: { quantifier: 'each', types: ['creature'], attackedThisTurn: true } }] } as never]);
+    const r = turn(untaps, 'main2', 'Bear');
+    expect(r.life).toBe(40 - 2 * 3);
+    expect(r.mains).toBe(1);
   });
   it('zones-02: made in main 1, still three combats and one second main phase', () => {
     const r = turn(twoCombats, 'main1');

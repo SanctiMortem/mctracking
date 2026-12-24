@@ -480,7 +480,10 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
   const te = dl.event;
   if (te.on === 'step') {
     if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
-    const later = table.turn > dl.turn || (table.turn === dl.turn && STEP_ORDER.indexOf(ev.step) > STEP_ORDER.indexOf(dl.step ?? ''));
+    // (500.8: with additional combat phases the turn goes back from the second main phase, or the end of combat, into
+    // combat: a step from combat to the second main phase that begins after this was made there is later, whatever its place.)
+    const again = (x: string | undefined) => STEP_ORDER.indexOf(x ?? '') >= STEP_ORDER.indexOf('beginning_of_combat') && STEP_ORDER.indexOf(x ?? '') <= STEP_ORDER.indexOf('main2');
+    const later = table.turn > dl.turn || (table.turn === dl.turn && (STEP_ORDER.indexOf(ev.step) > STEP_ORDER.indexOf(dl.step ?? '') || (again(ev.step) && again(dl.step))));
     if (!later) return false;
     switch (te.whose) {
       case 'next': case 'each': return true;
