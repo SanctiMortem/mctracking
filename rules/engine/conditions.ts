@@ -265,6 +265,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
         }
         return one === null ? null : Object.values(env.table.players[one].commanderCasts).reduce((x, y) => x + y, 0);
       }
+      // "For each creature sacrificed this way" on the spell's own cast trigger: what its additional cost took.
+      case 'sacrificed_this_way': return castInfo(env)?.sacrificed ?? null;
       case 'times_kicked': { const ci = castInfo(env); return ci ? ci.kicked ?? 0 : null; }
       case 'mana_spent_to_cast': {
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;

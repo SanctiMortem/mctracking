@@ -83,7 +83,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
     ...(s.hasKeyword ? [s.hasKeyword] : []),
     ...(s.hasCounter ? [`${s.hasCounter === 'any' ? 'a counter' : `a ${s.hasCounter} counter`} on it`] : []),
   ];
-  const stat = `${limits.length ? ` with ${limits.join(' and ')}` : ''}${s.lacksKeyword ? ` without ${s.lacksKeyword}` : ''}${s.ofChosen ? ` of the chosen ${s.ofChosen.replace('_', ' ')}` : ''}${s.exiledWith ? ' exiled with this' : ''}${s.enteredThisTurn ? ' that entered this turn' : ''}${s.sharesCreatureTypeWith ? ` that share${several ? '' : 's'} a creature type with ${s.sharesCreatureTypeWith === 'commander' ? 'your commander' : s.sharesCreatureTypeWith === 'this' ? 'this' : 'it'}` : ''}`;
+  const stat = `${limits.length ? ` with ${limits.join(' and ')}` : ''}${s.lacksKeyword ? ` without ${s.lacksKeyword}` : ''}${s.ofChosen ? ` of the chosen ${s.ofChosen.replace('_', ' ')}` : ''}${s.exiledWith ? ' exiled with this' : ''}${s.enteredThisTurn ? ' that entered this turn' : ''}${s.saddledThis ? ' that saddled it this turn' : ''}${s.sharesCreatureTypeWith ? ` that share${several ? '' : 's'} a creature type with ${s.sharesCreatureTypeWith === 'commander' ? 'your commander' : s.sharesCreatureTypeWith === 'this' ? 'this' : 'it'}` : ''}`;
   const named = s.named?.length ? ` named ${orList(s.named)}` : '';
   // "A basic land card or a card named …": each alternative with its own description.
   const alts = s.anyOf?.length ? orList(s.anyOf.map((x, k) => specWords({ noun: s.noun, ...x, quantifier: 'a', count: undefined, zone: undefined }, several).replace(k ? /^$/ : /^an? /, ''))) : '';

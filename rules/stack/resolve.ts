@@ -589,6 +589,12 @@ function fitsSpec(
   // "that attacked this turn": from the turn's memory (508.1).
   const memory = extra.overlay?.memory;
   if (spec.attackedThisTurn && extra.overlay) info.attackedThisTurn = !!memory && memory.turn === table.turn && memory.events.some((e) => e.kind === 'attacks' && e.obj.iid === iid);
+  // 702.171c: the creatures tapped to saddle a permanent this turn; none from before either of them last entered (400.7).
+  if (spec.saddledThis && extra.overlay) {
+    const past = memory && memory.turn === table.turn ? memory.events : [];
+    const since = (x: string) => past.reduce((at, e, k) => (e.kind === 'enters' && e.obj.iid === x ? k : at), -1);
+    info.saddled = past.flatMap((e, k) => (e.kind === 'keyword_action' && e.name === 'saddled_by' && e.obj?.iid && e.by?.includes(iid) && k > since(iid) && k > since(e.obj.iid) ? [e.obj.iid] : []));
+  }
   // "the top card of your library".
   if (zone === 'library') { const lib = table.players[card.owner]?.zones.library ?? []; info.libraryPosition = lib[0] === iid ? 'top' : lib[lib.length - 1] === iid ? 'bottom' : 'middle'; }
   // "cards exiled with this": the links the engine keeps (hideaway, "exile until this leaves").
@@ -649,10 +655,10 @@ const FITS_KEYS = new Set([
   'ofChosen', 'notOfChosen', 'notThat',
   'notThis', 'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
   'lacksCounter', 'sameNameAs', 'notNamed', 'manaCostIn', 'notController', 'createdWith', 'attachedWith',
-  'notSharesCreatureTypeWith',
+  'notSharesCreatureTypeWith', 'saddledThis',
 ]);
 /** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
-const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'totalPower', 'differentControllers', 'notPutThereThisWay']);
+const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -926,7 +932,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const didBy: Record<number, boolean> = {};
   /** The player an enclosing "that player may …" is about, while its effects run. */
   let mayBy: SeatId | null = null;
-  const tally: Tally = { life_lost_this_way: 0, life_gained_this_way: 0, damage_dealt_this_way: 0, cards_drawn_this_way: 0, cards_discarded_this_way: 0, sacrificed_this_way: 0, destroyed_this_way: 0, discarded: [], discardedBy: {}, drawnBy: {}, exiled_this_way: 0 };
+  const tally: Tally = { life_lost_this_way: 0, life_gained_this_way: 0, damage_dealt_this_way: 0, cards_drawn_this_way: 0, cards_discarded_this_way: 0, sacrificed_this_way: (item.cast ?? context.cast)?.sacrificed ?? 0, destroyed_this_way: 0, discarded: [], discardedBy: {}, drawnBy: {}, exiled_this_way: 0 };
   // A "when you do" ability after a roll: "where X is the result" is the roll that made it trigger.
   if (context.die !== undefined) tally.die_result = context.die;
   /** 120.4a / 120.10: the excess damage this resolution dealt, per permanent. */
@@ -1596,12 +1602,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // "Up to one creature card from your hand", "any number of lands", "2 creatures".
       const plainSpec: ObjectSpec = { ...spec, quantifier: 'a', count: undefined, countAmount: undefined, controller: zone !== 'battlefield' && chooser === me && spec.controller === 'you' ? 'you' : undefined, totalManaValue: undefined };
       const one = n === 1 && spec.quantifier !== 'any_number';
-      const wanted = `${one ? (min === 0 ? `up to one ${specWords(plainSpec).replace(/^an? /, '')}` : specWords(plainSpec)) : `${spec.quantifier === 'any_number' ? 'any number of' : `${min === 0 ? 'up to ' : ''}${n}`} ${specWords(plainSpec, true)}`}${total ? ` with ${totalWords(total)}` : ''}`;
+      const wanted = spec.oneOfEach && spec.anyTypes ? spec.anyTypes.map((t) => specWords({ ...plainSpec, anyTypes: undefined, oneOfEach: undefined, types: [t] })).map((w, k, all) => (k < all.length - 1 ? w.replace(/ from your hand$/, '') : w)).join(' and/or ') : `${one ? (min === 0 ? `up to one ${specWords(plainSpec).replace(/^an? /, '')}` : specWords(plainSpec)) : `${spec.quantifier === 'any_number' ? 'any number of' : `${min === 0 ? 'up to ' : ''}${n}`} ${specWords(plainSpec, true)}`}${total ? ` with ${totalWords(total)}` : ''}`;
       const a = ask({ kind: 'choose_objects', seat: chooser, among, min, max: n, ...(total ? { total } : {}), text: `${seatName(chooser)}: ${srcName} — ${verbWith(verb, wanted, n > 1)}`.replace(/ {2,}/g, ' ') });
       if (a === undefined) return null;
       const picked = (a as string[]).filter((x) => among.includes(x)).slice(0, n);
       // (Choosing none is always allowed: then it isn't done, 701.59a.)
       if (total && picked.length) checkTotal(picked, total);
+      // "A creature card and/or a land card": one card for each type at most (one that is both counts as either).
+      if (spec.oneOfEach && spec.anyTypes && picked.length > 1) {
+        const typesOf = (x: string) => spec.anyTypes!.filter((t) => hasType(objInfo(table, x)?.typeLine ?? '', t));
+        const pair = (k: number, used: string[]): boolean => k >= picked.length || typesOf(picked[k]).some((t) => !used.includes(t) && pair(k + 1, [...used, t]));
+        if (!pair(0, [])) throw new Error(`${item.source.name}: choose at most one ${spec.anyTypes.join(' and one ')} card`);
+      }
       return picked;
     }
     return null;

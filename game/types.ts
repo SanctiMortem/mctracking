@@ -245,6 +245,8 @@ export interface CastInfo {
   offspring?: boolean;
   /** Rules engine: cast for its sneak cost (702.190b): what the unblocked creature returned to pay it was attacking. */
   sneakAttacks?: { defender: SeatId; planeswalker?: string };
+  /** How many permanents were sacrificed for its "sacrifice any number of …" additional cost (601.2b); the engine's word. */
+  sacrificed?: number;
   /** Emerge (702.119c): the permanent chosen to sacrifice as the emerge cost was announced; its mana value comes off the total. */
   emergeWith?: string;
 }

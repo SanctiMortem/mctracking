@@ -1,0 +1,141 @@
+{
+ "batch": "playcouncil-001",
+ "createdAt": "2026-12-24T16:00:00.000Z",
+ "by": "play council: one author, no second reviewer yet",
+ "records": {
+  "dc440b62-0bf0-4f23-9210-3550ff0a8d4d": {
+   "name": "Fortune, Loyal Steed",
+   "typeLine": "Legendary Creature — Beast Mount",
+   "faces": [
+    {
+     "name": "Fortune, Loyal Steed",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "scry",
+         "who": "you",
+         "amount": 2
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attacks",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "condition": {
+        "kind": "saddled"
+       },
+       "conditionOnTrigger": true,
+       "effects": [
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "step",
+          "step": "end_combat",
+          "whose": "next"
+         },
+         "effects": [
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "this"
+           }
+          },
+          {
+           "kind": "exile",
+           "what": {
+            "quantifier": "up_to",
+            "count": 1,
+            "types": [
+             "creature"
+            ],
+            "saddledThis": true
+           }
+          },
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "each",
+            "noun": "card",
+            "zone": "exile",
+            "exiledWith": "this"
+           },
+           "from": "exile",
+           "to": "battlefield",
+           "underControlOf": "its_owner"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "saddle",
+       "param": "1",
+       "rule": "702.171"
+      }
+     ]
+    }
+   ],
+   "notes": "The saddler is one the player may choose as combat ends; both cards come back together, as new objects."
+  },
+  "1939679b-ea2e-4a75-b3ce-d7af68437484": {
+   "name": "Michelangelo, Improviser",
+   "typeLine": "Legendary Creature — Mutant Ninja Turtle",
+   "faces": [
+    {
+     "name": "Michelangelo, Improviser",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "sneak",
+       "param": "{2}{G}{G}",
+       "rule": "702.190"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "up_to",
+          "count": 2,
+          "anyTypes": [
+           "creature",
+           "land"
+          ],
+          "noun": "card",
+          "zone": "hand",
+          "controller": "you",
+          "oneOfEach": true
+         },
+         "from": "hand",
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Both cards enter together; choosing none is the \"may\"."
+  }
+ }
+}

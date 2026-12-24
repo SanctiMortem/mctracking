@@ -1208,12 +1208,6 @@
    "missing": "trigger: a creature's attack makes its own triggered ability trigger"
   },
   {
-   "oracleId": "dc440b62-0bf0-4f23-9210-3550ff0a8d4d",
-   "name": "Fortune, Loyal Steed",
-   "batch": "night2-003",
-   "missing": "object: creature that saddled it this turn"
-  },
-  {
    "oracleId": "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29",
    "name": "Goblin Welder",
    "batch": "night2-004",
@@ -1278,12 +1272,6 @@
    "name": "Mazemind Tome",
    "batch": "night2-005",
    "missing": "put a counter on the source as a cost; state trigger (603.8)"
-  },
-  {
-   "oracleId": "1939679b-ea2e-4a75-b3ce-d7af68437484",
-   "name": "Michelangelo, Improviser",
-   "batch": "night2-005",
-   "missing": "one of each type from hand at once"
   },
   {
    "oracleId": "22fa2860-d746-4429-b7e3-3403bef27f7b",

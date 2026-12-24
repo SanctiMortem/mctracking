@@ -1752,6 +1752,9 @@ class Live {
     // "You may cast this card from your graveyard …. If you do, …": cast through its own permission (the engine's word, never the phone's).
     delete cast.ownPermission;
     delete cast.splitSecond;
+    delete cast.sacrificed;
+    // 702.62a: suspend is no cost to cast a card with: it exiles the card, and its last-counter trigger casts it.
+    if (cast.alt === 'suspend' && !duringResolution) throw new Error(`${def?.name ?? 'That card'}: suspend isn't a way to cast it (702.62a): suspend it from your hand, and it is cast when its last time counter is removed`);
     // 118.9a: only one alternative cost: "without paying its mana cost" can't be claimed together with another one
     // (retrace and prototype are not alternative costs).
     if (info.free && info.alt && !duringResolution && (ALT_KINDS as readonly string[]).includes(info.alt) && info.alt !== 'retrace' && info.alt !== 'prototype' && info.alt !== 'jump-start') throw new Error(`${def?.name ?? 'That spell'}: only one alternative cost can be applied to a spell (118.9a): cast it with ${info.alt === 'other' ? 'its other cost' : info.alt} or without paying its mana cost, not both`);
@@ -2107,6 +2110,8 @@ class Live {
     if (!duringResolution) for (const x of b?.faces[0]?.abilities ?? []) {
       if (x.kind === 'static' && x.zone === 'stack' && x.effect.kind === 'cost_change' && x.effect.what.quantifier === 'this' && x.effect.extraCosts?.length) this.note(`${def.name}: pay its additional cost by hand (${x.effect.extraCosts.map((k) => (k.kind === 'keyword' ? `${k.name}${k.param ? ` ${k.param}` : ''}` : k.kind === 'exile' ? 'exile it' : costWords(k))).join(', ')})`);
     }
+    // "Sacrifice one or more creatures. When you do, copy this for each": how many, for the spell and its own cast trigger.
+    if (toPay.some((k) => k.kind === 'sacrifice' && (k.what.quantifier === 'any_number' || k.what.quantifier === 'one_or_more'))) cast.sacrificed = additional.reduce((k, e) => k + (e.type === 'move' && e.sacrifice ? e.iids.length : 0), 0);
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // "The sacrificed creature's power": what it was as it was sacrificed, with its counters and what was attached (608.2h).
     const paidWas = paidWith && this.zoneOf(paidWith) === 'battlefield' ? charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith) : null;
@@ -2544,6 +2549,19 @@ class Live {
           // "Can't be sacrificed": it can't pay a cost that sacrifices it (118.3).
           const stuck = (x: string) => { const no = this.rules.cantSacrifice(x); if (no) throw new Error(`${name}: ${nameOfCard(this.table, x)} can't be sacrificed (${no})`); };
           if (c.what.quantifier === 'this') { stuck(iid); out.push({ type: 'move', seat, iids: [iid], to: 'graveyard', sacrifice: true }); break; }
+          // "Sacrifice any number of / one or more creatures": the player says which, as the cost is paid (601.2b, 601.2h).
+          if (c.what.quantifier === 'any_number' || c.what.quantifier === 'one_or_more') {
+            const among = fitting(c.what, 'battlefield').filter((x) => !this.rules.cantSacrifice(x));
+            const min = c.what.quantifier === 'one_or_more' ? 1 : 0;
+            if (among.length < min) throw new Error(`${name}: nothing to sacrifice for it`);
+            if (!among.length) break;
+            const words = specWords({ ...c.what, quantifier: 'a', controller: undefined }, true);
+            const a = this.choose({ kind: 'choose_objects', seat, among, min, max: among.length, ...(min ? {} : { none: 'None' }), text: `${who}: ${name} — sacrifice ${min ? 'one or more' : 'any number of'} ${words} as an additional cost?` }) as string[];
+            const ids = [...new Set((a ?? []).filter((x) => among.includes(x)))];
+            if (ids.length < min) throw new Error(`${name}: choose at least one to sacrifice`);
+            if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'graveyard', sacrifice: true });
+            break;
+          }
           const n = typeof c.what.count === 'number' ? c.what.count : 1;
           // 118.3, 201.2c: "… with different names": each has a name and no two share one; fewer such names than needed can't pay it.
           const named = (xs: string[]) => xs.map((y) => chars(y)?.name ?? '').filter(Boolean);
@@ -2713,6 +2731,8 @@ class Live {
           if (!crewLike && !ids.length) throw new Error(`${name}: station — tap one other untapped creature you control (702.184a)`);
           if (!ids.length || ids.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: those creatures have total power ${ids.reduce((n, x) => n + power(x), 0)}, ${c.name} needs ${need} (${c.name === 'crew' ? '702.122a' : '702.171a'})`);
           out.push({ type: 'tap', seat, iids: ids, tapped: true });
+          // 702.171c: the creatures tapped for it saddle the Mount ("a creature that saddled it this turn").
+          if (c.name === 'saddle') this.fire([{ kind: 'keyword_action', seat, name: 'saddled_by', by: ids, obj: objInfo(this.table, iid) ?? undefined }]);
           break;
         }
         default: { const other = c as Cost; manual.push(other.kind === 'unparsed' ? other.text : other.kind.replace(/_/g, ' ')); }

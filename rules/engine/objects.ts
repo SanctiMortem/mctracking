@@ -57,6 +57,8 @@ export interface ObjInfo {
   manaCost?: string;
   /** For a token: the permanent whose ability created it, when the engine noted it. */
   createdWith?: string;
+  /** The permanents this creature saddled this turn (702.171c). */
+  saddled?: string[];
   /** For a spell: type lines of the permanents whose mana paid for it; `manaFromUnsure`: other mana was floating too, so the engine can't tell which was spent. */
   manaFrom?: string[];
   manaFromUnsure?: boolean;
@@ -159,11 +161,11 @@ const HANDLED = new Set([
   'orPlayer',
   'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
   'sameNameAs', 'notNamed', 'manaCostIn', 'manaValueParity', 'notController', 'createdWith', 'nthThisTurn', 'manaSpentFrom', 'attachedWith',
-  'notSharesCreatureTypeWith',
+  'notSharesCreatureTypeWith', 'saddledThis',
   // How many, not which: the caller counts ("one or two targets", "up to X").
   'min', 'countAmount',
   // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
-  'shareCreatureType', 'totalManaValue', 'differentNames', 'totalPower',
+  'shareCreatureType', 'totalManaValue', 'differentNames', 'totalPower', 'oneOfEach',
 ]);
 
 /** The filters fitsObject can judge (given the information), for callers that pass only those on. */
@@ -390,6 +392,10 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   }
   if (spec.notController === 'you' && obj.controller === p.controller) return false;
   // "tokens created with this": the engine notes the maker on each token as it is created.
+  if (spec.saddledThis) {
+    if (!obj.saddled) return dunno('which creatures saddled it');
+    if (!p.sourceIid || !obj.saddled.includes(p.sourceIid)) return false;
+  }
   if (spec.createdWith === 'this' && (!obj.isToken || !p.sourceIid || obj.createdWith !== p.sourceIid)) return false;
   // "that mana from a Treasure was spent to cast".
   if (spec.manaSpentFrom) {

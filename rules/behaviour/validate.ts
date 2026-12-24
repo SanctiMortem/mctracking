@@ -53,7 +53,7 @@ const OBJECT_SPEC: Fields = {
   notController: `'you'?`, createdWith: `'this'?`, attachedWith: 'ObjectSpec?', nthThisTurn: 'number?', manaSpentFrom: 'ObjectSpec?',
   differentControllers: 'boolean?',
   notSharesCreatureTypeWith: `'convoked'?`,
-  notPutThereThisWay: 'boolean?',
+  notPutThereThisWay: 'boolean?', saddledThis: 'boolean?', oneOfEach: 'boolean?',
   other: 'string?',
 };
 
