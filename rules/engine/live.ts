@@ -4489,9 +4489,23 @@ export function publicWords(table: TableState, snap: RulesSnapshot | null | unde
   const open = new Set<string>((snap?.stack.items ?? []).map((i) => i.source.name));
   if (acting) { const n = nameAt(acting); if (n) open.add(n); }
   for (const p of table.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) { if (table.cards[iid]?.faceDown) continue; const n = nameAt(iid); if (n) open.add(n); }
-  let out = text;
-  for (const n of [...hidden].sort((a, b) => b.length - a.length)) if (!open.has(n)) out = out.split(n).join('a card');
-  return out;
+  const secret = new Set([...hidden].filter((n) => !open.has(n)));
+  if (!secret.size) return text;
+  // Rules words ("a Swamp or Forest card", "basic Plains land card") and a public card's longer name ("Volcanic Island")
+  // name no hidden card: they are said as they are. Masking them made nonsense of the question ("a a card or a card card")
+  // and told everyone which of those cards somebody holds.
+  const type = '(?:Plains|Island|Swamp|Mountain|Forest)';
+  const rules = `${type}(?:(?:, or |, and |, | or | and )${type})*(?: lands?)? cards?|${type} lands?`;
+  const names = [...secret, ...[...open].filter((n) => n && text.includes(n))].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  // Whole words only ("Opt" is not in "Option"), the article before the name with it ("a Forest" is "a card").
+  // (No lookbehind or \p{…} here: this runs on the phone's engine too.)
+  const letter = (c: string | undefined) => !!c && c.toLowerCase() !== c.toUpperCase();
+  return text.replace(new RegExp(`([Aa]n? )?(?:(${rules})|(${names.join('|')}))`, 'g'), (all: string, article: string | undefined, plain: string | undefined, name: string | undefined, at: number) => {
+    if (plain !== undefined || !secret.has(name!) || letter(text[at + all.length])) return all;
+    if (!article) return letter(text[at - 1]) ? all : 'a card';
+    // ("Plaza Forest": that "a" is the end of a word, not an article.)
+    return letter(text[at - 1]) ? `${article}a card` : article[0] === 'A' ? 'A card' : 'a card';
+  });
 }
 
 const kindsCache = new WeakMap<CardBehaviour, string[]>();

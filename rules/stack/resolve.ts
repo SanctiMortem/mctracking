@@ -1619,6 +1619,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return null;
   };
 
+  /** 400.4a: an instant or sorcery card (a double-faced card with such a front too) can't enter the battlefield: it stays where it is, said so. */
+  const staysOut = (iid: string): boolean => {
+    if (table.cards[iid].isToken || table.cards[iid].copyOf || zoneNow(iid) === 'battlefield') return false;
+    const def = table.defs[table.cards[iid].defId];
+    const front = (def?.faces?.[0]?.typeLine ?? def?.typeLine ?? '').split(' — ')[0];
+    if (!/\b(Instant|Sorcery)\b/.test(front)) return false;
+    manual(`${def?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays where it is (400.4a)`);
+    return true;
+  };
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
     for (const iid of iids) {
@@ -1629,15 +1638,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
       // 607.2a: "the exiled card" / "cards exiled with this" are the ones this very source exiled.
-  /** 400.4a: an instant or sorcery card (a double-faced card with such a front too) can't enter the battlefield: it stays where it is, said so. */
-  const staysOut = (iid: string): boolean => {
-    if (table.cards[iid].isToken || table.cards[iid].copyOf || zoneNow(iid) === 'battlefield') return false;
-    const def = table.defs[table.cards[iid].defId];
-    const front = (def?.faces?.[0]?.typeLine ?? def?.typeLine ?? '').split(' — ')[0];
-    if (!/\b(Instant|Sorcery)\b/.test(front)) return false;
-    manual(`${def?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays where it is (400.4a)`);
-    return true;
-  };
       if (to === 'exile' && !table.cards[iid].isToken && !exiledNow.includes(iid)) exiledNow.push(iid);
     }
     if (iids.length) lastAffected = iids;
