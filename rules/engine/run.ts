@@ -702,15 +702,26 @@ export function settle(
     if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
     // Layer 2: put the table's controllers in line with control effects (613.1b).
     let synced = table;
-    const chars = charsFor({ table, overlay }, behaviourOf);
+    let chars = charsFor({ table, overlay }, behaviourOf);
     const moved: string[] = [];
-    for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
-      const want = chars(iid)?.controller;
-      // 800.4c: the effect that gave it to someone else ended and the player it would go back to has left: it is exiled.
-      if (want !== undefined && want !== table.cards[iid].controller && table.players[want]?.lost && table.players.filter((p) => !p.lost).length > 1) { synced = applyRecorded(synced, { type: 'move', seat: table.cards[iid].owner, iids: [iid], to: 'exile' }); continue; }
-      if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
+    for (let pass = 0; pass < 6; pass++) {
+      const from = synced;
+      const now: string[] = [];
+      for (const iid of from.players.flatMap((p) => p.zones.battlefield)) {
+        const want = chars(iid)?.controller;
+        if (want === undefined || want === from.cards[iid].controller) continue;
+        // 800.4c: the effect that gave it to someone else ended and the player it would go back to has left: it is exiled.
+        if (from.players[want]?.lost && from.players.filter((p) => !p.lost).length > 1) { synced = applyRecorded(synced, { type: 'move', seat: from.cards[iid].owner, iids: [iid], to: 'exile' }); continue; }
+        synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want });
+        now.push(iid);
+      }
+      if (now.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: now, turn: from.turn, base: Object.fromEntries(now.map((iid) => [iid, from.cards[iid].controller])) });
+      for (const iid of now) if (!moved.includes(iid)) moved.push(iid);
+      if (synced === from) break;
+      chars = charsFor({ table: synced, overlay }, behaviourOf);
     }
-    if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
+    // One control effect can depend on another ("you control enchanted creature" works for whoever controls the Aura
+    // now, 303.4e, 613.8): repeated from the table as it then is until nothing moves. (Bounded: effects that chase each other.)
     // 506.4: an attacker or blocker whose controller changed, or that stopped being a creature (or became a battle), is removed from combat.
     if (overlay.combat) {
       const leavers = [...overlay.combat.attackers.map((a) => a.iid), ...Object.keys(overlay.combat.blockers)].filter((iid) => {
