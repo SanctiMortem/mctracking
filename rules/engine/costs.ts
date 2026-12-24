@@ -235,6 +235,13 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     const n = affinityCount(view, behaviourOf, seat, a.param);
     if (n) changes.push({ sign: -1, mana: '{1}', times: n, from: `affinity ${a.param}` });
   }
+  // 702.125a-c: undaunted: {1} less for each opponent still in the game; each instance counts.
+  for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
+    if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'undaunted') continue;
+    // (The goldfish of a solo table is one opponent.)
+    const n = table.players.length === 1 ? 1 : table.players.filter((p) => p.seat !== seat && !p.lost).length;
+    if (n) changes.push({ sign: -1, mana: '{1}', times: n, from: 'undaunted' });
+  }
   // 601.2f: the total cost is the mana cost (or alternative cost), plus every increase, minus every
   // reduction — in that order, so a reduction can take off what an increase put on (commander tax too).
   for (const c of changes.filter((x) => x.sign > 0)) {

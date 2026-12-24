@@ -5,7 +5,7 @@
 import { apply } from '@/game';
 import type { TableEvent } from '@/game';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
-import { LiveTable, type CardSpec } from './liveTable';
+import { LiveTable, type CardSpec, orPlain } from './liveTable';
 
 export const rec = (name: string, abilities: Ability[], more: { name: string; abilities: Ability[]; manaCost?: string; loyalty?: number }[] = []): CardBehaviour =>
   ({ oracleId: name, name, source: 'council', version: 1, schema: 1, faces: [{ name, abilities }, ...more] }) as unknown as CardBehaviour;
@@ -28,7 +28,7 @@ export type Q = NonNullable<LiveTable['question']>;
 export function settle(g: LiveTable, answer: (q: Q) => unknown = () => true) {
   for (let i = 0; i < 80; i++) {
     const s = g.snap;
-    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: answer(g.question!) as never }); continue; }
+    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: orPlain(g.question!, answer(g.question!)) }); continue; }
     if (!s.stack.items.length) return g;
     g.act({ kind: 'pass', seat: s.stack.priority ?? 0 });
   }
@@ -43,7 +43,7 @@ export function toQuestion(g: LiveTable, max = 40) {
 export function until(g: LiveTable, stop: (g: LiveTable) => boolean, answer: (q: Q) => unknown = () => [], max = 200) {
   for (let i = 0; i < max && !stop(g); i++) {
     const s = g.snap;
-    if (s.pending) g.act({ kind: 'answer', seat: s.pending.seat, answer: answer(g.question!) as never });
+    if (s.pending) g.act({ kind: 'answer', seat: s.pending.seat, answer: orPlain(g.question!, answer(g.question!)) });
     else g.act({ kind: 'pass', seat: s.stack.priority ?? 0 });
   }
   if (!stop(g)) throw new Error(`did not get there (step ${g.t.step}, turn ${g.t.turn}, active ${g.t.activeSeat})`);

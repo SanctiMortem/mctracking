@@ -265,7 +265,7 @@ export type Condition =
   | { kind: 'turn'; whose: 'your' | 'not_your' | 'opponent' }
   | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
-  | { kind: 'that_is'; what: ObjectSpec }
+  | { kind: 'that_is'; what: ObjectSpec; /** About what this resolution's last effect moved ("if another Desert was returned this way", "if you put a Cave onto the battlefield this way"), not what the trigger is about. */ justMoved?: true }
   /** 702.138b: it was cast from a graveyard with an escape ability (the spell, or the permanent that spell became). */
   | { kind: 'escaped' }
   /** It is this step or phase now ("during the declare attackers step"); `whose`: of your turn / an opponent's turn only. */

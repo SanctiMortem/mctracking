@@ -188,7 +188,7 @@ describe('B13b-06: replicate (702.56a)', () => {
     expect(g.question?.kind).toBe('number');
     expect(g.snap.pending?.text).toMatch(/replicate \{1\}/);
     g.act({ kind: 'answer', seat: 0, answer: 2 as never });
-    settle(g, (q) => (q.kind === 'choose_objects' ? ['p1'] : q.kind === 'may' ? false : picking(g)(q)));
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.filter((x) => x === 'p1') : q.kind === 'may' ? false : picking(g)(q)));
     expect(life(g)[1]).toBe(37);
   });
   it('answered 0: one spell, no copy', () => {
@@ -196,7 +196,7 @@ describe('B13b-06: replicate (702.56a)', () => {
     g.act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Echo'), pay: { self: true } });
     g.act({ kind: 'answer', seat: 0, answer: 0 as never });
-    settle(g, (q) => (q.kind === 'choose_objects' ? ['p1'] : picking(g)(q)));
+    settle(g, (q) => (q.kind === 'choose_objects' ? q.among.filter((x) => x === 'p1') : picking(g)(q)));
     expect(life(g)[1]).toBe(39);
   });
 });
