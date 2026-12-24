@@ -29,6 +29,9 @@ import { activeStatics, covers, timestampOf, type ActiveStatic } from './statics
 import { tick } from './budget';
 import { manaCostValue } from './mana';
 import { publicName } from '@/game/faceDown';
+import { CREATURE_TYPES } from '../data/creatureTypes';
+
+const CREATURE_TYPE_SET = new Set(CREATURE_TYPES);
 
 export interface Chars extends ObjInfo {
   iid: string;
@@ -423,6 +426,16 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       // Its own abilities that hadn't begun to apply never do.
       for (let k = steps4.length - 1; k >= 0; k--) { const s = steps4[k].s; if (s && !s.fromEffect && s.sourceIid === iid && s !== x.s) { began.set(s, new Set()); steps4.splice(k, 1); } }
     }
+  }
+
+  // 205.1a, 205.3d: a permanent that is no longer a creature (nor kindred) has no creature types: they go with the
+  // card type they belong to (a God below its devotion is "Legendary Enchantment"; Enduring Curiosity returned
+  // as an enchantment is no Cat). Its power and toughness stay for now (B03-06).
+  for (const iid of iids) {
+    const w = work.get(iid)!;
+    if (w.types.some((t) => /^(creature|kindred|tribal)$/i.test(t))) continue;
+    w.allCreatureTypes = false;
+    if (w.subtypes.some((t) => CREATURE_TYPE_SET.has(t))) w.subtypes = w.subtypes.filter((t) => !CREATURE_TYPE_SET.has(t));
   }
 
   // Layer 5: colours.
