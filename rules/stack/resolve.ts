@@ -2278,7 +2278,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (cover === 'no' && again) cover = 'unsure';
     // 118.3, 608.2d, 119.4: what can't be paid isn't offered; 800.4f: nor is anything to a player who has left.
     if (q.never || !table.players[seat] || table.players[seat].lost || cover === 'no' || (!again && !canPayRest(costs, seat))) {
-      ctx.answers.splice(asked++, 0, { paid: false });
+      // (In place of a "yes" that can't be kept: left there, it would answer the next question.)
+      ctx.answers[asked++] = { paid: false };
       return done({ paid: false });
     }
     if (next === undefined) {
@@ -2308,7 +2309,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (isPaidFact(next)) { asked++; return settled(next); }
     const used = [...new Set([...out.tableEvents.flatMap((ev) => (ev.type === 'move' || (ev.type === 'tap' && ev.tapped) ? ev.iids : [])), ...(out.casts ?? []).flatMap((c) => (c.pay?.sources ?? []).map((s) => s.iid))])];
     const about = ctx.castCost?.(seat, iid, used);
-    const refuse = (why?: string) => { const r: PaidFact = { paid: false, ...(why ? { why } : {}) }; ctx.answers!.splice(asked++, 0, r); return settled(r); };
+    const refuse = (why?: string) => { const r: PaidFact = { paid: false, ...(why ? { why } : {}) }; ctx.answers![asked++] = r; return settled(r); };
     if (about && 'why' in about) return refuse(about.why);
     const again = !!ctx.reask && next === undefined;
     if (!table.players[seat] || table.players[seat].lost || (about?.cover === 'no' && !again)) return refuse();
