@@ -329,6 +329,14 @@ export interface CopyExceptions {
   manaCost?: string;
 }
 
+/**
+ * "Create a Soldier. Then create a Treasure": this instruction is an event of its own, separate from what the same
+ * resolution did before it, so "whenever you create one or more tokens" triggers again (603.2c, 608.2c). Not for
+ * "create an X and a Y" (one instruction). On a `for_each`, all its passes are that one event (608.2f) unless an
+ * effect inside says `newEvent` too.
+ */
+export type NewEvent = true;
+
 export type Effect =
   | { kind: 'draw'; who: Who; amount: Amount }
   | { kind: 'discard'; who: Who; amount: Amount | 'hand'; random?: boolean }
@@ -353,7 +361,7 @@ export type Effect =
   | { kind: 'add_counters'; what: ObjectSpec | Who; counter: string; amount: Amount; /** "Distribute N counters among" the targets: `amount` is the total, each target gets at least one (601.2d). */ distribute?: boolean }
   | { kind: 'remove_counters'; what: ObjectSpec; counter: string; amount: Amount | 'all' | /** "Remove any number of counters": the player says how many of each kind. */ 'any_number' }
   | { kind: 'move_counters'; from: ObjectSpec; to: ObjectSpec; counter: string; amount: Amount | 'all' | 'any_number' }
-  | { kind: 'create_token'; who: Who; amount: Amount; token: TokenSpec }
+  | { kind: 'create_token'; who: Who; amount: Amount; token: TokenSpec; newEvent?: NewEvent }
   | {
       kind: 'add_mana';
       produces: string[];
@@ -386,7 +394,7 @@ export type Effect =
       /** "This mana can't be spent to cast a nonartifact spell": spells it may NOT pay for; anything else is fine (106.6). */
       notSpendOn?: ObjectSpec[];
     }
-  | { kind: 'search_library'; /** How many, when computed ("up to X, where X is …"). */ countAmount?: Amount; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
+  | { kind: 'search_library'; /** How many, when computed ("up to X, where X is …"). */ countAmount?: Amount; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone; newEvent?: NewEvent }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec; /** Whole zones shuffled in ("hand and graveyard"). */ zones?: Zone[] }
   | { kind: 'scry' | 'surveil'; who: Who; amount: Amount }
   | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone; tapped?: boolean; underControlOf?: Who; faceDown?: boolean; transformed?: boolean }
@@ -490,7 +498,7 @@ export type Effect =
   | { kind: 'may'; who: Who; effects: Effect[]; ifDo?: Effect[]; ifNot?: Effect[]; /** "Do this only once each turn." */ oncePerTurn?: boolean }
   | { kind: 'if'; condition: Condition; then: Effect[]; else?: Effect[] }
   /** Repeat for each object or player ("for each opponent, …"). */
-  | { kind: 'for_each'; of: ObjectSpec | Who; effects: Effect[] }
+  | { kind: 'for_each'; of: ObjectSpec | Who; effects: Effect[]; newEvent?: NewEvent }
   /** Set up a trigger for later ("at the beginning of the next end step, sacrifice it"). */
   | { kind: 'delayed'; event: TriggerEvent; effects: Effect[]; /** Triggers every time until then, not just once. */ repeatsUntil?: Duration }
   | { kind: 'choose_modes'; min: number; max: number; modes: Effect[][]; /** "you may choose both instead" when this holds. */ allIf?: Condition; /** A mode can't be chosen again this turn. */ notChosenThisTurn?: boolean; /** Spree: the extra cost of each mode, in order. */ modeCosts?: string[] }
@@ -525,7 +533,7 @@ export type TriggerEvent =
   | { on: 'land_played'; who: 'you' | 'opponent' | 'any'; from?: Zone }
   | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent'; /** "to one or more players": one trigger for the whole batch, not one for each player dealt damage. */ oncePerBatch?: boolean }
   | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean; /** "deals excess damage": only damage beyond what the permanent could take (120.10). */ excess?: boolean }
-  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean; /** "is dealt excess damage": only damage beyond lethal / loyalty / defense (120.10). */ excess?: boolean }
+  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean; /** "is dealt excess damage": only damage beyond lethal / loyalty / defense (120.10). */ excess?: boolean; /** "One or more opponents are dealt …": once for everything dealt at the same time (603.2c). */ oncePerBatch?: boolean }
   | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean }
   | { on: 'step'; step: 'upkeep' | 'draw' | 'end' | 'combat' | 'main1' | 'main2' | 'end_combat' | 'untap'; whose: 'your' | 'each' | 'opponent' | 'enchanted_player' | 'next' | 'your_next' | /** The extra turn this ability just granted. */ 'that_turn'; /** With `main2`: "your second main phase" (505.1b): only the second main phase of the turn, not one an extra combat phase adds after it. */ second?: boolean }
   | { on: 'draws'; who: 'you' | 'opponent' | 'any'; nth?: number; /** "except the first one they draw in each of their draw steps". */ exceptFirstInDrawStep?: boolean }

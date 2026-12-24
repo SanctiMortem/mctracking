@@ -23,6 +23,7 @@ import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, StaticEffect, TriggerEvent } from '../behaviour/types';
 import { defIdOf, enchantedPlayerOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
+import { partOf } from './parts';
 import { tick } from '../engine/budget';
 
 export type GameEvent =
@@ -638,6 +639,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   const out: Detection = { triggered: [], unsure: [], fired: [], seen: {}, stopped: [] };
   const memory = opts.memory;
   const batchFired = new Map<string, Triggered>(); // "one or more": once per batch
+  const batchOf = new Map<Triggered, string>(); // the batch each trigger belongs to
   const firedNow = new Set<string>();
   // Static abilities that stop triggers (see below), found once for the batch.
   const quiet: { by: Listener; effect: Extract<StaticEffect, { kind: 'no_triggers' }> }[] = [];
@@ -710,11 +712,14 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
         // "One or more creatures deal combat damage to a player": once per player dealt damage (603.2c).
         // "One or more … attack a player" (once for each player attacked): one batch per defending player.
-        const batchKey = a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? (a.event.oncePerBatch ? `${key}:by${ev.source.controller}` : `${key}:${ev.toSeat ?? ev.toObj?.iid}`)
-          : a.event.on === 'attacks' && a.event.perPlayerAttacked && ev.kind === 'attacks' ? `${key}:${ev.defender}` : key;
+        // Two instructions of one resolution are two events (603.2c): the parts the resolution marked.
+        const part = partOf(ev);
+        const batchKey = (a.event.on === 'dealt_damage' && a.event.oncePerBatch ? key : a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? (a.event.oncePerBatch ? `${key}:by${ev.source.controller}` : `${key}:${ev.toSeat ?? ev.toObj?.iid}`)
+          : a.event.on === 'attacks' && a.event.perPlayerAttacked && ev.kind === 'attacks' ? `${key}:${ev.defender}` : key) + (part !== undefined ? `#${part}` : '');
+        const oneOrMore = what?.quantifier === 'one_or_more' || (a.event.on === 'dealt_damage' && !!a.event.oncePerBatch);
         // A later event of a "one or more" batch that already triggered is part of that same trigger (603.2c):
         // it is counted below, not a second "time" this turn.
-        const joins = what?.quantifier === 'one_or_more' && batchFired.has(batchKey);
+        const joins = oneOrMore && batchFired.has(batchKey);
         // "for the first time each turn": only the first matching event this turn counts.
         const seenBefore = (memory?.seen[key] ?? 0) + (out.seen[key] ?? 0);
         out.seen[key] = (out.seen[key] ?? 0) + 1;
@@ -738,7 +743,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         }
         // (An optional "you may" is asked as the ability resolves, 603.5: not a caveat.)
 
-        if (what?.quantifier === 'one_or_more') {
+        if (oneOrMore) {
           const prev = batchFired.get(batchKey);
           // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
           if (prev) {
@@ -753,8 +758,8 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
           tick('triggered abilities');
-          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1, ...(context.iid ? { iids: [context.iid], ...(context.lki ? { lkis: { [context.iid]: context.lki } } : {}) } : {}) } : {}) }, caveats };
-          if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(batchKey, t);
+          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(oneOrMore ? { amount: 1, ...(context.iid ? { iids: [context.iid], ...(context.lki ? { lkis: { [context.iid]: context.lki } } : {}) } : {}) } : {}) }, caveats };
+          if (oneOrMore) { if (copy === 0) batchFired.set(batchKey, t); batchOf.set(t, batchKey); }
           out.triggered.push(t);
         }
       }));
@@ -762,8 +767,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   }
   // Copies of a "one or more" trigger share the batch's count.
   for (const t of out.triggered) {
-    const first = batchFired.get(`${t.sourceIid}:${t.face}:${t.index}`)
-      ?? (t.event.kind === 'attacks' ? batchFired.get(`${t.sourceIid}:${t.face}:${t.index}:${t.event.defender}`) : undefined);
+    const first = batchFired.get(batchOf.get(t) ?? '');
     if (first && t !== first) t.context = { ...first.context };
   }
   out.unsure = [...new Set(out.unsure)];

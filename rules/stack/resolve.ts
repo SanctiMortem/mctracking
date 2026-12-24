@@ -38,6 +38,7 @@ import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, compareWords, conditionWords, effectWords, optionWords, specWords } from './words';
 import { tick } from '../engine/budget';
+import { AGE, mark, PART } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 
@@ -1375,12 +1376,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let counteredSources: string[] = [];
   /** The spells and abilities this item targets (or targeted: one it just countered is still known here). */
   const targetedStackItems = (): StackItem[] => Object.values(legal).flat().flatMap((t) => { const it = 'stackId' in t ? ctx.stackItems?.find((x) => x.id === t.stackId) : undefined; return it ? [it] : []; });
+  /** How many separate events (603.2c) and delayed triggers this resolution has made so far (see parts.ts). */
+  let part = 0, age = 0;
+  /** What follows is a separate event from what this resolution did before it. */
+  const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); };
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
     // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
     // (A spell it targeted — "counter target spell. At the beginning of … that spell's mana value / its controller": that spell's card.)
     const spellCards = targetedStackItems().flatMap((x) => (x.kind === 'spell' && !x.copy && x.source.iid ? [x.source.iid] : []));
     const objs = lastAffected !== '@created' && !lastAffected.length ? (legalTargets().length ? legalTargets() : context.iid ? [context.iid] : spellCards) : lastAffected;
-    out.overlayEvents.push({ type: 'delayed_add', delayed: {
+    // 603.7a: it doesn't see what this resolution did before creating it.
+    const before = [...out.tableEvents, ...(out.gameEvents ?? [])];
+    if (before.length) mark(before, AGE, age++);
+    out.overlayEvents.push({ type: 'delayed_add', ...(before.length ? { [AGE]: age } : {}), delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
       event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
       // 400.7: the ones on the battlefield now are forgotten once they leave it.
@@ -1905,6 +1913,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const saved = parent;
     if (top) parent = i;
     nowAt = [out.tableEvents.length, out.overlayEvents.length];
+    if ('newEvent' in e && e.newEvent) newEvent();
     one(e, top ? i : parent);
     parent = saved;
   });
@@ -2935,7 +2944,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // "That player may … they may copy this spell": what they do under the "may", they do (707.10); what follows "if they do" is the controller's again.
           const mayBefore = mayBy; mayBy = who[0]; run(e.effects, false); mayBy = mayBefore;
           // "If you do" is true only when the action was done (a search that finds nothing was still a search).
-          if (first?.kind === 'discard' && first.amount === 'hand') tally.did = true;
+          // ("For each opponent who searches this way": so did the one who found nothing.)
+          if ((first?.kind === 'discard' && first.amount === 'hand') || first?.kind === 'search_library') tally.did = true;
           else if (first?.kind === 'discard' && tally.cards_discarded_this_way === discardedBefore) tally.did = false;
           if (tally.did !== false || first?.kind === 'search_library') { if (e.ifDo) run(e.ifDo, false); } else if (e.ifNot) run(e.ifNot, false);
         }
@@ -3476,7 +3486,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');
-        for (let k = 0; k < n; k++) run(e.effects, false);
+        // One at a time: each pass is an event of its own (603.2c).
+        for (let k = 0; k < n; k++) { if (k) newEvent(); run(e.effects, false); }
         return;
       }
       case 'extra_combat': {
@@ -4096,6 +4107,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const src = item.source.iid;
     const held = exiledNow.filter((x) => zoneNow(x) === 'exile');
     if (held.length && item.kind !== 'spell' && src && zoneNow(src) === 'battlefield') out.overlayEvents.push({ type: 'exiled_with', source: src, iids: held });
+    const all = [...out.tableEvents, ...(out.gameEvents ?? [])];
+    if (part) mark(all, PART, part);
+    if (age) mark(all, AGE, age);
   } catch (err) {
     if (err instanceof NeedsAnswer) {
       return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };
