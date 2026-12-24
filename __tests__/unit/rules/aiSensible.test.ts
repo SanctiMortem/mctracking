@@ -777,3 +777,45 @@ describe('PC-53: "for each player, up to one permanent that player controls"', (
     }
   });
 });
+
+describe('PC-54: from the second audit', () => {
+  it('a creature land is tapped for mana after the plain lands, then attacks', () => {
+    const g = scene(['Mouse'], ['Vault Hollow', 'Forest', 'Forest'], []);
+    const p = ai(g);
+    const a = decide(g, p);
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Mouse') });
+    expect(JSON.stringify(a)).not.toContain(g.field('Vault Hollow')[0]);
+    g.act(a!);
+    for (let i = 0; i < 6 && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    expect(decide(g, p)).toMatchObject({ kind: 'activate', iid: g.field('Vault Hollow')[0] });
+  });
+  it('several opponents: a creature land attacks when one of them is open', () => {
+    const mine = ['Vault Hollow', 'Forest'];
+    const g = game([mine, ['Colossus'], []], [mine, ['Colossus'], []]);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'activate', iid: g.field('Vault Hollow')[0] });
+  });
+  it("no land drop while an effect says you can't play lands", () => {
+    const recs = { Mine: rec('Mine', [{ kind: 'static', effect: { kind: 'cant', who: 'you', action: 'play_lands' } } as never]) };
+    const extra: Record<string, CardSpec> = { Mine: ['Enchantment', '', undefined, 1, '{G}'] };
+    expect(decide(scene(['Forest'], [], [], extra, recs), ai(scene(['Forest'], [], [], extra, recs)))).toMatchObject({ kind: 'play_land' });
+    const g = scene(['Forest'], ['Mine'], [], extra, recs);
+    expect(decide(g, ai(g))?.kind).not.toBe('play_land');
+  });
+  it('champion: only with a creature to champion', () => {
+    const extra: Record<string, CardSpec> = { Leader: ['Creature — Dog', '', ['5', '5'], 4, '{3}{G}'] };
+    const recs = { Leader: rec('Leader', [{ kind: 'keyword', name: 'champion', param: 'a Dog' } as never]) };
+    const lands = Array(4).fill('Forest');
+    const no = scene(['Leader'], [...lands, 'Mouse'], [], extra, recs), yes = scene(['Leader'], [...lands, 'Pup'], [], extra, recs);
+    expect(decide(no, ai(no))?.kind).not.toBe('cast');
+    expect(decide(yes, ai(yes))).toMatchObject({ kind: 'cast', iid: yes.hand('Leader') });
+  });
+  it('identical blockers: how many block each attacker follows the plan', () => {
+    const g = game([['Forest'], ['Pup']], [['Forest'], ['Pup']]);
+    const p = ai(g) as unknown as { plannedBlocks: Map<string, string>; answer: (v: unknown, q: unknown, s: unknown) => unknown };
+    const b = g.field('Pup', 1)[0];
+    p.plannedBlocks = new Map([[b, 'y']]);
+    const view = viewFor(g.t, 0);
+    const q = { kind: 'divide', seat: 0, total: 1, parts: [{ id: 'x', label: 'X' }, { id: 'y', label: 'Y' }], preset: [1, 0], text: 'P: 1 Pup block — how many block each attacker?' };
+    expect(p.answer(view, q, g.snap)).toEqual([0, 1]);
+  });
+});

@@ -30,7 +30,7 @@ import { attackChoices, blockRestriction, combatDamageOf } from '@/rules/engine/
 import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
-import { exiledWithGrant } from '@/rules/engine/restrictions';
+import { exiledWithGrant, playerCant } from '@/rules/engine/restrictions';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { choosePayment, type FilterSource } from './pay';
@@ -343,7 +343,9 @@ export class AiPlayer implements Opponent {
         if (!makes || !poolTotal(makes)) return;
         const options = this.coloursOf(view, iid, a.effects);
         // A land with a {T} ability of its own besides mana (a utility land) is tapped for mana after the plain lands.
-        const utility = landCard(view, iid) && this.hasTapUtility(b, c.faceIndex);
+        const utility = landCard(view, iid) && (this.hasTapUtility(b, c.faceIndex)
+          // (So is one that can make itself a creature: untapped, it may attack once the spells are cast.)
+          || !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects)));
         const harmless = a.effects.every((e) => e.kind === 'add_mana');
         mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: (landCard(view, iid) ? (utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + (harmless ? 0 : 0.25) + alive });
       });
@@ -506,7 +508,7 @@ export class AiPlayer implements Opponent {
     if (!mine || !main) return null;
 
     // 1. The land drop.
-    if (landsLeft(ev, this.behaviourOf, this.seat) > 0) {
+    if (landsLeft(ev, this.behaviourOf, this.seat) > 0 && !playerCant(ev, this.behaviourOf, this.seat, ['play_lands'])) {
       const lands = me.zones.hand.flatMap((iid) => landFaces(view, iid).map((face) => ({ iid, face }))).filter((l) => !this.refused.has(`land:${l.iid}${l.face ? `:${l.face}` : ''}`));
       // A spell with a land on its back is played as a land only when it is short of lands and holds no other.
       const real = lands.filter((l) => landCard(view, l.iid));
@@ -958,7 +960,9 @@ export class AiPlayer implements Opponent {
       // "As an additional cost, sacrifice a land: search for a land": a card spent to stand still.
       if (spellAb?.kind === 'spell' && spellAb.additionalCosts?.some((x) => x.kind === 'sacrifice' && x.what.types?.includes('land')) && this.findsLand(raw) && !raw.some((e) => e.kind === 'search_library' && ((e.what.count as number | undefined) ?? 1) !== 1)) continue;
       // A spell the engine can't read would leave its effect to the human: not cast. A permanent still has its body.
-      if (!permanent && (!raw.length || hasUnread(raw))) continue;
+      if (!permanent && (!raw.length || hasUnread(raw) || (spellAb?.kind === 'spell' && hasUnread(spellAb.additionalCosts)))) continue;
+      // Champion (702.72a): with nothing to champion it is sacrificed as it enters.
+      if (permanent && !this.canChampion(view, chars, iid, ours)) continue;
       if (permanent && this.skipThisTurn) continue;
       // A Ninja is kept for combat in main 1 while a creature of its own can attack (it comes in by ninjutsu instead).
       if (view.step === 'main1' && me.zones.hand.includes(iid) && this.holdForNinjutsu(view, chars, iid, ours)) continue;
@@ -972,7 +976,7 @@ export class AiPlayer implements Opponent {
         ? this.altsOf(view, iid).find((a) => a.alt === 'blitz' && !a.costs.length && this.payFor(view, iid, 0, a) !== null) : undefined;
       const lethalNow = (Number(def.power) || 0) >= Math.min(...view.players.filter((p) => p.seat !== this.seat && !p.lost).map((p) => p.life));
       const blitzPick = blitz && (lethalNow || this.payFor(view, iid) === null) ? blitz : undefined;
-      const altPick = inYard ? this.altsOf(view, iid).find((a) => FROM_YARD.has(a.alt) && a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind))) : planAlt ?? blitzPick;
+      const altPick = inYard ? this.altsOf(view, iid).find((a) => FROM_YARD.has(a.alt) && a.costs.every((x) => ['tap_other', 'pay_life', 'sacrifice', 'discard', 'exile'].includes(x.kind)) && !costProblem(a.costs as Cost[], this.uctx(view, iid))) : planAlt ?? blitzPick;
       if (inYard && !altPick) continue;
       // What it can't pay for goes first: the checks below cost more.
       if (!altPick && !this.plan && !freeGrant.has(iid) && !/\{X\}/.test(def.manaCost ?? '') && this.payFor(view, iid) === null) continue;
@@ -1138,6 +1142,15 @@ export class AiPlayer implements Opponent {
     const gift = flat(effects).reduce((n, e) => n + (e.kind === 'create_token' && /target|that_player|controller|owner/.test(String(e.who)) ? 0.6 * ((Number((e.token as { power?: unknown }).power) || 0) + (Number((e.token as { toughness?: unknown }).toughness) || 0)) : 0), 0);
     const pressed = me.zones.hand.length >= 7 || landCount >= 8 || me.life <= 12;
     return best < (pressed ? 1 : 4) + gift ? 'only something small to remove' : null;
+  }
+
+  /** Has it a creature to champion for this card (true for a card without champion)? */
+  private canChampion(view: TableState, chars: CharsOf, iid: string, ours: string[]): boolean {
+    const a = this.bOf(view, iid)?.faces[0]?.abilities.find((x) => x.kind === 'keyword' && x.name === 'champion');
+    const param = a?.kind === 'keyword' ? String(a.param ?? '') : '';
+    if (!param) return true;
+    const types = param.replace(/^an?\s+/i, '').split(/\s+or\s+(?:an?\s+)?/i).map((x) => x.toLowerCase());
+    return ours.some((i) => i !== iid && types.some((t) => t === 'creature' || (chars(i)?.typeLine ?? '').toLowerCase().split(/[^a-z'-]+/).includes(t) || this.kw(chars, i, 'changeling')));
   }
 
   private altsOf(view: TableState, iid: string): { alt: string; mana: string; label: string; costs: { kind: string }[] }[] {
@@ -1551,7 +1564,17 @@ export class AiPlayer implements Opponent {
         return pick;
       }
       case 'order_items': set('in the order offered'); return q.items.map((i) => i.id);
-      case 'divide': set("the engine's division"); return q.preset;
+      case 'divide': {
+        // "Three Goblins block — how many block each attacker?": as the blocks were planned.
+        const mine = [...this.plannedBlocks].filter(([b, a]) => /how many block each attacker/.test(q.text) && q.text.includes(this.nameOf(view, b)) && q.parts.some((x) => x.id === a));
+        if (mine.length && mine.length === q.total) {
+          for (const [b] of mine) this.plannedBlocks.delete(b);
+          set('the blocks as planned');
+          return q.parts.map((x) => mine.filter(([, a]) => a === x.id).length);
+        }
+        set("the engine's division");
+        return q.preset;
+      }
       case 'order_library': {
         const lands = me.zones.battlefield.filter((i) => landCard(view, i)).length;
         const keep = q.cards.filter((iid) => (lands < 6 ? true : !landCard(view, iid)));
