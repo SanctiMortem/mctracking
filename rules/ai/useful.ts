@@ -281,3 +281,38 @@ export function usefulNow(effects: Effect[], cx: UsefulCtx): { useful: boolean; 
   const w = seqNothing(effects, cx);
   return w === null ? { useful: true, why: '' } : { useful: false, why: w };
 }
+
+/**
+ * Why these costs (a spell's additional costs, an ability's) can't be paid now, or would lose the game, in words;
+ * null when they may be paid. Sacrifice / tap another / exile / return to hand: something of the payer's must fit;
+ * discard: enough other cards in hand; life: never all of it (119.4 lets it be paid, 704.5a then loses the game).
+ */
+export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | null {
+  for (const c of costs ?? []) {
+    switch (c.kind) {
+      case 'sacrifice': case 'tap_other': case 'untap_other': case 'return_to_hand': case 'exile': {
+        const what = c.what;
+        if (!what || what.quantifier === 'this' || what.quantifier === 'that') break;
+        const zone = what.zone ?? 'battlefield';
+        const spec = { ...what, quantifier: what.quantifier === 'another' ? 'another' : 'a', controller: zone === 'battlefield' ? 'you' : what.controller, ...(zone !== 'battlefield' && !what.owner && !what.controller ? { owner: 'you' } : {}) } as ObjectSpec;
+        const n = fittingCount(spec, cx);
+        const need = c.kind === 'exile' && c.amount !== undefined ? amountNow(c.amount, cx) ?? 1 : typeof what.count === 'number' ? what.count : 1;
+        if (n !== null && n < need) return `nothing to ${c.kind.replace(/_/g, ' ')} for its cost`;
+        break;
+      }
+      case 'discard': {
+        if (c.what?.quantifier === 'this') break;
+        const n = amountNow(c.amount, cx);
+        const hand = (cx.view.players[cx.seat]?.zones.hand ?? []).filter((i) => i !== cx.sourceIid).length;
+        if (n !== null && hand < n) return 'not enough cards to discard';
+        break;
+      }
+      case 'pay_life': {
+        const n = amountNow(c.amount, cx);
+        if (n !== null && n >= (cx.view.players[cx.seat]?.life ?? 0)) return 'the life payment would lose the game';
+        break;
+      }
+    }
+  }
+  return null;
+}

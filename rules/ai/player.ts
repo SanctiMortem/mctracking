@@ -40,7 +40,7 @@ import { NORMAL } from './weights';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
-import { usefulNow } from './useful';
+import { costProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost } from '@/rules/behaviour/types';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
@@ -438,15 +438,33 @@ export class AiPlayer implements Opponent {
     return ours.some((x) => !view.cards[x]?.tapped && !summoningSick(ev, chars, x) && (chars(x)?.power ?? 0) > 0);
   }
 
+  /** Does one of these effects search a library for a land card (a fetch land, Cultivate)? */
+  private findsLand(effects: unknown): boolean {
+    let yes = false;
+    const walk = (e: unknown) => {
+      if (yes || !e || typeof e !== 'object') return;
+      if (Array.isArray(e)) { e.forEach(walk); return; }
+      const o = e as { kind?: string; what?: { types?: string[]; anyTypes?: string[]; subtypes?: string[] } };
+      if (o.kind === 'search_library' && (o.what?.types?.includes('land') || o.what?.anyTypes?.includes('land') || (o.what?.subtypes ?? []).some((t) => ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'].includes(t)))) { yes = true; return; }
+      for (const v of Object.values(e as object)) walk(v);
+    };
+    walk(effects);
+    return yes;
+  }
+
   /** Has this face an activated ability with a {T} cost that isn't a mana ability (a utility land's)? */
   private hasTapUtility(b: CardBehaviour | null, face: number): boolean {
     return (b?.faces[face]?.abilities ?? []).some((a) => a.kind === 'activated' && !a.isManaAbility && a.costs.some((x) => x.kind === 'tap') && (a.zone ?? 'battlefield') === 'battlefield');
   }
 
   /** Why these effects would do nothing now (rules/ai/useful.ts), seen from `seat`; null when they may do something. */
-  private idle(view: TableState, effects: Effect[], sourceIid: string | null, costs?: Cost[], seat: SeatId = this.seat): string | null {
+  private uctx(view: TableState, sourceIid: string | null, costs?: Cost[], seat: SeatId = this.seat): UsefulCtx {
     const m = this.memoFor(view);
-    const r = usefulNow(effects, { view, ev: m.ev, chars: this.charsOf(view), seat, sourceIid, ...(costs ? { costs } : {}) });
+    return { view, ev: m.ev, chars: this.charsOf(view), seat, sourceIid, ...(costs ? { costs } : {}) };
+  }
+
+  private idle(view: TableState, effects: Effect[], sourceIid: string | null, costs?: Cost[], seat: SeatId = this.seat): string | null {
+    const r = usefulNow(effects, this.uctx(view, sourceIid, costs, seat));
     return r.useful ? null : r.why;
   }
 
@@ -530,6 +548,9 @@ export class AiPlayer implements Opponent {
       if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'cast' })) continue;
       const permanent = /\b(Creature|Artifact|Enchantment|Planeswalker|Battle)\b/.test(frontType(def.typeLine));
       const effects = this.spellEffects(view, iid);
+      // Additional costs it can't pay (sacrifice a creature with none): the engine would refuse the cast.
+      const spellAb = this.bOf(view, iid)?.faces[0]?.abilities.find((a) => a.kind === 'spell');
+      if (spellAb?.kind === 'spell' && costProblem(spellAb.additionalCosts, this.uctx(view, iid))) continue;
       // A spell the engine can't read would leave its effect to the human: not cast. A permanent still has its body.
       if (!permanent && (!effects.length || hasUnread(effects))) continue;
       if (permanent && this.skipThisTurn) continue;
@@ -588,7 +609,7 @@ export class AiPlayer implements Opponent {
           if (!ours.length) continue;
         }
       } else if (/\b(Aura|Equipment)\b/.test(def.typeLine ?? '') && !ours.length) continue;
-      if (landCount < w.rampUntil && (kinds.includes('search') || kinds.includes('add_mana') || (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility))) { score += w.ramp; why = `${why}, mana first`; }
+      if (landCount < w.rampUntil && (this.findsLand(effects) || kinds.includes('add_mana') || (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility))) { score += w.ramp; why = `${why}, mana first`; }
       if (altPick) {
         if ((altPick.alt === 'blitz' ? this.payFor(view, iid, 0, altPick) : this.payForAbility(view, iid, altPick.mana === '{0}' ? '' : altPick.mana)) === null) continue;
         cands.push({ iid, score: score + (planAlt ? 4 : 0) + (blitzPick && lethalNow ? 20 : 0) + this.jitter(5), why: `${why}, ${altPick.label}`, alt: altPick });
@@ -727,7 +748,10 @@ export class AiPlayer implements Opponent {
         const selfSac = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
         const isLand = isLandLine(view.defs[c.defId]?.typeLine);
         // A land that sacrifices itself: only to fetch another, while lands are still wanted.
-        if (selfSac && isLand && !(kindsA.includes('search') && landCount < 9)) continue;
+        if (selfSac && isLand && !(this.findsLand(a.effects) && landCount < 9)) continue;
+        // A small life payment (a fetch land's 1 life) for a land search, at a safe life total.
+        const life = view.players[this.seat].life;
+        const lifeOk = (x: (typeof a.costs)[number]) => x.kind === 'pay_life' && typeof x.amount === 'number' && x.amount <= 2 && life - x.amount > 10 && this.findsLand(a.effects);
         // Costs that give up something (another permanent, cards, life): not by the computer, except one
         // 0-power token (an Egg, a fodder token) fed to an outlet whose effect does something.
         const fodderOk = (x: (typeof a.costs)[number]) => x.kind === 'sacrifice' && x.what.quantifier !== 'this' && !!a.effects.length && this.fodderFor(view, chars, x.what as never, iid) !== null;
@@ -736,7 +760,7 @@ export class AiPlayer implements Opponent {
         // non-commander creature, only when what it can find costs strictly more (once a turn, as every ability).
         const podSac = !a.costs.some(fodderOk) ? this.podSacrifice(view, chars, a, iid) : null;
         const podOk = (x: (typeof a.costs)[number]) => podSac !== null && x.kind === 'sacrifice' && x.what.quantifier !== 'this';
-        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x) && !podOk(x))) continue;
+        if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !fodderOk(x) && !podOk(x) && !lifeOk(x))) continue;
         if (selfSac && isCreature) continue;
         if (kindsA.includes('explore') && !creatures.length) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
