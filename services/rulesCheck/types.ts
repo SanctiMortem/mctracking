@@ -98,3 +98,16 @@ export function mapDebateText(d: NarrationRulesDebate, f: (s: string) => string)
     ...(d.ruling ? { ruling: { ...d.ruling, should: f(d.ruling.should), explanation: f(d.ruling.explanation) } } : {}),
   };
 }
+
+/** Puts the rulings a phone sent on the debates they answer: same position AND same question. Null when none fits. */
+export function applyRulings(debates: NarrationRulesDebate[], sent: unknown): NarrationRulesDebate[] | null {
+  const list = (Array.isArray(sent) ? sent : []).slice(0, MAX_DEBATES) as { id?: unknown; question?: unknown; ruling?: unknown }[];
+  let saved = 0;
+  const out = debates.map((d, i) => {
+    const ruling = sanitizeRuling(list.find((r) => r && r.id === String(i) && r.question === d.question)?.ruling);
+    if (!ruling) return d;
+    saved++;
+    return { ...d, ruling };
+  });
+  return saved ? out : null;
+}

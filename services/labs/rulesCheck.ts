@@ -91,7 +91,7 @@ Fields:
 - "explanation": two to four plain sentences a casual player understands: why, naming who had it right or wrong when the input says who argued what. Do not repeat the rule numbers here.
 - "confidence": 0 to 1, that the excerpts support the verdict.
 
-Paraphrase the rules; never copy more than ten words in a row from an excerpt. No profanity, nothing about the people beyond what they argued. Write in ${language === 'es' ? 'Spanish (Mexico), using the words Mexican players use; keep card names and keywords such as hexproof, trample and deathtouch in English' : 'English'}. Return one ruling per debate.`;
+Paraphrase the rules; never copy more than ten words in a row from an excerpt. No profanity, nothing about the people beyond what they argued. Write in ${language === 'es' ? 'Spanish (Mexico), using the words Mexican players use; keep card names and keywords such as hexproof, trample and deathtouch in English; in "should" write "debió…" when the table got it wrong and the simple past when it got it right' : 'English'}. Return one ruling per debate.`;
 }
 
 export interface CheckInput {

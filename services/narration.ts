@@ -43,7 +43,7 @@ import {
 } from '@/services/recording/plays';
 import { insertCorrections, loadPlays, rawPlays, setRawPlays, undoLastCorrection } from '@/services/recording/playsStore';
 import { playQuotesForPublish, quotesForPublish } from '@/services/recording/publishQuotes';
-import { sanitizeRuling } from '@/services/rulesCheck/types';
+import { applyRulings } from '@/services/rulesCheck/types';
 import { canPublishEarly, isReviewFinished, publishEarlyFrom } from '@/services/recording/transcriptRules';
 
 export type NarrationAnnotation = {
@@ -580,19 +580,11 @@ export async function correctNarration(userId: string, matchId: string, body: un
  * approvals start again (they were for a text without it); the roast goes, it argued without it.
  */
 export async function saveRulings(userId: string, matchId: string, body: unknown): Promise<NarrationWriteResult> {
-  const list = (Array.isArray(body) ? body : []).slice(0, 12) as { id?: unknown; question?: unknown; ruling?: unknown }[];
   const access = await loadAccess(userId, matchId);
   if ('notFound' in access || !access.narration) return { notFound: true };
   if (!access.canReview) return { forbidden: true };
-  let saved = 0;
-  const rulesDebates = access.narration.rulesDebates.map((d, i) => {
-    const mine = list.find((r) => r && r.id === String(i) && r.question === d.question);
-    const ruling = sanitizeRuling(mine?.ruling);
-    if (!ruling) return d;
-    saved++;
-    return { ...d, ruling };
-  });
-  if (!saved) return { invalid: 'no ruling matches a debate of this recap' };
+  const rulesDebates = applyRulings(access.narration.rulesDebates, body);
+  if (!rulesDebates) return { invalid: 'no ruling matches a debate of this recap' };
   if (access.narration.status !== 'published') {
     await db.delete(narrationApprovals).where(eq(narrationApprovals.matchId, matchId));
   }

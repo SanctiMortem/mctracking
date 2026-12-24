@@ -10,7 +10,7 @@ import { quotesForPublish } from '@/services/recording/publishQuotes';
 import { parseRecapPayload } from '@/services/recordings';
 import { buildRulesIndex, lookupRules, searchRules } from '@/services/rulesCheck/lookup';
 import { newestRulesUrl } from '@/services/rulesCheck/source';
-import { parseLookupItems, sanitizeRuling } from '@/services/rulesCheck/types';
+import { applyRulings, parseLookupItems, sanitizeRuling } from '@/services/rulesCheck/types';
 
 jest.mock('@/services/db', () => ({ db: {} }));
 
@@ -114,6 +114,13 @@ describe('storage', () => {
     const save = (d: unknown) => (parseRecapPayload({ headline: 'h', narrative: 'n', rules_debates: [d] }) as any).rules_debates[0];
     expect(save(debate)).toEqual(debate);
     expect(save({ question: 'q', outcome: 'o', ruling: { verdict: 'sure' } })).toEqual({ question: 'q', outcome: 'o' });
+  });
+
+  it('a ruling lands only on the debate it was written for, not on a newer draft', () => {
+    const now = [{ question: 'a', outcome: 'x' }, { question: 'b', outcome: 'y' }];
+    expect(applyRulings(now, [{ id: '1', question: 'b', ruling: good }])!.map((d) => d.ruling?.verdict)).toEqual([undefined, 'table_wrong']);
+    expect(applyRulings(now, [{ id: '1', question: 'old b', ruling: good }, null])).toBeNull();
+    expect(applyRulings(now, 'x')).toBeNull();
   });
 
   it('reads, publishing and account deletion keep the ruling and clean its text', () => {

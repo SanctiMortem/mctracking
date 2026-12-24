@@ -1,6 +1,6 @@
 # Roast + recap accuracy — Dec 24
 
-Branch `claude/roast-accuracy-b801ca`. Labs only (AI recap of a recorded match). Nothing pushed, deployed or migrated.
+Branch `claude/roast-accuracy-b801ca`. Labs only (AI recap of a recorded match). Rules verdicts for debates (part C): section 6. Nothing pushed, deployed or migrated.
 
 Gabo's two asks:
 
@@ -168,7 +168,74 @@ The check did find a bug in the deck check: it removed Gabo's name from "attacks
 
 Spanish quality was judged by a model, not by Gabo's table. Outputs and verdicts per round are in `scripts/roast-eval/results/`.
 
-## 6. Tests and checks
+## 6. Rules debates: what the rules actually say (part C)
+
+Before: a debate held only the question and "how it was settled", so it repeated what the table agreed on, right or wrong. Now each debate has:
+
+1. **what was argued** (`argued`, new in the analysis; the analysis is told to report the table's agreement as it was and never to hint whether it was correct);
+2. **what the table agreed on** (`outcome`, kept);
+3. **what the rules say should have happened**, with rule numbers;
+4. **a verdict**: the table was right / the table was wrong / the rules do settle it (the table never agreed) / could not confirm with the rules.
+
+### How it works
+
+Nothing is answered from memory (`services/labs/rulesCheck.ts`, on the phone with the player's Claude key):
+
+1. **Plan**: a small Claude call names the cards, the search phrases in the rules' own English, and possible rule numbers per debate. The numbers are only search hints; one that does not exist finds nothing.
+2. **Look up**: `POST /api/rules/lookup` returns excerpts per debate, 16,000 characters at most: the hinted rules with their sub-rules, the glossary and the rules it points at, a word search (BM25) over all 3,183 rules, the keywords on the cards, and each card's Oracle text and rulings.
+3. **Decide**: a second Claude call reads only those excerpts. Then code drops every rule number that was not in the excerpts. The verdict becomes "could not confirm with the rules" when nothing valid is left to cite, when confidence is under 0.7, or when a number from outside the excerpts appears in the text.
+
+It runs right after the analysis of a new recording. If it fails, the recap is saved without it. **Check with the rules** under the debates (players of the match) runs it for older recaps, failed checks and unconfirmed debates. On a draft that starts the approvals again; it always deletes the roast, which was written without the verdict. The server takes a ruling only for the same debate and question.
+
+### How the rules reach the server
+
+**Chosen: the route downloads Wizards' published rules file the first time a debate is checked** and keeps the search index in memory (`services/rulesCheck/source.ts`); it looks for a newer edition once a day.
+
+- Why not bundle an index: this repo's rule is never to commit Wizards' text (`docs/ENGINE_HANDOFF.md`, `fetch-comprehensive-rules.ts`), and an index that can support a verdict has to hold that text. Downloading also keeps the edition current; each ruling stores and shows its edition.
+- Size: nothing added to the app or repo. The built route is 174 KB and contains no rules text. The download is 1 MB (2026-11-06 edition).
+- Time, measured from this computer: 5.7 s for the first lookup with three cards (rules page, file, index, Scryfall), 4 ms when repeated.
+- If the rules page changes its layout, it uses the 2026-11-06 file by its address. If the download fails, the route answers 503, nothing is stored and the app says so.
+- Not tested from Vercel: Wizards' site could refuse Vercel's servers. Try one debate after deploying.
+
+Card names go to Scryfall, which the app already uses. No player name, transcript or match goes to the lookup route. No migration: `argued` and `ruling` live inside the existing `rules_debates` jsonb. No new environment variable.
+
+### On screen and in the roast
+
+Under each debate: what the table agreed, then the verdict and the first rule number ("✗ The table was wrong · rule 608.2b"). Tap for what was argued, what should have happened, why, all rule numbers, cards and edition. English and Spanish. Press and hold still hides a debate.
+
+The roast gets the argument and the verdict: being confidently wrong is material; an unconfirmed ruling never becomes a joke about who was right. **The roast prompt with these two additions was not re-evaluated.**
+
+### Evaluation
+
+`scripts/roast-eval/rules.ts` runs the app's own plan, lookup and verdict code on ten debates with known answers (`rules-cases.json`, four Spanish, six English). `ANTHROPIC_API_KEY=… RULES_DATA=<rules/data/generated> npx tsx scripts/roast-eval/rules.ts`. **Not run on the API**: Opus subagents stood in for both Claude calls and saw only the dumped prompt.
+
+| Case | Table agreed | Verdict | Rules cited |
+|---|---|---|---|
+| Hexproof in response to Path to Exile (es) | Path still exiles | wrong | 608.2b, 702.11b, 117.7 |
+| Same, but Swan Song countered the hexproof spell (es) | Path exiles | right | 701.6a, 608.2b |
+| Who gets Swan Song's Bird (es) | the player who cast it | wrong | 112.2, 111.2, 608.2h |
+| Commander returned to hand (es) | cannot go to the command zone | wrong | 903.9b, 903.9a, 614.1a |
+| Does a commander "die" on its way to the command zone | no trigger | wrong | 903.9a, 700.4, 701.8a, 704.6d |
+| Trample + deathtouch | only 1 tramples over | wrong | 702.19b, 702.2c, 510.1a |
+| Trample, blocker gone before damage | all damage to the player | right | 702.19d, 509.1h, 506.4, 510.1c |
+| 12 + 10 damage from two partner commanders | out of the game | wrong | 702.124d, 903.10a, 704.6c |
+| Responding to a sacrifice paid as a cost | never agreed | the rules settle it | 602.2, 602.2b, 601.2h, 117.3c |
+| "Does the enchantment stop the trigger?", no card named | trigger allowed | could not confirm | none |
+
+**10 of 10 verdicts matched the known answers.** A separate judge subagent looked up every cited rule in the local rules: all verdicts and explanations correct, all citations real. Its notes:
+
+- The one wrong rule number was in my own answer key (702.19e; the current rule is 702.19d, which the check cited correctly from the excerpts). Key fixed.
+- The sacrifice answer says you can respond to the ability afterwards; that is not true of a mana ability, and the question does not say which kind it is.
+- Two Spanish answers used an awkward tense. The prompt now asks for "debió…" / simple past; **not re-run after that change**.
+
+The longest run of words copied from an excerpt was 6.
+
+Limits: ten cases written for this test, all common situations with the needed facts in the question. Real debates come from noisy audio: if the analysis misheard what was argued, the verdict is about the wrong question. Layers, replacement-effect order and unusual cards were not tested.
+
+## 7. Tests and checks
+
+- `__tests__/unit/services/rulesCheck.test.ts` (new): the lookup, invented rule numbers, every way to "could not confirm", one ruling per debate, storage, publishing and account deletion keep and clean the ruling, a ruling for an older draft is refused, the roast input. `__tests__/unit/labs/rulesDebates.test.tsx` (new): collapsed, expanded, unconfirmed, who sees the button.
+- `npx expo export -p web` (the Vercel build command) passes, and the built lookup route loads and refuses a request with no sign-in.
 
 - `__tests__/unit/services/recording/plays.test.ts` (new): the event schema and prompt rules, cleaning of model/phone input, the deck-ownership constraint (single owner, several owners, stolen card, tokens and searches given by someone else's card, self-counter, destroy left alone, the owner's Swan Song example through `analysisToRecap`, log causes), the corrections overlay (original untouched, result owner fix, delete/add with time order, voice learning and what it must not move, later fix wins, cause fix), correction validation, publish quote rule for plays, regeneration (roast and rewrite inputs carry the corrected lines), roast intensities, limits at every level, verdict/award parsing and formatting.
 - `__tests__/unit/labs/whatHappened.test.tsx` (new): the card and the fix sheet rendered in a test, and what each tap sends.
@@ -177,7 +244,7 @@ Spanish quality was judged by a model, not by Gabo's table. Outputs and verdicts
 - `npx tsc --noEmit`: no errors beyond the 23 of the baseline (all in `scripts/spike-narration` and other untouched files).
 - Not checked on a phone: the What happened card and the fix sheet have not been opened on a device or simulator.
 
-## 7. What I would do next
+## 8. What I would do next
 
 1. Try it on a real recorded match with Gabo's pod, then look at the `needs_review` rate: if more than ~20 % of lines ask "Who did this?", tune the confidence threshold or the prompt.
 2. Send the transcript lines around each play into the fix sheet ("heard: …") while the transcript still exists, so the player sees why the AI thought so.
