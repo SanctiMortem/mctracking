@@ -156,6 +156,7 @@ describe('PC-19: what the other seats read of a question keeps its rules words a
     expect(said('Tap Volcanic Island, not Island')).toBe('Tap Volcanic Island, not a card');
     expect(said('Search for a basic Swamp land card, an Island or Swamp card, or Swamp')).toBe('Search for a basic Swamp land card, an Island or Swamp card, or a card');
     expect(said('Plaza Swamp')).toBe('Plaza a card');
+    expect(said('Search for a card named Opt: Opt')).toBe('Search for a card named Opt: a card');
   });
 });
 
@@ -164,6 +165,9 @@ describe('The referee: the 17 hidden-info flags of the council\'s games were rul
   it('"search for a basic Plains land card" names no card; a hidden card named is still flagged', () => {
     expect(leakedNames(['Cara: search for a basic Plains land card', 'Ana: search for a Plains, Island, Swamp or Mountain land card'], secret, [])).toEqual([]);
     expect(leakedNames(['Searched their library for Plains (to hand)'], secret, [])).toEqual(['Plains']);
+    const ship = new Set(['Star Barge']);
+    expect(leakedNames(['Gabo: Captain — search your library for a basic land card or a card named Star Barge and put it into your hand'], ship, [])).toEqual([]);
+    expect(leakedNames(['Gabo: Captain — search for a card named Star Barge and put it into your hand\nAna drew Star Barge'], ship, [])).toEqual(['Star Barge']);
   });
 
   it.each(['Captain Kirk, Boldly Going', 'Cultivate'])('%s reveals what it finds, so every seat may read its name (701.20a)', (name) => {

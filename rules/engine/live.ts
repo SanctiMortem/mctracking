@@ -4504,7 +4504,8 @@ export function publicWords(table: TableState, snap: RulesSnapshot | null | unde
   // (No lookbehind or \p{…} here: this runs on the phone's engine too.)
   const letter = (c: string | undefined) => !!c && c.toLowerCase() !== c.toUpperCase();
   return text.replace(new RegExp(`([Aa]n? )?(?:(${rules})|(${names.join('|')}))`, 'g'), (all: string, article: string | undefined, plain: string | undefined, name: string | undefined, at: number) => {
-    if (plain !== undefined || !secret.has(name!) || letter(text[at + all.length])) return all;
+    // ("A card named X" is what the search asks for, not a card somebody has.)
+    if (plain !== undefined || !secret.has(name!) || letter(text[at + all.length]) || /\bnamed $/.test(text.slice(0, at))) return all;
     if (!article) return letter(text[at - 1]) ? all : 'a card';
     // ("Plaza Forest": that "a" is the end of a word, not an article.)
     return letter(text[at - 1]) ? `${article}a card` : article[0] === 'A' ? 'A card' : 'a card';
