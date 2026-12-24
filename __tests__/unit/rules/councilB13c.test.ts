@@ -7,6 +7,7 @@ import type { CardBehaviour } from '@/rules/behaviour/types';
 import { altCosts } from '@/rules/engine/altCosts';
 import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { type CardSpec, type LiveTable, type Q, chars, etb, kw, life, nameOf, names, notes, rec, settle, setup, table } from './liveZonesKit';
+import { orPlain } from './liveTable';
 
 const CARDS: Record<string, CardSpec> = {
   Tormentor: ['Creature — Zombie', 'Afflict 2', ['3', '3'], 3],
@@ -58,7 +59,7 @@ function run(g: LiveTable, answer: Answer, stop: (g: LiveTable) => boolean, aske
       asked.push(`${s.pending.seat}: ${q.text}`);
       let a = answer(q, g);
       if (a === undefined) a = q.kind === 'choose_objects' ? [] : q.kind === 'choose_option' ? 0 : q.kind === 'order_items' ? q.items.map((x) => x.id) : q.kind === 'divide' ? q.preset : true;
-      g.act({ kind: 'answer', seat: s.pending.seat, answer: a as never });
+      g.act({ kind: 'answer', seat: s.pending.seat, answer: orPlain(q, a) });
       continue;
     }
     if (s.stack.priority === null) throw new Error(`nobody has priority in ${g.t.step}`);

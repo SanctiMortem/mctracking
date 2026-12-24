@@ -86,6 +86,25 @@ describe('mana kept apart from the pool', () => {
     expect(t.pool()).toEqual({});
   });
 
+  it('sims-05: "any colour" kept apart pays the colour the lands can\'t: the sheet asks for the Forest only, and casts', async () => {
+    const PRISM = def('Prism', 'Artifact', '{T}: Add one mana of any color. Spend this mana only to cast creature spells.', null, '{1}');
+    const HYBRID = def('Marsh Bear', 'Creature — Bear', '', ['2', '2'], '{G}{B}');
+    const t = await game([PRISM, HYBRID]);
+    const [prism, forest] = t.onto('Prism', 'Forest');
+    t.nextTurn();
+    const bear = toHand(t, HYBRID.name);
+    expect(t.tapFor(prism)).toBe(true);
+    act(() => action(t, bear, 'Cast').onPress());
+    expect(t.r().payAsk).toMatchObject({ total: 1, tied: [{ pays: 'yes', used: 1 }] });
+    const sheet = render(<PaySheet state={t.g().state} rules={t.r()} />);
+    fireEvent.press(screen.getByText('Tap 1 and cast'));
+    sheet.unmount();
+    expect(t.r().error).toBeNull();
+    expect(t.r().snap.stack.items.map((i) => i.source.name)).toEqual([HYBRID.name]);
+    expect(t.g().state.cards[forest].tapped).toBe(true);
+    expect(t.pool()).toEqual({});
+  });
+
   it('labels: what it is for, what it gives, how long it stays', () => {
     expect(tiedLabel({ persists: 'end_of_turn' })).toBe('stays until end of turn');
     expect(tiedLabel({ only: 'Dragon spells', grantsSpell: { cantBeCountered: true } })).toBe("only for Dragon spells · the spell it pays for can't be countered");

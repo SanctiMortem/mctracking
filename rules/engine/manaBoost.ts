@@ -19,7 +19,7 @@ import { commanderColours, hasCommander } from './identity';
 import { objInfo } from './objects';
 import { fitsObject } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeReplacements } from './statics';
+import { liveReplacements } from './statics';
 
 export interface ManaMade {
   /** Mana per seat: the one who tapped gets the boosted mana; a trigger may give it to someone else. */
@@ -108,7 +108,7 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
   const extras: Record<string, ManaPool> = {};
   if (!obj) return { pools: { [String(seat)]: made }, why, factor, extra: extras };
   // Replacements first (616): "it produces twice / three times as much of that mana instead".
-  for (const r of activeReplacements(view, behaviourOf)) {
+  for (const r of liveReplacements(view, behaviourOf)) {
     const e = r.effect;
     if (e.kind !== 'multiply' || e.what !== 'mana') continue;
     if ((e.who ?? 'you') === 'you' && r.controller !== seat) continue;

@@ -28,7 +28,7 @@ import { apply as applyEvent } from '@/game/core';
 import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Comparison, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
-import { currentPT, GOLDFISH, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { currentPT, GOLDFISH, lastsWithSource, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { NewItem, StackEvent, StackItem, StackItemKind, Target, TriggerContext } from './stack';
 import type { GameEvent, Triggered } from './triggers';
 import { compare as compareNums, creatureTypes, defIdOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
@@ -39,8 +39,10 @@ import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, compareWords, conditionWords, effectWords, optionWords, specWords } from './words';
 import { tick } from '../engine/budget';
+import { AGE, mark, PART, STEP } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
+import { mergeCopyExceptions } from '../engine/copyExceptions';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -373,7 +375,7 @@ export type Question =
    * may get any (a trampler: lethal to each blocker first). `preset` is the engine's division.
    * Part ids: a permanent's id, or `p<seat>` for a player.
    */
-  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean };
+  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean; /** The least each part gets (1 for a spell's or ability's division, 601.2d). */ least?: number };
 
 export type Answer = boolean | number | string[] | number[] | { top: string[]; away: string[] };
 
@@ -483,7 +485,7 @@ export interface Resolution {
   /** Spells this resolution lets a player cast now (cast_free): the caller casts them with this info. */
   /** `otherwise`: where the card goes when it can't be cast after all (cascade: the bottom with the rest; discover: the hand). */
   /** `mvMax`: the spell as cast (a split card's half, an Adventure, a Room's door) must have this mana value or less (702.85a, 701.57a). */
-  casts?: { seat: SeatId; iid: string; info: CastInfo; otherwise?: 'bottom_random' | 'hand'; mvMax?: number }[];
+  casts?: { seat: SeatId; iid: string; info: CastInfo; otherwise?: 'bottom_random' | 'hand'; mvMax?: number; /** "If you do, …": done once the spell has been cast. */ then?: Effect[] }[];
   /** Cards to put on the bottom of a library in a random order (cascade's rest, 702.85a): the engine has no randomness, the caller orders them. */
   bottomRandom?: { seat: SeatId; iids: string[] }[];
   /** Token copies made: tokens of `defId` for `seat` this resolution created get these "except …" values (pass to `settle`). */
@@ -885,6 +887,8 @@ interface Tally {
 }
 
 export function resolveItem(table: TableState, item: StackItem, ctx: ResolveContext = {}): Resolution {
+  // 113.7a, 608.2h: "if you cast it", "X": how the source that left was cast, whatever has its id now.
+  if (item.kind !== 'spell' && !item.cast && item.context?.srcLki?.cast) item = { ...item, cast: item.context.srcLki.cast };
   // 101.4, 608.2e: "each player / each opponent" goes active player first, then in turn order (the goldfish last).
   const apnap = (s: SeatId) => (s < 0 || !(table.activeSeat >= 0) ? table.players.length : (s - table.activeSeat + table.players.length) % table.players.length);
   const live = [...(ctx.live ?? table.players.map((p) => p.seat))].sort((a, b) => apnap(a) - apnap(b));
@@ -1022,7 +1026,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (ok === false) return out;
   }
 
-  const sourceOnBattlefield = () => (item.source.iid && zoneOf(table, item.source.iid)?.zone === 'battlefield' ? item.source.iid : null);
+  /**
+   * 400.7, 113.7a: this ability's source left the battlefield (while the ability was on the stack, or as what set it
+   * off), and the permanent there with its id came back since: a new object, not "this". What acts on "this" finds
+   * nothing; what the source does itself ("this deals damage") uses it as it last existed.
+   */
+  const sourceReplaced = item.kind !== 'spell' && !!item.source.iid && (!!item.context?.srcLki || (!!item.context?.lki && item.context.iid === item.source.iid))
+    && zoneOf(table, item.source.iid)?.zone === 'battlefield';
+  const isReplaced = (iid: string | null | undefined): boolean => sourceReplaced && iid === item.source.iid;
+  const sourceOnBattlefield = () => (item.source.iid && !sourceReplaced && zoneOf(table, item.source.iid)?.zone === 'battlefield' ? item.source.iid : null);
   const legalTargets = (): string[] => Object.values(legal).flat().flatMap((t) => ('iid' in t ? [t.iid] : []));
   const firstTargetIid = (): string | null => {
     for (const s of slots) for (const t of item.targets[s.slot] ?? []) if ('iid' in t) return t.iid;
@@ -1051,8 +1063,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // (Also an ability whose cost sacrificed its own source — "Sacrifice this: draw a card for each charge counter on it":
       // the cost's last-known information rides on the item with no other object named.)
       // 113.7a: the source left while this ability was on the stack: the counters it last had.
-      if (item.context?.srcLki && !item.context.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.srcLki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.srcLki.counters?.[a.counters] ?? 0;
-      if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && zoneOf(table, item.source.iid)?.zone !== 'battlefield') return a.counters === 'any' ? Object.values(item.context.lki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.lki.counters?.[a.counters] ?? 0;
+      if (item.context?.srcLki && !item.context.lki && !sourceOnBattlefield()) return a.counters === 'any' ? Object.values(item.context.srcLki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.srcLki.counters?.[a.counters] ?? 0;
+      if ((item.context?.iid === item.source.iid || (item.context?.iid === undefined && item.kind === 'activated')) && item.context?.lki && !sourceOnBattlefield()) return a.counters === 'any' ? Object.values(item.context.lki.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : item.context.lki.counters?.[a.counters] ?? 0;
       // "The number of counters on it", of any kind: every kind it has, with the ones this item already put there.
       if (a.counters === 'any') return [...new Set([...Object.keys(table.cards[item.source.iid].counters), ...out.tableEvents.flatMap((ev) => (ev.type === 'counter' && ev.iid === item.source.iid ? [ev.kind] : []))])].reduce((n, k) => n + Math.max(0, countersNow(item.source.iid!, k)), 0);
       return countersNow(item.source.iid, a.counters);
@@ -1161,12 +1173,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // Last known information (608.2h): the object the ability is about already left the battlefield.
     // ("Its power" on a card's own "when this dies": the same, 603.10a.)
-    if ('stat' in a && 'of' in a && (a.of.quantifier === 'that' || (a.of.quantifier === 'this' && context.iid === item.source.iid)) && context.lki && context.iid && zoneNow(context.iid) !== 'battlefield') {
+    if ('stat' in a && 'of' in a && (a.of.quantifier === 'that' || (a.of.quantifier === 'this' && context.iid === item.source.iid)) && context.lki && context.iid && (zoneNow(context.iid) !== 'battlefield' || isReplaced(context.iid))) {
       const v = a.stat === 'mana_value' ? context.lki.manaValue : context.lki[a.stat];
       if (v !== undefined) return v;
     }
     // "That spell's mana value" on a cast trigger: the spell as it was cast (its X included).
     if ('stat' in a && 'of' in a && a.stat === 'mana_value' && a.of.quantifier === 'that' && context.iid === undefined && context.lki?.manaValue !== undefined) return context.lki.manaValue;
+    // The creature a spell's cost chose, gone since, or the card it revealed: as it last was (608.2h).
+    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'that' && context.costChosen && context.iid === undefined) return context.lki?.[a.stat] ?? null;
     // "You may sacrifice a creature. If you do, … with mana value less than the sacrificed creature's": on an item about no
     // object of its own (no event object, no target), "that" is what this item's own sacrifice took, as it last existed
     // on the battlefield (608.2h). The table still holds it there until this item's events are applied.
@@ -1182,7 +1196,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return mv ?? null;
     }
     // 113.7a: an ability whose source left the battlefield while it was on the stack reads the source as it last was.
-    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'this' && context.srcLki?.[a.stat] !== undefined && item.source.iid && zoneNow(item.source.iid) !== 'battlefield') return context.srcLki[a.stat]!;
+    if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness') && a.of.quantifier === 'this' && context.srcLki?.[a.stat] !== undefined && item.source.iid && (sourceReplaced || zoneNow(item.source.iid) !== 'battlefield')) return context.srcLki[a.stat]!;
     if ('stat' in a && 'of' in a && (a.stat === 'power' || a.stat === 'toughness')) {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const c = iid ? table.cards[iid] : null;
@@ -1202,7 +1216,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // 601.2h: "the amount of mana spent to cast it" when its controller paid their own way: only they know, so they say (asked once, never guessed).
     if ('ref' in a && a.ref === 'mana_spent_to_cast' && !(typeof a.of === 'object' && a.of.quantifier === 'that')) {
-      const onField = !!item.source.iid && zoneOf(table, item.source.iid)?.zone === 'battlefield';
+      const onField = !!sourceOnBattlefield();
       const ci = item.cast ?? (onField ? ctx.overlay?.castOf?.[item.source.iid!] : undefined);
       if (ci && ci.manaSpent === undefined && !ci.free) {
         if (manaSpentSaid === undefined) {
@@ -1383,12 +1397,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let counteredSources: string[] = [];
   /** The spells and abilities this item targets (or targeted: one it just countered is still known here). */
   const targetedStackItems = (): StackItem[] => Object.values(legal).flat().flatMap((t) => { const it = 'stackId' in t ? ctx.stackItems?.find((x) => x.id === t.stackId) : undefined; return it ? [it] : []; });
+  /** How many separate events (603.2c) and delayed triggers this resolution has made so far (see parts.ts). */
+  let part = 0, age = 0, step = 0;
+  /** What follows is a separate event from what this resolution did before it. */
+  const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); };
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
     // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
     // (A spell it targeted — "counter target spell. At the beginning of … that spell's mana value / its controller": that spell's card.)
     const spellCards = targetedStackItems().flatMap((x) => (x.kind === 'spell' && !x.copy && x.source.iid ? [x.source.iid] : []));
     const objs = lastAffected !== '@created' && !lastAffected.length ? (legalTargets().length ? legalTargets() : context.iid ? [context.iid] : spellCards) : lastAffected;
-    out.overlayEvents.push({ type: 'delayed_add', delayed: {
+    // 603.7a: it doesn't see what this resolution did before creating it.
+    const before = [...out.tableEvents, ...(out.gameEvents ?? [])];
+    if (before.length) mark(before, AGE, age++);
+    out.overlayEvents.push({ type: 'delayed_add', ...(before.length ? { [AGE]: age } : {}), delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
       event, effects, objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
       // 400.7: the ones on the battlefield now are forgotten once they leave it.
@@ -1443,9 +1464,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => zoneNow(x) === zone && (!spec.notThis || x !== item.source.iid) && (!filtered || fits(x, { ...filter, quantifier: 'a', zone } as ObjectSpec, chooser)));
     return { filter, filtered, those };
   };
+  /** 603.6, 400.7: the object this trigger is about left the graveyard while it waited: the card is a new object, wherever it is now. */
+  const isNewObject = (iid: string): boolean => !!item.context?.gone?.includes(iid) && !moved[iid];
   const objects = (spec: ObjectSpec, i: number, chooser: SeatId = me, verb = 'choose', optional = false): string[] | null => {
     const zone = spec.zone ?? 'battlefield';
-    const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone;
+    const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone && !isNewObject(iid);
     // "Each creature target player controls": the player this effect targeted (still a legal target).
     if (spec.controller === 'target_player' && !TARGETED_OBJECT.has(spec.quantifier)) {
       const t = i < 0 ? undefined : (legal[`p${i}`] ?? []).find((x) => 'seat' in x);
@@ -1472,8 +1495,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 400.7e: "when this dies, you may exile it" (The Balrog of Moria): a trigger about its own source leaving the
     // battlefield finds the card it became in the graveyard (a public zone), for an effect that moves it on.
     if (spec.quantifier === 'this' && !spec.zone && item.kind === 'triggered' && item.source.iid && context.iid === item.source.iid && context.lki
-      && (effectKind === 'exile' || effectKind === 'bounce' || effectKind === 'move') && zoneNow(item.source.iid) === 'graveyard') return [item.source.iid];
-    if (spec.quantifier === 'this') return inZone(item.source.iid) ? [item.source.iid!] : [];
+      && (effectKind === 'exile' || effectKind === 'bounce' || effectKind === 'move') && zoneNow(item.source.iid) === 'graveyard' && !isNewObject(item.source.iid)) return [item.source.iid];
+    if (spec.quantifier === 'this') return inZone(item.source.iid) && !(sourceReplaced && zone === 'battlefield' && !moved[item.source.iid]) ? [item.source.iid] : [];
     // "It gains haste until end of turn" right after "create a token": the tokens this item just made
     // (only for effects that live beside the table: keywords, +N/+N, counters).
     if (spec.quantifier === 'that' && lastAffected === '@created' && createdOk && context.iid === undefined && (!firstTargetIid() || copiedTarget)) return [...createdNow];
@@ -1526,12 +1549,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (!context.iid && zone !== 'battlefield' && Array.isArray(lastAffected) && lastAffected.length > 1 && lastAffected.every((x) => moved[x] === zone)) return lastAffected.filter((x) => inZone(x));
       // "If that's another creature, it gains …" (backup, 702.165a): not when "that" is this object itself.
       if (spec.notThis && that === item.source.iid) return [];
+      if (zone === 'battlefield' && isReplaced(that) && that === context.iid) return []; // 400.7: "it" was the object that left
       return inZone(that) && (!legalTargets().length || legalTargets().includes(that) || that === context.iid || zone !== 'battlefield') ? [that] : [];
     }
     // "Put a +1/+1 counter on enchanted creature" (an Aura's or Equipment's own ability): what it is attached to now.
     if (spec.quantifier === 'enchanted' || spec.quantifier === 'equipped') {
       const src = item.source.iid;
-      const host = src && zoneNow(src) === 'battlefield' ? table.cards[src]?.attachedTo : null;
+      const host = src && !sourceReplaced && zoneNow(src) === 'battlefield' ? table.cards[src]?.attachedTo : null;
       // (Attached to nothing the engine knows of: left to the players rather than silently skipped.)
       if (!host) return null;
       return inZone(host) && fits(host, { ...spec, quantifier: 'a' }, me) ? [host] : [];
@@ -1724,7 +1748,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (parts.length === 1) return [total];
     if (total <= parts.length) return parts.map((_, k) => (k < total ? 1 : 0));
     const preset = parts.map((_, k) => Math.floor(total / parts.length) + (k < total % parts.length ? 1 : 0));
-    const a = ask({ kind: 'divide', seat: me, total, parts, preset, text: `${seatName(me)}: ${item.source.name} — divide ${total} ${what} (at least 1 each)` });
+    const a = ask({ kind: 'divide', seat: me, total, parts, preset, least: 1, text: `${seatName(me)}: ${item.source.name} — divide ${total} ${what} (at least 1 each)` });
     if (a === undefined) return null;
     const shares = (a as number[]).map((x) => Math.max(0, Math.floor(Number(x) || 0)));
     const ok = shares.length === parts.length && shares.every((x) => x >= 1) && shares.reduce((x, y) => x + y, 0) === total;
@@ -1740,7 +1764,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('stackId' in t) return;
     // `was`: the source as it last existed on the battlefield (608.2h), when it has left it.
     // 113.7a, 702.2 / 702.15b: this ability's own source left the battlefield: its keywords as it last was there.
-    const lastKw = !was && !from && src && item.kind !== 'spell' && zoneNow(src) !== 'battlefield' ? context.srcLki?.keywords ?? (context.iid === src ? context.lki?.keywords : undefined) : undefined;
+    const lastKw = !was && !from && src && item.kind !== 'spell' && (sourceReplaced || zoneNow(src) !== 'battlefield') ? context.srcLki?.keywords ?? (context.iid === src ? context.lki?.keywords : undefined) : undefined;
     const srcKw = was ? was.keywords ?? [] : lastKw ?? kw(src);
     const srcInfo = was || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
     if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n);
@@ -1870,7 +1894,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return l === null || r === null ? null : compareNums(l, c.op, r);
     }
     // "Put a counter on this … then if there are four or more counters on it" (608.2c): with the ones this item just put there.
-    if (c.kind === 'compare' && out.tableEvents.some((ev) => ev.type === 'counter' && ev.iid === item.source.iid) && [c.left, c.right].some((x) => typeof x === 'object' && 'counters' in x && typeof x.on === 'object' && x.on.quantifier === 'this')) {
+    // (Or the ones the source last had, when it has left: 608.2h.)
+    if (c.kind === 'compare' && (sourceReplaced || out.tableEvents.some((ev) => ev.type === 'counter' && ev.iid === item.source.iid)) && [c.left, c.right].some((x) => typeof x === 'object' && 'counters' in x && typeof x.on === 'object' && x.on.quantifier === 'this')) {
       const l = amount(c.left), r = amount(c.right);
       return l === null || r === null ? null : compareNums(l, c.op, r);
     }
@@ -1886,6 +1911,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const card = revealedTop ?? context.iid;
       if (!card || !table.cards[card]) return false;
       return zoneNow(card) === 'library' && !castFromLibrary.includes(card) && library[table.cards[card].owner]?.[0] === card;
+    }
+    // "If another Desert was returned this way", "if you put a Cave onto the battlefield this way" (608.2c): the object the
+    // effect before moved, whatever set the item off. One that left the battlefield is judged as it last was there
+    // (608.2h), one that entered as it is there now; "another" is never this item's own source.
+    if (c.kind === 'that_is' && c.justMoved) {
+      const ids = Array.isArray(lastAffected) ? lastAffected.filter((x) => moved[x] && table.cards[x]) : [];
+      return ids.some((x) => {
+        if (c.what.quantifier === 'another' && x === item.source.iid) return false;
+        const now = zoneNow(x) === 'battlefield' && zoneOf(table, x)?.zone !== 'battlefield' ? ctx.tableSoFar?.(out.tableEvents).charsOf(x) : zoneOf(table, x)?.zone === 'battlefield' ? ctx.charsOf?.(x) : null;
+        const o = now ?? objInfo(table, x);
+        return !!o && fitsObject({ ...c.what, quantifier: 'a', zone: undefined }, o, { controller: me, sourceIid: item.source.iid, thatPlayer: context.player }) === true;
+      });
     }
     // "Put a creature card from your hand onto the battlefield. If it's an artifact, …" on an item about no object of its
     // own (no event object, no target): "it" is what this item's last effect moved (608.2c), wherever it went.
@@ -1916,14 +1953,25 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return undefined;
   };
 
+  /** "Each player searches their library": the player searching now, while each does it in turn. */
+  let searching: SeatId | null = null;
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
+  let looping = 0; // inside "for each …": all its passes are one event (608.2f)
+  /** What follows is a later instruction than what this resolution did before it (608.2c). Only told apart once cards have moved. */
+  const nextStep = () => { if (out.tableEvents.some((e) => e.type === 'move' || e.type === 'mill')) mark(out.tableEvents, STEP, step++); };
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
     tick(`resolving ${item.text || 'an ability'}`);
     const saved = parent;
     if (top) parent = i;
     nowAt = [out.tableEvents.length, out.overlayEvents.length];
+    const apart = 'newEvent' in e && !!e.newEvent;
+    if (apart) newEvent();
+    // "Destroy target creature and target land" is one instruction written as two effects of one kind.
+    if (apart || (!looping && effects[i - 1]?.kind !== e.kind)) nextStep();
+    if (e.kind === 'for_each') looping++;
     one(e, top ? i : parent);
+    if (e.kind === 'for_each') looping--;
     parent = saved;
   });
 
@@ -1938,7 +1986,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // Helpers the keyword actions use (rules/engine/keywordActions.ts).
   const kh: KeywordHelpers = {
     table, me, item, ctx, out, library, moved, legal,
-    ask, manual, amount, players, objects, moveEach, zoneNow, cardsIn, mintTokens, countersNow, keywordEvent,
+    ask, manual, amount, players, objects, moveEach, zoneNow: (iid) => (isReplaced(iid) && !moved[iid] ? 'gone' : zoneNow(iid)), cardsIn, mintTokens, countersNow, keywordEvent,
     fits: (iid, spec, controller) => fits(iid, spec, controller),
     // 701.36a: the token a keyword action made is what "that token" means afterwards (608.2c), as for "create".
     copyToken: (seat, iid) => {
@@ -2285,7 +2333,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (iids === null) return manual(`${e.kind} (choose which)`);
         if (e.kind === 'exile' && e.until) {
           // "Exile … until this leaves the battlefield" (610.3) / "until the next end step": comes back then.
-          // 610.3c: if the source already left before this resolved, nothing is exiled at all.
+          // 610.3b: if the source already left before this resolved (even if it is back: a new object, 400.7), nothing is exiled at all.
           if (e.until === 'source_leaves' && item.source.iid && !sourceOnBattlefield()) return;
           moveEach(iids, 'exile');
           // 610.3: it comes back to the zone it was in (a card exiled from a hand returns to its owner's hand).
@@ -2372,7 +2420,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         // 701.3a: attach the source (or what `what` names) to the target, if it's still legal.
-        const what = e.what.quantifier === 'this' ? (item.source.iid ? [item.source.iid] : []) : objects(e.what, i);
+        const what = e.what.quantifier === 'this' ? (item.source.iid && !sourceReplaced ? [item.source.iid] : []) : objects(e.what, i);
         const to = TARGETED_OBJECT.has(e.to.quantifier) ? (legal[`t${i}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : [])) : objects(e.to, i);
         if (!what || !to) return manual('attach it by hand');
         const dest = to[0];
@@ -2426,7 +2474,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             // no name, types or abilities. Never the hidden card (nobody learns what it is from the copy).
             const hiddenNow = !!card.faceDown && zoneNow(iid) === 'battlefield';
             const def = hiddenNow ? customTokenDef({ name: 'Face-down creature', power: '2', toughness: '2', colors: [], typeLine: 'Token Creature' }) : table.defs[defIdOf(card)];
-            const exceptions: CopyExceptions = { ...(hiddenNow ? {} : ctx.overlay?.copyExceptions?.[iid] ?? {}), ...(e.token.exceptions ?? {}) };
+            const exceptions: CopyExceptions = mergeCopyExceptions(hiddenNow ? undefined : ctx.overlay?.copyExceptions?.[iid], e.token.exceptions);
             for (const seat of who) {
               // 707.8: a copy of a transformed permanent copies the face that's up (the table's own copy keeps the face).
               if (!hiddenNow && card.faceIndex !== 0 && zoneNow(iid) === 'battlefield' && zoneOf(table, iid)?.zone === 'battlefield' && !e.token.tapped) for (let k = 0; k < n; k++) out.tableEvents.push({ type: 'copy', seat, iid });
@@ -2574,10 +2622,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (zoneNow(iid) !== 'battlefield' || !table.cards[iid]) continue;
             out.tableEvents.push({ type: 'become_copy', seat: me, iid, of: defId, ...upFace });
             // The copied object's own exceptions come along (707.3), then this effect's.
-            const ex: CopyExceptions = { ...((down ? undefined : ctx.overlay?.copyExceptions?.[src]) ?? {}), ...(e.exceptions ?? {}) };
+            const ex: CopyExceptions = mergeCopyExceptions(down ? undefined : ctx.overlay?.copyExceptions?.[src], e.exceptions);
             out.overlayEvents.push({ type: 'copy_exceptions', iid, exceptions: Object.keys(ex).length ? ex : null });
             // A copy for a while: when the time is over it is what it was (the engine turns it back).
-            if (e.duration !== 'permanent') out.overlayEvents.push({ type: 'effect', effect: { kind: 'copy', iid, was: table.cards[iid].copyOf ?? null, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+            if (e.duration !== 'permanent') out.overlayEvents.push({ type: 'effect', effect: { kind: 'copy', iid, was: table.cards[iid].copyOf ?? null, wasExceptions: ctx.overlay?.copyExceptions?.[iid] ?? null, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
           }
           if (e.except && !e.exceptions) manual(`a copy "except ${e.except}": apply that by hand`);
           return;
@@ -2665,7 +2713,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who) return manual('shuffle (whose library?)');
         const into: string[] = [];
         if (e.what) {
-          const objs = e.what.quantifier === 'this' ? (item.source.iid ? [item.source.iid] : []) : objects(e.what, i);
+          const objs = e.what.quantifier === 'this' ? (item.source.iid && !sourceReplaced ? [item.source.iid] : []) : objects(e.what, i);
           if (objs === null) return manual(`shuffle ${describeSpec(e.what)} into the library`);
           // 400.7: "shuffle this card into your library from your graveyard" finds it only there (not once it was exiled in response).
           const fromZone = e.what.quantifier === 'this' ? e.what.zone : undefined;
@@ -2677,8 +2725,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'search_library': {
-        const who = players(e.who, i);
-        if (!who || who.length !== 1) return manual('search a library (whose?)');
+        const who = searching !== null ? [searching] : players(e.who, i);
+        if (!who?.length) return manual('search a library (whose?)');
+        // "Each player searches their library": one after another in turn order (101.4), each asked their own question.
+        if (who.length > 1) {
+          let any = false;
+          for (const s of who) { searching = s; one(e, i); any = tally.did || any; }
+          searching = null;
+          tally.did = any;
+          return;
+        }
         const seat = who[0];
         // "Any number of …" (Protean Hulk): no count of its own; the limit is the total, if any (asked below).
         const anyNumber = e.what.quantifier === 'any_number';
@@ -2947,7 +3003,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // "That player may … they may copy this spell": what they do under the "may", they do (707.10); what follows "if they do" is the controller's again.
           const mayBefore = mayBy; mayBy = who[0]; run(e.effects, false); mayBy = mayBefore;
           // "If you do" is true only when the action was done (a search that finds nothing was still a search).
-          if (first?.kind === 'discard' && first.amount === 'hand') tally.did = true;
+          // ("For each opponent who searches this way": so did the one who found nothing.)
+          if ((first?.kind === 'discard' && first.amount === 'hand') || first?.kind === 'search_library') tally.did = true;
           else if (first?.kind === 'discard' && tally.cards_discarded_this_way === discardedBefore) tally.did = false;
           if (tally.did !== false || first?.kind === 'search_library') { if (e.ifDo) run(e.ifDo, false); } else if (e.ifNot) run(e.ifNot, false);
         }
@@ -3208,6 +3265,27 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         out.tableEvents.push({ type: 'dice', seat: who[0], sides: e.sides, result: r });
         tally.die_result = r;
         for (const row of e.results ?? []) if (r >= row.min && r <= row.max) run(row.effects, false);
+        return;
+      }
+      case 'cast_now': {
+        // "You may cast that card" as this resolves, paying its costs (608.2g): the caller casts it, charges it, and then does the "if you do".
+        const who = players(e.who, i);
+        const those = objects(e.what, i);
+        if (!who || who.length !== 1 || those === null) return manual('cast that card now, paying its costs');
+        const seat = who[0];
+        tally.did = false;
+        const card = those[0];
+        const at = card && table.cards[card] ? zoneNow(card) : undefined;
+        if (!card || !at || at === 'battlefield' || at === 'gone') return;
+        const o = objInfo(table, card);
+        if (o && /\bland\b/i.test(o.typeLine.split(' — ')[0])) return; // 305.9
+        const cost = table.defs[defIdOf(table.cards[card])]?.manaCost;
+        if (cost === '' && !o?.manaValue) { out.manual.push(`${o?.name ?? 'That card'} isn't cast: it has no mana cost (118.6)`); return; }
+        const a = ask({ kind: 'pay', seat, costs: cost || 'its cost', text: `${seatName(seat)}: ${item.source.name} — cast ${o?.name || 'that card'} now, paying its costs?${e.exileAfter ? ' (it is exiled instead of going to the graveyard)' : ''}` });
+        if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'that card'} now, paying its costs`);
+        if (a !== true) return;
+        (out.casts ??= []).push({ seat, iid: card, info: { from: at as ZoneId, ...(e.exileAfter ? { exileAfter: true } : {}) }, ...(e.then?.length ? { then: e.then } : {}) });
+        tally.did = true;
         return;
       }
       case 'cast_free': {
@@ -3476,6 +3554,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'keyword_action': {
+        // 614.1a: "if you would proliferate, proliferate twice instead": the replacing actions are done instead; each such
+        // effect applies once to the event (614.5), so the ones done instead are not replaced by it again.
+        const already = (e as { replacedBy?: string[] }).replacedBy ?? [];
+        const doers = players(e.who ?? 'you', i);
+        const inst = doers?.length === 1 ? ctx.rules?.actionInstead?.(doers[0], e.name, already) : null;
+        if (inst) {
+          if (!inst.effects.every((x) => x.kind === 'keyword_action' && x.name.toLowerCase() === e.name.toLowerCase())) return manual(`${inst.source}: replaces ${e.name} — do what it says instead by hand`);
+          run(inst.effects.map((x) => ({ ...x, replacedBy: [...already, inst.sourceIid] }) as unknown as Effect), false);
+          return;
+        }
         // 701.40, 701.58, 701.62: "… the creatures manifested this way": what this item put face down so far is its "those" (a repeat adds up).
         const faceDownMade = /^(manifest|manifest dread|cloak)$/.test(e.name);
         const onField = faceDownMade ? new Set(Object.keys(moved).filter((x) => moved[x] === 'battlefield')) : null;
@@ -3488,7 +3576,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'repeat': {
         const n = amount(e.times);
         if (n === null) return manual('repeat …');
-        for (let k = 0; k < n; k++) run(e.effects, false);
+        // One at a time: each pass is an event of its own (603.2c).
+        for (let k = 0; k < n; k++) { if (k) { newEvent(); nextStep(); } run(e.effects, false); }
         return;
       }
       case 'extra_combat': {
@@ -3955,7 +4044,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const key = e.choice === 'card_name' ? 'name' : e.choice;
         chosenNow[key] = value;
         // A permanent remembers what was chosen for it ("the chosen type", 607.2d); a spell only while it resolves.
-        const holder = sourceOnBattlefield() ?? item.source.iid;
+        const holder = sourceReplaced ? null : item.source.iid;
         if (holder && table.cards[holder] && zoneNow(holder)) out.tableEvents.push({ type: 'choose', seat: me, iid: holder, key, value });
         return;
       }
@@ -4107,7 +4196,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 607.2a: what a permanent's ability exiled stays linked to that permanent while both stay where they are.
     const src = item.source.iid;
     const held = exiledNow.filter((x) => zoneNow(x) === 'exile');
-    if (held.length && item.kind !== 'spell' && src && zoneNow(src) === 'battlefield') out.overlayEvents.push({ type: 'exiled_with', source: src, iids: held });
+    if (held.length && item.kind !== 'spell' && src && !sourceReplaced && zoneNow(src) === 'battlefield') out.overlayEvents.push({ type: 'exiled_with', source: src, iids: held });
+    // 611.2b: "for as long as this remains on the battlefield" of a source that already left doesn't begin (what has its id now is a new object).
+    if (sourceReplaced) out.overlayEvents = out.overlayEvents.filter((ev) => !((ev.type === 'effect' && lastsWithSource(ev.effect) && ev.effect.source === src) || (ev.type === 'may_play' && lastsWithSource(ev.grant) && ev.grant.source === src)));
+    const all = [...out.tableEvents, ...(out.gameEvents ?? [])];
+    if (part) mark(all, PART, part);
+    if (age) mark(all, AGE, age);
+    if (step) mark(out.tableEvents, STEP, step);
   } catch (err) {
     if (err instanceof NeedsAnswer) {
       return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };

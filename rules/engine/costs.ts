@@ -17,7 +17,7 @@ import { defIdOf, fitsObject, hasType, objInfo, type SpellTarget } from './objec
 import { costColors, halfManaValue, halvesOf, layoutOf, ownManaCost } from './halves';
 import { charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics } from './statics';
+import { liveStatics } from './statics';
 
 export interface TargetTax { iid: string; /** What makes it cost more, or the permanent itself. */ name: string; mana: string; other: string[] }
 
@@ -280,7 +280,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   };
   // (A change to what abilities cost to activate isn't about spells: rules/engine/timing.ts applies it, 602.2b.)
   // (A cost change on a player from a resolved effect is counted once, just below, not here as a static too.)
-  for (const s of activeStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid && s.effect.what.noun !== 'ability' && !(s.fromEffect && !s.sourceIid)) consider(s.effect, s.sourceIid, s.controller, false);
+  for (const s of liveStatics(view, behaviourOf)) if (s.effect.kind === 'cost_change' && s.sourceIid !== iid && s.effect.what.noun !== 'ability' && !(s.fromEffect && !s.sourceIid)) consider(s.effect, s.sourceIid, s.controller, false);
   // "The next face-down creature spell you cast this turn costs {3} less": an effect on the player, used up by this spell.
   const usedEffects: number[] = [];
   for (const pe of overlay.playerEffects ?? []) {
@@ -300,6 +300,13 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'affinity' || !a.param) continue;
     const n = affinityCount(view, behaviourOf, seat, a.param);
     if (n) changes.push({ sign: -1, mana: '{1}', times: n, from: `affinity ${a.param}` });
+  }
+  // 702.125a-c: undaunted: {1} less for each opponent still in the game; each instance counts.
+  for (const a of own?.faces[ownFace!]?.abilities ?? []) {
+    if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'undaunted') continue;
+    // (The goldfish of a solo table is one opponent.)
+    const n = table.players.length === 1 ? 1 : table.players.filter((p) => p.seat !== seat && !p.lost).length;
+    if (n) changes.push({ sign: -1, mana: '{1}', times: n, from: 'undaunted' });
   }
   // 601.2f: the total cost is the mana cost (or alternative cost), plus every increase, minus every
   // reduction — in that order, so a reduction can take off what an increase put on (commander tax too).
@@ -425,7 +432,7 @@ export function offeringChoices(view: EngineView, behaviourOf: BehaviourOf, seat
 export function unlockCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, printed: string): { cost: string; from: string[]; unknown: string[] } {
   let more = 0, less = 0;
   const from: string[] = [], unknown: string[] = [];
-  for (const s of activeStatics(view, behaviourOf)) {
+  for (const s of liveStatics(view, behaviourOf)) {
     if (s.effect.kind !== 'unlock_cost_change' || (s.effect.who === 'opponent' ? s.controller === seat : s.effect.who !== 'any' && s.controller !== seat)) continue;
     const d = s.effect.delta.match(/^([+-])\{(\d+)\}$/);
     if (!d) { unknown.push(s.sourceIid); continue; }

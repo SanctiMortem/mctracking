@@ -8,10 +8,19 @@ import { readCard } from '@/rules/behaviour/read';
 import { behaviourFor } from '@/rules/engine/catalog';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
+import { defaultAnswer } from '@/rules/engine/sandbox';
+import type { Answer, Question } from '@/rules/stack/resolve';
 import { withTokens } from '@/rules/engine/tokens';
 import { keywordMatcher } from '@/rules/oracle/analyze';
 
 const ctx = { keywords: keywordMatcher(['Flying', 'Flash', 'Vigilance', 'Haste', 'Lifelink', 'Kicker', 'Trample']) };
+/** A driver's catch-all answer (`true`, `[]`) where the question wants another kind or at least one: the engine's plain answer (the engine refuses a wrong one, CR 601.2c, 609.3). */
+export function orPlain(q: Question, a: unknown): Answer {
+  const none = Array.isArray(a) && !a.length;
+  const misfit = typeof a === 'boolean' ? q.kind !== 'may' && q.kind !== 'pay' : none && !(['search', 'choose_objects', 'choose_modes'].includes(q.kind) && !(q as { min?: number }).min);
+  return misfit ? defaultAnswer(q) : (a as Answer);
+}
+
 export type CardSpec = [typeLine: string, text: string, pt?: [string, string], manaValue?: number, manaCost?: string];
 
 export class LiveTable {

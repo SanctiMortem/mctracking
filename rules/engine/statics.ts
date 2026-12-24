@@ -6,7 +6,7 @@
  */
 import type { SeatId } from '@/game/types';
 import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
-import { charsFor, printedKeywords } from './characteristics';
+import { charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
@@ -26,6 +26,12 @@ export interface ActiveStatic {
   fromEffect?: boolean;
   /** The card that made a `fromEffect` rule, by name (for notes). */
   sourceName?: string;
+  /**
+   * A static ability another permanent gives this one ("enchanted creature has '…'", 613.1f): the giver, and the
+   * giver's timestamp. It goes when the giver loses its abilities; the receiver losing its abilities takes it only
+   * if it was given before that (613.7).
+   */
+  grantedBy?: { iid: string; at: number };
 }
 
 export interface ActiveReplacement {
@@ -109,7 +115,7 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
       const c = table.cards[iid];
       const o = c && objInfo(table, iid, g.effect.what.hasKeyword ? { keywords: keywordsSoFar(iid) } : {});
       if (!o || covers(g.effect.what, o, g) !== true) continue;
-      for (const a of g.effect.abilities) if (a.kind === 'static' && a.condition === undefined && (a.zone ?? 'battlefield') === 'battlefield') out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: Math.max(g.timestamp, timestampOf(overlay, iid)), certain: true });
+      for (const a of g.effect.abilities) if (a.kind === 'static' && a.condition === undefined && (a.zone ?? 'battlefield') === 'battlefield') out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: Math.max(g.timestamp, timestampOf(overlay, iid)), certain: true, grantedBy: { iid: g.sourceIid, at: g.timestamp } });
     }
   }
   // One-shot rules on a permanent ("can't block this turn"): as a static of that permanent, about itself.
@@ -150,6 +156,52 @@ export const choiceAllows = (a: { chosen?: string }, c: { chosen?: Record<string
 
 /** A Class's level (716): 1 until it levels up. */
 export const levelOf = (c: { chosen?: Record<string, string> } | undefined): number => Number(c?.chosen?.level ?? 1) || 1;
+
+/**
+ * 613.1f, 305.7: is this static ability still there, after layer 6? A permanent that lost all its abilities has
+ * none of its own; what other effects gave it stays (a rule a resolved spell made, an ability given after the
+ * loss). `lost(iid)`: when that permanent lost its abilities (undefined: it didn't).
+ */
+export function staticStands(s: ActiveStatic, lost: (iid: string) => number | undefined): boolean {
+  if (s.fromEffect || !s.sourceIid) return true;
+  if (s.grantedBy) {
+    if (lost(s.grantedBy.iid) !== undefined) return false;
+    const at = lost(s.sourceIid);
+    return at === undefined || s.grantedBy.at >= at;
+  }
+  return lost(s.sourceIid) === undefined;
+}
+
+const lostAt = (chars: CharsOf) => (iid: string): number | undefined => {
+  const c = chars(iid);
+  return c?.noAbilities ? c.lostAbilitiesAt ?? -Infinity : undefined;
+};
+
+/**
+ * The static abilities that count right now: `activeStatics` without the ones whose permanent lost all its
+ * abilities (613.1f; layers.md layers-07). Every reader outside the layer code itself (rules/engine/characteristics.ts,
+ * which works out who lost what) uses this, never `activeStatics`.
+ */
+export function liveStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain = false): ActiveStatic[] {
+  // Asked many times per table state (every counter, every draw, every menu row): worked out once.
+  const byOverlay = liveCache.get(view.table) ?? new WeakMap<object, Map<BehaviourOf, ActiveStatic[][]>>();
+  liveCache.set(view.table, byOverlay);
+  const byB = byOverlay.get(view.overlay) ?? new Map<BehaviourOf, ActiveStatic[][]>();
+  byOverlay.set(view.overlay, byB);
+  const slot = byB.get(behaviourOf) ?? [];
+  byB.set(behaviourOf, slot);
+  const k = includeUncertain ? 1 : 0;
+  if (slot[k]) return slot[k];
+  const lost = lostAt(charsFor(view, behaviourOf));
+  return (slot[k] = activeStatics(view, behaviourOf, includeUncertain).filter((s) => staticStands(s, lost)));
+}
+const liveCache = new WeakMap<object, WeakMap<object, Map<BehaviourOf, ActiveStatic[][]>>>();
+
+/** Replacement effects that count right now: none from a permanent that lost all its abilities (613.1f). */
+export function liveReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
+  const chars = charsFor(view, behaviourOf);
+  return activeReplacements(view, behaviourOf).filter((r) => !r.sourceIid || !chars(r.sourceIid)?.noAbilities);
+}
 
 /** Replacement effects of permanents on the battlefield. */
 export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
@@ -193,7 +245,7 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   // It lost all abilities (layer 6): what it was given before that is gone with its own; later gifts stay (613.7).
   const kept = (ts: number) => !chars.noAbilities || (chars.lostAbilitiesAt !== undefined && ts >= chars.lostAbilitiesAt);
   const extra: Ability[] = [];
-  for (const s of activeStatics(view, behaviourOf)) {
+  for (const s of liveStatics(view, behaviourOf)) {
     if (s.effect.kind === 'grant_all' && (s.effect.what.zone ?? 'battlefield') === 'battlefield' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));

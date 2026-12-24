@@ -237,7 +237,7 @@ it("casting-01: the tax a permanent gives to creatures with flying (Jubilant Sky
   };
   for (const [targets, cost] of [[['Bird', 'Jubilant Skybonder'], '{4}{U}'], [['Bird', 'Bear'], '{2}{U}'], [['Bear'], '{U}']] as const) {
     const g = start();
-    g.act({ kind: 'cast', seat: 0, iid: g.hand('Lure'), pay: { self: true } });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Lure') });
     g.act({ kind: 'answer', seat: 0, answer: targets.map((n) => g.field(n, 1)[0]) as never });
     settle(g);
     expect(notes(g)).toContain(`no mana was paid for ${cost};`);

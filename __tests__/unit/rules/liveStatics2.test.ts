@@ -11,7 +11,7 @@
 import { apply } from '@/game';
 import { charsFor } from '@/rules/engine/characteristics';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
-import { LiveTable, type CardSpec } from './liveTable';
+import { LiveTable, type CardSpec, orPlain } from './liveTable';
 
 const rec = (name: string, abilities: Ability[]): CardBehaviour =>
   ({ oracleId: name, name, source: 'council', version: 1, schema: 1, faces: [{ name, abilities }] }) as unknown as CardBehaviour;
@@ -29,7 +29,7 @@ const BASE: Record<string, CardSpec> = {
 function settle(g: LiveTable, answer: (q: NonNullable<LiveTable['question']>) => unknown = () => true) {
   for (let i = 0; i < 80; i++) {
     const s = g.snap;
-    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: answer(g.question!) as never }); continue; }
+    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: orPlain(g.question!, answer(g.question!)) }); continue; }
     if (!s.stack.items.length) return g;
     g.act({ kind: 'pass', seat: s.stack.priority ?? 0 });
   }

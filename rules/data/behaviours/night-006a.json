@@ -734,13 +734,15 @@
            "artifact",
            "Gold"
           ]
-         }
+         },
+         "newEvent": true
         }
        ]
       }
      ]
     }
-   ]
+   ],
+   "notes": "Judges 2026-12-24: separate instructions are separate events (`newEvent`, 603.2c, 608.2c): your token, then the attacking opponents'."
   },
   "52c3fe55-74ee-44cb-b62b-dc6c5dfdc33e": {
    "name": "Detective's Phoenix",

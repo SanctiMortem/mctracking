@@ -20,7 +20,7 @@ import { parseCost, partsText } from './mana';
 import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics, covers } from './statics';
+import { liveStatics, covers } from './statics';
 import { splitSecondOnStack, withAllGranted } from './keywordAbilities';
 import { offeringChoices, reduceBy } from './costs';
 import { activateVerdict, castVerdict } from './restrictions';
@@ -55,7 +55,7 @@ export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   const real = objInfo(view.table, iid);
   if (!real) return false;
   const me = asType ? { ...real, typeLine: asType } : real;
-  return activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
+  return liveStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
     && (s.effect.who === 'you' || s.effect.who === 'each_player')
     && fitsObject({ ...s.effect.what, quantifier: 'a', zone: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== false);
 }
@@ -65,7 +65,7 @@ export function landsLeft(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const { table, overlay } = view;
   const mem = overlay.memory?.turn === table.turn ? overlay.memory : undefined;
   const played = (mem?.events ?? []).filter((e) => e.kind === 'land_played' && e.seat === seat).length;
-  const extra = activeStatics(view, behaviourOf)
+  const extra = liveStatics(view, behaviourOf)
     .filter((s) => s.effect.kind === 'extra_land' && (s.effect.who === 'each_player' || (s.controller === seat && s.effect.who === 'you')))
     .reduce((n, s) => n + (s.effect.kind === 'extra_land' ? s.effect.amount : 0), 0);
   // "You may play an additional land this turn" from a resolved spell or ability.
@@ -131,7 +131,7 @@ export function activationTotal(view: EngineView, behaviourOf: BehaviourOf, seat
   // Other permanents.
   const src = infoOf(iid) ?? objInfo(view.table, iid);
   const onBattlefield = view.table.players.some((p) => p.zones.battlefield.includes(iid));
-  for (const s of src ? activeStatics(view, behaviourOf) : []) {
+  for (const s of src ? liveStatics(view, behaviourOf) : []) {
     const e = s.effect;
     if (e.kind !== 'cost_change' || e.what.noun !== 'ability' || (e.what.abilityKind && e.what.abilityKind !== 'activated')) continue;
     if (e.who === 'opponent' ? s.controller === seat : e.who !== 'any' && s.controller !== seat) continue;
@@ -256,7 +256,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
 /** "You may activate her loyalty abilities any time you could cast an instant": does a static say so for this planeswalker now? */
 export function loyaltyAnyTime(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
   const me = charsFor(view, behaviourOf)(iid);
-  return !!me && activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'activate_loyalty_as_though_flash' && s.certain && s.controller === seat && covers(s.effect.what, me, s) === true);
+  return !!me && liveStatics(view, behaviourOf).some((s) => s.effect.kind === 'activate_loyalty_as_though_flash' && s.certain && s.controller === seat && covers(s.effect.what, me, s) === true);
 }
 
 /** How many loyalty abilities this planeswalker (this time on the battlefield) activated this turn (606.3). */

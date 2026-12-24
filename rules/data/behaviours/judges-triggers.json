@@ -1,0 +1,48 @@
+{
+ "batch": "judges-triggers",
+ "createdAt": "2026-12-24T22:00:00.000Z",
+ "by": "judges' council: fixer (second judge pending)",
+ "records": {
+  "e8c36337-135c-460d-a1da-cc01743dda71": {
+   "name": "Master of Barbs",
+   "typeLine": "Creature — Lizard Bard",
+   "faces": [
+    {
+     "name": "Master of Barbs",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "menace",
+       "rule": "702.111"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "dealt_damage",
+        "what": "any_opponent",
+        "combat": false,
+        "oncePerBatch": true
+       },
+       "effects": [
+        {
+         "kind": "pump",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         },
+         "power": 1,
+         "toughness": 0,
+         "duration": "end_of_turn"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Reviewed draft completed: noncombat damage to any number of opponents at the same time is one trigger (`oncePerBatch`, 603.2c)."
+  }
+ }
+}

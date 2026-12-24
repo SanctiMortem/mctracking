@@ -50,12 +50,20 @@ export function unparsedParts(b: CardBehaviour): string[] {
  * Take a name off this list when the keyword gets built.
  */
 const NOT_RUN: Record<string, string> = {
+  // 702.52–702.150: names that were kept as keywords and never said (B13b-09, B13c-08).
+  graft: '702.58', dredge: '702.52', bloodthirst: '702.54', haunt: '702.55', recover: '702.59', ripple: '702.60', vanishing: '702.63',
+  absorb: '702.64', 'aura swap': '702.65', fortify: '702.67', frenzy: '702.68', gravestorm: '702.69', poisonous: '702.70', transfigure: '702.71',
+  prowl: '702.76', reinforce: '702.77', soulbond: '702.95', scavenge: '702.97', unleash: '702.98', cipher: '702.99', extort: '702.101',
+  tribute: '702.104', exploit: '702.110', awaken: '702.113', ingest: '702.115', assist: '702.132', encore: '702.141', demonstrate: '702.144',
+  compleated: '702.150',
   casualty: '702.153', enlist: '702.154', 'read ahead': '702.155', ravenous: '702.156', 'living metal': '702.161',
   'more than meets the eye': '702.162', 'for mirrodin!': '702.163', craft: '702.167', freerunning: '702.173', harmonize: '702.180',
   mobilize: '702.181', 'job select': '702.182', mayhem: '702.187', 'web-slinging': '702.188', increment: '702.191', paradigm: '702.192', teamwork: '702.194',
   storied: '702.195', 'beam me up': '702.196',
   rampage: '702.23', flanking: '702.25', buyback: '702.27', echo: '702.30', fading: '702.32', amplify: '702.38', provoke: '702.39',
   modular: '702.43', sunburst: '702.44', soulshift: '702.46', splice: '702.47', epic: '702.50',
+  // 702.140, 731: no mutate cast and no merged permanents (cast it as a plain creature, or merge by hand).
+  mutate: '702.140',
 };
 /** "rampage 2 (702.23)", "trample over planeswalkers (702.19c)", "a second enchant ability (702.5c)": what the engine won't do for this card. */
 export function idleKeywords(b: CardBehaviour): string[] {

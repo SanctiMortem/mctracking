@@ -18,14 +18,18 @@ import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, pruneOv
 import { charsFor } from './characteristics';
 import { covers } from './statics';
 import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
+import { apnap } from '../stack/stack';
 import { evalAmount, evalCondition } from './conditions';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { aurasStayPut, entryEvents, replaceEvents } from './replace';
+import { eventsForMinted, mintedMap, withMinted } from './minted';
+import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
+import { ageOf, carryMarks, fillMarks, sameMarks } from '../stack/parts';
 import { ascended, grantedListeners } from './keywordAbilities';
 import { enchantSpec } from './catalog';
 import { fitsObject } from './objects';
@@ -178,16 +182,29 @@ function applyRecorded(t: TableState, e: TableEvent): TableState {
  * Regeneration (701.19): a permanent with a regeneration shield that would be destroyed isn't; the
  * shield is used up, the permanent is tapped, its damage is removed and it leaves combat (614.8).
  */
-function regenerate(events: TableEvent[], view: EngineView, notes: string[], behaviourOf?: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+function regenerate(events: TableEvent[], view: EngineView, notes: string[], behaviourOf?: BehaviourOf, choose?: (q: Question) => Answer): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
   const shields = new Map<string, number>();
   for (const x of view.overlay.effects ?? []) if (x.kind === 'regen') shields.set(x.iid, (shields.get(x.iid) ?? 0) + 1);
   if (!shields.size || !events.some((e) => e.type === 'move' && e.destroy && !e.noRegen)) return { events, overlayEvents: [] };
   const overlayEvents: OverlayEvent[] = [];
   const out: TableEvent[] = [];
+  /** Whether the controller of `iid` has its umbra armor apply instead of the regeneration shield (the armor then does it, below). */
+  const armorChosen = (iid: string, armors: string[]): boolean => {
+    if (!armors.length) return false;
+    const c = view.table.cards[iid];
+    const who = view.table.players[c.controller]?.name;
+    const options = [`Regenerate ${publicName(view.table, iid)} (tapped, out of combat)`, `${publicName(view.table, armors[0])} is destroyed instead (umbra armor)`];
+    const a = choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${publicName(view.table, iid)} would be destroyed — a regeneration shield and umbra armor both replace that; which applies? (616.1)` });
+    if (a === undefined) notes.push(`${publicName(view.table, iid)}: its regeneration shield was used; ${who} could have had ${publicName(view.table, armors[0])} destroyed instead (umbra armor, 616.1)`);
+    return a === 1;
+  };
   for (const e of events) {
     if (e.type !== 'move' || !e.destroy || e.noRegen) { out.push(e); continue; }
+    const armor = behaviourOf ? armorsOf(view, behaviourOf) : () => [];
     const saved = e.iids.filter((iid) => (shields.get(iid) ?? 0) > 0 && view.table.players.some((p) => p.zones.battlefield.includes(iid))
-      && !(behaviourOf && permanentCant(view, behaviourOf, iid, ['be_regenerated']))); // "can't be regenerated" as a standing rule
+      && !(behaviourOf && permanentCant(view, behaviourOf, iid, ['be_regenerated'])) // "can't be regenerated" as a standing rule
+      // 616.1: umbra armor (702.89a) replaces the same destruction: the permanent's controller chooses which applies.
+      && !armorChosen(iid, armor(iid).filter((x) => !e.iids.includes(x))));
     const rest = e.iids.filter((iid) => !saved.includes(iid));
     if (rest.length) out.push({ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) });
     for (const iid of saved) {
@@ -268,14 +285,19 @@ function describeEnchant(spec: { types?: string[]; noun?: string; controller?: s
  * destroyed, instead all damage is removed from it and the Aura is destroyed. Not regeneration: it
  * doesn't tap the permanent, and "can't be regenerated" doesn't stop it.
  */
-function umbraArmor(events: TableEvent[], view: EngineView, notes: string[], behaviourOf: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
-  if (!events.some((e) => e.type === 'move' && e.destroy)) return { events, overlayEvents: [] };
+/** The Auras with umbra armor (702.89a) attached to a permanent. */
+function armorsOf(view: EngineView, behaviourOf: BehaviourOf): (host: string) => string[] {
   const onField = view.table.players.flatMap((p) => p.zones.battlefield);
-  const armorOf = (host: string) => onField.filter((x) => {
+  return (host) => onField.filter((x) => {
     const c = view.table.cards[x];
     if (!c || c.attachedTo !== host || c.faceDown) return false;
     return !!behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && /^(umbra|totem) armor$/i.test(a.name));
   });
+}
+
+function umbraArmor(events: TableEvent[], view: EngineView, notes: string[], behaviourOf: BehaviourOf): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+  if (!events.some((e) => e.type === 'move' && e.destroy)) return { events, overlayEvents: [] };
+  const armorOf = armorsOf(view, behaviourOf);
   const used = new Set<string>();
   const overlayEvents: OverlayEvent[] = [];
   const out: TableEvent[] = [];
@@ -328,12 +350,12 @@ export function applyTableEvents(
   };
   let t = table;
   for (let i = 0; i < events.length; i++) {
-    const e = events[i];
+    const e = events[i], from0 = happened.length;
     // A run of counters (Voja putting X on each of 150 creatures): applied together and the cards
     // worked out once for the run, not once per counter (each recompute is the whole board).
     if (e.type === 'counter') {
       let j = i;
-      while (j < events.length && events[j].type === 'counter') j++;
+      while (j < events.length && events[j].type === 'counter' && sameMarks(events[j], e)) j++;
       const run = events.slice(i, j) as Extract<TableEvent, { type: 'counter' }>[];
       const t0 = t;
       for (const c of run) t = applyRecorded(t, c);
@@ -355,6 +377,7 @@ export function applyTableEvents(
         const kinds = Object.keys(p.counts);
         happened.push({ kind: 'counter_placed', obj: info(t, iid)!, counter: kinds[0], amount: kinds.reduce((n, k) => n + p.counts[k], 0), by: p.by, ...(kinds.length > 1 ? { counts: p.counts } : {}) });
       }
+      carryMarks(e, happened.slice(from0));
       i = j - 1;
       continue;
     }
@@ -417,6 +440,7 @@ export function applyTableEvents(
     if (e.type === 'tap') {
       for (const iid of e.iids) if (before.cards[iid] && before.cards[iid].tapped !== e.tapped) happened.push({ kind: 'tapped', obj: info(t, iid)!, tapped: e.tapped, ...(e.forMana ? { forMana: true } : {}) });
     }
+    carryMarks(e, happened.slice(from0));
   }
   return { table: t, happened };
 }
@@ -480,7 +504,10 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
   const te = dl.event;
   if (te.on === 'step') {
     if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
-    const later = table.turn > dl.turn || (table.turn === dl.turn && STEP_ORDER.indexOf(ev.step) > STEP_ORDER.indexOf(dl.step ?? ''));
+    // (500.8: with additional combat phases the turn goes back from the second main phase, or the end of combat, into
+    // combat: a step from combat to the second main phase that begins after this was made there is later, whatever its place.)
+    const again = (x: string | undefined) => STEP_ORDER.indexOf(x ?? '') >= STEP_ORDER.indexOf('beginning_of_combat') && STEP_ORDER.indexOf(x ?? '') <= STEP_ORDER.indexOf('main2');
+    const later = table.turn > dl.turn || (table.turn === dl.turn && (STEP_ORDER.indexOf(ev.step) > STEP_ORDER.indexOf(dl.step ?? '') || (again(ev.step) && again(dl.step))));
     if (!later) return false;
     switch (te.whose) {
       case 'next': case 'each': return true;
@@ -500,6 +527,7 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
 /** Detect triggers for one batch of events and add the batch to the turn's memory. */
 export function detectAndRemember(
   view: EngineView, events: GameEvent[], lookBack: Listener[], lookForward: Listener[], spellOrBehaviour?: Listener | BehaviourOf, behaviourOf?: BehaviourOf,
+  /** Delayed triggers this very batch created, by id: they don't see the batch's events older than this (603.7a). */ since?: Map<string, number>,
 ): Detected {
   const { table, overlay } = view;
   const spell = typeof spellOrBehaviour === 'function' ? undefined : spellOrBehaviour;
@@ -509,6 +537,7 @@ export function detectAndRemember(
   const d = detectTriggers(events, lookBack, lookForward, {
     memory,
     spell,
+    entered: (l) => l.entered ?? (l.zone === 'battlefield' ? overlay.entered?.[l.iid]?.seq : undefined) ?? 0,
     condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
     amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
     // As it last was on the battlefield when the event is its own leaving (603.10a); else as it is now.
@@ -536,7 +565,8 @@ export function detectAndRemember(
   for (const dl of overlay.delayed ?? []) {
     if (dl.bindCreated) continue;
     // A repeating one ("whenever … this turn") triggers for every such event; the others once.
-    const hits = events.filter((e) => delayedMatches(dl, e, table));
+    const made = since?.get(dl.id);
+    const hits = events.filter((e) => (made === undefined || (ageOf(e) ?? made) >= made) && delayedMatches(dl, e, table));
     if (!hits.length) continue;
     const behaviour = { oracleId: `delayed:${dl.id}`, name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, source: 'reader', version: 1, schema: 1,
       faces: [{ name: `${dl.sourceName} (${dl.label ?? 'delayed'})`, abilities: [{ kind: 'triggered', event: dl.event, effects: dl.effects }] }] } as unknown as CardBehaviour;
@@ -577,13 +607,16 @@ export function settle(
   let isFirstBatch = true;
   const batch = (events: TableEvent[], overlayEv: OverlayEvent[], extra: GameEvent[] = [], oneEvent = false) => {
     const before = out.table;
-    let overlay = out.overlay;
-    const seqBefore = overlay.seq;
-    for (const e of overlayEv) overlay = applyOverlay(overlay, e);
-    // 603.7c: "whenever … this turn" delayed triggers stop when their time ends (cleanup, end of combat, your next turn).
-    for (const e of overlayEv) for (const dl of overlay.delayed ?? []) if (delayedEnds(dl, e, out.table)) overlay = applyOverlay(overlay, { type: 'delayed_remove', id: dl.id });
+    const seqBefore = out.overlay.seq;
+    const withOverlayEvents = (evs: OverlayEvent[]) => {
+      let o = evs.reduce(applyOverlay, out.overlay);
+      // 603.7c: "whenever … this turn" delayed triggers stop when their time ends (cleanup, end of combat, your next turn).
+      for (const e of evs) for (const dl of o.delayed ?? []) if (delayedEnds(dl, e, out.table)) o = applyOverlay(o, { type: 'delayed_remove', id: dl.id });
+      return o;
+    };
+    let overlay = withOverlayEvents(overlayEv);
     // 701.19 / 614.8: regeneration replaces destruction.
-    const regen = regenerate(events, { table: out.table, overlay }, out.notes, behaviourOf);
+    const regen = regenerate(events, { table: out.table, overlay }, out.notes, behaviourOf, options.choose);
     events = regen.events;
     for (const e of regen.overlayEvents) overlay = applyOverlay(overlay, e);
     // 702.89a: umbra armor replaces the destruction of the enchanted permanent.
@@ -594,8 +627,17 @@ export function settle(
     const overlayOut: OverlayEvent[] = [];
     const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
-    const fish = replaceEvents(events, rctx);
+    const origins: number[] = [];
+    let fish = replaceEvents(events, rctx, origins);
     const toFish = (e: TableEvent) => e.seat === GOLDFISH || (e.type === 'commander_damage' && e.to === GOLDFISH);
+    // 608.2c: "they gain haste", "put a counter on it": every token the creation made, a doubler's included.
+    const minted = mintedMap(events, fish, origins, out.table.nextIid, toFish);
+    if (minted) {
+      fish = fish.flatMap((e) => eventsForMinted(e, minted));
+      extra = extra.map((e) => withMinted(e, minted));
+      overlay = withOverlayEvents(overlayEv.flatMap((e) => eventsForMinted(e, minted)));
+      for (const e of [...regen.overlayEvents, ...armor.overlayEvents]) overlay = applyOverlay(overlay, e);
+    }
     // Skullbriar (counters_remain): its own move keeps its counters (not to a hand or library).
     const keeps = (iid: string) => {
       const c = out.table.cards[iid];
@@ -629,6 +671,7 @@ export function settle(
     });
     // 303.4g: an Aura with nothing to enchant doesn't enter.
     const replaced = options.byHand ? replaced0 : aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes);
+    fillMarks(replaced);
     const fishLife: GameEvent[] = [];
     for (const e of fish) {
       if (e.type === 'commander_damage' && e.to === GOLDFISH) overlay = applyOverlay(overlay, { type: 'commander_damage', to: GOLDFISH, commander: e.commander, amount: e.delta });
@@ -679,6 +722,11 @@ export function settle(
     // "Tokens created with this" / "cards exiled with this": noted on the token or card (it forgets when it moves on).
     const by = isFirstBatch && options.by && out.table.cards[options.by] ? options.by : null;
     const marks = by ? madeWith(first.table, by, first.happened, replaced, behaviourOf) : [];
+    // 400.7, 607.2a: a permanent that enters with an id seen before is a new object: the cards its old self exiled aren't "exiled with" it.
+    if (entered.length) for (const p of first.table.players) for (const iid of p.zones.exile) {
+      const host = first.table.cards[iid]?.chosen?.exiledWith;
+      if (host && entered.includes(host) && !marks.some((m) => m.type === 'choose' && m.iid === iid && m.key === 'exiledWith')) marks.push({ type: 'choose', seat: first.table.cards[iid].owner, iid, key: 'exiledWith', value: null });
+    }
     const second = entry.length || marks.length
       ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }) : [])], overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
@@ -701,18 +749,33 @@ export function settle(
     const wasHere = new Set(before.players.flatMap((p) => p.zones.battlefield));
     const left = new Set(replaced.flatMap((e) => (e.type === 'move' && e.to !== 'battlefield' ? e.iids : [])));
     const flickered = new Set(arrived.filter((iid) => wasHere.has(iid) && left.has(iid)));
-    if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
-    // Layer 2: put the table's controllers in line with control effects (613.1b).
-    let synced = table;
-    const chars = charsFor({ table, overlay }, behaviourOf);
-    const moved: string[] = [];
-    for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
-      const want = chars(iid)?.controller;
-      // 800.4c: the effect that gave it to someone else ended and the player it would go back to has left: it is exiled.
-      if (want !== undefined && want !== table.cards[iid].controller && table.players[want]?.lost && table.players.filter((p) => !p.lost).length > 1) { synced = applyRecorded(synced, { type: 'move', seat: table.cards[iid].owner, iids: [iid], to: 'exile' }); continue; }
-      if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
+    if (flickered.size) {
+      overlay = forgetObjects(overlay, flickered, seqBefore);
+      // What the new object is a copy of was chosen as it entered (707.9), in this very batch: that stays.
+      for (const e of overlayOut) if (e.type === 'copy_exceptions' && flickered.has(e.iid)) overlay = applyOverlay(overlay, e);
     }
-    if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
+    // Layer 2: put the table's controllers in line with control effects (613.1b).
+    // One control effect can depend on another ("you control enchanted creature" works for whoever controls the Aura
+    // now, 303.4e, 613.8): repeated from the table as it then is until nothing moves. (Bounded: effects that chase each other.)
+    let synced = table;
+    let chars = charsFor({ table, overlay }, behaviourOf);
+    const moved: string[] = [];
+    for (let pass = 0; pass < 6; pass++) {
+      const from = synced;
+      const now: string[] = [];
+      for (const iid of from.players.flatMap((p) => p.zones.battlefield)) {
+        const want = chars(iid)?.controller;
+        if (want === undefined || want === from.cards[iid].controller) continue;
+        // 800.4c: the effect that gave it to someone else ended and the player it would go back to has left: it is exiled.
+        if (from.players[want]?.lost && from.players.filter((p) => !p.lost).length > 1) { synced = applyRecorded(synced, { type: 'move', seat: from.cards[iid].owner, iids: [iid], to: 'exile' }); continue; }
+        synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want });
+        now.push(iid);
+      }
+      if (now.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: now, turn: from.turn, base: Object.fromEntries(now.map((iid) => [iid, from.cards[iid].controller])) });
+      for (const iid of now) if (!moved.includes(iid)) moved.push(iid);
+      if (synced === from) break;
+      chars = charsFor({ table: synced, overlay }, behaviourOf);
+    }
     // 506.4: an attacker or blocker whose controller changed, or that stopped being a creature (or became a battle), is removed from combat.
     if (overlay.combat) {
       const leavers = [...overlay.combat.attackers.map((a) => a.iid), ...Object.keys(overlay.combat.blockers)].filter((iid) => {
@@ -722,7 +785,12 @@ export function settle(
       if (leavers.length) overlay = applyOverlay(overlay, { type: 'leave_combat', iids: leavers });
     }
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
-    if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: arrived, turn: table.turn });
+    // 613.7m: permanents that enter at once get timestamps in APNAP order (the active player's first, then turn order;
+    // each player's own in the order they came).
+    const order = apnap({ activeSeat: table.activeSeat, seats: table.players.map((p) => p.seat) });
+    const rank = (iid: string) => { const k = order.indexOf(table.cards[iid]?.controller ?? -1); return k < 0 ? order.length : k; };
+    const stamped = arrived.map((iid, k) => ({ iid, k })).sort((a, b) => rank(a.iid) - rank(b.iid) || a.k - b.k).map((x) => x.iid);
+    if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: stamped, turn: table.turn });
     // 610.3: "exile … until this leaves the battlefield": the source left, so the cards it still holds return right
     // away (no stack, nobody gets priority first), all of them together (610.3d), under their owners' control (610.3c).
     const backNow: TableEvent[] = [];
@@ -733,8 +801,13 @@ export function settle(
       const to = back?.kind === 'move' && typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
       for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) if (to === 'battlefield' && cantEnter(synced, iid)) out.notes.push(cantEnter(synced, iid)!); else backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
     }
+    const since = new Map(overlayEv.flatMap((e) => { const n = e.type === 'delayed_add' ? ageOf(e) : undefined; return n !== undefined && e.type === 'delayed_add' ? [[e.delayed.id, n] as [string, number]] : []; }));
+    // 400.7: a permanent as it was before this batch (603.10a) counts its once-a-turn triggers as the object it then was.
+    const enteredBefore = out.overlay.entered;
+    const lookBack = grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf))
+      .map((l) => (l.zone === 'battlefield' && enteredBefore?.[l.iid]?.seq !== overlay.entered?.[l.iid]?.seq ? { ...l, entered: enteredBefore?.[l.iid]?.seq ?? 0 } : l));
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
-      grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
+      lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf, undefined, since);
     out.table = synced;
     out.overlay = d.overlay;
     // 702.131b: ascend. "Any time you control ten or more permanents": no stack, checked like a state-based action.
@@ -810,7 +883,8 @@ export function settle(
         if (/\bEquipment\b/.test(sub)) return /\bcreature\b/i.test(on.typeLine.split(' — ')[0]) ? null : `${on.name ?? 'that permanent'} isn't a creature`;
         if (!/\bAura\b/.test(sub)) return null;
         // 303.4c: the Aura's "enchant …" no longer describes what it's on (as its own controller reads it).
-        const spec = enchantSpec(behaviourOf(c.copyOf ?? c.defId), c.faceIndex);
+        // (702.103b: a bestowed Aura has enchant creature; when that ends it is a creature again, 702.103f.)
+        const spec = c.chosen?.bestowed ? BESTOW_TARGET : enchantSpec(behaviourOf(c.copyOf ?? c.defId), c.faceIndex);
         // ("Enchant creature card in a graveyard" describes what it took, not what it's on now.)
         if (!spec || (spec.zone && spec.zone !== 'battlefield') || spec.noun === 'card') return null;
         return fitsObject({ ...spec, quantifier: 'a', zone: undefined }, on, { controller: c.controller, sourceIid: iid }) === false ? `it enchants only ${describeEnchant(spec)}` : null;

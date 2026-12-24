@@ -1,32 +1,30 @@
 {
-  "generatedAt": "2026-12-23",
-  "records": 1858,
-  "cardsWithChecks": 1143,
+  "generatedAt": "2026-12-24",
+  "records": 1863,
+  "cardsWithChecks": 1144,
   "tally": {
     "field": {
-      "pass": 1722,
+      "pass": 1724,
       "fail": 0,
       "cannot": 0
     },
     "triggers": {
-      "pass": 157,
+      "pass": 159,
       "fail": 0,
-      "cannot": 7
+      "cannot": 5
     },
     "causes": {
-      "pass": 203,
+      "pass": 212,
       "fail": 0,
-      "cannot": 15
+      "cannot": 6
     }
   },
   "cannot": {
-    "causes: part of it is still done by hand": 5,
-    "causes: its cost can't be paid on the test board": 5,
-    "triggers: the trigger filter uses something the engine can't check yet": 5,
+    "triggers: the trigger filter uses something the engine can't check yet": 3,
     "causes: its \"if\" condition doesn't hold on the test board": 3,
+    "causes: not attached to anything on the test board": 2,
     "causes: targets a spell": 1,
     "triggers: the engine doesn't see \"turned_face_up\" events yet": 1,
-    "causes: no legal target on the test board": 1,
     "triggers: the engine doesn't see \"becomes_target\" events yet": 1
   },
   "fails": []

@@ -23,11 +23,20 @@ import type { Condition, CopyExceptions } from '../behaviour/types';
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { tick } from '../engine/budget';
+import { mergeCopyExceptions } from '../engine/copyExceptions';
 
 export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
 
 /** A chosen target: a card on the table, a player seat, or another item on the stack (for counterspells). */
 export type Target = { iid: string; /** 400.7: the object left the zone it was targeted in: an illegal target from then on, even if the card comes back. */ gone?: true } | { seat: SeatId } | { stackId: string };
+
+const targetKey = (t: Target) => ('seat' in t ? `p${t.seat}` : 'iid' in t ? t.iid : t.stackId);
+
+/** The targets in `chosen` that are new to an item that already had `had` (each once): what just became its target (603.2c, 702.21a). */
+export function newTargets(chosen: Target[], had: Record<string, Target[]> = {}): Target[] {
+  const known = new Set(Object.values(had).flat().filter((t) => !('iid' in t && t.gone)).map(targetKey));
+  return chosen.filter((t) => { const k = targetKey(t); if (known.has(k)) return false; known.add(k); return true; });
+}
 
 export interface StackItem {
   id: string;
@@ -97,10 +106,17 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
+  /** A spell's own cost chose this object ("choose a creature you control"): if it leaves the battlefield, `iid` goes and `lki` keeps it as it last was (608.2h, 400.7). */
+  costChosen?: boolean;
   /** For a "one or more" batch: each object's last known information, by the iid in `iids` (608.2h: "the total power of those creatures"). */
   lkis?: Record<string, NonNullable<TriggerContext['lki']>>;
-  /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
-  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[] };
+  /**
+   * 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack.
+   * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
+   */
+  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[]; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
+  /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */
+  gone?: string[];
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
@@ -190,7 +206,7 @@ export type StackEvent =
   | { type: 'transformed'; iid: string }
   | { type: 'player_left'; seat: SeatId; /** The cards that player owns: a spell that is one of them leaves the stack too, whoever cast it. */ owned?: string[] }
   /** These objects left the zone they were in (400.7): items that target them keep the target, marked as gone (608.2b). */
-  | { type: 'targets_left'; iids: string[] }
+  | { type: 'targets_left'; iids: string[]; /** The ones that left a graveyard: a trigger about one no longer finds that card (603.6, 400.7). */ fromYard?: string[] }
   /**
    * Copy a spell or ability onto the stack (707.10): `times` copies of the item with `id` (still on the
    * stack) or of `item` (the one resolving), controlled by `by`, with the same targets. Copies aren't cast.
@@ -433,7 +449,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
           // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
           cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
           ...(original.kind === 'spell' ? { copy: true } : {}),
-          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: { ...(original.copyExceptions ?? {}), ...(event.exceptions ?? {}) } } : {}),
+          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: mergeCopyExceptions(original.copyExceptions, event.exceptions) } : {}),
         }));
       }
       s.passed = [];
@@ -463,8 +479,13 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     case 'targets_left': {
       const mark = <T extends { targets: Record<string, Target[]> }>(it: T): T => (Object.values(it.targets).flat().some((t) => 'iid' in t && !t.gone && event.iids.includes(t.iid))
         ? { ...it, targets: Object.fromEntries(Object.entries(it.targets).map(([k, ts]) => [k, ts.map((t) => ('iid' in t && event.iids.includes(t.iid) ? { ...t, gone: true as const } : t))])) } : it);
-      s.items = s.items.map(mark);
-      s.pendingTriggers = s.pendingTriggers.map(mark);
+      const about = (it: StackItem): StackItem => {
+        if (it.kind !== 'triggered' || !event.fromYard?.length) return it;
+        const gone = [it.source.iid, it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.fromYard!.includes(x) && !it.context?.gone?.includes(x));
+        return gone.length ? { ...it, context: { ...(it.context ?? {}), gone: [...(it.context?.gone ?? []), ...new Set(gone)] } } : it;
+      };
+      s.items = s.items.map(mark).map(about);
+      s.pendingTriggers = s.pendingTriggers.map(mark).map(about);
       break;
     }
     default: {
