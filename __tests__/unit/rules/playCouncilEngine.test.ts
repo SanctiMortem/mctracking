@@ -231,3 +231,39 @@ describe('PC-12: "creatures you control have base power and toughness X/X until 
     expect(size(g, 'Bear')).toEqual([1, 1]);
   });
 });
+
+describe('PC-13: "put a +1/+1 counter on it, then double the +1/+1 counters on it" with counter doublers (701.10e, 614.1a)', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Scales: ['Enchantment', '', undefined, 1],
+    Season: ['Enchantment', '', undefined, 3],
+    Snake: ['Creature — Snake', '', ['2', '3'], 3],
+    Surge: ['Instant', '', undefined, 3],
+  };
+  const creature = { quantifier: 'a', types: ['creature'], controller: 'you' };
+  const RECORDS = {
+    // "+1/+1 counters put on a creature you control: that many plus one" / "twice that many" / "that many plus one".
+    Scales: rec('Scales', [{ kind: 'replacement', effect: { kind: 'multiply', what: 'counters', counter: '+1/+1', plus: 1, filter: creature } }] as never),
+    Season: rec('Season', [{ kind: 'replacement', effect: { kind: 'multiply', what: 'counters', counter: '+1/+1', factor: 2, filter: creature } }] as never),
+    Snake: rec('Snake', [{ kind: 'replacement', effect: { kind: 'multiply', what: 'counters', plus: 1, filter: creature } }] as never),
+    Surge: rec('Surge', [{ kind: 'spell', effects: [
+      { kind: 'add_counters', what: { quantifier: 'target', types: ['creature'], controller: 'you' }, counter: '+1/+1', amount: 1 },
+      { kind: 'double', what: 'counters', of: { quantifier: 'that' }, counter: '+1/+1' }] }] as never),
+  };
+  // Answering 0 takes the order the engine lists first: the one that gives the most counters.
+  it.each([
+    [[], 0, 2], // 1, then 1 more
+    [['Scales'], 2, 9], // 2 + (1+1) = 4, then 4+1 more
+    [['Scales', 'Season', 'Snake'], 0, 22], // (1+1+1)×2 = 6, then (6+1+1)×2 = 16 more
+  ] as [string[], number, number][])('with %j and %i there already: %i', (doublers, there, total) => {
+    const g = table(CARDS, [['Surge', 'Bear', ...doublers], []], RECORDS, false);
+    g.put(0, 'Bear', ...doublers);
+    const bear = g.field('Bear')[0];
+    if (there) setup(g, { type: 'counter', seat: 0, iid: bear, kind: '+1/+1', delta: there });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Surge'), targets: { t0: [{ iid: bear }] }, pay: { self: true } } as never);
+    settle(g, (q) => (q.kind === 'choose_option' ? 0 : true));
+    expect(g.t.cards[bear].counters).toEqual({ '+1/+1': total });
+    // What is recorded says plain numbers.
+    expect(g.log.some((e) => 'double' in e)).toBe(false);
+  });
+});

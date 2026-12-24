@@ -347,7 +347,14 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
 
   /** The last event of a token creation that got an additional token ("those tokens plus …"), to tell a second one right after it. */
   let plusJust: TableEvent | null = null;
-  for (const e of events) {
+  /**
+   * 701.10e: doubling puts as many counters as are there now: the ones put earlier in this very resolution count as
+   * they were really put (Hardened Scales had made that one counter two). The replacements then apply to that number.
+   */
+  const doubled = ({ double: _, ...put }: Extract<TableEvent, { type: 'counter' }>): TableEvent =>
+    ({ ...put, delta: out.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), table.cards[put.iid]?.counters[put.kind] ?? 0) });
+  for (const event of events) {
+    const e = event.type === 'counter' && event.double ? doubled(event) : event;
     switch (e.type) {
       case 'untap_all': {
         // 502.3: everything of the active player untaps, except what "doesn't untap during its

@@ -340,7 +340,7 @@ export type TableEvent =
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
   | { type: 'transform'; seat: SeatId; iid: string }
-  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean }
+  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean; /** Rules engine: doubling (701.10e): `delta` is set to what is there when it happens, after the replacements of the counters put just before. Never in a recorded event. */ double?: true }
   | { type: 'attach'; seat: SeatId; iid: string; to: string | null }
   | { type: 'arrange'; seat: SeatId; iid: string; pos: { x: number; y: number } }
   | {

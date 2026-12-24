@@ -2490,11 +2490,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'double': {
-        // 701.10f: doubling the counters on a permanent puts that many more on it.
+        // 701.10e: doubling the counters on a permanent puts that many more on it: as many as are there then, so
+        // counters this resolution put just before count as the doublers left them (rules/engine/replace.ts, `double`).
         if (e.what === 'counters' && typeof e.of !== 'string') {
           const iids = objects(e.of, i);
           if (iids === null || !e.counter) return manual(`double the ${e.counter ?? ''} counters`);
-          for (const iid of iids) { const n = countersNow(iid, e.counter); if (n > 0) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n }); }
+          for (const iid of iids) { const n = countersNow(iid, e.counter); if (n > 0) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: e.counter, delta: n, double: true }); }
           return;
         }
         // 701.10d-e: doubling a creature's power gives it +X/+0, X its power (as it is now); the same for toughness.
