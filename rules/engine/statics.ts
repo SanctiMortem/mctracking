@@ -9,7 +9,7 @@ import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffec
 import { charsFor } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
-import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, offTheBattlefield, type ObjInfo, type Perspective } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 
 export interface ActiveStatic {
@@ -148,15 +148,16 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
 }
 
 /** Does a static's object filter cover `obj`? `this` means its source. */
-export function covers(spec: ObjectSpec | undefined, obj: ObjInfo, s: { sourceIid: string; controller: SeatId; attachedTo?: string | null }): boolean | null {
+export function covers(spec: ObjectSpec | undefined, obj: ObjInfo, s: { sourceIid: string; controller: SeatId; attachedTo?: string | null }, amount?: Perspective['amount']): boolean | null {
   if (!spec) return true;
   // "equipped creature", "enchanted creature": the permanent the source is attached to.
   if (spec.quantifier === 'equipped' || spec.quantifier === 'enchanted') {
     if (!s.attachedTo || obj.iid !== s.attachedTo) return false;
-    return fitsObject({ ...spec, quantifier: 'a' }, obj, { controller: s.controller, sourceIid: s.sourceIid });
+    return fitsObject({ ...spec, quantifier: 'a' }, obj, { controller: s.controller, sourceIid: s.sourceIid, amount });
   }
   const q = spec.quantifier === 'each' || spec.quantifier === 'a' || spec.quantifier === 'one_or_more' ? 'a' : spec.quantifier;
-  return fitsObject({ ...spec, quantifier: q }, obj, { controller: s.controller, sourceIid: s.sourceIid });
+  // `amount` works out a number the filter compares with ("power less than this creature's"): without it, unknown.
+  return fitsObject({ ...spec, quantifier: q }, obj, { controller: s.controller, sourceIid: s.sourceIid, amount });
 }
 
 /**
@@ -173,7 +174,7 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   const kept = (ts: number) => !chars.noAbilities || (chars.lostAbilitiesAt !== undefined && ts >= chars.lostAbilitiesAt);
   const extra: Ability[] = [];
   for (const s of activeStatics(view, behaviourOf)) {
-    if (s.effect.kind === 'grant_all' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
+    if (s.effect.kind === 'grant_all' && s.effect.abilities?.length && kept(s.timestamp) && !offTheBattlefield(s.effect.what) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }
