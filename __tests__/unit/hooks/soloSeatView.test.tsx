@@ -49,7 +49,7 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import { GoldfishTable } from '@/components/table/GoldfishTable';
 import { useSeatView } from '@/components/table/seatView';
 import { apply, type TableDeck, type TableEvent } from '@/game';
-import { fixedRolls } from '@/game/actions';
+import { fixedRolls, mulliganEvent, shuffleEvent } from '@/game/actions';
 import { viewerName } from '@/game/faceDown';
 import { useGoldfish } from '@/hooks/useGoldfish';
 import { useRulesEngine } from '@/hooks/useRulesEngine';
@@ -136,5 +136,26 @@ describe('solo against the computer: the board gets the human seat\'s view', () 
       act(() => { fireEvent.press(show); });
       for (const name of SECRETS) expect(drawn()).not.toContain(name);
     }
+  });
+  it('UX-01: Mulligan and Shuffle from the board work against the computer (the view hides the own library)', () => {
+    const g = new LiveTable(CARDS, [['Own Bear', 'Own Hidden', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest', 'Forest'], ['Secret Hand']]);
+    g.t = { ...g.t, phase: 'mulligan', turn: 0 }; // the opening hand, before anyone kept
+    const catalog = buildCatalog([{ seat: 0, defs: Object.values(g.t.defs) }, { seat: 1, defs: Object.values(g.t.defs) }], {});
+    const saved = { v: 1 as const, deckId: 'd0', savedAt: '', state: g.t, log: [] };
+    const { result } = renderHook(() => {
+      const solo = useGoldfish(deckOf(0, g), 'You', { deckId: 'd0', saved });
+      const engine = useRulesEngine(solo, catalog);
+      return { full: solo.state, ...useSeatView(engine.game, engine.rules, true) };
+    });
+    const seq = result.current.full.seq;
+    // What the board sends: built from the view it is given, whose library is placeholders.
+    let ok = false;
+    act(() => { ok = result.current.game.dispatch(mulliganEvent(result.current.game.state, 0)); });
+    expect(ok).toBe(true);
+    expect(result.current.full.seq).toBeGreaterThan(seq);
+    act(() => { ok = result.current.game.dispatch(shuffleEvent(result.current.game.state, 0)); });
+    expect(ok).toBe(true);
+    const all = [...result.current.full.players[0].zones.library, ...result.current.full.players[0].zones.hand];
+    expect(all.every((i) => !!result.current.full.cards[i])).toBe(true);
   });
 });

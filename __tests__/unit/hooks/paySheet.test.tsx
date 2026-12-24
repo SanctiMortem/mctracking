@@ -4,7 +4,7 @@
  * one tap pays; "I paid it myself".
  */
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { PaySheet } from '@/components/table/RulesPanel';
 import type { RulesControls } from '@/hooks/useRulesEngine';
@@ -42,7 +42,12 @@ it('the cost and the floating pool as pips; sources grouped with counts; auto-pa
   expect(screen.getByLabelText('Grove: 1 of 1 untapped')).toBeTruthy();
   fireEvent.press(screen.getByText('Tap 2 and cast'));
   expect(pay).toHaveBeenCalledWith(ask, { sources: forests.slice(0, 2), colors: {} });
+  // UX-07: the row that skips the payment ignores the second half of a double tap on Cast.
   fireEvent.press(screen.getByText('I paid it myself'));
+  expect(pay).toHaveBeenCalledTimes(1);
+  const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+  fireEvent.press(screen.getByText('I paid it myself'));
+  later.mockRestore();
   expect(pay).toHaveBeenLastCalledWith(ask, { self: true });
 });
 
@@ -87,4 +92,11 @@ it('a spell with {X}: the sheet has an X stepper; Tap pays with that X', () => {
   expect(setPayX).toHaveBeenCalledWith(2);
   fireEvent.press(screen.getByText('Tap 2 and cast'));
   expect(pay).toHaveBeenCalledWith(ask, { sources: forests, colors: {} });
+});
+
+it("UX-04: the button that pays sits in the sheet's fixed footer, not at the end of the scrolled list", () => {
+  sheet(undefined);
+  const footer = within(screen.getByTestId('panel-footer'));
+  expect(footer.getByText('Tap 2 and cast')).toBeTruthy();
+  expect(footer.queryByText('I paid it myself')).toBeNull();
 });

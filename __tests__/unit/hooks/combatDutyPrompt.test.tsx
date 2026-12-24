@@ -21,11 +21,11 @@ it('forced attackers open picked, marked "Required", with the reason; one can st
   expect(screen.getByTestId('choice-forced')).toBeTruthy();
   expect(screen.getByText('⚔ Bear attacks each combat if able (Warlord)')).toBeTruthy();
   expect(screen.getAllByText('Required · picked')).toHaveLength(2);
-  fireEvent.press(screen.getByText('Confirm (2)'));
+  fireEvent.press(screen.getByText('Attack with 2'));
   expect(answer).toHaveBeenLastCalledWith([id('Bear'), id('Cub')]);
   // Taken out: its mark says so, and the declaration goes to the engine as the player made it.
   fireEvent.press(screen.getByLabelText('Cub'));
   expect(screen.getByText('Required · tap to pick')).toBeTruthy();
-  fireEvent.press(screen.getByText('Confirm (1)'));
+  fireEvent.press(screen.getByText('Attack with 1'));
   expect(answer).toHaveBeenLastCalledWith([id('Bear')]);
 });

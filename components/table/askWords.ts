@@ -1,0 +1,64 @@
+/**
+ * What the rules engine says, in a player's words — changed only as it is DRAWN. The engine's own text
+ * stays as it is in the state: the computer player reads it (rules/ai), and so do the logs.
+ */
+import { tw } from './words';
+
+/** "(603.3b)", ", 508.1h)": rule numbers are for us, not for the player. Other words in the brackets stay. */
+export function plainWords(text: string): string {
+  const N = '\\d{3}(?:\\.\\d+[a-z]*)?';
+  return text
+    .replace(new RegExp(`\\s*\\((?:${N})(?:,\\s*${N})*\\)`, 'g'), '')
+    .replace(new RegExp(`,\\s*${N}(?=[,)])`, 'g'), '')
+    .trim();
+}
+
+export type AskKind = 'attack' | 'block' | 'other';
+
+/** What kind of question this is, from the engine's own words. */
+export function askKind(text: string): AskKind {
+  if (/\battack\b.*\bwith which creatures\?/i.test(text)) return 'attack';
+  if (/\bblock with which creatures\?/i.test(text)) return 'block';
+  return 'other';
+}
+
+const SHAPES: [RegExp, string][] = [
+  [/^attack (.+) with which creatures\?$/i, 'ask.attackWho'],
+  [/^attack with which creatures\?$/i, 'ask.attack'],
+  [/^block with which creatures\?$/i, 'ask.block'],
+  [/^(.+) blocks which attacker\?$/i, 'ask.blocksWhich'],
+  [/^(.+) attacks whom\?$/i, 'ask.attacksWhom'],
+  [/^(.+), target which player\?$/i, 'ask.targetPlayer'],
+  [/^choose X for (.+)$/i, 'ask.chooseX'],
+  [/^kick (.+)\?$/i, 'ask.kick'],
+  [/^choose a target for ([^(]+)$/i, 'ask.targetFor'],
+  [/^order your triggers\b.*$/i, 'ask.orderTriggers'],
+  [/^discard (\d+) — your maximum hand size is (\d+)$/i, 'ask.handSize'],
+];
+
+/** "You: attack Computer with which creatures?" → "Which creatures attack Computer?". `you`: this phone's seat's name. */
+export function askWords(text: string, you?: string): string {
+  let s = plainWords(text);
+  if (you && s.startsWith(`${you}: `)) s = s.slice(you.length + 2);
+  for (const [re, key] of SHAPES) {
+    const m = s.match(re);
+    if (m) return tw(key, { name: (m[1] ?? '').trim(), max: m[2] ?? '' });
+  }
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** The line under a question's title: what sort of choice it is. */
+export function askSub(text: string, kind: string | undefined, order: boolean): string {
+  const k = askKind(text);
+  if (k !== 'other') return tw(k === 'attack' ? 'ask.subAttack' : 'ask.subBlock');
+  if (kind === 'targets') return tw('ask.subTarget');
+  return tw(order ? 'ask.subOrder' : 'ask.sub');
+}
+
+/**
+ * The engine's notes that ask the players to DO something. It words every one of those as "… by hand", "check …"
+ * or "the engine can't / doesn't …" (rules/engine/live.ts asInstruction); the rest only report what it did.
+ */
+export function notesToDo(notes: string[]): string[] {
+  return notes.filter((n) => !/^By hand: /.test(n) && /by hand|\bcheck\b|the engine |keep it in mind|\bremember\b/i.test(n)).map(plainWords);
+}

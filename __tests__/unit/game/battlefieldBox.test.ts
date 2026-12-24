@@ -46,15 +46,15 @@ describe('battlefieldBox', () => {
     expect(box.y + box.height / 2).toBeCloseTo(o.y + CARD_H / 2, 3);
   });
 
-  it('many cards: everything inside, with half a card of margin, and narrower than the mat early on', () => {
+  it('many cards: everything inside, with a sliver of margin at the sides (wide rows make cards small on a phone), and narrower than the mat early on', () => {
     let t = table();
     const ids = bears(t, 5);
     t = apply(t, { type: 'move', seat: 0, iids: ids, to: 'battlefield' });
     const box = battlefieldBox(t, mine);
     for (const id of ids) {
       const o = cardOrigin(mine, t.cards[id].pos!);
-      expect(o.x).toBeGreaterThanOrEqual(box.x + CARD_W / 2 - 0.01);
-      expect(o.x + CARD_W).toBeLessThanOrEqual(box.x + box.width - CARD_W / 2 + 0.01);
+      expect(o.x).toBeGreaterThanOrEqual(box.x + CARD_W * 0.15 - 0.01);
+      expect(o.x + CARD_W).toBeLessThanOrEqual(box.x + box.width - CARD_W * 0.15 + 0.01);
     }
     expect(box.width).toBeLessThan(mine.width);
     expect(box.height).toBeLessThan(mine.height / 2);

@@ -9,6 +9,8 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 
+import type { TableEvent } from '@/game';
+import { mulliganEvent, shuffleEvent } from '@/game/actions';
 import { snapshotFor, viewFor } from '@/game/view';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import type { BoardGame } from './GoldfishTable';
@@ -24,7 +26,14 @@ export function useSeatView(game: BoardGame, rules: RulesControls | null, on: bo
     return Promise.resolve();
   }, [state]);
   const shown = useMemo(() => (on ? viewFor(state, SEAT, peek ?? undefined) : state), [on, state, peek]);
-  const shownGame = useMemo<BoardGame>(() => (on ? { ...game, state: shown, peek: doPeek } : game), [on, game, shown, doPeek]);
+  // UX-01: the board's own library is placeholders in this view, so a mulligan or a shuffle it builds names
+  // cards that aren't there and is refused. Those two are made again from the whole game (the phone has it).
+  const dispatch = game.dispatch;
+  const seatDispatch = useCallback<BoardGame['dispatch']>((events) => {
+    const fix = (e: TableEvent): TableEvent => (e.type === 'mulligan' ? mulliganEvent(state, e.seat) : e.type === 'shuffle' ? shuffleEvent(state, e.seat) : e);
+    return dispatch(events === null ? null : Array.isArray(events) ? events.map(fix) : fix(events));
+  }, [dispatch, state]);
+  const shownGame = useMemo<BoardGame>(() => (on ? { ...game, state: shown, peek: doPeek, dispatch: seatDispatch } : game), [on, game, shown, doPeek, seatDispatch]);
   const snap = rules?.snap;
   const shownRules = useMemo(() => (on && rules && snap ? { ...rules, snap: snapshotFor(snap, SEAT) } : rules), [on, rules, snap]);
   return { game: shownGame, rules: shownRules };

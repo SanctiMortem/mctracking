@@ -92,7 +92,12 @@ it('a narrow phone (Gabo, playing the computer): the bar goes compact — the pa
   const big = screen.getByText('Next step');
   expect(big.props.adjustsFontSizeToFit).toBe(true);
   const flat = (s: unknown) => Object.assign({}, ...([s].flat(4).filter(Boolean) as object[]));
-  expect(flat(screen.getByTestId('pass-setting').props.style).width).toBeLessThanOrEqual(46);
+  expect(flat(screen.getByTestId('pass-setting').props.style).width).toBeLessThanOrEqual(50);
+  // UX-06: beside the setting and End turn it used to shrink to "N…"; it keeps its width and says where it goes.
+  const btn = flat(screen.getByLabelText('Next step').props.style);
+  expect(btn.minWidth).toBeGreaterThanOrEqual(84);
+  expect(btn.flexShrink).toBe(0);
+  expect(screen.getByText('to combat')).toBeTruthy();
   fireEvent.press(screen.getByTestId('pass-setting'));
   expect(screen.getByTestId('pass-pop')).toBeTruthy();
 });

@@ -35,7 +35,7 @@ it('five identical tokens are one pile; the stepper picks how many; the answer h
   expect(screen.getByLabelText('3 of 5')).toBeTruthy();
   fireEvent.press(screen.getByText('−'));
   fireEvent.press(screen.getByLabelText('Bear'));
-  fireEvent.press(screen.getByText('Confirm (3)'));
+  fireEvent.press(screen.getByText('Attack with 3'));
   const picked = answer.mock.calls[0][0] as string[];
   expect(picked).toHaveLength(3);
   expect(picked.filter((x) => t.cards[x].isToken)).toHaveLength(2);
@@ -49,7 +49,7 @@ it('All takes the whole pile', () => {
   render(<QuestionBody q={{ kind: 'choose_objects', seat: 0, among: field, min: 0, max: field.length, text: 'Gabo: attack Ana with which creatures?' }} state={t} answer={answer} />);
   fireEvent.press(screen.getByLabelText('Soldier ×5'));
   fireEvent.press(screen.getByText('All'));
-  fireEvent.press(screen.getByText('Confirm (5)'));
+  fireEvent.press(screen.getByText('Attack with 5'));
   expect((answer.mock.calls[0][0] as string[]).every((x) => t.cards[x].isToken)).toBe(true);
 });
 

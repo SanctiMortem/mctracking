@@ -51,10 +51,10 @@ export function StackDetails({ state, rules, item, info: given, compact }: { sta
 const createStyles = (t: AppTheme) => ({
   wrap: { gap: 3, marginTop: 3 },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 4 },
-  chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 3, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.priority },
+  chip: { maxWidth: '100%' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 3, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.priority },
   glyph: { fontFamily: MANA_FONT, fontSize: 11, color: t.colors.text.primary },
   icon: { color: t.colors.text.primary },
-  chipText: { color: t.colors.text.primary, fontSize: 11, fontWeight: '600' as const },
+  chipText: { flexShrink: 1, color: t.colors.text.primary, fontSize: 11, fontWeight: '600' as const },
   mode: { color: t.colors.text.primary, fontSize: 12, lineHeight: 16 },
   given: { color: t.colors.text.secondary, fontSize: 11, fontStyle: 'italic' as const },
 });

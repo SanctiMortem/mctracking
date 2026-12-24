@@ -47,6 +47,7 @@ import { faceUpCost } from '@/rules/engine/faceDown';
 import type { ManaPool } from '@/rules/engine/mana';
 
 export interface CardAction {
+  /** In English always: it is also how the board tells actions apart. Drawn through actionWords (components/table/actionWords.ts). */
   label: string;
   hint?: string;
   onPress: () => void;
@@ -776,7 +777,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (zone && zone !== 'battlefield' && (zone !== 'library' || grant) && !onStack) {
       // 716.3d: a land exiled on an adventure is played from there (a land drop), by the player who cast its Adventure.
       const landAway = isLand && zone === 'exile' && !grant && (s.adventures ?? []).includes(iid) && card.owner === SEAT;
-      if (isLand && (zone === 'hand' || grant?.mode === 'play' || landAway)) { const d = why({ kind: 'land' }); out.push({ label: landFace(1) ? tw('cast.playAsLand', { name: def!.faces![0].name }) : 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, ...(landFace(1) ? { face: 0 } : {}) }); } }); }
+      if (isLand && (zone === 'hand' || grant?.mode === 'play' || landAway)) { const d = why({ kind: 'land' }); out.push({ label: landFace(1) ? `Play as land: ${def!.faces![0].name}` : 'Play land', hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, ...(landFace(1) ? { face: 0 } : {}) }); } }); }
       // 305.9, 716.3: a land with an Adventure: the land is played, its Adventure is cast as a spell.
       const landTrip = isLand && layoutOf(def) === 'adventure' && b?.faces.length === 2 && !landAway ? halvesOf(def)?.[1] : undefined;
       if (landTrip && (zone === 'hand' || grant)) {
@@ -789,7 +790,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       // Shown greyed out with why when the land drop is used or it isn't the time (305.1-2), never hidden.
       if ((zone === 'hand' || grant?.mode === 'play') && back && landFace(1)) {
         const d = why({ kind: 'land' });
-        out.push({ label: tw('cast.playAsLand', { name: back.name }), hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, face: 1 }); } });
+        out.push({ label: `Play as land: ${back.name}`, hint: d ?? 'your land for the turn', disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid, face: 1 }); } });
       }
       if (!isLand) {
         // A modal double-faced card's front is cast at its own face's timing (an instant // land at instant speed).
@@ -821,7 +822,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
           if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · ${isOmen(def) ? tw('cast.omenThen') : `then exiled, to cast ${halves[0].name} later`}`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
         } else if (halves && layout === 'room') {
           halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
-        } else out.push({ label: mdfc ? tw('cast.castFace', { name: def!.faces![0].name }) : 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        } else out.push({ label: mdfc ? `Cast ${def!.faces![0].name}` : 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
         // 712.11b: a modal double-faced card's back face that isn't a land is cast as that face (its cost is paid by hand).
         if (back && isModalDfc(def) && !/\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
           const db = why({ kind: 'cast', typeLine: back.typeLine ?? '', half: 1 });

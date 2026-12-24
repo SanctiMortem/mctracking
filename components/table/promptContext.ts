@@ -5,11 +5,16 @@
  */
 import type { SeatId, TableState } from '@/game';
 import type { RulesSnapshot } from '@/rules/engine/live';
+import type { StackItem } from '@/rules/stack/stack';
 import { effectWords } from '@/rules/stack/words';
+
+import { tw } from './words';
 
 export interface PromptContext {
   /** "Triggered ability", "Activated ability", "Spell". */
   kind: string;
+  /** The stack item that asks (its ability's own printed words are read from the card). */
+  item: StackItem;
   source: string;
   /** The source on the table (tap: its details), or null. */
   sourceIid: string | null;
@@ -42,7 +47,8 @@ export function promptContext(state: TableState, snap: RulesSnapshot, viewer: Se
     does = '';
   }
   return {
-    kind: item.kind === 'spell' ? 'Spell' : item.kind === 'triggered' ? 'Triggered ability' : 'Activated ability',
+    kind: tw(item.kind === 'spell' ? 'ctx.spell' : item.kind === 'triggered' ? 'ctx.triggered' : 'ctx.activated'),
+    item,
     source: item.source.name,
     sourceIid,
     controller: item.controller === viewer ? 'you' : state.players[item.controller]?.name ?? 'a player',
@@ -53,5 +59,6 @@ export function promptContext(state: TableState, snap: RulesSnapshot, viewer: Se
 
 /** One line: "Triggered ability of Selvala (yours), from Legolas's Quick Reflexes: deal damage … ". */
 export function contextLine(c: PromptContext): string {
-  return `${c.kind} of ${c.source} (${c.controller === 'you' ? 'yours' : c.controller + "'s"})${c.grantedBy ? `, given by ${c.grantedBy}` : ''}: ${c.does}`;
+  const whose = c.controller === 'you' ? tw('ctx.yours') : tw('ctx.theirs', { name: c.controller });
+  return `${tw('ctx.of', { kind: c.kind, name: c.source, whose })}${c.grantedBy ? tw('ctx.givenBy', { name: c.grantedBy }) : ''}: ${c.does}`;
 }

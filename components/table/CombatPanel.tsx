@@ -18,6 +18,8 @@ import type { CombatState } from '@/rules/state/overlay';
 import { cardName, whomName } from './combatMarks';
 import { combatTable } from './combatTable';
 import { tableStyles } from './Sheet';
+import { stackCardWidth } from './tableLayout';
+import { turnMarks } from './turnMarks';
 import { tw } from './words';
 import { useCombatLook } from './combatLook';
 import { Z } from './layers';
@@ -58,12 +60,22 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
   const calm = useCombatLook() === 'calm';
   const { width: winW } = useWindowDimensions();
   const table = useMemo(() => combatTable(state, behaviourOf), [state, behaviourOf]);
-  const [folded, setFolded] = useState(false);
+  // On a phone it starts as one line: open, it covered most of the table during every combat (UX-02).
+  const [folded, setFolded] = useState(winW < 600);
   if (!table) return null;
   if (folded && !over) {
+    const snap = snapshotOf(state);
+    const stackUp = winW < 600 && !!snap?.stack.items.length;
+    // Combat is over and something is on the stack: that is what matters now, and there is no room for both.
+    if (stackUp && !table.planned) return null;
+    // Under the turn pill, and under "Ana to act" when that one is there too.
+    const acting = state.players.length > 1 ? turnMarks(state).acting : null;
+    const top = acting !== null && acting !== 0 ? 70 : 40;
+    const hit = table.totals.find((t) => t.took > 0);
+    const words = hit ? tw(table.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }) : table.title;
     return (
-      <Pressable style={[styles.chip, calm && styles.chipCalm]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={tw('combat.show')}>
-        <Text style={styles.chipText} numberOfLines={1}>{`⚔ ${table.title}`}</Text>
+      <Pressable style={[styles.chip, calm && styles.chipCalm, { top }, stackUp && { maxWidth: winW - stackCardWidth(winW) - 24 }]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={`${words}. ${tw('combat.show')}`} testID="combat-chip" hitSlop={6}>
+        <Text style={styles.chipText} numberOfLines={1}>{`⚔ ${words}`}</Text>
       </Pressable>
     );
   }
@@ -81,12 +93,13 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
             <Text style={[styles.cell, styles.colName, styles.headText]}>{tw('combat.attacker')}</Text>
             <Text style={[styles.cell, styles.colAgainst, styles.headText]}>{tw('combat.against')}</Text>
             <Text style={[styles.cell, styles.colDamage, styles.headText]}>{tw('combat.damage')}</Text>
-            <Text style={[styles.cell, styles.colDied, styles.headText]}>{tw('combat.died')}</Text>
+            {table.planned ? null : <Text style={[styles.cell, styles.colDied, styles.headText]}>{tw('combat.died')}</Text>}
           </View>
           {table.rows.map((r) => {
             const against = r.blockedBy.length ? `${r.against}\n${tw('combat.blockedBy', { names: r.blockedBy.map((b) => b.name).join(', ') })}` : `${r.against} · ${tw('combat.unblocked')}`;
-            const damage = [r.dealt ? tw('combat.dealtShort', { n: r.dealt }) : null, r.taken ? tw('combat.takenShort', { n: r.taken }) : null].filter(Boolean).join('\n') || '0';
-            const died = r.died.length ? r.died.join(', ') : '—';
+            const damage = [r.dealt ? tw(r.count > 1 ? 'combat.dealtEach' : 'combat.dealtShort', { n: r.dealt }) : null, r.taken ? tw('combat.takenShort', { n: r.taken }) : null].filter(Boolean).join('\n') || '0';
+            // Nobody has died before the damage: the column waits.
+            const died = table.planned ? '' : r.died.length ? r.died.join(', ') : '—';
             const name = r.count > 1 ? `${r.name} ×${r.count}` : r.name;
             return (
               <Pressable
@@ -94,13 +107,13 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                 onPress={onOpen && state.cards[r.iids[0]] ? () => onOpen(r.iids[0]) : undefined}
                 accessibilityRole="button"
-                accessibilityLabel={`${name}. ${against.replace('\n', ', ')}. ${damage.replace('\n', ', ')}. ${tw('combat.died')}: ${died}`}
+                accessibilityLabel={`${name}. ${against.replace('\n', ', ')}. ${damage.replace('\n', ', ')}.${died ? ` ${tw('combat.died')}: ${died}` : ''}`}
                 testID="combat-row"
               >
                 <Text style={[styles.cell, styles.colName, styles.nameText]}>{name}</Text>
                 <Text style={[styles.cell, styles.colAgainst]}>{against}</Text>
                 <Text style={[styles.cell, styles.colDamage, styles.num]}>{damage}</Text>
-                <Text style={[styles.cell, styles.colDied, r.died.length ? styles.diedText : styles.mutedText]}>{died}</Text>
+                {table.planned ? null : <Text style={[styles.cell, styles.colDied, r.died.length ? styles.diedText : styles.mutedText]}>{died}</Text>}
               </Pressable>
             );
           })}
@@ -108,7 +121,7 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
           {table.totals.map((t) => (
             <Text key={t.seat} style={styles.total} testID="combat-total">
               <Text style={styles.nameText}>{t.name}</Text>
-              {` · ${tw('combat.took', { n: t.took })}`}
+              {` · ${tw(table.planned ? 'combat.willTake' : 'combat.took', { n: t.took })}`}
               {t.commander ? ` · ${tw('combat.commander', { n: t.commander })}` : ''}
               {` · ${table.planned ? tw('combat.life', { from: t.lifeBefore, to: t.life }) : tw('combat.lifeNow', { n: t.life })}`}
             </Text>
@@ -153,6 +166,7 @@ const createStyles = tableStyles((T) => ({
   section: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, marginTop: 4 },
   line: { fontFamily: T.font, color: T.text, fontSize: 13 },
   dealt: { color: T.muted },
-  chip: { position: 'absolute', right: 8, top: 8, maxWidth: '60%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: T.danger, zIndex: Z.combat },
+  // Under the turn pill.
+  chip: { position: 'absolute', right: 8, top: 40, minHeight: 32, justifyContent: 'center', maxWidth: '75%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: T.danger, zIndex: Z.combat },
   chipText: { fontFamily: T.fontMedium, color: T.text, fontSize: 12 },
 }));

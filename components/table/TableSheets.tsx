@@ -27,19 +27,12 @@ import { tokenArtQuery, tokenFits, type TokenArtResult } from '@/services/tokenA
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
+import { actionWords, hintWords } from './actionWords';
 
 const SEAT = 0;
 
-export const ZONE_LABEL: Record<ZoneId, string> & { phased: string } = {
-  library: 'Library',
-  hand: 'Hand',
-  battlefield: 'Battlefield',
-  graveyard: 'Graveyard',
-  exile: 'Exile',
-  command: 'Command zone',
-  // Rules engine: a phased-out permanent (702.26). Not a real zone: it's on the board, faded.
-  phased: 'Phased out',
-};
+/** A zone's name in the app's language. 'phased' (rules engine, 702.26) isn't a real zone: it's on the board, faded. */
+export const zoneName = (zone: ZoneId | 'phased'): string => tw(`zone.${zone}`);
 
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
 type MoveTarget = { label: string; to: ZoneId; where?: 'top' | 'bottom' };
@@ -95,13 +88,13 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   const move = (to: ZoneId, where?: 'top' | 'bottom') => run({ type: 'move', seat: SEAT, iids: [iid], to, where });
 
   const allTargets: MoveTarget[] = [
-    { label: 'Hand', to: 'hand' },
-    { label: 'Battlefield', to: 'battlefield' },
-    { label: 'Graveyard', to: 'graveyard' },
-    { label: 'Exile', to: 'exile' },
-    { label: 'Library top', to: 'library', where: 'top' },
-    { label: 'Library bottom', to: 'library', where: 'bottom' },
-    ...(isCommander ? [{ label: 'Command zone', to: 'command' as ZoneId }] : []),
+    { label: tw('zone.hand'), to: 'hand' },
+    { label: tw('zone.battlefield'), to: 'battlefield' },
+    { label: tw('zone.graveyard'), to: 'graveyard' },
+    { label: tw('zone.exile'), to: 'exile' },
+    { label: tw('zone.libraryTop'), to: 'library', where: 'top' },
+    { label: tw('zone.libraryBottom'), to: 'library', where: 'bottom' },
+    ...(isCommander ? [{ label: tw('zone.command'), to: 'command' as ZoneId }] : []),
   ];
   const targets = allTargets.filter((t) => t.to !== zone || t.to === 'library');
 
@@ -117,7 +110,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   }
 
   return (
-    <Sheet visible title={face.name} subtitle={`${ZONE_LABEL[zone]}${card.faceDown ? ' · face down' : ''}${card.isToken ? ' · token' : ''}${chosenSubtitle(state, card)}`} onClose={onClose}>
+    <Sheet visible title={face.name} subtitle={`${zoneName(zone)}${card.faceDown ? ` · ${tw('card.isFaceDown')}` : ''}${card.isToken ? ` · ${tw('card.isToken')}` : ''}${chosenSubtitle(state, card)}`} onClose={onClose}>
       <View style={styles.preview}>
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
@@ -125,22 +118,22 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {(permissionLines?.(iid) ?? []).map((line) => <Text key={line} style={styles.permission} testID="card-permission">{line}</Text>)}
 
       {(engineActions?.(iid) ?? []).map((a, i) => (
-        <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(); }} />
+        <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={actionWords(a.label)} hint={hintWords(a.hint)} onPress={() => { a.onPress(); onClose(); }} />
       ))}
 
       {(zone as string) === 'phased' && (
-        <SheetAction primary label="Phase in" hint="it comes back as it was; it would by itself in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
+        <SheetAction primary label={tw('card.phaseIn')} hint="it comes back as it was; it would by itself in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
       )}
 
       {zone === 'battlefield' && (
         <>
-          <SheetAction primary label={card.tapped ? 'Untap' : 'Tap'} onPress={() => run({ type: 'tap', seat: SEAT, iids: [iid], tapped: !card.tapped })} />
-          <SheetAction label="Counters…" onPress={() => { onClose(); onCounters(iid); }} />
-          <SheetAction label={card.faceDown ? 'Turn face up' : 'Turn face down'} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: !card.faceDown })} />
+          <SheetAction primary label={tw(card.tapped ? 'card.untap' : 'card.tap')} onPress={() => run({ type: 'tap', seat: SEAT, iids: [iid], tapped: !card.tapped })} />
+          <SheetAction label={tw('card.counters')} onPress={() => { onClose(); onCounters(iid); }} />
+          <SheetAction label={tw(card.faceDown ? 'card.faceUp' : 'card.faceDown')} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: !card.faceDown })} />
           {def?.faces && def.faces.length > 1 ? (
             <SheetAction label="Transform" hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
-          <SheetAction label="Make a copy" hint="token" onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
+          <SheetAction label={tw('card.copy')} hint="token" onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
           {onChangeArt && card.isToken && !card.faceDown && !card.copyOf && card.controller === SEAT && artable(def) ? (
             <SheetAction label={tw('tokenArt.changeArt')} hint={tw('tokenArt.changeArtHint')} onPress={() => { onClose(); onChangeArt(def.id); }} />
           ) : null}
@@ -155,11 +148,11 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
               ) : null}
             </>
           ) : null}
-          {engineActions ? <SheetAction label="Phase out" hint="with what's attached; back in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
+          {engineActions ? <SheetAction label={tw('card.phaseOut')} hint="with what's attached; back in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
           {card.attachedTo ? (
-            <SheetAction label="Unattach" onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
+            <SheetAction label={tw('card.unattach')} onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
           ) : (
-            <SheetAction label="Attach to a card…" onPress={() => { onClose(); onAttachPick(iid); }} />
+            <SheetAction label={tw('card.attach')} onPress={() => { onClose(); onAttachPick(iid); }} />
           )}
         </>
       )}
@@ -168,10 +161,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
         <>
           {/* Rules engine on: Cast / Play land (above) follow the rules; this is the hand move that skips them. */}
           {engineActions
-            ? <SheetAction label={/\bLand\b/.test((face.typeLine ?? '').split(' — ')[0]) ? 'Put onto battlefield (ignore rules)' : 'Play'} hint={/\bLand\b/.test((face.typeLine ?? '').split(' — ')[0]) ? "doesn't use your land drop" : 'onto the battlefield by hand, not cast'} onPress={() => move('battlefield')} />
-            : <SheetAction primary label="Play" onPress={() => move('battlefield')} />}
+            ? <SheetAction label={tw('card.putHand')} hint={/\bLand\b/.test((face.typeLine ?? '').split(' — ')[0]) ? tw('card.putHandLand') : tw('card.putHandHint')} onPress={() => move('battlefield')} />
+            : <SheetAction primary label={tw('card.play')} onPress={() => move('battlefield')} />}
           <SheetAction
-            label="Play face down"
+            label={tw('card.playFaceDown')}
             hint="morph, manifest"
             onPress={() =>
               run([
@@ -181,7 +174,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
             }
           />
           <SheetAction
-            label="Exile face down"
+            label={tw('card.exileFaceDown')}
             hint="foretell"
             onPress={() =>
               run([
@@ -195,7 +188,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
 
       {zone === 'command' && (
         engineActions
-          ? <SheetAction label="Put onto battlefield (ignore rules)" hint="not cast, no tax paid" onPress={() => move('battlefield')} />
+          ? <SheetAction label={tw('card.putHand')} hint={tw('card.putHandCommand')} onPress={() => move('battlefield')} />
           : <SheetAction primary label="Cast" hint={tax > 0 ? `tax +${tax}` : 'no tax yet'} onPress={() => move('battlefield')} />
       )}
 
@@ -212,10 +205,10 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {foreign ? null : (
         <>
           {zone === 'exile' && card.faceDown ? (
-            <SheetAction label="Turn face up" onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: false })} />
+            <SheetAction label={tw('card.faceUp')} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: false })} />
           ) : null}
 
-          <SectionLabel>Move to</SectionLabel>
+          <SectionLabel>{tw('card.moveTo')}</SectionLabel>
           <ChipRow>
             {targets.map((t) => (
               <Chip key={t.label} label={t.label} onPress={() => move(t.to, t.where)} />
@@ -295,14 +288,14 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
     }
   };
 
-  const title = zone === 'library' ? 'Search library' : readOnly ? `${state.players[seat]?.name ?? 'Their'}'s ${ZONE_LABEL[zone].toLowerCase()}` : ZONE_LABEL[zone];
+  const title = zone === 'library' ? tw('zone.search') : readOnly ? tw('zone.theirs', { name: state.players[seat]?.name ?? '', zone: zoneName(zone).toLowerCase() }) : zoneName(zone);
   const allTargets: MoveTarget[] = [
-    { label: 'Hand', to: 'hand' },
-    { label: 'Battlefield', to: 'battlefield' },
-    { label: 'Graveyard', to: 'graveyard' },
-    { label: 'Exile', to: 'exile' },
-    { label: 'Library top', to: 'library', where: 'top' },
-    { label: 'Library bottom', to: 'library', where: 'bottom' },
+    { label: tw('zone.hand'), to: 'hand' },
+    { label: tw('zone.battlefield'), to: 'battlefield' },
+    { label: tw('zone.graveyard'), to: 'graveyard' },
+    { label: tw('zone.exile'), to: 'exile' },
+    { label: tw('zone.libraryTop'), to: 'library', where: 'top' },
+    { label: tw('zone.libraryBottom'), to: 'library', where: 'bottom' },
   ];
   const targets = allTargets.filter((t) => t.to !== zone);
   // The engine's actions for the picked card (in another player's zone too: a card you were told you may play).
@@ -311,7 +304,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
   const status = selected ? permanentStatus(state, selected).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')) : [];
   const statusRows = status.map((line) => <Text key={line} style={styles.empty}>{line}</Text>);
   const actionRows = [...actions.map((a, i) => (
-    <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={a.label} hint={a.hint} onPress={() => { a.onPress(); onClose(false); }} />
+    <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={actionWords(a.label)} hint={hintWords(a.hint)} onPress={() => { a.onPress(); onClose(false); }} />
   )), ...(onByHand && selected && zone !== 'library' ? [<SheetAction key="by-hand" label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { const at = selected; onClose(false); onByHand(at); }} />] : [])];
 
   return (
@@ -320,13 +313,13 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
         <TextInput
           value={filter}
           onChangeText={setFilter}
-          placeholder="Filter by name"
+          placeholder={tw('zone.filter')}
           placeholderTextColor={T.muted}
           style={styles.input}
           autoCorrect={false}
         />
       ) : null}
-      {ids.length === 0 ? <Text style={styles.empty}>Nothing here.</Text> : null}
+      {ids.length === 0 ? <Text style={styles.empty}>{tw('zone.empty')}</Text> : null}
       <FlatList
         data={ids}
         key={columns}
@@ -397,9 +390,9 @@ type LookDest = 'top' | 'bottom' | 'hand' | 'graveyard' | 'exile';
 const LOOK_DESTS: { id: LookDest; label: string }[] = [
   { id: 'top', label: 'Top' },
   { id: 'bottom', label: 'Bottom' },
-  { id: 'hand', label: 'Hand' },
+  { id: 'hand', label: tw('zone.hand') },
   { id: 'graveyard', label: 'Grave' },
-  { id: 'exile', label: 'Exile' },
+  { id: 'exile', label: tw('zone.exile') },
 ];
 
 interface LookTopProps {
@@ -788,17 +781,17 @@ export function LogSheet({ visible, log, onClose, copyState, revealLine, onRevea
   const onCopy = async () => {
     if (!copyState) return;
     const text = copyState();
-    if (await copyText(text)) { setCopied('Copied: paste it in a message'); return; }
+    if (await copyText(text)) { setCopied(tw('log.copied')); return; }
     try {
       await Share.share({ message: text });
       setCopied(null);
     } catch {
-      setCopied("Couldn't copy it");
+      setCopied(tw('log.copyFailed'));
     }
   };
   return (
-    <Sheet visible={visible} title="Game log" subtitle={`${log.length} entries`} onClose={onClose} scroll={false}>
-      {copyState ? <SheetAction label="Copy game state" hint={copied ?? 'the exact position, to send if the game misbehaves'} onPress={onCopy} /> : null}
+    <Sheet visible={visible} title={tw('menu.log')} subtitle={tw('log.count', { n: log.length })} onClose={onClose} scroll={false}>
+      {copyState ? <SheetAction label={tw('log.copy')} hint={copied ?? tw('log.copyHint')} onPress={onCopy} /> : null}
       <FlatList
         data={lines}
         keyExtractor={(l, i) => `${l.seq}-${i}`}

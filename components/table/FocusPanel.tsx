@@ -21,7 +21,8 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
 import { MANA_FONT, splitGlyph } from './cardIcons';
 import { tableStyles, useTableColors } from './Sheet';
-import { ZONE_LABEL } from './TableSheets';
+import { zoneName } from './TableSheets';
+import { actionWords, hintWords } from './actionWords';
 import { LinkedCards, LinkHolderLine } from './LinkedCards';
 import { lookUnder, seesFace } from './linked';
 import type { SourcedLine } from './layered';
@@ -70,6 +71,7 @@ interface Action {
   label: string;
   icon: keyof typeof Feather.glyphMap;
   primary?: boolean;
+  danger?: boolean;
   hint?: string;
   /** Greyed: the engine says it can't be done now (the hint says why). */
   disabled?: boolean;
@@ -134,39 +136,42 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   };
 
   const actions: Action[] = [];
+  const last: Action[] = [];
   // The engine's other buttons (A-16): named by what they do, greyed with why when not now.
   const more = mine && !locked && engineMore ? engineMore(iid) : [];
-  const pushMore = (primaryFirst = false) => more.forEach((m, k) => actions.push({ label: buttonLabel(m), icon: actionIcon(m.label), primary: primaryFirst && k === 0 && !m.disabled, hint: m.disabled, disabled: !!m.disabled, run: () => { if (!m.disabled) { m.onPress(); onFocus(null); } } }));
+  const pushMore = (primaryFirst = false) => more.forEach((m, k) => actions.push({ label: buttonLabel(m), icon: actionIcon(m.label), primary: primaryFirst && k === 0 && !m.disabled, hint: hintWords(m.disabled), disabled: !!m.disabled, run: () => { if (!m.disabled) { m.onPress(); onFocus(null); } } }));
   if (mine && !locked) {
     switch (loc.zone) {
       case 'hand': {
         const main = engineMain ? engineMain(iid) : undefined;
-        if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled, run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
-        else if (main === undefined) actions.push({ label: 'Play', icon: 'play', primary: true, run: () => move('battlefield') });
+        if (main) actions.push({ label: actionWords(main.label), icon: 'play', primary: true, disabled: !!main.disabled, hint: hintWords(main.disabled), run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
+        else if (main === undefined) actions.push({ label: tw('card.play'), icon: 'play', primary: true, run: () => move('battlefield') });
         pushMore();
-        actions.push({ label: 'Discard', icon: 'trash-2', run: () => move('graveyard') });
+        // By hand and not undone by a second tap: last, away from Cast (UX-07).
+        last.push({ label: tw('card.discard'), icon: 'trash-2', danger: true, run: () => move('graveyard') });
         break;
       }
       case 'battlefield': {
         // Rules engine on: the card's {T} ability first (Fabled Passage's search, a dork's mana), so tapping
         // it isn't a plain tap that leaves the ability to be done by hand.
         const main = engineMain ? engineMain(iid) : undefined;
-        if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled, run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
+        if (main) actions.push({ label: actionWords(main.label), icon: 'play', primary: true, disabled: !!main.disabled, hint: hintWords(main.disabled), run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
         pushMore();
         actions.push({
-          label: card.tapped ? 'Untap' : main ? 'Just tap' : 'Tap',
+          label: tw(card.tapped ? 'card.untap' : main ? 'card.justTap' : 'card.tap'),
           icon: 'rotate-cw',
-          primary: !main,
+          // (Not gold when the card has an ability the rules can run: tapping it by hand gives nothing.)
+          primary: !main && !more.some((m) => !m.disabled),
           run: () => dispatch({ type: 'tap', seat: mySeat, iids: [iid], tapped: !card.tapped }),
         });
-        actions.push({ label: 'Counters', icon: 'plus-circle', run: () => onCounters(iid) });
+        actions.push({ label: tw('card.counters'), icon: 'plus-circle', run: () => onCounters(iid) });
         break;
       }
       case 'command': {
         const tax = commanderTax(state, mySeat, card.defId);
         const main = engineMain ? engineMain(iid) : undefined;
-        if (main) actions.push({ label: main.label, icon: 'play', primary: true, hint: main.disabled ?? (tax > 0 ? `tax +${tax}` : undefined), run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
-        else if (main === undefined) actions.push({ label: 'Cast', icon: 'play', primary: true, hint: tax > 0 ? `tax +${tax}` : undefined, run: () => move('battlefield') });
+        if (main) actions.push({ label: actionWords(main.label), icon: 'play', primary: true, disabled: !!main.disabled, hint: hintWords(main.disabled) ?? (tax > 0 ? tw('card.tax', { n: tax }) : undefined), run: () => { if (!main.disabled) { main.onPress(); onFocus(null); } } });
+        else if (main === undefined) actions.push({ label: tw('card.cast'), icon: 'play', primary: true, hint: tax > 0 ? tw('card.tax', { n: tax }) : undefined, run: () => move('battlefield') });
         pushMore();
         break;
       }
@@ -174,8 +179,8 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
       case 'exile':
         // The rules first (flashback, escape, unearth, a card you may play), then the moves by hand that skip them.
         pushMore(true);
-        actions.push({ label: 'To hand', icon: 'corner-down-left', primary: !more.some((m) => !m.disabled), run: () => move('hand') });
-        actions.push({ label: 'To battlefield', icon: 'play', run: () => move('battlefield') });
+        actions.push({ label: tw('card.toHand'), icon: 'corner-down-left', primary: !more.some((m) => !m.disabled), run: () => move('hand') });
+        actions.push({ label: tw('card.toBattlefield'), icon: 'play', run: () => move('battlefield') });
         break;
       default:
         break;
@@ -185,6 +190,19 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   // (a stolen one too: it may sit on its owner's side of the table).
   const under = loc.zone === 'battlefield' && onPeek ? lookUnder(state, iid, mySeat) : null;
   if (under) actions.splice(actions[0]?.primary && actions[0].icon === 'play' ? 1 : 0, 0, { label: tw('linked.look'), icon: 'eye', hint: tw('linked.onlyYou'), run: () => onPeek!(under) });
+
+  // What can't be done now is never gold (it looked ready), and its reason gets two lines (UX-13).
+  const row = (a: Action) => {
+    const gold = !!a.primary && !a.disabled;
+    const words = `${a.label}${a.hint ? ` · ${a.hint}` : ''}`;
+    return (
+      <Pressable key={a.label} onPress={a.run} accessibilityRole="button" accessibilityLabel={words} accessibilityState={{ disabled: !!a.disabled }}
+        style={({ pressed }) => [styles.action, gold && styles.actionPrimary, pressed && styles.pressed]}>
+        <Feather name={a.icon} size={15} color={gold ? T.onAccent : a.disabled ? T.muted : a.danger ? T.danger : T.text} />
+        <Text style={[styles.actionText, gold && styles.actionTextPrimary, a.disabled && { color: T.muted }, a.danger && { color: T.danger }]} numberOfLines={2}>{words}</Text>
+      </Pressable>
+    );
+  };
 
   return (
     // The panel keeps to its height (a small phone): the words and buttons beside the card scroll when there are many.
@@ -204,16 +222,16 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
       <ScrollView style={styles.side} contentContainerStyle={styles.sideContent} showsVerticalScrollIndicator={false} testID="focus-side">
         <View style={styles.header}>
           <View style={styles.titleBlock}>
-            <Text style={styles.name} numberOfLines={2}>{hidden ? 'Hidden card' : face.name}</Text>
+            <Text style={styles.name} numberOfLines={2}>{hidden ? tw('card.hidden') : face.name}</Text>
             <Text style={styles.where} numberOfLines={1}>
               {mine ? '' : `${owner} · `}
-              {ZONE_LABEL[loc.zone]}
-              {list.length > 1 && index >= 0 ? ` · ${index + 1} of ${list.length}` : ''}
-              {card.tapped ? ' · tapped' : ''}
+              {zoneName(loc.zone)}
+              {list.length > 1 && index >= 0 ? ` · ${tw('card.nOf', { n: index + 1, total: list.length })}` : ''}
+              {card.tapped ? ` · ${tw('card.tapped')}` : ''}
             </Text>
             {realName && !hidden ? <Text style={styles.where} numberOfLines={2}>{tw(copyUntilEot ? 'copy.untilEot' : 'copy.really', { name: realName })}</Text> : null}
           </View>
-          <Pressable onPress={() => onFocus(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close" style={styles.close}>
+          <Pressable onPress={() => onFocus(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tw('common.close')} style={styles.close}>
             <Feather name="x" size={20} color={T.text} />
           </Pressable>
         </View>
@@ -225,15 +243,15 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         {loc.zone === 'exile' ? <LinkHolderLine state={state} iid={iid} viewer={mySeat} onHost={(h) => onFocus(h)} /> : null}
 
         {!hidden && loc.zone === 'battlefield' && ptLines?.(iid)?.length ? (
-          <View style={styles.pt} accessibilityLabel="Power and toughness">
-            <Text style={styles.ptTitle}>Power / toughness</Text>
+          <View style={styles.pt} accessibilityLabel={tw('card.pt')}>
+            <Text style={styles.ptTitle}>{tw('card.pt')}</Text>
             {ptLines(iid)!.map((l, i) => <Text key={i} style={l.startsWith('=') ? styles.ptTotal : styles.ptLine}>{l}</Text>)}
           </View>
         ) : null}
 
         {!hidden && iconLines?.(iid)?.length ? (
-          <View style={styles.pt} accessibilityLabel="Keywords and counters">
-            <Text style={styles.ptTitle}>Keywords and counters</Text>
+          <View style={styles.pt} accessibilityLabel={tw('card.keywords')}>
+            <Text style={styles.ptTitle}>{tw('card.keywords')}</Text>
             {iconLines(iid).map((l, i) => {
               const { glyph, rest } = splitGlyph(l);
               return <Text key={i} style={styles.ptLine}>{glyph ? <Text style={{ fontFamily: MANA_FONT }}>{glyph}</Text> : null}{rest}</Text>;
@@ -242,25 +260,11 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         ) : null}
 
         <View style={styles.actions}>
-          {actions.map((a) => (
-            <Pressable
-              key={a.label}
-              onPress={a.run}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !!a.disabled }}
-              style={({ pressed }) => [styles.action, a.primary && styles.actionPrimary, pressed && styles.pressed, a.disabled && { opacity: 0.5 }]}
-            >
-              <Feather name={a.icon} size={15} color={a.primary ? T.onAccent : T.text} />
-              <Text style={[styles.actionText, a.primary && styles.actionTextPrimary]} numberOfLines={1}>
-                {a.label}
-                {a.hint ? ` · ${a.hint}` : ''}
-              </Text>
-            </Pressable>
-          ))}
+          {actions.map(row)}
           {mine && !hidden ? (
             <Pressable onPress={() => onMore(iid)} accessibilityRole="button" style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
               <Feather name="more-horizontal" size={15} color={T.text} />
-              <Text style={styles.actionText}>More</Text>
+              <Text style={styles.actionText}>{tw('card.more')}</Text>
             </Pressable>
           ) : null}
           {onByHand && !hidden && !locked ? (
@@ -269,14 +273,15 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
               <Text style={styles.actionText}>{tw('byHand.menu')}</Text>
             </Pressable>
           ) : null}
+          {last.map(row)}
         </View>
 
         {list.length > 1 ? (
           <View style={styles.stepper}>
-            <Pressable onPress={() => step(-1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Previous card" style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}>
+            <Pressable onPress={() => step(-1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('card.previous')} style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}>
               <Feather name="chevron-left" size={22} color={T.text} />
             </Pressable>
-            <Pressable onPress={() => step(1)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Next card" style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}>
+            <Pressable onPress={() => step(1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('card.next')} style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}>
               <Feather name="chevron-right" size={22} color={T.text} />
             </Pressable>
           </View>
@@ -308,7 +313,7 @@ const createStyles = tableStyles((T) => ({
   name: { fontFamily: T.fontTitle, color: T.text, fontSize: 16 },
   where: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
   type: { fontFamily: T.font, color: T.muted, fontSize: 12 },
-  close: { width: 32, height: 32, alignItems: 'center' as const, justifyContent: 'center' as const },
+  close: { width: 44, height: 44, marginTop: -8, marginRight: -6, alignItems: 'center' as const, justifyContent: 'center' as const },
   actions: { gap: 6 },
   pt: { gap: 1, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, backgroundColor: T.raised },
   ptTitle: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11 },
@@ -318,7 +323,8 @@ const createStyles = tableStyles((T) => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 8,
-    minHeight: 38,
+    minHeight: 44,
+    paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: 8,
     backgroundColor: T.raised,

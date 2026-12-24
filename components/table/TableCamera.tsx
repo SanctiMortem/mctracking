@@ -47,6 +47,15 @@ export interface Box {
   height: number;
 }
 
+/** Screen points covered at the edges of the view (the turn pill, the closed hand): a fit keeps clear of them. */
+export interface Insets {
+  top?: number;
+  bottom?: number;
+  left?: number;
+}
+/** What the camera was asked to show; `inset`: clear of what floats over the table (a fit, not a gesture). */
+type Intent = Box & { inset?: Insets };
+
 export interface Camera {
   tx: SharedValue<number>;
   ty: SharedValue<number>;
@@ -61,19 +70,28 @@ export interface Camera {
    * gestures, never by a resize. A resize (rotation, the hand opening, a banner) fits this same part
    * again, so the view always comes back to it.
    */
-  intent: SharedValue<Box | null>;
+  intent: SharedValue<Intent | null>;
   /** Move so `box` (world units) fills the view. */
-  fit: (box: Box, animated?: boolean) => void;
+  fit: (box: Box, animated?: boolean, extra?: Insets) => void;
   /** A point in the view (not the window) → world units. */
   toWorld: (x: number, y: number) => { x: number; y: number };
   zoomBy: (factor: number) => void;
 }
 
-/** Where the camera must be for `box` (world units) to fill a w × h view, centred. */
-export function fitTo(box: Box, w: number, h: number, maxScale = MAX_SCALE): { scale: number; tx: number; ty: number } {
+/**
+ * Where the camera must be for `box` (world units) to fill a w × h view, centred — or, with insets, centred in
+ * what they leave free. On a very short view the insets give way: they never take more than a third of it.
+ */
+export function fitTo(box: Box, w: number, h: number, maxScale = MAX_SCALE, inset?: Insets): { scale: number; tx: number; ty: number } {
   'worklet';
-  const s = Math.min(maxScale, w / box.width, h / box.height);
-  return { scale: s, tx: w / 2 - (box.x + box.width / 2) * s, ty: h / 2 - (box.y + box.height / 2) * s };
+  const want = (inset?.top ?? 0) + (inset?.bottom ?? 0);
+  const k = want > h / 3 ? h / 3 / want : 1;
+  const top = (inset?.top ?? 0) * k;
+  const left = Math.min(inset?.left ?? 0, w / 3);
+  const fw = w - left;
+  const fh = h - want * k;
+  const s = Math.min(maxScale, fw / box.width, fh / box.height);
+  return { scale: s, tx: left + fw / 2 - (box.x + box.width / 2) * s, ty: top + fh / 2 - (box.y + box.height / 2) * s };
 }
 
 /** What the view shows, in world units. */
@@ -87,7 +105,7 @@ function clampWorklet(v: number, lo: number, hi: number) {
   return Math.min(Math.max(v, lo), Math.max(lo, hi));
 }
 
-export function useCamera(world: { width: number; height: number }): Camera {
+export function useCamera(world: { width: number; height: number }, insets?: Insets): Camera {
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
   const scale = useSharedValue(0.25);
@@ -95,16 +113,19 @@ export function useCamera(world: { width: number; height: number }): Camera {
   const vh = useSharedValue(0);
   const minScale = useSharedValue(0.05);
   const touched = useSharedValue(false);
-  const intent = useSharedValue<Box | null>(null);
+  const intent = useSharedValue<Intent | null>(null);
+  const insetsRef = useRef(insets);
+  insetsRef.current = insets;
   const worldRef = useRef(world);
   worldRef.current = world;
 
   const fit = useCallback(
-    (box: Box, animated = true) => {
+    (box: Box, animated = true, extra?: Insets) => {
       if (vw.value <= 0 || vh.value <= 0) return;
       if (animated) touched.value = true;
-      intent.value = box;
-      const { scale: s, tx: x, ty: y } = fitTo(box, vw.value, vh.value);
+      const inset = { ...insetsRef.current, ...extra };
+      intent.value = { x: box.x, y: box.y, width: box.width, height: box.height, inset };
+      const { scale: s, tx: x, ty: y } = fitTo(box, vw.value, vh.value, MAX_SCALE, inset);
       if (animated) {
         scale.value = withTiming(s, { duration: FLY_MS });
         tx.value = withTiming(x, { duration: FLY_MS });
@@ -194,9 +215,9 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       } else if (oldW > 0 && oldH > 0 && (oldW !== width || oldH !== height)) {
         // The view changed size (rotation, the hand opening or closing, a bar appearing): show the
         // part of the table the player chose again, so shrinking and growing back lands where it was.
-        const box = intent.value ?? viewBox(tx.value, ty.value, scale.value, oldW, oldH);
+        const box: Intent = intent.value ?? viewBox(tx.value, ty.value, scale.value, oldW, oldH);
         if (!intent.value) intent.value = box;
-        const to = fitTo(box, width, height);
+        const to = fitTo(box, width, height, MAX_SCALE, box.inset);
         scale.value = to.scale;
         tx.value = to.tx;
         ty.value = to.ty;

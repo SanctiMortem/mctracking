@@ -15,7 +15,7 @@ import { contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
 
 import { viewerName, shownDef } from '@/game/faceDown';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -33,6 +33,7 @@ import { BoardCard } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { tiedLabel, tiedOf } from './tiedMana';
+import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
@@ -41,14 +42,11 @@ import type { RulesSnapshot } from '@/rules/engine/live';
 import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
 import { seesFace } from './linked';
+import { attackOnMe } from './attackOnMe';
+import { askKind, askSub, askWords, plainWords } from './askWords';
+import { nextStepSub, stepName } from './steps';
 
 const SEAT = 0;
-
-export const STEP_LABEL: Record<Step, string> = {
-  untap: 'Untap', upkeep: 'Upkeep', draw: 'Draw', main1: 'Main 1', beginning_of_combat: 'Beginning of combat',
-  declare_attackers: 'Attackers', declare_blockers: 'Blockers', combat_damage: 'Combat damage', end_of_combat: 'End of combat',
-  main2: 'Main 2', end: 'End step', cleanup: 'Cleanup',
-};
 
 const nameOf = (state: TableState, iid: string) => viewerName(state, iid);
 
@@ -74,7 +72,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
   const { snap } = rules;
   const items = snap.stack.items.length;
   const asking = snap.pending?.seat === SEAT;
-  const step = state.step ? STEP_LABEL[state.step] : '—';
+  const step = state.step ? stepName(state.step) : '—';
   const myPriority = snap.stack.priority === SEAT;
   // At a table: whose tap the game is waiting for (passing priority, 117.3d).
   const waitingFor = snap.stack.priority === null ? 'Stack empty' : `Waiting for ${state.players[snap.stack.priority]?.name ?? 'a player'} to pass`;
@@ -147,7 +145,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
  * chevron segment showing the pass setting (Auto, Targeted, Hold 1, Hold all): a tap pops the four
  * settings up above it, the way the zones button pops the piles (AUTO_PASS_DESIGN §9).
  */
-export function TurnButtons({ state, rules, small = true, compact }: { state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
+export function TurnButtons({ state, rules, small = true, compact, stacked, setting: withSetting = true }: { /** Room for the pass setting. */ setting?: boolean; /** The landscape column: the big button across, End turn and the pass setting side by side above it. */ stacked?: boolean; state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // At a table, only the active player moves the turn on; the others pass priority.
@@ -166,34 +164,51 @@ export function TurnButtons({ state, rules, small = true, compact }: { state: Ta
   // as with Scion of the Ur-Dragon's two activations); the small one lets the whole stack go ("All").
   const oneByOne = resolveOneByOne(state, snap);
   const passOne = () => rules.act({ kind: 'pass', seat: SEAT, one: true });
+  // Everyone else (or you) lost: there is no next step to offer.
+  const over = !!state.players[SEAT]?.lost || (table && state.players.every((p) => p.seat === SEAT || p.lost));
   const endTurn = () => {
     // In the end step or cleanup, or with nothing left you could do, it just goes; else it asks once.
     const late = state.step === 'end' || state.step === 'cleanup';
     if (late || !canAct({ table: state, overlay: snap.overlay }, rules.catalog.behaviourOf, SEAT)) rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
     else setConfirmEnd(true);
   };
-  return (
-    <View style={[styles.turn, compact && styles.turnCompact]}>
-      {!small ? null : oneByOne ? (
-        <TurnButton compact={compact} label={tw('bar.all', { n: items })} a11y={tw('bar.allA11y', { n: items })} onPress={pass} disabled={blocked} />
+  const smallButton = !small ? null : oneByOne ? (
+        <TurnButton compact={compact} stacked={stacked} label={tw('bar.all', { n: items })} a11y={tw('bar.allA11y', { n: items })} onPress={pass} disabled={blocked} />
       ) : !table && items > 1 ? (
         // Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question.
-        <TurnButton compact={compact} label={tw('bar.all', { n: items })} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={blocked} />
+        <TurnButton compact={compact} stacked={stacked} label={tw('bar.all', { n: items })} onPress={() => rules.act({ kind: 'resolve_all', seat: SEAT })} disabled={blocked} />
       ) : (
-        <TurnButton compact={compact} label={tw('bar.endTurn')} onPress={endTurn} disabled={notMyTurn || !!items || !!snap.pending} />
-      )}
-      {asking ? (
-        <TurnButton big compact={compact} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
+        <TurnButton compact={compact} stacked={stacked} label={tw('bar.endTurn')} onPress={endTurn} disabled={notMyTurn || !!items || !!snap.pending || over} />
+      );
+  // A card is lifted from the hand (small is off): its Cast is the gold button, so this one steps back.
+  const plain = !small && !stacked;
+  const bigButton = asking ? (
+        <TurnButton big compact={compact} stacked={stacked} primary label={tw('bar.answer')} onPress={rules.reopenPrompt ?? (() => rules.showPrompt(true))} />
       ) : items ? (
-        <TurnButton big compact={compact} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} a11y={oneByOne ? tw(theirs ? 'bar.passOneA11y' : 'bar.resolveOneA11y') : undefined} onPress={oneByOne ? passOne : pass} disabled={blocked} />
+        <TurnButton big compact={compact} stacked={stacked} primary called={called} label={theirs ? tw('bar.pass') : tw('bar.resolve')} a11y={oneByOne ? tw(theirs ? 'bar.passOneA11y' : 'bar.resolveOneA11y') : undefined} onPress={oneByOne ? passOne : pass} disabled={blocked} />
       ) : (
-        <TurnButton big compact={compact} primary called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} onPress={pass} disabled={blocked} />
-      )}
-      {table ? <PassSetting rules={rules} compact={compact} /> : null}
-      <Panel visible={confirmEnd} title="End your turn?" subtitle={`You're in ${state.step ? STEP_LABEL[state.step] : 'this step'}; the remaining steps will pass.`} onClose={() => setConfirmEnd(false)}>
-        <Row primary label="End turn" onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
-        <Row label="Not yet" onPress={() => setConfirmEnd(false)} />
+        <TurnButton big compact={compact} stacked={stacked} primary={!plain} called={called} label={notMyTurn ? tw('bar.pass') : tw('bar.nextStep')} sub={notMyTurn ? undefined : nextStepSub(state.step)} onPress={pass} disabled={blocked || over} />
+      );
+  // With a lifted card's buttons in the bar there is no room for the setting too (UX-06: "N…").
+  const setting = table && !plain && withSetting ? <PassSetting rules={rules} compact={compact} stacked={stacked} /> : null;
+  const confirm = (
+      <Panel visible={confirmEnd} title={tw('endTurn.title')} subtitle={tw('endTurn.sub', { step: state.step ? stepName(state.step) : '' })} onClose={() => setConfirmEnd(false)}>
+        <Row primary label={tw('endTurn.yes')} onPress={() => { setConfirmEnd(false); rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' }); }} />
+        <Row label={tw('endTurn.no')} onPress={() => setConfirmEnd(false)} />
       </Panel>
+  );
+  return stacked ? (
+    <View style={styles.turnStacked}>
+      <View style={styles.turnStackedRow}>{smallButton}{setting}</View>
+      {bigButton}
+      {confirm}
+    </View>
+  ) : (
+    <View style={[styles.turn, compact && styles.turnCompact]}>
+      {smallButton}
+      {bigButton}
+      {setting}
+      {confirm}
     </View>
   );
 }
@@ -223,7 +238,7 @@ export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): Pass
 /** The pass setting as an icon, for a narrow bar (its name stays in the accessibility label and the pop-up). */
 const PASS_ICON: Record<PassMode, React.ComponentProps<typeof Feather>['name']> = { respond: 'zap', casts: 'fast-forward', targeted: 'crosshair', next: 'pause', all: 'pause-circle' };
 
-function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boolean }) {
+function PassSetting({ rules, compact, stacked }: { rules: RulesControls; compact?: boolean; stacked?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const [open, setOpen] = useState(false);
@@ -243,11 +258,11 @@ function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boole
   const options: PassMode[] = !flow ? ['casts', 'next', 'all'] : rules.local || level === 'respond' ? ['respond', 'targeted', 'casts', 'next', 'all'] : ['targeted', 'casts', 'next', 'all'];
   const insets = useSafeAreaInsets();
   return (
-    <View>
+    <View style={stacked && styles.fill}>
       {/* Its own layer (a Modal), anchored bottom right by the button: inside the bar it was clipped by the
           right column's turn area (overflow hidden, 2026-12-12) and drew nothing on the iPad. */}
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} supportedOrientations={['portrait', 'landscape']}>
-        <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setOpen(false)} accessibilityLabel="Close" />
+        <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} onPress={() => setOpen(false)} accessibilityLabel={tw('common.close')} />
         <View style={[styles.passPop, { right: insets.right + 8, bottom: insets.bottom + 72 }]} testID="pass-pop">
           <Text style={styles.passPopTitle}>{tw('pass.title')}</Text>
           {options.map((m) => (
@@ -263,7 +278,7 @@ function PassSetting({ rules, compact }: { rules: RulesControls; compact?: boole
         </View>
       </Modal>
       <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={tw('pass.a11y', { mode: tw(`pass.${mode}`) })} testID="pass-setting"
-        style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, (mode === 'next' || mode === 'all') && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.passSeg, compact && styles.passSegCompact, stacked && styles.passSegStacked, (mode === 'next' || mode === 'all') && styles.passSegHold, open && styles.passSegOpen, pressed && styles.pressed]}>
         {/* The setting's name is always on the button (Gabo: only an arrow showed); compact: its icon above it. */}
         {compact ? <Feather name={PASS_ICON[mode]} size={13} color={theme.colors.text.primary} testID="pass-setting-icon" /> : <Feather name="chevron-up" size={14} color={theme.colors.text.primary} />}
         <Text style={[styles.passSegText, compact && styles.passSegTextCompact]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} testID="pass-setting-name">{tw(`pass.face.${mode}`)}</Text>
@@ -288,18 +303,19 @@ export function ManaButton({ rules, tall }: { rules: RulesControls; /** The land
           <PoolPips pool={pool} size={13} />
           {tied.map((t, i) => <TiedPips key={i} mana={t.mana} label={tiedLabel(t)} size={13} />)}
         </View>
-      ) : <Text style={styles.btnText}>Mana</Text>}
+      ) : <Text style={styles.btnText}>{tw('card.mana')}</Text>}
     </Pressable>
   );
 }
 
 /** One of the bottom bar's two turn buttons (also the by-hand Next turn / Draw with the engine off). */
-export function TurnButton({ label, onPress, big, primary, called, disabled, a11y, active, compact }: { label: string; onPress: () => void; big?: boolean; /** Narrow bar: tighter, and the label shrinks to fit rather than being cut. */ compact?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
+export function TurnButton({ label, sub, onPress, big, primary, called, disabled, a11y, active, compact, stacked }: { label: string; /** A few words under the label: where Next step goes. */ sub?: string; /** The landscape column: fills its row. */ stacked?: boolean; onPress: () => void; big?: boolean; /** Narrow bar: tighter, and the label shrinks to fit rather than being cut. */ compact?: boolean; primary?: boolean; /** The table waits on this phone: the priority colour. */ called?: boolean; disabled?: boolean; a11y?: string; active?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active, disabled: !!disabled } : { disabled: !!disabled }}
-      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
-      <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, compact && (big ? styles.turnBtnTextBigCompact : styles.turnBtnTextCompact), (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big ? 1 : 2} adjustsFontSizeToFit={compact} minimumFontScale={0.7}>{label}</Text>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} accessibilityState={active !== undefined ? { selected: active, disabled: !!disabled } : { disabled: !!disabled }} accessibilityHint={sub}
+      style={({ pressed }) => [styles.turnBtn, big && styles.turnBtnBig, compact && (big ? styles.turnBtnBigCompact : styles.turnBtnCompact), stacked && (big ? styles.turnBtnBigStacked : styles.turnBtnStacked), (primary || active) && styles.btnPrimary, called && styles.turnBtnCalled, pressed && styles.pressed, disabled && styles.disabled]}>
+      <Text style={[styles.turnBtnText, big && styles.turnBtnTextBig, compact && (big ? styles.turnBtnTextBigCompact : styles.turnBtnTextCompact), (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={big && sub ? 1 : 2} maxFontSizeMultiplier={1.3} adjustsFontSizeToFit={compact} minimumFontScale={0.85}>{label}</Text>
+      {big && sub ? <Text style={[styles.turnBtnSub, (primary || active) && styles.btnTextPrimary, called && styles.turnBtnTextCalled]} numberOfLines={1} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -327,13 +343,29 @@ export function TiedPips({ mana, label, size = 16, dim }: { mana: ManaPool; labe
 
 // ─── A plain themed sheet ─────────────────────────────────────────────────────
 
+/**
+ * The sheet's main button, kept under the scrolling content instead of at its end (UX-04: Confirm left the
+ * screen once a card was picked). Outside a Panel (tests, a body drawn alone) it is drawn in place.
+ */
+const FooterSlot = createContext<((node: React.ReactNode) => void) | null>(null);
+function PanelFooter({ children }: { children: React.ReactNode }) {
+  const put = useContext(FooterSlot);
+  useLayoutEffect(() => { put?.(children); }); // each render: the button's label follows the picks
+  useLayoutEffect(() => () => put?.(null), [put]);
+  return put ? null : <>{children}</>;
+}
+
+/** Taps are ignored for a moment as a sheet comes up: the second half of a double tap landed on its rows (UX-07). */
+const SHEET_GUARD_MS = 300;
+
 function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }: { visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; onShow?: () => void; /** A question: closing only sets it aside ("Table"), the bar's Answer brings it back as it was. */ minimise?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const [footer, setFooter] = useState<React.ReactNode>(null);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={onShow} supportedOrientations={['portrait', 'landscape']}>
       <View style={styles.wrap}>
-        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={styles.scrim} onPress={onClose} accessibilityLabel={tw('common.close')} />
         <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
@@ -341,25 +373,31 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
               {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
             </View>
             {minimise ? (
-              <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Look at the table; Answer brings the question back" testID="prompt-minimise" style={styles.minimise}>
-                <Text style={styles.minimiseText}>Table ⌄</Text>
+              <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={tw('ask.tableA11y')} testID="prompt-minimise" style={styles.minimise}>
+                <Text style={styles.minimiseText}>{tw('ask.table')}</Text>
               </Pressable>
-            ) : <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Text style={styles.close}>✕</Text></Pressable>}
+            ) : <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tw('common.close')} style={styles.closeBtn}><Text style={styles.close}>✕</Text></Pressable>}
           </View>
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <FooterSlot.Provider value={setFooter}>
+            <ScrollView style={styles.scroller} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          </FooterSlot.Provider>
+          {footer ? <View style={styles.footer} testID="panel-footer">{footer}</View> : null}
         </View>
       </View>
     </Modal>
   );
 }
 
-function Row({ label, hint, onPress, selected, danger, primary, disabled }: { label: string; hint?: string; onPress?: () => void; selected?: boolean; danger?: boolean; primary?: boolean; disabled?: boolean }) {
+function Row({ label, hint, onPress, selected, danger, primary, disabled, guard }: { /** Not in the first moment after it appears: the rows a double tap would hit. */ guard?: boolean; label: string; hint?: string; onPress?: () => void; selected?: boolean; danger?: boolean; primary?: boolean; disabled?: boolean }) {
   const styles = useThemedStyles(createStyles);
+  // (A row that casts for free or pauses the rules sat where the thumb had just pressed Cast.)
+  const born = useRef(Date.now());
+  const press = guard && onPress ? () => { if (Date.now() - born.current >= SHEET_GUARD_MS) onPress(); } : onPress;
   return (
-    <Pressable onPress={onPress} disabled={disabled || !onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }}
+    <Pressable onPress={press} disabled={disabled || !onPress} accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [styles.row, selected && styles.rowSelected, primary && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
       <Text style={[styles.rowText, danger && styles.danger, primary && styles.btnTextPrimary]}>{label}</Text>
-      {hint ? <Text style={[styles.hint, primary && styles.btnTextPrimary]}>{hint}</Text> : null}
+      {hint ? <Text style={[styles.hint, selected && styles.hintOn, primary && styles.btnTextPrimary]}>{hint}</Text> : null}
     </Pressable>
   );
 }
@@ -533,7 +571,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const short = paid < ask.total;
   const covers = payFromPool(paying, ask.parts) !== null;
   const name = ask.backFace?.name ?? nameOf(state, ask.iid);
-  const verb = ask.kind === 'cast' ? 'cast' : ask.kind === 'turn_up' ? 'turn face up' : ask.kind === 'unlock' ? 'unlock' : 'activate';
+  const kind = ask.kind === 'cast' ? 'Cast' : ask.kind === 'turn_up' ? 'TurnUp' : ask.kind === 'unlock' ? 'Unlock' : 'Activate';
   const groups = payGroups(state, ask.sources);
   const use = (g: PayGroup, color?: ManaKey) => {
     const next = g.sources.find((s) => !picked.includes(s.iid));
@@ -554,7 +592,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   // Paying waits for the choices that make the total: enough modes, and what emerge sacrifices.
   const waiting = m && m.picked.length < m.min ? tw('pay.chooseModes') : ask.emerge && !ask.emerge.pick ? tw('pay.chooseSacrifice') : null;
   return (
-    <Panel visible title={ask.kind === 'turn_up' ? `Pay to turn ${name} face up` : `Pay to ${verb} ${name}${ask.faceDown ? ' face down' : ''}`} subtitle={floating ? 'Floating mana is used first' : 'Tap a group to use one of its sources'} onClose={rules.closePay}>
+    <Panel visible title={tw(ask.faceDown ? 'pay.titleFaceDown' : `pay.title${kind}`, { name })} subtitle={tw(floating ? 'pay.floatingFirst' : 'pay.sub')} onClose={rules.closePay}>
       {ask.x !== undefined ? (
         <View style={styles.payLine} accessibilityLabel={`X is ${ask.x}`}>
           <Text style={styles.payCount}>X</Text>
@@ -588,7 +626,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
             const c = ask.modes!.costs[k];
             // 700.2a: a mode with no legal target is greyed, with why, before anything is paid.
             const no = ask.modes!.unavailable?.[String(k)];
-            return <Row key={`mode-${k}`} label={`${on ? '✓ ' : ''}${w}`} hint={no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: no })) : c && c !== '{0}' ? `+${c}` : undefined} disabled={!!no} onPress={() => rules.togglePayMode(k)} />;
+            return <Row key={`mode-${k}`} selected={on} label={`${on ? '☑' : '☐'} ${w}`} hint={no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: no })) : c && c !== '{0}' && !w.includes(c) ? `+${c}` : undefined} disabled={!!no} onPress={() => rules.togglePayMode(k)} />;
           })}
         </View>
       ) : null}
@@ -597,7 +635,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         <View accessibilityLabel={tw('pay.emerge')}>
           <Text style={styles.hint}>{tw('pay.emerge')}</Text>
           {ask.emerge.among.map((c) => (
-            <Row key={`emerge-${c.iid}`} label={`${ask.emerge!.pick === c.iid ? '✓ ' : ''}${c.name}`} hint={tw('pay.emergeOff', { n: c.manaValue })} onPress={() => rules.setPayEmerge(ask.emerge!.pick === c.iid ? null : c.iid)} />
+            <Row key={`emerge-${c.iid}`} selected={ask.emerge!.pick === c.iid} label={`${ask.emerge!.pick === c.iid ? '✓ ' : ''}${c.name}`} hint={tw('pay.emergeOff', { n: c.manaValue })} onPress={() => rules.setPayEmerge(ask.emerge!.pick === c.iid ? null : c.iid)} />
           ))}
         </View>
       ) : null}
@@ -608,7 +646,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
       </View>
       {floating ? (
         <View style={styles.payLine}>
-          <Text style={styles.hint}>Floating</Text>
+          <Text style={styles.hint}>{tw('pay.floating')}</Text>
           <PoolPips pool={floatingPool} size={18} />
         </View>
       ) : null}
@@ -619,26 +657,26 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
           <Text style={styles.hint}>{t.pays === 'yes' ? (t.used ? tw('mana.paysFirst', { n: t.used }) : tw('mana.notNeeded')) : t.pays === 'ask' ? tw('mana.willAsk') : tw('mana.cantPay')}</Text>
         </View>
       ))}
-      {autoPay === null ? <Text style={styles.hint}>Your untapped sources can't cover it all: pay the rest by hand.</Text> : null}
+      {autoPay === null ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
       {groups.map((g) => {
         const used = g.sources.filter((s) => picked.includes(s.iid)).length;
         const left = g.sources.length - used;
         return (
           <View key={g.key}>
             <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${g.names.join(', ')}: ${left} of ${g.sources.length} untapped${used ? `, ${used} used` : ''}`}
-              style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && styles.disabled]}>
+              style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed]}>
               <SourcePips makes={g.makes} options={g.options} size={24} />
               <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
-              <Text style={styles.payNames} numberOfLines={1}>{g.names.join(', ')}</Text>
+              <Text style={[styles.payNames, used > 0 && styles.payNamesOn]} numberOfLines={1}>{g.names.join(', ')}</Text>
               {used ? (
                 <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Use one less ${g.names[0]}`} style={styles.payUsed}>
-                  <Text style={styles.payUsedText}>{`${used} used  −`}</Text>
+                  <Text style={styles.payUsedText}>{tw('pay.used', { n: used })}</Text>
                 </Pressable>
               ) : null}
             </Pressable>
             {choosing === g.key ? (
               <View style={styles.payChoose}>
-                <Text style={styles.hint}>Which colour?</Text>
+                <Text style={styles.hint}>{tw('pay.colour')}</Text>
                 {g.options!.map((k) => (
                   <Pressable key={k} onPress={() => use(g, k)} accessibilityRole="button" accessibilityLabel={`Make ${manaName(k)}`} hitSlop={6}>
                     <Pip k={k} size={30} />
@@ -650,25 +688,27 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         );
       })}
       <View style={styles.payLine}>
-        <Text style={styles.hint}>{covers ? 'Paying' : short ? `Paying ${paid} of ${ask.total}` : "Paying (colours don't match)"}</Text>
+        <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
         <PoolPips pool={paying} size={18} />
       </View>
+      <PanelFooter>
       {waiting ? (
         <Row primary disabled label={waiting} onPress={() => {}} />
       ) : confirmShort ? (
         <>
-          <Text style={styles.warn}>{`Paid ${paid} of ${ask.total}. Continue anyway?`}</Text>
-          <Row primary label="Continue" hint="in case the engine missed a discount" onPress={() => rules.pay(ask, { sources: picked, colors, short: { paid, expected: ask.total } })} />
+          <Text style={styles.warn}>{tw('pay.shortAsk', { n: paid, total: ask.total })}</Text>
+          <Row primary label={tw('common.continue')} hint={tw('pay.shortHint')} onPress={() => rules.pay(ask, { sources: picked, colors, short: { paid, expected: ask.total } })} />
         </>
       ) : (
-        <Row primary label={picked.length ? `Tap ${picked.length} and ${verb}` : floating ? `Use the floating mana and ${verb}` : `${verb[0].toUpperCase()}${verb.slice(1)} anyway`}
-          hint={short ? `${paid} of ${ask.total}` : undefined}
+        <Row primary label={picked.length ? tw(`pay.tap${kind}`, { n: picked.length }) : floating ? tw(`pay.floating${kind}`) : tw(`pay.anyway${kind}`)}
+          hint={short ? tw('pay.of', { n: paid, total: ask.total }) : undefined}
           onPress={() => (short ? setConfirmShort(true) : go())} />
       )}
+      </PanelFooter>
       {autoPay && (autoPay.length !== picked.length || autoPay.some((x) => !picked.includes(x)) || Object.keys(colors).length) ? (
-        <Row label="Auto-pay" hint="the engine picks the sources" onPress={() => { setPicked(autoPay); setColors({}); setChoosing(null); }} />
+        <Row label={tw('pay.auto')} hint={tw('pay.autoHint')} onPress={() => { setPicked(autoPay); setColors({}); setChoosing(null); }} />
       ) : null}
-      <Row label="I paid it myself" hint="the engine takes nothing" onPress={() => rules.pay(ask, { self: true })} />
+      <Row guard label={tw('pay.byHand')} hint={tw('pay.byHandHint')} onPress={() => rules.pay(ask, { self: true })} />
     </Panel>
   );
 }
@@ -703,7 +743,7 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
   return (
     <Panel visible title={only ? `Mana · ${nameOf(state, only)}` : 'Mana'} subtitle="Tap a source: its mana floats until the step ends" onClose={close}>
       <View style={styles.payLine} accessibilityLabel={`Floating mana ${poolText(pool) || 'none'}`}>
-        <Text style={styles.hint}>Floating</Text>
+        <Text style={styles.hint}>{tw('pay.floating')}</Text>
         {poolTotal(pool) ? <PoolPips pool={pool} size={18} /> : <Text style={styles.hint}>none</Text>}
       </View>
       {tiedOf(rules.snap, SEAT).map((t, i) => (
@@ -737,7 +777,7 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
                   </Pressable>
                   {choosing === src.key ? (
                     <View style={styles.payChoose}>
-                      <Text style={styles.hint}>Which colour?</Text>
+                      <Text style={styles.hint}>{tw('pay.colour')}</Text>
                       {src.options!.map((k) => (
                         <Pressable key={k} onPress={() => use(src, k)} accessibilityRole="button" accessibilityLabel={`Make ${manaName(k)}${src.perColor ? ` ×${src.perColor[k] ?? 0}` : ''}`} hitSlop={6} style={{ alignItems: 'center' }}>
                           <Pip k={k} size={30} />
@@ -926,12 +966,16 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
   const onField = (id: string) => state.players.some((pl) => pl.zones.battlefield.includes(id));
   const ptNow = (id: string) => (onField(id) && mayRead(id) ? ptOf(state, id, engine) : undefined);
   const big = focus && cards.includes(focus) ? focus : null;
+  // Room for the strip under it on any phone (230 pt wide pushed everything else off the screen).
+  const { height: winH } = useWindowDimensions();
+  const bigW = Math.round(Math.max(130, Math.min(230, winH * 0.21)));
   return (
     <>
       {big ? (
         <Pressable onPress={() => press(big)} accessibilityRole="button" accessibilityLabel={`${label(big)}: put it back`} style={styles.choiceBig}>
-          <BoardCard def={defOf(big)} card={state.cards[big]} width={230} large peek={mayRead(big)} pt={ptNow(big)} />
-          {mayRead(big) && defOf(big)?.oracleText ? <Text style={styles.note}>{defOf(big)!.oracleText}</Text> : null}
+          <BoardCard def={defOf(big)} card={state.cards[big]} width={bigW} large peek={mayRead(big)} pt={ptNow(big)} />
+          {/* The card's picture already has its words. */}
+          {mayRead(big) && !defOf(big)?.imageNormal && defOf(big)?.oracleText ? <Text style={styles.note}>{defOf(big)!.oracleText}</Text> : null}
           <Text style={styles.hint}>{picked.includes(big) ? 'Picked. Tap it to put it back.' : hintOf?.(big) ?? 'Tap it to put it back.'}</Text>
         </Pressable>
       ) : null}
@@ -959,17 +1003,18 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
 
 
 /** "Computer's battlefield", "your graveyard": whose card it is and where, under a choice. */
-const ZONE_WORD: Record<string, string> = { battlefield: 'battlefield', hand: 'hand', graveyard: 'graveyard', exile: 'exile', library: 'library', command: 'command zone' };
+const WHERE_ZONES = ['battlefield', 'hand', 'graveyard', 'exile', 'library', 'command'];
 function whereOf(state: TableState, id: string): string {
   for (const p of state.players) {
     for (const [z, ids] of Object.entries(p.zones)) {
       if (!(ids as string[]).includes(id)) continue;
       const whose = z === 'battlefield' ? state.cards[id]?.controller ?? p.seat : p.seat;
-      return `${whose === SEAT ? 'Your' : `${state.players[whose]?.name ?? 'Their'}'s`} ${ZONE_WORD[z] ?? z}`;
+      if (!WHERE_ZONES.includes(z)) return '';
+      return whose === SEAT ? tw(`where.${z}`) : tw(`where.${z}Of`, { name: state.players[whose]?.name ?? tw('feed.someone') });
     }
   }
   const onStack = (state.rules as unknown as { stack?: { items?: { id: string }[] } } | undefined)?.stack?.items?.some((i) => i.id === id);
-  return onStack ? 'On the stack' : '';
+  return onStack ? tw('where.stack') : '';
 }
 
 /** How long a question's sheet may take to appear before the plain list takes over (it never stays unanswerable). */
@@ -1028,43 +1073,55 @@ export function QuestionPrompt({ state, rules, onTable, held }: { state: TableSt
   }, [rules.promptNonce]);
   if (pending?.seat !== SEAT) return null;
   const lost = presses >= 2;
+  const me = state.players[SEAT]?.name;
   const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
   const cancel = () => rules.act({ kind: 'cancel', seat: SEAT });
+  // The ability's own line from the card, when it has one: the words made from its effects could stop half-way ("…, then becomes").
+  const own = ctx && !ctx.grantedBy && ctx.item.kind !== 'spell' && ctx.item.ability && ctx.sourceIid ? rules.abilitiesOf?.(ctx.sourceIid, itemDefId(state, rules.catalog.behaviourOf, ctx.item)).find((x) => x.index === ctx.item.ability!.index && x.face === (ctx.item.ability!.face ?? x.face))?.label : undefined;
   const about = ctx ? (
     // What is asking and what it does; a tap shows the source on top (the question comes back after).
-    <Pressable onPress={ctx.sourceIid ? () => rules.showPeek({ iid: ctx.sourceIid!, caption: ctx.kind, ability: ctx.does }) : undefined} accessibilityRole={ctx.sourceIid ? 'button' : undefined} testID="prompt-context" style={styles.promptAbout}>
-      <Text style={styles.promptAboutText}>{contextLine(ctx)}</Text>
-      {ctx.sourceIid ? <Text style={styles.hint}>Tap to see {ctx.source}</Text> : null}
+    <Pressable onPress={ctx.sourceIid ? () => rules.showPeek({ iid: ctx.sourceIid!, caption: ctx.kind, ability: own ?? ctx.does }) : undefined} accessibilityRole={ctx.sourceIid ? 'button' : undefined} testID="prompt-context" style={styles.promptAbout}>
+      <Text style={styles.promptAboutText}>{contextLine(own ? { ...ctx, does: plainWords(own) } : ctx)}</Text>
+      {ctx.sourceIid ? <Text style={styles.hint}>{tw('ask.see', { name: ctx.source })}</Text> : null}
     </Pressable>
   ) : null;
-  if (visible && lost) return <PlainAnswers state={state} q={q} text={q?.text ?? pending.text} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
+  if (visible && lost) return <PlainAnswers state={state} q={q} text={askWords(q?.text ?? pending.text, me)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
   // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
   if (!q) {
     return (
-      <Panel key={rules.promptNonce} minimise visible={visible} title={pending.text || 'The engine is waiting on you'} subtitle="Nothing to choose here" onClose={() => rules.showPrompt(false)}>
+      <Panel key={rules.promptNonce} minimise visible={visible} title={pending.text ? askWords(pending.text, me) : tw('ask.waiting')} subtitle={tw('ask.nothing')} onClose={() => rules.showPrompt(false)}>
         {about}
-        <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={cancel} />
+        <Row guard label={tw('ask.byHand')} hint={tw('ask.byHandHint')} onPress={cancel} />
       </Panel>
     );
   }
   return (
-    <Panel key={rules.promptNonce} minimise visible={visible} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
+    <Panel key={rules.promptNonce} minimise visible={visible} title={askWords(q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top)} onClose={() => rules.showPrompt(false)}>
       {about}
       {/* The cards linked to what is asking (the hideaway card its ability plays, the cards exiled with it): one tap shows each. */}
       {ctx?.sourceIid ? <LinkedCards state={state} host={ctx.sourceIid} viewer={SEAT} onOpen={(x) => rules.showPeek({ iid: x })} /> : null}
       {onTable && q.kind === 'choose_objects' && q.among.some((id) => onBattlefield(state, id)) ? (
-        <Row label="Show them on the table" hint="tap one there to pick it; Answer brings this back" onPress={() => { rules.showPrompt(false); onTable(q.among.filter((id) => onBattlefield(state, id))); }} />
+        <Row label={tw('ask.onTable')} hint={tw('ask.onTableHint')} onPress={() => { rules.showPrompt(false); onTable(q.among.filter((id) => onBattlefield(state, id))); }} />
       ) : null}
       <QuestionBody key={pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} draftKey={draftKeyOf(rules.snap) ?? undefined} />
-      {pending?.kind === 'replay' ? <Row label="Cancel" hint={pending.action.kind === 'manual' ? 'make the move without the engine' : "don't do it"} onPress={cancel} /> : (
+      {pending?.kind === 'replay' ? <Row label={tw('common.cancel')} hint={tw(pending.action.kind === 'manual' ? 'ask.cancelManual' : 'ask.cancelHint')} onPress={cancel} /> : (
         <>
           {/* Never trapped by a question: the engine picks, or leave it to the players. */}
-          <Row label="Let the engine choose" onPress={() => answer(defaultAnswer(q))} />
-          <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={cancel} />
+          {autoWorthIt(q) ? <Row guard label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
+          {/* A spell still being cast: leaving its targets takes it back (601.2), with its mana. */}
+          <Row guard label={tw(pending?.kind === 'targets' ? 'ask.cancelTargets' : 'ask.byHand')} hint={tw(pending?.kind === 'targets' ? 'ask.cancelTargetsHint' : 'ask.byHandHint')} onPress={cancel} />
         </>
       )}
     </Panel>
   );
+}
+
+/**
+ * "Choose for me" only where the plain answer is a fair one: for yes/no, attacks, blocks and looks at the top of
+ * the library it answered No, attacked with nobody and sent every card away (UX-08) — one tap answers those anyway.
+ */
+export function autoWorthIt(q: Question): boolean {
+  return !(q.kind === 'may' || q.kind === 'pay' || q.kind === 'order_library' || q.kind === 'search' || q.kind === 'dig' || askKind(q.text) !== 'other');
 }
 
 /** The answers as plain buttons, drawn on the table itself (no Modal): for a question whose sheet failed to appear. */
@@ -1074,9 +1131,9 @@ function plainOptions(state: TableState, q: Question | undefined): PlainOption[]
   const player = (id: string) => /^p-?\d+$/.test(id);
   const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? 'You' : state.players[Number(id.slice(1))]?.name ?? id) : nameOf(state, id));
   switch (q.kind) {
-    case 'may': return [{ label: 'Yes', answer: true }, { label: 'No', answer: false }];
+    case 'may': return [{ label: tw('common.yes'), answer: true }, { label: tw('common.no'), answer: false }];
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
-    case 'pay': return [{ label: `Pay ${q.costs}`, answer: true }, { label: "Don't pay", answer: false }];
+    case 'pay': return [{ label: tw('ask.pay', { cost: q.costs }), answer: true }, { label: tw('ask.dontPay'), answer: false }];
     case 'choose_option': return q.options.map((o, i) => ({ label: o, answer: i }));
     case 'choose_objects': return [
       ...(q.min <= 1 && q.max >= 1 ? q.among.map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
@@ -1116,12 +1173,12 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
   return (
     // Centred like the other sheets, inside the safe area, over a scrim; drawn on the table (no Modal).
     <View style={[styles.plainWrap, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16 }]} testID="plain-answers">
-      <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} onPress={onAside} accessibilityLabel="Look at the table" />
+      <Pressable style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} onPress={onAside} accessibilityLabel={tw('ask.tableA11y')} />
       <View style={styles.plainPanel}>
         <View style={styles.header}>
           <Text style={[styles.title, { flex: 1 }]}>{text}</Text>
-          <Pressable onPress={onAside} hitSlop={12} accessibilityRole="button" accessibilityLabel="Look at the table; Answer brings the question back" testID="prompt-minimise" style={styles.minimise}>
-            <Text style={styles.minimiseText}>Table ⌄</Text>
+          <Pressable onPress={onAside} hitSlop={12} accessibilityRole="button" accessibilityLabel={tw('ask.tableA11y')} testID="prompt-minimise" style={styles.minimise}>
+            <Text style={styles.minimiseText}>{tw('ask.table')}</Text>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.body}>
@@ -1130,8 +1187,8 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
           {plainOptions(state, q).map((o, i) => (o.iid
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
-          {q && !replay ? <Row label="Let the engine choose" onPress={() => answer(defaultAnswer(q))} /> : null}
-          <Row label={replay ? 'Cancel' : 'Skip it: continue by hand'} hint={replay ? undefined : 'the engine pauses until Try again'} onPress={cancel} />
+          {q && !replay ? <Row label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
+          <Row label={replay ? tw('common.cancel') : tw('ask.byHand')} hint={replay ? undefined : tw('ask.byHandHint')} onPress={cancel} />
         </ScrollView>
       </View>
     </View>
@@ -1178,9 +1235,9 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
 
   switch (q.kind) {
     case 'may':
-      return (<><Row primary label="Yes" onPress={() => answer(true)} /><Row label="No" onPress={() => answer(false)} /></>);
+      return (<><Row primary label={tw('common.yes')} onPress={() => answer(true)} /><Row label={tw('common.no')} onPress={() => answer(false)} /></>);
     case 'pay':
-      return (<><Row primary label={`Pay ${q.costs}`} onPress={() => answer(true)} /><Row label="Don't pay" onPress={() => answer(false)} /></>);
+      return (<><Row primary label={tw('ask.pay', { cost: q.costs })} onPress={() => answer(true)} /><Row label={tw('ask.dontPay')} onPress={() => answer(false)} /></>);
     case 'choose_option':
       return <OptionList options={q.options} state={state} answer={answer} />;
     case 'roll':
@@ -1189,10 +1246,10 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const ids = q.options.map((_, i) => String(i));
       return (
         <>
-          <Text style={styles.hint}>{q.min === q.max ? `Choose ${q.max}` : `Choose ${q.min} to ${q.max}`}</Text>
+          <Text style={styles.hint}>{q.min === q.max ? tw('ask.n', { n: q.max }) : tw('ask.range', { min: q.min, max: q.max })}</Text>
           {/* 700.2a: a mode with no legal target is shown greyed, with why. */}
           {ids.map((id, i) => <Row key={id} label={q.options[i]} hint={q.unavailable?.[id] ? `Can't choose: ${q.unavailable[id]}` : undefined} disabled={!!q.unavailable?.[id]} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
-          <Row primary label="Confirm" disabled={picked.length < q.min} onPress={() => answer(ids.filter((id) => picked.includes(id)))} />
+          <PanelFooter><Row primary label={tw('common.confirm')} disabled={picked.length < q.min} onPress={() => answer(ids.filter((id) => picked.includes(id)))} /></PanelFooter>
         </>
       );
     }
@@ -1201,12 +1258,12 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const left = q.items.filter((i) => !picked.includes(i.id));
       return (
         <>
-          <Text style={styles.hint}>{q.top ? 'Tap them in the order they go back. The first one ends on top.' : 'Tap them in the order they go on the stack. The last one on the stack resolves first.'}</Text>
+          <Text style={styles.hint}>{tw(q.top ? 'ask.orderTop' : 'ask.orderHint')}</Text>
           {q.items.map((i) => {
             const n = picked.indexOf(i.id);
             return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? 'top card' : `#${n + 1} from the top`) : `#${n + 1} on the stack${n === q.items.length - 1 ? ' · resolves first' : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
           })}
-          <Row primary label={left.length ? `Keep this order${picked.length ? ' (rest after)' : ''}` : 'Confirm'} onPress={() => answer([...picked, ...left.map((i) => i.id)])} />
+          <PanelFooter><Row primary label={left.length ? tw(picked.length ? 'ask.keepOrderRest' : 'ask.keepOrder') : tw('common.confirm')} onPress={() => answer([...picked, ...left.map((i) => i.id)])} /></PanelFooter>
         </>
       );
     }
@@ -1247,13 +1304,13 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
               {Object.entries(forced).map(([id, why]) => <Text key={id} style={styles.hint}>{`⚔ ${why}`}</Text>)}
             </View>
           ) : null}
-          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : total && max === among.length ? (min > 0 ? `Choose at least ${min}` : 'Choose any number') : min === max ? `Choose ${max}` : `Choose ${min > 0 ? `${min} to ` : 'up to '}${max}`}</Text>
+          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
           {total ? <Text style={styles.hint} testID="choice-total">{`Total mana value: ${sum} (${totalLimitWords(total.op, total.value)})`}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
             {...(capped || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) } : {})}
-            hintOf={(id) => (left[id] ? left[id] : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? `${inPile(id)} of ${pileOf(id).length} · tap for how many` : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+            hintOf={(id) => (left[id] ? left[id] : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
             <View style={styles.stepper} testID="pile-stepper">
@@ -1263,7 +1320,12 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
               <Row label="All" disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, pileOf(pile).length)} />
             </View>
           ) : null}
-          <Row primary label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? `Reveal ${label(picked[0])}` : `Confirm (${picked.length})`) : q.kind === 'choose_objects' && q.none ? q.none : 'Confirm none'} disabled={picked.length < min || totalBad} onPress={() => answer(picked)} />
+          {/* Gold only once something is picked: choosing nothing is allowed, never the obvious tap (UX-05). */}
+          <PanelFooter>
+            <Row primary={picked.length > 0} label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? tw('ask.reveal', { name: label(picked[0]) }) : askKind(q.text) === 'attack' ? tw('ask.attackWith', { n: picked.length }) : askKind(q.text) === 'block' ? tw('ask.blockWith', { n: picked.length }) : tw('ask.confirmN', { n: picked.length }))
+              : min > 0 ? tw('ask.n', { n: min })
+              : askKind(q.text) === 'attack' ? tw('ask.noAttack') : askKind(q.text) === 'block' ? tw('ask.noBlock') : q.kind === 'choose_objects' && q.none ? q.none : tw(q.kind === 'search' ? 'ask.takeNone' : 'ask.none')} disabled={picked.length < min || totalBad} onPress={() => answer(picked)} />
+          </PanelFooter>
         </>
       );
     }
@@ -1274,7 +1336,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
         <>
           <Text style={styles.hint}>{`Tap a card to put it ${q.away === 'bottom' ? 'on the bottom' : 'into your graveyard'}; the others stay on top, first = top.`}</Text>
           <CardChoices engine={engine} ids={q.cards} state={state} picked={away} onToggle={(id) => setAway((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))} label={label} hintOf={(id) => (away.includes(id) ? (q.away === 'bottom' ? 'bottom' : 'graveyard') : 'top')} />
-          <Row primary label="Done" onPress={() => answer({ top, away })} />
+          <PanelFooter><Row primary label={tw('common.done')} onPress={() => answer({ top, away })} /></PanelFooter>
         </>
       );
     }
@@ -1287,7 +1349,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
           {/* Nothing to take (look at a hand, at the top card; order the rest): the cards are only shown. */}
           <Text style={styles.hint}>{q.to === 'cast' ? `${q.max ? 'Tap one to cast it without paying its mana cost, or none.' : 'None of them can be cast.'} The rest go ${q.rest.replace(/_/g, ' ')}.` : q.max === 0 ? (q.rest === 'stay' ? 'Only you see these. Nothing moves.' : `They go ${q.rest.replace(/_/g, ' ')}.`) : `Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
           <CardChoices engine={engine} ids={q.cards} state={state} picked={picked} label={label} {...(q.max === 0 ? {} : { onToggle: (id: string) => toggle(id, q.max), hintOf: (id: string) => (q.fit.includes(id) ? undefined : "doesn't fit"), disabledOf: (id: string) => !q.fit.includes(id) })} />
-          <Row primary label={q.to === 'cast' ? (picked.length ? `Cast ${label(picked[0])}` : "Don't cast") : 'Done'} disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} />
+          <PanelFooter><Row primary label={q.to === 'cast' ? (picked.length ? `Cast ${label(picked[0])}` : "Don't cast") : tw('common.done')} disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} /></PanelFooter>
         </>
       );
     }
@@ -1418,10 +1480,11 @@ export function CallBar({ state, rules, atTop }: { state: TableState; rules: Rul
   useEffect(() => {
     if (called && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
   }, [called, key]);
+  const asksYou = asked ? askWords(snap.pending!.text, state.players[SEAT]?.name) : '';
   if (asked) {
     return (
-      <Pressable style={[styles.call, atTop && styles.callTop]} onPress={rules.reopenPrompt} testID="call-answer" accessibilityRole="button" accessibilityLabel={`${snap.pending!.text}. ${tw('bar.tapAnswer')}`}>
-        <Text style={styles.callTitle} numberOfLines={2}>{snap.pending!.text}</Text>
+      <Pressable style={[styles.call, atTop && styles.callTop]} onPress={rules.reopenPrompt} testID="call-answer" accessibilityRole="button" accessibilityLabel={`${asksYou}${/[.?!]$/.test(asksYou) ? '' : '.'} ${tw('bar.tapAnswer')}`}>
+        <Text style={styles.callTitle} numberOfLines={2}>{asksYou}</Text>
         <Text style={styles.callSub} numberOfLines={1}>{tw('bar.tapAnswer')}</Text>
       </Pressable>
     );
@@ -1429,10 +1492,13 @@ export function CallBar({ state, rules, atTop }: { state: TableState; rules: Rul
   if (!called) return null;
   const items = snap.stack.items.length;
   const top = items ? snap.stack.items[items - 1] : null;
-  const what = top ? `${top.text}${top.controller !== SEAT ? ` (${state.players[top.controller]?.name})` : ''}` : tw('bar.theirTurn', { name: state.players[state.activeSeat]?.name ?? '' });
+  // Attacked (UX-03): the most important thing an opponent does is said in words, with who and how much.
+  const attack = !top ? attackOnMe(state, rules.catalog?.behaviourOf) : null;
+  const aim = top ? targetWords(state, top.targets) : '';
+  const what = top ? `${top.text}${top.controller !== SEAT ? ` (${state.players[top.controller]?.name})` : ''}${aim ? ` ${aim}` : ''}` : attack ? attack.detail : tw('bar.theirTurn', { name: state.players[state.activeSeat]?.name ?? '' });
   return (
-    <View style={[styles.call, atTop && styles.callTop]} accessibilityRole="alert" testID="call-bar">
-      <Text style={styles.callTitle} numberOfLines={1}>{tw('bar.yourPriority')}</Text>
+    <View style={[styles.call, atTop && styles.callTop, attack && styles.callAttack]} accessibilityRole="alert" testID="call-bar">
+      <Text style={[styles.callTitle, attack && styles.callTitleAttack]} numberOfLines={1}>{attack ? attack.title : tw('bar.yourPriority')}</Text>
       <Text style={styles.callSub} numberOfLines={2}>{what}</Text>
     </View>
   );
@@ -1450,11 +1516,11 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   const styles = useThemedStyles(createStyles);
   // A phone: the stack card keeps to the left part of the top, the turn words to the right (they never cross).
   const { width: winW } = useWindowDimensions();
-  const fit = { maxWidth: Math.min(260, Math.round((winW - 24) * 0.55)) };
+  const fit = { maxWidth: stackCardWidth(winW) };
   const { snap } = rules;
   const top = snap.stack.items[snap.stack.items.length - 1];
   const [folded, setFolded] = useState<string | null>(null);
-  const [gone, setGone] = useState<{ text: string; outcome: string } | null>(null);
+  const [gone, setGone] = useState<{ text: string; outcome: string; ms: number } | null>(null);
   const prevTop = useRef<{ id: string; text: string } | null>(null);
   useEffect(() => {
     const prev = prevTop.current;
@@ -1464,17 +1530,30 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
     // Countered, fizzled or removed: by whom and why, for long enough to read it (A-10).
     const odd = !!h && h.outcome !== 'resolved';
     const words = h ? leftWords(state, h, SEAT) : 'resolved';
-    setGone({ text: prev.text, outcome: words.charAt(0).toUpperCase() + words.slice(1) });
-    const t = setTimeout(() => setGone(null), odd ? 3500 : 1300);
+    // What the player wants to know is whether something was stopped: a countered spell under the counterspell
+    // leaves with it, and the message used to say only "Counterspell · Resolved" (UX-09).
+    const stopped = odd ? undefined : snap.stack.history.slice(seenHistory.current).find((x) => x.outcome !== 'resolved' && x.item.id !== prev.id);
+    if (stopped) {
+      const w = leftWords(state, stopped, SEAT);
+      setGone({ text: stopped.item.text, outcome: w.charAt(0).toUpperCase() + w.slice(1), ms: 3500 });
+    } else setGone({ text: prev.text, outcome: words.charAt(0).toUpperCase() + words.slice(1), ms: odd ? 3500 : 1300 });
+  }, [top, snap.stack.items, snap.stack.history]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seenHistory = useRef(snap.stack.history.length);
+  useEffect(() => { seenHistory.current = snap.stack.history.length; }, [snap.stack.history]);
+  // Its own timer (UX-10): tied to the stack above, any new state within the second cancelled it and the message stayed for turns.
+  useEffect(() => {
+    if (!gone) return;
+    const t = setTimeout(() => setGone(null), gone.ms);
     return () => clearTimeout(t);
-  }, [top, snap.stack.items, snap.stack.history]);
+  }, [gone]);
   if (!top) {
     return gone ? (
-      <View style={[styles.topWrap, fit]} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
+      // Under the turn pill's line: the pill goes back to its full words once the stack is empty.
+      <View style={[styles.topWrap, fit, winW < 600 && { top: 40 }]} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
     ) : null;
   }
   const card = top.source.iid ? state.cards[top.source.iid] : undefined;
-  const who = top.controller === SEAT ? 'you' : state.players[top.controller]?.name ?? '';
+  const who = top.controller === SEAT ? tw('stackTop.you') : state.players[top.controller]?.name ?? '';
   const under = stackOrderLines(state, snap, SEAT).slice(1);
   const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
   const caption = `${top.text} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}`;
@@ -1485,6 +1564,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   const ability = top.kind !== 'spell' && top.ability && top.source.iid && state.cards[top.source.iid]
     ? rules.abilitiesOf(top.source.iid, itemDefId(state, rules.catalog.behaviourOf, top)).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label ?? info?.words ?? undefined
     : top.kind === 'manual' ? top.text : top.kind !== 'spell' ? info?.words ?? undefined : undefined;
+  const aim = targetWords(state, top.targets);
   // The way into the stack list: a tab under the card (there is no Stack button in the bar any more).
   const tab = onStack ? (
     <Pressable onPress={onStack} accessibilityRole="button" accessibilityLabel={tw('bar.stackOpen', { n: snap.stack.items.length })} testID="stack-tab" style={({ pressed }) => [styles.stackTab, pressed && styles.pressed]}>
@@ -1506,23 +1586,28 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
       <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
         {/* A tap anywhere on the card shows it large (the Done button or a tap outside comes back). */}
         <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>
-          {card ? <BoardCard def={shownDef(state, card)} card={card} width={70} /> : null}
-          <View style={{ flex: 1 }}>
-            <Text style={styles.topCaption} numberOfLines={ability ? 2 : 4}>{ability ? `${top.source.name} · ${top.kind === 'triggered' ? 'triggered ability' : 'ability'} (${who})${targetWords(state, top.targets) ? ` ${targetWords(state, top.targets)}` : ''}` : caption}</Text>
+          {card ? <BoardCard def={shownDef(state, card)} card={card} width={48} /> : null}
+          <View style={styles.topWords}>
+            {/* Name, whose, and what it is aimed at, each on its own line: the target used to be what got cut (UX-11). */}
+            <Text style={styles.topCaption} numberOfLines={2}>{ability ? top.source.name : top.text}</Text>
+            <Text style={styles.topWho} numberOfLines={1}>{ability ? `${who} · ${tw(top.kind === 'triggered' ? 'stackTop.triggered' : 'stackTop.ability')}` : who}</Text>
+            {aim ? <Text style={styles.topAim} numberOfLines={2} testID="stack-aim">{aim}</Text> : null}
             {/* An ability on the stack: its own words, not just the card's name. */}
-            {ability ? <Text style={styles.topAbility} numberOfLines={6}>{ability}</Text> : null}
+            {ability ? <Text style={styles.topAbility} numberOfLines={4}>{plainWords(ability)}</Text> : null}
             <StackDetails state={state} rules={rules} item={top} info={info} compact />
-            <Text style={styles.topState}>{resolving ? 'Resolving…' : snap.stack.items.length > 1 ? `Top of ${snap.stack.items.length} · resolves first` : 'Waiting to resolve'}</Text>
+            {resolving || snap.stack.items.length < 2 ? <Text style={styles.topState} numberOfLines={1}>{tw(resolving ? 'stackTop.resolving' : 'stackTop.waiting')}</Text> : null}
             {/* What waits under it, in order and whose: two of your own activations show as two (117.3c). */}
-            {under.length ? <Text style={styles.topUnder} numberOfLines={3} testID="stack-under">{[...under.slice(0, 2), ...(under.length > 2 ? [tw('stackOrder.more', { n: under.length - 2 })] : [])].join('\n')}</Text> : null}
+            {under.length ? <Text style={styles.topUnder} numberOfLines={2} testID="stack-under">{[...under.slice(0, 1), ...(under.length > 1 ? [tw('stackOrder.more', { n: under.length - 1 })] : [])].join('\n')}</Text> : null}
           </View>
         </Pressable>
-        {/* Folding is its own button beside the card, with no touch margin reaching over it. */}
-        <Pressable onPress={() => setFolded(top.id)} accessibilityRole="button" accessibilityLabel="Fold the stack display" testID="stack-top-fold" style={styles.topFold}>
+      </View>
+      {/* Under the card, not beside it: the fold button took a sixth of its width. */}
+      <View style={styles.topTabs}>
+        {tab}
+        <Pressable onPress={() => setFolded(top.id)} accessibilityRole="button" accessibilityLabel={tw('stackTop.fold')} testID="stack-top-fold" style={({ pressed }) => [styles.topFold, pressed && styles.pressed]}>
           <Text style={styles.topFoldText}>–</Text>
         </Pressable>
       </View>
-      {tab}
     </View>
   );
 }
@@ -1586,16 +1671,24 @@ const createStyles = (t: AppTheme) => ({
   turn: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, flexShrink: 0 },
   turnBtn: { minWidth: 54, maxWidth: 76, height: 52, paddingHorizontal: 6, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
   passSeg: { width: 58, paddingHorizontal: 3, height: 52, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong },
-  passSegCompact: { width: 46, paddingHorizontal: 2 },
-  passSegTextCompact: { fontSize: 9 },
-  turnCompact: { flexShrink: 1, minWidth: 0, gap: 4 },
+  passSegCompact: { width: 50, paddingHorizontal: 1 },
+  passSegTextCompact: { fontSize: 11 },
+  passSegStacked: { width: '100%' as const },
+  fill: { flex: 1, minWidth: 0 },
+  turnStacked: { gap: 6 },
+  turnStackedRow: { flexDirection: 'row' as const, gap: 6 },
+  turnBtnStacked: { flex: 1, minWidth: 0, maxWidth: undefined },
+  turnBtnBigStacked: { alignSelf: 'stretch' as const, maxWidth: undefined, height: 58 },
+  turnBtnSub: { color: t.colors.text.primary, fontSize: 11, fontWeight: '600' as const, textAlign: 'center' as const },
+  turnCompact: { flexShrink: 1, flexGrow: 1, justifyContent: 'flex-end' as const, minWidth: 0, gap: 4 },
   turnBtnCompact: { minWidth: 46, maxWidth: 56, paddingHorizontal: 3 },
   turnBtnTextCompact: { fontSize: 11 },
-  turnBtnBigCompact: { minWidth: 0, flexShrink: 1, paddingHorizontal: 8 },
+  // The main button never gives way to its neighbours (UX-06: it read "N…").
+  turnBtnBigCompact: { minWidth: 84, maxWidth: 120, flexGrow: 1, flexShrink: 0, paddingHorizontal: 4 },
   turnBtnTextBigCompact: { fontSize: 15 },
   passSegHold: { borderColor: t.colors.priority },
   passSegOpen: { borderColor: t.colors.accent.primary },
-  passSegText: { color: t.colors.text.primary, fontSize: 10, fontWeight: '600' as const, textAlign: 'center' as const },
+  passSegText: { color: t.colors.text.primary, fontSize: 11, fontWeight: '600' as const, textAlign: 'center' as const },
   promptAbout: { padding: 8, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, gap: 2 },
   promptAboutText: { color: t.colors.text.primary, fontSize: 13 },
   plainWrap: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.overlay, zIndex: Z.ghost - 1 },
@@ -1609,7 +1702,7 @@ const createStyles = (t: AppTheme) => ({
   minimise: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: t.colors.border.strong },
   minimiseText: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   passPop: { position: 'absolute' as const, right: 0, bottom: 58, width: 260, gap: 4, padding: 8, borderRadius: 12, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.strong, zIndex: Z.pop },
-  passPopTitle: { color: t.colors.text.muted, fontSize: 12, fontWeight: '600' as const, paddingHorizontal: 4 },
+  passPopTitle: { color: t.colors.text.secondary, fontSize: 12, fontWeight: '600' as const, paddingHorizontal: 4 },
   passRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, padding: 8, borderRadius: 10 },
   passRowOn: { backgroundColor: t.colors.background.secondary },
   passRowText: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
@@ -1621,6 +1714,8 @@ const createStyles = (t: AppTheme) => ({
   call: { marginHorizontal: 8, marginBottom: 6, minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, justifyContent: 'center' as const, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
   callTop: { marginTop: 6, marginBottom: 0 },
   callTitle: { color: t.colors.priority, fontSize: 14, fontWeight: '700' as const },
+  callAttack: { borderColor: t.colors.status.error },
+  callTitleAttack: { color: t.colors.text.primary },
   callSub: { color: t.colors.text.secondary, fontSize: 12 },
   btn: { minHeight: 44, paddingHorizontal: 10, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
   btnPrimary: { backgroundColor: t.colors.accent.primary, borderColor: t.colors.accent.primary },
@@ -1633,12 +1728,15 @@ const createStyles = (t: AppTheme) => ({
   panel: { width: '100%' as const, maxWidth: 640, maxHeight: '80%' as const, backgroundColor: t.colors.background.surface, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 12 },
   header: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
   title: { color: t.colors.text.primary, fontSize: 17, fontWeight: '700' as const },
-  close: { color: t.colors.text.muted, fontSize: 18 },
+  close: { color: t.colors.text.secondary, fontSize: 18 },
+  closeBtn: { width: 44, height: 44, marginTop: -8, marginRight: -12, alignItems: 'center' as const, justifyContent: 'center' as const },
+  scroller: { flexGrow: 0, flexShrink: 1 },
+  footer: { paddingHorizontal: 16, paddingTop: 8, gap: 8, borderTopWidth: 1, borderTopColor: t.colors.border.strong },
   body: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
   row: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
   rowSelected: { borderColor: t.colors.accent.primary, backgroundColor: t.colors.accent.primaryContainer },
   rowText: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
-  hint: { color: t.colors.text.muted, fontSize: 12 },
+  hint: { color: t.colors.text.secondary, fontSize: 12 },
   danger: { color: t.colors.status.error },
   die: { alignSelf: 'center' as const, width: 96, height: 96, borderRadius: 16, marginVertical: 8, justifyContent: 'center' as const, alignItems: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 2, borderColor: t.colors.accent.primary },
   dieFace: { color: t.colors.text.primary, fontSize: 34, fontWeight: '800' as const },
@@ -1656,8 +1754,10 @@ const createStyles = (t: AppTheme) => ({
   payLine: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexWrap: 'wrap' as const },
   payGroup: { minHeight: 48, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
   payCount: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
-  payNames: { flex: 1, color: t.colors.text.muted, fontSize: 12 },
-  payUsed: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: t.colors.background.surface },
+  payNames: { flex: 1, color: t.colors.text.secondary, fontSize: 12 },
+  payUsed: { minHeight: 36, minWidth: 76, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1, borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.surface },
+  payNamesOn: { color: t.colors.text.primary },
+  hintOn: { color: t.colors.text.primary },
   payUsedText: { color: t.colors.text.primary, fontSize: 12, fontWeight: '700' as const },
   payChoose: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingVertical: 6, paddingHorizontal: 12 },
   warn: { color: t.colors.status.warning, fontSize: 14, fontWeight: '700' as const },
@@ -1673,12 +1773,16 @@ const createStyles = (t: AppTheme) => ({
   peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
   topWrap: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 260, zIndex: Z.stackTop },
   topCard: { flexDirection: 'row' as const, gap: 6, padding: 6, borderRadius: 10, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
-  topRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, flex: 1 },
+  topRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'flex-start' as const, flex: 1 },
   topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
   topAbility: { color: t.colors.text.primary, fontSize: 12, lineHeight: 16, marginTop: 2 },
   topState: { color: t.colors.priority, fontSize: 12, fontWeight: '600' as const, marginTop: 2 },
   topUnder: { color: t.colors.text.secondary, fontSize: 11, marginTop: 2 },
-  topFold: { width: 32, alignSelf: 'stretch' as const, alignItems: 'center' as const, justifyContent: 'center' as const, borderLeftWidth: 1, borderLeftColor: t.colors.border.subtle, marginLeft: 2 },
+  topTabs: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, marginTop: 4 },
+  topFold: { width: 44, height: 36, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.surface, borderWidth: 1, borderColor: t.colors.border.strong },
+  topWords: { flex: 1, minWidth: 0 },
+  topWho: { color: t.colors.text.secondary, fontSize: 12 },
+  topAim: { color: t.colors.priority, fontSize: 13, fontWeight: '700' as const },
   topFoldText: { color: t.colors.text.secondary, fontSize: 20, fontWeight: '700' as const },
   divideRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 4 },
   divideLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
@@ -1686,7 +1790,7 @@ const createStyles = (t: AppTheme) => ({
   stepBtn: { width: 36, height: 36, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
   topFoldedRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
   topChipInline: { maxWidth: 200, minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.priority },
-  stackTab: { alignSelf: 'flex-start' as const, marginTop: 6, minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
+  stackTab: { alignSelf: 'flex-start' as const, minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
   stackTabText: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
   topChip: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: t.colors.priority, zIndex: Z.stackTop },
   topChipText: { color: t.colors.onPriority, fontSize: 12, fontWeight: '800' as const },

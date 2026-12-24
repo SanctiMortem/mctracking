@@ -74,9 +74,11 @@ interface Props {
    * (inspecting it), the lock is tappable to look at that door.
    */
   doors?: boolean;
+  /** Badges drawn this much bigger: the table is zoomed out (badgeScale.ts). */
+  badge?: number;
 }
 
-export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types, doors }: Props) {
+export const BoardCard = memo(function BoardCard({ def, card, width, large, sharp, peek, dimmed, selected, pt: given, combat, sick, keywords, types, doors, badge: k = 1 }: Props) {
   const styles = useThemedStyles(createStyles);
   const calm = useCombatLook() === 'calm';
   // Damage just dealt to this card floats over it (calm look; never on a peek or the dragged ghost).
@@ -93,7 +95,10 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   const sharpUri = sharp && !large && face.imageNormal && face.imageNormal !== uri ? face.imageNormal : null;
   // +1/+1 and -1/-1 counters as one "+2/+2" chip; other counters with a glyph and a count.
   const counters = card ? counterIcons(card) : [];
-  const iconSize = Math.max(8, Math.min(13, width * 0.15));
+  const iconSize = Math.max(8, Math.min(13, width * 0.15)) * k;
+  // Zoomed out, fewer and bigger; the rest are a tap away in the card's details.
+  const kwMax = k > 1 ? 3 : width < 70 ? 4 : 8;
+  const typeMax = k > 1 ? 1 : 3;
   const radius = width * 0.05;
   // A copy (707.2): drawn as the card it copies, with a small mark so the table knows it is one.
   const isCopy = !!card?.copyOf && !faceDown && def?.id === card.copyOf;
@@ -144,27 +149,28 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
       ) : null}
       {types?.length ? (
         <View style={[styles.types, { top: width * 0.03 }]} pointerEvents="none" accessibilityLabel={`${face.name} is also: ${types.map((t) => t.name).join(', ')}`}>
-          {types.map((t) => (
+          {types.slice(0, typeMax).map((t) => (
             <View key={t.name} style={styles.typeChip}>
-              <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) }]}>{t.name}</Text>
+              <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) * k }]} numberOfLines={1}>{t.name}</Text>
             </View>
           ))}
         </View>
       ) : null}
       {keywords?.length ? (
         <View style={[styles.keywords, { top: width * 0.16 }]} pointerEvents="none" accessibilityLabel={`${face.name}: ${keywords.map((k) => k.name).join(', ')}`}>
-          {keywords.slice(0, width < 70 ? 4 : 8).map((k) => (
+          {keywords.slice(0, kwMax).map((k) => (
             <View key={k.key} style={[styles.kwIcon, k.until ? styles.kwTemp : null, { minWidth: iconSize * 1.6, height: iconSize * 1.6, borderRadius: iconSize * 0.8 }]}>
               <Text style={[styles.kwText, { fontSize: iconSize }, isManaGlyph(k.glyph) && { fontFamily: MANA_FONT }]}>{k.glyph}</Text>
             </View>
           ))}
+          {k > 1 && keywords.length > kwMax ? <Text style={[styles.kwMore, { fontSize: iconSize * 0.8 }]}>{`+${keywords.length - kwMax}`}</Text> : null}
         </View>
       ) : null}
       {shownCounters.length > 0 ? (
         <View style={[styles.counters, pt ? { right: width * 0.3 } : null]} pointerEvents="none">
           {shownCounters.map((c) => (
             <View key={c.kind} style={[styles.counterPill, c.kind === '+1/+1' && (c.text.startsWith('+') ? styles.counterUp : styles.counterDown)]} accessibilityLabel={c.line}>
-              <Text style={[styles.badgeText, { fontSize: Math.max(8, Math.min(12, width * 0.16)) }]}>
+              <Text style={[styles.badgeText, { fontSize: Math.max(8, Math.min(12, width * 0.16)) * k }]}>
                 {c.glyph && isManaGlyph(c.glyph) ? <Text style={{ fontFamily: MANA_FONT }}>{c.glyph}</Text> : c.glyph}
                 {c.text}
               </Text>
@@ -174,24 +180,24 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
       ) : null}
       {pt ? (
         <View style={[styles.ptWrap, { right: width * 0.035, bottom: width * 0.035 }]} pointerEvents="none">
-          {pt.damage ? <Text style={[styles.ptDamage, calm && styles.ptDamageCalm, { fontSize: Math.max(8, Math.min(12, width * 0.15)) }]}>{`${pt.damage} dmg`}</Text> : null}
+          {pt.damage ? <Text style={[styles.ptDamage, calm && styles.ptDamageCalm, { fontSize: Math.max(8, Math.min(12, width * 0.15)) * k }]}>{`${pt.damage} dmg`}</Text> : null}
           {/* Over the printed P/T box (bottom right), in another colour when it's higher or lower than printed. */}
           <View style={[styles.ptBadge, { minWidth: width * 0.24 }, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
-            <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
+            <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) * k }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
           </View>
         </View>
       ) : null}
       {sick === 'fresh' ? (
         <View style={styles.fresh} pointerEvents="none" accessibilityLabel={tw('board.freshA11y', { name: face.name })} testID="fresh-mark">
-          <Text style={[styles.freshText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]}>{tw('board.fresh')}</Text>
+          <Text style={[styles.freshText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]}>{tw('board.fresh')}</Text>
         </View>
       ) : sick ? (
         <View style={styles.sick} pointerEvents="none" accessibilityLabel={`${face.name}: summoning sick, can't attack or tap yet`}>
-          <Text style={[styles.sickText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]}>zZ</Text>
+          <Text style={[styles.sickText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]}>zZ</Text>
         </View>
       ) : null}
       {doors && !faceDown && layoutOf(def) === 'room' ? <RoomDoors halves={halvesOf(def)!} chosen={card?.chosen} width={width} radius={radius} tappable={!!large} /> : null}
-      {combat ? <CombatBadge combat={combat} width={width} radius={radius} name={face.name} /> : null}
+      {combat ? <CombatBadge combat={combat} badge={k} width={width} radius={radius} name={face.name} /> : null}
       {hit && calm ? <HitFloat key={hit.key} n={hit.n} size={Math.max(12, Math.min(22, width * 0.28))} /> : null}
       {selected && <View style={[styles.selected, { borderRadius: radius }]} />}
     </View>
@@ -240,7 +246,7 @@ export function RoomDoors({ halves, chosen, width, radius, tappable }: { halves:
 }
 
 /** An attacker's red frame and badge ("→ Ana", "Blocked by Bear"), or a blocker's badge ("Blocking Cobra"). */
-function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Props['combat']>; width: number; radius: number; name: string }) {
+function CombatBadge({ combat, badge: k, width, radius, name }: { badge: number; combat: NonNullable<Props['combat']>; width: number; radius: number; name: string }) {
   const styles = useThemedStyles(createStyles);
   const calm = useCombatLook() === 'calm';
   const attacker = combat.role === 'attacker';
@@ -248,7 +254,7 @@ function CombatBadge({ combat, width, radius, name }: { combat: NonNullable<Prop
     <>
       {attacker ? <View style={[styles.attackFrame, calm && styles.attackFrameCalm, { borderRadius: radius }]} pointerEvents="none" testID={calm ? 'attack-frame-calm' : 'attack-frame'} /> : <View style={[styles.blockFrame, calm && styles.blockFrameCalm, { borderRadius: radius }]} pointerEvents="none" />}
       <View style={[styles.combatBadge, attacker ? (calm ? styles.attackBadgeCalm : styles.attackBadge) : (calm ? styles.blockBadgeCalm : styles.blockBadge)]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? 'attacking, ' : ''}${combat.label}`}>
-        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) }]} numberOfLines={2}>
+        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]} numberOfLines={2}>
           {`${attacker ? '⚔ ' : '🛡 '}${combat.label}`}
         </Text>
       </View>
@@ -350,6 +356,7 @@ const createStyles = tableStyles((T) => ({
   counterDown: { borderColor: T.danger },
   keywords: { position: 'absolute', left: 2, gap: 2, alignItems: 'flex-start' },
   kwIcon: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  kwMore: { fontFamily: T.fontMedium, color: T.text, backgroundColor: T.overlay, borderRadius: 6, overflow: 'hidden', paddingHorizontal: 3 },
   kwTemp: { borderColor: T.accent },
   types: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 2 },
   typeChip: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.accent, borderRadius: 6, paddingHorizontal: 4 },

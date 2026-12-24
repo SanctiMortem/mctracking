@@ -47,19 +47,19 @@ const labels = () => screen.getAllByRole('button').map((b) => {
 // The lifted hand card's main button (Cast / Play land / Play) now sits in the bottom bar: see tableBottomBar.test.tsx.
 
 describe('More (the card menu)', () => {
-  it('a spell: Cast first; Play (by hand, not cast) further down', () => {
+  it('a spell: Cast first; Put onto the battlefield (by hand, not cast) further down', () => {
     menu(bear, true);
     const l = labels();
     const cast = l.findIndex((x) => x.startsWith('Cast'));
-    const play = l.findIndex((x) => x.startsWith('Play onto the battlefield by hand'));
+    const play = l.findIndex((x) => x.startsWith('Put onto the battlefield'));
     expect(cast).toBeGreaterThanOrEqual(0);
     expect(play).toBeGreaterThan(cast);
   });
-  it('a land: Play land first; Put onto battlefield (ignore rules) further down', () => {
+  it('a land: Play land first; Put onto the battlefield (by hand) further down', () => {
     menu(forest, true);
     const l = labels();
     const land = l.findIndex((x) => x.startsWith('Play land'));
-    const hand = l.findIndex((x) => x.startsWith('Put onto battlefield (ignore rules)'));
+    const hand = l.findIndex((x) => x.startsWith('Put onto the battlefield'));
     expect(land).toBe(0);
     expect(hand).toBeGreaterThan(land);
   });
