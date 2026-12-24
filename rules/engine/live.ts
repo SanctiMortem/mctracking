@@ -4533,7 +4533,8 @@ export function asInstruction(note: string): string {
  */
 export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEvents' | 'tableEvents'>, source: string): string[] {
   const facedown = new Set(r.tableEvents.flatMap((e) => (e.type === 'move' && (e as { faceDown?: boolean }).faceDown ? e.iids : [])));
-  const until = (u: string) => (u === 'end_of_turn' ? 'this turn' : u === 'until_end_of_your_next_turn' ? 'until the end of their next turn' : u === 'end_of_your_next_turn' ? 'until the end of their next turn' : u === 'while_source_on_battlefield' || u === 'while_you_control_source' ? `for as long as they control ${source}` : 'for as long as it stays exiled');
+  // The real duration of the permission (Dragonhawk: "until your next end step"); only one that never ends reads "for as long as it stays exiled".
+  const until = (u: string) => (u === 'end_of_turn' ? 'this turn' : u === 'until_end_of_your_next_turn' ? 'until the end of their next turn' : u === 'end_of_your_next_turn' ? 'until the end of their next turn' : u === 'until_your_next_end_step' ? 'until their next end step' : u === 'until_your_next_turn' ? 'until their next turn' : u === 'this_combat' ? 'this combat' : u === 'rest_of_game' ? 'for the rest of the game' : u === 'while_source_on_battlefield' || u === 'while_you_control_source' ? `for as long as they control ${source}` : 'for as long as it stays exiled');
   return r.overlayEvents.flatMap((e) => {
     if (e.type !== 'may_play' || e.grant.byHand) return [];
     const g = e.grant;

@@ -5,6 +5,7 @@
 import { faceDownLand, faceDownName } from '@/game/faceDown';
 import { altCosts } from '@/rules/engine/altCosts';
 import { computeChars } from '@/rules/engine/characteristics';
+import { mayPlayWords } from '@/rules/engine/live';
 import type { RulesOverlay } from '@/rules/state/overlay';
 import { printed, rec, setup, table, type CardSpec, type LiveTable } from './liveZonesKit';
 
@@ -83,5 +84,19 @@ describe('PC-09: "each nonland card in your graveyard has escape" (Underworld Br
     g.put(0, 'Breach', 'Bear', 'Relic');
     g.act({ kind: 'start' });
     for (const n of ['Breach', 'Bear', 'Relic']) expect(kwOf(g, g.field(n)[0])).not.toContain('escape');
+  });
+});
+
+describe('PC-10: an exile permission "until your next end step" (Dragonhawk) says so in the note', () => {
+  it('reads "until their next end step", not "for as long as it stays exiled"; one that never ends still says that', () => {
+    const g = table({}, [['Bear'], []], {}, false);
+    g.put(0, 'Bear');
+    g.act({ kind: 'start' });
+    const [bear] = g.field('Bear');
+    const words = (until: string) => mayPlayWords(g.t, { tableEvents: [], overlayEvents: [{ type: 'may_play', grant: { iids: [bear], seat: 0, mode: 'cast', until, by: 0, turn: 1 } }] } as never, 'Hawk');
+    expect(words('until_your_next_end_step').join()).toMatch(/may cast Bear until their next end step/);
+    expect(words('until_your_next_end_step').join()).not.toMatch(/stays exiled/);
+    expect(words('until_your_next_turn').join()).toMatch(/until their next turn/);
+    expect(words('permanent').join()).toMatch(/for as long as it stays exiled/);
   });
 });
