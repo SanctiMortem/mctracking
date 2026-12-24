@@ -4,6 +4,7 @@
  * how many attack each player or planeswalker, how many block each attacker.
  */
 import { snapshotOf } from '@/rules/engine/live';
+import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { CardDef } from '@/game';
 import { LiveTable, setup, type CardSpec } from './newDecksHelpers';
 
@@ -43,14 +44,15 @@ it('five identical tokens attack two players: one "how many at each?" question, 
   expect(g.t.players.map((p) => p.life)).toEqual([40, 38, 37]);
 });
 
-it('a split that does not add up falls back to all at the first player (never stuck)', () => {
+it('a split that does not add up is refused and stays open; the plain answer sends all at the first player (never stuck)', () => {
   const g = new LiveTable(CARDS, [[], [], []]);
   setup(g, { type: 'token_create', seat: 0, def: soldier, count: 3 });
   g.act({ kind: 'start' });
   pass(g, (x) => !!x.snap.pending);
   g.act({ kind: 'answer', seat: 0, answer: g.t.players[0].zones.battlefield });
   g.act({ kind: 'answer', seat: 0, answer: 2 });
-  g.act({ kind: 'answer', seat: 0, answer: [1, 1] });
+  expect(g.refusal({ kind: 'answer', seat: 0, answer: [1, 1] })).toMatch(/exactly 3/);
+  g.act({ kind: 'answer', seat: 0, answer: defaultAnswer(g.question!) });
   expect(combat(g).attackers.map((a) => a.defender)).toEqual([1, 1, 1]);
 });
 

@@ -490,6 +490,78 @@ function badModes(q: Extract<Question, { kind: 'choose_modes' }>, a: unknown[]):
   return null;
 }
 
+/**
+ * What is wrong with an answer to the question being asked, or null: every kind keeps to what was offered, its minimum
+ * and its maximum, whoever sent it (a phone, the table server's client, the computer). The minimum is never more than
+ * there is to choose, so a question can always be answered. `asked`: what kind of moment the question belongs to.
+ */
+function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string | null {
+  if (!fits(q, a)) return "That doesn't answer the question being asked";
+  const count = (min: number, max: number) => (min === max ? `${min}` : max === Infinity ? `at least ${min}` : `${min} to ${max}`);
+  const whole = (n: unknown, from: number, to: number) => typeof n === 'number' && Number.isInteger(n) && n >= from && n <= to;
+  switch (q.kind) {
+    case 'may': return null;
+    case 'pay': {
+      // Yes (the engine picks the sources), no, or for a cost with mana: which sources, X, or "I paid another way".
+      if (typeof a === 'boolean') return null;
+      const { sources, x, self } = a as PayAnswer;
+      if (sources !== undefined && !(Array.isArray(sources) && sources.every((s) => !!s && typeof s.iid === 'string' && whole(s.index, 0, 999)))) return "That doesn't answer the question being asked";
+      if (self !== undefined && self !== true) return "That doesn't answer the question being asked";
+      return x === undefined || whole(x, 0, Number.MAX_SAFE_INTEGER) ? null : 'X is a whole number, 0 or more (107.1b)';
+    }
+    case 'choose_option': return whole(a, 0, q.options.length - 1) ? null : 'That is not one of the options';
+    case 'number': return whole(a, 0, Number.MAX_SAFE_INTEGER) ? null : 'Choose a whole number, 0 or more (107.1)';
+    case 'roll': return whole(a, 1, q.sides) ? null : `A roll of that die is 1 to ${q.sides} (706.2)`;
+    case 'choose_modes': return badModes(q, a as unknown[]);
+    case 'order_items': {
+      const ids = (a as unknown[]).map(String);
+      return ids.length === q.items.length && new Set(ids).size === ids.length && q.items.every((i) => ids.includes(i.id)) ? null : 'Put each of them in order, once';
+    }
+    case 'divide': {
+      const parts = a as number[];
+      if (!parts.every((n) => whole(n, q.least ?? 0, q.total)) || parts.reduce((t, n) => t + n, 0) !== q.total) return `Divide exactly ${q.total}${q.least ? `, at least ${q.least} each (601.2d)` : ''}`;
+      return null;
+    }
+    case 'order_library': case 'dig': {
+      const { top, away } = a as { top?: unknown; away?: unknown };
+      if (!Array.isArray(top) || !Array.isArray(away)) return "That doesn't answer the question being asked";
+      const ids = top.map(String);
+      if (new Set(ids).size !== ids.length || [...ids, ...away.map(String)].some((x) => !q.cards.includes(x))) return 'That is not one of the cards being looked at';
+      if (q.kind === 'order_library') return null;
+      if (ids.some((x) => !q.fit.includes(x))) return "That card can't be taken: it doesn't fit";
+      const max = q.max ?? Infinity;
+      return ids.length < Math.min(q.min, q.fit.length) || ids.length > max ? `Take ${count(q.min, max)}` : null;
+    }
+    case 'choose_objects': case 'search': {
+      const ids = (a as unknown[]).map(String);
+      const among = q.kind === 'search' ? [...new Set([...q.among, ...q.unsure])] : q.among;
+      // (No upper limit is Infinity, which a stored table keeps as null.)
+      const max = q.max ?? Infinity;
+      const min = Math.min(q.min ?? 0, among.length);
+      const stray = ids.some((x) => !among.includes(x));
+      const twice = new Set(ids).size !== ids.length;
+      const off = ids.length < min || ids.length > max;
+      if (q.kind === 'search') {
+        // 701.23d: a search for simply "a card" finds one when there is one (only a stated quality may fail to find, 701.23b).
+        if (stray || twice || ids.length > max) return `Find ${max === 1 ? 'one' : `up to ${max}`} of the cards offered (701.23)`;
+        return off ? `Find ${q.min === 1 ? 'a card' : `${q.min} cards`}: a search for any card can't find nothing (701.23d)` : null;
+      }
+      if (asked === 'targets') {
+        // 115.1 / 601.2c / 115.3: a target is one of the legal ones; one "target" word takes its number of different targets.
+        if (stray) return 'That is not a legal target for it (115.1)';
+        if (twice) return 'The same target can\'t be chosen twice for one "target" (115.3)';
+        return off ? `Choose ${count(q.min, max)} target${max === 1 ? '' : 's'} (601.2c)` : null;
+      }
+      // 514.1: the cleanup discard brings the hand down to the maximum: exactly that many different cards of the hand.
+      if (asked === 'step') return stray || twice || off ? `Discard ${q.min} card${q.min === 1 ? '' : 's'} from your hand (514.1)` : null;
+      if (stray) return `That is not one of the choices: ${q.text}`;
+      if (twice) return `The same one can't be chosen twice: ${q.text}`;
+      // 609.3: as many as asked, or all there are.
+      return off ? `Choose ${count(min, max)}: ${q.text}` : null;
+    }
+  }
+}
+
 class Live {
   table: TableState;
   snap: RulesSnapshot;
@@ -4542,6 +4614,13 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     if (p.under?.kind === 'resolve' && !raw.length) return runStep({ ...table, rules: snap as unknown as NonNullable<TableState['rules']> }, action, behaviourOf, [], current, rng);
     return { events: [...raw, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
   }
+  // Every answer is checked against its question before anything happens (a refused one leaves the question open).
+  // (A withdrawn question, 800.4, has no answer to check.)
+  if (action.kind === 'answer' && action.answer !== WITHDRAWN && current?.pending?.seat === action.seat) {
+    const q = current.private?.[String(action.seat)]?.question;
+    const problem = q ? answerProblem(q, action.answer, current.pending.kind) : null;
+    if (problem) return { events: [], error: problem };
+  }
   // The answer to a choice asked mid-action: replay that action with the answer.
   if (action.kind === 'answer' && current?.pending?.kind === 'replay') {
     const p = current.pending;
@@ -4640,31 +4719,6 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           break;
         }
         case 'answer':
-          // 115.1 / 601.2c: a target is one of the legal ones that were offered, nothing else (a phone can't send another, but nothing else may either).
-          if (prior.pending?.kind === 'targets' && prior.pending.seat === action.seat) {
-            const q = prior.private?.[String(action.seat)]?.question;
-            if (q?.kind === 'choose_objects' && Array.isArray(action.answer) && (action.answer as unknown[]).some((x) => !q.among.includes(String(x)))) throw new Error('That is not a legal target for it (115.1)');
-            // 601.2c / 115.3: one "target" word takes its number of different targets: no repeats, no more, no fewer
-            // (never more than there are, so a question is always answerable).
-            if (q?.kind === 'choose_objects' && Array.isArray(action.answer)) {
-              const a = (action.answer as unknown[]).map(String);
-              if (new Set(a).size !== a.length) throw new Error('The same target can\'t be chosen twice for one "target" (115.3)');
-              if (a.length < Math.min(q.min, q.among.length) || a.length > q.max) throw new Error(`Choose ${q.min === q.max ? q.min : `${q.min} to ${q.max}`} target${q.max === 1 ? '' : 's'} (601.2c)`);
-            }
-          }
-          // 514.1: the cleanup discard brings the hand down to the maximum: exactly that many different cards of the hand.
-          if (prior.pending?.kind === 'step' && prior.pending.seat === action.seat) {
-            const q = prior.private?.[String(action.seat)]?.question;
-            if (q?.kind === 'choose_objects') {
-              const a = Array.isArray(action.answer) ? (action.answer as unknown[]).map(String) : [];
-              if (new Set(a).size !== a.length || a.some((x) => !q.among.includes(x)) || a.length < Math.min(q.min, q.among.length) || a.length > q.max) throw new Error(`Discard ${q.min} card${q.min === 1 ? '' : 's'} from your hand (514.1)`);
-            }
-          }
-          // 701.23d: a search for simply "a card" finds one when there is one (only a stated quality may fail to find, 701.23b).
-          if (prior.pending?.seat === action.seat) {
-            const q = prior.private?.[String(action.seat)]?.question;
-            if (q?.kind === 'search' && q.min && Array.isArray(action.answer) && new Set((action.answer as unknown[]).map(String).filter((x) => q.among.includes(x))).size < q.min) throw new Error(`Find ${q.min === 1 ? 'a card' : `${q.min} cards`}: a search for any card can't find nothing (701.23d)`);
-          }
           live.snap.pending = prior.pending;
           live.answer(action.seat, action.answer);
           live.skipIdle();

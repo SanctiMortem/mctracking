@@ -547,6 +547,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     // 702.138b: it escaped when the spell that became it was cast from a graveyard with an escape ability.
     case 'escaped': { const ci = castInfo(env); return ci ? ci.alt === 'escape' : notCast(env); }
     case 'that_is': {
+      // (Only the resolution that moved it knows: rules/stack/resolve.ts.)
+      if (c.justMoved) return null;
       // "If that spell is a …" on a cast trigger (608.2h): the spell that caused it to trigger, as it was cast, wherever it is now.
       if (c.what.quantifier === 'that' && c.what.noun === 'spell' && env.context?.spell) return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: undefined }, env.context.spell, { controller: env.controller, sourceIid: env.sourceIid, thatPlayer: env.context.player });
       const iid = c.what.quantifier === 'this' ? env.sourceIid : env.context?.iid;

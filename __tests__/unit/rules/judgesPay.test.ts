@@ -565,3 +565,27 @@ describe('open-09: "you may cast that card" as something resolves is paid for (6
     }
   });
 });
+
+describe('keywords-05: a payment answer is checked against its question', () => {
+  it('pay-08: malformed answers and a made-up "paid" fact are refused; the question stays, nothing is taken', () => {
+    const s = visionary(['Forest']);
+    s.cast('Lab Elf');
+    untilAsked(s);
+    const before = handSize(s);
+    for (const bad of [{ paid: true }, { self: 'yes' }, { sources: 'all' }, { sources: [null] }, { x: -1 }, { x: 1.5 }, 1, ['Forest'], { top: [], away: [] }]) {
+      expect(answer(s, bad as never)).toBe(false);
+      expect(s.question).toMatchObject({ kind: 'pay' });
+    }
+    expect([handSize(s), tapped(s, s.find('Forest', 0, 'battlefield'))]).toEqual([before, false]);
+    drain(s);
+    expect([handSize(s), tapped(s, s.find('Forest', 0, 'battlefield'))]).toEqual([1, true]);
+  });
+  it('pay-02: "I paid another way" only where mana is asked for', () => {
+    const s = scene([{ hand: ['Lab Elf'], battlefield: ['Lab Toll'], library: lib }, { library: lib }], [onCreature('Lab Toll', []).def], undefined, [], onCreature('Lab Toll', [{ kind: 'may', who: 'you', effects: [{ kind: 'pay', who: 'you', costs: [{ kind: 'pay_life', amount: 2 }] }], ifDo: [{ kind: 'draw', who: 'you', amount: 1 }] }]).behaviour as never);
+    s.cast('Lab Elf');
+    expect(untilAsked(s)).toMatchObject({ kind: 'pay' });
+    expect(answer(s, { self: true })).toBe(false);
+    drain(s);
+    expect([handSize(s), s.t.players[0].life]).toEqual([1, 38]);
+  });
+});

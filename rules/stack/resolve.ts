@@ -375,7 +375,7 @@ export type Question =
    * may get any (a trampler: lethal to each blocker first). `preset` is the engine's division.
    * Part ids: a permanent's id, or `p<seat>` for a player.
    */
-  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean };
+  | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean; /** The least each part gets (1 for a spell's or ability's division, 601.2d). */ least?: number };
 
 /**
  * A cost paid while something resolves: `sources` are tapped and the mana they make, with the floating mana, pays it;
@@ -1803,7 +1803,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (parts.length === 1) return [total];
     if (total <= parts.length) return parts.map((_, k) => (k < total ? 1 : 0));
     const preset = parts.map((_, k) => Math.floor(total / parts.length) + (k < total % parts.length ? 1 : 0));
-    const a = ask({ kind: 'divide', seat: me, total, parts, preset, text: `${seatName(me)}: ${item.source.name} — divide ${total} ${what} (at least 1 each)` });
+    const a = ask({ kind: 'divide', seat: me, total, parts, preset, least: 1, text: `${seatName(me)}: ${item.source.name} — divide ${total} ${what} (at least 1 each)` });
     if (a === undefined) return null;
     const shares = (a as number[]).map((x) => Math.max(0, Math.floor(Number(x) || 0)));
     const ok = shares.length === parts.length && shares.every((x) => x >= 1) && shares.reduce((x, y) => x + y, 0) === total;
@@ -1966,6 +1966,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const card = revealedTop ?? context.iid;
       if (!card || !table.cards[card]) return false;
       return zoneNow(card) === 'library' && !castFromLibrary.includes(card) && library[table.cards[card].owner]?.[0] === card;
+    }
+    // "If another Desert was returned this way", "if you put a Cave onto the battlefield this way" (608.2c): the object the
+    // effect before moved, whatever set the item off. One that left the battlefield is judged as it last was there
+    // (608.2h), one that entered as it is there now; "another" is never this item's own source.
+    if (c.kind === 'that_is' && c.justMoved) {
+      const ids = Array.isArray(lastAffected) ? lastAffected.filter((x) => moved[x] && table.cards[x]) : [];
+      return ids.some((x) => {
+        if (c.what.quantifier === 'another' && x === item.source.iid) return false;
+        const now = zoneNow(x) === 'battlefield' && zoneOf(table, x)?.zone !== 'battlefield' ? ctx.tableSoFar?.(out.tableEvents).charsOf(x) : zoneOf(table, x)?.zone === 'battlefield' ? ctx.charsOf?.(x) : null;
+        const o = now ?? objInfo(table, x);
+        return !!o && fitsObject({ ...c.what, quantifier: 'a', zone: undefined }, o, { controller: me, sourceIid: item.source.iid, thatPlayer: context.player }) === true;
+      });
     }
     // "Put a creature card from your hand onto the battlefield. If it's an artifact, …" on an item about no object of its
     // own (no event object, no target): "it" is what this item's last effect moved (608.2c), wherever it went.

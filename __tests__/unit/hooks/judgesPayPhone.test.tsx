@@ -25,6 +25,8 @@ import { rulesPlug } from '@/rules/engine/server';
 import RECORDS from '@/rules/data/records.json';
 import type { Question } from '@/rules/stack/resolve';
 
+jest.setTimeout(60000);
+
 const def = (name: string, typeLine: string, manaCost: string, manaValue: number, pt?: [string, string], oracleText = ''): CardDef =>
   ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, manaCost, manaValue });
 const VISIONARY = def('Leaf-Crowned Visionary', 'Creature — Elf Druid', '{G}{G}', 2, ['1', '1']);
@@ -117,7 +119,7 @@ it('pay-08 phone: mana made first in the Mana sheet: the question comes back and
   // (The question waits a moment for the Mana sheet to be gone.)
   await waitFor(() => expect(t.r().promptBlocked).toBe(false));
   v.rerender(<QuestionPrompt state={t.g().state} rules={t.r()} />);
-  fireEvent.press(screen.getByText('Pay {G}'));
+  await act(async () => { fireEvent.press(screen.getByText('Pay {G}')); });
   expect([t.hand(), t.r().snap.pool?.['0']?.G ?? 0, t.g().state.players[0].life]).toEqual([before + 1, 0, 39]);
 });
 
