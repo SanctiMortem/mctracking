@@ -116,7 +116,7 @@ it('702.19b + 702.2c: trample + deathtouch: 1 to the blocker, 3 through', () => 
 });
 it('702.86a: annihilator, multiplayer: the attacked player (or the planeswalker\'s controller) sacrifices', () => {
   const g = begin([[], [], []], [['Eldrazi'], ['Walker', 'Trinket'], ['Bear']]);
-  run(g, (q, gg) => (/sacrifice/.test(q.text) ? q.among.slice(0, 1) : fight(['Eldrazi'], [], /Walker/)(q, gg)), at('main2'));
+  run(g, (q, gg) => (q.kind === 'choose_objects' && /sacrifice/.test(q.text) ? q.among.slice(0, 1) : fight(['Eldrazi'], [], /Walker/)(q, gg)), at('main2'));
   expect(board(g)[1].battlefield.length + (board(g)[1].graveyard?.length ?? 0)).toBe(2);
   expect(board(g)[2].battlefield).toEqual(['Bear 2/2']);
 });

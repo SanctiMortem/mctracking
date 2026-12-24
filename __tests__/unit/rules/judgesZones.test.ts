@@ -7,6 +7,7 @@ import { advance as advanceTurn } from '@/rules/engine/turn';
 import { turnLabelWords } from '@/components/table/TurnLabel';
 import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
 import { cast, chars, commander, etb, kw, picking, rec, settle, spell, table, toTurn, where, type CardSpec, type LiveTable, type Q } from './liveZonesKit';
+import { orPlain } from './liveTable';
 
 const FLICK = "Exile target creature you control, then return it to the battlefield under its owner's control.";
 const CARDS: Record<string, CardSpec> = {
@@ -83,7 +84,7 @@ describe('zones-02 (500.8)', () => {
       if (g.t.step === when && !done && !s.stack.items.length && !s.pending) { done = true; g.act({ kind: 'cast', seat: 0, iid: g.hand('Throttle'), pay: { self: true } }); settle(g); label = turnLabelWords(g.t).step ?? ''; continue; }
       if (s.pending) {
         const q = g.question!;
-        g.act({ kind: 'answer', seat: s.pending.seat, answer: (q.kind === 'choose_objects' ? (q.among.includes(guard) ? [guard] : q.among.includes('p1') ? ['p1'] : q.among.slice(0, q.min)) : q.kind !== 'may') as never });
+        g.act({ kind: 'answer', seat: s.pending.seat, answer: orPlain(q, q.kind === 'choose_objects' ? (q.among.includes(guard) ? [guard] : q.among.includes('p1') ? ['p1'] : q.among.slice(0, q.min)) : q.kind !== 'may') as never });
         continue;
       }
       g.act({ kind: 'pass', seat: s.stack.priority ?? g.t.activeSeat });

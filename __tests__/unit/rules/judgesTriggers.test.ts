@@ -162,7 +162,7 @@ it("triggers-04: a card's own leaves-the-graveyard ability triggers", () => {
   });
   s.start();
   s.act({ kind: 'play_land', seat: 0, iid: s.find('Bojuka Bog', 0, 'hand') });
-  s.drain('bog', (q) => (q.kind === 'choose_objects' && q.among.includes('p0') ? ['p0'] : q.kind === 'choose_objects' ? q.among.slice(0, 1) : true) as never);
+  s.drain('bog', (q) => (q.kind === 'choose_objects' && q.among.includes('p0') ? ['p0'] : q.kind === 'choose_objects' ? q.among.slice(0, 1) : eagerAnswer(q)) as never);
   expect(s.zoneOf(s.find(B, 0))).toBe('exile');
   expect(s.t.players[0].life).toBe(41); // control: the battlefield watcher saw it
   expect(s.t.players[0].zones.hand.length).toBe(1); // Restless Bones drew
@@ -184,7 +184,8 @@ it("triggers-05: the old dies trigger doesn't return the card that came back to 
   }
   expect(s.zoneOf(sl)).toBe('hand');
   s.act({ kind: 'activate', seat: 0, iid: s.find('Key to the City', 0, 'battlefield'), index: 0, pay: { self: true } });
-  if (s.snap!.pending) s.act({ kind: 'answer', seat: 0, answer: [sl] as never });
+  // Its target is asked first (601.2c), then the discard that pays for it.
+  for (let i = 0; i < 4 && s.snap!.pending; i++) { const q = s.snap!.private['0']!.question!; s.act({ kind: 'answer', seat: 0, answer: (q.kind === 'choose_objects' && q.among.includes(sl) ? [sl] : eagerAnswer(q)) as never }); }
   expect(s.zoneOf(sl)).toBe('graveyard');
   s.drain('d');
   expect(s.zoneOf(sl)).toBe('graveyard');
@@ -305,7 +306,7 @@ for (const times of [2, 1]) it(`triggers-02: ${times === 2 ? 'two instructions, 
     extra: [made(R, 'Sorcery', 'Create a 1/1 white Soldier creature token. Then create a Treasure token.'), made(W, 'Enchantment', '')],
     behaviours: {
       [W]: rec(W, [{ kind: 'triggered', event: { on: 'token_created', who: 'you', what: { quantifier: 'one_or_more', noun: 'token' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }]),
-      ...(times === 1 ? { [R]: rec(R, [{ kind: 'spell', effects: TOKENS }]) } : {}),
+      ...((times === 1 ? { [R]: rec(R, [{ kind: 'spell', effects: TOKENS }]) } : {}) as Record<string, never>),
     },
   });
   s.start();
