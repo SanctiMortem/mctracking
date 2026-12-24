@@ -11,50 +11,40 @@
      "name": "Combat Celebrant",
      "abilities": [
       {
-       "kind": "triggered",
-       "event": {
-        "on": "attacks",
+       "kind": "static",
+       "effect": {
+        "kind": "may_exert",
         "what": {
          "quantifier": "this"
         }
        },
        "condition": {
         "kind": "not_exerted_this_turn"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "keyword_action",
+        "name": "exert",
+        "who": "you",
+        "what": {
+         "quantifier": "this"
+        }
        },
        "effects": [
         {
-         "kind": "may",
-         "who": "you",
-         "effects": [
-          {
-           "kind": "keyword_action",
-           "name": "exert",
-           "what": {
-            "quantifier": "this"
-           },
-           "rule": "701.43"
-          }
-         ],
-         "ifDo": [
-          {
-           "kind": "reflexive",
-           "effects": [
-            {
-             "kind": "untap",
-             "what": {
-              "quantifier": "another_each",
-              "types": [
-               "creature"
-              ],
-              "controller": "you"
-             }
-            },
-            {
-             "kind": "extra_combat"
-            }
-           ]
-          }
-         ]
+         "kind": "untap",
+         "what": {
+          "quantifier": "another_each",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "extra_combat"
         }
        ]
       }
@@ -66,7 +56,7 @@
      "ruling": "2017-04-18",
      "says": "Untap covers every other creature you control, attacking or not",
      "kind": "field",
-     "path": "faces[0].abilities[0].effects[0].ifDo[0].effects[0].what",
+     "path": "faces[0].abilities[1].effects[0].what",
      "equals": {
       "quantifier": "another_each",
       "types": [
@@ -79,13 +69,13 @@
      "ruling": "2017-04-18",
      "says": "Extra combat comes with no main phase before it",
      "kind": "field",
-     "path": "faces[0].abilities[0].effects[0].ifDo[0].effects[1]",
+     "path": "faces[0].abilities[1].effects[1]",
      "equals": {
       "kind": "extra_combat"
      }
     }
    ],
-   "notes": "Writers identical; verified against text and rulings. Judgement call: the exert choice made while declaring the attack is written as an optional step on the attack event, gated by not_exerted_this_turn, with the 'when you do' part as a reflexive trigger."
+   "notes": "The exert choice is a static ability asked as attackers are declared (508.1g, 701.43d); \"when you do\" is the linked trigger on that exert (607.2h). Corrected by the judges council 2026-12-24 (open-14)."
   },
   "1f076303-d160-4e02-aa1e-9ed6040c3735": {
    "name": "Cool but Rude",
