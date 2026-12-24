@@ -202,7 +202,7 @@ export interface RulesSnapshot {
   handsShown?: { seat: SeatId; to: SeatId[] }[];
 }
 
-export interface ManaSource { iid: string; typeLine: string; face: number; index: number }
+export interface ManaSource { iid: string; typeLine: string; face: number; index: number; /** How much mana it made. */ n?: number }
 
 /** How long a permission given by hand lasts: this turn, until the end of the player's next turn, or as long as the card stays where it is. */
 export type HandGrant = 'end_of_turn' | 'until_end_of_your_next_turn' | 'permanent';
@@ -1418,7 +1418,7 @@ class Live {
       if (grew > 0) {
         this.flexAdded[key] = (this.flexAdded[key] ?? 0) + grew;
         const earlier = floating > 0 ? this.snap.manaFrom?.[key] ?? [] : [];
-        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [...earlier, { iid: f.iid, typeLine: f.typeLine ?? '', face: f.face ?? 0, index: f.index ?? 0 }] } };
+        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [...earlier, { iid: f.iid, typeLine: f.typeLine ?? '', face: f.face ?? 0, index: f.index ?? 0, n: grew }] } };
       }
     }
   }
@@ -1640,6 +1640,7 @@ class Live {
     const from = this.snap.manaFrom?.[key] ?? [];
     cast.manaFrom = from.map((x) => x.typeLine);
     cast.manaFromIds = from.map((x) => x.iid);
+    if (from.every((x) => x.n !== undefined)) { cast.manaFromCounts = from.map((x) => x.n!); cast.manaFromSpent = spent; }
     if (after > 0 && new Set(from.map((x) => x.typeLine)).size > 1) cast.manaFromUnsure = true;
     // An emptied pool has no sources left; otherwise what floats may still be from any of them.
     if (after === 0) this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [] } };
@@ -2875,7 +2876,7 @@ class Live {
       const produced = poolTotal(this.snap.pool?.[String(seat)]) - floating;
       if (produced > 0) {
         const earlier = floating > 0 ? this.snap.manaFrom?.[String(seat)] ?? [] : [];
-        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [String(seat)]: [...earlier, { iid, typeLine: selfInfo?.typeLine ?? '', face, index }] } };
+        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [String(seat)]: [...earlier, { iid, typeLine: selfInfo?.typeLine ?? '', face, index, n: produced }] } };
       }
       const heard: GameEvent[] = [];
       if (selfInfo && this.hears('activates')) heard.push({ kind: 'activated', seat, obj: selfInfo, mana: true });

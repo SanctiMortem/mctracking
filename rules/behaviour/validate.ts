@@ -82,6 +82,7 @@ const STRUCTS: Record<string, Fields> = {
 /** Amount objects are told apart by their first key. */
 const AMOUNT_BY_KEY: Record<string, Fields> = {
   countOf: { countOf: 'ObjectSpec' },
+  manaSpentFrom: { manaSpentFrom: 'ObjectSpec' },
   stat: { stat: STAT, of: 'ObjectSpec' },
   aggregate: { aggregate: `'greatest'|'total'`, stat: STAT, among: 'ObjectSpec' },
   counters: { counters: 'string', on: 'ObjectSpec / Who' },

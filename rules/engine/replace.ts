@@ -25,7 +25,7 @@ import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
-import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { activeReplacements, activeStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
@@ -698,9 +698,9 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         // 614.12: the number is fixed before the permanent is on the battlefield, so what the entering permanents'
         // own static abilities do to others (a lord raising that toughness) isn't counted yet.
         const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
-          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore() }
+          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore(), enteringCast: me.isToken ? null : ctx.castOf?.[iid] ?? null }
           : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: copied && ctx.castOf[iid].x === undefined ? { ...ctx.castOf[iid], x: 0 } : ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
-        if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
+        if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${typeof e.amount === 'object' && 'manaSpentFrom' in e.amount ? `extra ${e.counter} counters, one for each mana ${groupWords({ ...e.amount.manaSpentFrom, quantifier: 'a' })} made that was spent to cast it (${nameOf(table, r.sourceIid)}): the engine can't tell how many` : `${JSON.stringify(e.amount)} ${e.counter} counters`} — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
       if (e.kind === 'as_enters_choose' && r.sourceIid === iid) {

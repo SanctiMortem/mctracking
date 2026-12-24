@@ -203,6 +203,8 @@ export type Amount =
   | number
   | 'X'
   | { countOf: ObjectSpec }
+  /** "for each mana from a Treasure spent to cast them" (with `enters_with_counters` about another permanent): how much mana permanents like this made that paid for the permanent entering. */
+  | { manaSpentFrom: ObjectSpec }
   /** "equal to its power", "equal to that card's mana value". */
   | { stat: 'power' | 'toughness' | 'mana_value'; of: ObjectSpec }
   /** "the greatest power among creatures you control" / "the total power of …". */
