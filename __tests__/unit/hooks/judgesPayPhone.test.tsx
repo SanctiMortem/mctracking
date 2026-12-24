@@ -118,8 +118,9 @@ it('pay-08 phone: mana made first in the Mana sheet: the question comes back and
   expect(t.q()?.kind).toBe('pay');
   // (The question waits a moment for the Mana sheet to be gone.)
   await waitFor(() => expect(t.r().promptBlocked).toBe(false));
-  v.rerender(<QuestionPrompt state={t.g().state} rules={t.r()} />);
-  await act(async () => { fireEvent.press(screen.getByText('Pay {G}')); });
+  // (The same shape as before: a press on a tree whose root changed is ignored by the test renderer.)
+  v.rerender(<><QuestionPrompt state={t.g().state} rules={t.r()} /><ManaSheet state={t.g().state} rules={t.r()} /></>);
+  fireEvent.press(screen.getByText('Pay {G}'));
   expect([t.hand(), t.r().snap.pool?.['0']?.G ?? 0, t.g().state.players[0].life]).toEqual([before + 1, 0, 39]);
 });
 
