@@ -566,6 +566,7 @@ class Live {
 
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
+    const overlayBefore = this.snap.overlay;
     const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}) });
     this.table = s.table;
     // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
@@ -585,10 +586,15 @@ class Live {
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
     if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved });
     // 113.7a: an ability on the stack whose source just left the battlefield keeps the source's last known values.
+    // (It is gone for good, 400.7: what enters with its id later is a new object. So how it was cast and which cards it had exiled stay with the ability too.)
     for (const e of s.happened) {
-      if (e.kind !== 'leaves' || !e.obj.iid || !this.stack.items.some((i) => i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki)) continue;
-      const was = { ...(e.obj.power !== undefined ? { power: e.obj.power } : {}), ...(e.obj.toughness !== undefined ? { toughness: e.obj.toughness } : {}), ...(e.obj.counters && Object.keys(e.obj.counters).length ? { counters: e.obj.counters } : {}), ...(e.obj.keywords ? { keywords: e.obj.keywords } : {}) };
-      this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki ? { ...i, context: { ...(i.context ?? {}), srcLki: was } } : i)) };
+      const of = (i: StackItem) => i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki;
+      if (e.kind !== 'leaves' || !e.obj.iid || ![...this.stack.items, ...this.stack.pendingTriggers].some(of)) continue;
+      const cast = overlayBefore.castOf?.[e.obj.iid];
+      const held = Object.entries(overlayBefore.exiledWith ?? {}).filter(([, by]) => by === e.obj.iid).map(([x]) => x);
+      const was = { ...(e.obj.power !== undefined ? { power: e.obj.power } : {}), ...(e.obj.toughness !== undefined ? { toughness: e.obj.toughness } : {}), ...(e.obj.counters && Object.keys(e.obj.counters).length ? { counters: e.obj.counters } : {}), ...(e.obj.keywords ? { keywords: e.obj.keywords } : {}), ...(cast ? { cast } : {}) };
+      const mark = (i: StackItem): StackItem => (of(i) ? { ...i, context: { ...(held.length ? { exiledWith: held } : {}), ...(i.context ?? {}), srcLki: was } } : i);
+      this.stack = { ...this.stack, items: this.stack.items.map(mark), pendingTriggers: this.stack.pendingTriggers.map(mark) };
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
@@ -3189,7 +3195,7 @@ class Live {
         faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'unparsed', text: 'when you do' }, effects: x.effects }] }] } as unknown as CardBehaviour;
       return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
     });
-    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, top.kind !== 'spell' || this.isPermanentCardSafe(src) ? src : null, reflexive);
+    this.settleWith(tableEvents, [...r.overlayEvents, ...shields.overlayOut], gameEvents, r.copies, (top.kind !== 'spell' && !top.context?.srcLki) || (top.kind === 'spell' && this.isPermanentCardSafe(src)) ? src : null, reflexive);
     ninja?.attack();
     // 702.185a–b: exiled by its own warp ability (the delayed trigger made as it resolved): its owner may cast it
     // for as long as it stays exiled, once this turn has ended. (Exiled any other way, it has no such permission.)

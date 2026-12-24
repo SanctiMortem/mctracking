@@ -705,8 +705,14 @@ export function settle(
     const wasHere = new Set(before.players.flatMap((p) => p.zones.battlefield));
     const left = new Set(replaced.flatMap((e) => (e.type === 'move' && e.to !== 'battlefield' ? e.iids : [])));
     const flickered = new Set(arrived.filter((iid) => wasHere.has(iid) && left.has(iid)));
-    if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
+    if (flickered.size) {
+      overlay = forgetObjects(overlay, flickered, seqBefore);
+      // What the new object is a copy of was chosen as it entered (707.9), in this very batch: that stays.
+      for (const e of overlayOut) if (e.type === 'copy_exceptions' && flickered.has(e.iid)) overlay = applyOverlay(overlay, e);
+    }
     // Layer 2: put the table's controllers in line with control effects (613.1b).
+    // One control effect can depend on another ("you control enchanted creature" works for whoever controls the Aura
+    // now, 303.4e, 613.8): repeated from the table as it then is until nothing moves. (Bounded: effects that chase each other.)
     let synced = table;
     let chars = charsFor({ table, overlay }, behaviourOf);
     const moved: string[] = [];
@@ -726,8 +732,6 @@ export function settle(
       if (synced === from) break;
       chars = charsFor({ table: synced, overlay }, behaviourOf);
     }
-    // One control effect can depend on another ("you control enchanted creature" works for whoever controls the Aura
-    // now, 303.4e, 613.8): repeated from the table as it then is until nothing moves. (Bounded: effects that chase each other.)
     // 506.4: an attacker or blocker whose controller changed, or that stopped being a creature (or became a battle), is removed from combat.
     if (overlay.combat) {
       const leavers = [...overlay.combat.attackers.map((a) => a.iid), ...Object.keys(overlay.combat.blockers)].filter((iid) => {
@@ -748,6 +752,10 @@ export function settle(
       const to = back?.kind === 'move' && typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
       for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) if (to === 'battlefield' && cantEnter(synced, iid)) out.notes.push(cantEnter(synced, iid)!); else backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
     }
+    // 400.7: a permanent as it was before this batch (603.10a) counts its once-a-turn triggers as the object it then was.
+    const enteredBefore = out.overlay.entered;
+    const lookBack = grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf))
+      .map((l) => (l.zone === 'battlefield' && enteredBefore?.[l.iid]?.seq !== overlay.entered?.[l.iid]?.seq ? { ...l, entered: enteredBefore?.[l.iid]?.seq ?? 0 } : l));
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
       lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
     out.table = synced;
@@ -757,10 +765,6 @@ export function settle(
       out.overlay = applyOverlay(out.overlay, { type: 'city_blessing', seat });
       out.notes.push(`${out.table.players[seat]?.name} has the city's blessing for the rest of the game (ascend, 702.131b)`);
     }
-    // 400.7: a permanent as it was before this batch (603.10a) counts its once-a-turn triggers as the object it then was.
-    const enteredBefore = out.overlay.entered;
-    const lookBack = grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf))
-      .map((l) => (l.zone === 'battlefield' && enteredBefore?.[l.iid]?.seq !== overlay.entered?.[l.iid]?.seq ? { ...l, entered: enteredBefore?.[l.iid]?.seq ?? 0 } : l));
     out.triggered.push(...d.triggered);
     out.unsure.push(...d.unsure);
     if (d.stopped) out.notes.push(...d.stopped);
