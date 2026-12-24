@@ -153,6 +153,12 @@ export type StackEvent =
   /** A player orders their own pending triggers: first id goes on the stack first (lowest). */
   | { type: 'order_triggers'; seat: SeatId; ids: string[] }
   | { type: 'pass'; seat: SeatId }
+  /**
+   * A player took a special action (116.2: played a land, turned a permanent face up, unlocked a door, foretold,
+   * suspended, plotted). It is an action (117.4: passes before it aren't "in succession"), and the player
+   * receives priority afterwards (116.3), also once the triggers it caused are on the stack.
+   */
+  | { type: 'special_action'; seat: SeatId }
   /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
   | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled'; /** Fizzled: why, in words ("no legal targets, 608.2b"). */ reason?: string }
   /** Countered by a spell or ability (counter_spell effect). */
@@ -325,6 +331,13 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       } else {
         s.priority = nextSeat(s, event.seat); // 117.3d
       }
+      break;
+    }
+    case 'special_action': {
+      // Only with priority (116.2); without it (never from the table) nothing changes.
+      if (s.priority !== event.seat) break;
+      s.actor = event.seat;
+      s.passed = [];
       break;
     }
     case 'resolve': {
