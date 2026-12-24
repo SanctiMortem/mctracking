@@ -651,6 +651,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       if ((e.kind === 'enters_tapped' || e.kind === 'enters_untapped' || e.kind === 'enters_with_counters') && e.what && e.what.quantifier !== 'this' && entered.includes(r.sourceIid)) continue;
       if (e.kind === 'enters_tapped') {
         if (e.what ? covers(e.what, me, r) !== true : r.sourceIid !== iid) continue;
+        // (Already made to enter untapped by another permanent: nothing to pay or reveal for.)
+        if (untappedBy) continue;
         if (e.unless !== undefined) {
           const ok = evalCondition(e.unless, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars });
           if (ok === true) continue;
@@ -681,7 +683,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
       // 723.3a: "enters prepared": the designation (its controller may cast a copy of its prepare spell, 723.3c).
       if (e.kind === 'enters_prepared' && r.sourceIid === iid) out.push({ type: 'choose', seat: c.controller, iid, key: 'prepared', value: '1' });
-      if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; untappedBy = r.sourceIid; break; }
+      // 616.1f: the other entry effects that still apply are applied too ("enters with counters" from another permanent).
+      if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; untappedBy ??= r.sourceIid; continue; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
         // 614.12: "… if you cast it from your hand", "if you do": judged as it enters, from the spell it was
         // (a permanent that wasn't cast — put onto the battlefield, a token — gets nothing).
