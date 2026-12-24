@@ -29,6 +29,7 @@ const CARDS: Record<string, CardSpec> = {
   'Spur Idol': ['Artifact', '', undefined, 1, '{1}'],
   'Fell Word': ['Sorcery', '', undefined, 2, '{1}{G}'],
   'Turn Doom': ['Sorcery', '', undefined, 2, '{1}{G}'],
+  'Life Urn': ['Artifact', '', undefined, 1, '{1}'],
 };
 const RECS: Record<string, CardBehaviour> = {
   // {T}, pay 1 life, sacrifice this: search for a basic land card, put it onto the battlefield.
@@ -45,6 +46,8 @@ const RECS: Record<string, CardBehaviour> = {
   'Fell Word': spell('Fell Word', [{ kind: 'destroy', what: target({ types: ['creature'] }) }]),
   // If it's your turn, destroy target creature.
   'Turn Doom': spell('Turn Doom', [{ kind: 'if', condition: { kind: 'turn', whose: 'your' }, then: [{ kind: 'destroy', what: target({ types: ['creature'] }) }] }]),
+  // {2}, {T}: gain 1 life.
+  'Life Urn': rec('Life Urn', [act([{ kind: 'mana', mana: '{2}' }, { kind: 'tap' }], [{ kind: 'gain_life', who: 'you', amount: 1 }])]),
   // Search for a basic land card, put it onto the battlefield tapped.
   'Ramp Sorcery': spell('Ramp Sorcery', [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['land'], supertypes: ['basic'], noun: 'card' }, to: 'battlefield', tapped: true, shuffle: true }]),
 };
@@ -161,5 +164,14 @@ describe('PC-23: harm never goes to its own permanents when avoidable', () => {
     g.act(a!);
     const t = decide(g, p) as Extract<RulesAction, { kind: 'answer' }>;
     expect(t.answer).toEqual(g.field('Green Cub', 1));
+  });
+});
+
+describe('PC-24: spells before small abilities', () => {
+  it('"{2},{T}: gain 1 life" waits while a 3-drop can be cast; with nothing to cast it is used', () => {
+    const g = game([['Forest', 'Forest', 'Forest', 'Life Urn', 'Three Beast'], []], [['Forest', 'Forest', 'Forest', 'Life Urn'], []]);
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'cast', iid: g.hand('Three Beast') });
+    const g2 = game([['Forest', 'Forest', 'Life Urn'], []], [['Forest', 'Forest', 'Life Urn'], []]);
+    expect(decide(g2, ai(g2))).toMatchObject({ kind: 'activate', iid: g2.field('Life Urn')[0] });
   });
 });

@@ -844,6 +844,9 @@ export class AiPlayer implements Opponent {
         // A mana source's other {T} ability waits until nothing is left to cast (its mana may pay for a spell).
         if (deferManaTaps && a.costs.some((x) => x.kind === 'tap') && this.manaSources(view).some((m) => m.iid === iid)) continue;
         const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
+        // Before the spells, mana goes only to abilities that make mana, find a land or draw cards; the rest wait
+        // until nothing is left to cast (step 5).
+        if (deferManaTaps && costTotal(parseCost(mana)) > 0 && !this.findsLand(a.effects) && !kindsA.includes('draw') && !kindsA.includes('add_mana')) continue;
         let x: number | undefined;
         if (/\{X\}/.test(mana)) {
           const base = parseCost(mana);
