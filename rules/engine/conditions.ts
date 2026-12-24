@@ -611,6 +611,9 @@ export function withKnownAmounts<T>(x: T, env: CondEnv): T {
     }
     const out: Record<string, unknown> = {};
     for (const [k, y] of Object.entries(o)) out[k] = walk(y, depth + 1);
+    // "Twice the number of Vehicles you control", "that plus one", once the number inside is known: the number itself.
+    if (typeof out.multiply === 'number' && typeof out.by === 'number') return out.round === 'down' ? Math.floor(out.multiply * out.by) : out.round === 'up' ? Math.ceil(out.multiply * out.by) : out.multiply * out.by;
+    if (Array.isArray(out.sum) && out.sum.length && out.sum.every((y) => typeof y === 'number')) return (out.sum as number[]).reduce((m, y) => m + y, 0);
     return out;
   };
   return walk(x, 0) as T;

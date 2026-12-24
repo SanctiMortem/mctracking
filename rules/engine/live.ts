@@ -25,15 +25,14 @@ import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/g
 import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
-  type Answer, type Question, type Resolution, type TargetSlot,
-} from '../stack/resolve';
+  type Answer, type Question, type Resolution, type TargetSlot, sourceName } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type GameEvent, type Triggered } from '../stack/triggers';
 import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
 import { evalCondition } from './conditions';
 import type { UsedShield } from './replace';
-import { conditionWords, effectWords, specWords } from '../stack/words';
+import { conditionWords, effectsWords, effectWords, specWords } from '../stack/words';
 import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { charsFor, summoningSick } from './characteristics';
@@ -336,20 +335,14 @@ export function modeWords(oracleText: string | null | undefined, modes: Effect[]
 }
 
 /**
- * A trigger's effects in words for the order question (603.3b), with the numbers known now (`known`). Once an
+ * A trigger's effects in words for the order question (603.3b), with the numbers known now (`known`) for as long as
+ * they hold: an earlier effect that changes the table leaves the later numbers in words (Anim Pakal). Once an
  * effect brings in a new object ("reveal the top card", "create a token", a search), the later "that card's mana
  * value" is about that new object, which nobody knows yet: those amounts stay in words, never the triggering
  * creature's number (Yuriko).
  */
-const NEW_THAT = new Set(['reveal', 'dig', 'look_at', 'search_library', 'create_token', 'mill', 'draw', 'reveal_until', 'exile_top', 'discover', 'manifest', 'surveil', 'scry']);
 export function triggerDoes(effects: Effect[], known: (e: Effect) => Effect): string {
-  let fresh = false;
-  return effects.map((e) => {
-    let w = '';
-    try { w = e.kind === 'unparsed' ? e.text : effectWords(fresh ? e : known(e)) || e.kind.replace(/_/g, ' '); } catch { w = e.kind.replace(/_/g, ' '); }
-    if (NEW_THAT.has(e.kind) || (e.kind === 'move' && (e as { from?: string }).from === 'library')) fresh = true;
-    return w;
-  }).filter(Boolean).join(', then ');
+  return effectsWords(effects, { known });
 }
 
 /** A permanent's ward cost ("{2}", "Pay 3 life"), from its printed ward or a granted "ward {N}"; null without ward. */
@@ -911,7 +904,7 @@ class Live {
         const does = triggerDoes(x.effects, (e) => withKnownAmounts(e, env));
         const iid = x.context?.iid;
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
-        return `${x.text}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
+        return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
       };
       // Identical triggers (same ability, same targets): any order is the same, so don't ask.
       if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
@@ -1324,13 +1317,13 @@ class Live {
     const what = slot.kind === 'object' && spec ? specWords(withKnownAmounts(spec, env)) : slot.kind === 'any' ? 'any target' : '';
     const eff = item.effects[slot.effectIndex];
     // ("Choose target …" on its own says nothing: what the following parts do with it.)
-    const does = part || !eff ? '' : eff.kind === 'choose' ? item.effects.slice(slot.effectIndex + 1).map((x) => effectWords(withKnownAmounts(x, env))).filter(Boolean).join(', then ') : effectWords(withKnownAmounts(eff, env));
+    const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1)) : effectWords(withKnownAmounts(eff, env));
     const about = item.kind === 'triggered' && item.context?.iid && item.context.iid !== item.source.iid && this.table.cards[item.context.iid] ? publicName(this.table, item.context.iid) : '';
     // ("Deal 4 damage to target creature" already says what the target is: said once.)
     const inDoes = !!what && does.includes(what);
     const why = [inDoes ? '' : does, about && `for ${about}`].filter(Boolean).join('; ');
     const head = part || (inDoes ? ` — ${does}` : what ? ` — ${what}` : '');
-    const text = `${this.table.players[item.controller]?.name}: choose a target for ${item.source.name}${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}`;
+    const text = `${this.table.players[item.controller]?.name}: choose a target for ${sourceName(this.table, item.source)}${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}`;
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text };
     this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text } };
   }
