@@ -1425,9 +1425,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => zoneNow(x) === zone && (!spec.notThis || x !== item.source.iid) && (!filtered || fits(x, { ...filter, quantifier: 'a', zone } as ObjectSpec, chooser)));
     return { filter, filtered, those };
   };
+  /** 603.6, 400.7: the object this trigger is about left the graveyard while it waited: the card is a new object, wherever it is now. */
+  const isNewObject = (iid: string): boolean => !!item.context?.gone?.includes(iid) && !moved[iid];
   const objects = (spec: ObjectSpec, i: number, chooser: SeatId = me, verb = 'choose', optional = false): string[] | null => {
     const zone = spec.zone ?? 'battlefield';
-    const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone;
+    const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone && !isNewObject(iid);
     // "Each creature target player controls": the player this effect targeted (still a legal target).
     if (spec.controller === 'target_player' && !TARGETED_OBJECT.has(spec.quantifier)) {
       const t = i < 0 ? undefined : (legal[`p${i}`] ?? []).find((x) => 'seat' in x);
@@ -1454,7 +1456,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // 400.7e: "when this dies, you may exile it" (The Balrog of Moria): a trigger about its own source leaving the
     // battlefield finds the card it became in the graveyard (a public zone), for an effect that moves it on.
     if (spec.quantifier === 'this' && !spec.zone && item.kind === 'triggered' && item.source.iid && context.iid === item.source.iid && context.lki
-      && (effectKind === 'exile' || effectKind === 'bounce' || effectKind === 'move') && zoneNow(item.source.iid) === 'graveyard') return [item.source.iid];
+      && (effectKind === 'exile' || effectKind === 'bounce' || effectKind === 'move') && zoneNow(item.source.iid) === 'graveyard' && !isNewObject(item.source.iid)) return [item.source.iid];
     if (spec.quantifier === 'this') return inZone(item.source.iid) ? [item.source.iid!] : [];
     // "It gains haste until end of turn" right after "create a token": the tokens this item just made
     // (only for effects that live beside the table: keywords, +N/+N, counters).

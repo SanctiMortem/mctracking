@@ -583,7 +583,7 @@ class Live {
     for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
-    if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved });
+    if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved, fromYard: s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : [])) });
     // 113.7a: an ability on the stack whose source just left the battlefield keeps the source's last known values.
     for (const e of s.happened) {
       if (e.kind !== 'leaves' || !e.obj.iid || !this.stack.items.some((i) => i.kind !== 'spell' && i.source.iid === e.obj.iid && !i.context?.srcLki)) continue;
