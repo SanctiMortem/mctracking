@@ -971,6 +971,15 @@ export class AiPlayer implements Opponent {
           return [pick];
         }
         const sorted = [...q.among].sort((a, b) => (losing ? val(a) - val(b) : val(b) - val(a)));
+        // Cards whose mana values must add up to at least a number (a cost paid from the graveyard): the biggest first, as few as do.
+        if (losing && q.min > 0 && q.total && (q.total.op === '>=' || q.total.op === '>')) {
+          const { of, op, value } = q.total;
+          const pick: string[] = [];
+          let sum = 0;
+          for (const i of [...q.among].sort((x, y) => (of[y] ?? 0) - (of[x] ?? 0))) { if (op === '>=' ? sum >= value : sum > value) break; pick.push(i); sum += of[i] ?? 0; }
+          set(`give up ${pick.map((x) => this.nameOf(view, x)).join(', ')}`);
+          return pick;
+        }
         const n = losing ? q.min : Math.max(q.min, q.max === Infinity ? q.among.length : Math.min(q.max, q.among.length));
         const pick = sorted.slice(0, n);
         set(`${losing ? 'give up' : 'choose'} ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'}`);

@@ -649,7 +649,11 @@ class Live {
     const card = this.table.cards[iid];
     if (!card || card.faceDown || card.isToken) return;
     const id = card.copyOf ?? card.defId;
-    const n = unknownNote(this.table.defs[id], b === undefined ? this.behaviourOf(id) : b);
+    const def = this.table.defs[id];
+    let known = b === undefined ? this.behaviourOf(id) : b;
+    // 712.6e: a modal double-faced permanent has only the face that is up: what the engine can't read on the other one doesn't matter here.
+    if (known && known.faces.length > 1 && isModalDfc(def) && this.zoneOf(iid) === 'battlefield' && known.faces[card.faceIndex]) known = { ...known, faces: [known.faces[card.faceIndex]] };
+    const n = unknownNote(def, known);
     if (n) this.note(n);
   }
 
@@ -1037,6 +1041,15 @@ class Live {
     const objects = pool.filter((iid) => targetLegal(this.table, item, slot, { iid }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield, rules, unsure }));
     // "Target creature or spell" (115.1): the spells on the stack that fit the "spell" alternative, with the permanents.
     const alts = slot.kind === 'object' ? stackAlts(slot.spec) : [];
+    // 601.2c, 602.2b: "two target creatures that share a creature type": one that shares no type with enough others is
+    // never a legal choice; with no such group at all there is no legal target.
+    if (slot.spec?.shareCreatureType && slot.min > 1) {
+      const types = new Map(objects.map((x) => { const o = (zone === 'battlefield' ? chars(x) : null) ?? objInfo(this.table, x); return [x, o ? creatureTypes(o) : []] as const; }));
+      const having = (t: string) => objects.filter((x) => types.get(x)!.includes(t) || types.get(x)!.includes('*')).length;
+      const every = objects.filter((x) => types.get(x)!.includes('*')).length;
+      const kept = objects.filter((x) => types.get(x)!.some((t) => (t === '*' ? every >= slot.min || [...types.values()].flat().some((u) => u !== '*' && having(u) >= slot.min) : having(t) >= slot.min)));
+      objects.splice(0, objects.length, ...kept);
+    }
     if (alts.length) objects.push(...this.stack.items.filter((it) => it.id !== item.id && alts.some((a) => stackItemFits(this.table, it, a, item.controller)) && targetLegal(this.table, item, slot, { stackId: it.id }, live, onStack)).map((it) => it.id));
     if (slot.kind === 'object' && slot.spec?.orPlayer) {
       const seats = [...live, ...(this.table.players.length === 1 ? [GOLDFISH] : [])].filter((s) => orPlayerCovers(slot.spec!.orPlayer, s, item.controller) && (s === GOLDFISH || targetLegal(this.table, item, slot, { seat: s }, live, onStack, { overlay: this.snap.overlay, charsOf: chars, playerShield, rules })));
@@ -2593,7 +2606,10 @@ class Live {
             const okTotal = (ids: string[]) => need === null || !total || (total.op === '>=' ? mv(ids) >= need : total.op === '<=' ? mv(ids) <= need : total.op === '>' ? mv(ids) > need : total.op === '<' ? mv(ids) < need : mv(ids) === need);
             if (total && need === null) throw new Error(`${name}: the engine can't count that cost — pay it by hand`);
             if (total?.op === '>=' && !okTotal(among)) throw new Error(`${name}: the cards you could exile don't add up to mana value ${need}`);
-            const ids = (this.choose({ kind: 'choose_objects', seat, among, min: 0, max: among.length, text: `${who}: ${name} — exile which cards?${total ? ` (their mana values must add up to ${total.op === '>=' ? 'at least' : total.op === '<=' ? 'at most' : total.op} ${need})` : ''}` }) as string[]).filter((x) => among.includes(x));
+            // 118.3: the fewest cards that can reach the total (the phone holds Confirm until the ones picked do).
+            const each = among.map((y) => objInfo(this.table, y)?.manaValue ?? 0).sort((p, q) => q - p);
+            const least = total?.op === '>=' && need !== null ? (() => { let k = 0, sum = 0; while (sum < need && k < each.length) sum += each[k++]; return k; })() : 0;
+            const ids = (this.choose({ kind: 'choose_objects', seat, among, min: least, max: among.length, ...(total && need !== null ? { total: { stat: 'mana_value' as const, op: total.op, value: need, of: Object.fromEntries(among.map((y) => [y, objInfo(this.table, y)?.manaValue ?? null])) } } : {}), text: `${who}: ${name} — exile which cards?${total ? ` (their mana values must add up to ${total.op === '>=' ? 'at least' : total.op === '<=' ? 'at most' : total.op} ${need})` : ''}` }) as string[]).filter((x) => among.includes(x));
             if (!okTotal(ids)) throw new Error(`${name}: those cards' mana values add up to ${mv(ids)}, not ${total!.op === '>=' ? 'at least' : total!.op === '<=' ? 'at most' : total!.op} ${need}`);
             if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'exile' });
             break;
