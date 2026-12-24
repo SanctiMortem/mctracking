@@ -408,6 +408,7 @@ A second council, by area instead of by section of the book. It started from com
 - Then a fixer fixed what was confirmed and turned each proof into a regression test.
 - Rules came only from the local rules tool (`rules/scripts/cr.ts`) and the rulings data in the repo.
 - Card records that changed were checked by another judge, who wrote their own reading first. Playing those cards gave the "Records" findings. That judge also wrote the last three record changes (Tempt with Discovery; checks for Chandra, Acolyte of Flame and Conduit of Worlds). A fixer put them in; nobody has checked them again since.
+- When every fix was merged, an independent reader looked for faults where the fixes meet. It found the "review" rows and fixed each with a test. It did not read every file.
 - Nothing was tried on a real phone. "Phone" tests drive the hooks and components.
 
 Tests are in `__tests__/unit/rules/<name>.test.ts`; the two with "Phone" in the name and `pass3Phone` are in `__tests__/unit/hooks/`. After the file name comes the start of the test's name. "Latent" means no app-deck card shows it today.
@@ -527,6 +528,11 @@ One defect is one row. When two areas reported the same defect, both ids are on 
 | J-107 | records-05 | 608.2h | 4 | Grab the Prize asked the player what kind of card had been discarded as its cost. | fixed | judgesRecords: records-05 |
 | J-108 | records-06 | 608.2c, 701.24a | 5 | Tempt with Discovery shuffled after every search instead of once at the end. | fixed | judgesRecords: records-06 |
 | J-109 | records-07 | 603.2, 603.10 | 1 | An ability missed an event when its permanent was removed later in the same resolution. Severity set here. | fixed | judgesRecords: records-07 |
+| J-110 | review-01 | 704.6d, 903.9a | 1 | A commander sacrificed for a cost stayed in the graveyard; its owner was not offered the command zone. Brought in by this council's own fixes. | fixed | judgesReview |
+| J-111 | review-02 | 603.2, 608.2c, 614.1a | 1 | With a token doubler, a resolution that also made a token lost the order of its events: The Gitrog Monster with Parallel Lives missed a card. Brought in by this council's own fixes. | fixed | judgesReview |
+| J-112 | review-03 | 118.3 | 1 | A "yes" to a payment that could no longer be made was left to answer the next question. | fixed | judgesReview |
+| J-113 | review-04 | 601.2c, 601.2f | 2 | A target that makes a spell cost more was refused, with the lands there, when the spell was cast by Chandra, Torch of Defiance. | fixed | judgesReview |
+| J-114 | review-05 | 601.2a | 3 | "Reveal from your hand or library" offered the hand when its only card was the spell itself. | fixed | judgesReview |
 
 ### Counts
 
@@ -534,13 +540,13 @@ Counted from the table above by a script. A defect counts once, in the area of i
 
 | Severity | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|
-| 1 | 67 | 65 | 2 | 0 |
-| 2 | 10 | 10 | 0 | 0 |
-| 3 | 5 | 5 | 0 | 0 |
+| 1 | 70 | 68 | 2 | 0 |
+| 2 | 11 | 11 | 0 | 0 |
+| 3 | 6 | 6 | 0 | 0 |
 | 4 | 9 | 9 | 0 | 0 |
 | 5 | 12 | 11 | 1 | 0 |
 | – | 6 | 0 | 0 | 6 |
-| **All** | **109** | **100** | **3** | **6** |
+| **All** | **114** | **105** | **3** | **6** |
 
 | Area | Sev | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|---|
@@ -579,6 +585,9 @@ Counted from the table above by a script. A defect counts once, in the area of i
 | Records | 1 | 5 | 5 | 0 | 0 |
 | Records | 4 | 1 | 1 | 0 | 0 |
 | Records | 5 | 1 | 1 | 0 | 0 |
+| Review of the merge | 1 | 3 | 3 | 0 | 0 |
+| Review of the merge | 2 | 1 | 1 | 0 | 0 |
+| Review of the merge | 3 | 1 | 1 | 0 | 0 |
 
 ### Payment audit
 
@@ -662,6 +671,10 @@ Limits the fixers reported that are still true with every branch merged. "Run" m
 | 608.2h | When a permanent is sacrificed for mana during a resolution, counts made earlier in that resolution are worked out again without it. | read |
 | 118.3 | For mana, a player with cards in hand is still asked when their hand or library holds a card that makes mana from the hand. This hides what they hold. For a cost that needs a discard or a sacrifice, others can see that no question came. | read |
 | 608.2c | An amount counted later in the same resolution misses tokens a replacement added: Bumi's Feast Lecture with Peregrin Took gave 6, not 8. J-68 fixed "those tokens", not the count. | run before the fixes; still so by reading |
+| 107.3 | Two payments with {X} in one resolution would share the first X. No record does this. | read |
+| 118.12 | "Pay {2} or discard a card": after choosing the discard, the player seems to be asked yes or no once more. | read |
+| 401.4 | An answer that orders library cards is not refused when it repeats or leaves out a card. The app never sends one. | read |
+| 601.2f | When the only legal target has a tax the player can't pay, they have to cancel the spell themselves. | read |
 | 702.85a, 712.11b | Cascade into a modal double-faced card always casts the front. | read |
 | 106.1 | Cavern of Souls was expected to share J-81; it was not run on its own. | not run |
 | 701.27 | A modal card that an effect really transforms is logged as "is face up". Wording only. | read |
