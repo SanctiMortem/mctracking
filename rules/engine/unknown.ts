@@ -56,6 +56,8 @@ const NOT_RUN: Record<string, string> = {
   storied: '702.195', 'beam me up': '702.196',
   rampage: '702.23', flanking: '702.25', buyback: '702.27', echo: '702.30', fading: '702.32', amplify: '702.38', provoke: '702.39',
   modular: '702.43', sunburst: '702.44', soulshift: '702.46', splice: '702.47', epic: '702.50',
+  // 702.140, 731: no mutate cast and no merged permanents (cast it as a plain creature, or merge by hand).
+  mutate: '702.140',
 };
 /** "rampage 2 (702.23)", "trample over planeswalkers (702.19c)", "a second enchant ability (702.5c)": what the engine won't do for this card. */
 export function idleKeywords(b: CardBehaviour): string[] {
