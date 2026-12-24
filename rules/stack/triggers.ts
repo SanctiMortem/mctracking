@@ -159,6 +159,8 @@ export interface Listener {
   chosenPlayers?: SeatId[];
   /** A permanent that is a copy of another (707.2): the kinds of choice it made itself as it entered. A linked ability about a choice it never made does nothing (607.2d). */
   copyChose?: string[];
+  /** What was chosen for it ("as this enters, choose a creature type"), as it was on the battlefield: a leaves-the-battlefield trigger still knows it (603.10a, 607.2d). */
+  chosen?: Record<string, string>;
 }
 /** @deprecated name kept for callers: a listener on the battlefield. */
 export type Permanent = Listener;
@@ -185,7 +187,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         // 712.8a/d: only the face that is up on the battlefield; the front face anywhere else.
         const face = zone === 'battlefield' && b.faces[c.faceIndex] ? c.faceIndex : 0;
         if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && (a.zone === zone || (zone === 'graveyard' && arrivesInYard(a))))) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}), ...(zone === 'battlefield' && c.copyOf ? { copyChose: Object.keys(c.chosen ?? {}) } : {}) });
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}), ...(zone === 'battlefield' && c.chosen ? { chosen: c.chosen } : {}), ...(zone === 'battlefield' && c.copyOf ? { copyChose: Object.keys(c.chosen ?? {}) } : {}) });
       }
     }
   }
@@ -244,12 +246,12 @@ export function spellInfo(ev: Extract<GameEvent, { kind: 'cast' }>): ObjInfo {
 
 /** Does trigger event `te` match game event `ev` for this listener? null = can't tell. */
 export function matches(
-  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null; /** For a delayed trigger: the player its effect was about ("that player"). */ thatPlayer?: SeatId }, memory?: TurnMemory,
+  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null; chosen?: Record<string, string>; /** For a delayed trigger: the player its effect was about ("that player"). */ thatPlayer?: SeatId }, memory?: TurnMemory,
   /** Works out a number a filter compares with ("with power greater than this creature's power"), when the caller can. */
   amountOf?: (a: Amount) => number | null,
 ): boolean | null {
   const view = {
-    controller: listener.controller, sourceIid: listener.iid, ...(listener.thatPlayer !== undefined ? { thatPlayer: listener.thatPlayer } : {}), ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(amountOf ? { amount: amountOf } : {}),
+    controller: listener.controller, sourceIid: listener.iid, ...(listener.thatPlayer !== undefined ? { thatPlayer: listener.thatPlayer } : {}), ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(listener.chosen ? { chosen: listener.chosen } : {}), ...(amountOf ? { amount: amountOf } : {}),
     // "the first spell you cast from exile each turn": the spells that player cast earlier this turn.
     ...(ev.kind === 'cast' && memory ? { earlierSpells: memory.events.flatMap((e) => (e.kind === 'cast' && e.seat === ev.seat ? [spellInfo(e)] : [])) } : {}),
   };
