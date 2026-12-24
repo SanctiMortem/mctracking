@@ -14,7 +14,10 @@
  *   - attacks that are lethal or favourable, keeping blockers home when the swing back would kill;
  *   - blocks that prevent lethal, survive, or trade well;
  *   - targets by threat: the most valuable permanent, the player with the lowest life;
- *   - abilities the engine can't read (left by hand) are never used.
+ *   - abilities the engine can't read (left by hand) are never used;
+ *   - nothing is paid for that would do nothing now (rules/ai/useful.ts): an ability, a spell, a "you may" or
+ *     an "unless you pay" whose every effect has nothing to act on;
+ *   - a land that taps for mana uses its other {T} abilities only once nothing is left to cast (see withPriority).
  * Every question gets a legal answer; the driver falls back to the engine's plain answer if not.
  */
 import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
@@ -37,6 +40,8 @@ import { NORMAL } from './weights';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
+import { usefulNow } from './useful';
+import type { Cost } from '@/rules/behaviour/types';
 
 /** Alternative costs that cast a card from its owner's graveyard. */
 const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start']);
@@ -273,7 +278,9 @@ export class AiPlayer implements Opponent {
         if (!makes || !poolTotal(makes)) return;
         const tl = view.defs[c.defId]?.typeLine ?? '';
         const options = yieldColours(manaYields(ev, this.behaviourOf, this.seat, iid, a.effects));
-        out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
+        // A land with a {T} ability of its own besides mana (a utility land) is tapped for mana after the plain lands.
+        const utility = /\bLand\b/.test(tl) && this.hasTapUtility(b, c.faceIndex);
+        out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? (utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
       });
     }
     return out;
@@ -355,8 +362,10 @@ export class AiPlayer implements Opponent {
     // 2. Equip before combat.
     const eq = this.activations(view, s, chars, true);
     if (eq) return eq;
-    // 3. Abilities of lands and other noncreature permanents (fetch lands first: mana before spells).
-    const early = this.activations(view, s, chars, false, 'noncreature');
+    // 3. Abilities of lands and other noncreature permanents (fetch lands first: mana before spells). A permanent
+    //    that taps for mana keeps its other {T} abilities (Oran-Rief's counters) for step 5: its mana may be wanted
+    //    for a spell first; once nothing is left to cast, step 5 uses them (main 1 or main 2).
+    const early = this.activations(view, s, chars, false, 'noncreature', true);
     if (early) return early;
     // 4. The best spell it can pay for.
     const cast = this.bestCast(view, s, chars);
@@ -427,6 +436,37 @@ export class AiPlayer implements Opponent {
     if (!ninja) return false;
     const ev = this.ev(view);
     return ours.some((x) => !view.cards[x]?.tapped && !summoningSick(ev, chars, x) && (chars(x)?.power ?? 0) > 0);
+  }
+
+  /** Has this face an activated ability with a {T} cost that isn't a mana ability (a utility land's)? */
+  private hasTapUtility(b: CardBehaviour | null, face: number): boolean {
+    return (b?.faces[face]?.abilities ?? []).some((a) => a.kind === 'activated' && !a.isManaAbility && a.costs.some((x) => x.kind === 'tap') && (a.zone ?? 'battlefield') === 'battlefield');
+  }
+
+  /** Why these effects would do nothing now (rules/ai/useful.ts), seen from `seat`; null when they may do something. */
+  private idle(view: TableState, effects: Effect[], sourceIid: string | null, costs?: Cost[], seat: SeatId = this.seat): string | null {
+    const m = this.memoFor(view);
+    const r = usefulNow(effects, { view, ev: m.ev, chars: this.charsOf(view), seat, sourceIid, ...(costs ? { costs } : {}) });
+    return r.useful ? null : r.why;
+  }
+
+  /**
+   * The resolving item's first effect, when it is a "you may …" or an "unless … pays" being asked now: the effects
+   * that hang on the answer, judged before the resolution changed anything (only the first effect: what earlier
+   * effects of the item did isn't on the table yet). Null: not judged.
+   */
+  private askedAbout(s: RulesSnapshot, kind: 'may' | 'unless_pays'): { effects: Effect[]; source: string | null; controller: SeatId } | null {
+    const p = s.pending;
+    if (!p || p.kind !== 'resolve' || p.answers.length) return null;
+    const item = s.stack.items.find((i) => i.id === p.itemId);
+    const first = item?.effects[0];
+    if (!item || !first || first.kind !== kind) return null;
+    if (first.kind === 'may') {
+      if (first.ifNot?.length || item.effects.slice(1).some((e) => JSON.stringify(e).includes('"kind":"may"'))) return null;
+      return { effects: [...first.effects.filter((e) => e.kind !== 'pay'), ...(first.ifDo ?? [])], source: item.source.iid, controller: item.controller };
+    }
+    if (first.kind === 'unless_pays') return { effects: first.effects, source: item.source.iid, controller: item.controller };
+    return null;
   }
 
   private spellEffects(view: TableState, iid: string): Effect[] {
@@ -530,6 +570,8 @@ export class AiPlayer implements Opponent {
         // artifact of theirs): the engine would refuse the cast. (An alternative cost without targets is weighed below.)
         const spellIndex = this.bOf(view, iid)?.faces[0]?.abilities.findIndex((a) => a.kind === 'spell') ?? -1;
         if (spellIndex >= 0 && !planAlt && targetCheck(view, this.behaviourOf, this.seat, iid, 0, spellIndex).problem) continue;
+        // Every effect has nothing to act on now ("put a counter on each creature you control" with none): not cast.
+        if (this.idle(view, effects, iid)) continue;
         if (this.isWipe(effects)) {
           if (theirs.length < ours.length + w.wipeMargin) continue;
           score += 5; why = `board wipe: they have ${theirs.length} creatures, I have ${ours.length}`;
@@ -647,7 +689,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Activated abilities worth using: equip in main 1; others once a turn. Never one the engine can't read. */
-  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'untapped_creatures'): RulesAction | null {
+  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'untapped_creatures', /** Leave the {T} abilities of mana sources for after casting. */ deferManaTaps = false): RulesAction | null {
     const landCount = view.players[this.seat].zones.battlefield.filter((i) => isLandLine(view.defs[view.cards[i]?.defId]?.typeLine)).length;
     const ev = this.ev(view);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
@@ -703,6 +745,10 @@ export class AiPlayer implements Opponent {
         // 602.2b: a required target with no legal choice (Pendelhaven with no 1/1): the engine would refuse it.
         if (targetCheck(view, this.behaviourOf, this.seat, iid, c.faceIndex, index).problem) continue;
         if (kindsA.some((k) => HARMFUL.has(k)) && !this.opponentsCreatures(view, chars).length && !kindsA.includes('damage')) continue;
+        // Nothing for it to act on now (no green creature entered this turn for Oran-Rief): not activated.
+        if (this.idle(view, a.effects, iid, a.costs)) continue;
+        // A mana source's other {T} ability waits until nothing is left to cast (its mana may pay for a spell).
+        if (deferManaTaps && a.costs.some((x) => x.kind === 'tap') && this.manaSources(view).some((m) => m.iid === iid)) continue;
         const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
         let x: number | undefined;
         if (/\{X\}/.test(mana)) {
@@ -883,8 +929,18 @@ export class AiPlayer implements Opponent {
     const ctl = (iid: string) => (/^p\d+$/.test(iid) ? Number(iid.slice(1)) : view.cards[iid]?.controller);
     const set = (w: string) => { this.lastWhy = w; };
     switch (q.kind) {
-      case 'may': { set('yes'); return true; }
+      case 'may': {
+        // "You may [pay …]. If you do, …" where what follows would do nothing now: no.
+        const about = this.askedAbout(s, 'may');
+        const idle = about && about.controller === this.seat && about.effects.length ? this.idle(view, about.effects, about.source) : null;
+        if (idle) { set(`no (${idle})`); return false; }
+        set('yes'); return true;
+      }
       case 'pay': {
+        // "… unless you pay": what happens if it isn't paid does nothing now: nothing to pay for.
+        const unless = this.askedAbout(s, 'unless_pays');
+        const idle = unless && unless.effects.length ? this.idle(view, unless.effects, unless.source, undefined, unless.controller) : null;
+        if (idle) { set(`don't pay ${q.costs} (${idle})`); return false; }
         const life = /life/i.test(q.costs);
         const mana = (q.costs.match(/\{[^}]+\}/g) ?? []).join('');
         const afford = !mana || (() => { try { return this.payForAbility(view, '', mana) !== null; } catch { return false; } })();
