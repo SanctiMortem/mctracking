@@ -333,7 +333,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       enters_as_copy: { of: 'ObjectSpec', optional: 'boolean?', except: 'string?', exceptions: 'CopyExceptions?', duration: 'Duration?' },
       multiply: {
         source: 'ObjectSpec?', noncombatOnly: 'boolean?', during: `'your_turn'|'opponents_turns'?`, to: 'ObjectSpec / Who?', cause: 'TriggerEvent?',
-        what: `'tokens'|'counters'|'damage'|'life_gain'|'life_loss'|'triggers'|'mana'|'draws'`, factor: 'number?', round: `'down'|'up'?`, plus: 'number?', who: `${PLAYER3}?`,
+        what: `'tokens'|'counters'|'damage'|'life_gain'|'life_loss'|'triggers'|'mana'|'draws'`, factor: 'number?', round: `'down'|'up'?`, plus: 'number?', plusAmount: 'Amount?', who: `${PLAYER3}?`,
         filter: 'ObjectSpec / string?', counter: 'string?', atLeast: 'Amount?', effectOnly: 'boolean?', also: 'TokenSpec?',
       },
       instead: { event: 'TriggerEvent / Would', effects: 'Effect[]', optional: 'boolean?' },

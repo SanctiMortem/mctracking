@@ -944,6 +944,13 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
       else steps.push({ label: `${nameOf(table, r.sourceIid)} (at least ${floor})`, apply: (n) => (n > 0 && n < floor ? floor : n) });
       continue;
     }
+    if (e.plusAmount !== undefined) {
+      // "That much damage plus X, where X is this creature's power" (614.1a): X as it is now (never less than nothing, 107.1b).
+      const more = evalAmount(e.plusAmount, { table, overlay, controller: r.controller, sourceIid: r.sourceIid, infoOf: chars });
+      if (more === null) ctx.notes.push(`${nameOf(table, r.sourceIid)}: add its extra damage by hand`);
+      else if (more > 0) steps.push({ label: `${nameOf(table, r.sourceIid)} (+${more})`, id: r.sourceIid, apply: (n) => (n > 0 ? n + more : n) });
+      continue;
+    }
     steps.push(stepOf(r, table));
   }
   // "Until your next turn, damage dealt to that player or a permanent they control is doubled" (a resolved ability's effect).
