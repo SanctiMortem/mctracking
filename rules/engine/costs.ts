@@ -8,15 +8,18 @@
  */
 import { grantedSpellKeywords, keywordCost } from './keywordAbilities';
 import { commanderTax } from '@/game/core';
-import type { CastInfo, SeatId } from '@/game/types';
+import type { CardDef, CastInfo, SeatId } from '@/game/types';
+import type { Cost } from '../behaviour/types';
 import { describeCost } from './altCosts';
 import { evalAmount, evalCondition } from './conditions';
 import { costTotal, parseCost, type CostParts } from './mana';
-import { defIdOf, fitsObject, hasType, objInfo } from './objects';
-import { ownManaCost } from './halves';
+import { defIdOf, fitsObject, hasType, objInfo, type SpellTarget } from './objects';
+import { costColors, halfManaValue, halvesOf, layoutOf, ownManaCost } from './halves';
 import { charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { liveStatics } from './statics';
+
+export interface TargetTax { iid: string; /** What makes it cost more, or the permanent itself. */ name: string; mana: string; other: string[] }
 
 export interface SpellCost {
   parts: CostParts;
@@ -27,6 +30,10 @@ export interface SpellCost {
   printed: string;
   /** One-shot effects that changed it ("the next creature spell you cast this turn costs {3} less"): used up when the spell is cast. */
   usedEffects?: number[];
+  /** 601.2f: costs besides mana that others add to it ("spells that target this cost an additional 3 life"), to pay with the additional costs. */
+  otherCosts?: { cost: Cost; from: string }[];
+  /** Before its targets are known: what it costs more if it targets the permanent named (the pay sheet offers each to be counted). */
+  ifTargets?: TargetTax[];
   /** Changes of the card's own the engine couldn't judge ("costs {7} less if it targets …"), in words for the players. */
   unsure?: string[];
 }
@@ -129,8 +136,49 @@ function affinityCount(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
   return n;
 }
 
+/** The part of a card a spell is, when it isn't the card as printed: `face` is the part of its record with its own abilities. */
+export interface SpellPart { name: string; typeLine: string; manaValue: number; manaCost?: string | null; colors?: string[]; face?: number }
+
+/**
+ * What is cast when only a part of the card is: the back face of a modal double-faced card (712.6e, 712.11b), one half
+ * of a split card, adventurer card or Room (709.3b), or a disturbed card's back face (702.146a; its mana value stays
+ * the front's). Undefined: the card as printed (a fused spell has both halves).
+ */
+export function spellPart(def: CardDef | undefined, how: { back?: boolean; half?: 0 | 1 | 'fuse'; alt?: string }): SpellPart | undefined {
+  if (!def) return undefined;
+  if (how.back || how.alt === 'disturb') {
+    const f = def.faces?.[1];
+    if (!f) return undefined;
+    return { name: f.name, typeLine: f.typeLine ?? '', manaCost: how.back ? f.manaCost : def.manaCost, manaValue: how.back ? halfManaValue(f.manaCost ?? null) : def.manaValue ?? 0, colors: f.colors ?? (f.manaCost ? costColors(f.manaCost) : def.colors ?? []), face: 1 };
+  }
+  if (how.half !== 0 && how.half !== 1) return undefined;
+  const h = halvesOf(def)?.[how.half];
+  return h ? { name: h.name, typeLine: h.typeLine, manaCost: h.manaCost, manaValue: halfManaValue(h.manaCost), colors: costColors(h.manaCost), face: layoutOf(def) === 'room' ? 0 : how.half } : undefined;
+}
+
+/**
+ * 601.2b: an additional cost that is one of several ("discard a card or pay {5}"), chosen before the total is worked
+ * out: a mana option is part of the total cost (601.2f). `mana`: what that option adds; `other`: the rest, paid with the other costs.
+ */
+export interface CostChoice { options: { words: string; mana: string; other: Cost[] }[] }
+
+export function costChoices(costs: Cost[] | undefined): CostChoice[] {
+  return (costs ?? []).flatMap((c) => (c.kind !== 'one_of' ? [] : [{ options: c.options.map((o) => ({
+    words: o.map((x) => (x.kind === 'mana' ? `pay ${x.mana}` : x.kind === 'unparsed' ? x.text : describeCost(x))).join(', '),
+    mana: o.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join(''),
+    other: o.filter((x) => x.kind !== 'mana'),
+  })) }]));
+}
+
+/** The choice the pay sheet asks first: the spell's "one of" additional cost whose options change the mana total, or null. */
+export function costChoiceOf(behaviourOf: BehaviourOf, defId: string, face = 0): CostChoice | null {
+  const spell = behaviourOf(defId)?.faces[face]?.abilities.find((a) => a.kind === 'spell');
+  const all = spell?.kind === 'spell' ? costChoices(spell.additionalCosts) : [];
+  return all.length === 1 && all[0].options.length > 1 && all[0].options.some((o) => o.mana) ? all[0] : null;
+}
+
 /** 118.7c: take a mana cost off the parts: each colour from that colour, the excess (and generic) from the generic part. */
-function reduceBy(parts: CostParts, mana: string): number {
+export function reduceBy(parts: CostParts, mana: string): number {
   const off = parseCost(mana);
   let generic = off.generic + off.hybrid.length;
   for (const [k, n] of Object.entries(off.colored) as ['W', number][]) {
@@ -145,8 +193,10 @@ function reduceBy(parts: CostParts, mana: string): number {
   return costTotal(off) - (generic - g);
 }
 
-export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string; /** Which alternative cost (blitz, dash, …): for changes that apply only to it. */ alt?: string } | null, extras: ExtraCost[] = [], as: { /** Cast face down (702.37c): a 2/2 creature spell with no name, colour or abilities, for {3}. */ faceDown?: boolean; /** A spell that isn't the card as printed (a copy of a prepare spell, 723.3c): what it is, for the cost changes that look at it. */ spell?: { name: string; typeLine: string; manaValue: number } } = {}): SpellCost | null {
-  const { table, overlay } = view;
+export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string; /** Which alternative cost (blitz, dash, …): for changes that apply only to it. */ alt?: string } | null, extras: ExtraCost[] = [], as: { /** Cast face down (702.37c): a 2/2 creature spell with no name, colour or abilities, for {3}. */ faceDown?: boolean; /** Only a part of the card is cast (a back face, a half, a prepare spell): what it is, for the cost changes that look at it. */ spell?: SpellPart; /** Its targets, chosen before the total is worked out (601.2c before 601.2f). Absent: not known. */ targets?: SpellTarget[] } = {}): SpellCost | null {
+  const { table } = view;
+  // 601.2a: the card is on the stack while its cost is worked out: not one of the cards in the zone it is cast from.
+  const overlay = view.overlay.spells?.includes(iid) ? view.overlay : { ...view.overlay, spells: [...(view.overlay.spells ?? []), iid] };
   const card = table.cards[iid];
   const def = card ? table.defs[card.defId] : undefined;
   if (!card || !def) return null;
@@ -182,32 +232,47 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   // Reductions and increases the catalog understands.
   // 601.2f, 113.6: a spell has the keyword abilities printed on the card being cast ("creature spells with flying
   // cost {1} less"); with no record of the card they stay unknown, and a change that needs them is said below.
-  const real = objInfo(table, iid, !card.faceDown && behaviourOf(defIdOf(card)) ? { keywords: printedKeywords(table, behaviourOf, iid) } : {});
-  const seen = real && as.spell ? { ...real, keywords: undefined, name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, power: undefined, toughness: undefined, tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, keywords: [], manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
+  const real = objInfo(table, iid, !card.faceDown && behaviourOf(defIdOf(card)) ? { keywords: printedKeywords(table, behaviourOf, iid, as.spell?.face) } : {});
+  const seen = real && as.spell ? { ...real, ...(as.spell.face === undefined ? { keywords: undefined } : {}), name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, manaCost: as.spell.manaCost ?? '', hasXInCost: /\{X\}/.test(as.spell.manaCost ?? ''), ...(as.spell.colors ? { colors: as.spell.colors } : {}), power: undefined, toughness: undefined, tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, keywords: [], manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
   // 601.2f: "spells cast from graveyards or from exile cost {2} more": it is being cast from the zone the card is in now.
   const fromZone = table.players.flatMap((p) => Object.entries(p.zones).filter(([, ids]) => (ids as string[]).includes(iid)).map(([z]) => z))[0];
-  const me = seen && fromZone && !seen.castFrom ? { ...seen, castFrom: fromZone } : seen;
+  // 202.3e: on the stack {X} in its MANA cost is the number chosen (an alternative cost doesn't change its mana value).
+  const xs = x ? ((seen?.manaCost ?? '').split(' // ')[0].match(/\{X\}/g)?.length ?? 0) : 0;
+  const spellNow = seen && xs && typeof seen.manaValue === 'number' ? { ...seen, manaValue: seen.manaValue + x * xs } : seen;
+  const zoned = spellNow && fromZone && !spellNow.castFrom ? { ...spellNow, castFrom: fromZone } : spellNow;
+  const me = zoned && as.targets ? { ...zoned, targets: as.targets } : zoned;
+  const otherCosts: NonNullable<SpellCost['otherCosts']> = [];
+  const ifTargets: TargetTax[] = [];
   const changes: { sign: 1 | -1; mana: string; times: number; from: string; coloredOnly?: boolean }[] = [];
   const unsure: string[] = [];
   let minimum = 0;
   let minimumFrom = '';
-  const consider = (e: { what: unknown; delta: string; per?: unknown; condition?: unknown; who?: string; coloredOnly?: boolean; minimum?: number; onlyAlt?: string }, sourceIid: string, controller: SeatId, self: boolean) => {
+  const consider = (e: { what: unknown; delta: string; per?: unknown; condition?: unknown; who?: string; coloredOnly?: boolean; minimum?: number; onlyAlt?: string; extraCosts?: Cost[] }, sourceIid: string, controller: SeatId, self: boolean) => {
     if (e.who === 'opponent' ? controller === seat : e.who !== 'any' && controller !== seat) return;
     // "Blitz costs you pay cost {1} less": only a spell cast for that alternative cost (601.2f, 118.9).
     if (e.onlyAlt && e.onlyAlt !== alt?.alt) return;
     const d = deltaOf(e.delta);
-    if ((d === null && !e.minimum) || !me) return;
+    const more = self ? [] : e.extraCosts ?? [];
+    if ((d === null && !e.minimum && !more.length) || !me) return;
     const fits = self ? true : fitsObject({ ...(e.what as object), quantifier: 'a', zone: undefined, noun: undefined } as never, me, { controller, sourceIid });
+    // Its targets aren't chosen yet (the pay sheet): what it would cost more, for the player to count in.
+    if (fits === null && !as.targets && (e.what as { targets?: unknown }).targets && (!d || d.sign > 0)) {
+      if (fitsObject({ ...(e.what as object), targets: undefined, quantifier: 'a', zone: undefined, noun: undefined } as never, me, { controller, sourceIid }) !== false) ifTargets.push({ iid: sourceIid, name: table.defs[table.cards[sourceIid]?.defId]?.name ?? 'An effect', mana: d?.mana ?? '', other: more.map(describeCost) });
+      return;
+    }
     // 601.2f: a change the engine can't tell applies to this spell isn't dropped without a word.
     if (fits === null && d && sourceIid) unsure.push(`${table.defs[table.cards[sourceIid]?.defId]?.name ?? 'An effect'}: the engine can't tell whether ${def.name} is a spell it makes cost ${d.mana} ${d.sign < 0 ? 'less' : 'more'} — if it is, pay ${d.mana} ${d.sign < 0 ? 'less' : 'more'} by hand (601.2f)`);
     if (fits !== true) return;
-    const holds = e.condition === undefined ? true : evalCondition(e.condition as never, { table, overlay, controller, sourceIid, memory: overlay.memory });
+    // "… if it targets a spell or ability that targets …" (the spell's own words): judged by its targets once they are chosen.
+    const own = e.condition as { kind?: string; what?: { quantifier?: string; targets?: unknown } } | undefined;
+    const holds = e.condition === undefined ? true : self && as.targets && own?.kind === 'that_is' && own.what?.quantifier === 'this' && own.what.targets ? fitsObject({ ...own.what, quantifier: 'a', noun: undefined } as never, me, { controller, sourceIid }) : evalCondition(e.condition as never, { table, overlay, controller, sourceIid, memory: overlay.memory });
     // 601.2f: the card's own "costs less if …" the engine can't judge (it looks at this spell's targets, chosen
     // after the cost at this table): not applied, and said so — the player pays less by hand when it holds.
     if (holds === null && self && d) unsure.push(`${def.name}: it costs ${d.mana} ${d.sign < 0 ? 'less' : 'more'} if its own condition holds — the engine can't check that here${JSON.stringify(e.condition).includes('"targets"') ? ' (it depends on what the spell targets)' : ''}: if it does, pay ${d.mana} ${d.sign < 0 ? 'less' : 'more'} by hand (601.2f)`);
     if (holds !== true) return;
     const from = table.defs[table.cards[sourceIid]?.defId]?.name ?? 'an effect';
     if (e.minimum && e.minimum > minimum) { minimum = e.minimum; minimumFrom = from; }
+    for (const cost of more) otherCosts.push({ cost, from });
     if (d === null) return;
     const per = e.per === undefined ? 1 : evalAmount(e.per as never, { table, overlay, controller, sourceIid, memory: overlay.memory, context: { iid, player: seat } });
     if (per === null || per <= 0) return;
@@ -225,18 +290,19 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     if (changes.length > before) { changes[changes.length - 1].from = pe.source ?? 'an effect'; if (pe.next) usedEffects.push(pe.seq); }
   }
   // The card's own "costs {1} less for each …" (it works while the spell is being cast).
-  const own = as.faceDown || as.spell ? null : behaviourOf(card.copyOf ?? card.defId);
-  for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
+  const ownFace = as.spell ? as.spell.face : card.faceIndex;
+  const own = as.faceDown || ownFace === undefined ? null : behaviourOf(card.copyOf ?? card.defId);
+  for (const a of own?.faces[ownFace!]?.abilities ?? []) {
     if (a.kind === 'static' && a.effect.kind === 'cost_change' && (a.zone === 'stack' || (a.effect.what as { quantifier?: string }).quantifier === 'this')) consider(a.effect, iid, seat, true);
   }
   // 702.41a: affinity for [type]: {1} less for each one you control.
-  for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
+  for (const a of own?.faces[ownFace!]?.abilities ?? []) {
     if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'affinity' || !a.param) continue;
     const n = affinityCount(view, behaviourOf, seat, a.param);
     if (n) changes.push({ sign: -1, mana: '{1}', times: n, from: `affinity ${a.param}` });
   }
   // 702.125a-c: undaunted: {1} less for each opponent still in the game; each instance counts.
-  for (const a of own?.faces[card.faceIndex]?.abilities ?? []) {
+  for (const a of own?.faces[ownFace!]?.abilities ?? []) {
     if (a.kind !== 'keyword' || a.name.toLowerCase() !== 'undaunted') continue;
     // (The goldfish of a solo table is one opponent.)
     const n = table.players.length === 1 ? 1 : table.players.filter((p) => p.seat !== seat && !p.lost).length;
@@ -270,7 +336,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   if (minimum && costTotal(parts) < minimum) { const add = minimum - costTotal(parts); parts.generic += add; lines.push(`+ ${add} (${minimumFrom}: at least ${minimum})`); }
   const total = costTotal(parts);
   if (lines.length > 1) lines.push(`= ${total}`);
-  return { parts, total, lines, printed, ...(usedEffects.length ? { usedEffects } : {}), ...(unsure.length ? { unsure } : {}) };
+  return { parts, total, lines, printed, ...(usedEffects.length ? { usedEffects } : {}), ...(unsure.length ? { unsure } : {}), ...(otherCosts.length ? { otherCosts } : {}), ...(ifTargets.length ? { ifTargets } : {}) };
 }
 
 // ─── Paying part of a cost another way (702.51 convoke, 702.126 improvise, 702.66 delve) ──────────
@@ -293,12 +359,13 @@ const COLOR_OF: Record<string, 'W' | 'U' | 'B' | 'R' | 'G'> = { W: 'W', U: 'U', 
  * its colour), improvise (tap untapped artifacts: one generic each), delve (exile cards from your
  * graveyard: one generic each). They apply after the total cost is worked out (702.51b).
  */
-export function payHelps(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, parts: CostParts, chars: CharsOf): PayHelp[] {
+export function payHelps(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, parts: CostParts, chars: CharsOf, /** The part of the card being cast (a back face, a half). */ part?: SpellPart): PayHelp[] {
   const card = view.table.cards[iid];
-  const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
+  const whole = card ? behaviourOf(card.copyOf ?? card.defId) : null;
+  const b = whole && part?.face ? { ...whole, faces: [whole.faces[part.face] ?? { name: part.name, abilities: [] }] } : whole;
   // Printed on the card, or given to the spell as it's cast ("creature spells you cast have convoke").
-  const given = card ? grantedSpellKeywords(view, behaviourOf, seat, iid, b).keywords : [];
-  const has = (k: string) => !!b?.faces[card!.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === k) || given.includes(k);
+  const given = card ? grantedSpellKeywords(view, behaviourOf, seat, iid, b, 0, part ? { info: { name: part.name, typeLine: part.typeLine, manaValue: part.manaValue, ...(part.colors ? { colors: part.colors } : {}) } } : {}).keywords : [];
+  const has = (k: string) => !!b?.faces[part?.face ? 0 : card!.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === k) || given.includes(k);
   const mine = view.table.players.flatMap((p) => p.zones.battlefield).filter((x) => view.table.cards[x]?.controller === seat && !view.table.cards[x].tapped && x !== iid);
   const out: PayHelp[] = [];
   const coloured = Object.values(parts.colored).reduce((n, v) => n + (v ?? 0), 0);

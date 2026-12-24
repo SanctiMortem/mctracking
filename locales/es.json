@@ -1595,6 +1595,9 @@
       "modeNoTarget": "No se puede elegir: no hay objetivo legal (700.2a)",
       "emerge": "Sacrificar para emerger",
       "emergeOff": "−{{n}}",
+      "additional": "Coste adicional: elige uno",
+      "chooseCost": "Elige primero el coste adicional",
+      "ifTargets": "Si tiene como objetivo a {{name}}",
       "chooseSacrifice": "Elige primero qué sacrificar"
     },
     "resolvePay": {

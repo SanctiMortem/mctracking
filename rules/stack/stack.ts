@@ -18,6 +18,7 @@
  *
  * Mana abilities never use the stack (605.3); callers apply them directly.
  */
+import { keptDivision } from './division';
 import type { Condition, CopyExceptions } from '../behaviour/types';
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
@@ -49,6 +50,8 @@ export interface StackItem {
   effects: Effect[];
   /** Chosen targets per slot (see `targetSlots`). */
   targets: Record<string, Target[]>;
+  /** 601.2d: how its damage or counters are divided among those targets, announced with them: one number per target, by slot (rules/stack/division.ts). */
+  division?: Record<string, number[]>;
   /** One line for the stack list: "Lightning Bolt → Ana's Birds of Paradise". */
   text: string;
   /** 'engine' = the rules engine put it here; 'player' = a player did by hand. */
@@ -188,6 +191,8 @@ export type StackEvent =
   | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
   | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string }
+  /** 601.2d: the division of its damage or counters among its targets, as announced. */
+  | { type: 'divide'; id: string; division: Record<string, number[]> }
   | { type: 'fix_effects'; seat: SeatId; id: string; effects: Effect[]; text?: string; reason: string }
   | { type: 'fix_controller'; seat: SeatId; id: string; controller: SeatId; reason: string }
   /** Add a forgotten trigger (or anything) at a position; default on top. */
@@ -389,8 +394,14 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       fixed(s, event.seat, `moved "${item.text}" to position ${to + 1} from the bottom: ${event.reason}`);
       break;
     }
+    case 'divide': {
+      const i = find(s, event.id);
+      s.items[i] = { ...s.items[i], division: { ...(s.items[i].division ?? {}), ...event.division } };
+      break;
+    }
     case 'fix_targets': {
-      const item = edit(event.id, { targets: event.targets });
+      const item = edit(event.id, { targets: event.targets, division: keptDivision(s.items[find(s, event.id)].division, event.targets) });
+      if (!item.division) delete item.division;
       fixed(s, event.seat, `changed targets of "${item.text}": ${event.reason}`);
       break;
     }
