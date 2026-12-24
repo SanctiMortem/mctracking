@@ -843,8 +843,10 @@ class Live {
     if (this.paying) { this.heldTriggers.push(...triggered); return; }
     // 104.4b: the engine doesn't judge loops; when the same one or two triggers have resolved LOOP_SEEN times running with
     // no spell or other ability between and trigger again, the table is told what the rule says (a note, never a result).
+    // Not when the stack was only being emptied: something that resolved was already waiting under the first of them.
     const past = this.stack.history.slice(-LOOP_SEEN);
-    if (past.length === LOOP_SEEN && past.every((h) => h.item.kind === 'triggered' && h.item.source.iid && h.item.ability)) {
+    const age = (h: (typeof past)[number]) => Number(h.item.id.slice(1));
+    if (past.length === LOOP_SEEN && past.every((h) => age(h) >= age(past[0])) && past.every((h) => h.item.kind === 'triggered' && h.item.source.iid && h.item.ability)) {
       const keys = new Set(past.map((h) => `${h.item.source.iid}|${h.item.ability!.face}|${h.item.ability!.index}`));
       if (keys.size <= 2 && triggered.some((t) => keys.has(`${t.sourceIid}|${t.face}|${t.index}`))) this.note(`This may be a loop: the same ${keys.size === 1 ? 'trigger has' : 'two triggers have'} resolved ${LOOP_SEEN} times in a row with nothing else between. If nobody can stop it, the game is a draw (104.4b): agree on it and end the game by hand; if a player can stop it, they say after how many times`);
     }
