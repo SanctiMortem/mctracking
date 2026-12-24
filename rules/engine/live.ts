@@ -25,8 +25,9 @@ import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/g
 import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
-  type Answer, type Question, type Resolution, type TargetSlot,
+  isPaidFact, type Answer, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot,
 } from '../stack/resolve';
+import { autoPayment, manaCover, usableSource } from './manaSources';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type GameEvent, type Triggered } from '../stack/triggers';
 import { shieldEvents } from './shields';
@@ -87,7 +88,9 @@ const nameOfCard = (t: TableState, iid: string) => publicName(t, iid);
 
 /** What the engine is waiting for. The full question (it may show hidden cards) is in `private[seat]`. */
 export type Pending =
-  | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string; /** Triggers its gift set off (702.174j), waiting for the resolution to finish (603.3). */ held?: Triggered[] }
+  | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string; /** Triggers its gift set off (702.174j), or a payment made for it, waiting for the resolution to finish (603.3). */ held?: Triggered[];
+      /** The question asks for mana (118.12): the payer may make mana for it (608.2g). Everything here is public. */ pay?: ManaAsk;
+      /** Commanders that got to a graveyard or exile while making that mana: 704.6d is checked once it has resolved. */ unchecked?: string[] }
   | { kind: 'step'; seat: SeatId; answers: Answer[]; text: string }
   | {
       kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string;
@@ -453,13 +456,17 @@ const WITHDRAWN = { withdrawn: true } as unknown as Answer;
 /** Does this answer fit that question? (A replay after the table changed could misalign them.) */
 function fits(q: Question, a: Answer): boolean {
   switch (q.kind) {
-    case 'may': case 'pay': return typeof a === 'boolean';
+    case 'may': return typeof a === 'boolean';
+    case 'pay': return typeof a === 'boolean' || (!!q.mana && isPayAnswer(a));
     case 'choose_option': case 'number': case 'roll': return typeof a === 'number';
     case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
     case 'divide': return Array.isArray(a) && a.length === q.parts.length && a.every((n) => typeof n === 'number');
     case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
   }
 }
+
+/** An answer to a question that asks for mana: which sources, X, or "I paid another way". */
+const isPayAnswer = (a: Answer): a is PayAnswer => typeof a === 'object' && a !== null && !Array.isArray(a) && !('top' in a) && !isPaidFact(a) && !('withdrawn' in a);
 
 /** A split of `total` identical tokens into `parts` counts: the answer if it adds up, else all to the first. */
 function splitAnswer(a: Answer, total: number, parts: number): number[] {
@@ -566,8 +573,10 @@ class Live {
 
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
-    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}) });
+    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(this.midResolution ? { midResolution: true } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) });
     this.table = s.table;
+    if (this.midResolution) this.unchecked.push(...s.happened.flatMap((e) => (e.kind === 'leaves' && (e.to === 'graveyard' || e.to === 'exile') && e.obj.iid && e.obj.commander ? [e.obj.iid] : [])));
+    else this.unchecked = [];
     // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
     // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
     for (const e of s.happened) {
@@ -593,7 +602,7 @@ class Live {
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers([...s.triggered, ...alsoTriggered]);
-    this.sacrificeFinishedSagas();
+    if (!this.midResolution) this.sacrificeFinishedSagas();
     this.runPendingThen();
   }
 
@@ -670,7 +679,7 @@ class Live {
   private static totalLimit(spec: ObjectSpec, item: StackItem): number | null {
     const v = spec.totalManaValue?.value;
     if (typeof v === 'number') return v;
-    if (v === 'X') return item.cast?.x ?? null;
+    if (v === 'X') return item.cast?.x ?? item.context?.x ?? null;
     if (v && typeof v === 'object' && 'ref' in v && v.ref === 'die_result') return item.context?.die ?? null;
     return null;
   }
@@ -1436,6 +1445,10 @@ class Live {
    */
   private paying = 0;
   private heldTriggers: Triggered[] = [];
+  /** A spell or ability is resolving and its cost is being paid: state-based actions wait until it has finished (704.3, 704.4). */
+  private midResolution = false;
+  /** Commanders put into a graveyard or exile meanwhile (704.6d, checked then). */
+  private unchecked: string[] = [];
   /** 401.5: "play with the top card of your library revealed": the table's own switch follows the static ability. */
   syncTopRevealed() {
     const mine = this.snap.topRevealed ?? [];
@@ -1473,7 +1486,7 @@ class Live {
    * mana, colour by colour: first the mana that may only pay for this kind of thing, then the plain pool.
    * `for`: the spell or ability being paid for. Returns what the mana spent gives the spell (106.6).
    */
-  payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean; parts?: CostParts; short?: Payment['short']; for?: PayFor } = {}): Gives | undefined {
+  payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean; parts?: CostParts; short?: Payment['short']; for?: PayFor; /** All of it or nothing: refused when the mana there is doesn't cover it (118.3). */ strict?: boolean } = {}): Gives | undefined {
     // 107.4h: {S} is paid with one mana from a snow source. The pool doesn't remember where mana came from: with no
     // snow permanent the cost can't be paid at all; with one, the player is told to check it (never a guess).
     const snow = (cost?.match(/\{S\}/gi) ?? []).length;
@@ -1531,6 +1544,7 @@ class Live {
     const commit = (pool: ManaPool) => { this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: pool }, ...(this.snap.tied || after.length ? { tied: { ...(this.snap.tied ?? {}), [String(seat)]: after } } : {}) }; };
     const left = payFromPool(now, rest);
     if (left) { commit(left); return gives; }
+    if (opts.strict) throw new Error(`${what}: the mana you chose (${[poolText(now), ...tiedOk].filter(Boolean).join(' · ') || 'none'}) doesn't pay ${partsText(parts)}: choose other sources, or don't pay (118.3)`);
     if (opts.short) {
       // Paid less on purpose: the pool gives what it can (up to the total) and everyone sees the difference.
       const give = Math.min(poolTotal(now), costTotal(rest));
@@ -2993,9 +3007,93 @@ class Live {
     // (A withdrawn question, 800.4: what was being done goes on with the answers so far.)
     const given = answer === WITHDRAWN ? p.answers : [...p.answers, answer];
     if (p.kind === 'combat') { this.nextStep([], {}, given); return; }
-    if (p.kind === 'resolve') this.resolveTop(given, p.held);
-    else this.nextStep(given);
+    if (p.kind === 'resolve') {
+      this.unchecked = [...(p.unchecked ?? [])];
+      if (answer === WITHDRAWN) { this.resolveTop(given, p.held, p.itemId, 'go_on'); return; }
+      // 608.2g: a payment is made now, before the resolution goes on; what it triggers waits for the end (603.3).
+      const settled = this.paidAnswer(seat, p.pay, answer);
+      this.resolveTop([...p.answers, settled.answer], [...(p.held ?? []), ...settled.held], p.itemId);
+    } else this.nextStep(given);
   }
+
+  /** An answer as the resolution keeps it: a payment is made, and what became of it recorded; anything else as it is. */
+  private paidAnswer(seat: SeatId, pay: ManaAsk | undefined, answer: Answer): { answer: Answer; held: Triggered[] } {
+    if (!pay) {
+      if (isPayAnswer(answer)) throw new Error('That question asks for no mana');
+      return { answer, held: [] };
+    }
+    const before = this.heldTriggers.length;
+    const mid = this.midResolution;
+    this.midResolution = true;
+    this.paying++;
+    try { return { answer: this.payWhileResolving(seat, pay, answer), held: this.heldTriggers.splice(before) }; } finally { this.paying--; this.midResolution = mid; }
+  }
+
+  /**
+   * Pay the mana of a cost asked for while something resolves (118.12, 608.2g): the sources the player chose are
+   * tapped (each checked here: theirs, untapped, usable now), then the whole cost leaves the pool, or nothing
+   * happens at all and the question stays (118.3). A plain yes: the engine picks the sources.
+   */
+  private payWhileResolving(seat: SeatId, pay: ManaAsk, answer: Answer): PaidFact {
+    if (answer === false) return { paid: false };
+    if (answer !== true && !isPayAnswer(answer)) throw new Error('Pay, or say that you don\'t');
+    const a: PayAnswer = answer === true ? {} : answer;
+    const hasX = /\{X\}/i.test(pay.cost);
+    const payFor: PayFor = { kind: 'resolution', iid: pay.iid ?? '' };
+    let x: number | undefined;
+    if (hasX) {
+      // 107.3f: X is chosen as the cost is paid.
+      x = a.x ?? Number(this.choose({ kind: 'number', seat, text: `${this.table.players[seat]?.name}: ${pay.source} — choose X for ${pay.cost}` }));
+      if (!Number.isInteger(x) || x < 0) throw new Error('X is a whole number, 0 or more (107.1b)');
+    }
+    if (a.self) return { paid: true, self: true, fresh: true, ...(x !== undefined ? { x } : {}) };
+    const parts = parseCost(pay.cost, x ?? 0);
+    const key = String(seat);
+    let sources = a.sources;
+    if (!sources) {
+      const got = autoPayment(this.view, this.behaviourOf, seat, parts, { pool: this.snap.pool?.[key], tied: this.snap.tied?.[key] }, { payFor, exclude: pay.exclude, life: pay.life });
+      if (!got) throw new Error(`${pay.source}: the engine can't pay ${partsText(parts)} from what you have untapped: make the mana first, or don't pay`);
+      sources = got.map((s) => ({ iid: s.iid, index: s.index }));
+    }
+    if (!Array.isArray(sources) || new Set(sources.map((s) => s?.iid)).size !== sources.length) throw new Error('A source can be tapped only once');
+    for (const s of sources) {
+      const can = !pay.exclude?.includes(s.iid) && usableSource(this.view, this.behaviourOf, seat, s.iid, s.index, payFor);
+      if (!can) throw new Error(`${this.table.cards[s.iid] && canSee(this.table, s.iid, seat) ? nameOfCard(this.table, s.iid) : 'That'} can't be tapped for this mana now`);
+    }
+    this.tapSources(seat, { sources });
+    this.payMana(seat, pay.cost, 0, pay.source, { parts, for: payFor, strict: true });
+    return { paid: true, fresh: true, ...(x !== undefined ? { x } : {}) };
+  }
+
+  /**
+   * Mana made while a resolution waits on a question: for the cost it asks for (605.3a, 608.2g), or by hand at any
+   * other time (tapping for mana is free of timing at this table: RULES_COUNCIL.md B06-14). What the mana ability
+   * triggers and the state-based actions wait for the resolution (603.3, 704.4), and the question is asked again.
+   */
+  manaWhileAsked(activate: () => void) {
+    const p = this.snap.pending;
+    if (p?.kind !== 'resolve') { activate(); return; }
+    this.unchecked = [...(p.unchecked ?? [])];
+    const before = this.heldTriggers.length;
+    this.midResolution = true;
+    this.paying++;
+    try { activate(); } finally { this.paying--; this.midResolution = false; }
+    this.flushFlex();
+    this.reask([...(p.held ?? []), ...this.heldTriggers.splice(before)]);
+  }
+
+  /** Ask the pending resolution's question again (mana was made for it, or a question on top of it was dropped). */
+  reask(held?: Triggered[]) {
+    const p = this.snap.pending;
+    if (p?.kind !== 'resolve') return;
+    delete this.snap.pending;
+    if (!this.unchecked.length) this.unchecked = [...(p.unchecked ?? [])];
+    this.resolveTop(p.answers, held ?? p.held, p.itemId, 'ask_again');
+  }
+
+  /** Can this player pay this mana cost now (118.3)? For the resolution's own questions. */
+  private readonly manaCoverNow = (seat: SeatId, cost: string, o: { exclude: string[]; life: number }) =>
+    manaCover(this.view, this.behaviourOf, seat, cost, { pool: this.snap.pool?.[String(seat)], tied: this.snap.tied?.[String(seat)] }, { payFor: { kind: 'resolution', iid: '' }, exclude: o.exclude, life: o.life });
 
   /** "As this transforms into [the other face], …": that face's own instructions for the moment it turns (not a trigger). */
   private asTransformsOf(iid: string): Effect[] {
@@ -3009,7 +3107,7 @@ class Live {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, mana: this.manaCoverNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
@@ -3029,22 +3127,32 @@ class Live {
     const answers: Answer[] = [];
     let r = resolveItem(this.table, item, this.resolveCtx(answers));
     for (let guard = 0; r.outcome === 'needs_answer' && guard < 20; guard++) {
-      answers.push(this.choose(r.question!));
-      r = resolveItem(this.table, item, this.resolveCtx(answers));
+      const q = r.question!;
+      const settled = this.paidAnswer(q.seat, q.kind === 'pay' ? q.mana : undefined, this.choose(q));
+      this.heldTriggers.push(...settled.held);
+      answers.push(settled.answer);
+      r = resolveItem(this.table, item, { ...this.resolveCtx(answers), begun: true });
     }
+    this.note(...(r.notes ?? []));
     this.note(...r.manual.map(asInstruction));
     this.settleWith(r.tableEvents, r.overlayEvents, r.gameEvents ?? [], r.copies);
   }
 
-  resolveTop(answers: Answer[], held: Triggered[] = []) {
-    const top = topItem(this.stack);
-    if (!top) return;
+  resolveTop(answers: Answer[], held: Triggered[] = [], itemId?: string, again?: 'go_on' | 'ask_again') {
+    // The item that was asking goes on, whatever was put above it since (608.2).
+    const top = itemId === undefined ? topItem(this.stack) : this.stack.items.find((i) => i.id === itemId);
+    if (!top) {
+      // (Taken off the stack by hand while it was asking: there is nothing left to resolve.)
+      if (itemId !== undefined) { this.note('What was being resolved is no longer on the stack: nothing more happens'); this.settleWith([], [], [], undefined, null, held); }
+      return;
+    }
+    const begun = answers.length > 0 || !!again;
     /** What the gift set off (below): put on the stack once the spell has finished resolving (603.3), never under it. */
     const giftHeld: Triggered[] = [...held];
     /** How many items are under the one resolving: a spell this resolution casts goes right above them. */
-    const under = this.stack.items.length - 1;
+    const under = this.stack.items.indexOf(top);
     // "the number of times this ability has resolved this turn" (this time included): counted once per resolution.
-    if (!answers.length && top.source.iid && top.kind !== 'spell') {
+    if (!begun && top.source.iid && top.kind !== 'spell') {
       const o = this.snap.overlay;
       const memory = memoryFor(o.memory, this.table.turn);
       const key = `res:${top.source.iid}`;
@@ -3057,7 +3165,7 @@ class Live {
     const ctx = () => ({
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields, used: usedShields }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, mana: this.manaCoverNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
@@ -3068,23 +3176,28 @@ class Live {
     });
     // 702.174j: an instant or sorcery whose gift was promised gives the gift first, before its other instructions.
     // (It is part of the resolution: what it triggers waits until the spell is done, 603.3 — held as during a payment.)
-    if (!answers.length && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) {
+    if (!begun && top.kind === 'spell' && typeof top.cast?.gift === 'number' && top.source.iid && !this.isPermanentCard(top.source.iid)) {
       const before = this.heldTriggers.length;
       this.paying++;
       try { this.giveGift(top, top.cast.gift); } finally { this.paying--; }
       giftHeld.push(...this.heldTriggers.splice(before));
     }
     const tableBefore = this.table;
-    const r = resolveItem(this.table, top, ctx());
+    const r = resolveItem(this.table, top, { ...ctx(), ...(begun ? { begun } : {}), ...(again === 'ask_again' ? { reask: true } : {}) });
     if (r.outcome === 'needs_answer') {
-      this.ask({ kind: 'resolve', seat: r.question!.seat, itemId: top.id, answers, text: r.question!.text, ...(giftHeld.length ? { held: giftHeld } : {}) }, r.question!);
+      const q = r.question!;
+      // (Whether the engine's own count covers it stays with the asked player: it could tell the others about a hand.)
+      const { cover: _c, ...pay } = q.kind === 'pay' && q.mana ? q.mana : ({} as ManaAsk);
+      void _c;
+      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, text: q.text, ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
       return;
     }
+    this.note(...(r.notes ?? []));
     this.note(...r.manual.map(asInstruction));
     this.note(...mayPlayWords(this.table, r, top.source.name));
     if (top.kind === 'manual' && !top.effects.length) this.note(`${top.text} — do it by hand`);
     if (r.outcome === 'fizzled') this.note(`${top.text}: fizzled, no legal targets (608.2b)`);
-    this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled', ...(r.outcome === 'fizzled' ? { reason: 'no legal targets (608.2b)' } : {}) });
+    this.stack = applyStack(this.stack, { type: 'resolve', id: top.id, outcome: r.outcome as 'resolved' | 'fizzled', ...(begun ? { mid: true as const } : {}), ...(r.outcome === 'fizzled' ? { reason: 'no legal targets (608.2b)' } : {}) });
     const wereOnStack = new Set(this.stack.items.map((i) => i.id));
     /** 115.7: items whose targets this resolution changed, with the targets that are new to them. */
     const retargeted: { id: string; fresh: Target[] }[] = [];
@@ -4211,6 +4324,8 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     void _p;
     const snap: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
     const raw = p.action.kind === 'manual' ? p.action.events : [];
+    // It was asked while another question waited (a mana ability's colour, 2 life for a Phyrexian symbol): that one is asked again.
+    if (p.under?.kind === 'resolve' && !raw.length) return runStep({ ...table, rules: snap as unknown as NonNullable<TableState['rules']> }, action, behaviourOf, [], current, rng);
     return { events: [...raw, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
   }
   // The answer to a choice asked mid-action: replay that action with the answer.
@@ -4222,6 +4337,8 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     const under: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
     return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng);
   }
+  // What became of a payment is written by the engine, never sent.
+  if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
   if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !((action.kind === 'hold' || action.kind === 'pass_level') && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
@@ -4289,7 +4406,11 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
           break;
         }
         case 'cast': live.cast(action.seat, action.iid, action.targets, action.info, action.modes, false, action.pay); break;
-        case 'activate': live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay, action.x, action.color); break;
+        case 'activate': {
+          const go = () => live.activate(action.seat, action.iid, action.index, action.face, action.targets, false, action.pay, action.x, action.color);
+          if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
+          break;
+        }
         case 'pass': if (!action.keep) live.passedByHand(action.seat); if (action.one) live.stopAgain(action.seat); live.pass(action.seat); live.skipIdle(); break;
         // (A question being asked stays asked: its choices are kept for the asked player's phone.)
         case 'hold': live.hold(action.seat, action.on ?? true, action.mode ?? 'next'); if (prior.pending) live.snap.private = { ...prior.private }; live.reaskCombat(); break;
@@ -4337,8 +4458,12 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
         case 'fix': live.fix(action.event); break;
         case 'play_land': live.playLand(action.seat, action.iid, action.face); break;
-        case 'cancel': break;
-        case 'activate_many': for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); break;
+        case 'cancel': live.reask(); break; // (a question on top of a resolution's was dropped: that one is asked again)
+        case 'activate_many': {
+          const go = () => { for (const iid of action.iids) live.activate(action.seat, iid, action.index, action.face); };
+          if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
+          break;
+        }
         case 'turn_face_up': live.turnFaceUp(action.seat, action.iid, action.pay); break;
         case 'unlock': live.unlock(action.seat, action.iid, action.door, action.pay); break;
         case 'modify': live.modify(action.seat, action.iids, action.power ?? 0, action.toughness ?? 0, action.keywords ?? [], action.until); break;
@@ -4414,8 +4539,9 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         snap.pending = { ...snap.pending, back: { id: made.id, state: { ...before, private: {} } as RulesSnapshot, undo } };
       }
     }
-    // Keep the private question of a still-pending ask.
+    // Keep the private question of a still-pending ask (a step that didn't touch it leaves it on the player's phone).
     if (!snap.pending) snap.private = {};
+    else if (snap.pending === prior.pending && !snap.private[String(snap.pending.seat)]) snap.private = { ...prior.private };
     return { events: [...lead, ...events, { type: 'rules', seat: action.kind === 'start' ? live.table.activeSeat : action.kind === 'manual' ? table.activeSeat : action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
   } catch (err) {
     if (err instanceof AskNeeded) {

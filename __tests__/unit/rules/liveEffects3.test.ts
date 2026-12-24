@@ -88,7 +88,7 @@ describe('choices in words, once each turn, unless several players pay', () => {
 
   it('"each opponent loses 2 life unless they pay": each decides, only those who don\'t pay lose', () => {
     const CARDS = { ...BASE, Toll: ['Sorcery', ''] as CardSpec };
-    const g = new LiveTable(CARDS, [['Toll'], [], []], { Toll: spell('Toll', [{ kind: 'unless_pays', who: 'each_opponent', costs: [{ kind: 'mana', mana: '{2}' }], effects: [{ kind: 'lose_life', who: 'that_player', amount: 2 }] }]) });
+    const g = new LiveTable(CARDS, [['Toll'], ['Forest', 'Forest'], ['Forest', 'Forest']], { Toll: spell('Toll', [{ kind: 'unless_pays', who: 'each_opponent', costs: [{ kind: 'mana', mana: '{2}' }], effects: [{ kind: 'lose_life', who: 'that_player', amount: 2 }] }]) }).put(1, 'Forest', 'Forest').put(2, 'Forest', 'Forest');
     g.act({ kind: 'start' });
     cast(g, 'Toll');
     const seats: number[] = [];

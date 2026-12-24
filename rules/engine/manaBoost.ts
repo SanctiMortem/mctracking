@@ -332,7 +332,7 @@ export function yieldColours(yields: { made: ManaYield }[] | null): ManaKey[] {
 const FACE_UP_ONLY = /^turn (?:a |face-down )?permanents? face up$/i;
 
 /** What a cost is paid for, for mana that may only be spent on certain things (106.6). */
-export interface PayFor { kind: 'spell' | 'ability' | /** Turning a face-down permanent face up (a special action, 116.2b). */ 'face_up'; iid: string; /** The type line of the face being cast, when it isn't the card's front. */ typeLine?: string }
+export interface PayFor { kind: 'spell' | 'ability' | /** Turning a face-down permanent face up (a special action, 116.2b). */ 'face_up' | /** A cost paid while a spell or ability resolves (118.12): neither casting nor activating, so no "spend this mana only to …" allows it. */ 'resolution'; iid: string; /** The type line of the face being cast, when it isn't the card's front. */ typeLine?: string }
 
 /**
  * May mana with these strings be spent on that (106.6)? Mana with no restriction pays for anything;
@@ -362,6 +362,8 @@ export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<T
   }
   if (!t.spendOn && !t.spendOnly && !t.faceUp) return true;
   if (!what) return false;
+  // 106.6: "only to cast …", "only to activate …": paying while something resolves is neither (only words the engine can't read are asked).
+  if (what.kind === 'resolution') return t.spendOn || t.faceUp || /\b(cast|activate|turn)\b/i.test(t.spendOnly ?? '') ? false : null;
   // "Spend this mana only to turn permanents face up": that special action, and nothing else it doesn't also name.
   const faceUpOnly = !!t.faceUp || (!t.spendOn && FACE_UP_ONLY.test(t.spendOnly ?? ''));
   if (what.kind === 'face_up') return faceUpOnly ? true : t.spendOn ? false : t.spendOnly ? null : false;

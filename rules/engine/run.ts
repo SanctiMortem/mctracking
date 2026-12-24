@@ -569,6 +569,10 @@ export function settle(
     by?: string | null;
     /** These events are a move the players made by hand (the engine doesn't hold it back). */
     byHand?: boolean;
+    /** A spell or ability is still resolving: no state-based actions until it has finished (704.3, 704.4). */
+    midResolution?: boolean;
+    /** Commanders that got to a graveyard or exile while those checks were waiting (704.6d looks at them now). */
+    unchecked?: string[];
   } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
@@ -773,7 +777,8 @@ export function settle(
   enchantPlayers(out, behaviourOf, options.choose);
   // 704.3: check, perform all at once, repeat until none apply.
   const declined = new Set<string>();
-  for (let guard = 0; guard < 50; guard++) {
+  const previous: TableState = !options.unchecked?.length ? view.table : { ...view.table, players: view.table.players.map((p) => ({ ...p, zones: { ...p.zones, graveyard: p.zones.graveyard.filter((x) => !options.unchecked!.includes(x)), exile: p.zones.exile.filter((x) => !options.unchecked!.includes(x)) } })) };
+  for (let guard = 0; guard < (options.midResolution ? 0 : 50); guard++) {
     tick('state-based actions');
     let chars = charsFor({ table: out.table, overlay: out.overlay }, behaviourOf);
     // 506.4: an attacking or blocking creature that stops being a creature is removed from combat.
@@ -793,7 +798,7 @@ export function settle(
       // The table keeps commander damage (a 'commander_damage' event per hit; it also marks 21 → lost).
       commanderDamage: Object.fromEntries(out.table.players.map((p) => [p.seat, p.commanderDamage ?? {}])) as never,
       // 704.6d: only commanders that got to a graveyard or exile in this step (asked once, not every step).
-      previous: view.table,
+      previous,
       legendRuleOff: (iid) => legendRuleOff({ table: out.table, overlay: out.overlay }, behaviourOf, iid),
       attachmentIllegal: (iid, host) => {
         const c = out.table.cards[iid];

@@ -247,7 +247,7 @@ describe('119.4: "you may pay N life" during resolution', () => {
     const g = game(3);
     const asked: string[] = [];
     settle(g, (q) => { asked.push(q.kind); return true; });
-    expect(asked).toEqual(['may']);
+    expect(asked).toEqual(['pay']);
     expect(life(g)[0]).toBe(0);
   });
 });

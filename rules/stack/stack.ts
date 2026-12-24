@@ -154,7 +154,7 @@ export type StackEvent =
   | { type: 'order_triggers'; seat: SeatId; ids: string[] }
   | { type: 'pass'; seat: SeatId }
   /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
-  | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled'; /** Fizzled: why, in words ("no legal targets, 608.2b"). */ reason?: string }
+  | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled'; /** It isn't on top any more (something was put above it by hand while it was resolving). */ mid?: true; /** Fizzled: why, in words ("no legal targets, 608.2b"). */ reason?: string }
   /** Countered by a spell or ability (counter_spell effect). */
   /**
    * `exiled`: the spell was removed from the stack by the effect itself, not countered ("exile target spell": works on
@@ -328,9 +328,10 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       break;
     }
     case 'resolve': {
-      const top = topItem(s);
-      if (!top || top.id !== event.id) throw new StackError('Only the top of the stack resolves');
-      s.items.pop();
+      const at = s.items.findIndex((i) => i.id === event.id);
+      // (`mid`: it was already resolving when something was put above it by hand; it finishes, 608.2.)
+      if (at < 0 || (!event.mid && at !== s.items.length - 1)) throw new StackError('Only the top of the stack resolves');
+      const [top] = s.items.splice(at, 1);
       s.history.push({ item: top, outcome: event.outcome, by: 'engine', ...(event.reason ? { reason: event.reason } : {}) });
       s.priority = activePriority(s); // 117.3b
       delete s.actor;

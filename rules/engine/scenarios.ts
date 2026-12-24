@@ -180,7 +180,7 @@ export const SCENARIOS: Scenario[] = [
     play(card) {
       const g = table(card, [['Gabo', ['Mentor of the Meek', 'Raise the Alarm']], ['Ana', []]]);
       g.put(0, 'Mentor of the Meek');
-      g.answer = (q) => q.kind === 'may';
+      g.answer = (q) => q.kind === 'pay';
       g.cast(0, 'Raise the Alarm'); g.run();
       return { sandbox: g, checks: [
         c('Mentor triggers', 2, g.triggers('Mentor of the Meek', 0)),

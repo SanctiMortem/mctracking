@@ -100,8 +100,9 @@ describe('PC-47: a permanent that is not a creature right now is no "any target"
 
 describe('PC-48: "that player may pay; if they do, they may copy this spell": the copy is theirs, and they pick its new target (707.10, 707.10c)', () => {
   it('the player who paid controls the copy and is the one asked for its target', () => {
-    const g = table(CARDS, [['Chain'], ['Ogre'], []], RECORDS);
+    const g = table({ ...CARDS, Mountain: ['Basic Land — Mountain', '({T}: Add {R}.)', undefined, 0] }, [['Chain'], ['Ogre', 'Mountain', 'Mountain'], []], RECORDS);
     onField(g, 1, 'Ogre');
+    g.put(1, 'Mountain', 'Mountain');
     g.act({ kind: 'start' });
     cast(g, 'Chain', 0, [g.field('Ogre', 1)[0]]);
     const asked: { seat: number; kind: string; text: string }[] = [];

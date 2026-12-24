@@ -336,7 +336,8 @@ export function triggerItems(
 
 export type Question =
   | { kind: 'may'; seat: SeatId; text: string }
-  | { kind: 'pay'; seat: SeatId; costs: string; text: string }
+  /** `mana`: part of the cost is mana, really paid (118.12, 608.2g): the answer says which sources to tap (see `Answer`). `buys`: what paying (or not paying) does, for the phone's words. */
+  | { kind: 'pay'; seat: SeatId; costs: string; text: string; mana?: ManaAsk; buys?: PayBuys }
   | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
@@ -374,7 +375,41 @@ export type Question =
    */
   | { kind: 'divide'; seat: SeatId; total: number; parts: { id: string; label: string; need?: number; past?: boolean }[]; preset: number[]; text: string; /** The plan for the rest of combat, in words, to show beside it. */ plan?: string[]; /** Splitting a pile of identical tokens (how many attack or block each): any part may get none. */ split?: boolean };
 
-export type Answer = boolean | number | string[] | number[] | { top: string[]; away: string[] };
+/**
+ * A cost paid while something resolves: `sources` are tapped and the mana they make, with the floating mana, pays it;
+ * `x`: the X chosen (107.3f); `self`: "I paid another way" (the engine takes no mana, everyone is told). A plain
+ * `true` lets the engine pick the sources.
+ */
+export interface PayAnswer { sources?: { iid: string; index: number; color?: 'W' | 'U' | 'B' | 'R' | 'G' | 'C' | 'any' }[]; x?: number; self?: true }
+/**
+ * What became of a payment, kept among a resolution's answers (a resolution is replayed from its start with them: a
+ * payment made is a fact, never judged or taken again). Written by the engine only; a phone can't send one.
+ * `fresh`: its mana was taken just now; the rest of the cost is still to be checked.
+ */
+export interface PaidFact { paid: boolean; x?: number; self?: true; fresh?: true }
+export const isPaidFact = (a: unknown): a is PaidFact => typeof a === 'object' && a !== null && !Array.isArray(a) && 'paid' in a;
+
+export type Answer = boolean | number | string[] | number[] | { top: string[]; away: string[] } | PayAnswer | PaidFact;
+
+/** The mana part of a payment being asked for (118.12). Nothing here is hidden, except `cover` (only the asked player's phone gets it). */
+export interface ManaAsk {
+  /** "{G}", "{X}{R}": with {X} the player chooses it (107.3f). */
+  cost: string;
+  /** What it is paid for, and the permanent behind it. */
+  source: string;
+  iid: string | null;
+  /** The rest of the cost, paid along with the mana ("2 life"). */
+  also?: string;
+  /** Life the player has left for Phyrexian symbols once the rest of the cost is paid (107.4f). */
+  life?: number;
+  /** Permanents this resolution already used: not sources for it. */
+  exclude?: string[];
+  /** Whether the mana the engine can count pays it; 'unsure': another mana ability might. */
+  cover?: 'covered' | 'unsure';
+}
+
+/** What a payment is for: `pay` = "you may pay. If you do, …" (`words` is what it buys); else `words` is what happens if it isn't paid. `say`: the same for the phone's language, when it is one of the common ones. */
+export interface PayBuys { pay: boolean; words: string; say?: { do: 'draw' | 'token' | 'countered' | 'sacrificed' | 'lose_life'; n?: number; name?: string; /** Who gets it, when it isn't the payer. */ by?: string } }
 
 /**
  * A limit on the whole choice ("any number of creature cards with total mana value 6 or less", collect evidence 8): the
@@ -407,7 +442,15 @@ export interface KeywordHelpers {
   fits: (iid: string, spec: ObjectSpec, controller: SeatId) => boolean;
   /** Create a token that's a copy of a permanent; "that token" / "it" for the item's later effects is the new one. */
   copyToken: (seat: SeatId, iid: string) => string;
+  /**
+   * A cost paid while this resolves, or not (118.12): asked only when it can be paid (118.3), all of it taken when it
+   * is. true: paid; false: not; undefined: it couldn't be asked (no answers at all).
+   */
+  payment: (seat: SeatId, costs: Cost[], q: PaymentWords) => boolean | undefined;
 }
+
+/** How a payment is asked: the whole question, its cost in words, what it buys. `never`: it can't be paid whatever the player has. */
+export interface PaymentWords { text: string; costs: string; buys?: PayBuys; never?: boolean }
 
 class NeedsAnswer {
   constructor(readonly question: Question) {}
@@ -456,6 +499,12 @@ export interface ResolveContext {
   rules?: import('../engine/restrictions').TableRules;
   /** "As this transforms into …, you get an emblem": what the face a permanent is about to turn to says happens as it does. */
   asTransforms?: (iid: string) => Effect[];
+  /** Can this player pay this mana cost now (rules/engine/manaSources.ts)? Without it, mana is the player's word. */
+  mana?: (seat: SeatId, cost: string, o: { exclude: string[]; life: number }) => 'covered' | 'unsure' | 'no';
+  /** This resolution began earlier and goes on (an answer came in, or mana was made for it): what is checked only as it begins (608.2b, 603.4) isn't checked again. */
+  begun?: boolean;
+  /** The question being asked is asked again after the player made mana for it: it stays, whatever that mana was. */
+  reask?: boolean;
 }
 
 export interface Resolution {
@@ -470,6 +519,8 @@ export interface Resolution {
   /** What players must do by hand, in plain language. */
   manual: string[];
   question?: Question;
+  /** What everyone is told about payments ("Opp paid {2} for Smothering Tithe", "Opp didn't pay …"). */
+  notes?: string[];
   /** Damage dealt, for "whenever … deals damage" triggers (applied with `settle`'s extraEvents). */
   gameEvents?: GameEvent[];
   /**
@@ -793,19 +844,41 @@ function costText(costs: Cost[], amount: (a: Amount) => number | null): string {
   }).join(', ');
 }
 
-/** A cost as an instruction, as the card words it ("pay {2}", "pay 3 life", "sacrifice 3 nonland permanents", "discard a card"). */
+/** A cost as an instruction, as the card words it ("pay {2}", "pay {2} and 2 life", "sacrifice 3 nonland permanents", "discard a card"). */
 function costSentence(costs: Cost[], amount: (a: Amount) => number | null): string {
-  return costs.map((c) => {
+  const thing = (what: ObjectSpec | undefined, n: number, noun: string): string => {
+    const kind = `${(what?.is ?? []).filter((x) => x === 'untapped').map(() => 'untapped ').join('')}${(what?.notTypes ?? []).map((t) => `non${t} `).join('')}${[...(what?.types ?? []), ...(what?.anyTypes ?? [])].join(' or ') || (what?.subtypes ?? []).join(' or ') || noun}`;
+    return n > 1 ? `${n} ${kind}s` : `${/^[aeiou]/i.test(kind) ? 'an' : 'a'} ${kind}`;
+  };
+  const many = (what: ObjectSpec) => (typeof what.count === 'number' ? what.count : what.count === 'X' ? amount('X') ?? 1 : 1);
+  const self = (what: ObjectSpec) => what.quantifier === 'this' || what.quantifier === 'that';
+  const parts = costs.map((c) => {
     if (c.kind === 'unparsed') return /^\{/.test(c.text) ? `pay ${c.text}` : c.text.replace(/\.$/, '').replace(/^[A-Z]/, (m) => m.toLowerCase());
-    if (c.kind === 'discard') { const n = amount(c.amount); return n === 1 ? 'discard a card' : `discard ${n ?? 'X'} cards`; }
-    if (c.kind === 'sacrifice') {
-      const n = typeof c.what.count === 'number' ? c.what.count : 1;
-      const kind = `${(c.what.notTypes ?? []).map((t) => `non${t} `).join('')}${[...(c.what.types ?? []), ...(c.what.anyTypes ?? [])].join(' or ') || (c.what.subtypes ?? []).join(' or ') || 'permanent'}`;
-      return n > 1 ? `sacrifice ${n} ${kind}s` : `sacrifice ${/^[aeiou]/i.test(kind) ? 'an' : 'a'} ${kind}`;
+    if (c.kind === 'discard') {
+      const n = amount(c.amount);
+      const card = c.what && !self(c.what) ? `${thing({ ...c.what, is: undefined } as ObjectSpec, 1, '').trim()} card`.replace(/^(an?) card$/, 'a card') : 'a card';
+      return n === 1 ? `discard ${card}` : `discard ${n ?? 'X'} cards`;
     }
+    if (c.kind === 'sacrifice') return self(c.what) ? 'sacrifice it' : `sacrifice ${thing(c.what, many(c.what), 'permanent')}`;
+    if (c.kind === 'return_to_hand') return self(c.what) ? "return it to its owner's hand" : `return ${thing(c.what, many(c.what), 'permanent')} to its owner's hand`;
+    if (c.kind === 'exile') return self(c.what) ? 'exile it' : `exile ${thing(c.what, many(c.what), c.what.zone && c.what.zone !== 'battlefield' ? 'card' : 'permanent')}${c.what.zone && c.what.zone !== 'battlefield' ? ` from your ${c.what.zone}` : ''}`;
+    if (c.kind === 'tap_other') return `tap ${thing({ ...c.what, is: ['untapped'] } as ObjectSpec, many(c.what), 'permanent')}`;
+    if (c.kind === 'untap_other') return `untap ${thing(c.what, many(c.what), 'permanent')}`;
+    if (c.kind === 'tap' || c.kind === 'untap') return `${c.kind} it`;
+    if (c.kind === 'mill') { const n = amount(c.amount); return `mill ${n === 1 ? 'a card' : `${n ?? 'X'} cards`}`; }
+    if (c.kind === 'remove_counters') { const n = amount(c.amount); return `remove ${n === 1 ? `a ${c.counter} counter` : `${n ?? 'X'} ${c.counter} counters`}`; }
+    if (c.kind === 'reveal') return `reveal ${thing(c.what, many(c.what), 'card')}`;
+    if (c.kind === 'one_of') return c.options.map((o) => costSentence(o, amount)).join(' or ');
+    if (isEnergy(c)) return `pay ${energyOf(c, amount) ?? 'X'} {E}`;
     return `pay ${costText([c], amount)}`;
-  }).join(', ');
+  });
+  // "pay {2}, pay 2 life" reads "pay {2} and 2 life".
+  return parts.map((w, k) => (k && w.startsWith('pay ') && parts[k - 1].startsWith('pay ') ? w.slice(4) : w)).join(parts.length === 2 ? ' and ' : ', ');
 }
+
+/** Energy ({E}, 107.14), and how much of it. */
+const isEnergy = (c: Cost): c is Extract<Cost, { kind: 'keyword' }> => c.kind === 'keyword' && /^(energy|\{e\})$/i.test(c.name);
+const energyOf = (c: Extract<Cost, { kind: 'keyword' }>, amount: (a: Amount) => number | null): number | null => (c.amount !== undefined ? amount(c.amount) : ((c.param ?? '').match(/\{E\}/g) ?? ['']).length);
 
 function describeSpec(s: ObjectSpec): string {
   const what = [...(s.types ?? []), ...(s.anyTypes ?? [])].join(' or ') || s.noun || 'permanent';
@@ -893,7 +966,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   // 608.2b: if every target is illegal, the whole thing doesn't resolve ("fizzles").
   const chosen = slots.flatMap((s) => item.targets[s.slot] ?? []);
-  if (chosen.length > 0 && slots.every((s) => legal[s.slot].length === 0)) {
+  // (Checked as it begins to resolve; a resolution already under way goes on, 608.2.)
+  if (!ctx.begun && chosen.length > 0 && slots.every((s) => legal[s.slot].length === 0)) {
     return { outcome: 'fizzled', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [] };
   }
 
@@ -988,6 +1062,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   if (item.condition !== undefined) {
     const condEnv = (overlay: typeof ctx.overlay) => ({ table, overlay, controller: me, sourceIid: item.source.iid, context: item.context, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}), ...(item.cast ?? item.context?.cast ? { cast: item.cast ?? item.context?.cast } : {}) });
     let ok = evalCondition(item.condition, condEnv(ctx.overlay));
+    // Checked as it begins to resolve: what was paid or tapped since doesn't undo it.
+    if (ok === false && ctx.begun) ok = true;
     // 601.2h: "if no mana was spent to cast it" about the permanent that set it off (Satoru): the engine knows what was
     // paid on the pay sheet; only after "I paid it myself" it doesn't, and then the question names that permanent and
     // asks the number (remembered on it), never a yes/no about words.
@@ -1896,6 +1972,236 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     return undefined;
   };
 
+  // ── Costs paid while this resolves (118.12, 608.2d, 608.2g) ──
+
+  /** Life a player has now, with what this resolution already did to it. */
+  const lifeNow = (seat: SeatId) => (table.players[seat]?.life ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
+  const energyNow = (seat: SeatId) => (table.players[seat]?.counters?.energy ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'player_counter' && ev.seat === seat && ev.kind === 'energy' ? ev.delta : 0), 0);
+  const tappedNow = (iid: string) => out.tableEvents.reduce((t, ev) => (ev.type === 'tap' && ev.iids.includes(iid) ? ev.tapped : t), !!table.cards[iid]?.tapped);
+  /** The mana of a cost ("{2}{G}"; an X already known is its number), null when an amount of it can't be worked out. */
+  const manaOf = (costs: Cost[]): string | null => {
+    const known = item.cast?.x ?? context.x;
+    let mana = '';
+    for (const c of costs) {
+      if (c.kind === 'mana') mana += known === undefined ? c.mana : c.mana.replace(/\{X\}/gi, `{${known}}`);
+      else if (c.kind === 'mana_amount') { const n = amount(c.amount); if (n === null) return null; mana += `{${Math.max(0, n)}}`; }
+    }
+    return mana;
+  };
+  /** The objects (or cards) that could pay one part of a cost for this player; null: a part that names none. */
+  const payWith = (c: Cost, seat: SeatId): { among: string[]; n: number } | null => {
+    if (!('what' in c) && c.kind !== 'discard') return null;
+    const spec = 'what' in c ? c.what : undefined;
+    const self = spec && (spec.quantifier === 'this' || spec.quantifier === 'that');
+    const n = c.kind === 'discard' || (c.kind === 'exile' && c.amount !== undefined) ? amount(c.amount!) : typeof spec?.count === 'number' ? spec.count : spec?.count === 'X' ? amount('X') : 1;
+    if (n === null) return null;
+    if (self) {
+      const iids = objects(spec, -1, seat) ?? [];
+      return { among: iids.filter((x) => (c.kind !== 'sacrifice' || (table.cards[x].controller === seat && !ctx.rules?.cantSacrifice(x))) && (c.kind !== 'discard' || zoneNow(x) === 'hand')), n: Math.max(1, iids.length) };
+    }
+    // (601.2a: a spell's own card waits where it was cast from; 608.2c: the cards this item just drew are there to discard.)
+    if (c.kind === 'discard' || c.kind === 'reveal' || (c.kind === 'exile' && spec?.zone && spec.zone !== 'battlefield')) {
+      const zone = c.kind === 'exile' ? spec!.zone as ZoneId : 'hand';
+      const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
+      const came = Object.entries(moved).filter(([iid, z]) => z === zone && table.cards[iid]?.owner === seat && !zonesOf(seat)[zone].includes(iid)).map(([iid]) => iid);
+      return { among: [...zonesOf(seat)[zone].filter((x) => zoneNow(x) === zone && !onStackCards.has(x)), ...came].filter((x) => !spec || fits(x, { ...spec, quantifier: 'a', controller: undefined, zone }, seat)), n };
+    }
+    const field = table.players.flatMap((p) => p.zones.battlefield).filter((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === seat
+      && !(spec!.quantifier === 'another' && x === item.source.iid)
+      && fits(x, { ...spec!, quantifier: 'a', controller: 'you', ...(spec!.is ? { is: spec!.is.filter((y) => y !== 'untapped' && y !== 'tapped') } : {}) }, seat)
+      && !(spec!.is?.includes('untapped') && tappedNow(x)) && !(spec!.is?.includes('tapped') && !tappedNow(x)));
+    if (c.kind === 'sacrifice') return { among: field.filter((x) => !ctx.rules?.cantSacrifice(x)), n };
+    if (c.kind === 'tap_other') return { among: field.filter((x) => !tappedNow(x)), n };
+    if (c.kind === 'untap_other') return { among: field.filter((x) => tappedNow(x)), n };
+    return { among: field, n };
+  };
+  /** The permanents a "remove N counters" cost could take them from. */
+  const counterHolders = (c: Extract<Cost, { kind: 'remove_counters' }>, seat: SeatId, n: number): string[] =>
+    (c.from.quantifier === 'this' || c.from.quantifier === 'that' ? objects(c.from, -1, seat) ?? []
+      : table.players.flatMap((p) => p.zones.battlefield).filter((x) => zoneNow(x) === 'battlefield' && fits(x, { ...c.from, quantifier: 'a', controller: 'you' }, seat))).filter((x) => countersNow(x, c.counter) >= n);
+  /**
+   * 118.3: could this player pay all of this now, its mana left out? Every part together: the life of all its parts, and
+   * a different object for each thing sacrificed, returned, exiled or discarded.
+   */
+  const canPayRest = (costs: Cost[], seat: SeatId): boolean => {
+    let lives = 0, energy = 0;
+    const picks: string[][] = [];
+    for (const c of costs) {
+      if (c.kind === 'mana' || c.kind === 'mana_amount' || c.kind === 'unparsed') continue; // (an unparsed cost: the player's word)
+      if (c.kind === 'pay_life') { lives += Math.max(0, amount(c.amount) ?? 0); continue; }
+      if (isEnergy(c)) { energy += energyOf(c, amount) ?? Infinity; continue; }
+      if (c.kind === 'one_of') { if (!c.options.some((o) => canPayRest([...costs.filter((x) => x !== c), ...o], seat))) return false; continue; }
+      if (c.kind === 'tap' || c.kind === 'untap') { const src = sourceOnBattlefield(); if (!src || tappedNow(src) === (c.kind === 'tap')) return false; continue; }
+      if (c.kind === 'mill') { const n = amount(c.amount); if (n !== null && (library[seat]?.length ?? 0) < n) return false; continue; }
+      if (c.kind === 'remove_counters') { const n = amount(c.amount); if (n !== null && !counterHolders(c, seat, n).length) return false; continue; }
+      const w = payWith(c, seat);
+      if (!w) continue;
+      if (w.among.length < w.n) return false;
+      if (c.kind !== 'tap_other' && c.kind !== 'untap_other' && c.kind !== 'reveal') for (let k = 0; k < w.n; k++) picks.push(w.among);
+    }
+    // 119.4: only life the player has; 119.8: not while they can't pay life.
+    if (lives > 0 && (lifeNow(seat) < lives || ctx.rules?.cantPayLife?.(seat, lives))) return false;
+    if (energy > energyNow(seat)) return false;
+    // 118.10: one object never pays two parts.
+    const holds = new Map<string, number>();
+    const place = (k: number, seen: Set<string>): boolean => picks[k].some((x) => {
+      if (seen.has(x)) return false;
+      seen.add(x);
+      const h = holds.get(x);
+      if (h !== undefined && !place(h, seen)) return false;
+      holds.set(x, k);
+      return true;
+    });
+    return picks.every((_, k) => place(k, new Set()));
+  };
+  /** Take every part of a cost but its mana, from this player, really (118.1). */
+  const payRest = (costs: Cost[], seat: SeatId) => {
+    for (const [at, c] of costs.entries()) {
+      if (c.kind === 'mana' || c.kind === 'mana_amount') continue;
+      if (c.kind === 'pay_life') { const n = amount(c.amount); if (n === null) manual(`${seatName(seat)} pays ${costText([c], amount)}`); else if (n > 0) life(seat, -n); continue; }
+      if (isEnergy(c)) { const n = energyOf(c, amount) ?? 0; if (n > 0) out.tableEvents.push({ type: 'player_counter', seat, kind: 'energy', delta: -n }); continue; }
+      if (c.kind === 'one_of') {
+        // One whole option, the player's choice among those they can pay with the rest of the cost.
+        const rest = costs.slice(at + 1);
+        const open = c.options.filter((o) => canPayRest([...rest, ...o], seat));
+        const a = open.length > 1 ? ask({ kind: 'choose_option', seat, options: open.map((o) => costSentence(o, amount)), text: `${seatName(seat)}: ${item.source.name} — how do you pay?` }) : 0;
+        payRest(open[Number(a)] ?? open[0] ?? [], seat);
+        continue;
+      }
+      if (c.kind === 'tap' || c.kind === 'untap') { const src = sourceOnBattlefield(); if (src) out.tableEvents.push({ type: 'tap', seat, iids: [src], tapped: c.kind === 'tap' }); continue; }
+      if (c.kind === 'mill') {
+        const n = amount(c.amount);
+        if (n === null) { manual(`${seatName(seat)}: ${costSentence([c], amount)}`); continue; }
+        if (n > 0) out.tableEvents.push({ type: 'mill', seat, count: n });
+        for (const x of library[seat].slice(0, n)) moved[x] = 'graveyard';
+        library[seat] = library[seat].slice(n);
+        continue;
+      }
+      if (c.kind === 'remove_counters') {
+        const n = amount(c.amount);
+        const among = n === null ? [] : counterHolders(c, seat, n);
+        const a = among.length > 1 ? ask({ kind: 'choose_objects', seat, among, min: 1, max: 1, text: `${seatName(seat)}: ${item.source.name} — remove ${n === 1 ? `a ${c.counter} counter` : `${n} ${c.counter} counters`} from which?` }) : among;
+        const iid = (a as string[] | undefined)?.find((x) => among.includes(x));
+        if (!iid || n === null) { manual(`${seatName(seat)}: ${costSentence([c], amount)}`); continue; }
+        if (n > 0) out.tableEvents.push({ type: 'counter', seat, iid, kind: c.counter, delta: -n });
+        continue;
+      }
+      const w = payWith(c, seat);
+      // A cost only the words give (or one the engine has no way to take): the player said it was paid, so the table is told to do it.
+      if (!w) { manual(`${seatName(seat)} pays for ${item.source.name}: ${costSentence([c], amount)}`); continue; }
+      const words = costSentence([c], amount);
+      const a = w.among.length <= w.n ? w.among : ask({ kind: 'choose_objects', seat, among: w.among, min: w.n, max: w.n, text: `${seatName(seat)}: ${item.source.name} — ${words}` });
+      if (a === undefined) { manual(`${seatName(seat)}: ${words}`); continue; }
+      const picked = [...new Set((a as string[]).filter((x) => w.among.includes(x)))].slice(0, w.n);
+      if (picked.length < Math.min(w.n, w.among.length)) throw new Error(`${item.source.name}: ${words}: choose ${w.n === 1 ? 'one' : w.n}`);
+      if (c.kind === 'tap_other' || c.kind === 'untap_other') { out.tableEvents.push({ type: 'tap', seat, iids: picked, tapped: c.kind === 'tap_other' }); continue; }
+      if (c.kind === 'reveal') { out.tableEvents.push({ type: 'reveal', seat, iids: picked } as TableEvent); continue; }
+      if (c.kind === 'exile') { moveEach(picked, 'exile'); continue; }
+      if (c.kind === 'return_to_hand') { moveEach(picked, 'hand'); continue; }
+      if (c.kind === 'sacrifice') {
+        moveEach(picked, 'graveyard', undefined, { sacrifice: true });
+        tally.sacrificed_this_way += picked.length;
+        continue;
+      }
+      if (c.kind === 'discard') {
+        moveEach(picked, 'graveyard');
+        tally.cards_discarded_this_way += picked.length;
+        tally.discarded.push(...picked);
+      }
+    }
+  };
+  const say = (line: string) => (out.notes ??= []).push(line);
+  /** The words for everyone once a payment is settled: the same line whether the player declined or couldn't pay. */
+  const sayPaid = (seat: SeatId, costs: Cost[], r: PaidFact) => {
+    const words = costSentence(costs, amount).replace(/\{X\}/g, r.paid ? `{${r.x ?? 'X'}}` : '{X}');
+    if (!r.paid) say(`${seatName(seat)} didn't ${words} for ${item.source.name}`);
+    else if (r.self) say(`${seatName(seat)} says they paid ${(manaOf(costs) ?? '').replace(/\{X\}/gi, `{${r.x ?? 'X'}}`)} themselves for ${item.source.name}; the engine took no mana`);
+    else if (words.startsWith('pay ')) say(`${seatName(seat)} paid ${words.slice(4)} for ${item.source.name}`);
+  };
+  const payment = (seat: SeatId, asked0: Cost[], q: PaymentWords): boolean | undefined => {
+    if (!ctx.answers) return undefined;
+    let costs = asked0;
+    let words = q;
+    // "Pay {2} or discard a card": which one first, when one of them is mana (its sheet comes next).
+    const either = costs.find((c): c is Extract<Cost, { kind: 'one_of' }> => c.kind === 'one_of' && c.options.some((o) => o.some((x) => x.kind === 'mana' || x.kind === 'mana_amount')));
+    if (either && !isPaidFact(ctx.answers[asked])) {
+      const rest = costs.filter((c) => c !== either);
+      const options = either.options.map((o) => [...rest, ...o]);
+      // None of them payable: not asked (118.3).
+      if (asked >= ctx.answers.length && options.every((o) => !canPayRest(o, seat) || (!!manaOf(o) && ctx.mana?.(seat, manaOf(o)!, { exclude: [], life: lifeNow(seat) }) === 'no'))) {
+        ctx.answers.push({ paid: false }); asked++;
+        sayPaid(seat, costs, { paid: false });
+        return false;
+      }
+      const a = ask({ kind: 'choose_option', seat, options: [...options.map((o) => costSentence(o, amount)), "Don't pay"], text: q.text });
+      const pick = options[Number(a)];
+      if (!pick) { sayPaid(seat, costs, { paid: false }); return false; }
+      costs = pick;
+      words = { ...q, costs: costSentence(pick, amount), text: `${seatName(seat)}: ${item.source.name} — ${costSentence(pick, amount)}?` };
+    }
+    const done = (r: PaidFact): boolean => {
+      if (r.x !== undefined) { xValue = r.x; context.x = r.x; }
+      if (!q.never) sayPaid(seat, costs, r);
+      if (r.paid && !r.self && manaOf(costs) === null) manual(`${seatName(seat)} pays ${costText(costs, amount)}`);
+      if (r.paid) payRest(costs, seat);
+      return r.paid;
+    };
+    const next = asked < ctx.answers.length ? ctx.answers[asked] : undefined;
+    // Settled earlier in this resolution: a fact.
+    if (isPaidFact(next) && !next.fresh) { asked++; return done(next); }
+    if (isPaidFact(next)) {
+      // Its mana was taken just now (a source may have cost life or a permanent): the rest must still be payable, else none of it is (118.3).
+      if (next.paid && !canPayRest(costs, seat)) throw new Error(`${item.source.name}: after making that mana, you can't ${costSentence(costs.filter((c) => c.kind !== 'mana' && c.kind !== 'mana_amount'), amount)} too (118.3)`);
+      const { fresh: _f, ...fact } = next;
+      void _f;
+      ctx.answers[asked++] = fact;
+      return done(fact);
+    }
+    const mana = manaOf(costs);
+    const lifePart = costs.reduce((n, c) => n + (c.kind === 'pay_life' ? Math.max(0, amount(c.amount) ?? 0) : 0), 0);
+    const spare = ctx.rules?.cantPayLife?.(seat, 1) ? 0 : Math.max(0, lifeNow(seat) - lifePart);
+    const used = [...new Set(out.tableEvents.flatMap((ev) => (ev.type === 'move' || (ev.type === 'tap' && ev.tapped) ? ev.iids : [])))];
+    const again = !!ctx.reask && next === undefined;
+    let cover: 'covered' | 'unsure' | 'no' = mana && ctx.mana ? ctx.mana(seat, mana, { exclude: used, life: spare }) : 'covered';
+    if (cover === 'no' && again) cover = 'unsure';
+    // 118.3, 608.2d, 119.4: what can't be paid isn't offered; 800.4f: nor is anything to a player who has left.
+    if (q.never || !table.players[seat] || table.players[seat].lost || cover === 'no' || (!again && !canPayRest(costs, seat))) {
+      ctx.answers.splice(asked++, 0, { paid: false });
+      return done({ paid: false });
+    }
+    if (next === undefined) {
+      const rest = costs.filter((c) => c.kind !== 'mana' && c.kind !== 'mana_amount');
+      throw new NeedsAnswer({
+        kind: 'pay', seat, costs: words.costs, text: words.text, ...(q.buys ? { buys: q.buys } : {}),
+        ...(mana && ctx.mana ? { mana: { cost: mana, source: item.source.name, iid: item.source.iid, ...(rest.length ? { also: costSentence(rest, amount).replace(/^pay /, '') } : {}), life: spare, ...(used.length ? { exclude: used } : {}), cover } } : {}),
+      });
+    }
+    const fact: PaidFact = { paid: next === true };
+    ctx.answers[asked++] = fact;
+    return done(fact);
+  };
+  /** One of the common outcomes, for the phone to say in its own language. */
+  const sayOf = (effects: Effect[], payer: SeatId): PayBuys['say'] | undefined => {
+    if (effects.length !== 1) return undefined;
+    const e = effects[0];
+    const num = 'amount' in e && e.amount !== undefined ? amountIfKnown(e.amount as Amount) : 1;
+    const mine = 'who' in e && (e.who === 'you' ? payer === me : e.who === 'that_player' || e.who === 'its_controller');
+    if (e.kind === 'draw' && mine && num) return { do: 'draw', n: num };
+    if (e.kind === 'lose_life' && mine && num) return { do: 'lose_life', n: num };
+    if (e.kind === 'create_token' && num === 1 && e.token.name && !e.token.copyOf) return { do: 'token', name: e.token.name, ...(e.who === 'you' && payer !== me ? { by: seatName(me) } : {}) };
+    if (e.kind === 'sacrifice' && e.what.quantifier === 'this' && payer === me) return { do: 'sacrificed', name: item.source.name };
+    return undefined;
+  };
+  /** An amount for the words of a question: never asks. */
+  const amountIfKnown = (a: Amount): number | undefined => { const k = knownAmounts({ amount: a }).amount; return typeof k === 'number' ? k : undefined; };
+  /** What effects do, in a few words, said to the player who pays ("draw a card", "You: create a Treasure token"). */
+  const effectsFor = (effects: Effect[], payer: SeatId, who: Who, word: (w: string) => string = (w) => w): string => effects.map((x) => {
+    const w = word(effectWords(knownAmounts(x))).replace(/\b(draw|mill|discard) 1 card\b/, '$1 a card');
+    const own = `${String(who).replace(/_/g, ' ')}: `;
+    if (who !== 'you' && w.startsWith(own)) return w.slice(own.length);
+    return payer !== me && !/^[a-z ]+: /.test(w) && 'who' in x && x.who === 'you' ? `${seatName(me)}: ${w}` : w;
+  }).join(', then ');
+
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
@@ -1918,7 +2224,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // Helpers the keyword actions use (rules/engine/keywordActions.ts).
   const kh: KeywordHelpers = {
     table, me, item, ctx, out, library, moved, legal,
-    ask, manual, amount, players, objects, moveEach, zoneNow, mintTokens, countersNow, keywordEvent,
+    ask, manual, amount, players, objects, moveEach, zoneNow, mintTokens, countersNow, keywordEvent, payment,
     fits: (iid, spec, controller) => fits(iid, spec, controller),
     // 701.36a: the token a keyword action made is what "that token" means afterwards (608.2c), as for "create".
     copyToken: (seat, iid) => {
@@ -2307,7 +2613,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.what, i);
         if (iids === null) return manual(`${e.kind} (choose which)`);
         if (iids.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: e.kind === 'tap' });
-        tally.did = iids.some((x) => !!table.cards[x]?.tapped !== (e.kind === 'tap')); // 701.26a: only an untapped permanent can be tapped
+        // 701.26a: only an untapped permanent can be tapped; "tap two" was done only when two were (603.12).
+        tally.did = iids.filter((x) => !!table.cards[x]?.tapped !== (e.kind === 'tap')).length >= (['a', 'chosen', 'another'].includes(e.what.quantifier) && typeof e.what.count === 'number' ? Math.max(1, e.what.count) : 1);
         return;
       }
       case 'add_counters': {
@@ -2805,81 +3112,46 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'pay': {
+        // (Paying as the whole of a "you may pay …" is asked and taken by the "may", below.)
         const who = players(e.who, i);
-        for (const c of e.costs) {
-          if (c.kind === 'pay_life' && who) {
-            const n = amount(c.amount);
-            if (n !== null) { for (const s of who) life(s, -n); continue; }
-          }
-          if (c.kind === 'mana' || c.kind === 'mana_amount') continue; // mana isn't tracked: paying is the player's word
-          manual(`pay ${costText([c], amount)}`);
+        const costs = e.costs;
+        if (!who) return manual(costSentence(costs, amount));
+        for (const seat of who) {
+          // A mandatory loss written as a payment ("pays 2 life"): simply done.
+          if (costs.every((c) => c.kind === 'pay_life')) { payRest(costs, seat); continue; }
+          const words = costSentence(costs, amount);
+          const r = payment(seat, costs, { costs: words, text: `${seatName(seat)}: ${item.source.name} — ${words}?` });
+          if (r === undefined) { manual(words); continue; }
+          tally.did = r;
+          didBy[seat] = r;
         }
         return;
       }
       case 'unless_pays': {
         const who = players(e.who, i);
-        const costs = costText(e.costs, amount);
-        if (!who) return manual(`unless ${e.who.replace(/_/g, ' ')} pays ${costs}`);
+        const words = costSentence(e.costs, amount);
+        if (!who) return manual(`unless ${e.who.replace(/_/g, ' ')} ${words}`);
         // 800.4f: the one player who would pay has left the game: the cost is not paid, so the effect happens.
         if (!who.length && (e.who === 'that_player' || e.who === 'defending_player') && context.player !== undefined && table.players[context.player]?.lost) { tally.did = false; run(e.effects, false); return; }
         // "Each opponent … unless they pay": each decides in turn order (101.4); the effect happens for
         // each one who doesn't ("that player" inside it is that one).
         const savedPlayer = context.player;
         for (const seat of who) {
-          // "Unless you discard an artifact card": the cards in hand that may pay it, with the ones this item just drew
-          // (608.2c; still on top of the library until its events are applied), without a spell's own card (601.2a).
-          const discardable = (c: Cost): string[] | null => {
-            if (c.kind !== 'discard' || c.what?.quantifier === 'this' || c.what?.quantifier === 'that') return null;
-            const drawnNow = Object.entries(moved).filter(([iid, z]) => z === 'hand' && table.cards[iid]?.owner === seat && !zonesOf(seat).hand.includes(iid)).map(([iid]) => iid);
-            const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
-            const what = c.what;
-            return [...zonesOf(seat).hand.filter((x) => zoneNow(x) === 'hand' && !onStackCards.has(x)), ...drawnNow].filter((x) => !what || fits(x, { ...what, quantifier: 'a', controller: undefined, zone: 'hand' }, seat));
-          };
-          // 118.3 / 119.4: a cost that can't be paid isn't offered (no creature to sacrifice, less life than the payment).
-          const payable = e.costs.every((c) => {
-            if (c.kind === 'discard') { const n = amount(c.amount), among = discardable(c); return n === null || among === null || among.length >= n; }
-            if (c.kind === 'pay_life') { const n = amount(c.amount); return n === null || ((table.players[seat]?.life ?? 0) >= n && !ctx.rules?.cantPayLife?.(seat, n)); }
-            if (c.kind === 'sacrifice' && c.what.quantifier !== 'this' && c.what.quantifier !== 'that') return table.players.flatMap((p) => p.zones.battlefield).some((x) => table.cards[x].controller === seat && zoneNow(x) === 'battlefield' && fits(x, { ...c.what, quantifier: 'a', controller: 'you' }, seat) && !ctx.rules?.cantSacrifice(x));
-            return true;
-          });
-          // Energy ({E}, 107.14): paid from the player's own counters, so the engine knows whether they can.
-          const energy = e.costs.filter((c) => c.kind === 'keyword' && /^(energy|\{e\})$/i.test(c.name));
-          let need = 0;
-          for (const c of energy) { const k = c.kind === 'keyword' && c.amount !== undefined ? amount(c.amount) : c.kind === 'keyword' ? ((c.param ?? '').match(/\{E\}/g) ?? ['']).length : 0; need += k ?? Infinity; }
-          const have = (table.players[seat]?.counters?.energy ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'player_counter' && ev.seat === seat && ev.kind === 'energy' ? ev.delta : 0), 0);
-          const words = energy.length && Number.isFinite(need) ? [...e.costs.filter((c) => !energy.includes(c)).map((c) => costText([c], amount)), `${need} {E}`].join(', ') : costs;
           // "Counter it unless its controller pays" (ward, 702.21a): the question says what is at stake.
           const stake = e.effects.length === 1 && e.effects[0].kind === 'counter_spell' && e.effects[0].what.quantifier === 'that' ? ctx.stackItems?.find((x) => x.id === context.stackId) : undefined;
-          const a = !payable || (energy.length && need > have) || (stake && ctx.rules?.uncounterable(stake.id)) ? false : ask({ kind: 'pay', seat, costs: stake && !e.costs.every((c) => c.kind === 'mana') ? costSentence(e.costs, amount) : words, text: stake ? `${seatName(seat)}: ${item.source.name} — ${costSentence(e.costs, amount)}, or ${stake.source.name} is countered` :`${seatName(seat)}: ${item.source.name} — pay ${words}?${energy.length ? ` (you have ${have} {E})` : ''}` });
-          if (a === undefined) { manual(`unless ${seatName(seat)} pays ${words}`); continue; }
-          if (a && energy.length && need > 0) out.tableEvents.push({ type: 'player_counter', seat, kind: 'energy', delta: -need });
-          tally.did = a === true;
-          didBy[seat] = a === true;
+          const energy = e.costs.some(isEnergy) ? ` (you have ${energyNow(seat)} {E})` : '';
+          const mana = e.costs.some((c) => c.kind === 'mana' || c.kind === 'mana_amount');
+          const otherwise = stake ? '' : effectsFor(e.effects, seat, e.who);
+          const buys: PayBuys = stake ? { pay: false, words: `${stake.source.name} is countered`, say: { do: 'countered', name: stake.source.name } } : { pay: false, words: otherwise, ...(sayOf(e.effects, seat) ? { say: sayOf(e.effects, seat) } : {}) };
+          const paid = payment(seat, e.costs, {
+            costs: words.startsWith('pay ') && !(stake && !mana) ? words.slice(4) : words, buys, ...(stake && ctx.rules?.uncounterable(stake.id) ? { never: true } : {}),
+            text: stake ? `${seatName(seat)}: ${item.source.name} — ${words}, or ${stake.source.name} is countered` : `${seatName(seat)}: ${item.source.name} — ${words}? If not: ${otherwise}${energy}`,
+          });
+          if (paid === undefined) { manual(`unless ${seatName(seat)} ${words.replace(/^(\w+)/, (m) => (/(s|sh|ch|x)$/.test(m) ? `${m}es` : `${m}s`))}`); continue; }
+          tally.did = paid;
+          didBy[seat] = paid;
           if (who.length > 1) context.player = seat;
-          if (!a) run(e.effects, false);
-          // Paid: life is lost and permanents are sacrificed here (mana is the player's word, from their pool).
-          else for (const c of e.costs) {
-            if (c.kind === 'pay_life') { const n = amount(c.amount); if (n !== null) life(seat, -n); else manual(`${seatName(seat)} pays ${costText([c], amount)}`); }
-            else if (c.kind === 'sacrifice') {
-              const iids = objects({ ...c.what, controller: 'you', quantifier: c.what.quantifier === 'this' || c.what.quantifier === 'that' ? c.what.quantifier : 'a' }, i, seat, 'sacrifice');
-              if (iids === null) manual(`${seatName(seat)} sacrifices ${describeSpec(c.what)}`);
-              else moveEach(iids.filter((x) => table.cards[x].controller === seat), 'graveyard', undefined, { sacrifice: true });
-            }
-            else if (c.kind === 'discard') {
-              // The card discarded is the player's choice among the ones that fit (asked only when there is one to make).
-              const n = amount(c.amount), among = discardable(c);
-              if (n === null || among === null) { manual(`${seatName(seat)} pays ${costText([c], amount)}`); continue; }
-              const kind = c.what ? describeSpec({ ...c.what, quantifier: 'a' }) : 'a card';
-              const a = among.length <= n ? among : ask({ kind: 'choose_objects', seat, among, min: n, max: n, text: `${seatName(seat)}: ${item.source.name} — discard ${n === 1 ? kind : `${n}: ${kind}`}` });
-              if (a === undefined) { manual(`${seatName(seat)} discards ${n === 1 ? kind : `${n}: ${kind}`}`); continue; }
-              const picked = [...new Set((a as string[]).filter((x) => among.includes(x)))].slice(0, n);
-              moveEach(picked, 'graveyard');
-              tally.cards_discarded_this_way += picked.length;
-              tally.discarded.push(...picked);
-            }
-            // A cost only the words give: the player said it was paid, so the table is told to do it.
-            else if (c.kind === 'unparsed') manual(`${seatName(seat)} pays for ${item.source.name}: ${costSentence([c], amount)}`);
-          }
+          if (!paid) run(e.effects, false);
         }
         context.player = savedPlayer;
         return;
@@ -2894,6 +3166,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 608.2d: an impossible option can't be chosen: nothing to discard, nothing to sacrifice. Not asked; "if you don't" applies.
         const first = e.effects[0];
         const doer = first && (first.kind === 'discard' || first.kind === 'sacrifice') ? players(first.who, i) : null;
+        // "You may tap two untapped creatures you control": with fewer, it can't be done (608.2d).
+        if (first?.kind === 'tap' && first.what.controller === 'you' && ['a', 'chosen', 'another'].includes(first.what.quantifier)) {
+          const w = payWith({ kind: 'tap_other', what: first.what }, who[0]);
+          if (w && w.among.length < w.n) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
+        }
         if (first && doer?.length === 1) {
           const onStackCards = new Set([item.source.iid, ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && it.source.iid ? [it.source.iid] : []))]);
           // (Discarding a whole hand can always be done, a hand of no cards included: only a counted discard needs a card.)
@@ -2902,12 +3179,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
           if (!able) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         }
-        // 119.4, 118.3: "you may pay N life" with less life than N (or while that player can't pay life) can't be chosen either.
-        const payer = first?.kind === 'pay' ? players(first.who, i) : null;
-        if (first?.kind === 'pay' && payer?.length === 1 && table.players[payer[0]] && first.costs.some((c) => {
-          const n = c.kind === 'pay_life' ? amount(c.amount) : null;
-          return n !== null && n > 0 && (table.players[payer[0]].life + out.tableEvents.reduce((k, ev) => k + (ev.type === 'life' && ev.seat === payer[0] ? ev.delta : 0), 0) < n || !!ctx.rules?.cantPayLife?.(payer[0], n));
-        })) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         // The question is addressed to the asked player by name: what "that player" does is said plainly ("discard your hand").
         const selfWords = e.who === 'you' ? '' : `${String(e.who).replace(/_/g, ' ')}: `;
         // "Put it on the bottom?": "it" named when it is one card everyone may see (revealed by this item, or in a public
@@ -2924,6 +3195,28 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!those.length || !/\bone of them\b/.test(named)) return named;
           return named.replace(/\bone of them\b/, those.length === 1 ? publicName(table, those[0]) : `one of them (${those.map((x) => publicName(table, x)).join(', ')})`);
         };
+        // "You may pay {G}. If you do, …" (118.12): one payment question, saying what it buys; offered only when it can be
+        // paid (118.3, 608.2d) and really taken.
+        if (first?.kind === 'pay') {
+          const payer = players(first.who, i);
+          if (!payer || payer.length !== 1) return manual(`${seatName(who[0])} may ${costSentence(first.costs, amount)}`);
+          const rest = e.effects.slice(1);
+          const buys = [...rest, ...(e.ifDo ?? [])];
+          const what = buys.length ? effectsFor(buys, payer[0], e.who, itWords) : '';
+          const words = costSentence(first.costs, amount);
+          // (A payment that buys nothing but avoids something, "if you don't, …": that is what the question says.)
+          const without = !what && e.ifNot?.length ? effectsFor(e.ifNot, payer[0], e.who, itWords) : '';
+          const say = sayOf(what ? buys : e.ifNot ?? [], payer[0]);
+          const stakes: PayBuys | undefined = what || without ? { pay: !!what, words: what || without, ...(say ? { say } : {}) } : undefined;
+          const paid = payment(payer[0], first.costs, { costs: words.replace(/^pay /, ''), ...(stakes ? { buys: stakes } : {}), text: `${seatName(payer[0])}: ${item.source.name} — ${words}${what ? ` to ${what}` : ''}?${without ? ` If not: ${without}` : ''}${onceKey ? ' (only once each turn)' : ''}` });
+          if (paid === undefined) return manual(`${seatName(who[0])} may ${words}${what ? `: ${what}` : ''}`);
+          tally.did = paid;
+          if (!paid) { if (e.ifNot) run(e.ifNot, false); return; }
+          if (onceKey) out.overlayEvents.push({ type: 'seen', key: onceKey, turn: table.turn });
+          const mayBefore = mayBy; mayBy = who[0]; run(rest, false); mayBy = mayBefore;
+          if (e.ifDo) run(e.ifDo, false);
+          return;
+        }
         const a = ask({ kind: 'may', seat: who[0], text: collectsEvidence(e.effects) ? `${seatName(who[0])}: ${item.source.name} — collect evidence X (choose X, then exile cards from your graveyard with total mana value X or more)?` : `${seatName(who[0])}: ${item.source.name} — ${e.effects.map((x) => itWords(effectWords(knownAmounts(x)))).map((w) => (selfWords && w.startsWith(selfWords) ? w.slice(selfWords.length) : w)).join(', then ')}?${onceKey ? ' (only once each turn)' : ''}` });
         if (a === undefined) return manual(`${seatName(who[0])} may: ${e.effects.map(effectWords).join(', then ')}`);
         tally.did = a === true;

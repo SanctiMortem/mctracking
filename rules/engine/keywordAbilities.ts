@@ -738,7 +738,6 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: src, kind: 'age', delta: 1 });
     const n = h.countersNow(src, 'age');
     const cost = keywordCost({ kind: 'keyword', name: 'cumulative upkeep', param: e.param });
-    const life = cost?.length === 1 && cost[0].kind === 'pay_life' && typeof cost[0].amount === 'number' ? cost[0].amount * n : null;
     // "Cumulative upkeep—Add {R}": the cost is adding that mana, once for each age counter (it empties as the step ends, 500.5).
     const adds = (e.param ?? '').trim().replace(/\.$/, '').match(/^add ((?:\{[WUBRGC]\})+)$/i);
     if (adds) {
@@ -750,15 +749,17 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
       h.moved[src] = 'graveyard';
       return;
     }
-    const words = life !== null ? `${life} life` : n === 1 ? e.param ?? '' : cost ? `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})` : `${(e.param ?? '').replace(/\.$/, '')}, ${n} times`;
-    const a = h.ask({ kind: 'pay', seat: h.me, costs: words, text: `${seatName(h, h.me)}: cumulative upkeep — pay ${words} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)` });
-    if (a === undefined) return h.manual(`cumulative upkeep: pay ${words} or sacrifice ${cardName(h, src)}`);
-    if (a === true) {
-      if (life !== null) h.out.tableEvents.push({ type: 'life', seat: h.me, delta: -life });
-      // A cost the engine can't take itself: the player said it was paid, so the table is told to do it.
-      else if (!cost) h.manual(`${cardName(h, src)}: cumulative upkeep — ${words}`);
-      return;
-    }
+    // The whole cost, once for each age counter: all of it is paid, or none (118.3).
+    const text = (e.param ?? '').replace(/\.$/, '');
+    const life = cost?.length === 1 && cost[0].kind === 'pay_life' && typeof cost[0].amount === 'number' ? cost[0].amount * n : null;
+    const total: Cost[] = life !== null ? [{ kind: 'pay_life', amount: life }] : cost ? Array.from({ length: n }, () => cost).flat() : [{ kind: 'unparsed', text: n === 1 ? text : `${text}, ${n} times` }];
+    const words = life !== null ? `${life} life` : n === 1 ? e.param ?? '' : cost ? `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})` : `${text}, ${n} times`;
+    const paid = h.payment(h.me, total, {
+      costs: words, buys: { pay: false, words: `sacrifice ${cardName(h, src)}`, say: { do: 'sacrificed', name: cardName(h, src) } },
+      text: `${seatName(h, h.me)}: cumulative upkeep — pay ${words} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)`,
+    });
+    if (paid === undefined) return h.manual(`cumulative upkeep: pay ${words} or sacrifice ${cardName(h, src)}`);
+    if (paid) return;
     h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true });
     h.moved[src] = 'graveyard';
   },
