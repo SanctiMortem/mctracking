@@ -958,19 +958,41 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     if (firstStep) return strikesFirst(c);
     return !combat.struckFirst.includes(iid) || has(c, 'double strike');
   };
-  // Damage assigned to each permanent so far this step (702.19b counts it toward lethal).
-  const assigned: Record<string, number> = {};
-  const lethal = (target: string, source: Chars) => {
+  // Damage each attacker assigns to each permanent this step: 702.19b counts the OTHER creatures'
+  // assignments toward lethal, and 702.2c makes any nonzero amount from a deathtouch source lethal.
+  // The whole step is assigned at once (510.1), so the attackers are walked again with every other
+  // attacker's division from the walk before, until nothing changes: the order doesn't matter.
+  type Given = Record<string, Record<string, { amount: number; deathtouch: boolean }>>; // source → target → given
+  let given: Given = {};
+  let prior: Given | null = null;
+  const othersOn = (target: string, self: string) => {
+    let amount = 0;
+    let deathtouch = false;
+    for (const [src, to] of Object.entries(prior ?? given)) {
+      if (src === self || !to[target]) continue;
+      amount += to[target].amount;
+      deathtouch ||= to[target].deathtouch;
+    }
+    return { amount, deathtouch };
+  };
+  /** What `source` must still assign to `target` before any of its damage goes past (702.19b, 702.2c). */
+  const lethal = (target: string, self: string, source: Chars) => {
     const t = ctx.chars(target);
     if (!t || t.toughness === undefined) return 1;
-    if (has(source, 'deathtouch')) return Math.max(0, 1 - (assigned[target] ?? 0)); // 702.2c
-    return Math.max(0, t.toughness - (view.overlay.damage[target] ?? 0) - (assigned[target] ?? 0));
+    const o = othersOn(target, self);
+    const left = t.toughness - (view.overlay.damage[target] ?? 0) - o.amount;
+    if (o.deathtouch || left <= 0) return 0; // already lethal: marked, or assigned by others this step
+    return has(source, 'deathtouch') ? 1 : left; // 702.2c
   };
   const amountOf = (c: Chars) => damageAmount(ctx, c, plan.warnings);
   const push = (line: DamageLine) => {
     if (line.amount <= 0) return;
     plan.lines.push(line);
-    if ('iid' in line.to) assigned[line.to.iid] = (assigned[line.to.iid] ?? 0) + line.amount;
+    if ('iid' in line.to && line.kind !== 'blocker') {
+      const mine = (given[line.source] ??= {});
+      const was = mine[line.to.iid];
+      mine[line.to.iid] = { amount: (was?.amount ?? 0) + line.amount, deathtouch: !!was?.deathtouch || has(ctx.chars(line.source)!, 'deathtouch') };
+    }
   };
   /** Check a chosen division against its options; the problem in words, or null. */
   const check = (ch: DamageChoice, asg: Assignment, name: string): string | null => {
@@ -986,7 +1008,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     return null;
   };
 
-  for (const a of combat.attackers) {
+  const attackerPass = () => { for (const a of combat.attackers) {
     const src = ctx.chars(a.iid);
     if (!src || !dealsNow(a.iid)) continue;
     const power = amountOf(src);
@@ -1005,7 +1027,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
       if ((trample || through) && defenderTarget) push({ source: a.iid, to: defenderTarget, amount: power, kind: 'trample' });
       continue;
     }
-    const need = blockers.map((b) => lethal(b, src));
+    const need = blockers.map((b) => lethal(b, a.iid, src));
     // Preset: lethal to each blocker in the order declared, the rest past them with trample, else on the last blocker.
     const preset: number[] = [];
     let left = power;
@@ -1027,6 +1049,16 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
       if (p) plan.problems.push(p); else asg = chosen;
     }
     for (const x of asg) push({ source: a.iid, to: x.to, amount: x.amount, kind: 'iid' in x.to && blockers.includes(x.to.iid) ? 'blocked' : 'trample' });
+  } };
+  // First walk: in order, each attacker sees the ones before it. Then again with all the others.
+  const key = (g: Given) => JSON.stringify(g);
+  attackerPass();
+  for (let k = 0; k < 4; k++) {
+    if (prior && key(prior) === key(given)) break;
+    prior = given;
+    given = {};
+    plan.lines.length = 0; plan.choices.length = 0; plan.problems.length = 0; plan.warnings.length = 0;
+    attackerPass();
   }
   for (const [b, attackers] of Object.entries(combat.blockers)) {
     const src = ctx.chars(b);

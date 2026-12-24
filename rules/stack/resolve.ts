@@ -1761,11 +1761,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     const ev: GameEvent = { kind: 'damage', source: srcInfo, combat: false, amount: n, ...('seat' in t ? { toSeat: t.seat } : { toObj: objInfo(table, t.iid) ?? undefined }), ...(excess > 0 ? { excess } : {}) };
     (out.gameEvents ??= []).push(ev);
-    if ('seat' in t && t.seat !== me) out.overlayEvents.push({ type: 'hurt', seat: t.seat, by: me });
+    // 702.15b / 120.3f / 701.14: the damage is the source's, so its controller gains, poisons and is the one who hurt (a fight with another player's creature).
+    const dealer = srcInfo.controller ?? me;
+    if ('seat' in t && t.seat !== dealer) out.overlayEvents.push({ type: 'hurt', seat: t.seat, by: dealer });
     // 702.90b / 702.80a: damage from a source with infect gives a player poison counters, and from infect
     // or wither puts -1/-1 counters on a creature, instead of the usual result (120.3b, 120.3d): combat or not.
     const infect = srcKw.includes('infect'), wither = srcKw.includes('wither');
-    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n, by: me }); else life(t.seat, -n); }
+    if ('seat' in t) { if (infect) out.tableEvents.push({ type: 'poison', seat: t.seat, delta: n, by: dealer }); else life(t.seat, -n); }
     else {
       // What it is now, after layers (a land that became a creature takes damage like one).
       const tl = (ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid)).toLowerCase();
@@ -1777,7 +1779,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
     }
     tally.damage_dealt_this_way += n;
-    if (srcKw.includes('lifelink')) { lifelinkGain(out.tableEvents, me, `${damageBatch}:${src ?? item.id}`, n); tally.life_gained_this_way += n; } // 702.15b; one gain per source and effect (120.3f)
+    if (srcKw.includes('lifelink')) { lifelinkGain(out.tableEvents, dealer, `${damageBatch}:${src ?? item.id}`, n); if (dealer === me) tally.life_gained_this_way += n; } // 702.15b; one gain per source and effect (120.3f)
   };
 
   /**
