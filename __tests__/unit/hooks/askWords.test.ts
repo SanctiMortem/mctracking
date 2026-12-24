@@ -38,3 +38,7 @@ it('says where Next step goes', () => {
   expect(stepAfter('end')).toBeNull();
   expect(nextStepSub('end')).toBe('end the turn');
 });
+
+it('says plainly why you discard at the end of your turn', () => {
+  expect(askWords('You: discard 1 — your maximum hand size is 7 (514.1)', 'You')).toBe('Discard 1: you can keep 7 cards');
+});

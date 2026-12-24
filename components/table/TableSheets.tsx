@@ -781,17 +781,17 @@ export function LogSheet({ visible, log, onClose, copyState, revealLine, onRevea
   const onCopy = async () => {
     if (!copyState) return;
     const text = copyState();
-    if (await copyText(text)) { setCopied('Copied: paste it in a message'); return; }
+    if (await copyText(text)) { setCopied(tw('log.copied')); return; }
     try {
       await Share.share({ message: text });
       setCopied(null);
     } catch {
-      setCopied("Couldn't copy it");
+      setCopied(tw('log.copyFailed'));
     }
   };
   return (
-    <Sheet visible={visible} title="Game log" subtitle={`${log.length} entries`} onClose={onClose} scroll={false}>
-      {copyState ? <SheetAction label="Copy game state" hint={copied ?? 'the exact position, to send if the game misbehaves'} onPress={onCopy} /> : null}
+    <Sheet visible={visible} title={tw('menu.log')} subtitle={tw('log.count', { n: log.length })} onClose={onClose} scroll={false}>
+      {copyState ? <SheetAction label={tw('log.copy')} hint={copied ?? tw('log.copyHint')} onPress={onCopy} /> : null}
       <FlatList
         data={lines}
         keyExtractor={(l, i) => `${l.seq}-${i}`}

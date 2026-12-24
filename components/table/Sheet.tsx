@@ -216,6 +216,7 @@ const createStyles = tableStyles((T) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
+    alignContent: 'center',
     columnGap: 12,
     paddingVertical: 6,
   },

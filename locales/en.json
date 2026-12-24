@@ -1785,7 +1785,8 @@
       "noBlock": "Don't block",
       "takeNone": "Take nothing",
       "none": "Choose none",
-      "pileOf": "{{n}} of {{total}} · tap for how many"
+      "pileOf": "{{n}} of {{total}} · tap for how many",
+      "handSize": "Discard {{name}}: you can keep {{max}} cards"
     },
     "card": {
       "cast": "Cast",
@@ -1944,6 +1945,28 @@
       "theirs": "{{name}}'s",
       "of": "{{kind}} of {{name}} ({{whose}})",
       "givenBy": ", given by {{name}}"
+    },
+    "log": {
+      "copied": "Copied: paste it in a message",
+      "copyFailed": "Couldn't copy it",
+      "count": "{{n}} entries",
+      "copy": "Copy game state",
+      "copyHint": "the exact position, to send if the game misbehaves"
+    },
+    "where": {
+      "stack": "On the stack",
+      "battlefield": "Your battlefield",
+      "battlefieldOf": "{{name}}'s battlefield",
+      "hand": "Your hand",
+      "handOf": "{{name}}'s hand",
+      "graveyard": "Your graveyard",
+      "graveyardOf": "{{name}}'s graveyard",
+      "exile": "Your exile",
+      "exileOf": "{{name}}'s exile",
+      "library": "Your library",
+      "libraryOf": "{{name}}'s library",
+      "command": "Your command zone",
+      "commandOf": "{{name}}'s command zone"
     }
   },
   "aiKeys": {

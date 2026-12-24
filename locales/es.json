@@ -1785,7 +1785,8 @@
       "noBlock": "No bloquear",
       "takeNone": "No tomar nada",
       "none": "No elegir nada",
-      "pileOf": "{{n}} de {{total}} · toca para elegir cuántas"
+      "pileOf": "{{n}} de {{total}} · toca para elegir cuántas",
+      "handSize": "Descarta {{name}}: puedes quedarte con {{max}} cartas"
     },
     "card": {
       "cast": "Lanzar",
@@ -1944,6 +1945,28 @@
       "theirs": "de {{name}}",
       "of": "{{kind}} de {{name}} ({{whose}})",
       "givenBy": ", se la dio {{name}}"
+    },
+    "log": {
+      "copied": "Copiado: pégalo en un mensaje",
+      "copyFailed": "No se pudo copiar",
+      "count": "{{n}} entradas",
+      "copy": "Copiar el estado de la partida",
+      "copyHint": "la posición exacta, para mandarla si algo falla"
+    },
+    "where": {
+      "stack": "En la pila",
+      "battlefield": "Tu campo de batalla",
+      "battlefieldOf": "Campo de batalla de {{name}}",
+      "hand": "Tu mano",
+      "handOf": "Mano de {{name}}",
+      "graveyard": "Tu cementerio",
+      "graveyardOf": "Cementerio de {{name}}",
+      "exile": "Tu exilio",
+      "exileOf": "Exilio de {{name}}",
+      "library": "Tu biblioteca",
+      "libraryOf": "Biblioteca de {{name}}",
+      "command": "Tu zona de mando",
+      "commandOf": "Zona de mando de {{name}}"
     }
   },
   "aiKeys": {

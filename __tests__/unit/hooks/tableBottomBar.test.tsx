@@ -365,6 +365,32 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.queryByTestId(`fan-${other}`)).toBeNull();
   });
 
+  it('UX-14: New game asks before it wipes a game in progress', () => {
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
+    fireEvent.press(screen.getByText('Keep'));
+    fireEvent.press(screen.getByLabelText('More'));
+    fireEvent.press(screen.getByText('New game'));
+    // Nothing is lost yet: the hand is still the kept one, and this leaves it.
+    expect(screen.queryByText('Keep')).toBeNull();
+    fireEvent.press(screen.getByText('Keep playing'));
+    expect(screen.queryByText('Keep')).toBeNull();
+    fireEvent.press(screen.getByLabelText('More'));
+    fireEvent.press(screen.getByText('New game'));
+    fireEvent.press(screen.getByText('Start a new game'));
+    expect(screen.getByText('Keep')).toBeTruthy();
+  });
+
+  it('on a 320 pt phone Mana moves into the More menu, so the bar\'s buttons never overlap', () => {
+    const RN = require('react-native');
+    const dims = jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 });
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog()} />);
+    fireEvent.press(screen.getByText('Keep'));
+    expect(screen.queryByTestId('mana-button')).toBeNull();
+    fireEvent.press(screen.getByLabelText('More'));
+    expect(screen.getByText('Mana')).toBeTruthy();
+    dims.mockRestore();
+  });
+
   it('Spanish has the words of the new bar and players row', () => {
     const t = (es as { table: { bar: Record<string, string>; players: Record<string, string> } }).table;
     expect(t.bar.nextStep).toBe('Avanzar');

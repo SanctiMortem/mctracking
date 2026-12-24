@@ -18,6 +18,8 @@ import type { CombatState } from '@/rules/state/overlay';
 import { cardName, whomName } from './combatMarks';
 import { combatTable } from './combatTable';
 import { tableStyles } from './Sheet';
+import { stackCardWidth } from './tableLayout';
+import { turnMarks } from './turnMarks';
 import { tw } from './words';
 import { useCombatLook } from './combatLook';
 import { Z } from './layers';
@@ -62,10 +64,17 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
   const [folded, setFolded] = useState(winW < 600);
   if (!table) return null;
   if (folded && !over) {
+    const snap = snapshotOf(state);
+    const stackUp = winW < 600 && !!snap?.stack.items.length;
+    // Combat is over and something is on the stack: that is what matters now, and there is no room for both.
+    if (stackUp && !table.planned) return null;
+    // Under the turn pill, and under "Ana to act" when that one is there too.
+    const acting = state.players.length > 1 ? turnMarks(state).acting : null;
+    const top = acting !== null && acting !== 0 ? 70 : 40;
     const hit = table.totals.find((t) => t.took > 0);
     const words = hit ? tw(table.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }) : table.title;
     return (
-      <Pressable style={[styles.chip, calm && styles.chipCalm]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={`${words}. ${tw('combat.show')}`} testID="combat-chip" hitSlop={6}>
+      <Pressable style={[styles.chip, calm && styles.chipCalm, { top }, stackUp && { maxWidth: winW - stackCardWidth(winW) - 24 }]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={`${words}. ${tw('combat.show')}`} testID="combat-chip" hitSlop={6}>
         <Text style={styles.chipText} numberOfLines={1}>{`⚔ ${words}`}</Text>
       </Pressable>
     );

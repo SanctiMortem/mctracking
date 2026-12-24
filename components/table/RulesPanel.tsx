@@ -33,6 +33,7 @@ import { BoardCard } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { tiedLabel, tiedOf } from './tiedMana';
+import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
@@ -1002,17 +1003,18 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
 
 
 /** "Computer's battlefield", "your graveyard": whose card it is and where, under a choice. */
-const ZONE_WORD: Record<string, string> = { battlefield: 'battlefield', hand: 'hand', graveyard: 'graveyard', exile: 'exile', library: 'library', command: 'command zone' };
+const WHERE_ZONES = ['battlefield', 'hand', 'graveyard', 'exile', 'library', 'command'];
 function whereOf(state: TableState, id: string): string {
   for (const p of state.players) {
     for (const [z, ids] of Object.entries(p.zones)) {
       if (!(ids as string[]).includes(id)) continue;
       const whose = z === 'battlefield' ? state.cards[id]?.controller ?? p.seat : p.seat;
-      return `${whose === SEAT ? 'Your' : `${state.players[whose]?.name ?? 'Their'}'s`} ${ZONE_WORD[z] ?? z}`;
+      if (!WHERE_ZONES.includes(z)) return '';
+      return whose === SEAT ? tw(`where.${z}`) : tw(`where.${z}Of`, { name: state.players[whose]?.name ?? tw('feed.someone') });
     }
   }
   const onStack = (state.rules as unknown as { stack?: { items?: { id: string }[] } } | undefined)?.stack?.items?.some((i) => i.id === id);
-  return onStack ? 'On the stack' : '';
+  return onStack ? tw('where.stack') : '';
 }
 
 /** How long a question's sheet may take to appear before the plain list takes over (it never stays unanswerable). */
@@ -1514,7 +1516,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   const styles = useThemedStyles(createStyles);
   // A phone: the stack card keeps to the left part of the top, the turn words to the right (they never cross).
   const { width: winW } = useWindowDimensions();
-  const fit = { maxWidth: Math.min(260, Math.round((winW - 24) * 0.55)) };
+  const fit = { maxWidth: stackCardWidth(winW) };
   const { snap } = rules;
   const top = snap.stack.items[snap.stack.items.length - 1];
   const [folded, setFolded] = useState<string | null>(null);
@@ -1546,7 +1548,8 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   }, [gone]);
   if (!top) {
     return gone ? (
-      <View style={[styles.topWrap, fit]} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
+      // Under the turn pill's line: the pill goes back to its full words once the stack is empty.
+      <View style={[styles.topWrap, fit, winW < 600 && { top: 40 }]} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
     ) : null;
   }
   const card = top.source.iid ? state.cards[top.source.iid] : undefined;

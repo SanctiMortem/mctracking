@@ -16,6 +16,7 @@ import { snapshotOf } from '@/rules/engine/live';
 import { stepAfter, stepName } from './steps';
 import { tableStyles } from './Sheet';
 import { turnMarks } from './turnMarks';
+import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
 import { Z } from './layers';
 import { ComingUpPill } from './ComingUp';
@@ -68,15 +69,19 @@ export const TurnLabel = memo(function TurnLabel({ state, noStep, onComingUp }: 
   const styles = useThemedStyles(createStyles);
   // On a phone it keeps to the right part of the top, clear of the stack card on the left.
   const { width: winW } = useWindowDimensions();
+  const phone = winW < 600;
+  // The stack card is up on the left: the step alone fits beside it (the gold pill still says the turn is yours,
+  // the players row whose it is).
+  const beside = phone && !!snapshotOf(state)?.stack.items.length;
   const all = turnLabelWords(state);
   const words = noStep ? { ...all, step: null } : all;
   const drawn = drawnWords(state, words);
   const pill = onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null;
   if (!words.turn && !words.acting && !words.step) return pill ? <View style={styles.wrap} pointerEvents="box-none">{pill}</View> : null;
   return (
-    <View style={[styles.wrap, { maxWidth: Math.min(300, Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { maxWidth: Math.min(300, beside ? winW - stackCardWidth(winW) - 24 : Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
     <View style={styles.inner} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, words.acting, words.step].filter(Boolean).join(', ')}>
-      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.line}</Text> : null}
+      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{beside && state.step ? stepName(state.step) : drawn.line}</Text> : null}
       {drawn.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.acting}</Text> : null}
       {drawn.hands ? <Text style={[styles.pill, styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.hands}</Text> : null}
     </View>

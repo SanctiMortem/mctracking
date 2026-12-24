@@ -201,3 +201,6 @@ export function cardsBox(state: TableState, mats: MatRect[], iids: string[]): Bo
   const y1 = Math.max(...boxes.map((b) => b.y + b.height));
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
+
+/** The stack card's width at the top left; the turn pill and the combat chip keep to the right of it. */
+export const stackCardWidth = (winW: number) => Math.min(260, Math.round((winW - 24) * 0.55));

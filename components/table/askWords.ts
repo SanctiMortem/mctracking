@@ -33,6 +33,7 @@ const SHAPES: [RegExp, string][] = [
   [/^kick (.+)\?$/i, 'ask.kick'],
   [/^choose a target for ([^(]+)$/i, 'ask.targetFor'],
   [/^order your triggers\b.*$/i, 'ask.orderTriggers'],
+  [/^discard (\d+) — your maximum hand size is (\d+)$/i, 'ask.handSize'],
 ];
 
 /** "You: attack Computer with which creatures?" → "Which creatures attack Computer?". `you`: this phone's seat's name. */
@@ -41,7 +42,7 @@ export function askWords(text: string, you?: string): string {
   if (you && s.startsWith(`${you}: `)) s = s.slice(you.length + 2);
   for (const [re, key] of SHAPES) {
     const m = s.match(re);
-    if (m) return tw(key, { name: (m[1] ?? '').trim() });
+    if (m) return tw(key, { name: (m[1] ?? '').trim(), max: m[2] ?? '' });
   }
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
