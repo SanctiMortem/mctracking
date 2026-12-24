@@ -216,6 +216,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       kw: new Map((c.faceDown ? (WARDED.has(overlay.castOf?.[iid]?.faceDown ?? '') ? ['ward {2}'] : []) : printedKeywords(table, behaviourOf, iid)).map((k) => [k, { source: c.faceDown ? 'face down' : 'printed' }])),
     });
     const w0 = work.get(iid)!;
+    // 111.4, 205.2a: "Token" on a token's type line is not a card type: a nontoken copy of a token isn't "Creature Token".
+    if (!c.isToken) w0.types = w0.types.filter((t) => t.toLowerCase() !== 'token');
     // 702.103b: a bestowed Aura is an Aura enchantment with enchant creature, not a creature, while it stays attached.
     if (c.chosen?.bestowed && !c.faceDown && c.attachedTo) { w0.types = w0.types.filter((t) => t.toLowerCase() !== 'creature'); w0.subtypes = ['Aura']; w0.power = undefined; w0.toughness = undefined; }
     // 722.2: a station card's power/toughness box belongs to its station symbol's ability (208.3: none until then).
