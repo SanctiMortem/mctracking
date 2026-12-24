@@ -32,6 +32,7 @@ import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 import { predefinedTokenDef, tokenTypeLine } from './tokens';
+import { mergeCopyExceptions } from './copyExceptions';
 import { customTokenDef } from '@/game/actions';
 import { cantPayLife, countersBarred, drawCap, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
 
@@ -771,7 +772,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
         // The copied object's own "except" values come along (707.3), then this effect's own.
         const inherited = overlay.copyExceptions?.[pick];
-        const ex = { ...(inherited ?? {}), ...(e.exceptions ?? {}) };
+        const ex = mergeCopyExceptions(inherited, e.exceptions);
         if (Object.keys(ex).length) ctx.overlayOut?.push({ type: 'copy_exceptions', iid, exceptions: ex });
         if (e.except && !e.exceptions) ctx.notes.push(`${nameOf(table, iid)}: copy "except ${e.except}" — apply that by hand`);
         // "… until end of turn": the engine turns it back when the time is over (rules/engine/turn.ts).
