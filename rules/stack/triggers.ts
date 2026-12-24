@@ -249,12 +249,12 @@ export function spellInfo(ev: Extract<GameEvent, { kind: 'cast' }>): ObjInfo {
 
 /** Does trigger event `te` match game event `ev` for this listener? null = can't tell. */
 export function matches(
-  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null; chosen?: Record<string, string>; /** For a delayed trigger: the player its effect was about ("that player"). */ thatPlayer?: SeatId }, memory?: TurnMemory,
+  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null; /** "That creature" in the event, when something names it ("if that creature died this turn"). */ thatIid?: string; chosen?: Record<string, string>; /** For a delayed trigger: the player its effect was about ("that player"). */ thatPlayer?: SeatId }, memory?: TurnMemory,
   /** Works out a number a filter compares with ("with power greater than this creature's power"), when the caller can. */
   amountOf?: (a: Amount) => number | null,
 ): boolean | null {
   const view = {
-    controller: listener.controller, sourceIid: listener.iid, ...(listener.thatPlayer !== undefined ? { thatPlayer: listener.thatPlayer } : {}), ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(listener.chosen ? { chosen: listener.chosen } : {}), ...(amountOf ? { amount: amountOf } : {}),
+    controller: listener.controller, sourceIid: listener.iid, ...(listener.thatIid !== undefined ? { thatIid: listener.thatIid } : {}), ...(listener.thatPlayer !== undefined ? { thatPlayer: listener.thatPlayer } : {}), ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(listener.chosen ? { chosen: listener.chosen } : {}), ...(amountOf ? { amount: amountOf } : {}),
     // "the first spell you cast from exile each turn": the spells that player cast earlier this turn.
     ...(ev.kind === 'cast' && memory ? { earlierSpells: memory.events.flatMap((e) => (e.kind === 'cast' && e.seat === ev.seat ? [spellInfo(e)] : [])) } : {}),
   };
@@ -670,18 +670,21 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
     const back = LOOKS_BACK(ev);
     const put = ev.kind === 'to_graveyard' || ev.kind === 'to_command';
     const step = stepOf(ev);
-    // Each ability is heard from where 603.10 looks for it: when the event looks back, the battlefield just before it for
-    // most abilities, the one just after it for the "from anywhere" ones: that is not the end of the resolution, a later
-    // instruction may have taken the permanent away (it did see the event) or brought it (it didn't).
-    const before = back || (put && step !== undefined && leftIn.size) ? lookBack.filter((l) => l.zone === 'battlefield') : [];
+    // Each ability is heard from where 603.10 looks for it: the battlefield just before the event for the ones that look
+    // back, the one just after it for the others. In a resolution of several instructions neither is the one before or
+    // after the whole of it (603.2, 608.2c): an instruction may have taken a permanent away, or brought one, in between.
+    const before = back || (step !== undefined && leftIn.size) ? lookBack.filter((l) => l.zone === 'battlefield') : [];
     const now = lookForward.filter((l) => l.zone === 'battlefield');
     /** Is this the wrong moment to hear that ability from (it is heard from the other list)? `at`: the listener's place in `listeners`. */
     const elsewhere = (a: Extract<Ability, { kind: 'triggered' }>, at: number) => {
       if (at >= before.length + now.length) return false;
-      const old = at < before.length;
-      if (!put || !fromAnywhere(a.event, ev)) return old !== back;
-      const iid = listeners[at].iid;
-      return step === undefined ? old : old ? !((leftIn.get(iid) ?? -1) > step) : (enteredIn.get(iid) ?? -1) > step;
+      const old = at < before.length, looks = back && !(put && fromAnywhere(a.event, ev));
+      if (step === undefined) return old !== looks;
+      const left = leftIn.get(listeners[at].iid), entered = enteredIn.get(listeners[at].iid);
+      // It looks back: there before the event if it hadn't left in an earlier instruction, or entered in one.
+      if (looks) return old ? left !== undefined && left < step : !(entered !== undefined && entered < step);
+      // It doesn't: there after the event if it left in a later instruction, or didn't enter in a later one.
+      return old ? !(left !== undefined && left > step) : entered !== undefined && entered > step;
     };
     const listeners: Listener[] = [
       ...before,

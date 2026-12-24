@@ -26,6 +26,11 @@ export function mark(events: object[], key: typeof PART | typeof AGE | typeof ST
   for (const e of events) if ((e as Marks)[key] === undefined) (e as Marks)[key] = n;
 }
 
+/** Take a mark off again: it tells nothing apart. */
+export function unmark(events: object[], key: typeof PART | typeof AGE | typeof STEP) {
+  for (const e of events) delete (e as Marks)[key];
+}
+
 /** Copy the marks of the table event `from` onto the game events it amounted to. */
 export function carryMarks(from: object, to: object[]) {
   for (const key of [PART, AGE, STEP] as const) { const n = (from as Marks)[key]; if (n !== undefined) mark(to, key, n); }
