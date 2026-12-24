@@ -6,7 +6,7 @@
  */
 import type { SeatId } from '@/game/types';
 import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
-import { charsFor } from './characteristics';
+import { charsFor, printedKeywords } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
@@ -82,11 +82,32 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
   }
   // 613.1f, 613.7a: a static ability another permanent gives ("enchanted creature has '…'") works as the
   // receiver's own, with the later of the two timestamps. (Who receives it is judged on printed values.)
-  for (const g of [...out]) {
+  // "Creatures you control with flying have '…'": the keywords printed on it, on its counters, given to it by an
+  // effect or by another permanent (not worked out with charsFor, which reads this list).
+  const own = [...out];
+  const keywordsSoFar = (iid: string): string[] => {
+    const c = table.cards[iid];
+    if (!c || c.faceDown) return [];
+    const ks = new Set(printedKeywords(table, behaviourOf, iid).map((k) => k.toLowerCase()));
+    for (const [k, n] of Object.entries(c.counters)) if (n > 0) ks.add(k.toLowerCase());
+    const plain = objInfo(table, iid);
+    for (const s of own) if (s.effect.kind === 'grant_all' && s.certain && s.effect.what.noun !== 'spell' && (s.effect.what.zone ?? 'battlefield') === 'battlefield' && plain && covers(s.effect.what, plain, s) === true) {
+      if (s.effect.removeAll) ks.clear();
+      for (const k of s.effect.remove ?? []) ks.delete(k.toLowerCase());
+      for (const k of s.effect.keywords) ks.add(k.toLowerCase());
+    }
+    for (const e of overlay.effects ?? []) if (e.kind === 'grant' && e.iid === iid) {
+      if (e.removeAll) ks.clear();
+      for (const k of e.remove ?? []) ks.delete(k.toLowerCase());
+      for (const k of e.keywords) ks.add(k.toLowerCase());
+    }
+    return [...ks];
+  };
+  for (const g of own) {
     if (g.effect.kind !== 'grant_all' || !g.certain || !g.effect.abilities?.some((a) => a.kind === 'static')) continue;
     for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
       const c = table.cards[iid];
-      const o = c && objInfo(table, iid);
+      const o = c && objInfo(table, iid, g.effect.what.hasKeyword ? { keywords: keywordsSoFar(iid) } : {});
       if (!o || covers(g.effect.what, o, g) !== true) continue;
       for (const a of g.effect.abilities) if (a.kind === 'static' && a.condition === undefined && (a.zone ?? 'battlefield') === 'battlefield') out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: Math.max(g.timestamp, timestampOf(overlay, iid)), certain: true });
     }

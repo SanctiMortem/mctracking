@@ -4,6 +4,7 @@
  */
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
 import { charsFor } from '@/rules/engine/characteristics';
+import RECORDS from '@/rules/data/records.json';
 import { spellCost, spellPart } from '@/rules/engine/costs';
 import { timingProblem } from '@/rules/engine/timing';
 import { cast, type CardSpec, kw, names, notes, picking, printed, rec, settle, setup, spell, table } from './liveZonesKit';
@@ -223,6 +224,22 @@ it('casting-01: an additional cost in life for targeting it is paid by the caste
   expect(g.t.players[0].life).toBe(life - 3);
   settle(g);
   expect(names(g, 'graveyard', 1)).toEqual(['Guard']);
+});
+
+it("casting-01: the tax a permanent gives to creatures with flying (Jubilant Skybonder's record): each flyer targeted counts, others don't", () => {
+  const sky = Object.values(RECORDS as unknown as Record<string, CardBehaviour>).find((r) => r.name === 'Jubilant Skybonder')!;
+  const start = () => {
+    const g = table({ ...CARDS, 'Jubilant Skybonder': ['Creature — Human Wizard', '', ['2', '2'], 3], Bird: ['Creature — Bird', '', ['1', '1'], 1] }, [['Lure'], ['Jubilant Skybonder', 'Bird', 'Bear']], {
+      Lure: spell('Lure', [{ kind: 'destroy', what: { quantifier: 'target', types: ['creature'], count: 2, min: 1 } } as unknown as Effect]), 'Jubilant Skybonder': sky, Bird: rec('Bird', [kw('flying')]) });
+    field(g, 1, 'Jubilant Skybonder', 'Bird', 'Bear');
+    g.act({ kind: 'start' });
+    return g;
+  };
+  for (const [targets, cost] of [[['Bird', 'Jubilant Skybonder'], '{4}{U}'], [['Bird', 'Bear'], '{2}{U}'], [['Bear'], '{U}']] as const) {
+    const g = start();
+    cast(g, 'Lure', 0, targets.map((n) => g.field(n, 1)[0]));
+    expect(notes(g)).toContain(`no mana was paid for ${cost};`);
+  }
 });
 
 it('casting-01: before the targets are known the price says what each could add', () => {
