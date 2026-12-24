@@ -232,6 +232,6 @@ describe("Oran-Rief, the Vastwood (council record)", () => {
     const p = ai(g);
     const a = decide(g, p);
     expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Grey Golem') });
-    expect((a as Extract<RulesAction, { kind: 'cast' }>).pay?.sources.map((x) => x.iid)).toContain(iidOf(g, ORAN));
+    expect((a as Extract<RulesAction, { kind: 'cast' }>).pay?.sources?.map((x) => x.iid)).toContain(iidOf(g, ORAN));
   });
 });

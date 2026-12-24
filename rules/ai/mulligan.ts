@@ -7,8 +7,10 @@ import { mulliganEvent } from '@/game/actions';
 import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Rng } from './types';
 import { normName, type GamePlan } from './plan';
+import { landFaces } from './player';
 
-const isLand = (state: TableState, iid: string) => /\bLand\b/.test((state.defs[state.cards[iid]?.defId]?.typeLine ?? '').split(' — ')[0]);
+/** A card it can play as a land: a land, or a modal double-faced card with a land face (a transforming one's back doesn't count). */
+const isLand = (state: TableState, iid: string) => landFaces(state, iid).length > 0;
 
 export const MAX_MULLIGANS = 2;
 

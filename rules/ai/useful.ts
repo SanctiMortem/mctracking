@@ -51,7 +51,7 @@ const MOVING_COSTS = new Set(['sacrifice', 'discard', 'exile', 'mill', 'return_t
 
 const isSpec = (x: unknown): x is ObjectSpec => !!x && typeof x === 'object' && typeof (x as { quantifier?: unknown }).quantifier === 'string';
 
-function condEnv(cx: UsefulCtx): CondEnv {
+export function condEnv(cx: UsefulCtx): CondEnv {
   return { table: cx.ev.table, overlay: cx.ev.overlay, controller: cx.seat, sourceIid: cx.sourceIid, ...(cx.ev.overlay.memory ? { memory: cx.ev.overlay.memory } : {}), infoOf: cx.chars };
 }
 
@@ -107,7 +107,7 @@ export function fittingCount(spec: ObjectSpec, cx: UsefulCtx): number | null {
 }
 
 /** A number the effect uses, when the engine knows it now (null: X, or something only the resolution knows). */
-function amountNow(a: Amount | undefined, cx: UsefulCtx): number | null {
+export function amountNow(a: Amount | undefined, cx: UsefulCtx): number | null {
   if (a === undefined) return null;
   if (typeof a === 'number') return a;
   // X is chosen as it is cast or activated (107.3): not known before (the engine would read a permanent's own cast X).
@@ -234,6 +234,20 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
     case 'for_each': return isSpec(e.of) && fittingCount(e.of, cx) === 0 ? 'nothing to do it for' : null;
     case 'choose_modes': return e.modes.length && e.modes.every((m) => seqNothing(m, cx)) ? 'no mode does anything' : null;
     case 'choose_one': return e.options.length && e.options.every((m) => seqNothing(m, cx)) ? 'no option does anything' : null;
+    case 'becomes': {
+      // A card type for the turn and nothing else ("target permanent becomes an artifact"): nothing the computer makes use of.
+      const only = !!e.addTypes?.length && e.duration === 'end_of_turn' && !e.addTypes.some((t) => /creature/i.test(t))
+        && [e.power, e.toughness, e.setTypes, e.addSubtypes, e.setSubtypes, e.colors, e.addColors, e.keywords, e.abilities, e.copyOf, e.name].every((x) => x === undefined || (Array.isArray(x) && !x.length)) && !e.loseAbilities;
+      return only ? 'only a card type for the turn' : none(e.what, 'nothing fits (becomes)');
+    }
+    case 'rule': {
+      // "Each player gains control of what they own": nothing when everything is with its owner.
+      const x = e.rule as { kind?: string; who?: string };
+      if (x.kind === 'control' && x.who === 'its_owner') {
+        return cx.view.players.some((p) => p.zones.battlefield.some((i) => cx.view.cards[i] && cx.view.cards[i].controller !== cx.view.cards[i].owner)) ? null : 'everything is with its owner';
+      }
+      return null;
+    }
     default:
       if (ON_OBJECTS.has(e.kind)) {
         const what = (e as { what?: unknown }).what;
@@ -296,7 +310,7 @@ export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | 
         const zone = what.zone ?? 'battlefield';
         const spec = { ...what, quantifier: what.quantifier === 'another' ? 'another' : 'a', controller: zone === 'battlefield' ? 'you' : what.controller, ...(zone !== 'battlefield' && !what.owner && !what.controller ? { owner: 'you' } : {}) } as ObjectSpec;
         const n = fittingCount(spec, cx);
-        const need = c.kind === 'exile' && c.amount !== undefined ? amountNow(c.amount, cx) ?? 1 : typeof what.count === 'number' ? what.count : 1;
+        const need = c.kind === 'exile' && c.amount !== undefined ? amountNow(c.amount, cx) ?? 1 : typeof what.count === 'number' ? what.count : what.quantifier === 'any_number' ? 0 : 1;
         if (n !== null && n < need) return `nothing to ${c.kind.replace(/_/g, ' ')} for its cost`;
         break;
       }
@@ -356,7 +370,11 @@ export function polarity(e: Effect | undefined): 'help' | 'harm' | null {
     }
     case 'shuffle': return e.what ? 'harm' : null;
     case 'move': return (e.from ?? e.what.zone ?? 'battlefield') === 'battlefield' && e.to !== 'battlefield' ? 'harm' : e.to === 'battlefield' ? 'help' : null;
-    case 'rule': return (e.rule as { kind?: string }).kind === 'cant' ? 'harm' : null;
+    // "Can't be blocked" helps the creature it is about; any other "can't" hurts it.
+    case 'rule': { const x = e.rule as { kind?: string; action?: string }; return x.kind !== 'cant' ? null : x.action === 'be_blocked' ? 'help' : 'harm'; }
+    // Something the player itself gives up is a price, not harm aimed at anybody.
+    case 'lose_life': case 'sacrifice': case 'discard': case 'mill': return e.who === 'you' ? null : 'harm';
+    case 'damage': return e.to === 'you' ? null : 'harm';
     case 'phase_out': case 'attach': case 'fight': return null;
     default:
       if (HARM_KINDS.has(e.kind)) return 'harm';
