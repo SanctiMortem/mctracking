@@ -154,6 +154,12 @@ function tokenWords(t: { name?: string; power?: string; toughness?: string; colo
   return `${many ? count : `${an(body).split(' ')[0]} `}${body}${t.keywords?.length ? ` with ${t.keywords.join(', ')}` : ''}${state}`;
 }
 
+/** "2 untapped creatures you control", "up to 3 lands": an untargeted pick of several says how many. */
+function countedWords(s: ObjectSpec): string {
+  if (typeof s.count !== 'number' || s.count < 2 || !['a', 'another', 'chosen', 'up_to'].includes(s.quantifier)) return specWords(s);
+  return `${s.quantifier === 'up_to' ? 'up to ' : ''}${s.count} ${s.quantifier === 'another' ? 'other ' : ''}${specWords(s, true)}`;
+}
+
 /** What an effect does, in a few words, for "do it?" questions and the options of a choice ("put a creature card onto the battlefield"). */
 export function effectWords(e: import('../behaviour/types').Effect): string {
   const x = e as { kind: string } & Record<string, unknown>;
@@ -171,11 +177,12 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'gain_life': return `${who}gain ${amountWords(n)} life`;
     case 'lose_life': return `${who}lose ${amountWords(n)} life`;
     case 'set_life': return `${who}life total becomes ${amountWords(n)}`;
-    case 'sacrifice': return `${who}sacrifice ${what}`;
+    case 'sacrifice': return `${who}sacrifice ${x.what && typeof x.what === 'object' ? countedWords(x.what as ObjectSpec) : what}`;
     case 'destroy': return `destroy ${what}`;
     case 'exile': return `exile ${what}`;
     case 'bounce': return `return ${what} to ${x.to === 'hand' ? "its owner's hand" : `the ${String(x.to).replace('library_', '')} of its owner's library`}`;
-    case 'tap': case 'untap': case 'regenerate': case 'transform': return `${x.kind} ${what}`;
+    case 'tap': case 'untap': return `${x.kind} ${x.what && typeof x.what === 'object' ? countedWords(x.what as ObjectSpec) : what}`;
+    case 'regenerate': case 'transform': return `${x.kind} ${what}`;
     case 'phase_out': return `${what} phases out`;
     case 'counter_spell': return `counter ${what}`;
     case 'gain_control': return `gain control of ${what}`;
