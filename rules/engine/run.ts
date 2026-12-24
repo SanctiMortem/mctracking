@@ -822,7 +822,8 @@ export function settle(
         if (/\bEquipment\b/.test(sub)) return /\bcreature\b/i.test(on.typeLine.split(' — ')[0]) ? null : `${on.name ?? 'that permanent'} isn't a creature`;
         if (!/\bAura\b/.test(sub)) return null;
         // 303.4c: the Aura's "enchant …" no longer describes what it's on (as its own controller reads it).
-        const spec = enchantSpec(behaviourOf(c.copyOf ?? c.defId), c.faceIndex);
+        // (702.103b: a bestowed Aura has enchant creature; when that ends it is a creature again, 702.103f.)
+        const spec = c.chosen?.bestowed ? BESTOW_TARGET : enchantSpec(behaviourOf(c.copyOf ?? c.defId), c.faceIndex);
         // ("Enchant creature card in a graveyard" describes what it took, not what it's on now.)
         if (!spec || (spec.zone && spec.zone !== 'battlefield') || spec.noun === 'card') return null;
         return fitsObject({ ...spec, quantifier: 'a', zone: undefined }, on, { controller: c.controller, sourceIid: iid }) === false ? `it enchants only ${describeEnchant(spec)}` : null;
