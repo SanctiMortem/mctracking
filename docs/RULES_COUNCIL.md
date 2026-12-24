@@ -533,6 +533,8 @@ One defect is one row. When two areas reported the same defect, both ids are on 
 | J-112 | review-03 | 118.3 | 1 | A "yes" to a payment that could no longer be made was left to answer the next question. | fixed | judgesReview |
 | J-113 | review-04 | 601.2c, 601.2f | 2 | A target that makes a spell cost more was refused, with the lands there, when the spell was cast by Chandra, Torch of Defiance. | fixed | judgesReview |
 | J-114 | review-05 | 601.2a | 3 | "Reveal from your hand or library" offered the hand when its only card was the spell itself. | fixed | judgesReview |
+| J-115 | sims-10 | 613.8, 722.2b | 1 | A Spacecraft charged enough to be a creature, beside an older effect that changes types, stopped the engine: nothing on the stack could resolve. Found by a computer game that stalled; older than this council. | fixed | liveNight2Station: 613.8 beside 722.2b |
+| J-116 | sims-11 | 205.3i | 5 | Other players read "a a card or a card card" for "a Swamp or Forest card", because hidden card names are blanked. Found by the referee; older than this council. | fixed | judgesReview: J-116 |
 
 ### Counts
 
@@ -540,13 +542,13 @@ Counted from the table above by a script. A defect counts once, in the area of i
 
 | Severity | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|
-| 1 | 70 | 68 | 2 | 0 |
+| 1 | 71 | 69 | 2 | 0 |
 | 2 | 11 | 11 | 0 | 0 |
 | 3 | 6 | 6 | 0 | 0 |
 | 4 | 9 | 9 | 0 | 0 |
-| 5 | 12 | 11 | 1 | 0 |
+| 5 | 13 | 12 | 1 | 0 |
 | – | 6 | 0 | 0 | 6 |
-| **All** | **114** | **105** | **3** | **6** |
+| **All** | **116** | **107** | **3** | **6** |
 
 | Area | Sev | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|---|
@@ -574,9 +576,9 @@ Counted from the table above by a script. A defect counts once, in the area of i
 | Earlier open findings | 4 | 3 | 3 | 0 | 0 |
 | Earlier open findings | 5 | 3 | 2 | 1 | 0 |
 | Earlier open findings | – | 1 | 0 | 0 | 1 |
-| Simulations | 1 | 3 | 3 | 0 | 0 |
+| Simulations | 1 | 4 | 4 | 0 | 0 |
 | Simulations | 4 | 2 | 2 | 0 | 0 |
-| Simulations | 5 | 3 | 3 | 0 | 0 |
+| Simulations | 5 | 4 | 4 | 0 | 0 |
 | Simulations | – | 4 | 0 | 0 | 4 |
 | Payments | 1 | 11 | 11 | 0 | 0 |
 | Payments | 3 | 1 | 1 | 0 | 0 |

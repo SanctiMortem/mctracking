@@ -5031,6 +5031,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
   }
 }
 
+/** Also land types: "a Swamp or Forest card" names no card, so those words stay (205.3i). */
+const BASIC_LAND = /^(Plains|Island|Swamp|Mountain|Forest)$/;
 /**
  * A question's words as the other seats may read them: the name of a card that is in a hand or a
  * library (or face down) and nowhere public is replaced by "a card". The choice "as it enters"
@@ -5048,7 +5050,7 @@ export function publicWords(table: TableState, snap: RulesSnapshot | null | unde
   if (acting) { const n = nameAt(acting); if (n) open.add(n); }
   for (const p of table.players) for (const z of ['battlefield', 'graveyard', 'exile', 'command'] as const) for (const iid of p.zones[z]) { if (table.cards[iid]?.faceDown) continue; const n = nameAt(iid); if (n) open.add(n); }
   let out = text;
-  for (const n of [...hidden].sort((a, b) => b.length - a.length)) if (!open.has(n)) out = out.split(n).join('a card');
+  for (const n of [...hidden].sort((a, b) => b.length - a.length)) if (!open.has(n)) out = BASIC_LAND.test(n) ? out.replace(new RegExp(`\\b${n}\\b(?!(?: or \\w+)* cards?\\b)`, 'g'), 'a card') : out.split(n).join('a card');
   return out;
 }
 

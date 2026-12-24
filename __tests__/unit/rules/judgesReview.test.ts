@@ -2,6 +2,7 @@
 import type { CardDef } from '../../../game/types';
 import type { CardBehaviour } from '../../../rules/behaviour/types';
 import { Scene, eagerAnswer, type Placement } from '../../../rules/scripts/judge-sim/scene';
+import { publicWords } from '../../../rules/engine/live';
 jest.setTimeout(120000);
 const LANDS: CardDef[] = [['Forest', 'G'], ['Mountain', 'R'], ['Swamp', 'B'], ['Island','U']].map(([n, c]) => ({ id: n, name: n, typeLine: `Basic Land — ${n}`, oracleText: `({T}: Add {${c}}.)`, imageNormal: null, imageSmall: null, faces: null, colors: [] } as CardDef));
 const made = (name: string, typeLine: string, oracleText = '', extra: Partial<CardDef> = {}): CardDef => ({ id: name, name, typeLine, oracleText, imageNormal: null, imageSmall: null, faces: null, colors: [], manaCost: '{0}', manaValue: 0, ...extra });
@@ -99,4 +100,11 @@ for (const [what, def, abilities, use] of WAYS) for (const yes of [true, false])
   }
   expect(asked).toBe(1);
   expect(s.t.players[0].zones[yes ? 'command' : 'graveyard']).toContain(c);
+});
+
+test('J-116: a land type in a public question stays, a hidden card\'s name does not', () => {
+  const s = scene([{ hand: ['Swamp', 'Forest', 'Rat'], library: lib }, { library: lib }], [made('Rat', 'Creature')], {});
+  const words = (t: string) => publicWords(s.t, s.snap, t);
+  expect(words('You: reveal a Swamp or Forest card from your hand?')).toBe('You: reveal a Swamp or Forest card from your hand?');
+  expect(words('You: play Swamp or Rat?')).toBe('You: play a card or a card?');
 });
