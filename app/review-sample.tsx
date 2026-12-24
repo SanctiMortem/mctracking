@@ -26,6 +26,10 @@ const READ_ONLY: NarrationReview = {
   roast: noop,
   deleteRoast: noop,
   report: noop,
+  correct: noop,
+  undoCorrection: noop,
+  rewrite: noop,
+  notice: null,
 };
 
 export default function ReviewSampleScreen() {
