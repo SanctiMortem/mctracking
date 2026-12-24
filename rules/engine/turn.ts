@@ -258,7 +258,8 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         back.add(c.iid);
         if (!table.players.some((p) => p.zones.battlefield.includes(c.iid))) continue;
         tableEvents.push({ type: 'become_copy', seat, iid: c.iid, of: c.was });
-        overlayEvents.push({ type: 'copy_exceptions', iid: c.iid, exceptions: null });
+        // 613.2a: only this copy effect ends; the earlier one, with its exceptions, applies again.
+        overlayEvents.push({ type: 'copy_exceptions', iid: c.iid, exceptions: c.wasExceptions });
       }
       overlayEvents.push({ type: 'cleanup', seat, turn }); // 514.2
       break;
