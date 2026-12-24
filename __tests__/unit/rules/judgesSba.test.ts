@@ -306,3 +306,37 @@ describe('open-13: 2 life for a Phyrexian symbol at exactly 2 life (119.4, 704.3
     expect(g.t.players[0].lost).toBeTruthy();
   });
 });
+
+describe('sba-03 / open-13: state-based actions wait for the targets too', () => {
+  it('open-13 a targeted Phyrexian spell at 2 life, four seats: the target is chosen first, then the player loses', () => {
+    const g = table({ Dart: ['Instant', 'Dart deals 2 damage to any target.', undefined, 2, '{1}{R/P}'] }, [['Dart', 'Forest'], ['Bear'], [], []]);
+    g.put(0, 'Forest').put(1, 'Bear').act({ kind: 'start' });
+    setup(g, { type: 'life', seat: 0, delta: -38 });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Dart'), pay: { sources: [{ iid: g.field('Forest')[0], index: 0 }] } });
+    g.act({ kind: 'answer', seat: 0, answer: true });
+    expect(g.t.players[0].life).toBe(0);
+    expect(g.t.players[0].lost).toBeFalsy();
+    expect(offered(g)).toContain(g.field('Bear', 1)[0]);
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear', 1)[0]] as never });
+    expect(g.t.players[0].lost).toBeTruthy();
+    expect(g.snap.pending).toBeFalsy();
+    expect(g.snap.stack.items).toHaveLength(0);
+    expect(g.snap.sbaHeld).toBeUndefined();
+  });
+
+  it('sba-03 a cost that can not be paid is refused before a target is asked; a card discarded to pay is no target', () => {
+    const dig = { kind: 'return_from_graveyard', what: { quantifier: 'target', zone: 'graveyard', controller: 'you', noun: 'card' }, to: 'hand' } as Effect;
+    const g = table({ Crypt: ['Artifact', ''] }, [['Crypt', 'Relic', 'Bear'], []], { Crypt: rec('Crypt', [{ kind: 'activated', costs: [{ kind: 'discard', amount: 1 }], isManaAbility: false, effects: [dig] }]) });
+    g.put(0, 'Crypt');
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Relic')], to: 'graveyard' });
+    g.act({ kind: 'start' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field('Crypt')[0], index: 0 });
+    expect(offered(g).map((i) => nameOf(g, i))).toEqual(['Relic']);
+    g.act({ kind: 'answer', seat: 0, answer: [offered(g)[0]] as never });
+    settle(g);
+    expect(names(g, 'hand')).toEqual(['Relic']);
+    expect(names(g, 'graveyard')).toEqual(['Bear']);
+    setup(g, { type: 'move', seat: 0, iids: [g.hand('Relic')], to: 'graveyard' });
+    expect(g.refusal({ kind: 'activate', seat: 0, iid: g.field('Crypt')[0], index: 0 })).toMatch(/not enough cards to discard/);
+  });
+});

@@ -324,3 +324,22 @@ it('casting-06: distributed counters are announced the same way', () => {
   settle(g);
   expect([g.t.cards[ogre].counters['+1/+1'], g.t.cards[bear].counters['+1/+1']]).toEqual([1, 2]);
 });
+
+// open-13, for "pay life equal to its mana value rather than its mana cost".
+it('open-13: paying life instead of the mana cost at exactly that much life: the target is chosen, then the player loses (119.4, 704.3)', () => {
+  const g = table({ ...CARDS, Vault: ['Enchantment', '', undefined, 1], Dart: ['Instant', '', undefined, 2, '{1}{R}'] }, [['Vault', 'Dart'], ['Bear']], {
+    Vault: rec('Vault', [{ kind: 'static', effect: { kind: 'play_from', who: 'you', what: { quantifier: 'a', noun: 'card', exiledWith: 'this' }, zone: 'exile', mode: 'play', lifeForCost: true } } as unknown as Ability]),
+    Dart: spell('Dart', [KILL]),
+  });
+  field(g, 0, 'Vault');
+  field(g, 1, 'Bear');
+  g.act({ kind: 'start' });
+  const dart = g.hand('Dart');
+  setup(g, { type: 'move', seat: 0, iids: [dart], to: 'exile' }, { type: 'life', seat: 0, delta: 2 - g.t.players[0].life });
+  g.t = { ...g.t, cards: { ...g.t.cards, [dart]: { ...g.t.cards[dart], chosen: { exiledWith: g.field('Vault')[0] } } } };
+  g.act({ kind: 'cast', seat: 0, iid: dart });
+  expect(g.t.players[0].life).toBe(0);
+  expect(g.t.players[0].lost).toBeFalsy();
+  g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear', 1)[0]] as never });
+  expect(g.t.players[0].lost).toBeTruthy();
+});

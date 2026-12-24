@@ -50,6 +50,17 @@ export function maxHandSize(view: EngineView | undefined, behaviourOf: Behaviour
   return { max: max === null ? null : Math.max(0, max), why };
 }
 
+/**
+ * Whom a static "skip" covers (614.10: every player it names, whoever controls it): "you" its controller,
+ * "each player" everyone ("Players skip their untap steps"), "each opponent" / "each other player" the others.
+ */
+function skipCovers(who: string, controller: SeatId, seat: SeatId): boolean {
+  if (who === 'you') return seat === controller;
+  if (who === 'each_player') return true;
+  if (who === 'each_opponent' || who === 'each_other_player' || who === 'opponent') return seat !== controller;
+  return false;
+}
+
 /** Steps in which players get priority (502.4 untap and 514.3 cleanup don't, normally). */
 export function hasPriority(step: Step): boolean {
   return step !== 'untap' && step !== 'cleanup';
@@ -178,7 +189,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   const skips = (what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main') => {
     const once = (view?.overlay.skips ?? []).some((x) => x.seat === seat && x.what === what);
     if (once) { overlayEvents.push({ type: 'skip', seat, what, used: true }); return true; }
-    return !!view && !!combat?.behaviourOf && activeStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'));
+    return !!view && !!combat?.behaviourOf && activeStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && skipCovers(s.effect.who, s.controller, seat));
   };
   if (!newTurn) {
     // (Said to the table, so nobody wonders where the step went.)
@@ -193,6 +204,8 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   const turn = newTurn ? table.turn + 1 : table.turn;
   switch (step) {
     case 'untap':
+      // 614.10: a skipped untap step doesn't happen at all: nothing phases (502.1) and nothing untaps (502.3).
+      if (skips('untap')) { manual.push(`${table.players[seat]?.name} skips this untap step`); break; }
       // 502.1: the active player's phased-out permanents phase in first (those phased out on their own:
       // what's attached to them comes along, 702.26h), then 502.3 everything untaps. (Day/night, 502.2, isn't modelled: said when a daybound card is first seen.)
       {
@@ -205,7 +218,6 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         const out = combat ? table.players.flatMap((p) => p.zones.battlefield).filter((iid) => table.cards[iid]?.controller === seat && has(iid)) : [];
         if (out.length) { tableEvents.push({ type: 'phase', seat, iids: out, out: true }); manual.push(`${out.map((iid) => publicName(table, iid, 'a permanent')).join(', ')}: phased out (phasing, 502.1)`); }
       }
-      if (skips('untap')) { manual.push(`${table.players[seat]?.name} skips this untap step`); break; }
       // (What "doesn't untap" and stun counters, 122.1d, are sorted out as the event is replaced: rules/engine/replace.ts.)
       tableEvents.push({ type: 'untap_all', seat });
       // "Untap all permanents you control during each other player's untap step" (Seedborn Muse).
