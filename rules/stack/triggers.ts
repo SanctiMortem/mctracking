@@ -155,6 +155,8 @@ export interface Listener {
    * in any other zone (712.8a), the face being cast for a spell (712.8c). Absent (old callers): every face.
    */
   face?: number;
+  /** Which time it has been on the battlefield (`overlay.entered` seq), when that isn't what the overlay says now (it left in this batch). */
+  entered?: number;
   /** The players chosen as it entered ("choose two players"). */
   chosenPlayers?: SeatId[];
   /** A permanent that is a copy of another (707.2): the kinds of choice it made itself as it entered. A linked ability about a choice it never made does nothing (607.2d). */
@@ -611,6 +613,8 @@ function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], dou
 
 export interface DetectOptions {
   memory?: TurnMemory;
+  /** Which time a listener has been on the battlefield (400.7): part of what "only once each turn" is remembered by. */
+  entered?: (listener: Listener) => number;
   /** Evaluate an intervening "if" for a listener (603.4); null = can't tell. */
   condition?: (c: Condition, listener: Listener, context: TriggerContext) => boolean | null;
   /** The spell just cast, when its own "when you cast this" abilities should listen (zone 'stack'). */
@@ -684,7 +688,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (ofChosen && !l.copyChose!.includes(ofChosen)) return;
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
         if (!m) return;
-        const key = `${l.iid}:${face}:${index}`;
+        // 400.7: with which time it has been on the battlefield: one that left and came back is a new object, whose
+        // "only once each turn" and "for the first time each turn" start afresh.
+        const key = `${l.iid}:${opts.entered?.(l) ?? l.entered ?? 0}:${face}:${index}`;
         const context = contextOf(ev);
         const caveats: string[] = [];
 

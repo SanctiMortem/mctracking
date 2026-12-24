@@ -501,7 +501,10 @@ function delayedMatches(dl: Delayed, ev: GameEvent, table: TableState): boolean 
   const te = dl.event;
   if (te.on === 'step') {
     if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
-    const later = table.turn > dl.turn || (table.turn === dl.turn && STEP_ORDER.indexOf(ev.step) > STEP_ORDER.indexOf(dl.step ?? ''));
+    // (500.8: with additional combat phases the turn goes back from the second main phase, or the end of combat, into
+    // combat: a step from combat to the second main phase that begins after this was made there is later, whatever its place.)
+    const again = (x: string | undefined) => STEP_ORDER.indexOf(x ?? '') >= STEP_ORDER.indexOf('beginning_of_combat') && STEP_ORDER.indexOf(x ?? '') <= STEP_ORDER.indexOf('main2');
+    const later = table.turn > dl.turn || (table.turn === dl.turn && (STEP_ORDER.indexOf(ev.step) > STEP_ORDER.indexOf(dl.step ?? '') || (again(ev.step) && again(dl.step))));
     if (!later) return false;
     switch (te.whose) {
       case 'next': case 'each': return true;
@@ -530,6 +533,7 @@ export function detectAndRemember(
   const d = detectTriggers(events, lookBack, lookForward, {
     memory,
     spell,
+    entered: (l) => l.entered ?? (l.zone === 'battlefield' ? overlay.entered?.[l.iid]?.seq : undefined) ?? 0,
     condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
     amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
     // As it last was on the battlefield when the event is its own leaving (603.10a); else as it is now.
@@ -712,6 +716,11 @@ export function settle(
     // "Tokens created with this" / "cards exiled with this": noted on the token or card (it forgets when it moves on).
     const by = isFirstBatch && options.by && out.table.cards[options.by] ? options.by : null;
     const marks = by ? madeWith(first.table, by, first.happened, replaced, behaviourOf) : [];
+    // 400.7, 607.2a: a permanent that enters with an id seen before is a new object: the cards its old self exiled aren't "exiled with" it.
+    if (entered.length) for (const p of first.table.players) for (const iid of p.zones.exile) {
+      const host = first.table.cards[iid]?.chosen?.exiledWith;
+      if (host && entered.includes(host) && !marks.some((m) => m.type === 'choose' && m.iid === iid && m.key === 'exiledWith')) marks.push({ type: 'choose', seat: first.table.cards[iid].owner, iid, key: 'exiledWith', value: null });
+    }
     const second = entry.length || marks.length
       ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }) : [])], overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
@@ -734,18 +743,33 @@ export function settle(
     const wasHere = new Set(before.players.flatMap((p) => p.zones.battlefield));
     const left = new Set(replaced.flatMap((e) => (e.type === 'move' && e.to !== 'battlefield' ? e.iids : [])));
     const flickered = new Set(arrived.filter((iid) => wasHere.has(iid) && left.has(iid)));
-    if (flickered.size) overlay = forgetObjects(overlay, flickered, seqBefore);
-    // Layer 2: put the table's controllers in line with control effects (613.1b).
-    let synced = table;
-    const chars = charsFor({ table, overlay }, behaviourOf);
-    const moved: string[] = [];
-    for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
-      const want = chars(iid)?.controller;
-      // 800.4c: the effect that gave it to someone else ended and the player it would go back to has left: it is exiled.
-      if (want !== undefined && want !== table.cards[iid].controller && table.players[want]?.lost && table.players.filter((p) => !p.lost).length > 1) { synced = applyRecorded(synced, { type: 'move', seat: table.cards[iid].owner, iids: [iid], to: 'exile' }); continue; }
-      if (want !== undefined && want !== table.cards[iid].controller) { synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want }); moved.push(iid); }
+    if (flickered.size) {
+      overlay = forgetObjects(overlay, flickered, seqBefore);
+      // What the new object is a copy of was chosen as it entered (707.9), in this very batch: that stays.
+      for (const e of overlayOut) if (e.type === 'copy_exceptions' && flickered.has(e.iid)) overlay = applyOverlay(overlay, e);
     }
-    if (moved.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: moved, turn: table.turn, base: Object.fromEntries(moved.map((iid) => [iid, table.cards[iid].controller])) });
+    // Layer 2: put the table's controllers in line with control effects (613.1b).
+    // One control effect can depend on another ("you control enchanted creature" works for whoever controls the Aura
+    // now, 303.4e, 613.8): repeated from the table as it then is until nothing moves. (Bounded: effects that chase each other.)
+    let synced = table;
+    let chars = charsFor({ table, overlay }, behaviourOf);
+    const moved: string[] = [];
+    for (let pass = 0; pass < 6; pass++) {
+      const from = synced;
+      const now: string[] = [];
+      for (const iid of from.players.flatMap((p) => p.zones.battlefield)) {
+        const want = chars(iid)?.controller;
+        if (want === undefined || want === from.cards[iid].controller) continue;
+        // 800.4c: the effect that gave it to someone else ended and the player it would go back to has left: it is exiled.
+        if (from.players[want]?.lost && from.players.filter((p) => !p.lost).length > 1) { synced = applyRecorded(synced, { type: 'move', seat: from.cards[iid].owner, iids: [iid], to: 'exile' }); continue; }
+        synced = applyRecorded(synced, { type: 'control', seat: want, iid, controller: want });
+        now.push(iid);
+      }
+      if (now.length) overlay = applyOverlay(overlay, { type: 'control_changed', iids: now, turn: from.turn, base: Object.fromEntries(now.map((iid) => [iid, from.cards[iid].controller])) });
+      for (const iid of now) if (!moved.includes(iid)) moved.push(iid);
+      if (synced === from) break;
+      chars = charsFor({ table: synced, overlay }, behaviourOf);
+    }
     // 506.4: an attacker or blocker whose controller changed, or that stopped being a creature (or became a battle), is removed from combat.
     if (overlay.combat) {
       const leavers = [...overlay.combat.attackers.map((a) => a.iid), ...Object.keys(overlay.combat.blockers)].filter((iid) => {
@@ -771,8 +795,12 @@ export function settle(
       const to = back?.kind === 'move' && typeof back.to === 'string' && back.to !== 'library_top' && back.to !== 'library_bottom' ? back.to : 'battlefield';
       for (const iid of dl.objects) if (synced.cards[iid] && synced.players.some((p) => p.zones.exile.includes(iid))) if (to === 'battlefield' && cantEnter(synced, iid)) out.notes.push(cantEnter(synced, iid)!); else backNow.push({ type: 'move', seat: synced.cards[iid].owner, iids: [iid], to: to as ZoneId, ...(to === 'battlefield' ? { put: true } : {}) });
     }
+    // 400.7: a permanent as it was before this batch (603.10a) counts its once-a-turn triggers as the object it then was.
+    const enteredBefore = out.overlay.entered;
+    const lookBack = grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf))
+      .map((l) => (l.zone === 'battlefield' && enteredBefore?.[l.iid]?.seq !== overlay.entered?.[l.iid]?.seq ? { ...l, entered: enteredBefore?.[l.iid]?.seq ?? 0 } : l));
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
-      grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf)), grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
+      lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf);
     out.table = synced;
     out.overlay = d.overlay;
     // 702.131b: ascend. "Any time you control ten or more permanents": no stack, checked like a state-based action.
