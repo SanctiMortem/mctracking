@@ -34,7 +34,7 @@ import { exiledWithGrant, playerCant } from '@/rules/engine/restrictions';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { choosePayment, type FilterSource } from './pay';
-import { targetCheck, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
@@ -202,6 +202,19 @@ export class AiPlayer implements Opponent {
     // …and the card that comes first gets a push.
     if (this.planRules(view, iid, 'cast_before').length) score += 3;
     return score;
+  }
+  /** Ward (702.21a) it can't pay with this much mana left (or this little life, or this small a hand): the spell would be countered. */
+  private warded(view: TableState, chars: CharsOf, iid: string, spare: number): boolean {
+    const kws = chars(iid)?.keywords ?? [];
+    if (!kws.some((k) => /^ward\b/i.test(k))) return false;
+    const me = view.players[this.seat];
+    let mana = 0, life = 0, cards = 0;
+    for (const w of wardsOf(view, this.behaviourOf, iid, kws)) for (const c of w.costs ?? []) {
+      if (c.kind === 'mana') mana += costTotal(parseCost(c.mana));
+      else if (c.kind === 'pay_life' && typeof c.amount === 'number') life += c.amount;
+      else if (c.kind === 'discard') cards += typeof c.amount === 'number' ? c.amount : 1;
+    }
+    return mana > Math.max(0, spare) || (life > 0 && life >= me.life) || cards > me.zones.hand.length;
   }
   /** Extra worth as a removal target, by the plan's order of what to remove first. */
   private targetBonus(view: TableState, chars: CharsOf, iid: string): number {
@@ -1125,13 +1138,16 @@ export class AiPlayer implements Opponent {
     if (!slots.length) return null;
     const me = view.players[this.seat];
     let best = -1;
+    // What is left for ward once the spell is paid (the card in hand; an ability's cost isn't known here).
+    const def = view.defs[view.cards[iid]?.defId];
+    const spare = this.available(view) - (view.cards[iid] && !view.players.some((p) => p.zones.battlefield.includes(iid)) ? def?.manaValue ?? 0 : 0);
     for (const sl of slots) {
       const e = effects[sl.effectIndex];
       const inside = flat([e]);
       const onlyDestroys = inside.some((y) => y.kind === 'destroy') && !inside.some((y) => ['exile', 'bounce', 'shuffle', 'sacrifice', 'gain_control'].includes(y.kind));
       const n = this.damageAmount([e]);
       for (const i of fitting(sl.spec!, this.uctx(view, iid))) {
-        if (view.cards[i]?.controller === this.seat) continue;
+        if (view.cards[i]?.controller === this.seat || this.warded(view, chars, i, spare)) continue;
         if ((onlyDestroys || n !== null) && this.kw(chars, i, 'indestructible')) continue;
         if (n !== null && this.isCreature(chars, i) && this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0) > n) continue;
         best = Math.max(best, this.threat(view, chars, i) + this.targetBonus(view, chars, i));
@@ -1663,7 +1679,7 @@ export class AiPlayer implements Opponent {
           // A player among the targets ("any target"): when it is lethal, or when no creature would die of it.
           const life = (i: string) => view.players[ctl(i) ?? -1]?.life ?? 99;
           const tv = (i: string) => (/^p\d+$/.test(i) ? (harmful && dmg !== null ? (life(i) <= dmg ? 1000 : 60 - life(i) * 0.1) : 0)
-            : harmful && ctl(i) !== this.seat ? this.threat(view, chars, i) + this.targetBonus(view, chars, i) + (futile(i) ? -200 : killable(i) ? 100 : 0)
+            : harmful && ctl(i) !== this.seat ? this.threat(view, chars, i) + this.targetBonus(view, chars, i) + (futile(i) || this.warded(view, chars, i, this.available(view)) ? -200 : killable(i) ? 100 : 0)
             : val(i) + (untaps && view.cards[i]?.tapped ? 100 : 0) + (forNow && this.attackReady(view, chars, i) ? 100 : 0));
           const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));

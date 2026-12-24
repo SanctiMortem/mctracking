@@ -819,3 +819,32 @@ describe('PC-54: from the second audit', () => {
     expect(p.answer(view, q, g.snap)).toEqual([0, 1]);
   });
 });
+
+describe('PC-55: costs from the graveyard, ward, "target opponent" and then nothing', () => {
+  it('escape: the card itself is no part of its cost (two others needed)', () => {
+    const extra: Record<string, CardSpec> = { Riser: ['Creature — Giant', '', ['6', '6'], 2, '{1}{G}'] };
+    const recs = { Riser: rec('Riser', [{ kind: 'keyword', name: 'escape', param: '{G}{G}', cost: [{ kind: 'mana', mana: '{G}{G}' }, { kind: 'exile', what: { quantifier: 'another', noun: 'card', zone: 'graveyard', controller: 'you', count: 2 } }] } as never]) };
+    const at = (yard: string[]) => {
+      const g = game([['Forest', 'Forest', 'Riser', ...yard], []], [['Forest', 'Forest'], []], extra, recs);
+      for (const n of ['Riser', ...yard]) g.t = apply(g.t, { type: 'move', seat: 0, iids: [g.hand(n)], to: 'graveyard' });
+      return g;
+    };
+    const no = at(['Brute']), yes = at(['Brute', 'Wall']);
+    expect(decide(no, ai(no))?.kind).not.toBe('cast');
+    expect(decide(yes, ai(yes))).toMatchObject({ kind: 'cast', iid: yes.t.players[0].zones.graveyard.find((i) => yes.t.defs[yes.t.cards[i].defId].name === 'Riser') });
+  });
+  it('ward {3}: no removal for it without the mana; with the mana, yes', () => {
+    const extra: Record<string, CardSpec> = { Shy: ['Creature — Elk', 'Ward {3}', ['6', '6'], 6, '{5}{G}'] };
+    const recs = { Shy: rec('Shy', [{ kind: 'keyword', name: 'ward', param: '{3}', cost: [{ kind: 'mana', mana: '{3}' }] } as never]) };
+    const poor = scene(['Fell Word'], ['Forest', 'Forest'], ['Shy'], extra, recs);
+    expect(decide(poor, ai(poor))?.kind).not.toBe('cast');
+    const rich = scene(['Fell Word'], Array(5).fill('Forest'), ['Shy'], extra, recs);
+    expect(decide(rich, ai(rich))).toMatchObject({ kind: 'cast', iid: rich.hand('Fell Word') });
+  });
+  it('"target opponent", then a count that is 0: not cast', () => {
+    const recs = { Gather: spell('Gather', [{ kind: 'target', who: 'target_opponent' } as never, { kind: 'return_from_graveyard', what: { quantifier: 'up_to_target', countAmount: { countOf: { quantifier: 'each', noun: 'permanent', colors: ['black'], controller: 'target_player' } }, noun: 'card', zone: 'graveyard', controller: 'you' }, to: 'hand' } as never]) };
+    const g = game([['Forest', 'Forest', 'Gather', 'Brute'], ['Pup']], [['Forest', 'Forest'], ['Pup']], { Gather: SORC('{1}{G}', 2) }, recs);
+    g.t = apply(g.t, { type: 'move', seat: 0, iids: [g.hand('Brute')], to: 'graveyard' });
+    expect(decide(g, ai(g))?.kind).not.toBe('cast');
+  });
+});

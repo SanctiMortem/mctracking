@@ -302,6 +302,8 @@ export function seqNothing(effects: Effect[], cx: UsefulCtx): string | null {
   if (!effects.length) return null;
   let first: string | null = null;
   for (const e of effects) {
+    // "Target opponent": only says who; what is done to them comes next.
+    if (e.kind === 'target' && effects.length > 1) continue;
     // "… for each card exiled this way", after effects that all do nothing: none.
     const w: string | null = first && /"ref":"[a-z_]+_this_way"/.test(JSON.stringify(e)) && e.kind !== 'if' ? first : doesNothing(e, cx);
     if (w === null) return null;
@@ -332,7 +334,9 @@ export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | 
         if (!what || what.quantifier === 'this' || what.quantifier === 'that') break;
         const zone = what.zone ?? 'battlefield';
         const spec = { ...what, quantifier: what.quantifier === 'another' ? 'another' : 'a', controller: zone === 'battlefield' ? 'you' : what.controller, ...(zone !== 'battlefield' && !what.owner && !what.controller ? { owner: 'you' } : {}) } as ObjectSpec;
-        const n = fittingCount(spec, cx);
+        let n = fittingCount(spec, cx);
+        // (The card itself, cast from that zone, is no part of its own cost: escape's "other cards".)
+        if (n && zone !== 'battlefield' && cx.sourceIid && cx.view.players[cx.seat]?.zones[zone as 'graveyard']?.includes(cx.sourceIid)) n -= 1;
         const need = c.kind === 'exile' && c.amount !== undefined ? amountNow(c.amount, cx) ?? 1 : typeof what.count === 'number' ? what.count : what.quantifier === 'any_number' ? 0 : 1;
         if (n !== null && n < need) return `nothing to ${c.kind.replace(/_/g, ' ')} for its cost`;
         break;
