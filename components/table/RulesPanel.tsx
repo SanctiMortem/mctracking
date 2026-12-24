@@ -24,7 +24,7 @@ import type { SeatId, Step, TableState } from '@/game';
 import { makesWords, type FloatSource, type RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { addPool, MANA_KEYS, payFromPool, poolText, poolTotal, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
+import { addPool, MANA_KEYS, payFromPool, poolText, poolTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { passLevelOf } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
@@ -512,6 +512,171 @@ export function pickedPool(sources: ManaSource[], picked: string[], colors: Reco
   return pool;
 }
 
+/** The sources of a pay sheet, grouped by what they make: tap a group to use one more of it (a dual asks which colour), "used −" to use one less. */
+function SourceGroups({ state, sources, picked, setPicked, setColors, choosing, setChoosing }: {
+  state: TableState; sources: ManaSource[]; picked: string[]; setPicked: React.Dispatch<React.SetStateAction<string[]>>; setColors: React.Dispatch<React.SetStateAction<Record<string, ManaKey>>>;
+  /** The group whose colour is being asked. */ choosing: string | null; setChoosing: (key: string | null) => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const use = (g: PayGroup, color?: ManaKey) => {
+    const next = g.sources.find((s) => !picked.includes(s.iid));
+    if (!next) return;
+    if (g.options?.length && !color) { setChoosing(g.key); return; }
+    setChoosing(null);
+    setPicked((p) => [...p, next.iid]);
+    if (color) setColors((c) => ({ ...c, [next.iid]: color }));
+  };
+  const drop = (g: PayGroup) => {
+    const last = [...picked].reverse().find((iid) => g.sources.some((s) => s.iid === iid));
+    if (last) setPicked((p) => p.filter((x) => x !== last));
+  };
+  return (
+    <>
+      {payGroups(state, sources).map((g) => {
+        const used = g.sources.filter((s) => picked.includes(s.iid)).length;
+        const left = g.sources.length - used;
+        return (
+          <View key={g.key}>
+            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${g.names.join(', ')}: ${left} of ${g.sources.length} untapped${used ? `, ${used} used` : ''}`}
+              style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && styles.disabled]}>
+              <SourcePips makes={g.makes} options={g.options} size={24} />
+              <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
+              <Text style={styles.payNames} numberOfLines={1}>{g.names.join(', ')}</Text>
+              {used ? (
+                <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Use one less ${g.names[0]}`} style={styles.payUsed}>
+                  <Text style={styles.payUsedText}>{`${used} used  −`}</Text>
+                </Pressable>
+              ) : null}
+            </Pressable>
+            {choosing === g.key ? (
+              <View style={styles.payChoose}>
+                <Text style={styles.hint}>Which colour?</Text>
+                {g.options!.map((k) => (
+                  <Pressable key={k} onPress={() => use(g, k)} accessibilityRole="button" accessibilityLabel={`Make ${manaName(k)}`} hitSlop={6}>
+                    <Pip k={k} size={30} />
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </>
+  );
+}
+
+/** "{2}", "{2} + 2 life": all a payment asks for, in the app's language. */
+const askedCost = (q: PayQuestion, x?: number) => {
+  const also = q.mana?.also;
+  const life = also && /^(\d+) life$/.exec(also);
+  const mana = (q.mana?.cost ?? q.costs).replace(/\{X\}/gi, x === undefined ? '{X}' : `{${x}}`);
+  return also ? `${mana} + ${life ? tw('resolvePay.life', { n: life[1] }) : also}` : mana;
+};
+type PayQuestion = Extract<Question, { kind: 'pay' }>;
+
+/** "Pay {G} to draw a card?": a payment asked for while something resolves, and what it buys (or what happens without it), in the app's language. */
+export function payTitle(q: PayQuestion): string {
+  const cost = askedCost(q);
+  const b = q.buys;
+  if (!b) return tw('resolvePay.plain', { cost });
+  const s = b.say;
+  const n = s?.n ?? 1;
+  const name = s?.name ?? '';
+  if (b.pay) {
+    if (s?.do === 'draw') return tw(n === 1 ? 'resolvePay.toDraw' : 'resolvePay.toDrawMany', { cost, n });
+    if (s?.do === 'token') return tw('resolvePay.toToken', { cost, name });
+    return tw('resolvePay.to', { cost, words: b.words });
+  }
+  if (s?.do === 'draw') return tw(n === 1 ? 'resolvePay.orDraw' : 'resolvePay.orDrawMany', { cost, n });
+  if (s?.do === 'token') return s.by ? tw('resolvePay.orTheirToken', { cost, name, by: s.by }) : tw('resolvePay.orToken', { cost, name });
+  if (s?.do === 'countered') return tw('resolvePay.orCountered', { cost, name });
+  if (s?.do === 'sacrificed') return tw('resolvePay.orSacrificed', { cost, name });
+  if (s?.do === 'lose_life') return tw('resolvePay.orLoseLife', { cost, n });
+  return tw('resolvePay.or', { cost, words: b.words });
+}
+
+/**
+ * A cost asked for while a spell or ability resolves (118.12), inside the question: tap the sources (floating mana is
+ * used first), choose X, or don't pay. All of it is paid or nothing is. "I paid another way" stays last, asks twice,
+ * and tells everyone.
+ */
+function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rules: RulesControls; q: PayQuestion; answer: (a: Answer) => void; skip: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [x, setX] = useState(0);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [colors, setColors] = useState<Record<string, ManaKey>>({});
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const [sure, setSure] = useState(false);
+  const { resolvePay, snap } = rules;
+  // (`snap`: what is untapped and floating is read again after any step.)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ask = useMemo(() => resolvePay?.(q, x) ?? null, [resolvePay, snap, q, x]);
+  useEffect(() => { setPicked(ask?.suggested ?? []); setColors({}); setChoosing(null); }, [ask]);
+  if (!ask) return null;
+  const pool = snap.pool?.[String(SEAT)];
+  const floating = poolTotal(pool) > 0;
+  const chosen = ask.sources.filter((s) => picked.includes(s.iid)).map((s) => { const c = colors[s.iid]; return c && s.makes.any ? { ...s, options: [c] } : s; });
+  const covers = [ask.parts, ...(ask.lifeParts ? [ask.lifeParts] : [])].some((parts) => sourcesCover(pool, parts, chosen));
+  const paying = addPool(pool, pickedPool(ask.sources, picked, colors));
+  const cost = askedCost(q, ask.x);
+  const names = [...new Set(chosen.map((s) => nameOf(state, s.iid)))].map((n) => { const k = chosen.filter((s) => nameOf(state, s.iid) === n).length; return k > 1 ? `${n} ×${k}` : n; }).join(', ');
+  const withX = ask.x !== undefined ? { x: ask.x } : {};
+  const pay = () => answer({ sources: chosen.map((s) => ({ iid: s.iid, index: s.index, ...(colors[s.iid] ? { color: colors[s.iid] } : {}) })), ...withX });
+  const others = rules.floatSources?.().some((f) => !f.disabled && f.iids.some((iid) => !ask.sources.some((s) => s.iid === iid && s.index === f.index)));
+  const dont = <Row key="dont" primary={!covers} label={tw('resolvePay.dont')} onPress={() => answer(false)} />;
+  return (
+    <>
+      {ask.x !== undefined ? (
+        <View style={styles.payLine} accessibilityLabel={`X = ${ask.x}`}>
+          <Text style={styles.payCount}>X</Text>
+          <Row label="−" disabled={ask.x <= 0} onPress={() => setX((v) => Math.max(0, v - 1))} />
+          <Text style={styles.payCount}>{ask.x}</Text>
+          <Row label="+" onPress={() => setX((v) => v + 1)} />
+        </View>
+      ) : null}
+      <View style={styles.payHead}>
+        <CostPips cost={ask.x !== undefined ? ask.cost.replace(/\{X\}/gi, ask.x ? `{${ask.x}}` : '') || '{0}' : ask.cost} size={26} />
+        {q.mana?.also ? <Text style={styles.hint}>{`+ ${cost.split(' + ').slice(1).join(' + ')}`}</Text> : null}
+      </View>
+      {floating ? (
+        <View style={styles.payLine}>
+          <Text style={styles.hint}>{tw('resolvePay.floating')}</Text>
+          <PoolPips pool={pool} size={18} />
+        </View>
+      ) : null}
+      {(ask.tied ?? []).map((t, i) => (
+        <View key={`tied-${i}`} style={styles.payLine}>
+          <TiedPips mana={t.mana} label={t.label} size={18} dim={t.pays === 'no'} />
+          <Text style={styles.hint}>{t.pays === 'yes' ? (t.used ? tw('mana.paysFirst', { n: t.used }) : tw('mana.notNeeded')) : t.pays === 'ask' ? tw('mana.willAsk') : tw('mana.cantPay')}</Text>
+        </View>
+      ))}
+      {ask.suggested === null ? <Text style={styles.hint}>{tw(others ? 'resolvePay.makeFirst' : 'resolvePay.notEnough')}</Text> : null}
+      <SourceGroups state={state} sources={ask.sources} picked={picked} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
+      {poolTotal(paying) ? (
+        <View style={styles.payLine}>
+          <Text style={styles.hint}>{tw(covers ? 'resolvePay.paying' : 'resolvePay.short')}</Text>
+          <PoolPips pool={paying} size={18} />
+        </View>
+      ) : null}
+      {covers ? <Row primary label={names ? tw('resolvePay.payTapping', { cost, names }) : tw('resolvePay.pay', { cost })} onPress={pay} /> : <Row disabled label={tw('resolvePay.pay', { cost })} onPress={() => {}} />}
+      {dont}
+      {others ? <Row label={tw('resolvePay.makeMana')} hint={tw('resolvePay.makeManaHint')} onPress={() => rules.openManaSheet(true)} /> : null}
+      <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={skip} />
+      {sure ? (
+        <>
+          <Text style={styles.warn}>{tw('resolvePay.selfSure', { cost: askedMana(q, ask.x) })}</Text>
+          <Row label={tw('resolvePay.selfYes')} onPress={() => answer({ self: true, ...withX })} />
+          <Row label={tw('resolvePay.back')} onPress={() => setSure(false)} />
+        </>
+      ) : <Row label={tw('resolvePay.self')} hint={tw('resolvePay.selfHint')} onPress={() => setSure(true)} />}
+    </>
+  );
+}
+const askedMana = (q: PayQuestion, x?: number) => (q.mana?.cost ?? '').replace(/\{X\}/gi, x === undefined ? '{X}' : `{${x}}`);
+
+/** "Pay 3 life", "Sacrifice a land": the yes of a payment question. */
+const payWords = (costs: string) => (/^(sacrifice|discard|return|exile|tap|untap|mill|remove|reveal|put)\b/i.test(costs) ? `${costs[0].toUpperCase()}${costs.slice(1)}` : `Pay ${costs}`);
+
 /**
  * The pay sheet: the cost as pips, your untapped sources grouped by what they make (tap a group to
  * use one more of it; a dual or any-colour source asks which colour), what you're paying as pips,
@@ -534,19 +699,6 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const covers = payFromPool(paying, ask.parts) !== null;
   const name = ask.backFace?.name ?? nameOf(state, ask.iid);
   const verb = ask.kind === 'cast' ? 'cast' : ask.kind === 'turn_up' ? 'turn face up' : ask.kind === 'unlock' ? 'unlock' : 'activate';
-  const groups = payGroups(state, ask.sources);
-  const use = (g: PayGroup, color?: ManaKey) => {
-    const next = g.sources.find((s) => !picked.includes(s.iid));
-    if (!next) return;
-    if (g.options?.length && !color) { setChoosing(g.key); return; }
-    setChoosing(null);
-    setPicked((p) => [...p, next.iid]);
-    if (color) setColors((c) => ({ ...c, [next.iid]: color }));
-  };
-  const drop = (g: PayGroup) => {
-    const last = [...picked].reverse().find((iid) => g.sources.some((s) => s.iid === iid));
-    if (last) setPicked((p) => p.filter((x) => x !== last));
-  };
   const autoPay = ask.suggested;
   const go = () => rules.pay(ask, { sources: picked, colors });
   const m = ask.modes;
@@ -620,35 +772,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         </View>
       ))}
       {autoPay === null ? <Text style={styles.hint}>Your untapped sources can't cover it all: pay the rest by hand.</Text> : null}
-      {groups.map((g) => {
-        const used = g.sources.filter((s) => picked.includes(s.iid)).length;
-        const left = g.sources.length - used;
-        return (
-          <View key={g.key}>
-            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${g.names.join(', ')}: ${left} of ${g.sources.length} untapped${used ? `, ${used} used` : ''}`}
-              style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && styles.disabled]}>
-              <SourcePips makes={g.makes} options={g.options} size={24} />
-              <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
-              <Text style={styles.payNames} numberOfLines={1}>{g.names.join(', ')}</Text>
-              {used ? (
-                <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Use one less ${g.names[0]}`} style={styles.payUsed}>
-                  <Text style={styles.payUsedText}>{`${used} used  −`}</Text>
-                </Pressable>
-              ) : null}
-            </Pressable>
-            {choosing === g.key ? (
-              <View style={styles.payChoose}>
-                <Text style={styles.hint}>Which colour?</Text>
-                {g.options!.map((k) => (
-                  <Pressable key={k} onPress={() => use(g, k)} accessibilityRole="button" accessibilityLabel={`Make ${manaName(k)}`} hitSlop={6}>
-                    <Pip k={k} size={30} />
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
+      <SourceGroups state={state} sources={ask.sources} picked={picked} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
       <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? 'Paying' : short ? `Paying ${paid} of ${ask.total}` : "Paying (colours don't match)"}</Text>
         <PoolPips pool={paying} size={18} />
@@ -1047,6 +1171,15 @@ export function QuestionPrompt({ state, rules, onTable, held }: { state: TableSt
       </Panel>
     );
   }
+  // A cost to pay in mana: its own sheet, in this same panel (118.12, 608.2g).
+  if (q.kind === 'pay' && q.mana && pending.kind === 'resolve' && rules.resolvePay) {
+    return (
+      <Panel key={rules.promptNonce} minimise visible={visible} title={payTitle(q)} subtitle={q.mana.source} onClose={() => rules.showPrompt(false)}>
+        {about}
+        <ResolvePay key={pending.text} state={state} rules={rules} q={q} answer={answer} skip={cancel} />
+      </Panel>
+    );
+  }
   return (
     <Panel key={rules.promptNonce} minimise visible={visible} title={q.text} subtitle={pending?.kind === 'targets' ? 'Choose a target' : q.kind === 'order_items' && !q.top ? 'Your triggers happened at once (603.3b)' : 'A card gives you a choice'} onClose={() => rules.showPrompt(false)}>
       {about}
@@ -1076,7 +1209,8 @@ function plainOptions(state: TableState, q: Question | undefined): PlainOption[]
   switch (q.kind) {
     case 'may': return [{ label: 'Yes', answer: true }, { label: 'No', answer: false }];
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
-    case 'pay': return [{ label: `Pay ${q.costs}`, answer: true }, { label: "Don't pay", answer: false }];
+    // (With mana to pay, yes lets the engine pick the sources.)
+    case 'pay': return [{ label: payWords(q.costs), answer: true }, { label: "Don't pay", answer: false }];
     case 'choose_option': return q.options.map((o, i) => ({ label: o, answer: i }));
     case 'choose_objects': return [
       ...(q.min <= 1 && q.max >= 1 ? q.among.map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
@@ -1180,7 +1314,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     case 'may':
       return (<><Row primary label="Yes" onPress={() => answer(true)} /><Row label="No" onPress={() => answer(false)} /></>);
     case 'pay':
-      return (<><Row primary label={`Pay ${q.costs}`} onPress={() => answer(true)} /><Row label="Don't pay" onPress={() => answer(false)} /></>);
+      return (<><Row primary label={payWords(q.costs)} onPress={() => answer(true)} /><Row label="Don't pay" onPress={() => answer(false)} /></>);
     case 'choose_option':
       return <OptionList options={q.options} state={state} answer={answer} />;
     case 'roll':

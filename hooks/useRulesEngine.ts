@@ -17,7 +17,7 @@ import { shownDef } from '@/game/faceDown';
 import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
-import { activationCost, activationCostFromOthers, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { activationCost, activationCostFromOthers, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
@@ -26,7 +26,7 @@ import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf, ownTypeLine } from '@/rules/engine/halves';
 import { isPrepared, prepareSpellOf } from '@/rules/engine/prepared';
-import { costTotal, manaFromEffects, manaOptions, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
+import { costTotal, parseCost, payFromPool, payPartly, poolText, poolTotal, suggestSources, type CostParts, type ManaKey, type ManaSource } from '@/rules/engine/mana';
 import { modalCostsOf, modeExtras, optionalCosts, optionalExtras, optionalInfo, spellCost, unlockCost, type ExtraCost, type ModalCosts, type OptionalCost } from '@/rules/engine/costs';
 
 /** How many times each optional additional cost on the sheet is paid. */
@@ -41,9 +41,11 @@ function sheetExtras(ask: Pick<PayAsk, 'modes' | 'emerge'>, extras: PayAsk['extr
   ];
 }
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
-import { activateVerdict, activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
-import { abilityMana, manaFromTapping, manaUsableFor, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
+import { activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
+import { abilityMana, manaFromTapping, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
+import { sourcesFor, strictSources, withoutPhyrexian } from '@/rules/engine/manaSources';
+import type { Question } from '@/rules/stack/resolve';
 import type { ManaPool } from '@/rules/engine/mana';
 
 export interface CardAction {
@@ -79,6 +81,8 @@ export interface RulesControls {
   /** Cast / Activate with a mana cost the floating pool doesn't cover: the pay sheet. */
   payAsk: PayAsk | null;
   closePay: () => void;
+  /** The sheet for a cost asked for while something resolves (118.12), with X at `x`; null when the question asks for no mana. */
+  resolvePay?: (q: Question, x: number) => PayAsk | null;
   /** Pay with these sources (tapped first, then the pool pays), or `self` (paid by hand), and go. */
   pay: (ask: PayAsk, how: PayHow) => void;
   /** A spell with {X}: set X on the pay sheet. */
@@ -174,7 +178,9 @@ export interface PayHow {
 /** Cast or activate waiting on its mana (the pay sheet). */
 export interface PayAsk {
   /** 'turn_up': turning a face-down permanent face up (its morph / disguise cost, 116.2b). 'unlock': a Room's locked door (709.5e). */
-  kind: 'cast' | 'activate' | 'turn_up' | 'unlock';
+  kind: 'cast' | 'activate' | 'turn_up' | 'unlock' | /** A cost asked for while something resolves (118.12): drawn inside the question itself. */ 'resolve';
+  /** The cost with its Phyrexian symbols paid with life instead (107.4f), when there is life for them. */
+  lifeParts?: CostParts;
   /** For 'unlock': the door (0 left, 1 right). */
   door?: number;
   /** Cast face down for {3} (morph, megamorph, disguise). */
@@ -418,42 +424,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   /** Untapped permanents of this phone's seat with a mana ability paid by {T} (and maybe sacrificing itself). */
   const manaSources = useCallback((exclude?: string, payFor?: PayFor): ManaSource[] => {
     const g = gameRef.current;
-    if (!catalog) return [];
-    const out: ManaSource[] = [];
     const snap = snapshotOf(g.state);
-    const view = snap ? { table: g.state, overlay: snap.overlay } : null;
-    const chars = view ? charsFor(view, catalog.behaviourOf) : null;
-    for (const iid of g.state.players.flatMap((p) => p.zones.battlefield)) {
-      const c = g.state.cards[iid];
-      if (!c || c.controller !== SEAT || c.tapped || iid === exclude) continue;
-      // 302.6: a summoning-sick creature (Llanowar Elves cast this turn) isn't a mana source yet.
-      if (view && chars && summoningSick(view, chars, iid) && !activatesAsThoughHaste(view, catalog.behaviourOf, iid)) continue;
-      // "Its activated abilities can't be activated", "your opponents can't activate abilities … during your turn": not a source now.
-      if (view && activateVerdict(view, catalog.behaviourOf, SEAT, iid).refuse) continue;
-      // Its own mana abilities and granted ones (Goldspan's Treasures make two): the one that makes the most.
-      const b = view ? withGrantedAbilities(view, catalog.behaviourOf, iid, catalog.behaviourOf(c.copyOf ?? c.defId)) : catalog.behaviourOf(c.copyOf ?? c.defId);
-      (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
-        if (a.kind !== 'activated' || !a.isManaAbility || !a.costs.some((x) => x.kind === 'tap')) return;
-        if (a.costs.some((x) => x.kind !== 'tap' && !(x.kind === 'sacrifice' && x.what.quantifier === 'this'))) return;
-        // 602.5b: "Activate only if you control five or more lands", "only once each turn": not a source while that doesn't hold.
-        if (view && activationProblem(view, catalog.behaviourOf, SEAT, iid, c.faceIndex, index, a, b?.name)) return;
-        // 106.6: mana that may only be spent on something else isn't a source for this cost.
-        if (view && !manaUsableFor(view, catalog.behaviourOf, SEAT, iid, a.effects, payFor)) return;
-        // Counted on the table as it is ("{G} for each Elf you control": Elvish Archdruid makes 5 with 5 Elves).
-        const printed = view ? abilityMana(view, catalog.behaviourOf, SEAT, iid, a.effects) : manaFromEffects(a.effects);
-        if (!printed || !poolTotal(printed)) return;
-        // What it really makes for this seat (Mirari's Wake +1 for a land, Nyxbloom ×3), so the sheet counts it.
-        const makes = view ? manaFromTapping(view, catalog.behaviourOf, SEAT, iid, printed).pools[String(SEAT)] ?? printed : printed;
-        const had = out.findIndex((s) => s.iid === iid);
-        if (had >= 0 && poolTotal(out[had].makes) >= poolTotal(makes)) return;
-        const tl = g.state.defs[c.defId]?.typeLine ?? '';
-        // The colours it can be tapped for (a dual, any colour, the commander's identity, what an opponent's lands could make).
-        const options = view ? yieldColours(manaYields(view, catalog.behaviourOf, SEAT, iid, a.effects)) : manaOptions(a.effects);
-        const src = { iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 };
-        if (had >= 0) out[had] = src; else out.push(src);
-      });
-    }
-    return out;
+    if (!catalog || !snap) return [];
+    // The engine's own finder: the sheet, the computer and the engine never disagree on what can be tapped.
+    return strictSources({ table: g.state, overlay: snap.overlay }, catalog.behaviourOf, SEAT, { ...(exclude ? { exclude: [exclude] } : {}), ...(payFor ? { payFor } : {}) });
   }, [catalog]);
 
   /**
@@ -468,9 +442,11 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const view = { table: g.state, overlay: s.overlay };
     const chars = charsFor(view, catalog.behaviourOf);
     const by = new Map<string, FloatSource>();
-    for (const iid of g.state.players.flatMap((p) => p.zones.battlefield)) {
+    // (And the player's own cards that make mana from their hand, Elvish Spirit Guide: only this phone sees them.)
+    const inHand = new Set(g.state.players[SEAT]?.zones.hand ?? []);
+    for (const iid of [...g.state.players.flatMap((p) => p.zones.battlefield), ...inHand]) {
       const c = g.state.cards[iid];
-      if (!c || c.controller !== SEAT || (only && iid !== only)) continue;
+      if (!c || (!inHand.has(iid) && c.controller !== SEAT) || (only && iid !== only)) continue;
       const def = shownDef(g.state, c);
       const b = withGrantedAbilities(view, catalog.behaviourOf, iid, catalog.behaviourOf(c.copyOf ?? c.defId));
       const face = b?.faces[c.faceIndex] ? c.faceIndex : 0;
@@ -479,7 +455,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const typeLine = (chars(iid)?.typeLine ?? def?.typeLine ?? '').split(' — ')[0];
       const section: FloatSource['section'] = /\bLand\b/.test(typeLine) ? 'Lands' : /\bCreature\b/.test(typeLine) ? 'Creatures' : /\bArtifact\b/.test(typeLine) ? 'Artifacts' : 'Other';
       abilities.forEach((a, index) => {
-        if (a.kind !== 'activated' || !a.isManaAbility || (a.zone && a.zone !== 'battlefield')) return;
+        if (a.kind !== 'activated' || !a.isManaAbility || (a.zone ?? 'battlefield') !== (inHand.has(iid) ? 'hand' : 'battlefield')) return;
         const taps = a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap');
         if (taps && c.tapped && a.costs.some((x) => x.kind === 'tap')) return;
         const yields = manaYields(view, catalog.behaviourOf, SEAT, iid, a.effects);
@@ -555,6 +531,24 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const left = afterTied(sc.parts, { kind: ask.kind === 'cast' ? 'spell' : 'ability', iid: ask.iid });
     const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, ask.sources);
     return { ...ask, ...(x !== undefined ? { x } : {}), ...(extras ? { extras } : {}), parts: left.parts, lines: [...sc.lines, ...left.lines], total: costTotal(left.parts), suggested: suggested ? suggested.map((y) => y.iid) : null, ...(left.tied.length ? { tied: left.tied } : {}) };
+  }, [catalog, afterTied]);
+
+  /** The pay sheet of a cost asked for while something resolves (118.12, 608.2g), for the question itself to draw. */
+  const resolvePay = useCallback((q: Question, x: number): PayAsk | null => {
+    const g = gameRef.current;
+    const s = snapshotOf(g.state);
+    if (!catalog || !s || q.kind !== 'pay' || !q.mana) return null;
+    const payFor: PayFor = { kind: 'resolution', iid: q.mana.iid ?? '' };
+    const hasX = /\{X\}/i.test(q.mana.cost);
+    const left = afterTied(parseCost(q.mana.cost, x), payFor);
+    const pool = s.pool?.[String(SEAT)];
+    const lifeParts = left.parts.hybrid.some((h) => h.includes('life')) ? withoutPhyrexian(left.parts, q.mana.life ?? 0) : undefined;
+    const view = { table: g.state, overlay: s.overlay };
+    const o = { payFor, ...(q.mana.exclude ? { exclude: q.mana.exclude } : {}) };
+    let sources = sourcesFor(view, catalog.behaviourOf, SEAT, left.parts, pool, o);
+    let suggested = suggestSources(pool, left.parts, sources);
+    if (!suggested && lifeParts) { sources = sourcesFor(view, catalog.behaviourOf, SEAT, lifeParts, pool, o); suggested = costTotal(lifeParts) ? suggestSources(pool, lifeParts, sources) : []; }
+    return { kind: 'resolve', iid: q.mana.iid ?? '', cost: q.mana.cost, parts: left.parts, sources, suggested: suggested ? suggested.map((y) => y.iid) : null, total: costTotal(left.parts), lines: [q.mana.cost, ...left.lines], ...(hasX ? { x, xMin: 0 } : {}), ...(left.tied.length ? { tied: left.tied } : {}), ...(lifeParts ? { lifeParts } : {}) };
   }, [catalog, afterTied]);
 
   /** The pay sheet for a spell with {X}: X changed on the sheet, the cost worked out again. */
@@ -955,7 +949,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
 
   const wrapped = useMemo<BoardGame>(() => ({ ...game, dispatch }), [game, dispatch]);
   const rules = useMemo<RulesControls | null>(
-    () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
+    () => (catalog && snap ? { snap, local, catalog, error, clearError: () => setError(null), act, cardActions, peek, showPeek: setPeek, payAsk, resolvePay, closePay: () => setPayAsk(null), pay, setPayX, setPayExtra, togglePayMode, setPayEmerge, castOrActivate, turnFaceUp, recent: snap.recent && dismissed !== snap ? snap.recent : [], dismissRecent: () => setDismissed(snap), tapPicker, pickTap: setTapPicker, tapAbilities, countAsk, askCount: setCountAsk, doCount, abilityPicker, pickAbility: setAbilityPicker, abilitiesOf, promptHidden, showPrompt: (v: boolean) => setPromptHidden(!v), promptNonce, promptBlocked, reopenPrompt: () => { setPeek(null); setPayAsk(null); setManaSheet(null); setTapPicker(null); setAbilityPicker(null); setCountAsk(null); setPromptHidden(false); setPromptNonce((n) => n + 1); }, stuck: snap.stuck ? stuckWords(snap.stuck.what) : null, resume: () => { act({ kind: 'resume', seat: SEAT }); }, manaSheet, openManaSheet: setManaSheet, floatSources, floatMana } : null),
     [catalog, snap, local, error, dismissed, act, cardActions, peek, payAsk, pay, setPayX, setPayExtra, togglePayMode, setPayEmerge, castOrActivate, tapPicker, tapAbilities, countAsk, doCount, abilityPicker, abilitiesOf, promptHidden, promptNonce, promptBlocked, manaSheet, floatSources, floatMana, turnFaceUp],
   );
   return { game: catalog ? wrapped : game, rules };
