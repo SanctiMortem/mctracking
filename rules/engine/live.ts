@@ -38,7 +38,7 @@ import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
-import { modifyDamage, revealFromHand, revealWords } from './replace';
+import { modifyDamage, revealFromHand, revealWords, tokensAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
@@ -564,9 +564,32 @@ class Live {
     throw new AskNeeded(q);
   };
 
+  /**
+   * 616.1: the order of the replacement effects on tokens a resolution creates, asked once: a later instruction that
+   * counts them (608.2c) needs it before the tokens are made, and their creation then takes the same answer.
+   * Keyed by the question and its turn among equal ones (two creations alike in one resolution are two questions).
+   */
+  private readonly tokenOrders = new Map<string, Answer>();
+  private tokenOrder(known?: Map<string, Answer>): (q: Question) => Answer {
+    const nth = new Map<string, number>();
+    return (q) => {
+      const same = JSON.stringify(q);
+      const n = (nth.get(same) ?? 0) + 1;
+      nth.set(same, n);
+      const from = known ?? this.tokenOrders;
+      const key = `${n}|${same}`;
+      if (from.has(key)) return from.get(key);
+      const a = this.choose(q);
+      if (!known) this.tokenOrders.set(key, a);
+      return a;
+    };
+  }
+
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
-    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}) });
+    const orders = new Map(this.tokenOrders);
+    this.tokenOrders.clear();
+    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: orders.size ? this.tokenOrder(orders) : this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}) });
     this.table = s.table;
     // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
     // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
@@ -3012,7 +3035,7 @@ class Live {
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
-      tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
+      tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, tokensAsReplaced(evs, this.view, this.behaviourOf, this.tokenOrder()), this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       boardSoFar: (tevs: TableEvent[], oevs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of oevs) o = applyOverlay(o, e); const t = tevs.length ? tableIf(this.table, tevs, o, o.memory, this.behaviourOf) : this.table; return { charsOf: charsFor({ table: t, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).
@@ -3060,7 +3083,7 @@ class Live {
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
-      tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
+      tableSoFar: (evs: TableEvent[]) => { const t = tableIf(this.table, tokensAsReplaced(evs, this.view, this.behaviourOf, this.tokenOrder()), this.snap.overlay, this.snap.overlay.memory, this.behaviourOf); return { table: t, charsOf: charsFor({ table: t, overlay: this.snap.overlay }, this.behaviourOf) }; },
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       boardSoFar: (tevs: TableEvent[], oevs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of oevs) o = applyOverlay(o, e); const t = tevs.length ? tableIf(this.table, tevs, o, o.memory, this.behaviourOf) : this.table; return { charsOf: charsFor({ table: t, overlay: o }, this.behaviourOf) }; },
       // 800.4a: a player who left the game isn't "each opponent" / "each player" any more (the goldfish is one at a solo table).

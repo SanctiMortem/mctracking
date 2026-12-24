@@ -143,7 +143,7 @@ Goal: the 511 cards of the app's 12 new decks (list: `rules/data/generated/new-c
 2. Still by hand on new cards (each has a specific note; full list per deck in the session note `new-decks-not-clean.md`): piles, "end the turn", cast-a-card-now-paying-costs, harness, the Ring tempts you, Cases, boast twice, suspend, battles, Roxanne's token and mana, "creature that saddled it this turn", a few one-off wordings.
 3. Underpaid casts are accepted with a note (deliberate, manual-first), including a commander recast with too few lands.
 4. A card in exile with no permission the engine sees can still be cast, with a note (not refused: the engine can't see every permission).
-5. Tokens added by a doubler or "plus an additional token" are not seen by later instructions of the same resolution; token copies neither.
+5. Tokens added or replaced by a replacement effect (doubler, "plus an additional token", "instead") are counted by later instructions of the same resolution ("+X/+0, where X is the number of artifacts you control"; an order to choose is asked once, before the count). Instructions that act on tokens ("creatures you control gain haste", "it gains haste") still know only the original ones.
 6. Hearthhull's 8+ trigger rechecks its counters on resolution (should not); record is in `app-024.json`.
 7. A Vehicle that is not a creature still carries its printed P/T in its characteristics (station cards do not).
 8. The simulated games' `hidden-info` and `mana-unpaid` flags were read and judged referee false positives or bot payments, not proven so.

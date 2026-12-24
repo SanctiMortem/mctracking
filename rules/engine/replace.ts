@@ -312,6 +312,18 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
   return pick.groups.filter((g) => g.count > 0).map((g, i) => (i === 0 && g.orig ? { ...ev, def: g.def, count: g.count } : { type: 'token_create' as const, seat: ev.seat, def: g.def, count: g.count, ...(g.orig && ev.tapped ? { tapped: true } : {}) }));
 }
 
+/**
+ * 608.2c, 608.2h: the tokens a resolution made so far as the replacement effects in play would make them
+ * (doublers, "plus an additional token", "instead"), for its later instructions that count ("+X/+0, where X is
+ * the number of artifacts you control"). An order that is the player's to choose (616.1) is asked with `choose`:
+ * the caller gives the same answer when the events happen, so the count and the tokens agree.
+ */
+export function tokensAsReplaced(events: TableEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): TableEvent[] {
+  if (!events.some((e) => e.type === 'token_create' || e.type === 'copy')) return events;
+  const ctx: ReplaceCtx = { view, behaviourOf, notes: [], ...(choose ? { choose } : {}) };
+  return events.flatMap((e) => (e.type === 'token_create' || e.type === 'copy' ? replaceEvents([e], ctx) : [e]));
+}
+
 /** Rewrite proposed table events through the replacement effects in play. */
 export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent[] {
   tick('replacement effects');

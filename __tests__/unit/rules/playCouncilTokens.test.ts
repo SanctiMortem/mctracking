@@ -8,6 +8,8 @@
  *  - PC-04 (614.1a): a replacement that makes several kinds of token instead of one ("instead create one of
  *    each"), that many of each for several tokens replaced.
  *  - PC-05 (614.5, 616.1f): a token added by "plus an additional token" goes through the other replacements too.
+ *  - PC-06 (608.2c, 608.2h): "create a token, then +X/+0 where X is the number of artifacts you control"
+ *    counts the tokens the replacement effects made with it.
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { charsFor } from '@/rules/engine/characteristics';
@@ -38,6 +40,7 @@ const CARDS: Record<string, CardSpec> = {
   Litter: ['Sorcery', ''],
   Smuggle: ['Sorcery', ''],
   Twin: ['Enchantment', ''],
+  Forger: ['Artifact Creature — Golem', '', ['2', '2']],
 };
 const RECORDS: Record<string, CardBehaviour> = {
   /** Artifact tokens you'd create are that many 4/4 blue Wyrm creature tokens with flying instead. */
@@ -55,6 +58,8 @@ const RECORDS: Record<string, CardBehaviour> = {
   /** Twice as many tokens. */
   Twin: record('Twin', [{ kind: 'replacement', effect: { kind: 'multiply', what: 'tokens', who: 'you', factor: 2 } }]),
   Litter: spell('Litter', [create(token('Cub', ['creature', 'Cub'], { power: '1', toughness: '1', colors: ['green'] }), 2)]),
+  /** {0}: create a Treasure, then this gets +X/+0 until end of turn, X the artifacts you control. */
+  Forger: record('Forger', [{ kind: 'activated', isManaAbility: false, costs: [], effects: [create(token('Treasure', ['artifact', 'Treasure'])), { kind: 'pump', what: { quantifier: 'this' }, power: { countOf: { quantifier: 'each', types: ['artifact'], controller: 'you' } }, toughness: 0, duration: 'end_of_turn' }] }]),
 };
 const table = (field: string[], hand: string[]) => {
   const g = new LiveTable(CARDS, [[...field, ...hand], []], RECORDS);
@@ -169,5 +174,40 @@ describe('PC-05: a token added by "plus an additional token" goes through the ot
     answer(g, 0);
     settle(g);
     expect(tokens(g)).toEqual(['Clue', 'Clue', 'Food', 'Food', 'Treasure', 'Treasure']);
+  });
+});
+
+describe('PC-06: "+X/+0, X the artifacts you control" after creating a token counts what the replacements made (608.2c)', () => {
+  const power = (g: LiveTable) => charsFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf)(g.field('Forger')[0])!.power;
+  const activate = (g: LiveTable) => { g.act({ kind: 'activate', seat: 0, iid: g.field('Forger')[0], index: 0 }); settle(g); return g; };
+
+  it('no replacement: itself and the Treasure, +2', () => {
+    expect(power(activate(table(['Forger'], [])))).toBe(4);
+  });
+
+  it('the Drone added with the Treasure counts: +4', () => {
+    const g = activate(table(['Forger', 'Hangar'], []));
+    expect(tokens(g)).toEqual(['Drone', 'Treasure']);
+    // Forger, Hangar, Treasure, Drone.
+    expect(power(g)).toBe(2 + 4);
+  });
+
+  it('the Treasure replaced by three tokens: all three count', () => {
+    const g = activate(table(['Forger', 'Factory'], []));
+    expect(tokens(g)).toEqual(['Clue', 'Food', 'Treasure']);
+    // Forger, Factory, Clue, Food, Treasure.
+    expect(power(g)).toBe(2 + 5);
+  });
+
+  it.each([[0, ['Clue', 'Clue', 'Food', 'Food', 'Treasure', 'Treasure'], 8], [1, ['Clue', 'Food', 'Food', 'Treasure'], 6]])('an order to choose (option %i): asked once, and the count is of the tokens that order makes', (pick, made, artifacts) => {
+    const g = activate(table(['Forger', 'Factory', 'Larder'], []));
+    expect(g.question!.text).toMatch(/616\.1/);
+    answer(g, pick);
+    settle(g);
+    expect(g.snap.pending).toBeFalsy();
+    expect(tokens(g)).toEqual(made);
+    // Forger and Factory too.
+    expect(power(g)).toBe(2 + artifacts);
+    expect(g.replayed()).toEqual(g.t);
   });
 });
