@@ -571,7 +571,8 @@ class Live {
       nth.set(same, n);
       const from = known ?? this.tokenOrders;
       const key = `${n}|${same}`;
-      if (from.has(key)) return from.get(key);
+      const said = from.get(key);
+      if (said !== undefined) return said;
       const a = this.choose(q);
       if (!known) this.tokenOrders.set(key, a);
       return a;
