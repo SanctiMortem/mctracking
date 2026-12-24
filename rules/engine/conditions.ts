@@ -279,6 +279,12 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       }
       case 'times_kicked': { const ci = castInfo(env); return ci ? ci.kicked ?? 0 : null; }
       case 'mana_spent_to_cast': {
+        // "If … no mana was spent to cast them": a trigger about several objects adds up what was spent on each.
+        const them = typeof a.of === 'object' && a.of.quantifier === 'that' && !env.context?.iid ? env.context?.iids : undefined;
+        if (them?.length) {
+          const each = them.map((iid) => evalAmount(a, { ...env, context: { ...env.context, iid, iids: undefined } }));
+          return each.some((n) => n === null) ? null : each.reduce<number>((n, x) => n + x!, 0);
+        }
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
         const ci = of === env.sourceIid ? castInfo(env) : of ? env.overlay?.castOf?.[of] : undefined;
         // A permanent that wasn't cast (put onto the battlefield) had no mana spent to cast it.

@@ -29,6 +29,14 @@ export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
 /** A chosen target: a card on the table, a player seat, or another item on the stack (for counterspells). */
 export type Target = { iid: string; /** 400.7: the object left the zone it was targeted in: an illegal target from then on, even if the card comes back. */ gone?: true } | { seat: SeatId } | { stackId: string };
 
+const targetKey = (t: Target) => ('seat' in t ? `p${t.seat}` : 'iid' in t ? t.iid : t.stackId);
+
+/** The targets in `chosen` that are new to an item that already had `had` (each once): what just became its target (603.2c, 702.21a). */
+export function newTargets(chosen: Target[], had: Record<string, Target[]> = {}): Target[] {
+  const known = new Set(Object.values(had).flat().filter((t) => !('iid' in t && t.gone)).map(targetKey));
+  return chosen.filter((t) => { const k = targetKey(t); if (known.has(k)) return false; known.add(k); return true; });
+}
+
 export interface StackItem {
   id: string;
   kind: StackItemKind;
@@ -104,6 +112,8 @@ export interface TriggerContext {
    * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
    */
   srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[]; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
+  /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */
+  gone?: string[];
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
@@ -191,7 +201,7 @@ export type StackEvent =
   | { type: 'transformed'; iid: string }
   | { type: 'player_left'; seat: SeatId; /** The cards that player owns: a spell that is one of them leaves the stack too, whoever cast it. */ owned?: string[] }
   /** These objects left the zone they were in (400.7): items that target them keep the target, marked as gone (608.2b). */
-  | { type: 'targets_left'; iids: string[] }
+  | { type: 'targets_left'; iids: string[]; /** The ones that left a graveyard: a trigger about one no longer finds that card (603.6, 400.7). */ fromYard?: string[] }
   /**
    * Copy a spell or ability onto the stack (707.10): `times` copies of the item with `id` (still on the
    * stack) or of `item` (the one resolving), controlled by `by`, with the same targets. Copies aren't cast.
@@ -459,8 +469,13 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     case 'targets_left': {
       const mark = <T extends { targets: Record<string, Target[]> }>(it: T): T => (Object.values(it.targets).flat().some((t) => 'iid' in t && !t.gone && event.iids.includes(t.iid))
         ? { ...it, targets: Object.fromEntries(Object.entries(it.targets).map(([k, ts]) => [k, ts.map((t) => ('iid' in t && event.iids.includes(t.iid) ? { ...t, gone: true as const } : t))])) } : it);
-      s.items = s.items.map(mark);
-      s.pendingTriggers = s.pendingTriggers.map(mark);
+      const about = (it: StackItem): StackItem => {
+        if (it.kind !== 'triggered' || !event.fromYard?.length) return it;
+        const gone = [it.source.iid, it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.fromYard!.includes(x) && !it.context?.gone?.includes(x));
+        return gone.length ? { ...it, context: { ...(it.context ?? {}), gone: [...(it.context?.gone ?? []), ...new Set(gone)] } } : it;
+      };
+      s.items = s.items.map(mark).map(about);
+      s.pendingTriggers = s.pendingTriggers.map(mark).map(about);
       break;
     }
     default: {

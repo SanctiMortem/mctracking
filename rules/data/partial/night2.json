@@ -1044,43 +1044,6 @@
     }
    ]
   },
-  "e8c36337-135c-460d-a1da-cc01743dda71": {
-   "name": "Master of Barbs",
-   "faces": [
-    {
-     "name": "Master of Barbs",
-     "abilities": [
-      {
-       "kind": "keyword",
-       "name": "menace",
-       "rule": "702.111"
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "unparsed",
-        "text": "one or more opponents are dealt noncombat damage (once per batch)"
-       },
-       "effects": [
-        {
-         "kind": "pump",
-         "what": {
-          "quantifier": "each",
-          "types": [
-           "creature"
-          ],
-          "controller": "you"
-         },
-         "power": 1,
-         "toughness": 0,
-         "duration": "end_of_turn"
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  },
   "800fb917-8898-4eba-9f94-aec6e9d75236": {
    "name": "Mazemind Tome",
    "faces": [
