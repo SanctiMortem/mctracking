@@ -202,6 +202,7 @@
            "kind": "if",
            "condition": {
             "kind": "that_is",
+            "justMoved": true,
             "what": {
              "quantifier": "that",
              "subtypes": [

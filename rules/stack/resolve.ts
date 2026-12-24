@@ -1867,6 +1867,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (!card || !table.cards[card]) return false;
       return zoneNow(card) === 'library' && !castFromLibrary.includes(card) && library[table.cards[card].owner]?.[0] === card;
     }
+    // "If another Desert was returned this way", "if you put a Cave onto the battlefield this way" (608.2c): the object the
+    // effect before moved, whatever set the item off. One that left the battlefield is judged as it last was there
+    // (608.2h), one that entered as it is there now; "another" is never this item's own source.
+    if (c.kind === 'that_is' && c.justMoved) {
+      const ids = Array.isArray(lastAffected) ? lastAffected.filter((x) => moved[x] && table.cards[x]) : [];
+      return ids.some((x) => {
+        if (c.what.quantifier === 'another' && x === item.source.iid) return false;
+        const now = zoneNow(x) === 'battlefield' && zoneOf(table, x)?.zone !== 'battlefield' ? ctx.tableSoFar?.(out.tableEvents).charsOf(x) : zoneOf(table, x)?.zone === 'battlefield' ? ctx.charsOf?.(x) : null;
+        const o = now ?? objInfo(table, x);
+        return !!o && fitsObject({ ...c.what, quantifier: 'a', zone: undefined }, o, { controller: me, sourceIid: item.source.iid, thatPlayer: context.player }) === true;
+      });
+    }
     // "Put a creature card from your hand onto the battlefield. If it's an artifact, …" on an item about no object of its
     // own (no event object, no target): "it" is what this item's last effect moved (608.2c), wherever it went.
     if (c.kind === 'that_is' && c.what.quantifier === 'that' && context.iid === undefined && !context.iids?.length && !firstTargetIid() && Array.isArray(lastAffected) && lastAffected.length) {
