@@ -558,9 +558,10 @@ export function playLine(p: ShownPlay | Play, clock?: (ms: number) => string): s
   const parts = [`${clock && p.at !== null ? `${clock(p.at)}  ` : ''}${who} ${ACTION_WORDS[p.action]}${p.card ? ` ${p.card}` : ''}`];
   if (p.target_card) parts.push(`→ ${p.target_card}`);
   if (p.target_players.length) parts.push(`aimed at ${p.target_players.join(', ')}`);
-  if (p.result_owner && p.result_owner !== p.actor) parts.push(`; the result goes to ${p.result_owner}`);
+  let line = parts.join(' ');
+  if (p.result_owner && p.result_owner !== p.actor) line += `; the result goes to ${p.result_owner}`;
   const tags = [];
   if ('corrected' in p && p.corrected) tags.push('fixed by a player');
   else if ('needs_review' in p && p.needs_review) tags.push('uncertain');
-  return parts.join(' ') + (tags.length ? ` [${tags.join(', ')}]` : '');
+  return line + (tags.length ? ` [${tags.join(', ')}]` : '');
 }

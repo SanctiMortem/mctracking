@@ -248,7 +248,7 @@ describe('corrections overlay', () => {
   it('deletes and adds lines; added lines take their place in time', () => {
     const o = applyCorrections(original, [
       fix({ kind: 'delete', target: 'p2', patch: {} }),
-      fix({ kind: 'add', target: '', patch: { actor: 'Salomon', action: 'exile', card: 'Path to Exile', at: START + 250_000 } }),
+      fix({ kind: 'add', target: '', patch: { actor: 'Salomon', action: 'exile', card: 'Path to Exile', at: START + 245_000 } }),
       fix({ kind: 'add', target: '', patch: { actor: 'Rulo', action: 'cast', card: 'Cyclonic Rift' } }),
     ]);
     const ids = o.plays.map((p) => p.id);
@@ -359,8 +359,9 @@ describe('regeneration from the corrected version', () => {
 describe('roast prompt', () => {
   it('three intensities, the top one is the default and clearly harsher', () => {
     expect(DEFAULT_ROAST_INTENSITY).toBe('savage');
-    expect(roastSystemPrompt('savage')).toMatch(/no mercy/);
-    expect(roastSystemPrompt('mild')).not.toMatch(/no mercy/);
+    expect(roastSystemPrompt('savage')).toMatch(/harshest setting/);
+    expect(roastSystemPrompt('savage')).toMatch(/Nobody gets a compliment/);
+    expect(roastSystemPrompt('mild')).not.toMatch(/harshest/);
     expect(roastSystemPrompt('savage')).not.toBe(roastSystemPrompt('spicy'));
   });
 
@@ -395,5 +396,17 @@ describe('roast prompt', () => {
     ]);
     expect(parseRoast('{"roast":"old shape"}')).toEqual({ title: '', roast: ['old shape'], verdicts: [], awards: [] });
     expect(parseRoast('{"roast":[]}')).toBeNull();
+  });
+});
+
+describe('account deletion (R-D6) on the lines and the fixes', () => {
+  const { FORMER_PLAYER, scrubPatch, scrubPlays } = require('@/services/recording/formerPlayer');
+  it('names the deleted player "Former player" and drops the quotes in their voice', () => {
+    const out = scrubPlays(swanSongRaw, 'Gabo', new Set(['rA:0'])) as Play[];
+    expect(out[1]).toMatchObject({ actor: FORMER_PLAYER, quote: null });
+    expect(out[0].target_players).toEqual([FORMER_PLAYER]);
+    expect(out[2].quote).toBe('swan song a eso');
+    expect(scrubPlays(swanSongRaw, 'Nobody', new Set())).toBe(swanSongRaw);
+    expect(scrubPatch({ actor: 'gabo', card: 'X', player: 'Rulo' }, 'Gabo')).toEqual({ actor: FORMER_PLAYER, card: 'X', player: 'Rulo' });
   });
 });

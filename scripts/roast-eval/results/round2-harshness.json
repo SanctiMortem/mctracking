@@ -1,0 +1,56 @@
+[
+  {
+    "fixture": "01-path-swan-song-bird-es",
+    "harsher": "new-spicy",
+    "margin": "slight",
+    "funnier": "new-spicy",
+    "over_the_line": {
+      "new-spicy": [
+        "borderline: 'dejando que Yuriko pensara por los dos' implies Rulo did not think; about the play, not a real intelligence attack",
+        "borderline: 'la cara de alguien que acaba de financiar al rival' refers to Gabo's expression, not looks"
+      ],
+      "new-savage": [
+        "borderline: 'no había nada que pensar' about Faisan's short turns; about the deck, not a real intelligence attack"
+      ]
+    },
+    "why": "Both hit all four players hard. A keeps the blood-bank bit going through every section and lands a payoff where Draco charges Salomon sixteen and Rulo keeps the blood. It also goes after the winner harder ('ganó una rifa', 'Rulo nomás le prestó la mano'). B is just as pointed on Gabo and Salomon but lighter on Faisan and Rulo. 'Güey' and 'neta' are slang, not profanity."
+  },
+  {
+    "fixture": "02-ten-minute-turn-en",
+    "harsher": "new-spicy",
+    "margin": "slight",
+    "funnier": "new-spicy",
+    "over_the_line": {
+      "new-savage": [
+        "borderline: 'still not understand why you paid seven life for it' jabs at Dev's understanding of a card; in-game"
+      ],
+      "new-spicy": []
+    },
+    "why": "Both are brutal and accurate. B is a little more merciless: it uses the numbers against everyone (Dev's one turn beating the whole table's longest turns by 2.5x, Priya spending removal on a wall that never protected Priya, Jordan 'invoiced', Dev as the 'doormat'). A's 'Priya hired Maya' and 'doing your job better than you are' are very good, but B's punchlines come more often."
+  },
+  {
+    "fixture": "03-commander-damage-reset-argument-es",
+    "harsher": "new-spicy",
+    "margin": "slight",
+    "funnier": "tie",
+    "over_the_line": {
+      "new-spicy": [
+        "borderline: 'no había nada que pensar' about Toño; about the empty hand",
+        "borderline: 'el orgullo de Beto' targets Beto's pride, but it stays tied to the in-game rules argument"
+      ],
+      "new-savage": []
+    },
+    "why": "Both shred Beto equally. A also goes after the winner ('Exalted no tiene modos, Lupita', five minutes to answer the deck's one question) and Memo's targeting, and its 'orgullo reset' closer is meaner. B's 'solicitud de reembolso', the neighbour's plants and 'hasta el log se quedó sin palabras' are punchier lines. Neither crosses the line, and 'güey' is slang."
+  },
+  {
+    "fixture": "04-counter-war-stolen-avenger-en",
+    "harsher": "new-savage",
+    "margin": "slight",
+    "funnier": "new-savage",
+    "over_the_line": {
+      "new-savage": [],
+      "new-spicy": []
+    },
+    "why": "Both make Alex the kingmaker and Carmen the delivery service. A is a little more cutting about decisions: Nico's 'real deck' was the other players' decision making, Alex should hand Nico the Pyroblast and Beast Within before the game, and Carmen 'killed by your own salad'. B's chain-of-custody frame is tidy and roasts Nico more ('the only original idea all night'). A's punchlines land harder. The 'employee/assistant' lines are in-game metaphors, not about real jobs."
+  }
+]

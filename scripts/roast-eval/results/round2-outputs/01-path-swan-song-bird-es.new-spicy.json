@@ -1,0 +1,24 @@
+{
+  "title": "Gabo, el banco de sangre oficial de Salomon",
+  "roast": [
+    "Gabo sacrificó ocho kobolds para crecer a Prossh. Ocho. Y cada kobold que se iba disparaba dos veces el Blood Artist de Salomon gracias a Teysa. Dieciséis vidas menos para Gabo, dieciséis vidas más para Salomon. Eso no fue un ataque, güey, fue una campaña de donación de sangre. Gabo quedó en tres vidas, con un comandante enorme y la cara de alguien que acaba de financiar al rival.",
+    "Hablemos de Faisan. Bajó Rhystic Study, Intangible Virtue, Raff Capashen y Murmuring Mystic: todo el andamio para una fiesta que nunca empezó. Su gran jugada de la noche fue un Swan Song contra el Heroic Intervention de Gabo. Resultado: el Path to Exile de Salomon se llevó a Prossh, y Gabo recibió un pájaro 2/2 de regalo, cortesía de Faisan. La única ficha que salió del deck de Faisan en toda la partida terminó del lado de Gabo. Y ese pájaro fue y le pegó dos a Salomon. Daño total de Faisan en la partida: cero. Neta, cero.",
+    "Salomon armó el mejor motor de la mesa. Teysa Karlov, Blood Artist, Gray Merchant of Asphodel, Path to Exile directo a Prossh. Muy elegante. Gabo volvió a bajar a Prossh. Dos veces. Luego Salomon drenó a Gabo hasta tres, y Gabo, ya sin nada que perder, le metió trece con Prossh. Salomon le chupó la vida al único jugador que tenía todas las ganas de pegarle. Y después de todo ese trabajo de aristócrata, Salomon se rindió. Todo el motor para terminar firmando la rendición.",
+    "Y el ganador. Rulo metió a Yuriko por ninjutsu y dejó que su deck jugara solo. Force of Will revelado, cinco a cada uno. Sol Ring, uno. Brainstorm, uno. Scourge of Fleets, siete. Draco, dieciséis. Mulldrifter, cinco. Rulo no ganó una partida, ganó una rifa. Su jugada con más decisión propia fue un Cyclonic Rift con overload, y hasta eso fue para que la carta de arriba de su biblioteca tuviera paso libre. El deck de Yuriko ya pidió que la próxima vez lo anoten a él como ganador.",
+    "Volvamos con Gabo. Siete minutos treinta y tres segundos en sus turnos, más del doble que Faisan. Un turno de dos minutos cuarenta, el más largo de la mesa. Tres veces bajó a Prossh. Y aun así fue el primero en morir. La mesa hasta tuvo que abrir debate para confirmar que Teysa sí duplica los triggers de Blood Artist cuando muere una criatura de otro jugador. Respuesta oficial: sí, a dos vidas por kobold, con cargo a la cuenta de Gabo.",
+    "Hagamos el corte de caja del banco de sangre de Gabo. Dieciséis vidas donadas a Salomon con sus propios kobolds. Dos más con otro sacrificio. Dieciocho vidas en total, transferidas con toda la generosidad del mundo. Y luego llegó el Draco de Rulo y le cobró a Salomon justo dieciséis. Gabo pasó siete minutos y medio armando la transfusión más cara en la historia del Commander, y el que se quedó con la sangre fue Rulo."
+  ],
+  "verdicts": [
+    { "player": "Gabo", "verdict": "Sacrificó ocho kobolds para alimentar el Blood Artist de otro y murió primero después de acaparar el reloj. Donante universal, competidor ocasional." },
+    { "player": "Faisan", "verdict": "Turnos de 33 segundos porque no había nada que hacer, y su único counter le regaló un pájaro a Gabo. Cero de daño, cien por ciento de caridad." },
+    { "player": "Salomon", "verdict": "Drenó a Gabo hasta tres y recibió trece de Prossh en la cara por la molestia. Armó el mejor motor de la mesa y lo usó para rendirse." },
+    { "player": "Rulo", "verdict": "Ganó volteando la carta de arriba seis veces y dejando que Yuriko pensara por los dos. El deck hizo el trabajo; Rulo nomás le prestó la mano." }
+  ],
+  "awards": [
+    { "award": "El Premio Cruz Roja a la donación de sangre", "player": "Gabo", "reason": "Dieciséis vidas para Salomon pagadas con sus propios kobolds." },
+    { "award": "El Premio Santa Claus al counter más generoso", "player": "Faisan", "reason": "Su Swan Song le dio a Gabo la única ficha que produjo su deck." },
+    { "award": "El Premio Boomerang", "player": "Salomon", "reason": "Drenó a Gabo hasta tres y recibió trece de Prossh de regreso." },
+    { "award": "El Premio Lotería Nacional", "player": "Rulo", "reason": "Un Draco revelado por dieciséis a cada rival sin tomar una sola decisión." },
+    { "award": "El Premio Glaciar al turno más largo", "player": "Gabo", "reason": "Dos minutos cuarenta en un turno y siete y medio en total para morir primero." }
+  ]
+}

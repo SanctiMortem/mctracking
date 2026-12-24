@@ -1,0 +1,25 @@
+{
+  "title": "Gabo le limpió la mesa a Rulo y luego se sacrificó solo",
+  "roast": [
+    "Gabo sacrificó ocho kobolds para hacer crecer a Prossh. Cada uno disparó dos veces el Blood Artist de Salomon gracias a Teysa. Dieciséis vidas. En un turno. Pagadas por Gabo, cobradas por Salomon, que de paso se curó dieciséis. Gabo no estaba atacando, estaba haciendo una transferencia bancaria.",
+    "Pero vamos para atrás, porque esto empezó antes. Gabo lanzó un Cyclonic Rift con overload que regresó todo a la mano. Mesa limpia. Y en esa mesa limpia, ¿quién entró caminando? Rulo, con Yuriko e Ingenious Infiltrator, a voltear Scourge of Fleets por siete a cada uno. Gabo le barrió el piso a Rulo y Rulo ni las gracias dio. Neta, güey, eso no es control, es servicio a domicilio.",
+    "Faisan. Deck de flash. Un deck cuyo trabajo es aparecer en el momento justo. Y su momento justo fue un Swan Song contra el Heroic Intervention de Gabo, para que el Path to Exile de Salomon sí exiliara a Prossh. Faisan le hizo el trabajo sucio a Salomon gratis. Y luego viene el pájaro de 2/2: el recap dice que fue para Salomon, el log dice que el pájaro era de Gabo y le pegó a Salomon. Ni el pájaro sabía de quién era. Lo único claro es que ese pájaro hizo más daño que Faisan en toda la partida.",
+    "Salomon tuvo la noche soñada. Teysa, Rhystic Study que nadie quiso pagar, Blood Artist doblado, Gray Merchant chupando nueve vidas. Llegó arriba de cuarenta y nueve. Y aun así Gabo le metió trece con Prossh y Rulo le volteó un Draco por dieciséis. Salomon terminó con diecisiete vidas y se rindió. Diecisiete. Salo empezó mandando la mano a mulligan y terminó mandando la partida entera.",
+    "Gabo, regresemos contigo, porque esto se pone peor. Dos minutos cuarenta en un solo turno. Siete minutos y medio en total, casi el doble que el ganador. Todo ese tiempo pensando para limpiarle la mesa a Rulo, darle de comer al Blood Artist de Salomon y quedar en tres vidas. Se nota que lo pensó mucho: es difícil equivocarse tan a fondo sin planearlo.",
+    "Rulo, quien ganó. Force of Will revelado, cinco a cada uno. Sol Ring, uno. Scourge of Fleets, siete. Draco, dieciséis. Mulldrifter, cinco. Rulo no jugó Magic, jugó a la lotería con una ninja, y además Gabo le compró el boleto con su Cyclonic Rift. Ganó con el costo de maná convertido de cartas que nunca lanzó.",
+    "Y así se cierra la noche: Gabo limpió la mesa para Rulo, le regaló dieciséis vidas a Salomon y murió primero. Tres favores, cero beneficios. Gabo, la próxima vez que quieras ayudar, mejor trae las pizzas."
+  ],
+  "verdicts": [
+    {"player": "Gabo", "verdict": "Le barrió la mesa a Rulo con su propio Cyclonic Rift, le pagó dieciséis vidas a Salomon y murió primero, el turno más largo de la mesa incluido."},
+    {"player": "Faisan", "verdict": "Su deck de flash brilló una sola vez, para ayudarle a Salomon a exiliar a Prossh; después de eso, puro mueble."},
+    {"player": "Salomon", "verdict": "Tuvo el mejor motor de la mesa, llegó a cuarenta y nueve vidas y se rindió con diecisiete."},
+    {"player": "Rulo", "verdict": "Ganó volteando la parte de arriba de su biblioteca en una mesa que Gabo le limpió con cariño."}
+  ],
+  "awards": [
+    {"award": "Premio Conserje del Año", "player": "Gabo", "reason": "Su Cyclonic Rift con overload dejó la mesa lista para que Rulo pegara con Yuriko."},
+    {"award": "Premio Cajero Automático", "player": "Gabo", "reason": "Ocho kobolds sacrificados, dieciséis vidas pagadas al Blood Artist de Salomon."},
+    {"award": "Premio Becario de Salomon", "player": "Faisan", "reason": "Su Swan Song le aseguró al Path to Exile de Salomon que Prossh se fuera."},
+    {"award": "Premio Me Voy Temprano", "player": "Salomon", "reason": "Se rindió con diecisiete vidas después de haber llegado a cuarenta y nueve."},
+    {"award": "Premio Raspadito", "player": "Rulo", "reason": "Draco revelado por dieciséis: el ganador de la noche fue un costo de maná."}
+  ]
+}

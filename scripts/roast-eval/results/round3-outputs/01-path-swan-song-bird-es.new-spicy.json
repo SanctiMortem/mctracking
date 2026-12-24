@@ -1,0 +1,24 @@
+{
+  "title": "La noche que los kobolds de Gabo se lanzaron al vacío",
+  "roast": [
+    "Gabo sacrificó ocho kobolds para crecer a Prossh, frente a un Blood Artist de Salomon doblado por Teysa. Cada kobold, dos vidas. Dieciséis vidas que Gabo se quitó por su cuenta, con toda la calma del mundo, como quien paga la cuenta de todos en la taquería. Prossh sí pegó trece, eso sí, pero Gabo quedó en tres, luego en uno, y el Draco de Rulo hizo el resto.",
+    "Lo de Prossh fue telenovela. Lo bajó, Salomon le metió Path to Exile, Gabo respondió con Heroic Intervention y Faisan se lo tumbó con Swan Song. Y el premio de consolación: un pajarito de 2/2 para Gabo. Gabo lo mandó contra Salomon por dos, y neta fue lo más digno que le pasó en la noche. Tres veces lanzó a Prossh. Tres. El comandante ya tenía tarjeta de cliente frecuente en la zona de mando.",
+    "Faisan, mientras tanto, montó la mesa completa: Rhystic Study, Intangible Virtue, Raff Capashen, Murmuring Mystic. Un deck de flash precioso. Daño hecho a los rivales: cero. Su turno más largo fue de 33 segundos, que es admirable, pero también es lo que tardas cuando no tienes nada que atacar. Y su gran respuesta de la noche fue un Swan Song que le regaló mascota a Gabo.",
+    "Salomon jugó aristócratas de verdad. Teysa, Blood Artist, Gray Merchant por tres a cada quien, y luego se sentó a ver a Gabo inmolarse. Llegó a 49 vidas sin mover un dedo. Hay que darle crédito: el motor funcionó. Pero luego Prossh le pegó trece, Rulo le volteó un Draco por dieciséis, y Salomon se rindió con diecisiete. Diecisiete vidas, güey. Hay gente que gana con eso.",
+    "Y Rulo, quien se llevó la mesa, ganó con la técnica más antigua del Magic: voltear la carta de arriba y rezar. Yuriko por ninjutsu desde el turno dos, un Force of Will revelado por cinco a cada rival antes de que llegaran las pizzas. Luego Scourge of Fleets por siete, Draco por dieciséis y un Mulldrifter de postre. Eso sí, el Cyclonic Rift con overload sí fue decisión suya, y fue buena: dejó la mesa pelona justo a tiempo.",
+    "Haciendo cuentas: Gabo perdió dieciocho vidas por el Blood Artist en sus propios sacrificios, y unas treinta y cuatro por Rulo. Fue 7 minutos 33 segundos en sus turnos, el que más tardó de la mesa, para terminar ayudándole a Salomon a llegar a 49. Faisan tardó 3 minutos 11 segundos en toda la partida y aun así no le hizo daño a nadie. Distintos caminos, mismo destino.",
+    "Al final la lección es clara: si vas a sacrificar ocho kobolds, primero revisa quién tiene un Blood Artist en la mesa. Y si es Salomon con Teysa, mejor guarda los kobolds para el próximo game night. Ahí te esperan, Gabo. Bueno, no. Ya se murieron todos."
+  ],
+  "verdicts": [
+    {"player": "Gabo", "verdict": "Sacrificó ocho kobolds frente a un Blood Artist doblado y se quitó dieciséis vidas por cuenta propia. Al menos Prossh pegó trece antes del final."},
+    {"player": "Faisan", "verdict": "Armó un deck de flash precioso y su único hechizo contra alguien le regaló un pájaro a Gabo. Rápido para jugar, más rápido para no pegarle a nadie."},
+    {"player": "Salomon", "verdict": "Su motor de aristócratas funcionó de maravilla hasta que se rindió con diecisiete vidas. Llegó a cuarenta y nueve y se fue antes del postre."},
+    {"player": "Rulo", "verdict": "Ganó volteando la carta de arriba como quien raspa un boleto. El Cyclonic Rift sí fue mérito suyo; el Draco por dieciséis fue pura suerte bien acomodada."}
+  ],
+  "awards": [
+    {"award": "Premio Kamikaze de Kher Keep", "player": "Gabo", "reason": "Dieciocho vidas perdidas por sacrificar a sus propios kobolds frente al Blood Artist de Salomon."},
+    {"award": "Premio Adopción Responsable", "player": "Faisan", "reason": "Su Swan Song le regaló a Gabo el pajarito que luego atacó a Salomon."},
+    {"award": "Premio Banco de Sangre", "player": "Salomon", "reason": "Llegó a cuarenta y nueve vidas gracias a los kobolds ajenos."},
+    {"award": "Premio Raspadito de Oro", "player": "Rulo", "reason": "Force of Will, Scourge of Fleets y Draco revelados con Yuriko: la suerte también cuenta."}
+  ]
+}

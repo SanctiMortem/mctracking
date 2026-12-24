@@ -1,0 +1,25 @@
+{
+  "title": "Beto exilió a Rafiq, discutió la regla y murió con seis vidas",
+  "roast": [
+    "Beto murió con seis vidas. Seis. Tenía vida de sobra y aun así se fue, porque Rafiq le había metido veintiocho de daño de comandante. Y lo más bonito es que Beto juraba que eso no podía pasar. Varios minutos defendiendo que el daño de comandante se resetea cuando el comandante cambia de zona. La mesa abrió el log de la app. El log decía diez de Rafiq. El log le ganó la discusión a Beto antes de que Rafiq le ganara la partida.",
+    "Y fíjense de dónde sale la teoría. ¿Quién le tiró Swords to Plowshares a Rafiq? Beto. Beto exilió a Rafiq, le regaló tres vidas a Lupita, y luego se inventó una regla donde ese exilio le borraba los diez puntos. No manches, güey: no era una duda de reglas, era una solicitud de reembolso. Lupita volvió a lanzar a Rafiq, como cualquier persona con un comandante, y el contador seguía ahí, esperándolo.",
+    "Ahora, la estrategia de Beto. Lupita le pega diez de comandante en un solo golpe. ¿A quién ataca Beto? A Toño con Kaalia. A Toño con Aurelia. A Memo con Kaalia. A Memo con Balefire Dragon. A Lupita, la persona que le estaba ganando, nunca. Ni una vez. Beto repartió trece de daño entre los dos jugadores que no eran la amenaza, como quien apaga el incendio regando las plantas del vecino.",
+    "Toño. Atla Palani, Nest Tender. Un deck de huevos que nunca eclosionaron. Cinco turnos, un minuto cincuenta en total, treinta segundos el más largo. Toño jugaba tan rápido porque no había nada que hacer. Perdió cinco vidas en toda la noche, se rindió con treinta y cinco, y lo más parecido a una jugada que registró la app fue una línea que dice que Toño hizo algo con nada. Neta, hasta el log se quedó sin palabras.",
+    "Memo, el de Muldrotha Value. El valor fue sacrificar un Sakura-Tribe Elder, bajar un Satyr Wayfinder y pegarle seis a Beto con Muldrotha. Seis puntos que no sirvieron para nada, porque a Beto no le ganó la vida, le ganó el comandante. Memo le estaba bajando la vida a alguien que se iba a morir por otro contador. Luego Rafiq le metió dieciocho y Memo se rindió con catorce. Mucho value, cero partida.",
+    "Lupita ganó, sí. Con el turno más largo de la mesa, cinco minutos veinte, y nueve minutos cuarenta en total, más que Toño y Beto juntos. Lupita no ganó por velocidad, ganó porque la mesa se negó a mirar a Lupita. Rafiq atacó solo, el exalted hizo el resto, y la única persona que intentó parar a Lupita fue la que luego quiso que el exilio contara como borrón y cuenta nueva.",
+    "Así que, Beto, para la próxima: el daño de comandante no se resetea, el log no miente y Lupita está sentada ahí mismo. Murió con seis vidas en el contador y veintiocho en el otro. Ese reembolso nunca llegó."
+  ],
+  "verdicts": [
+    {"player": "Beto", "verdict": "Exilió a Rafiq, inventó una regla para borrar su daño, nunca atacó a Lupita y murió con seis vidas por daño de comandante."},
+    {"player": "Lupita", "verdict": "Ganó con el turno más lento de la mesa porque nadie, ni una sola vez, atacó a Lupita."},
+    {"player": "Toño", "verdict": "Un deck de huevos que nunca eclosionaron; un minuto cincuenta de turnos y una rendición con treinta y cinco vidas."},
+    {"player": "Memo", "verdict": "Le bajó seis vidas a un jugador que iba a morir por otra cosa y luego se rindió con catorce."}
+  ],
+  "awards": [
+    {"award": "Premio Abogado sin Cédula", "player": "Beto", "reason": "Varios minutos defendiendo que el daño de comandante se resetea; el log de la app dijo que no."},
+    {"award": "Premio Brújula Rota", "player": "Beto", "reason": "Atacó a Toño y a Memo cuatro veces mientras Lupita le metía veintiocho de comandante."},
+    {"award": "Premio Huevo Tibio", "player": "Toño", "reason": "Atla Palani en la mesa y ningún huevo eclosionó en toda la noche."},
+    {"award": "Premio Glaciar", "player": "Lupita", "reason": "Cinco minutos veinte en un solo turno y aun así nadie se acordó de atacar a Lupita."},
+    {"award": "Premio Value Imaginario", "player": "Memo", "reason": "Seis de daño a Beto que no contaron para nada en su muerte."}
+  ]
+}

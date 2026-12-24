@@ -51,3 +51,39 @@ export function scrubNarration(n: NarrationText, name: string): NarrationText {
 export function narrationChanged(a: NarrationText, b: NarrationText): boolean {
   return JSON.stringify(a) !== JSON.stringify(b);
 }
+
+/**
+ * R-D6 for "what happened" (narration_plays) and the fixes (narration_corrections): a player who
+ * deleted their account shows as "Former player" in the lines, and the quotes in their voice go.
+ * `voices` = speaker labels that were theirs. Pure; returns the same array when nothing changed.
+ */
+export function scrubPlays(plays: unknown[], name: string, voices: Set<string>): unknown[] {
+  const lower = name.trim().toLowerCase();
+  const swap = (v: unknown) => (typeof v === 'string' && v.trim().toLowerCase() === lower ? FORMER_PLAYER : v);
+  let changed = false;
+  const out = plays.map((p) => {
+    if (!p || typeof p !== 'object') return p;
+    const play = p as Record<string, unknown>;
+    const next: Record<string, unknown> = {
+      ...play,
+      actor: swap(play.actor),
+      result_owner: swap(play.result_owner),
+      target_players: Array.isArray(play.target_players) ? play.target_players.map(swap) : play.target_players,
+      candidates: Array.isArray(play.candidates) ? play.candidates.map(swap) : play.candidates,
+      ...(play.quote && (voices.has(String(play.speaker)) || swap(play.actor) === FORMER_PLAYER) ? { quote: null } : {}),
+    };
+    if (JSON.stringify(next) !== JSON.stringify(play)) changed = true;
+    return next;
+  });
+  return changed ? out : plays;
+}
+
+/** A fix's patch with the name swapped (actor, result_owner, player, source_player, target_players). */
+export function scrubPatch(patch: Record<string, unknown>, name: string): Record<string, unknown> {
+  const lower = name.trim().toLowerCase();
+  const swap = (v: unknown) => (typeof v === 'string' && v.trim().toLowerCase() === lower ? FORMER_PLAYER : v);
+  const out: Record<string, unknown> = { ...patch };
+  for (const k of ['actor', 'result_owner', 'player', 'source_player']) if (k in out) out[k] = swap(out[k]);
+  if (Array.isArray(out.target_players)) out.target_players = out.target_players.map(swap);
+  return out;
+}

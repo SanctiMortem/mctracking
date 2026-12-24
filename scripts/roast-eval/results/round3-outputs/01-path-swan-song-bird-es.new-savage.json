@@ -1,0 +1,25 @@
+{
+  "title": "Gabo se mató solito y Rulo nomás volteó cartas",
+  "roast": [
+    "Gabo sacrificó ocho kobolds para crecer a Prossh. Ocho. Y cada kobold que se aventó al hoyo le disparó dos veces el Blood Artist de Salomon gracias a Teysa. Dieciséis vidas. Gabo no perdió contra la mesa, güey, Gabo se hizo un ritual de autodestrucción con público. Y luego, por si no quedaba claro, un kobold más y otras dos vidas, para quedar en uno. No manches, el único combo que armó Gabo en toda la noche fue contra Gabo.",
+    "Y ojo, que Gabo lo intentó todo. Bajó a Prossh, Salomon le metió Path to Exile, Gabo respondió con Heroic Intervention y Faisan se lo contrarrestó con Swan Song. Y el pajarito de 2/2 le tocó a Gabo. El premio de consolación por perder a tu comandante fue un ave que ni en el Oxxo la aceptan. Lo bajó tres veces, a Prossh. Tres. Ya era más tarjeta de lealtad que comandante.",
+    "Faisan. Rhystic Study, Intangible Virtue, Raff Capashen, Murmuring Mystic y un Swan Song. Cinco hechizos. Daño hecho a cualquier rival: cero. Faisan armó un museo del flash y nadie compró boleto. Su turno más largo fue de 33 segundos, que neta es lo más rápido que alguien ha llegado a no hacer nada. Y el único hechizo que lanzó contra alguien le regaló un pájaro al rival. Faisan pagó para que Gabo tuviera mascota.",
+    "Salomon tuvo la mejor jugada de la noche y ni siquiera la jugó: Gabo se le murió encima por su cuenta y Salomon nomás sumó dieciocho vidas viendo cómo los kobolds se aventaban como lemmings. Llegó a 49. Cuarenta y nueve vidas. Y con todo ese colchón, Prossh le pegó trece, Rulo le volteó un Draco por dieciséis y Salomon se rindió en diecisiete. Se rindió con más vida que todos los muertos juntos. Qué oso.",
+    "Y luego Rulo. Rulo, quien ganó. Rulo, cuya gran estrategia fue voltear la carta de arriba. Force of Will, cinco a cada quien. Scourge of Fleets, siete. Draco, dieciséis. Mulldrifter, cinco más. Rulo no ganó una partida, Rulo ganó la lotería de su propia biblioteca. Su única decisión de verdad fue un Cyclonic Rift con overload, y hasta eso fue para dejarle la mesa limpia a las cartas que iba a voltear.",
+    "Haciendo cuentas: Rulo le hizo treinta y cuatro a Gabo, treinta y cinco a Salomon y cuarenta a Faisan, y casi todo salió de cartas que ni siquiera lanzó. Su deck jugó la partida. Rulo nomás iba en el asiento del copiloto diciendo revela, revela, revela. Si mañana le cambian el mazo por uno de puras tierras, Rulo no se da cuenta hasta el turno ocho.",
+    "Pero el que se queda en los libros es Gabo. 7 minutos 33 segundos en sus turnos, el que más tardó de la mesa, para sacar tres veces el mismo comandante, regalar dieciséis vidas a Salomon, atacar con un pájaro prestado y morir a un kobold de distancia. Los kobolds de Kher Keep no murieron por Gabo. Murieron por culpa de Gabo."
+  ],
+  "verdicts": [
+    {"player": "Gabo", "verdict": "Sacrificó ocho kobolds frente a un Blood Artist doblado por Teysa y se quitó dieciséis vidas por su cuenta. Aquí yace Gabo: lo mató su propio ejército, por órdenes suyas."},
+    {"player": "Faisan", "verdict": "Gastó su Swan Song en el Heroic Intervention de Gabo y le regaló el único pájaro que atacó en toda la noche. Aquí yace Faisan: cinco hechizos, cero daño, una mascota donada."},
+    {"player": "Salomon", "verdict": "Se rindió en diecisiete vidas después de haber llegado a cuarenta y nueve. Aquí yace Salomon: tenía todo el colchón del mundo y se bajó de la cama."},
+    {"player": "Rulo", "verdict": "Su peor decisión fue confiar todo a la carta de arriba, y la carta de arriba le hizo el trabajo. Aquí yace la habilidad de Rulo: nunca la necesitó, nunca la vimos."}
+  ],
+  "awards": [
+    {"award": "Premio Autogol de Kher Keep", "player": "Gabo", "reason": "Dieciocho vidas perdidas por sacrificar a sus propios kobolds frente al Blood Artist de Salomon."},
+    {"award": "Premio Veterinaria Gratuita", "player": "Faisan", "reason": "Su Swan Song le regaló a Gabo el pájaro que luego le pegó a Salomon."},
+    {"award": "Premio Rendición con Ahorros", "player": "Salomon", "reason": "Llegó a cuarenta y nueve vidas y se rindió con diecisiete."},
+    {"award": "Premio Copiloto del Año", "player": "Rulo", "reason": "Ganó volteando Force of Will, Scourge of Fleets y Draco; su deck jugó, Rulo miró."},
+    {"award": "Premio Bumerán de Comandante", "player": "Gabo", "reason": "Lanzó a Prossh tres veces y aun así murió primero."}
+  ]
+}

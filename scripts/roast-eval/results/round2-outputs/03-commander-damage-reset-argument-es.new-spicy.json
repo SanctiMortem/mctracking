@@ -1,0 +1,24 @@
+{
+  "title": "Beto contra el log: diez de Rafiq, cero resets",
+  "roast": [
+    "Beto murió con seis vidas. Seis. Murió por daño de comandante, veintiocho de Rafiq, después de jurarle a la mesa que ese daño se reseteaba cuando el comandante cambiaba de zona. La mesa revisó el log de la app. El log decía diez. El log siguió diciendo diez. Beto perdió un debate de reglas contra un teléfono.",
+    "Y el detalle más bonito: el que exilió a Rafiq fue Beto. Beto lanzó Swords to Plowshares contra Rafiq, Lupita ganó tres vidas por la molestia y Beto se quedó convencido de que acababa de comprar borrón y cuenta nueva. No manches. Gastaste un removal para regalarle tres vidas a la que te iba a matar, y el reset era imaginario. Mientras tanto Beto mandaba a Kaalia y Aurelia contra Toño y a Balefire Dragon contra Memo: puros golpes a los dos que no lo estaban matando.",
+    "Lupita, la campeona. Birds of Paradise, Noble Hierarch, Rafiq of the Many, y a atacar con una sola criatura, que es literalmente todo lo que pide el deck. Y aun así se aventó un turno de cinco minutos veinte, el más largo de la mesa por mucho. El deck tiene una sola pregunta y Lupita se tomó cinco minutos para contestarla. Exalted no tiene modos, Lupita. Luego volvió a bajar a Rafiq, puso Sublime Archangel y repartió dieciocho a Beto y dieciocho a Memo, con los rivales regalándole vida en el camino.",
+    "Memo trajo Muldrotha Value. El valor fue sacrificar un Sakura-Tribe Elder y bajar un Satyr Wayfinder. Su gran ataque de la noche fue Muldrotha contra Beto, por seis. Beto, el que ya traía diez de Rafiq encima. Había un Rafiq con doble daño creciendo en la otra esquina y Memo decidió pegarle al que ya iba de salida. Lupita le devolvió el favor con dieciocho y Memo se rindió.",
+    "Toño. Ay, Toño. Cinco turnos, un minuto cincuenta en total, veintidós segundos por turno. El jugador más rápido de la noche, porque no había nada que pensar. Bajó a Atla Palani y los huevos nunca eclosionaron. Daño causado por Toño en toda la partida: cero. Recibió dos de Kaalia y tres de Aurelia, cinco en total, y se rindió con treinta y cinco de vida. Toño no perdió la partida; Toño se fue a incubar.",
+    "Hagamos la cuenta del reset de Beto, que es la única cuenta que Beto no quiso hacer. Diez de Rafiq en el primer golpe. Swords to Plowshares del propio Beto: reset cero, tres vidas para Lupita. Debate de varios minutos: reset cero. Dieciocho más con Sublime Archangel. Veintiocho. Beto murió con seis vidas en el contador y cero razón en la discusión. Lo único que se reseteó esa noche fue el orgullo de Beto, y ese tampoco regresó de la zona de mando."
+  ],
+  "verdicts": [
+    { "player": "Beto", "verdict": "Exilió a Rafiq con su propio Swords, le regaló tres vidas a Lupita y luego perdió el debate contra el log. Murió con seis vidas y cero resets." },
+    { "player": "Lupita", "verdict": "Ganó atacando con una criatura sola, que es lo único que hace su deck, y aun así necesitó cinco minutos veinte en un turno. Hasta los rivales le regalaban vida." },
+    { "player": "Memo", "verdict": "Su gran ataque fue contra el que ya iba muriendo mientras Rafiq crecía al lado. Muldrotha Value, valor cero." },
+    { "player": "Toño", "verdict": "Veintidós segundos por turno, cero daño, huevos sin eclosionar y rendición con treinta y cinco de vida. El espectador mejor sentado de la mesa." }
+  ],
+  "awards": [
+    { "award": "El Premio Licenciado en Derecho Imaginario", "player": "Beto", "reason": "Juró que el daño de comandante se reseteaba y el log marcó diez todo el tiempo." },
+    { "award": "El Premio Glaciar al turno más largo", "player": "Lupita", "reason": "Cinco minutos veinte en un deck que solo ataca con una criatura." },
+    { "award": "El Premio Gallina Clueca", "player": "Toño", "reason": "Atla Palani en la mesa y ni un solo huevo eclosionado." },
+    { "award": "El Premio Puntería Fina", "player": "Memo", "reason": "Le pegó seis a Beto mientras Rafiq les apuntaba a todos." },
+    { "award": "El Premio Donador Universal", "player": "Beto", "reason": "Su Swords to Plowshares le dio tres vidas a la que lo terminó matando." }
+  ]
+}
