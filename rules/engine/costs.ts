@@ -130,7 +130,7 @@ function affinityCount(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
 }
 
 /** 118.7c: take a mana cost off the parts: each colour from that colour, the excess (and generic) from the generic part. */
-function reduceBy(parts: CostParts, mana: string): number {
+export function reduceBy(parts: CostParts, mana: string): number {
   const off = parseCost(mana);
   let generic = off.generic + off.hybrid.length;
   for (const [k, n] of Object.entries(off.colored) as ['W', number][]) {

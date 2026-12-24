@@ -17,7 +17,7 @@ import { shownDef } from '@/game/faceDown';
 import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
-import { activationCost, activationCostFromOthers, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { activationProblem, activationTotal, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
@@ -550,7 +550,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const s = snapshotOf(g.state);
     if (!catalog || !s) return ask;
     // A spell: its whole cost again (reductions apply to the generic part, X included, 601.2f); an ability: its mana cost with X.
-    const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x ?? 0, ask.alt ?? (ask.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined), sheetExtras(ask, extras)) : { parts: parseCost(ask.cost, x ?? 0), lines: [ask.cost] };
+    const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x ?? 0, ask.alt ?? (ask.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined), sheetExtras(ask, extras)) : (() => {
+      const card = g.state.cards[ask.iid];
+      const ab = card ? catalog.behaviourOf(card.copyOf ?? card.defId)?.faces[ask.face ?? card.faceIndex]?.abilities[ask.index ?? -1] : undefined;
+      const now = ab?.kind === 'activated' ? activationTotal({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, ab, x ?? 0) : null;
+      return now ? { parts: parseCost(now.mana), lines: [now.why] } : { parts: parseCost(ask.cost, x ?? 0), lines: [ask.cost] };
+    })();
     if (!sc) return ask;
     const left = afterTied(sc.parts, { kind: ask.kind === 'cast' ? 'spell' : 'ability', iid: ask.iid });
     const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, ask.sources);
@@ -672,13 +677,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       // A mana ability with a mana cost of its own (a Signet's {1}) is paid like any other cost, before it makes mana.
       if (ab?.kind === 'activated') cost = ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
       // 702.193, 602.2b: power-up the turn its permanent entered, "costs {1} less to activate for each …": the sheet shows what the engine will charge.
-      const powered = ab?.kind === 'activated' ? activationCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, ab) : null;
-      if (powered) { cost = powered.mana; lines = [powered.why]; }
-      // 601.2f, 602.2b: and what other permanents change ("activated abilities of … cost {1} less to activate"). (With {X}, the engine works it out as it's paid.)
-      const others = ab?.kind === 'activated' && !/\{X\}/.test(cost ?? '') ? activationCostFromOthers({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, ab, powered?.mana) : null;
-      if (others) { cost = others.mana; lines = [...lines, others.why]; }
+      // 601.2f: and what other permanents change ("activated abilities of … cost {1} less to activate"), all in one total.
+      const now = ab?.kind === 'activated' ? activationTotal({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, ab, xMin) : null;
+      if (now) { if (!hasX) cost = now.mana; parts = parseCost(now.mana); lines = [now.why]; } else parts = parseCost(cost ?? '', xMin);
     }
-    if (a.kind === 'activate') parts = parseCost(cost ?? '', xMin);
     // Floating mana that may only pay for this kind of thing pays first (106.6): the sheet shows what is left.
     // The spell as cast: a half has only its own types (709.3b), so mana "only for creature spells" doesn't pay for an Adventure.
     const halfType = a.kind === 'cast' && (a.half === 0 || a.half === 1) ? halvesOf(def)?.[a.half]?.typeLine : undefined;

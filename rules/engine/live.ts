@@ -65,8 +65,7 @@ import { EngineStuck, tick, withBudget } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
-import { activationCost, exhaustKey, powerUpKey } from './timing';
-import { activationCostFromOthers } from './timing';
+import { activationTotal, exhaustKey, powerUpKey } from './timing';
 import { castInfo, handsShown, looksAtTop, nextFreeCasts } from './restrictions';
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
@@ -2818,12 +2817,9 @@ class Live {
     if (!a.isManaAbility || (!auto && pay?.sources?.length)) this.tapSources(seat, pay);
     // 702.193a: a power-up ability costs less during the turn its permanent entered, and is activated only once.
     // "This ability costs {1} less to activate for each legendary creature you control": counted as it's activated.
-    const ownCost = byHand ? null : activationCost(this.view, this.behaviourOf, seat, iid, a);
-    if (ownCost) this.note(`${b.name}: ${ownCost.why}: pay ${ownCost.mana}`);
-    // 601.2f, 602.2b: then what other permanents change ("activated abilities of … cost {1} less to activate").
-    const othersCost = byHand ? null : activationCostFromOthers(this.view, this.behaviourOf, seat, iid, a, ownCost?.mana, x ?? 0);
-    if (othersCost) this.note(`${b.name}: ${othersCost.why}: pay ${othersCost.mana}`);
-    const power = othersCost ?? ownCost;
+    // 601.2f, 602.2b: with what other permanents change ("activated abilities of … cost {1} less to activate"): increases first, then reductions.
+    const power = byHand ? null : activationTotal(this.view, this.behaviourOf, seat, iid, a, x ?? 0);
+    if (power) this.note(`${b.name}: ${power.why}: pay ${power.mana}`);
     const costs = this.payCosts(seat, iid, power ? [{ kind: 'mana', mana: power.mana }, ...a.costs.filter((c) => c.kind !== 'mana')] : a.costs, b.name, pay, x, { kind: 'ability', iid });
     if (a.keyword === 'power-up' && !byHand) costs.push({ type: 'choose', seat, iid, key: powerUpKey(face, index), value: '1' });
     if (a.keyword === 'exhaust' && !byHand) costs.push({ type: 'choose', seat, iid, key: exhaustKey(face, index), value: '1' });
