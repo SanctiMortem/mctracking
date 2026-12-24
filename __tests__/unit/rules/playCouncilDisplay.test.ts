@@ -3,11 +3,13 @@
  * Made-up cards with records written like the council's (no printed card text).
  */
 import { faceDownLand, faceDownName } from '@/game/faceDown';
+import { altCosts } from '@/rules/engine/altCosts';
 import { computeChars } from '@/rules/engine/characteristics';
 import type { RulesOverlay } from '@/rules/state/overlay';
-import { setup, table, type CardSpec, type LiveTable } from './liveZonesKit';
+import { printed, rec, setup, table, type CardSpec, type LiveTable } from './liveZonesKit';
 
 const viewOf = (g: LiveTable, overlay: RulesOverlay = g.snap.overlay) => ({ table: g.t, overlay });
+const kwOf = (g: LiveTable, iid: string) => computeChars(viewOf(g), g.behaviourOf).of(iid)?.keywords ?? [];
 
 describe('PC-07: a face-down permanent returned as a Forest land (Yedora, Grave Gardener) is a land, not a 2/2', () => {
   const make = () => {
@@ -42,5 +44,44 @@ describe('PC-07: a face-down permanent returned as a Forest land (Yedora, Grave 
     // Turned face up later: no longer a face-down land.
     const up = { ...state, cards: { ...state.cards, [bear]: { ...state.cards[bear], faceDown: false } } };
     expect(faceDownLand(up, bear)).toBe(false);
+  });
+});
+
+describe('PC-08: "red creature and artifact cards in your hand have warp" (Tannuk) gives nothing on the battlefield', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Captain: ['Legendary Creature — Kobold Warrior', '', ['3', '5'], 4, '{2}{R}{R}'],
+    Drake: ['Creature — Drake', '', ['4', '4'], 5, '{3}{R}{R}'],
+  };
+  const RECORDS = {
+    Captain: rec('Captain', [{ kind: 'static', effect: { kind: 'grant_all', layer: '6', keywords: [],
+      what: { quantifier: 'each', noun: 'card', zone: 'hand', controller: 'you', anyOf: [{ quantifier: 'each', types: ['artifact'] }, { quantifier: 'each', types: ['creature'], colors: ['red'] }] },
+      abilities: [{ kind: 'keyword', name: 'warp', param: '{2}{R}' }] } }] as never),
+  };
+
+  it('no warp on the red creatures, the artifact or the Treasure-like token on the battlefield; the red card in hand still has it', () => {
+    const g = table(CARDS, [['Drake', 'Captain', 'Bear', 'Relic'], []], RECORDS, false);
+    printed(g, 'Captain', { colors: ['R'] });
+    printed(g, 'Drake', { colors: ['R'] });
+    printed(g, 'Bear', { colors: ['R'] });
+    g.put(0, 'Captain', 'Bear', 'Relic');
+    g.act({ kind: 'start' });
+    for (const n of ['Captain', 'Bear', 'Relic']) expect(kwOf(g, g.field(n)[0]).join()).not.toMatch(/warp/);
+    expect(g.behaviourOf && altCosts(viewOf(g), g.behaviourOf, 0, g.hand('Drake')).map((a) => a.alt)).toContain('warp');
+  });
+});
+
+describe('PC-09: "each nonland card in your graveyard has escape" (Underworld Breach) gives nothing on the battlefield', () => {
+  const CARDS: Record<string, CardSpec> = { Breach: ['Enchantment', '', undefined, 2, '{1}{R}'] };
+  const RECORDS = {
+    Breach: rec('Breach', [{ kind: 'static', effect: { kind: 'grant_all', layer: '6', keywords: ['escape'], keywordCost: 'its_mana_cost',
+      what: { quantifier: 'each', noun: 'card', notTypes: ['land'], zone: 'graveyard', controller: 'you' },
+      keywordExtraCosts: [{ kind: 'exile', what: { quantifier: 'another', noun: 'card', zone: 'graveyard', controller: 'you', count: 3 } }] } }] as never),
+  };
+
+  it('the Breach and the creatures on the battlefield have no escape keyword', () => {
+    const g = table(CARDS, [['Breach', 'Bear', 'Relic'], []], RECORDS, false);
+    g.put(0, 'Breach', 'Bear', 'Relic');
+    g.act({ kind: 'start' });
+    for (const n of ['Breach', 'Bear', 'Relic']) expect(kwOf(g, g.field(n)[0])).not.toContain('escape');
   });
 });

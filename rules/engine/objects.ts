@@ -187,6 +187,16 @@ export function creatureTypes(o: Pick<ObjInfo, 'typeLine' | 'keywords' | 'allCre
   return splitType(o.typeLine).subtypes.filter((t) => !NON_CREATURE_SUBTYPES.has(t));
 }
 
+/**
+ * A spec that names only cards off the battlefield ("red creature cards in your hand", "each nonland card in
+ * your graveyard"): a static that gives such cards a keyword gives nothing to a permanent (611.3a, 113.6).
+ */
+export function offTheBattlefield(spec: ObjectSpec | undefined): boolean {
+  if (!spec) return false;
+  if (spec.zone) return spec.zone !== 'battlefield';
+  return !!spec.anyOf?.length && spec.anyOf.every((alt) => !!alt.zone && alt.zone !== 'battlefield');
+}
+
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell (`p.unsure` gets the reason). */
 export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): boolean | null {
   const dunno = (why: string): null => { if (p.unsure && !p.unsure.includes(why)) p.unsure.push(why); return null; };
