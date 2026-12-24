@@ -2278,7 +2278,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (cover === 'no' && again) cover = 'unsure';
     // 118.3, 608.2d, 119.4: what can't be paid isn't offered; 800.4f: nor is anything to a player who has left.
     if (q.never || !table.players[seat] || table.players[seat].lost || cover === 'no' || (!again && !canPayRest(costs, seat))) {
-      ctx.answers.splice(asked++, 0, { paid: false });
+      // (In place of a "yes" that can't be kept: left there, it would answer the next question.)
+      ctx.answers[asked++] = { paid: false };
       return done({ paid: false });
     }
     if (next === undefined) {
@@ -2308,7 +2309,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (isPaidFact(next)) { asked++; return settled(next); }
     const used = [...new Set([...out.tableEvents.flatMap((ev) => (ev.type === 'move' || (ev.type === 'tap' && ev.tapped) ? ev.iids : [])), ...(out.casts ?? []).flatMap((c) => (c.pay?.sources ?? []).map((s) => s.iid))])];
     const about = ctx.castCost?.(seat, iid, used);
-    const refuse = (why?: string) => { const r: PaidFact = { paid: false, ...(why ? { why } : {}) }; ctx.answers!.splice(asked++, 0, r); return settled(r); };
+    const refuse = (why?: string) => { const r: PaidFact = { paid: false, ...(why ? { why } : {}) }; ctx.answers![asked++] = r; return settled(r); };
     if (about && 'why' in about) return refuse(about.why);
     const again = !!ctx.reask && next === undefined;
     if (!table.players[seat] || table.players[seat].lost || (about?.cover === 'no' && !again)) return refuse();
@@ -4340,7 +4341,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           }
           // "Reveal a card from your hand or the top card of your library" (608.2d): first which of the two, asked without
           // showing the top card (401.2), when there is a card in both.
-          const places = (spec.anyOf ?? []).filter((x) => x.zone === 'hand' || (x.zone === 'library' && x.position === 'top')).filter((x) => (x.zone === 'hand' ? zonesOf(seat).hand.some((y) => zoneNow(y) === 'hand') : library[seat].length > 0));
+          const places = (spec.anyOf ?? []).filter((x) => x.zone === 'hand' || (x.zone === 'library' && x.position === 'top')).filter((x) => (x.zone === 'hand' ? cardsIn(seat, 'hand').length > 0 : library[seat].length > 0));
           let place = places[0];
           if (places.length > 1) {
             const a = ask({ kind: 'choose_option', seat, options: places.map((x) => (x.zone === 'hand' ? 'A card from your hand' : 'The top card of your library')), text: `${seatName(seat)}: ${item.source.name} — reveal which card?` });

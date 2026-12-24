@@ -46,7 +46,12 @@ export function mintedMap(proposed: TableEvent[], replaced: TableEvent[], origin
 export function withMinted<T>(value: T, map: Map<string, string[]>): T {
   if (typeof value === 'string') return ((map.get(value)?.[0] ?? value) as unknown) as T;
   if (Array.isArray(value)) return value.flatMap((x) => (typeof x === 'string' && map.has(x) ? map.get(x)! : [withMinted(x, map)])) as unknown as T;
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withMinted(v, map)])) as T;
+  if (value && typeof value === 'object') {
+    const out = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withMinted(v, map)])) as Record<string | symbol, unknown>;
+    // The marks of the resolution are symbols (rules/stack/parts.ts): Object.entries leaves them out.
+    for (const k of Object.getOwnPropertySymbols(value)) out[k] = (value as Record<symbol, unknown>)[k];
+    return out as T;
+  }
   return value;
 }
 

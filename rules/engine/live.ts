@@ -177,6 +177,8 @@ export interface RulesSnapshot {
   stopAfter?: number[];
   /** Costs were paid for a spell or ability still being announced: state-based actions wait until it is complete (704.3, 117.5). */
   sbaHeld?: true;
+  /** Commanders those costs put into a graveyard or exile (sacrificed, discarded, milled): 704.6d is checked with the rest. */
+  sbaUnchecked?: string[];
   /** Floating mana per seat (106.4): added by mana abilities, spent on costs, emptied every step. */
   pool?: Record<string, ManaPool>;
   /** Mana a seat doesn't lose as steps and phases end, this turn ("until end of turn, you don't lose this mana"): at most this much stays. */
@@ -575,6 +577,9 @@ function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string |
 /** One way to pay a cost, in words ("pay {5}", "discard a card"). */
 const wayWords = (o: Cost[]): string => o.map((x) => (x.kind === 'mana' ? `pay ${x.mana}` : x.kind === 'unparsed' ? x.text : x.kind === 'choose' ? `choose ${specWords(x.what)}` : x.kind === 'reveal' ? `reveal ${revealWords(x.what, true)} from your hand` : describeCost(x))).join(', ');
 
+/** The commanders in a graveyard or in exile (704.6d), however they got there. */
+const commandersAway = (t: TableState): string[] => t.players.flatMap((p) => [...p.zones.graveyard, ...p.zones.exile]).filter((x) => t.cards[x]?.commander);
+
 class Live {
   table: TableState;
   snap: RulesSnapshot;
@@ -670,17 +675,18 @@ class Live {
   private settleCosts(tableEvents: TableEvent[], extraEvents: GameEvent[] = []) {
     this.holdSba = true;
     try { this.settleWith(tableEvents, [], extraEvents); } finally { this.holdSba = false; }
-    this.snap = { ...this.snap, sbaHeld: true };
+    this.snap = { ...this.snap, sbaHeld: true, ...(this.unchecked.length && !this.midResolution ? { sbaUnchecked: [...this.unchecked] } : {}) };
   }
   settleHeldSba() { if (this.snap.sbaHeld && !this.snap.pending) this.settleWith([], []); }
 
   private settleWith(tableEvents: TableEvent[], overlayEvents: Parameters<typeof settle>[2], extraEvents: GameEvent[] = [], copies?: Resolution['copies'], by?: string | null, alsoTriggered: Triggered[] = []) {
     const before = this.table;
     const overlayBefore = this.snap.overlay;
-    if (!this.holdSba && this.snap.sbaHeld) { const { sbaHeld: _h, ...snap } = this.snap; void _h; this.snap = snap; }
+    if (this.snap.sbaUnchecked) this.unchecked = [...new Set([...this.unchecked, ...this.snap.sbaUnchecked])];
+    if (!this.holdSba && this.snap.sbaHeld) { const { sbaHeld: _h, sbaUnchecked: _u, ...snap } = this.snap; void _h; void _u; this.snap = snap; }
     const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(this.midResolution ? { midResolution: true } : {}), ...(this.holdSba ? { noSba: true } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) });
     this.table = s.table;
-    if (this.midResolution) this.unchecked.push(...s.happened.flatMap((e) => (e.kind === 'leaves' && (e.to === 'graveyard' || e.to === 'exile') && e.obj.iid && e.obj.commander ? [e.obj.iid] : [])));
+    if (this.midResolution || this.holdSba) this.unchecked = [...new Set([...this.unchecked, ...commandersAway(this.table).filter((x) => !commandersAway(before).includes(x))])];
     else this.unchecked = [];
     // 708.9: a face-down permanent is shown to everyone as it leaves the battlefield. In a graveyard or in exile the
     // card lies face up; going to a hand or library, or leaving with its owner, the engine says what it was.
@@ -2475,6 +2481,19 @@ class Live {
         const got = autoPayment(this.view, this.behaviourOf, seat, parts, { pool: this.snap.pool?.[key], tied: this.snap.tied?.[key] }, { payFor, exclude: helped.flatMap((ev) => ('iids' in ev ? ev.iids : [])), life: this.table.players[seat]?.life });
         if (!got) { this.snap = beforePay; this.note(`${def.name} isn't cast: its cost wasn't paid (601.2h)`); return false; }
         this.tapSources(seat, { sources: got.map((s) => ({ iid: s.iid, index: s.index })) });
+      }
+      // 601.2c, 601.2f: the sheet was paid before the targets were chosen. When they make it cost more ("spells that
+      // target this cost {2} more") and what was chosen paid the price shown, the rest comes from the player's other sources.
+      else if (paidNow && pay && !pay.self && parts && total && priced.targets) {
+        const shown = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, { ...priced, targets: undefined });
+        const key = String(seat), pool = this.snap.pool?.[key];
+        if (shown && total.total > shown.total && payFromPool(pool, shown.parts) && !payFromPool(pool, parts)) {
+          const got = autoPayment(this.view, this.behaviourOf, seat, parts, { pool, tied: this.snap.tied?.[key] }, { payFor: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) }, exclude: helped.flatMap((ev) => ('iids' in ev ? ev.iids : [])), life: this.table.players[seat]?.life });
+          if (got?.length) {
+            this.note(`${def.name} costs ${total.total - shown.total} more for its targets: ${who} also taps ${got.map((s) => nameOfCard(this.table, s.iid)).join(', ')} (601.2f)`);
+            this.tapSources(seat, { sources: got.map((s) => ({ iid: s.iid, index: s.index })) });
+          }
+        }
       }
       const floating = poolTotal(this.snap.pool?.[String(seat)]);
       this.flexAdded[String(seat)] = 0;
