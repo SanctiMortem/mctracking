@@ -976,15 +976,18 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
   }
   // 702.16e: damage from a source with the quality a permanent or player has protection from is prevented
   // (prevention: "can't be prevented" damage gets through, 615.12).
+  let shielded = false;
   if (!unpreventable) {
     const src = sourceOf(source as ObjInfo);
     const hit = 'seat' in to
       ? qualityHit(playerQualities(ctx.view, ctx.behaviourOf, to.seat), src, to.seat)
       : victim ? qualityHit(permanentQualities(ctx.view, victim.keywords, to.iid, 'protection', { behaviourOf: ctx.behaviourOf, chars }), src, victim.controller) : null;
     if (hit) {
+      // One more prevention effect (616.1): another one the affected player would rather apply first ("… and you
+      // gain that much life") may take the damage; then protection has nothing left to prevent.
       const whom = 'seat' in to ? table.players[to.seat]?.name ?? 'that player' : nameOf(table, to.iid);
-      ctx.notes.push(`${whom} has protection from ${qualityWords(hit)}: ${amount} damage from ${(source as ObjInfo).name || 'that source'} is prevented (702.16e)`);
-      return 0;
+      shielded = true;
+      steps.push({ label: `protection from ${qualityWords(hit)}`, apply: () => 0, used: (prevented) => { ctx.notes.push(`${whom} has protection from ${qualityWords(hit)}: ${prevented} damage from ${(source as ObjInfo).name || 'that source'} is prevented (702.16e)`); } });
     }
   }
   for (const x of unpreventable ? [] : overlay.effects ?? []) {
@@ -996,7 +999,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) continue;
     if (x.once) {
       // "The next time …": one event only. What it prevents is the damage as the effects ordered before it leave it (616.1).
-      if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
+      if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used && !shielded) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
       const used = ctx.used;
       steps.push({ label: `${x.sourceName ?? x.reflect ?? 'A prevention effect'} (prevent it this once)`, apply: () => 0, gain: x.reflect ? 1 : -1, used: (prevented) => { used.push({ seq: x.seq, amount: prevented, by: x.by ?? affected, ...(x.reflect ? { reflect: { name: x.reflect, toSeat: source.controller } } : {}) }); } });
       continue;

@@ -10,7 +10,27 @@
  *  - replace-X01 614.12 / 616.1f: "enter untapped" from one permanent doesn't stop another's "enters with counters".
  */
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { type CardSpec, rec, table } from './liveZonesKit';
+import { cast, type CardSpec, type LiveTable, life, notes, printed, type Q, rec, table } from './liveZonesKit';
+
+/** Answer with `answer` (undefined: the plain choice) and pass priority until `stop`; every question is logged in `asked`. */
+function run(g: LiveTable, answer: (q: Q) => unknown, stop: (g: LiveTable) => boolean, asked: string[] = []) {
+  for (let i = 0; i < 80; i++) {
+    if (stop(g)) return g;
+    const s = g.snap;
+    if (s.pending) {
+      const q = g.question!;
+      asked.push(`${s.pending.seat}: ${q.text}`);
+      let a = answer(q);
+      if (a === undefined) a = q.kind === 'choose_objects' ? q.among.slice(0, q.min) : q.kind === 'choose_option' ? 0 : q.kind === 'divide' ? q.preset : true;
+      g.act({ kind: 'answer', seat: s.pending.seat, answer: a as never });
+      continue;
+    }
+    g.act({ kind: 'pass', seat: s.stack.priority ?? g.t.activeSeat });
+  }
+  throw new Error(`did not get there: ${g.t.step}`);
+}
+const stackEmpty = (g: LiveTable) => !g.snap.stack.items.length && !g.snap.pending;
+
 
 describe('replace-X01 · 614.12, 616.1f: entry replacements from several permanents all apply', () => {
   const CARDS: Record<string, CardSpec> = {
@@ -35,4 +55,42 @@ describe('replace-X01 · 614.12, 616.1f: entry replacements from several permane
       expect(g.t.cards[arbor].counters['+1/+1']).toBe(2);
     });
   }
+});
+
+describe('replace-02 · 616.1, 702.16e, 615.5: protection is one prevention effect among the others', () => {
+  const CARDS: Record<string, CardSpec> = {
+    Knight: ['Creature — Knight', 'Protection from red', ['2', '2'], 2],
+    Squire: ['Creature — Knight', '', ['2', '2'], 2],
+    Ward: ['Enchantment', '', undefined, 3],
+    Pyro: ['Sorcery', 'Pyro deals 2 damage to each creature.'],
+  };
+  // Prevent damage to creatures you control; gain that much life.
+  const records: Record<string, CardBehaviour> = {
+    Ward: rec('Ward', [{ kind: 'replacement', effect: { kind: 'prevent', damageTo: { quantifier: 'a', noun: 'creature', controller: 'you' }, then: [{ kind: 'gain_life', who: 'you', amount: { ref: 'damage_prevented' } }] } }] as never),
+  };
+  const burn = (creature: string, pick: RegExp) => {
+    const g = table(CARDS, [['Pyro'], [creature, 'Ward']], records);
+    printed(g, 'Pyro', { colors: ['R'] } as never);
+    g.put(1, creature, 'Ward');
+    g.act({ kind: 'start' });
+    const asked: string[] = [];
+    cast(g, 'Pyro', 0);
+    run(g, (q) => (q.kind === 'choose_option' && /616\.1/.test(q.text) ? Math.max(0, q.options.findIndex((o) => pick.test(o))) : undefined), stackEmpty, asked);
+    return { g, asked: asked.filter((a) => a.startsWith('1:') && /616\.1/.test(a)) };
+  };
+  it('replace-02: control: without protection the Ward prevents the 2 and its controller gains 2', () => {
+    expect(life(burn('Squire', /Ward/).g)).toEqual([40, 42]);
+  });
+  it('replace-02: with protection from red too, the controller is asked; the Ward first gains 2', () => {
+    const { g, asked } = burn('Knight', /Ward/);
+    expect(asked).toHaveLength(1);
+    expect(life(g)).toEqual([40, 42]);
+  });
+  it('replace-02: choosing protection first prevents it all and gains nothing, and says so', () => {
+    const { g, asked } = burn('Knight', /protection/);
+    expect(asked).toHaveLength(1);
+    expect(life(g)).toEqual([40, 40]);
+    expect(notes(g)).toMatch(/protection from red: 2 damage .*702\.16e/);
+    expect(g.field('Knight', 1)).toHaveLength(1);
+  });
 });
