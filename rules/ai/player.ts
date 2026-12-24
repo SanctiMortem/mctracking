@@ -31,7 +31,8 @@ import { costTotal, manaFromEffects, parseCost, payFromPool, poolTotal, suggestS
 import { targetCheck, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
-import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
+import { targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
+import { autoPayment, strictSources } from '@/rules/engine/manaSources';
 import type { Opponent, Rng, Weights } from './types';
 import { NORMAL } from './weights';
 import { faceUpCost } from '@/rules/engine/faceDown';
@@ -874,6 +875,36 @@ export class AiPlayer implements Opponent {
     return HARMFUL.has(e.kind);
   }
 
+  /**
+   * A mana cost asked for while something resolves (118.12): paid for real, from sources that are really there, or not
+   * at all. {X}: as much as it has. On its own turn before its main phases are over, mana it needs for a card in its hand isn't
+   * spent just to stop another player from getting a card or a token.
+   */
+  private payAsked(view: TableState, q: Extract<Question, { kind: 'pay' }>, ask: ManaAsk, s: RulesSnapshot, set: (w: string) => void): Answer {
+    const me = view.players[this.seat];
+    const key = String(this.seat);
+    const o = { payFor: { kind: 'resolution' as const, iid: ask.iid ?? '' }, exclude: ask.exclude, life: me.life > 14 ? ask.life : 0 };
+    const have = { pool: s.pool?.[key], tied: s.tied?.[key] };
+    const pays = (x: number) => { try { return autoPayment(this.ev(view), this.behaviourOf, this.seat, parseCost(ask.cost, x), have, o); } catch { return null; } };
+    const no = (why: string) => { set(`don't pay ${q.costs}: ${why}`); return false; };
+    if (/\blife\b/i.test(ask.also ?? '') && me.life <= 14) return no('it needs the life');
+    let x = 0;
+    let got = pays(0);
+    if (!got) return no("it can't");
+    if (/\{X\}/i.test(ask.cost)) {
+      for (let next = pays(1); next && x < 40; next = pays(x + 1)) { x++; got = next; }
+      if (!x) return no('X would be 0');
+    }
+    if (q.buys && !q.buys.pay && ['draw', 'token'].includes(q.buys.say?.do ?? '') && view.activeSeat === this.seat && !['main2', 'end', 'cleanup'].includes(view.step ?? '')) {
+      const left = strictSources(this.ev(view), this.behaviourOf, this.seat).length - got.length;
+      const wants = me.zones.hand.map((iid) => view.defs[view.cards[iid]?.defId]).filter((d) => d && !isLandLine(d.typeLine)).map((d) => d!.manaValue ?? 0);
+      const could = Math.max(0, ...wants.filter((v) => v <= left + got!.length));
+      if (could > left) return no('the mana is for a card in its hand');
+    }
+    set(`pay ${q.costs}${x ? ` with X ${x}` : ''}`);
+    return { sources: got.map((g) => ({ iid: g.iid, index: g.index })), ...(/\{X\}/i.test(ask.cost) ? { x } : {}) };
+  }
+
   answer(view: TableState, q: Question, s: RulesSnapshot): Answer {
     const ev = this.ev(view);
     const chars = this.charsOf(view);
@@ -885,6 +916,7 @@ export class AiPlayer implements Opponent {
     switch (q.kind) {
       case 'may': { set('yes'); return true; }
       case 'pay': {
+        if (q.mana) return this.payAsked(view, q, q.mana, s, set);
         const life = /life/i.test(q.costs);
         const mana = (q.costs.match(/\{[^}]+\}/g) ?? []).join('');
         const afford = !mana || (() => { try { return this.payForAbility(view, '', mana) !== null; } catch { return false; } })();
