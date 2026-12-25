@@ -233,3 +233,42 @@ describe('P2-04: every colour a land makes from its land types pays (305.6)', ()
     expect(autoPayment(view(g), g.behaviourOf, 0, parseCost(cost), {})).toHaveLength(3);
   });
 });
+
+describe('P2-05: retrace given to cards in your graveyard (702.81a)', () => {
+  const CARDS = { ...BASE, Six: ['Legendary Creature — Treefolk', '', ['2', '4'], 3, '{2}{G}'] as CardSpec, Zap: ['Instant', '', undefined, 1, '{G}'] as CardSpec, Sigil: ['Artifact', '', undefined, 1, '{1}'] as CardSpec };
+  const setup = (hand: string[]) => {
+    const g = table(CARDS, [['Six', 'Elf', 'Zap', ...hand], []], ['Six'], { Zap: [{ kind: 'spell', effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] } as Ability] }).put(0, 'Six').act({ kind: 'start' });
+    by(g, 0, { type: 'move', seat: 0, iids: [g.hand('Elf'), g.hand('Zap')], to: 'graveyard' });
+    return g;
+  };
+  const offered = (g: LiveTable, name: string) => altCosts(view(g), g.behaviourOf, 0, g.find(0, name, 'graveyard')).map((a) => a.alt);
+
+  it('a permanent card is offered it, an instant isn\'t; it costs a land card discarded besides its mana', () => {
+    const g = setup(['Forest', 'Bear']);
+    expect(offered(g, 'Elf')).toEqual(['retrace']);
+    expect(offered(g, 'Zap')).toEqual([]);
+    const forests = names(g, 0, 'hand').filter((n) => n === 'Forest').length;
+    g.act({ kind: 'cast', seat: 0, iid: g.find(0, 'Elf', 'graveyard'), info: { alt: 'retrace' }, pay: { self: true } });
+    settle(g, [g.hand('Forest')]);
+    expect(names(g, 0, 'battlefield')).toContain('Elf');
+    expect(names(g, 0, 'hand').filter((n) => n === 'Forest')).toHaveLength(forests - 1);
+    expect(names(g, 0, 'graveyard').sort()).toEqual(['Forest', 'Zap']);
+  });
+
+  it('not without a land card to discard, nor on another player\'s turn', () => {
+    const g = setup(['Bear']);
+    const lands = g.t.players[0].zones.hand.filter((x) => g.t.defs[g.t.cards[x].defId].name === 'Forest');
+    if (lands.length) by(g, 0, { type: 'move', seat: 0, iids: lands, to: 'library' });
+    expect(g.refusal({ kind: 'cast', seat: 0, iid: g.find(0, 'Elf', 'graveyard'), info: { alt: 'retrace' }, pay: { self: true } })).toMatch(/discard|land/);
+    const other = { ...view(g), table: { ...g.t, activeSeat: 1 } };
+    expect(altCosts(other, g.behaviourOf, 0, g.find(0, 'Elf', 'graveyard'))).toEqual([]);
+  });
+
+  it('given to instant and sorcery cards: those only', () => {
+    const give = [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'each', noun: 'card', anyTypes: ['instant', 'sorcery'], zone: 'graveyard', controller: 'you' }, keywords: ['retrace'], layer: '6' } }] as Ability[];
+    const g = table(CARDS, [['Sigil', 'Elf', 'Zap', 'Forest'], []], [], { Sigil: give }).put(0, 'Sigil').act({ kind: 'start' });
+    by(g, 0, { type: 'move', seat: 0, iids: [g.hand('Elf'), g.hand('Zap')], to: 'graveyard' });
+    expect(offered(g, 'Zap')).toEqual(['retrace']);
+    expect(offered(g, 'Elf')).toEqual([]);
+  });
+});
