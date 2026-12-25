@@ -111,3 +111,18 @@ describe('PC-74: 733.3, a loop with a choice in it', () => {
     expect(done.some((a) => a.kind === 'answer' && a.answer === false)).toBe(true);
   });
 });
+
+describe('PC-76: blocks go where they were planned when attackers share a name', () => {
+  it('two Bruisers at 4 life, a Pup and a Slayer to block: one each, never both on the first', () => {
+    const g = scene([], ['Pup', 'Slayer'], ['Bruiser', 'Bruiser'], 4);
+    const p = ai(g);
+    for (let i = 0; i < 400 && !(g.snap.overlay.combat && Object.keys(g.snap.overlay.combat.blockers).length); i++) {
+      const q = g.question, seat = g.snap.pending?.seat ?? g.snap.stack.priority ?? 0;
+      if (q && seat === 1) g.act({ kind: 'answer', seat, answer: q.kind === 'choose_objects' && /attack/.test(q.text) ? g.field('Bruiser', 1) : q.kind === 'choose_objects' ? [] : 0 });
+      else if (q) { const st = aiStep(g.t, 0, p, g.behaviourOf)!; g.t = st.events.reduce(apply, g.t); }
+      else g.act({ kind: 'pass', seat });
+    }
+    const blocked = Object.values(g.snap.overlay.combat?.blockers ?? {}).flat();
+    expect(blocked.slice().sort()).toEqual(g.field('Bruiser', 1).slice().sort());
+  });
+});

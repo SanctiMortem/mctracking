@@ -26,7 +26,7 @@ import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import type { SeatId, TableState } from '@/game/types';
 import { isPlaceholder } from '@/game/view';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
-import { attackChoices, blockRestriction, combatDamageOf } from '@/rules/engine/combat';
+import { attackChoices, blockChoices, blockRestriction, combatDamageOf, mustBlockAttacker } from '@/rules/engine/combat';
 import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
@@ -2131,6 +2131,11 @@ export class AiPlayer implements Opponent {
         // The ninjutsu it chose: return the attacker it planned to.
         if (/ninjutsu for .* return which unblocked attacker/i.test(ask) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
         if (/block with which creatures/i.test(ask)) return forced(this.blockers(view, q, s, chars));
+        // A creature that may block several: the attacker it was planned for.
+        if (/blocks which attackers\?/i.test(ask)) {
+          const b = [...this.plannedBlocks].find(([x, a]) => q.text.includes(`: ${this.nameOf(view, x)} blocks `) && q.among.includes(a));
+          if (b) { this.plannedBlocks.delete(b[0]); set(`block ${this.nameOf(view, b[1])}`); return [b[1]]; }
+        }
         const harmful = this.slotHarmful(s, view, q.aim);
         if (harmful !== null) {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);
@@ -2311,10 +2316,21 @@ export class AiPlayer implements Opponent {
       return pick;
     }
     if (/blocks which attacker/i.test(text)) {
-      const blocker = [...this.plannedBlocks.keys()].find((b) => q.text.includes(this.nameOf(view, b)));
+      // The options are the legal attackers in the engine's own order (askBlockers): by place, since several of them may
+      // share a name; by name only when the two lists don't agree. (With one legal attacker nothing was asked.)
+      const ev = this.memoFor(view).ev;
+      const legalOf = (b: string): string[] => {
+        const legal = blockChoices(ev, this.behaviourOf, this.seat, chars).get(b) ?? [], bound = mustBlockAttacker(ev, this.behaviourOf, b, chars);
+        return bound && legal.includes(bound) ? [bound, ...legal.filter((x) => x !== bound)] : legal;
+      };
+      const named = [...this.plannedBlocks.keys()].filter((b) => q.text.includes(`: ${this.nameOf(view, b)} blocks `));
+      const blocker = named.find((b) => legalOf(b).length === q.options.length) ?? named[0];
       const want = blocker ? this.plannedBlocks.get(blocker) : undefined;
       const wantName = want ? this.nameOf(view, want) : '';
-      const k = Math.max(0, q.options.findIndex((o) => wantName && o.startsWith(wantName)));
+      const fits = (o: string | undefined) => !!wantName && !!o?.startsWith(wantName);
+      const legal = blocker ? legalOf(blocker) : [];
+      const at = want && legal.length === q.options.length ? legal.indexOf(want) : -1;
+      const k = fits(q.options[at]) ? at : Math.max(0, q.options.findIndex(fits));
       if (blocker) this.plannedBlocks.delete(blocker);
       this.lastWhy = `block ${q.options[k]}`;
       return k;
