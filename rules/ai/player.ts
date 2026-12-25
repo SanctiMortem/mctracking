@@ -1573,7 +1573,7 @@ export class AiPlayer implements Opponent {
         if ((a.level ?? 0) > levelOf(c) || a.effects.some((e) => e.kind === 'level_up' && e.to !== levelOf(c) + 1)) continue;
         // What it does to others: a card it discards or a land it gives up itself is a price.
         const kindsA = this.kinds(flat(a.effects).filter((e) => polarity(e) === 'harm' || e.kind === 'fight' || !HARMFUL.has(e.kind)));
-        if (a.keyword === 'equip') continue;
+        if (a.keyword === 'equip' || a.keyword === 'reconfigure') continue;
         // A boost for the turn waits for the blocks, or is paid for when it changes the attack.
         if (boostOf(/"X"/.test(JSON.stringify(a.effects)) ? withX(a.effects, 1) : a.effects, this.uctx(view, iid))) continue;
         const isCreature = this.isCreature(chars, iid);
@@ -1977,7 +1977,7 @@ export class AiPlayer implements Opponent {
     const c = view.cards[iid];
     if (!c || c.controller !== this.seat) return 0;
     const n = flat(effects).reduce((k, e) => k + (e.kind === 'keyword_action' ? Number(e.amount ?? (e as { param?: string }).param) || 1 : 0), 0) + (c.counters['+1/+1'] ?? 0);
-    const paying = s.pending?.kind === 'replay' && 'pay' in s.pending.action && !!s.pending.action.pay?.sources.some((x) => x.iid === iid);
+    const paying = s.pending?.kind === 'replay' && 'pay' in s.pending.action && !!s.pending.action.pay?.sources?.some((x) => x.iid === iid);
     const now = this.isCreature(chars, iid) ? (chars(iid)?.power ?? 0) + (chars(iid)?.toughness ?? 0) : 0;
     return (now > 2 * n ? -200 : 0) - (c.commander ? 100 : 0) + (!c.tapped && !paying && (view.step === 'main1' || view.activeSeat !== this.seat) ? 40 : 0) + 3 * (c.counters['+1/+1'] ?? 0) - (this.landInfo(view, iid).makes > 1 ? 4 : 0);
   }
@@ -2464,7 +2464,7 @@ const who = Object.values(view.defs).find((d) => q.text.includes(` ${d.name.spli
   // ── Combat ──
 
   /** The damage it deals in combat (combatMaths for the table being decided on; power otherwise). */
-  private P(chars: CharsOf, i: string) { return this.memo?.chars === chars && this.memo.dmg ? this.memo.dmg(i) : chars(i)?.power ?? 0; }
+  private P(chars: CharsOf, i: string) { return this.memo?.chars === chars && this.memo.dmg ? this.memo.dmg(i) : this.memo?.dmg && this.memo.chars && chars(i) === this.memo.chars(i) ? this.memo.dmg(i) : chars(i)?.power ?? 0; }
   private T(chars: CharsOf, i: string) { return chars(i)?.toughness ?? 0; }
   private kw(chars: CharsOf, i: string, k: string) { return chars(i)?.keywords.includes(k) ?? false; }
 
@@ -2473,10 +2473,11 @@ const who = Object.values(view.defs).find((d) => q.text.includes(` ${d.name.spli
    * by creatures with power 2 or less", "can't block", menace aside), on the real combat or, while planning an
    * attack, on one where `a` attacks `b`'s controller. Memoised per table seen.
    */
-  private canBlock(chars: CharsOf, b: string, a: string) {
+  private canBlock(chars: CharsOf, b: string, a: string): boolean {
     const m = this.memo;
     const old = () => !(this.kw(chars, a, 'flying') && !this.kw(chars, b, 'flying') && !this.kw(chars, b, 'reach')) && !(this.kw(chars, a, 'shadow') && !this.kw(chars, b, 'shadow')) && !this.kw(chars, a, 'unblockable');
-    if (!m || m.chars !== chars) return old();
+    // (A creature thought of otherwise, animated or with a boost: what it is there, and what the rules say of the two now.)
+    if (!m || m.chars !== chars) return old() && (!m?.chars || chars(a)?.typeLine !== m.chars(a)?.typeLine || this.canBlock(m.chars, b, a));
     const key = `${b}|${a}`;
     m.blocks ??= new Map();
     const hit = m.blocks.get(key);

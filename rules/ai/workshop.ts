@@ -88,8 +88,12 @@ export function plays(h: Host): Play[] {
         if (worth > least && h.legal(iid, index)) out.push({ ...p, key, iid, index, pay, mana: n, worth });
       };
       // Equipment: on the creature it does most for.
-      if (word || (a.kind === 'activated' && a.keyword === 'equip')) {
+      if (word || (a.kind === 'activated' && (a.keyword === 'equip' || a.keyword === 'reconfigure'))) {
+        // (Reconfigure, 702.151: attached, it is no creature itself; it comes off only by hand.)
+        const own = a.kind === 'activated' && a.keyword === 'reconfigure';
+        if (own && (c.attachedTo || !a.effects.some((e) => e.kind === 'attach'))) return;
         const best = bestWearer(h, iid, h.early, h.sick)[0];
+        if (best && own) best.gain -= 0.6 * h.threat(iid) + swing(h, iid);
         if (best) add({ worth: best.gain, why: `equip ${h.name(iid)} to ${h.name(best.iid)}`, aim: best.iid }, 0.1, 0.1);
         return;
       }

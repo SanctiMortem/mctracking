@@ -163,9 +163,9 @@ describe('Equipment', () => {
     const g = scene([], ['Forest', 'Boots', 'Mouse', 'Brute']);
     const brute = g.field('Brute')[0];
     // (Brute came this turn.)
-    g.snap.overlay.permanents = { ...g.snap.overlay.permanents, [brute]: { ...g.snap.overlay.permanents?.[brute], sick: true } } as never;
+    g.snap.overlay.controlSince = { ...g.snap.overlay.controlSince, [brute]: g.t.turn };
     play(g, (x) => x.t.step !== 'main1');
-    expect(g.t.cards[g.field('Boots')[0]].attachedTo).toBeTruthy();
+    expect(g.t.cards[g.field('Boots')[0]].attachedTo).toBe(brute);
   });
 });
 

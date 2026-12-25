@@ -74,7 +74,8 @@ export function comesBack(cx: EngineCx, iid: string, upCost: (iid: string) => nu
     && flat(a.effects).some((e) => e.kind === 'return_from_graveyard' && e.to === 'battlefield' && !!e.faceDown)));
   if (!back) return false;
   const up = upCost(iid);
-  return (up !== null && up <= 0) || landLine(cx.chars(iid)?.typeLine);
+  // (A land by its own card: a creature that is a land for now comes back as a plain one.)
+  return (up !== null && up <= 0) || (landLine(cx.view.defs[cx.view.cards[iid]?.defId]?.typeLine) && isCreature(cx, iid));
 }
 
 /** Is `iid` what this event of `source` is about? (`every`: as a creature of every type.) */
