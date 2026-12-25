@@ -1132,6 +1132,12 @@ class Live {
    */
   private announceDivision(item: StackItem) {
     if (this.snap.pending) return;
+  /** The targets still to be chosen are asked again, on the table as it is now (603.3d: a trigger with no legal target left is removed). */
+  reaskTargets() {
+    if (this.snap.pending?.kind === 'targets') delete this.snap.pending;
+    this.askNextTargets();
+  }
+
     for (const slot of targetSlots(item.effects)) {
       const ts = item.targets[slot.slot];
       if (!ts || ts.length < 2 || item.division?.[slot.slot]) continue;
@@ -4924,7 +4930,14 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   const current = snapshotOf(table);
   if (current?.stuck) {
     if (action.kind === 'resume' || action.kind === 'start') {
-      return resumeStep(table, current, action.kind === 'resume' ? action.seat : table.activeSeat);
+      const seat = action.kind === 'resume' ? action.seat : table.activeSeat;
+      const r = resumeStep(table, current, seat);
+      const after = r.events.reduce(apply, table);
+      const snap = snapshotOf(after);
+      // 603.3d: what is on the stack with a target still to choose (the engine stopped at that question) asks for it now, never resolves without.
+      if (!snap || snap.pending || !snap.stack.items.some((i) => targetSlots(i.effects).some((s) => s.kind !== 'player' && i.targets[s.slot] === undefined))) return r;
+      const more = runStep(after, { kind: 'cancel', seat }, behaviourOf, [], snap, rng);
+      return more.error ? r : { events: [...r.events, ...more.events] };
     }
     // Moves by hand happen as they are; the engine doesn't follow them while it's stuck.
     if (action.kind === 'manual') return { events: action.events };
@@ -4977,6 +4990,8 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   }
   // What became of a payment is written by the engine, never sent.
   if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
+    // Whose choice it is: nobody drops another player's question for them (the host acts for one who is away with act_for).
+    if (p && p.seat !== action.seat) return { events: [], error: 'That question is for another player' };
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
   if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !((action.kind === 'hold' || action.kind === 'pass_level') && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
@@ -4986,6 +5001,18 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
 function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, rng: Rng = defaultRng): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const prior = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table);
+    // 603.3d, 601.2c: the targets of a triggered ability (or of a spell whose costs can't be put back) have to be chosen:
+    // there is nothing to take back, and the ability is never lost. It is asked again, on the table as it is now.
+    if (current && p?.kind === 'targets') {
+      const q = current.private?.[String(p.seat)]?.question;
+      const r = runStep(table, action, behaviourOf, [], current, rng);
+      const next = r.events[r.events.length - 1];
+      const now = next?.type === 'rules' ? (next.state as unknown as RulesSnapshot | null) : null;
+      const again = now?.pending?.kind === 'targets' && now.pending.itemId === p.itemId ? now.private[String(p.seat)]?.question : undefined;
+      const item = current.stack.items.find((i) => i.id === p.itemId);
+      if (r.error || !q || !again || JSON.stringify(again) !== JSON.stringify(q)) return r;
+      return { events: [], error: `${item?.source.name ?? 'It'}: ${q.kind === 'choose_objects' && !q.min ? 'choose its targets, or none' : 'its target has to be chosen'}; ${item?.kind === 'triggered' ? "a triggered ability can't be taken back (603.3d)" : "what was paid for it can't be put back (601.2)"}` };
+    }
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
   const live = new Live(table, prior, behaviourOf, [...answers], rng);
   const lead: TableEvent[] = [];
@@ -5072,7 +5099,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
         case 'fix': live.fix(action.event); break;
         case 'play_land': live.playLand(action.seat, action.iid, action.face); break;
-        case 'cancel': live.reask(); break; // (a question on top of a resolution's was dropped: that one is asked again)
+        case 'cancel': live.reask(); live.reaskTargets(); break; // (a question on top of a resolution's was dropped: that one is asked again)
         case 'activate_many': {
           const go = () => { for (const iid of action.iids) { live.activate(action.seat, iid, action.index, action.face); live.settleHeldSba(); } };
           if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();

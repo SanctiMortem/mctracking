@@ -1292,7 +1292,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
       {ctx.sourceIid ? <Text style={styles.hint}>{tw('ask.see', { name: ctx.source })}</Text> : null}
     </Pressable>
   ) : null;
-  if (visible && lost) return <PlainAnswers state={state} q={q} text={questionTitle(q, pending.text, me, pending.ask)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
+  if (visible && lost) return <PlainAnswers state={state} q={q} text={questionTitle(q, pending.text, me, pending.ask)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} must={pending.kind === 'targets' && !pending.back} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
   // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
   if (!q) {
     return (
@@ -1325,7 +1325,9 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
           {/* Never trapped by a question: the engine picks, or leave it to the players. */}
           {autoWorthIt(q) ? <Row guard label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
           {/* A spell still being cast: leaving its targets takes it back (601.2), with its mana. */}
-          <Row guard label={tw(pending?.kind === 'targets' ? 'ask.cancelTargets' : 'ask.byHand')} hint={tw(pending?.kind === 'targets' ? 'ask.cancelTargetsHint' : 'ask.byHandHint')} onPress={cancel} />
+          {pending?.kind === 'targets' && !pending.back
+            ? <Text style={styles.hint} testID="must-target">{tw(q.kind === 'choose_objects' && !q.min ? 'ask.mustTargetNone' : 'ask.mustTarget')}</Text> /* 603.3d: a trigger's target: nothing to take back */
+            : <Row guard label={tw(pending?.kind === 'targets' ? 'ask.cancelTargets' : 'ask.byHand')} hint={tw(pending?.kind === 'targets' ? 'ask.cancelTargetsHint' : 'ask.byHandHint')} onPress={cancel} />}
         </>
       )}
     </Panel>
@@ -1385,7 +1387,7 @@ function PlainCardRow({ state, o, onPress, onSee, engine }: { state: TableState;
   );
 }
 
-function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, onAside, engine }: { state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; onSee: (iid: string) => void; /** Set it aside to look at the table; Answer brings it back. */ onAside: () => void; engine?: PtEngine }) {
+function PlainAnswers({ state, q, text, about, answer, cancel, replay, must, onSee, onAside, engine }: { state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; /** The target of a triggered ability: it can't be dropped (603.3d). */ must?: boolean; onSee: (iid: string) => void; /** Set it aside to look at the table; Answer brings it back. */ onAside: () => void; engine?: PtEngine }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
@@ -1406,7 +1408,7 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
           {q && !replay ? <Row label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
-          <Row label={replay ? tw('common.cancel') : tw('ask.byHand')} hint={replay ? undefined : tw('ask.byHandHint')} onPress={cancel} />
+          {must && q ? <Text style={styles.hint}>{tw(q.kind === 'choose_objects' && !q.min ? 'ask.mustTargetNone' : 'ask.mustTarget')}</Text> : <Row label={replay ? tw('common.cancel') : tw('ask.byHand')} hint={replay ? undefined : tw('ask.byHandHint')} onPress={cancel} />}
         </ScrollView>
       </View>
     </View>
