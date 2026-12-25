@@ -145,6 +145,8 @@ function whoOf(e: Effect): WhoLike | null {
   // "Exchange life totals with target opponent".
   if (e.kind === 'exchange_life' && (e.with === 'target_player' || e.with === 'target_opponent')) return e.with;
   if ('who' in e && typeof e.who === 'string') return e.who;
+  // "Target opponent gains control of target permanent you control": the player who gets it.
+  if (e.kind === 'rule' && e.rule.kind === 'control' && (e.rule.who === 'target_player' || e.rule.who === 'target_opponent')) return e.rule.who;
   // "Target player gets two poison counters": the player is where the counters go.
   if (e.kind === 'add_counters' && typeof e.what === 'string') return e.what;
   // "Goad each creature target player controls", "tap all creatures target player controls": the target is the player (115.1).
@@ -3123,6 +3125,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const iid of iids) {
           out.overlayEvents.push({ type: 'effect', effect: {
             kind: 'becomes', iid, until: e.duration, by: me, turn: table.turn, source: item.source.iid, ...(e.whileCounter ? { whileCounter: e.whileCounter } : {}),
+            // "Return it face down. It's a Forest land": that is what the face-down permanent is (708.2), until it is turned face up.
+            ...(e.duration === 'permanent' && e.setTypes && out.tableEvents.some((x) => x.type === 'move' && x.to === 'battlefield' && x.faceDown && x.iids.includes(iid)) ? { whileFaceDown: true as const } : {}),
             ...(p !== undefined ? { power: p } : {}), ...(t !== undefined ? { toughness: t } : {}),
             ...(e.addTypes ? { addTypes: e.addTypes } : {}), ...(e.setTypes ? { setTypes: e.setTypes } : {}), ...(e.addSubtypes ? { addSubtypes: e.addSubtypes } : {}),
             ...(e.colors ? { colors: e.colors } : {}), ...(e.keywords ? { keywords: e.keywords } : {}), ...(e.loseAbilities ? { loseAbilities: true } : {}),
@@ -4073,6 +4077,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'rule': {
         // A one-shot rule on objects for a while (611.2): "target creature can't block this turn".
         const what = 'what' in e.rule ? (e.rule as { what?: ObjectSpec }).what : undefined;
+        // "Target opponent gains control of …", "each player gains control of all creatures they own": an effect that
+        // changes control (613.1b, layer 2), like "gain control", with somebody other than "you" getting it.
+        if (e.rule.kind === 'control' && what) {
+          const iids = objects(what, i);
+          if (iids === null) return manual('a change of control (of what?)');
+          const to = e.rule.who === 'its_owner' ? null : players(e.rule.who, i);
+          if (e.rule.who !== 'its_owner' && to?.length !== 1) return to && !to.length ? undefined : manual('a change of control (who gets it?)');
+          for (const iid of iids) {
+            const controller = to ? to[0] : table.cards[iid].owner;
+            // Already that player's, with nothing that could ever change it back: nothing to keep track of.
+            if (table.cards[iid].controller === controller && table.cards[iid].owner === controller && !(ctx.overlay?.effects ?? []).some((x) => x.kind === 'control' && x.iid === iid) && !Object.values(table.cards).some((c) => c.attachedTo === iid)) continue;
+            out.overlayEvents.push({ type: 'effect', effect: { kind: 'control', iid, controller, until: e.duration, by: me, turn: table.turn, source: item.source.iid } });
+            controlNow[iid] = controller;
+          }
+          return;
+        }
         // A rule about players ("your life total can't change", "target player can't cast spells this turn"):
         // kept beside the table for its duration, from each affected player's own point of view.
         const ruleWho = 'who' in e.rule ? (e.rule as { who?: Who }).who : undefined;

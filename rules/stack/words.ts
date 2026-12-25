@@ -388,7 +388,8 @@ function ruleWords(r: StaticEffect): string {
       return `${subject} ${acts[r.action] ?? `can't ${r.action.replace(/_/g, ' ')}`}${r.action === 'block' && r.whom ? ` ${specWords(r.whom)}` : ''}`;
     }
     case 'must': return r.action === 'be_blocked' ? `${about} must be blocked if able` : `${about} ${does(r.action)}${r.whom === 'you' ? ' you' : r.whom ? ' an opponent' : ''} each combat if able`;
-    case 'control': return `${whoWords(r.who)} ${r.who === undefined || r.who === 'you' ? 'gain' : 'gains'} control of ${about}`;
+    // ("Each player gains control of all creatures they own", Homeward Path.)
+    case 'control': return r.who === 'its_owner' ? `each player gains control of ${about} they own` : `${whoWords(r.who)} ${r.who === undefined || r.who === 'you' ? 'gain' : 'gains'} control of ${about}`;
     case 'add_types': return r.subtypes === 'every_creature_type' ? `${about} ${does('gain')} all creature types` : `${about} ${does('become')} ${[...(Array.isArray(r.subtypes) ? r.subtypes : r.subtypes ? [r.subtypes.replace(/_/g, ' ')] : []), ...(r.types ?? [])].join(' ')} in addition to other types`;
     case 'set_pt': return `${about} ${manyOf ? 'have' : 'has'} base power and toughness ${plainAmount(r.power) && plainAmount(r.toughness) ? `${String(r.power)}/${String(r.toughness)}` : `X/X, where X is ${amountWords(r.power)}`}`;
     case 'pump_all': return `${about} ${does('get')} ${sizeChange(r.power, r.toughness)}`;

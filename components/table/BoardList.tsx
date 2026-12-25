@@ -14,6 +14,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import type { KeywordIcon, TypeChip } from './cardIcons';
 import { cardName, type CombatMark, combatMarks } from './combatMarks';
+import type { CreatureNow } from './creatureNow';
 import { seesFace } from './linked';
 import type { PtView } from './pt';
 import { tableStyles } from './Sheet';
@@ -29,13 +30,13 @@ export interface BoardRow { iid: string; /** The same card several times (tokens
 const nameOf = (state: TableState, iid: string) => (seesFace(state, iid, SEAT) ? cardName(state, iid) : faceDownName(state, iid) ?? cardName(state, iid));
 
 /** Lands that differ in nothing are one row, like identical tokens. */
-function landKey(state: TableState, iid: string, hosts: Set<string>): string | null {
+function landKey(state: TableState, iid: string, hosts: Set<string>, creature?: CreatureNow | null): string | null {
   const c = state.cards[iid];
   if (c.isToken || c.attachedTo || hosts.has(iid) || c.faceDown || Object.values(c.counters).some(Boolean)) return null;
-  return [c.defId, c.copyOf ?? '', c.faceIndex, c.tapped ? 1 : 0].join('|');
+  return [c.defId, c.copyOf ?? '', c.faceIndex, c.tapped ? 1 : 0, creature?.key ?? ''].join('|');
 }
 
-export function boardRows(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; kwFor?: (iid: string) => KeywordIcon[]; typesFor?: (iid: string) => TypeChip[]; sick?: Map<string, 'sick' | 'fresh'>; marks?: Map<string, CombatMark> } = {}): BoardRow[] {
+export function boardRows(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; kwFor?: (iid: string) => KeywordIcon[]; typesFor?: (iid: string) => TypeChip[]; sick?: Map<string, 'sick' | 'fresh'>; marks?: Map<string, CombatMark>; creatureFor?: (iid: string) => CreatureNow | null } = {}): BoardRow[] {
   const { zones } = state.players[seat];
   const phased = zones.phased ?? [];
   const ids = [...zones.battlefield, ...phased].filter((i) => state.cards[i]);
@@ -50,19 +51,22 @@ export function boardRows(state: TableState, seat: number, look: { ptFor?: (iid:
     const lane = laneOf(shownDef(state, c), c.faceIndex, c.faceDown);
     const out = phased.includes(iid);
     let group = groups.get(iid) ?? [iid];
-    const k = lane === 'land' ? landKey(state, iid, hosts) : null;
+    const creature = lane === 'land' ? look.creatureFor?.(iid) ?? null : null;
+    const k = lane === 'land' ? landKey(state, iid, hosts, creature) : null;
     if (k) {
       const at = `${out}|${k}`;
       const had = lands.get(at);
       if (had) { had.push(iid); continue; }
       lands.set(at, (group = [iid]));
     }
+    const chips = look.typesFor?.(iid) ?? [];
     const words = [
       ...(out ? [tw('zone.phased')] : []),
+      ...(creature ? [chips.find((x) => x.short)?.name ?? tw('creatureNow.creature', { pt: creature.pt }), ...(creature.canAttack ? [tw('creatureNow.canAttack')] : [])] : []),
       ...(look.sick?.get(iid) === 'sick' ? [tw('list.sick')] : []),
       ...Object.entries(c.counters).filter(([, n]) => n).map(([kind, n]) => tw('list.counters', { n, kind })),
       ...(look.kwFor?.(iid) ?? []).map((x) => x.name),
-      ...(look.typesFor?.(iid) ?? []).map((x) => x.name),
+      ...chips.map((x) => x.name),
       ...(c.attachedTo && state.cards[c.attachedTo] ? [tw('list.on', { name: nameOf(state, c.attachedTo) })] : []),
     ];
     rows.push({ iid, ids: group, name: nameOf(state, iid), lane, tapped: !!c.tapped, phased: out, words: [...new Set(words)] });
@@ -82,6 +86,8 @@ interface Props {
   ptFor?: (iid: string) => PtView | null;
   kwFor?: (iid: string) => KeywordIcon[];
   typesFor?: (iid: string) => TypeChip[];
+  /** What a land that is a creature now is (creatureNow.ts). */
+  creatureFor?: (iid: string) => CreatureNow | null;
   sick?: Map<string, 'sick' | 'fresh'>;
   onTap: (iid: string) => void;
   /** This player's lands, with the engine on. */
@@ -95,10 +101,10 @@ interface Props {
   covered: number;
 }
 
-export const BoardList = memo(function BoardList({ state, focused, choices, picks, watching, ptFor, kwFor, typesFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
+export const BoardList = memo(function BoardList({ state, focused, choices, picks, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
   const styles = useThemedStyles(createStyles);
   const marks = useMemo(() => new Map([...combatMarks(state), ...(picks ?? [])]), [state, picks]);
-  const seats = useMemo(() => state.players.map((p) => ({ p, rows: boardRows(state, p.seat, { ptFor, kwFor, typesFor, sick }) })), [state, ptFor, kwFor, typesFor, sick]);
+  const seats = useMemo(() => state.players.map((p) => ({ p, rows: boardRows(state, p.seat, { ptFor, kwFor, typesFor, creatureFor, sick }) })), [state, ptFor, kwFor, typesFor, creatureFor, sick]);
   const scroll = useRef<ScrollView>(null);
   const tops = useRef<Record<number, number>>({});
   useEffect(() => { scroll.current?.scrollTo?.({ y: watching === null ? 0 : tops.current[watching] ?? 0, animated: true }); }, [watching]);

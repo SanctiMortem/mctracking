@@ -36,8 +36,9 @@ it('the pay sheet suggests the other Forests; the earthbent one only when it tak
   expect(t.r().payAsk?.suggested?.slice().sort()).toEqual(t.forests.slice().sort());
 });
 
-it('"Forest ×3" in the Mana sheet: a tap takes the earthbent one last', async () => {
+it('the Mana sheet: the earthbent Forest is a row of its own after the plain ones, so it is tapped last', async () => {
   const t = await earthbent();
+  expect(t.r().floatSources().filter((f) => f.name === 'Forest').map((f) => [f.iids.length, !!f.alive])).toEqual([[2, false], [1, true]]);
   for (let n = 1; n <= 3; n++) {
     act(() => { t.r().floatMana(t.r().floatSources().find((f) => f.name === 'Forest')!); });
     expect([t.pool().G, !!t.g().state.cards[t.forests[0]].tapped]).toEqual([n, n === 3]);

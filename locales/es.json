@@ -1003,13 +1003,26 @@
       "shield": "Escudo de daño",
       "exileIfDies": "Se exilia si fuera a morir",
       "exileIfDiesHint": "en vez de ir al cementerio",
-      "controlledBy": "Controlada por {{name}}",
       "controlHint": "un efecto de control",
       "copyForNow": "Copia por ahora",
       "copyHint": "vuelve a ser lo que era",
       "stunCounter": "en vez de enderezarse, se quita uno",
       "shieldCounter": "el próximo daño o destrucción quita uno en su lugar",
-      "finalityCounter": "se exilia si fuera a morir"
+      "finalityCounter": "se exilia si fuera a morir",
+      "yoursForNow": "Tuya por ahora",
+      "theirsForNow": "De {{name}} por ahora",
+      "faceDownLandMine": "una tierra {{type}} sin nombre; solo tú puedes mirarla",
+      "faceDownLandTheirs": "una tierra {{type}} sin nombre; solo su controlador puede mirarla",
+      "controlledBy": "Controlada por {{name}}",
+      "rule": {
+        "mustAttack": "Debe atacar",
+        "mustBeBlocked": "Debe ser bloqueada",
+        "addTypes": "Tipos extra por ahora",
+        "setPt": "Nueva fuerza/resistencia",
+        "damageByToughness": "Daña con su resistencia",
+        "attackDefender": "Puede atacar (defensor)",
+        "other": "Regla especial"
+      }
     },
     "copy": {
       "badge": "Copia",
@@ -1652,7 +1665,11 @@
       "byHandHint": "no se gira nada por ti",
       "additional": "Coste adicional: elige uno",
       "chooseCost": "Elige primero el coste adicional",
-      "ifTargets": "Si tiene como objetivo a {{name}}"
+      "ifTargets": "Si tiene como objetivo a {{name}}",
+      "groupA11y": "{{names}}: {{left}} de {{total}} enderezadas",
+      "usedA11y": "{{n}} en uso",
+      "lessA11y": "Usar una menos de {{name}}",
+      "makeA11y": "Generar {{colour}}"
     },
     "duty": {
       "goaded": "Provocada",
@@ -1849,7 +1866,9 @@
       "phaseIn": "Volver a fase",
       "moveTo": "Mover a",
       "attacking": "atacando {{what}}",
-      "sick": "aún no puede atacar ni girarse"
+      "sick": "aún no puede atacar ni girarse",
+      "faceUpFree": "Poner boca arriba sin pagar",
+      "faceUpFreeHint": "sin coste ni contador de megamorph; sus habilidades «cuando se pone boca arriba» se disparan igual"
     },
     "zone": {
       "library": "Biblioteca",
@@ -2008,7 +2027,6 @@
       "orCountered": "¿Pagar {{cost}}? Si no, {{name}} se contrarresta",
       "orSacrificed": "¿Pagar {{cost}}? Si no, {{name}} se sacrifica",
       "orLoseLife": "¿Pagar {{cost}}? Si no, pierdes {{n}} vidas",
-      "life": "{{n}} vidas",
       "floating": "Flotando",
       "paying": "Pagas con",
       "short": "Aún no alcanza",
@@ -2023,7 +2041,8 @@
       "selfHint": "El motor no toma maná. Todos lo verán.",
       "selfSure": "¿Decir que ya pagaste {{cost}} por tu cuenta?",
       "selfYes": "Sí, lo pagué",
-      "back": "Volver"
+      "back": "Volver",
+      "life": "{{n}} vidas"
     },
     "pick": {
       "attacks": "Ataca",
@@ -2151,8 +2170,56 @@
         "black": "negro",
         "red": "rojo",
         "green": "verde",
-        "colorless": "incoloro"
+        "colorless": "incoloro",
+        "creature": "una criatura",
+        "land": "un terreno",
+        "artifact": "un artefacto",
+        "enchantment": "un encantamiento",
+        "permanent": "un permanente",
+        "token": "una ficha"
+      },
+      "cost": {
+        "life": "{{n}} vidas",
+        "discard": "descartar una carta",
+        "discardMany": "descartar {{n}} cartas",
+        "mill": "moler una carta",
+        "millMany": "moler {{n}} cartas",
+        "sacrificeIt": "sacrificarlo",
+        "sacrifice": "sacrificar {{thing}}"
       }
+    },
+    "creatureNow": {
+      "creature": "criatura {{pt}}",
+      "attacking": "atacando",
+      "canAttack": "aún puede atacar",
+      "tapped": "girada",
+      "yours": "{{name}} (tuya)",
+      "theirs": "{{name}} (de {{who}})",
+      "chip": "Criatura {{pt}}: {{cause}}",
+      "chipShort": "Criatura: {{cause}}",
+      "sizeChip": "{{pt}}: {{cause}}",
+      "also": "También criaturas",
+      "usedUp": "Se gastan al dar maná",
+      "creatures": "Criaturas"
+    },
+    "manaSheet": {
+      "title": "Maná",
+      "hint": "Toca una fuente: su maná flota hasta que termine el paso",
+      "none": "nada",
+      "cantNow": "No tiene ninguna habilidad de maná que pueda usar ahora.",
+      "empty": "No hay fuentes de maná enderezadas.",
+      "lands": "Tierras",
+      "creatures": "Criaturas",
+      "artifacts": "Artefactos",
+      "other": "Otros",
+      "upTo": "hasta {{n}} de un color",
+      "ofOne": "{{n}} de un color",
+      "pays": "paga {{cost}} del maná flotante",
+      "sacrificed": "se sacrifica",
+      "sacrifice": "Sacrificar {{name}} por maná",
+      "sacrificeHint": "va al cementerio",
+      "all": "Todas las fuentes de maná",
+      "done": "Listo"
     }
   },
   "aiKeys": {

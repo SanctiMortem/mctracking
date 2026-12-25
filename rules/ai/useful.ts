@@ -315,12 +315,14 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       return only ? 'only a card type for the turn' : none(e.what, 'nothing fits (becomes)');
     }
     case 'rule': {
-      // "Each player gains control of what they own": nothing when everything is with its owner.
-      const x = e.rule as { kind?: string; who?: string };
-      if (x.kind === 'control' && x.who === 'its_owner') {
-        return cx.view.players.some((p) => p.zones.battlefield.some((i) => cx.view.cards[i] && cx.view.cards[i].controller !== cx.view.cards[i].owner)) ? null : 'everything is with its owner';
+      if (e.rule.kind !== 'control') return null;
+      const { who } = e.rule, what = e.rule.what;
+      // "Each player gains control of all creatures they own" (Homeward Path): only for one of mine somebody else has.
+      if (who === 'its_owner') {
+        return fittingCount({ ...what, owner: 'you', controller: 'opponent' } as ObjectSpec, cx) === 0 ? 'nobody has one of mine' : null;
       }
-      return null;
+      // Giving a permanent away, and nothing else: never.
+      return who === undefined || who === 'you' ? null : 'it only gives a permanent away';
     }
     default:
       if (ON_OBJECTS.has(e.kind)) {

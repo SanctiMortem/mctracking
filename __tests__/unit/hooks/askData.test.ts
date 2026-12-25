@@ -4,7 +4,7 @@
  */
 import i18n from 'i18next';
 
-import { askOf, optionWords, renderAsk } from '@/components/table/askData';
+import { askOf, costInWords, optionWords, renderAsk } from '@/components/table/askData';
 import { askWords, plainWords } from '@/components/table/askWords';
 import en from '../../../locales/en.json';
 import es from '../../../locales/es.json';
@@ -43,7 +43,7 @@ const bare = (s: string) => plainWords(s).slice('You: '.length);
 
 it('every key has a sentence here, and each sentence is read as its own key', () => {
   expect(SAID.map(([, s]) => askOf(bare(s))?.key)).toEqual(SAID.map(([k]) => k));
-  const keys = Object.keys(en.table.askq).filter((k) => !['and', 'or', 'opt', 'w', 'from'].includes(k) && !k.endsWith('_one'));
+  const keys = Object.keys(en.table.askq).filter((k) => !['and', 'or', 'opt', 'w', 'cost', 'from'].includes(k) && !k.endsWith('_one'));
   expect(SAID.map(([k]) => k).sort()).toEqual(keys.sort());
 });
 
@@ -130,5 +130,15 @@ it('choosing a target is said in Spanish also when what it is for has brackets',
   await inSpanish(() => {
     expect(askWords(`You: ${asks[0]}`, 'You')).toMatch(/^Elige un objetivo para Volley — /);
     expect(askWords(`You: ${asks[1]}`, 'You')).toMatch(/^Elige un objetivo para Map \(antes de pagar su coste\) — /);
+  });
+});
+
+it('costs: known pieces in the language, joined; anything unknown keeps the engine\'s words', async () => {
+  for (const c of ['{2}', '3 life', '{2} and 2 life', 'sacrifice an artifact', 'discard 2 cards', 'exile a red card from your graveyard']) expect(costInWords(c).words).toBe(c);
+  expect(costInWords('pay {2} and 2 life')).toEqual({ words: '{2} and 2 life', act: false });
+  await inSpanish(() => {
+    expect(costInWords('{2} and 2 life')).toEqual({ words: '{2} y 2 vidas', act: false });
+    expect(costInWords('sacrifice a land')).toEqual({ words: 'sacrificar un terreno', act: true });
+    expect(costInWords('{1} and exile a red card')).toEqual({ words: '{1} and exile a red card', act: false });
   });
 });

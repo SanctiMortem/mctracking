@@ -67,7 +67,8 @@ export function askSub(text: string, kind: string | undefined, order: boolean): 
 /**
  * The engine's notes that ask the players to DO something. It words every one of those as "… by hand", "check …"
  * or "the engine can't / doesn't …" (rules/engine/live.ts asInstruction); the rest only report what it did.
+ * One more is shown: a trigger with no legal target (603.3d), or it looks as if the card did nothing.
  */
 export function notesToDo(notes: string[]): string[] {
-  return notes.filter((n) => !/^By hand: /.test(n) && /by hand|\bcheck\b|the engine |keep it in mind|\bremember\b/i.test(n)).map(plainWords);
+  return notes.filter((n) => !/^By hand: /.test(n) && /by hand|no legal target, so the trigger is removed|\bcheck\b|the engine |keep it in mind|\bremember\b/i.test(n)).map(plainWords);
 }
