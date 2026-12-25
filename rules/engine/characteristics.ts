@@ -105,6 +105,30 @@ function printed(v: string | null | undefined): number | undefined {
   return v != null && /^-?\d+$/.test(v.trim()) ? Number(v) : undefined;
 }
 
+/**
+ * Power and toughness of a card that isn't on the battlefield (a spell, a card in a hand): the printed ones of the part it
+ * is, or what its characteristic-defining ability makes them now, which works in every zone (604.3, 208.2a). Undefined:
+ * it has none, or the engine can't work them out. `face`: the part being cast, when it isn't the front.
+ */
+export function cardPT(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face = 0): { power?: number; toughness?: number } {
+  const c = view.table.cards[iid];
+  const def = c && view.table.defs[defIdOf(c)];
+  if (!c || !def) return {};
+  if (c.faceDown) return { power: 2, toughness: 2 }; // 708.2a
+  if (!face && stationCreatureAt(def) !== null) return {}; // 722.2
+  const f = def.faces?.[face];
+  const box = face ? f : { power: f?.power ?? def.power, toughness: f?.toughness ?? def.toughness };
+  if (!box || (box.power == null && box.toughness == null)) return {};
+  let power = printed(box.power), toughness = printed(box.toughness);
+  if (power === undefined || toughness === undefined) for (const a of behaviourOf(defIdOf(c))?.faces[face]?.abilities ?? []) {
+    if (a.kind !== 'static' || a.effect.kind !== 'set_pt' || a.effect.layer !== '7a' || a.effect.what.quantifier !== 'this') continue;
+    const num = (n: Amount | undefined) => (n === undefined ? undefined : typeof n === 'number' ? n : evalAmount(n, { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: charsFor(view, behaviourOf) }) ?? undefined);
+    power ??= num(a.effect.power);
+    toughness ??= num(a.effect.toughness);
+  }
+  return { ...(power !== undefined ? { power } : {}), ...(toughness !== undefined ? { toughness } : {}) };
+}
+
 interface Work {
   types: string[];
   subtypes: string[];

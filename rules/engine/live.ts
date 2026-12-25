@@ -22,7 +22,7 @@ import { byHand, type HandEdit } from './byHand';
 import { apply, commanderTax } from '@/game/core';
 import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
 import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/game/types';
-import { applyOverlay, currentPT, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
   isPaidFact, type Answer, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
@@ -40,7 +40,7 @@ import { conditionWords, effectsWords, effectWords, specWords } from '../stack/w
 import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask } from '../stack/ask';
 import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
-import { charsFor, summoningSick } from './characteristics';
+import { cardPT, charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
 import { modifyDamage, revealFromHand, revealWords, tokensAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
@@ -2643,8 +2643,11 @@ class Live {
     const prior = this.snap.casts[String(seat)] ?? [];
     this.snap = { ...this.snap, casts: { ...this.snap.casts, [String(seat)]: [...prior, castType] } };
     const ls = grantedListeners(this.view, this.behaviourOf, listenersOf(this.table, this.behaviourOf));
+    // 604.3: the power and toughness of a creature spell ("whenever you cast a creature spell with power 5 or greater").
+    const proto = cast.alt === 'prototype' ? prototypeOf(this.behaviourOf, card.copyOf ?? card.defId) : null;
+    const castPT = !/\bCreature\b/.test(castType) ? {} : proto ? { power: proto.power, toughness: proto.toughness } : cardPT(this.view, this.behaviourOf, seat, iid, castType === def.faces?.[1]?.typeLine && (backDef || cast.alt === 'disturb') ? 1 : 0);
     // Keywords the spell has, printed or given while it's cast ("spells you cast with mana value 6 or greater have cascade").
-    const castEvent = (keywords: string[]): Extract<GameEvent, { kind: 'cast' }> => ({ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords, colors: castColors, ...(typeof def.manaValue === 'number' ? { manaValue: def.manaValue + (cast.x ?? 0) * ((def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}) }, priorCasts: prior, info: cast });
+    const castEvent = (keywords: string[]): Extract<GameEvent, { kind: 'cast' }> => ({ kind: 'cast', seat, iid, obj: { iid, name: def.name, controller: seat, owner: card.owner, typeLine: def.typeLine ?? '', keywords, colors: castColors, ...castPT, ...(typeof def.manaValue === 'number' ? { manaValue: def.manaValue + (cast.x ?? 0) * ((def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}) }, priorCasts: prior, info: cast });
     const memoryNow = this.snap.overlay.memory?.turn === this.table.turn ? this.snap.overlay.memory : undefined;
     const earlier = (memoryNow?.events ?? []).flatMap((e) => (e.kind === 'cast' && e.seat === seat ? [spellInfo(e)] : []));
     const asSpell = spellInfo(castEvent([]));
@@ -2658,7 +2661,7 @@ class Live {
       this.note(`${castName} has ${pe.nextSpell.join(', ')}${pe.source ? ` (${pe.source})` : ''}`);
     }
     const d = detectAndRemember(this.view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: castColors, ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}), ...(matter ? { targets: aims } : {}) }, priorCasts: prior, info: cast }],
+      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: castColors, ...castPT, ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}), ...(matter ? { targets: aims } : {}) }, priorCasts: prior, info: cast }],
       ls, ls, asCast.behaviour ? { iid, controller: seat, zone: 'stack', behaviour: asCast.behaviour, face, cast } : undefined);
     // 702.33d: the spell's own cast triggers know how it was cast (checked again as they resolve, 603.4).
     for (const t of d.triggered) if (t.sourceIid === iid && t.event.kind === 'cast') t.context = { ...t.context, cast };
@@ -2872,12 +2875,8 @@ class Live {
   /** A card shown from a hand, with its power and toughness there: printed, or worked out ("equal to the number of …", 604.3). */
   private cardInHand(iid: string, seat: SeatId): ObjInfo | null {
     const c = this.table.cards[iid];
-    const o = c ? objInfo(this.table, iid, { pt: currentPT(c, this.table.defs[c.defId]) }) : null;
-    const own = c ? (this.behaviourOf(c.defId)?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'static' && a.effect.kind === 'set_pt' && a.effect.layer === '7a' && a.effect.what.quantifier === 'this' ? [a.effect] : []))[0] : undefined;
-    if (!o || !own) return o;
-    const num = (a: Amount | undefined) => (a === undefined ? undefined : typeof a === 'number' ? a : evalAmount(a, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) }) ?? undefined);
-    const power = num(own.power) ?? o.power, toughness = num(own.toughness) ?? o.toughness;
-    return { ...o, ...(power !== undefined ? { power } : {}), ...(toughness !== undefined ? { toughness } : {}) };
+    const o = c ? objInfo(this.table, iid) : null;
+    return o && { ...o, ...cardPT(this.view, this.behaviourOf, seat, iid, c.faceIndex) };
   }
 
   /** What a cost just paid named without moving it: the creature chosen or the card revealed for it ("the creature you chose"). */

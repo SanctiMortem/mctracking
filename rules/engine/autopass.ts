@@ -24,6 +24,8 @@ import { activatesAsThoughHaste, exiledWithGrant, playFrom } from './restriction
 import { faceUpCost } from './faceDown';
 import { costTotal, parseCost, poolTotal, type ManaPool } from './mana';
 import type { BehaviourOf, EngineView } from './run';
+import { spellCost } from './costs';
+import { liveStatics } from './statics';
 
 const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu', 'sneak', 'forecast', 'transfigure', 'bloodrush', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'landcycling', 'basic landcycling', 'typecycling', 'wizardcycling', 'slivercycling']);
 const FROM_GRAVEYARD = new Set(['flashback', 'jump-start', 'retrace', 'aftermath', 'scavenge', 'embalm', 'eternalize', 'encore', 'unearth', 'escape', 'disturb']);
@@ -138,6 +140,8 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
     const def = table.defs[table.cards[iid]?.defId];
     const costs = (def?.manaCost ?? '').split(' // ').filter(Boolean).map((c) => costTotal(parseCost(c)));
     if (!costs.length || Math.min(...costs) <= mana()) return true;
+    // 601.2f: something on the table makes it cost less ("creature spells with power 4 or greater cost {2} less").
+    if (liveStatics(view, behaviourOf).some((s) => s.effect.kind === 'cost_change' && s.effect.delta.startsWith('-')) && (spellCost(view, behaviourOf, seat, iid)?.total ?? 0) <= mana()) return true;
     return abilitiesOf(bOf(iid), 0).some((a) => (a.kind === 'static' && a.zone === 'stack') || (a.kind === 'keyword' && CHEAPER.has(a.name.toLowerCase())));
   };
   for (const iid of [...me.zones.hand, ...me.zones.command]) if (table.cards[iid] && quick(iid) && payable(iid)) return true;

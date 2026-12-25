@@ -12,7 +12,7 @@ import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent, ZoneId } from '@/game/types';
 import type { Ability, ObjectSpec, StaticEffect, Who } from '../behaviour/types';
 import type { StackItem } from '../stack/stack';
-import { charsFor, printedKeywords } from './characteristics';
+import { cardPT, charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
@@ -497,7 +497,9 @@ export function exiledWithGrant(view: EngineView, behaviourOf: BehaviourOf, seat
 /** A card to be cast from somewhere, with the keyword abilities printed on it ("spells with flying", 113.6); unknown with no record of it. */
 export function castInfo(view: EngineView, behaviourOf: BehaviourOf, iid: string): ObjInfo | null {
   const c = view.table.cards[iid];
-  return objInfo(view.table, iid, c && !c.faceDown && behaviourOf(defIdOf(c)) ? { keywords: printedKeywords(view.table, behaviourOf, iid) } : {});
+  const o = objInfo(view.table, iid, c && !c.faceDown && behaviourOf(defIdOf(c)) ? { keywords: printedKeywords(view.table, behaviourOf, iid) } : {});
+  // ("Creature spells with power 2 or less": 604.3, 208.)
+  return o && { ...o, ...cardPT(view, behaviourOf, c.controller, iid, c.faceIndex) };
 }
 
 function playFromFits(what: ObjectSpec, o: ObjInfo, s: ActiveStatic): boolean {
