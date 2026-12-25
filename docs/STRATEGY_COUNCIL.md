@@ -1,4 +1,168 @@
-# Strategy council
+# Strategy council, 24-25 December 2026
+
+Question: is the computer actually trying to win, or just paying mana and playing cards? Three decks from the app were studied as a strong player would (Yedora "Forest, all forests", Atla Palani "Bedats", "Goro Goro"), the computer was measured against that, taught in general terms (nothing about single cards; what a deck wants comes from its Smart AI plan), and measured again.
+
+Branch `claude/strategy-council-013ea2`, built on the play council's `claude/play-council-d7bf99` at 2f83877 (which holds develop up to a9d91a6). The old computer in every comparison is the one of commit f75b933. Not pushed.
+
+## Part 1. Results
+
+### In short
+
+- Decision tests: 90 of 171 before, 151 now, 156 with the deck's plan. On the 56 positions nobody tuned on: 25, 40 and 43.
+- Against the old computer, same decks and shuffles: 71% of 240 games without a plan, 68% with one (each ±6).
+- Against an expert it still loses most games: 8 of 30, where the old one won 5. That difference is within luck.
+- With the app's other decks nothing stalled or crashed in 240 simulated games. The audit there flags **more** questionable plays than before, mostly bolder attacks and abilities used before spells; see below.
+- It thinks longer: about 16 to 20 ms a move on this Mac instead of 10 to 11. The slowest move took 1.8 s. Not measured on a phone.
+
+### Decision tests
+
+171 positions with the real cards (`rules/scripts/strategy/positions/`), each with the play an expert would make and why. Every third one was held out: nobody working on the computer looked at those while tuning. (Five were seen by accident, A-06, A-39, A-42, G-39 and G-42; none was tuned on.) "Plan" is the Smart AI plan of the deck; without one the computer uses only what the cards do.
+
+| Topic | Positions | Before | After | After, with plan |
+|---|---|---|---|---|
+| Mulligan | 19 | 10 | 17 | 18 |
+| Land | 10 | 8 | 9 | 9 |
+| Sequencing | 20 | 8 | 15 | 16 |
+| Hold | 11 | 6 | 9 | 9 |
+| Removal | 19 | 11 | 16 | 18 |
+| Attack | 20 | 16 | 20 | 20 |
+| Block | 15 | 11 | 15 | 15 |
+| Commander | 10 | 5 | 10 | 9 |
+| Combo | 20 | 6 | 14 | 15 |
+| Response | 17 | 2 | 17 | 17 |
+| Resources | 10 | 7 | 9 | 10 |
+| **All** | 171 | 90 | 151 | 156 |
+| Seen while working | 115 | 65 | 111 | 113 |
+| **Held out** | 56 | 25 | 40 | 43 |
+
+Before, the old computer with its own plan got 91 of 171. The gain on the held-out positions (25 to 40, 43 with the plan) is the honest measure; the others were worked on until they passed. Three topics hardly depend on the plan any more (attack, block, response). The table is one run of the final code; two or three positions flip between commits.
+
+Still wrong with the plan: A-07, A-09, A-12, A-15, A-30, A-35, A-36, A-39, G-09, G-15, G-42, Y-03, Y-09, Y-39 and one opening hand (Y-H6).
+
+### Old computer against new
+
+Each seed is played twice with the sides swapped, same decks, same shuffles. Range: 95%.
+
+Final code, seeds 161 to 180, not used while tuning: 80 games a pairing, all played to the end.
+
+| Pairing | No plan: new – old | Both with a plan: new – old |
+|---|---|---|
+| Yedora and Atla | 54 – 26 | 53 – 27 |
+| Atla and Goro-Goro | 61 – 19 | 60 – 20 |
+| Yedora and Goro-Goro | 55 – 25 | 50 – 30 |
+| **All** | **170 – 70 (71% ±6)** | **163 – 77 (68% ±6)** |
+
+By deck, wins out of 40 (no plan): Yedora 17 with the new computer and 3 with the old against Atla, 19 and 4 against Goro-Goro; Atla 37 and 23 against Yedora, 32 and 11 against Goro-Goro; Goro-Goro 29 and 8 against Atla, 36 and 21 against Yedora.
+
+Earlier runs on other fresh seeds, on slightly older code, gave 71% and 68% (seeds 91 to 110), then 65% and 70% (seeds 141 to 160). The decks are not equally strong, so the share won with one deck says little by itself.
+
+### Against an expert
+
+An Opus agent played each deck with the guide of Part 2 against the computer with its plan, five games per seat, ten per pairing, the same seeds before and after. Thirty games are few: read them for the mistakes (Part 3), not for the percentage.
+
+| The computer plays | against | before | after |
+|---|---|---|---|
+| Atla | Yedora | 2 of 5 | 3 of 5 |
+| Atla | Goro-Goro | 0 of 5 | 0 of 5 |
+| Yedora | Atla | 0 of 5 | 0 of 5 |
+| Yedora | Goro-Goro | 1 of 5 | 1 of 5 |
+| Goro-Goro | Atla | 1 of 5 | 1 of 5 |
+| Goro-Goro | Yedora | 1 of 5 | 3 of 5 |
+| **All** | | **5 of 30** | **8 of 30** |
+
+8 against 5 is within luck. The "after" games were played on commit 2649cfe; their most repeated mistakes were then fixed (last block of "What changed"), and those fixes have not been tried against an expert.
+
+### The app's other decks
+
+`ai-sim.ts`: 120 two-player games on the final code (seeds 900 to 1019, 31 decks) and 120 on the commit before (seeds 700 to 819): 240 finished, no stall, no stuck engine, no exception; 7 plays refused by the engine in all.
+
+`ai-audit.ts` counts plays that look pointless. Same new seeds for both, final code against the play council's (2f83877):
+
+| Flag | 175 two-player games: before | after | 36 four-player games: before | after |
+|---|---|---|---|---|
+| Games with any flag (not counting haste creatures held and mana left over) | 27 | 59 | 5 | 16 |
+| Ability used, a castable spell not cast that turn | 2 | 37 | 1 | 4 |
+| Attacker lost for nothing | 7 | 15 | 0 | 4 |
+| Haste creature held in hand | 36 | 34 | 12 | 5 |
+| Haste creature that didn't attack | 3 | 2 | 0 | 4 |
+| No attack while well ahead | 0 | 5 | 0 | 6 |
+| Turn with nothing done | 2 | 6 | 0 | 5 |
+| Slow to develop | 1 | 10 | 0 | 2 |
+| Land not played | 9 | 9 | 0 | 1 |
+| Ability that did nothing | 12 | 9 | 9 | 1 |
+| Play refused by the engine | 1 | 2 | 0 | 0 |
+| Mana left over | 103 | 103 | 35 | 41 |
+
+This is not a clean result. Seven of the 37 "ability before a spell" were read: most were sound (Skullclamp drawing cards, Sword of the Animist put on before combat, a token and another spell in the same turn), one was doubtful (equipping instead of casting Sol Ring). Turns with nothing done were, in the games read, creatures with flash held and cast on the opponent's turn. Missed lands were, in the games read, a card that forbids playing them (Aggressive Mining) or a land that needs a Forest to bounce. Most attackers lost were 1/1 tokens in a wide attack; that is a price, not always a good one. The rest of the flags were not read one by one. The things the owner saw did not come back in the two-player games: haste creatures that stay home went from 3 to 2. With four players that flag rose from 0 to 4.
+
+### Time to decide
+
+CPU time on this Mac, two-player games, final code: 15.7 to 19.9 ms a move on average, against 10.1 to 11.4 for the old computer; the slowest single move took 1.8 s. On the test positions, decision and engine step together: median 7 ms, 95% under 46 ms, worst 183 ms. The machine was busy with other work during these runs. A phone is slower; that was not measured.
+
+### What changed in how it plays
+
+1. **It attacks to win** (`combat.ts`). It used to ask of each creature "can something kill it?". Now it weighs whole attacks: the best blocks the other side has, what each attack trigger, hit and death brings, a team boost, a second combat, and what the swing back then does. A creature with haste is cast before combat, a spell that makes this attack lethal comes before a bigger one, and the log says why each creature stayed home.
+2. **It plans the turn's mana** (`turn.ts`). It weighs sets of plays and their order with next turn in mind: ramp first when that buys more, two small spells or one big one, mana kept for a counterspell when that is worth more than the spell it would cast.
+3. **It plays at instant speed** (`respond.ts`, `tricks.ts`). Counterspells at what matters, protection in answer to removal, a doomed creature cashed in, free spells, fogs only when dying, tricks after blocks, ninjutsu, and the opponent's end step. The engine now stops for the computer's seat wherever it could act; people's own stops are as they were.
+4. **It works its engines** (`engines.ts`, `workshop.ts`). Sacrifices when the death is worth more than the creature, loops for as long as they gain, Equipment on whoever makes most of it, copies, cards turned face up, a land tapped before it is given up.
+5. **It aims at what wins the game** (`threats.ts`). Removal goes to the permanent that does most each turn, not the biggest body; the cheapest answer that does it; no big card into a permanent that kills it on arrival; no second wave into a likely sweeper when already winning.
+6. **Opening hands and lands** (`hand.ts`, `lands.ts`). Hands are judged by what they cast in the first turns, with colours; the land played is the one that lets the hand do most this turn and next.
+7. **The Smart AI plan says more** (format 2, `plan.ts`, `planUse.ts`). It now holds the deck's role, combos, what to look for, what to answer, when the commander comes down and what likes to die. It leans on a choice and never overrules the board. It is still made once per deck and kept; an old saved plan goes on working until it is made again.
+8. **After the last expert games:** no spell is held for a card whose colour nothing gives (the mistake seen most, in almost every match-up); a kicker isn't counted before it is paid; giving up permanents starts with trinkets, not lands; a creature that is an engine isn't risked for a few points; a land that would attack is tapped for a much better spell.
+9. **After checking all the app's decks:** dying, it takes pairs of blockers apart so that everybody blocks something; a plan never starts with a card it can't pay for; a spell comes before an ability that is still there next turn; it fears the swing back less while it has life to spare; it no longer activates things that would do nothing (untapping what is untapped, moving counters that aren't there, tapping a creature that came this turn).
+
+Decisions that throw an error are counted now (`faults` in `driver.ts`); a test keeps that count at zero.
+
+### Engine faults found
+
+| | What | Rule | State |
+|---|---|---|---|
+| S-01 | A card Yedora returned stayed a land when turned face up | 708.2, 708.8 | fixed on the judges' branch, now merged |
+| S-02 | A morph cost that isn't mana couldn't be paid (Temur Charger) | 702.37a | fixed on the judges' branch, now merged |
+| S-03 | "Shuffle into its owner's library instead" only worked from some zones | 614.6 | fixed |
+| S-04 | Mana that may only be spent on some spells paid for anything (also on the player's payment sheet) | 106.6 | fixed |
+| S-05 | The land side of a two-faced card set off landfall wrongly | 712.12 | fixed |
+| S-06 | Trample went to the land that entered instead of the chosen creature | 603.12 | fixed |
+| S-07 | "Costs less for each creature" left out lands that are creatures | 601.2f | fixed |
+| S-08 | Automatic payment left out Gold tokens and lands that are Forests by an effect | 305.6 | fixed |
+| S-09 | The computer underpaid spells with spree | 702.172a | fixed |
+| S-10 | "You don't control" was read from whoever changed the target of a spell, not from its controller | 109.5, 115.7d | fixed |
+| S-11 | "The greatest power among creatures target player controls" counted as 0 | 608.2h | fixed |
+
+Tests: `__tests__/unit/rules/strategyFaults.test.ts`; S-10 in `councilB02a.test.ts`; S-11 in `aiStrategyTurn.test.ts`. The expert games were played before S-01 and S-02 arrived, so Yedora's combos were weaker there than they are now.
+
+For the judges, not checked here:
+- Ilharg, the Raze-Boar costs {3}{R}{R} in the card data; an expert remembers {3}{R}{G}.
+- Insidious Fungus, third mode: the land is chosen before the card is drawn (608.2c).
+- Nashi, Moon Sage's Scion: the note offers casting by paying life, the cast asks for mana.
+- Cards in the graveyard (Deadly Rollick, Deflecting Swat, Ragavan) are listed as castable for free by the test play server with nothing allowing it (601.3); may be the play server only.
+- Blasting Station's untap question came with no chance to respond first.
+- Boards with dozens of Scute Swarm copies are slow in the engine itself.
+
+### What it still can't do, and what that would take
+
+- **Prepare a turn ahead of its opponent.** It looks one turn forward in mana and one swing back in combat. Baiting a counterspell, or holding a sweeper until the other side has committed, needs a small search over both players' turns. The engine takes about 10 ms a step, so this has to be a simplified model, not real play-outs.
+- **Two cards that only work together** (protect the team, then sweep) unless the plan names them as a combo. The held-out combo, holding and sequencing positions are where it still fails most.
+- **Keep instant removal for the opponent's turn** instead of using it in its own.
+- **Take apart an engine piece by piece.** It kills the commander but often leaves the sacrifice outlet beside it (seen in most Atla games). It would need to value a permanent by what it does with the others.
+- **Several sacrifices for one spell**, spells with X or several modes as answers, taking reconfigure Equipment off.
+- **Mulligans** still keep two colourless lands with coloured spells now and then.
+- Plans in the new format were written here by hand from the guides. The new prompt was checked by its tests, not against the real model.
+
+### Decisions taken
+
+1. Whole-attack and whole-turn arithmetic instead of trying plays out in the real engine: play-outs were too slow for a phone.
+2. Nothing about single cards in the code. What a deck wants lives in its plan, and the computer has to be sensible without one.
+3. The computer decides only from what its seat could know: its own hand, public zones, counted cards. Never the player's hand or anyone's library order.
+4. Where the play council and this one had both rewritten attacks, this one's arithmetic stayed and theirs was carried over: creatures that untap in time, haste before combat, reasons in the log. Three of their tests were restated: a lone indestructible 4/4 now holds off a 9/9 instead of attacking into it, a creature facing fifteen 1/1s may stay home (it attacks into eight), and the plan's aim is tested on a closer race.
+5. With 60 permanents the computer stops growing its board and attacks with what it has, so a doubling loop can't take minutes. Permanents that make a token for each land count three times, and then it plays, fetches and gives up no more lands.
+6. When its own life is at least twice what the swing back would deal, that swing counts half as much. In 180 games against the version without it the result was even (89 to 91), but fewer safe attackers stayed home.
+7. A player no block can save blocks anyway. The play council's rule was not to bother; a dead player loses nothing by it, and the damage counted is sometimes too high. Their test was restated.
+8. An answer the opponent makes on the player's turn is no longer paced: it passes at once. Not tried on a phone.
+
+### Running it again
+
+`rules/scripts/strategy/`: `run.ts` (positions), `versus.ts` (old against new; `old-bot.sh` fetches the old computer), `play-server.ts` with `PLAY.md` (play a deck against it from the command line), `plans.json` (the three plans).
 
 ## Part 2. The three guides
 
@@ -964,3 +1128,208 @@ Played well: Phoenix Chick, GG on its third land, then a dashed Reckless Imp eve
 - T8: also sent Reinforced Ronin into an untapped Temur Charger: a trade it did not need, with Imp and Chick already connecting → keep Ronin for later. [attack]
 - T10: Vendetta (4 life) on Badgermole with no other kill spell in hand and Yedora due next turn → attack in the air anyway, keep it for Yedora. Small. [removal]
 - T12: two mana unused after Imp, with Cyclonic Rift in hand. Small. [resources]
+
+### After: the computer of this branch with its new plan
+
+#### N-AG-131: Atla v Goro-Goro, seed 131: expert wins, turn 13 (life 34–-12)
+Decided by two Egg + Skullclamp breaks (Avacyn, then Apex Altisaur, which killed Goldspan and the commander); the computer made no Dragon.
+- T8: cast Volcanic Spite when my only creature, Atla, had shroud (Greaves), then had to aim it at its own Tin Street Dodger → never cast removal whose only legal targets are your own. It was valued as "removal on their best permanent"; at T6 it had held the card correctly. Cost: two cards and two mana. [removal]
+- T8: commander out, four lands, Flamewake Phoenix in hand (scored 4.3, "develop") → cast it and attack: hasty and flying against no flyers, it connects and makes a Dragon before Atla ever works. The winning window. [combo]
+- Fine: commander on curve; T10 Goldspan kept home against an untapped 8/8 flyer.
+
+#### N-AG-132: Atla v Goro-Goro, seed 132: expert wins, turn 14 (life 17–-23)
+Decided by a kicked Primal Growth on an Egg (Etali, free Rhythm), then Terror's damage undoing the T11 swing.
+- T0: kept two lands with Karlach, Raphael and Gix → take the free mulligan; it sat on three lands T5-T9. [mulligan]
+- T7: attacked with the commander alone and spent none of three mana (Outcast: "its mana does more in an ability", which was never used) → attack with Dodger too: if Atla blocks the commander or nothing, Raphael sneaks in for Dodger and makes two Dragons, two turns early; else cast Outcast. [sequencing]
+- T8: Great Train Heist in my end step for its Treasure mode, with no attack possible → keep it; the card was thrown away. [resources]
+- T9: Rift on Atla (recast from hand without tax) with Etali untapping next turn → bounce Etali, a seven-drop. Cost: 7 damage a turn and the T12 blocks. [removal]
+- Well played: T11 sneak, 12 damage and two Dragons.
+
+#### N-AG-133: Atla v Goro-Goro, seed 133: expert wins, turn 13 (life 27–0)
+Decided by an Egg broken in its end step (Ulamog) and by what it then sacrificed.
+- T10: commander and Determined Iteration out, three lands, no flyer on my side. It scored a dashed Reckless Imp 10 and Cursed Mirror 7, yet cast Mirror ("mana first") as a copy of Atla, which did not even attack → dash the Imp: 2 in the air, a Dragon now, and Iteration copies it every turn. [combo]
+- T11: to annihilator 4 it gave up all three lands and Iteration, keeping Scapegoat, Mirror and a commander who only returns to the command zone → give Scapegoat, Mirror, Iteration and one land. It never cast another spell, with five cards in hand. [resources]
+- T0: kept two lands with Goldspan, Raphael, Mirror and Celebrant; missed land drops at T8 and T10. [mulligan]
+- T12: attacked with the commander for 3 while far behind, and lay tapped on my lethal turn. [attack]
+
+#### N-AG-134: Atla v Goro-Goro, seed 134: computer wins, turn 14 (life -2–40)
+Decided by Voidwalker given haste (T8), two counterspells and three Dragons; I had up to four Eggs and never an outlet. It played well.
+- Good: T9 free Fierce Guardianship kept Voidwalker alive. T11 Swan Song on my one-mana Blasphemous Act, which would have cleared its board and given me five creatures: the winning decision. T13 blocked Mutavault with its own Egg for a free creature. T14 found exact lethal, 22 through the best blocks.
+- T4: Baleful Strix castable, passed with both lands up ("its mana does more in an ability"; there was none) → cast it: a card and a flying body. Same false reason as 132 T7. [sequencing]
+- T10: Sakashima's Student copied Atla with its own 5/5 Dragon Spirit on the table → copy the Dragon: 3 more damage at once and a flyer that attacks every turn; its Atla only ever gave a Shinobi. [combo]
+
+#### N-AG-135: Atla v Goro-Goro, seed 135: expert wins, turn 11 (life 35–-12)
+Decided by two Egg + Skullclamp breaks: Ulamog (T7), Elesh Norn (T9). The commander never left the command zone.
+- T6: cast Curse of Opulence (scored 2.2) with the commander castable (15.2) and Atla just landed → commander first, on curve; Outcast and Ronin then make Dragons from T8. [commander]
+- T9: to annihilator 4 it gave up Gold and three of its four lands and kept Curse of Opulence → give Curse and Gold, keep two lands. Same mistake as 133; it cast nothing for the rest of the game. [resources]
+- T8: Rift on Ulamog was the right target (my free Deflecting Swat stopped it), but the Ronin cast after it stayed home and went back to hand: a wasted mana. [sequencing]
+- The mulligan at T0 was right.
+
+#### N-AY-111: Atla v Yedora, seed 111: expert wins, turn 15 (life 39–-1)
+Decided by the first Egg: Elesh Norn on T11 shut off every small creature, Void Winnower followed, and the computer never came back.
+- T10: with an Egg and Goblin Bombardment beside Atla it cast Yedora and kept Earth Rumble until T12 → fight Atla now: I get one Egg in reply, not one every turn. Cost two more large creatures. [removal]
+- T12: answering Swords on Yedora it sacrificed her to Claws of Gix for 1 life → she reaches the command zone either way; letting Swords resolve gives 5. Cost 4 life. [response]
+- Otherwise reasonable: Tireless Tracker before the land on T8, Yedora on curve. No early mana creature or sacrifice loop in hand.
+
+#### N-AY-112: Atla v Yedora, seed 112: expert wins, turn 10 (life 40–-10)
+Decided on T8: Sol Ring, Egg and Skullclamp found Ilharg, Lightning Greaves gave it haste, and it brought Kozilek for 18; Annie doubled everything on T10. A six-card hand without a mana creature had no real chance.
+- T9: it put Skullclamp on Toph (toughness 4 becomes 3) and then cast Temur Charger bare → for the same mana cast Charger first and clamp that: two cards at once. [sequencing]
+- T5: feeding Ainok Survivalist to Skullclamp was good play. [resources]
+- Both mulligans (no lands; then no coloured source) were right. [mulligan]
+
+#### N-AY-113: Atla v Yedora, seed 113: expert wins, turn 13 (life 61–-2)
+Decided by three Eggs through Goblin Bombardment (Vaultborn Tyrant, Dromoka, Gargadon) against one creature; Altisaur then fought away both blockers.
+- T10: Caustic Caterpillar sat in hand while Bombardment ate an Egg every turn → its three mana are Caterpillar plus the ability: the outlet dies, I get one last Egg. It chose equipping Skullclamp and Emerald Medallion. Cost at least one large creature. [removal]
+- T10: missed its land drop with Skullclamp on Tireless Tracker and Altar of Dementia in play → sacrifice Tracker at once: two cards to find a land. It did that two turns later. [resources]
+- T11: Tracker wearing Skullclamp did not block the 6/6 → the block draws two and saves six; it took 11. [block]
+
+#### N-AY-114: Atla v Yedora, seed 114: expert wins, turn 16 (life 32–0)
+Decided by the computer's T13. I had no white mana until T12, and it did not use the time.
+- T13: with Caustic Caterpillar in play and two mana left it cast Concordant Crossroads, though its own numbers preferred the Caterpillar → destroy Goblin Bombardment. Crossroads gives the bigger deck haste. Cost: Atla kept her outlet. [removal]
+- T13: attacked with everything, Yedora included, for 8 → keep blockers home; my reply met one untapped 1/1. [attack]
+- T13: sacrificed an unblocked Caterpillar for one damage, calling its fight lost → unblocked, it deals that damage anyway and survives to destroy something. [resources]
+- T9: Lotus Field on four lands with Scute Swarm out → Scute wants six lands; play another land first or wait. [land]
+- T11: let earthbend's return resolve before Yedora's, so the Forest came back tapped. [sequencing]
+
+#### N-AY-115: Atla v Yedora, seed 115: expert wins, turn 17 (life 40–-6)
+Decided by Lurking Predators putting Kozilek in on the computer's next spell, then Elesh Norn and annihilator. The computer's start was good (Sol Ring, Yedora on T8 beside Proteus Machine); its outlet came on T14.
+- T4: Beast Within on an unattached Skullclamp → the token it gave me dealt 6, and the spell had to be bought back later for Kozilek. Cast Proteus Machine; keep Beast Within for a finished threat. [removal]
+- T12: Khalni Ambush on that token, with Predators watching → every spell is a free look for me; spend one only if it changes the board. [hold]
+- T13: gave four lands to annihilator with Yedora out → give Ulvenwald Hydra first, it returns as a Forest. Left it on three lands. [resources]
+
+#### N-GA-121: Goro-Goro v Atla, seed 121: expert wins, turn 12 (life 37–(-3))
+Decided by tempo: dashed Ragavan (exiling Blightsteel), Atla shot on arrival, two Dragons, then a copied Dragon while the one flying blocker was switched off.
+- T5: tapped out for Atla into my open Sol Ring + three-colour mana → right to try at 34 life, but nothing protected her; she died before ever making an Egg. Cost two tax and a turn. [commander]
+- T7: tapped out for her again; with no red mana for its dragon, forgivable. [resources]
+- T9: Egg first, then copying it with the enchantment-removal spell while keeping two mana for its protection: well sequenced, but only ground walls against flyers. [sequencing, fine]
+- T8–T10: no answer to a 5/5 flyer a turn; its hand of expensive creatures and tricks had no removal. [removal]
+- T11: Terror as a flying blocker was the right last stand. [combo]
+#### N-GA-122: Goro-Goro v Atla, seed 122: expert wins, turn 9 (life 40–(-2))
+Decided on turn 7: four attackers into an empty board, Raphael sneaked in, 16 damage and two Dragons.
+- T6: had exactly four mana for Atla, facing Goro-Goro and two attackers with nobody at home → it cast a three-mana land search (nothing to sacrifice for the bonus) "with Atla to follow" next turn. A strong player casts Atla: a blocker now, and an Egg on my next attack. The ramp bought no better T8 play; it cost a whole turn cycle and all the damage. [sequencing]
+- T2–T6: kept four lands with one early play and no early blocker or removal; fine for its own plan, poor against a one-drop deck, but not a clear mulligan. [mulligan]
+- T8: at 15 life facing two Dragons under double strike it played Atla + Greaves, no flying blocker, an Egg impossible until later. Nothing better was visible. [hold]
+#### N-GA-123: Goro-Goro v Atla, seed 123: expert wins, turn 9 (life 40–0)
+Decided by Yuriko on turn 3 against an empty board; Raphael's double strike turned three Ninjas into six reveals. The computer's first spell came on turn 8.
+- T0: two mulligans to six, and the hand kept (forced) had only expensive cards; bad luck more than judgement. [mulligan]
+- T6: cracked a fetchland for a tapped green-white land with nothing red in play → a strong player takes an untapped red dual and suspends Greater Gargadon for one red mana, a removal-proof way to break Eggs. It only saw a ten-mana spell. Cost: Atla's engine. [land]
+- T2: Cavern of Souls named "Alien" → name Human or Shaman (Atla's types) or the type of a fatty in hand; as chosen it was a colourless land all game. [land]
+- T8: Atla at 4 life was right; the free redirect of Abrade at Raphael on T9 was also right, and only a counterspell beat it. [response, good]
+#### N-GA-124: Goro-Goro v Atla, seed 124: expert wins, turn 14 (life 24–(-13))
+Its best start (Altar, Atla, Etali by T9). It gave the race away on T11.
+- T11: an Egg gave it Pathbreaker Ibex with haste on offer; it took a counter, then sacrificed Ibex as the bonus cost of Primal Growth for two basics → take haste, attack with Ibex and Etali: about 27 trample damage. Wanting land, sacrifice the *Egg*. Cost: the game. [combat/resources]
+- T11: Etali stayed home "against the swing back" though my damage was mostly in the air. [attack]
+- T3–T13: Mirri's Guile always answered "in the order offered" → put the best creature first under the draw, since Atla reveals from the top. [resources]
+- T9: Valakut Awakening returned no cards while holding Worldspine Wurm and other uncastables → swap those. [resources]
+- T13: at 13 life facing three Dragons, tapped both fatties to attack for non-lethal; Gisela (castable: flying blocker, halves damage) was in hand. [hold]
+#### N-GA-125: Goro-Goro v Atla, seed 125: expert wins, turn 12 (life 40–(-6))
+Decided by a turn-4 Goro-Goro and a Pirate token every turn: three Dragons, while the computer never put a creature bigger than Atla into play.
+- T5: four mana, empty board, Goro-Goro and Ragavan across from it → again cast the unboosted land search "with Atla to follow" instead of Atla. Same mistake as N-GA-122. Cost: a blocker and an Egg on T7. [sequencing]
+- T8: turned my free exile spell onto Goro-Goro: excellent, the best play of the five games. [response, good]
+- T9: paid 2 life for an untapped dual with one mana already spare for all it could cast → fetch it tapped. [land]
+- T9, T11: made Eggs in its main phase with mana idle, no way to break them, rather than on my turn before attacks. [sequencing]
+- T11: at 9 life facing three Dragons, eight mana but only a nine-drop and an Egg; no out visible. [resources]
+
+#### N-GY-151: Goro-Goro v Yedora, seed 151: computer wins, turn 12 (life 15–38, conceded facing a lethal attack)
+Decided by mana: Arbor Elf + Tireless Provisioner put Yedora out on its third turn and Baloths on its fourth, while I sat on three lands without black and never cast the commander. The computer played this well: Toph before the land drop, a land given to Zuran Orb for a second landfall, and a counted all-in on T12.
+- T10: cast Eternal Witness with an empty graveyard while its own log kept Quirion Ranger back "against a sweeper" → keep the Witness (the value card) and expose the elf; the better body was wasted for a 2/1. [hold]
+- T2: Zuran Orb down on turn 1 with nothing to feed it → keep a free artifact in hand until lands need cashing; it only showed me the 2-life-per-land reserve. Cost nothing here. [sequencing]
+#### N-GY-152: Goro-Goro v Yedora, seed 152: expert wins, turn 14 (life 40–-19)
+Decided at the mulligan: the computer never made a fourth land and I had a Dragon a turn from turn 8.
+- T0: kept Strip Mine + Guildless Commons (plus Bala Ged Recovery) with green cards as "2 lands, 5 early plays" → no untapped green source, so those early plays were not castable; the first mulligan is free, ship it. Lost the game. [mulligan]
+- T11: paid Skullclamp with Bala Ged Sanctuary, its only green source, with Strip Mine and Commons untapped → pay generic costs with colourless lands; Evolutionary Leap, its own announced follow-up, was then uncastable. [resources]
+- T11: put Skullclamp on its only elf with the Leap stranded → keep the equip mana for turns when the elf can die at once; I exiled it in response. [sequencing]
+- T7, T9: sat on Culling Dais with 3 colourless mana idle → an outlet on the table costs nothing here. [resources]
+#### N-GY-153: Goro-Goro v Yedora, seed 153: expert wins, turn 12 (life 36–-4)
+Decided on T9: the computer broke its own Yedora turn, and Gix plus two Dragons finished a board with no creature on it. Its mulligans (one land, no lands) were right.
+- T9: sacrificed the untapped, earthbent 4/4 Forest to Phyrexian Altar "for the mana of Yedora" → tap it for {G} first, then sacrifice: 4 lands + 1 = Yedora on the table. It got 4 mana, could not cast her, lost four counters and never cast her. Cost the game. [sequencing]
+- T7: all four mana on Earthbending Lesson, a tapped 4/4 land that neither attacked nor blocked → Finale of Devastation was in hand with two Forests: X=2 for a mana elf blocks once and makes Yedora certain next turn. [resources]
+- T11: played Arid Archway tapped with 3 lands up, returning Wasteland untapped → tap Wasteland first; four mana was thrown away. [land]
+#### N-GY-154: Goro-Goro v Yedora, seed 154: expert wins, turn 16 (life 29–-4)
+Decided by Urabrask's Forge: a fresh trampler every turn plus the commander made a Dragon each turn from T12, and Yedora came two turns late.
+- T9 and T11: had five mana both times (Commons gives two), and cast Khalni Ambush on a 1/1 Stormtamer, then Scute Swarm, attacking with the Commons for 2 → cast Yedora; it did so on T13 from the very same lands. [commander]
+- T7: animated Guildless Commons, its two-mana land, and kept attacking with it for 2 a turn → animate a one-mana land; this one attacks or makes two mana, not both. [resources]
+- T5: Commons returned the only Forest instead of Secret Tunnel, untapped, with Scryb Ranger attacking for 1 → bounce the colourless land and keep green. [land]
+#### N-GY-155: Goro-Goro v Yedora, seed 155: expert wins, turn 12 (life 29–-8)
+Decided by Daring Piracy with the commander, then Raphael sneaked in for two Dragons in one combat. Yedora on its fourth turn and the double block on the menace Pirate were good play.
+- T9: used Wasteland on my Darkwater Catacombs, then Llanowar Druid, with five mana for Ulvenwald Hydra (rated 6.3 in its own log, above the Druid) → cast the Hydra: its reach body stops the Dragon and it fetches a land. After the Wasteland it could never pay for the Hydra again. Cost the game. [sequencing]
+- T9, T11: kept sending the earthbent Forest at 36, then 22 life, for 3 and 6 → fair at 36; at 22 against three Dragons it was not a race. [attack]
+- T11: with three 5/5 flyers and Raphael across the table, added Embodiment of Insight → ground bodies no longer matter; T9 was the turn to answer. [response]
+
+#### N-YA-101: Yedora v Atla, seed 101: expert wins, turn 16 (life 32–-14)
+Atla was removed twice (T8, T12) before making an Egg; Finale for 10 finished it.
+- T3, T5: with four mana it passed both turns holding Skullclamp, Ashnod's Altar and Rhythm ("its mana does more in an ability"; it had no ability to use) → play Rhythm or the Altar on T3 and the rest on T5, Atla next. Two empty turns; every piece came down late, one by one. [sequencing]
+- T0: kept one land on the play → free mulligan: ship it. Sol Ring and Fellwar hid it, but it sat on two lands until T9. [mulligan]
+- T9: with five usable mana (Fellwar was dead: my lands made only colourless) it cast Rhythm and Ravenous Amulet; Atla for 6 was out of reach. Fine, but both could have been down since T5, leaving T9 free for something bigger. [sequencing]
+
+#### N-YA-105: Yedora v Atla, seed 105: computer wins, turn 15 (life 14–15, 10 poison)
+Decided on T11: the first Egg became Blightsteel Colossus; 13 poison in two attacks.
+- T11, T13, T15: Egg, Skullclamp on it, reveal, two cards, each turn, then attack. Played well.
+- T5, T7: held Skullclamp with 3 mana and nothing else to do ("its mana does more in an ability") → cast it; that leaves mana free on T11, when Egg, Skullclamp and equip took everything it had. [sequencing]
+- T10: at 30 life it blocked a Lotus Cobra with untapped Atla, its engine, against 14 attacking → take 2; any trick kills her and she makes the Egg next turn. It cost nothing by luck. [block]
+- T15: Volcanic Spite on a tapped Llanowar Druid with Yedora out (it comes back as a land) → keep it for a creature whose text matters; harmless here. [removal]
+
+#### N-YA-102: Yedora v Atla, seed 102: computer wins, turn 13 (life -2–39)
+Decided on T7: Egg into Ashnod's Altar gave Mirror Entity, which it sacrificed as an Egg for Gisela; Elesh Norn on T9 swept my small creatures.
+- T7: Egg, Altar, break, then Mirror Entity as a second Egg, all in one turn. Expert play.
+- T9: attacked with Atla into an untapped 6/6 → leave her home. She lived only because Gisela halved the damage, and any pump kills her. [attack]
+- T9: tapped out for Elesh Norn, so no Egg; correct, as she killed four creatures. [sequencing, good]
+No real mistake besides the Atla attack.
+
+#### N-YA-103: Yedora v Atla, seed 103: expert wins, turn 14 (life 25–-320)
+Decided on T12: Embodiment of Insight, Yedora, Provisioner and an altar made endless mana; Finale for 25, then for 55 two turns later.
+- T11: held Elesh Norn with 8 mana to keep Teferi's Protection up, facing Provisioner, Yedora, Altar of Dementia and Evolutionary Leap → cast her: she kills Provisioner, the mana half of the engine. It probably cost the game. [hold]
+- T13: again Egg and High Market before Elesh Norn (9 mana), though it scored her higher; one random fatty instead of a sweep. [sequencing]
+- T9: Defense of the Heart was a strong play; I went down to two creatures before each upkeep, so it never triggered. No fault of its own.
+- T12: Teferi's Protection after blocks against lethal: perfect. It bought a full turn. [response, good]
+
+#### N-YA-104: Yedora v Atla, seed 104: computer wins, turn 14 (life -71–17)
+Decided on T10-T13: Elvish Piper dropped Worldspine Wurm and Kozilek, then two chump-blocking Eggs became Void Winnower and Etali.
+- T1: Gemstone Caverns exiled a land from a hand with Kozilek, Zetalpa and Gisela → exile one of the uncastable giants. It then missed every land drop from T6 on. [resources]
+- T12: Path on Yedora with 9/9 and Toph in play: right target, cast at sorcery speed in its own turn after I could no longer use her. [removal, good]
+- T13: blocked the trampler with both Eggs for two reveals: the best play of the five games. [block, good]
+- T6-T12: made an Egg nearly every turn without an outlet while Atla stayed tapped; acceptable, as they paid off as blockers. [resources, minor]
+
+#### N-YG-141: Yedora v Goro-Goro, seed 141: computer wins, turn 21 (life 3–30, conceded)
+Decided by Combat Celebrant's double attack with Gix (T14), then an overloaded Rift clearing my blockers (T18). I was on six cards and short of green.
+- T12: cast Gingerbrute (haste) with its commander out and kept it home ("worth more at home"), as on every later turn → pay its evasion and connect: a fresh creature's hit is a Dragon, two turns before the first one it got. [attack]
+- T10: left Strix uncast with two mana open for Swan Song → play it; a card and a flying body beat guarding against nothing in particular. [hold]
+- T14-T18: discarded to hand size three turns running while still reserving Swan Song mana → spend everything. [resources]
+- T20: all-in attack into an untapped Spore Frog → bait or kill the Frog first; harmless only because I had no swing back. [attack]
+
+Good: Mirror copying Multani, hasty Strix for a Dragon, Rift before the full attack.
+
+#### N-YG-142: Yedora v Goro-Goro, seed 142: expert wins, turn 13 (life 339–-122)
+Decided by Yedora + Life and Limb + Zuran Orb + Earthbender Ascension: unlimited counters with trample. The computer wasted turns 6 and 8 despite a turn-2 Sol Ring.
+- T8: passed with four mana while Gix, Daring Piracy and Hacker were castable; log: "its mana does more in an ability", with no such ability in play → cast Gix or Piracy. A whole turn lost, the game's worst error. The same phrase stopped Piracy on T6. [hold]
+- T6: Vendetta (and 2 life) on an earthbent 2/2 Forest, which came straight back and gave me a landfall → play Piracy or Gix and keep Vendetta for Yedora, who arrived on T11 and was never answered. [removal]
+- T12: tapped out for Piracy, Chick and Hacker with Yedora beside two sacrifice outlets → a fair race, but only because the answer was already gone. [response]
+
+Good: Push on Cobra in combat; ninjutsu for a fresh hit.
+
+#### N-YG-143: Yedora v Goro-Goro, seed 143: expert wins, turn 21 (life 8–31)
+Decided on T14, when I killed its commander, only red land and only rock; then Embodiment + Yedora + Altar of Dementia milled it out in one turn. It had me at 8.
+- T6: cast Great Train Heist in my end step with no creature in play → hold it for a double-hit turn; a finisher thrown away. [hold]
+- T7: Vendetta on a 1/1 Quirion Ranger → keep it for Yedora; I cashed the Ranger in response. [removal]
+- T9: Saheeli + Voidwalker → Voidwalker plus the commander's haste (four mana): a fresh shadow hit is a Dragon that turn. [sequencing]
+- T19: returned Voidwalker to hand for Fallen Shinobi, knowing Yedora was in my hand with eight mana to come → Voidwalker in play stops every Yedora loop; the swap let me win on T20 for 5 non-lethal damage and a stolen Multani. [response]
+
+Good: Saheeli copying Voidwalker for two Dragons; Rift on Yedora before attacking.
+
+#### N-YG-144: Yedora v Goro-Goro, seed 144: computer wins, turn 18 (life -14–40)
+Decided on T13: I assembled Yedora + Temur Charger + Ashnod's Altar, but the engine refused to turn Charger up (fault filed), so the turn was spent for little. The computer still earned it with Shinobi, Celebrant and Yuriko.
+- T6-T10: Tin Street Dodger stayed home three turns, and the commander on T10 against an elf and a 3/1 → attack; I was still at 41 on T11. [attack]
+- T16, second combat: ninjutsu returned a Dragon token for Mistblade Shinobi → a returned token is gone; return a real card. A 5/5 lost to make a new one. [combo]
+- T16, second combat: sent only the Dragon after exerting Celebrant untapped everything; I had two blockers and 16 life → send the rest. [attack]
+- T14: Treasure spent in main 2 on a Ronin that bounced itself → cast Dodger, which stays. [resources]
+
+Good: Vandalblast on the Altar; Determined Iteration's third Dragon was lethal in the air.
+
+#### N-YG-145: Yedora v Goro-Goro, seed 145: computer wins, turn 15 (life 2–29, conceded facing lethal)
+Decided by Reckless Imp dashed every turn from T8: a fresh evasive hit and a Dragon each time, while Rift (T10) and Vendetta (T12) both hit Yedora. Its best game of the five.
+- T8: two mana unused with Phoenix Chick, Rabbit Battery and Ronin in hand; again "its mana does more in an ability", with nothing to activate → play the Chick, a hasty flyer. [hold]
+- T13: blocked a 5/5 earthbent land with an untapped Dragon at 29 life → take 5; the land comes back, the Dragon doesn't. [block]
+- T11: blocked a 3/1 Charger with Yedora in play → that hands me a land; at 35 life take 3. [block]
+- T14: 14 in the air against 16 life, commander and Rabbit Battery kept home against two small blockers → send them to force the blocks. [attack]
+
+Good: removal kept for Yedora; Rift before the attack.
