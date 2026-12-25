@@ -1,0 +1,25 @@
+{
+  "title": "Ocho kobolds, una caseta y Gabo sin TAG",
+  "roast": [
+    "Gabo sacrificó ocho kobolds para engordar a Prossh, con el Blood Artist de Salomon enfrente y Teysa cobrando doble. Eso no fue una jugada, fue una caravana de puente vacacional: ocho coches, la misma caseta, dos de vida por coche, y Gabo pagando en todos con cara de que ya casi llegaban a Acapulco. Dieciséis de vida después le quedaban tres. Salomon ni atacó; nada más levantaba la pluma y daba el ticket.",
+    "Antes de eso, Salomon le mandó Path to Exile a Prossh y Gabo sacó Heroic Intervention para salvarlo. Ahí entró Faisan con Swan Song, a un pleito que no era suyo. Imagínate que te están vaciando el departamento y llega un vecino a detenerles la puerta a los de la mudanza. Se llevan tu dragón, y el vecino te deja un canario en el piso. Lo más triste es que el canario trabajó: fue y le picoteó dos de vida a Salomon, justo al que Faisan le había detenido la puerta.",
+    "Rulo, mientras, no jugó Magic: fue el gritón de la lotería. Volteaba una carta con Yuriko, la cantaba y los otros tres sangraban. ¡Force of Will!, cinco a cada quien. ¡Sol Ring!, uno. Ese Force of Will vino a la mesa a ser un número, como doctor en física contratado para detener el letrero de los tacos. Rulo ganó la noche sabiendo leer la esquina de una carta.",
+    "Luego lanzó Cyclonic Rift y les regresó todo a los demás. Es el mesero que te quita el plato con el tenedor todavía en la boca, sube las sillas y trae la cuenta: Scourge of Fleets, siete por cabeza, propina no incluida. Gabo, además, pagó los golpes de Yuriko y de Ingenious Infiltrator, o sea que también le cobraron el pan.",
+    "Faisan puso Rhystic Study y nadie pagó nunca. Era el bote del café de la oficina: todos pasan junto, todos lo ven, nadie echa una moneda, y Faisan ahí, cuidando el bote. Trajo un mazo de puro flash y su turno más largo duró treinta y tres segundos, lo que tarda una ventanilla en decirte que te falta una copia. Daño que le hizo a sus rivales: se solicita testigo.",
+    "Gabo sí se tomó su tiempo. Un turno de dos minutos cuarenta, el más largo de la mesa: el micro parado en la esquina, motor prendido, gritando que hay lugares mientras se suben los kobolds. Fue el que más reloj gastó y el primero eliminado. Eso es pagar pensión de veinticuatro horas para que se te lleven el coche a los diez minutos.",
+    "Y vuelve la caravana. Prossh por fin cruzó y le metió trece a Salomon, y todavía en la salida el Blood Artist le cobró a Gabo otros dos. Entonces Rulo volteó a Draco: dieciséis a cada uno, un tráiler de doble remolque sin frenos directo a la caseta. A Salomon se le fueron de un jalón los mismos dieciséis que le había cobrado a los kobolds, moneda por moneda. Cayó Mulldrifter por cinco más y Salomon se rindió: apagó la luz, dejó la pluma arriba y se fue caminando por el acotamiento. Gabo ya no lo vio. Seguía buscando cambio."
+  ],
+  "verdicts": [
+    {"player": "Gabo", "verdict": "Le puso fuego a su propia piñata para verla más grande, y los dulces le cayeron todos a Salomon."},
+    {"player": "Faisan", "verdict": "Gastó su Swan Song como el invitado que brinca a separar un pleito ajeno, agarra al que iba perdiendo y se va sin haber probado el pastel."},
+    {"player": "Salomon", "verdict": "Juntó vida toda la noche como quien guarda bolsas del súper dentro de otra bolsa, y a la hora de la mudanza dejó todo y entregó las llaves."},
+    {"player": "Rulo", "verdict": "Ganó como el que pega el penal con la espinilla: Draco no lo lanzó, se le asomó de la baraja, y todavía salió a celebrar a la esquina."}
+  ],
+  "awards": [
+    {"award": "Cliente Frecuente de Caminos y Puentes", "player": "Gabo", "reason": "Pagó dieciséis de vida por sacrificar sus propios kobolds frente al Blood Artist de Salomon."},
+    {"award": "Portero Honorario de Mudanzas El Despojo", "player": "Faisan", "reason": "Contrarrestó Heroic Intervention para que el Path to Exile de otro saliera sin rayones."},
+    {"award": "La Quincena de Oro", "player": "Salomon", "reason": "Le entraron dieciséis con Blood Artist y Draco se los llevó completitos antes de que los presumiera."},
+    {"award": "Micrófono de Feria, Categoría Leer en Voz Alta", "player": "Rulo", "reason": "Su gran jugada final fue voltear a Draco y decir el número dieciséis."},
+    {"award": "Parquímetro Vencido", "player": "Gabo", "reason": "Siete minutos y medio de turnos, más que nadie, para irse primero."}
+  ]
+}

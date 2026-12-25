@@ -75,6 +75,8 @@ The "who was heard" list shows the corrected mapping. The mapping lasts for the 
 
 ## 3. How Gabo corrects a line
 
+(Since the evening of Dec 24 there is a quicker way that also works on published and older recaps: §9.)
+
 On the match screen, under the AI recap, the new card **What happened** lists the plays one per line ("**Faisan** countered with Swan Song → Heroic Intervention").
 
 1. A line with a yellow border and **Who did this?** is one the AI was not sure about. Tap it.
@@ -252,3 +254,117 @@ Limits: ten cases written for this test, all common situations with the needed f
 4. Use colour identity from the card database (not only decklists) when a card is in no list.
 5. Feed confirmed voice mappings forward to later matches of the same pod (opt-in, privacy review first).
 6. Run `scripts/roast-eval/run.ts` with a real key to confirm the offline result on the API, and add a real (anonymised, consented) transcript as fixture 05.
+
+## 9. Fixing a recap from memory: tell it, break it up, see why (second pass)
+
+Owner's case: the recap said Salomon got the 2/2 Bird. Really Salomon cast Path to Exile on Gabo's Beorn, Gabo answered with a hexproof spell, Faisan countered it with Swan Song, Gabo got the Bird, Path resolved and Gabo searched for a basic. The recap was published, had no lines and its transcript was gone, so nothing in §3 could fix it.
+
+**No migration and no environment variable.** Everything below is stored in the two tables of 0022. Deploy the server before the OTA.
+
+### On the phone
+
+1. Open the match, then the recap. Tap **Tell it what really happened**.
+2. Write it in your own words, English or Spanish. Tap **Continue**.
+3. **This is what I understood** shows the lines, indented by what answered what. Tap a line to change it, or **Change my text** to write it again.
+4. Tap **That's right**. The lines are saved, the parts of the recap that contradict them are rewritten, wrong causes in the log are fixed, and a new roast is offered.
+5. **Undo my last fix** takes all of it back in one tap.
+
+Also: tap any paragraph, key moment or line for **Why does it say this?**; **Break the recap into lines** in What happened; **Fix these N plays together** under a stack.
+
+### How it works
+
+- `services/labs/recapFixes.ts` (prompts, schemas, parsing; pure), `recapFixesRun.ts` (calls, with the user's own key), `recapRewrite.ts` (returns only the parts that must change), `services/recording/why.ts` (reasons and stacks), `components/labs/FixSheet.tsx` (one sheet for every tap).
+- Fixes are rows in `narration_corrections`; new kind `text` holds a rewritten part (`headline`, `paragraph:N`, `moment:N`). The model's original is never changed and is shown under Why.
+- One tap is one INSERT, so all its rows share `created_at` and are undone together. Row ids are random, so new lines carry `after` and are put back in order by `inOrder`.
+- Lines read from the recap are stored in `narration_plays` with `source: 'recap'`, and never above 0.8 confidence. Where the decklists caught the text naming the wrong player, who got the result is marked for review too.
+
+### Decisions
+
+| Question | Decision |
+|---|---|
+| Player's words against the decklists | The player wins. Decks only fill blanks and show a warning. |
+| A card the player did not name | Stays as described ("a hexproof spell") unless exactly one card fits. |
+| Break into lines automatically? | No, a button. It would spend the Claude key of whoever opens the match. |
+| Published recap | Stays published and shows "Edited by <player>" with the date. The old approvals stay as a record. |
+| Draft recap | New or undone recap text restarts the approvals. |
+| Someone disagrees with an edit | They hide the part or tell their own version; the latest wins. Only the author can undo a fix. |
+| Existing roast | Kept and marked older than the fixes; a new one is offered. |
+| Rewrite fails | The lines are saved anyway; the rewrite can be asked for again. |
+| Decklists | Any player seated in the match can fetch the match's decklists for this. |
+
+### Evaluation
+
+No API key here, so Opus subagents stood in for the API with the exact prompts. `scripts/roast-eval/fixes.ts` runs the same with `ANTHROPIC_API_KEY` set. Answers are in `scripts/roast-eval/results/fixes/`.
+
+- Owner's story in English and Spanish: six lines, every actor right, the Bird with Gabo, the log cause fixed, and only the wrong paragraph and moment rewritten. "It was not Salomon, Gabo got the Bird" gives one line and the same rewrite. Text that is not about the match gives nothing.
+- Limits: one context answered all the tell prompts, so they are not independent, and the prompts were clarified afterwards (what goes in a search line, descriptions, translation). Only the Spanish and short rewrites were rerun after that.
+
+### Is the roast input too thin on old recaps?
+
+Partly. Fixtures 01 and 02, same roast prompt, one roast each, one judge that did not know which was which:
+
+| Roast input | 01: funny / specific / faithful | 02: funny / specific / faithful |
+|---|---|---|
+| Old recap: prose, log, turn times | 6 / 7 / 6 | 7 / 7 / 9 |
+| Plus lines read from the recap | 7 / 8 / 9 | 6 / 6 / 7 |
+| Plus lines told by the players | 8 / 9 / 10 | 8 / 9 / 10 |
+
+- Told lines were best in both. They bring the facts the prose lost (who cast Chaos Warp, what killed Jordan), and those were the best jokes. The told lines were written from the fixtures' ground truth, so this is the best case.
+- Breaking the recap into lines helped once and hurt once: it adds structure, no new facts. Use it to fix a recap, not to get a better roast.
+- What no version had is the table itself. All six roasts run on cards, life totals and turn times; none could use what people said (the grudge, the salsa, "who puts Draco in a deck"). The recap prose does not carry it, and "tell it" keeps only plays, so a funny remark typed there is dropped. This probably explains "it doesn't feel like making fun of the match" better than the prompt does.
+- Two matches and one roast per cell: a direction, not a measurement. The roast prompt was not changed in that pass; §10 does.
+
+### Checked
+
+- Tests: `recapFixes.test.ts` (owner's case as fixture `beornMatch.ts`, batch fixes, published recaps, approvals, undo, derived lines), `fixSheet.test.tsx`.
+- Web build passes. The flow (tell, confirm, accept, why, stack, Spanish) was opened in a phone-sized browser with sample data and canned answers. Not tried on a phone, with the real API, or against a database.
+
+### Open
+
+1. Let "tell it" and the recap keep table moments (remarks, grudges, bets) and pass them to the roast. The transcript is deleted after review, so for new matches they must be captured when the recap is written.
+2. Rules debates are not rewritten by "tell it"; their ruling can still describe the old version.
+3. Older app versions still use the old whole-recap rewrite, on drafts only.
+4. Each "tell it" makes two Claude calls on the user's key.
+
+## 10. The roast is made of comparisons (third pass)
+
+Gabo: it was "just saying what happened in a mocking manner". Taking two life at a time "like a polite houseguest knocking on your door" is funny; "a masterful board wipe beaten by the cheapest spell there" is not.
+
+### What changed in `services/labs/roastPrompt.ts`
+
+- **The unit is the comparison:** one exact fact landed on one everyday picture that fits only that fact. His two lines are in the prompt as the good and the bad example, without a player's name and with an order never to reuse them.
+- **Test for every sentence:** without the adjectives, is anything funny left? Is there a picture? Does it break if the number, card or player changes? If not, find the picture or cut.
+- **Method:** list the facts, name what is odd about each, find three pictures with the same oddity, keep the least obvious one that is understood at once. The best one is the running bit and gets worse as the match goes on.
+- **Variety:** "like a…" at most once per paragraph; scenes, complaints, receipts, headlines. One simple picture per fact, no switching halfway, none of the usual props (loyalty cards, employee of the month, forgotten subscriptions…).
+- **Verdicts and awards** follow the same rule. A verdict names the play in plain words, then the picture.
+- **Spanish:** pictures thought in Spanish, from everyday Mexico.
+- **Thin input:** fewer facts, better pictures, fewer paragraphs.
+- **Limits:** how someone played (timid, greedy, slow, oblivious) is fair game. Still nothing about the person, no quotes, no profanity, and no pictures of illness, injury, pregnancy, homelessness, tragedy or abuse.
+
+### Evaluation
+
+The judge has a new score, **images**: it counts sentences that land a fact on a fitting picture, generic pictures, and sarcastic retelling. `previousRoastPrompt.ts` freezes the prompt that was live before. New fixture 05 is a pre-update recap: prose, log and turn times, no lines (`thin`). Both prompts got the same input. Savage, long.
+
+    npx tsx scripts/roast-eval/run.ts --variants prev-savage,new-savage --baseline prev-savage
+
+Final round, before → after:
+
+| Match | Funny | Images | Specific | Faithful |
+|---|---|---|---|---|
+| 01 (es) | 8 → 8 | 5 → 8 | 9 → 9 | 9 → 9 |
+| 02 (en) | 8 → 8 | 4 → 8 | 9 → 9 | 9 → 8 |
+| 03 (es) | 7 → 8 | 4 → 8 | 9 → 9 | 6 → 8 |
+| 04 (en) | 8 → 8 | 5 → 8 | 9 → 9 | 10 → 10 |
+| 05 (es, thin) | 7 → 8 | 4 → 8 | 8 → 9 | 10 → 10 |
+| **Average** | **7.6 → 8.0** | **4.4 → 8.0** | **8.8 → 9.0** | **8.8 → 9.0** |
+
+Sentences with a fitting picture: 39 % → 70 %. Sarcastic retelling: 50 % → 26 %. The new prompt won 5 of 5, also in the first round (images 4.2 → 7.8). Between the rounds: verdicts nobody could trace to a play, pictures with too many parts, and stock props. Outputs and scores: `scripts/roast-eval/results/round4*` and `round5*`.
+
+Read it with these limits:
+- No API key: Opus subagents wrote and judged. One roast per match and prompt, one judge per round.
+- The blinding is weak: the old roasts share a formula ("Here lies…"). The judge knew it was scoring images, which is what the new prompt asks for.
+- The judge's "funny" barely moved. The gain is in the kind of joke; whether it is funnier is for the table to say.
+- After the last round three small lines changed without another run: lines also beat Key moments, thin input beats the asked length, and injury, pregnancy and homelessness pictures are out (the judge had flagged one roast for them).
+- Fact error left in 03: Toño's Atla Palani "in play". The recap says so and no line denies it; only a player can fix it (§9).
+- The point lost in 02 is a table debate that is in the input but missing from the judge's sheet.
+- Mild and Spicy share the new rules. Spicy was written for two matches with the prompt one step before the final one and read, not judged.

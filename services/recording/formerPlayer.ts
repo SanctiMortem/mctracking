@@ -86,6 +86,8 @@ export function scrubPatch(patch: Record<string, unknown>, name: string): Record
   const swap = (v: unknown) => (typeof v === 'string' && v.trim().toLowerCase() === lower ? FORMER_PLAYER : v);
   const out: Record<string, unknown> = { ...patch };
   for (const k of ['actor', 'result_owner', 'player', 'source_player']) if (k in out) out[k] = swap(out[k]);
+  // Words a player or the rewrite wrote: a recap part, or a card described by hand.
+  for (const k of ['text', 'card', 'target_card', 'source_card']) if (typeof out[k] === 'string') out[k] = replaceName(out[k] as string, name);
   if (Array.isArray(out.target_players)) out.target_players = out.target_players.map(swap);
   return out;
 }

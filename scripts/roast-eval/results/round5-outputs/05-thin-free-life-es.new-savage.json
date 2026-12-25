@@ -1,0 +1,50 @@
+{
+  "title": "Murió con la vajilla buena guardada y el tinaco ajeno lleno",
+  "roast": [
+    "Regina no trae cartas en la mano, trae la vajilla buena. Está en la vitrina, no se toca, es para una ocasión especial. Cayó el Wrath of God de Mariana, se fue la mesa entera al bote, y Regina tenía listo el Counterspell. Le pasó un trapito y lo dejó en su lugar. Se estaba quemando la casa y a Regina le preocupaba que se despostillara una taza.",
+    "Nacho pasó la partida llenándole el tinaco a Mariana. Mariana puso Soul Warden, que da una vida por cada criatura que entra, y Nacho contestó con Krenko, que no sabe hacer otra cosa que meter goblins. Goblin que llegaba, cubeta que subía por la escalera. Ni una gota era para Nacho. Luego Mariana puso Aetherflux Reservoir, jaló la cadena y le soltó cincuenta de daño encima. A Nacho lo ahogaron con agua que ayudó a acarrear.",
+    "Chuy se aventó un turno de seis minutos cincuenta y dos segundos. Eso no es un turno, es inflar un brincolín a puro pulmón. La mesa entera viendo cómo se paraba el castillo, hasta que por fin quedó: Ghalta, enorme, preciosa. Brincó una vez, doce de daño a Nacho, y al turno siguiente llegó Mariana con el alfiler. Y a Chuy ni siquiera lo remató algo de su tamaño: lo acabó Impact Tremors, goblin por goblin, a puro portazo de los vecinos.",
+    "Mariana trajo un mazo que se llama Paz y Tranquilidad y se tomó dieciséis minutos con quince segundos en sus turnos. Nacho jugó toda su partida en cinco veinte. Mariana es la vecina que toca para pedir que le bajen a la música, se queda platicando en la puerta y al final manda demoler el edificio. Toda su estrategia fue esperar a que los demás le dejaran vida en el tapete.",
+    "Y volvemos a la vitrina. Con Nacho recién fulminado y el Reservoir todavía a media mesa, Regina tuvo dos turnos para enterarse de quién seguía. Traía guardado Cyclonic Rift, el platón grande, el de las bodas. Esa era la ocasión especial: cincuenta de daño con su nombre en la invitación. No lo sacó. Ahí quedó la vajilla completita, sin un rasguño, con la etiqueta del precio puesta, y Regina hecha pedazos en el piso."
+  ],
+  "verdicts": [
+    {
+      "player": "Nacho",
+      "verdict": "Siguió metiendo goblins con el Soul Warden de Mariana enfrente. Es el que le echa porras al equipo contrario porque le gustó la tonada."
+    },
+    {
+      "player": "Regina",
+      "verdict": "Vio al Reservoir matar a Nacho y se guardó Cyclonic Rift. Caminó bajo el aguacero con el paraguas cerrado para que no se le mojara."
+    },
+    {
+      "player": "Chuy",
+      "verdict": "Casi siete minutos para bajar a Ghalta y pegar una sola vez. Ensayó el vals todo el año y se fue la luz en la primera vuelta."
+    },
+    {
+      "player": "Mariana",
+      "verdict": "Juntó vida con las criaturas de los demás y ganó con un solo artefacto. Llegó a la taquiza sin nada, comió de todos los platos y se llevó hasta la salsa."
+    }
+  ],
+  "awards": [
+    {
+      "award": "Vitrina de Oro con Llave Perdida",
+      "player": "Regina",
+      "reason": "Counterspell y Cyclonic Rift bien guardados, y ninguno salió ni para salvarle la vida."
+    },
+    {
+      "award": "Cubeta de Plata al Acarreo",
+      "player": "Nacho",
+      "reason": "Cada goblin suyo le subió una vida a quien después le descargó cincuenta."
+    },
+    {
+      "award": "Brincolín Ponchado",
+      "player": "Chuy",
+      "reason": "Seis minutos cincuenta y dos de preparación para un ataque de doce y un Wrath of God."
+    },
+    {
+      "award": "Demoledora Paz y Tranquilidad, S.A.",
+      "player": "Mariana",
+      "reason": "Dieciséis minutos de calma y dos vecinos borrados a cincuenta de daño cada uno."
+    }
+  ]
+}

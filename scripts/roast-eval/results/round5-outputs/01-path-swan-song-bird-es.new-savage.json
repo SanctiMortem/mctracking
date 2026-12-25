@@ -1,0 +1,57 @@
+{
+  "title": "Llegó el recibo de la luz y venía a nombre de Draco",
+  "roast": [
+    "Turno dos. Nadie había prendido ni un foco y Yuriko ya estaba pasando el primer recibo de la luz: Force of Will, cinco a cada quien. Rulo no juega Magic, Rulo lee medidores. Se mete por un ladito, pega de a uno, apunta el número que salga y se va sin saludar. Luego salió Sol Ring y cobró uno. Ese mes hasta le dieron las gracias.",
+    "Gabo bajó a Prossh y Salomon le sacó un Path to Exile. Gabo quiso salvarlo con Heroic Intervention, Faisan se la contrarrestó con Swan Song y de consolación le dejó un pájaro 2/2. Eso es que la grúa se lleve tu camioneta y te deje en la banqueta el pinito aromatizante. ¿Y qué hizo Gabo? Se subió al pinito y se fue a pegarle a Salomon. Dos de daño. Con las ventanas abajo.",
+    "Faisan, mientras tanto, vació el extintor en las velitas del pastel. Se gastó Swan Song en Gabo, que ya iba perdiendo el dragón, y después Rulo le prendió fuego a la cocina con un Cyclonic Rift. Además tenía Intangible Virtue, que solo engorda a las fichas de su dueño: compró la jaula, compró el alpiste y le regaló el pájaro al vecino.",
+    "Con la mesa vacía llegó el siguiente recibo: Scourge of Fleets, siete por cabeza. Faisan ni protestó. Su turno más largo duró 33 segundos; toda su partida, tres minutos once. Son unas palomitas de microondas, y también se quemaron por no estar viendo.",
+    "Entonces Gabo decidió pagarle la boda a Salomon. Empezó a sacrificar kobolds para engordar a Prossh, con Blood Artist y Teysa Karlov sentados enfrente cobrando doble: dos vidas por invitado. Hasta se paró la fiesta para revisar la cuenta, y sí, eran dos por kobold. Dieciséis vidas salieron de Gabo y le cayeron completitas al novio. Luego mandó a Prossh a pegar por trece, o sea que se fue de la boda abrazando un centro de mesa.",
+    "Salomon se sintió millonario como veinte minutos de quincena. Los dieciséis que le regaló Gabo entraron, y los mismos dieciséis se los llevó Rulo cuando Yuriko destapó a Draco. Ni alcanzó a oler el dinero. Tanto aristócrata en el mazo y acabó contando monedas en la caja.",
+    "Porque ese fue el último recibo: Draco, dieciséis a cada uno, el mes que alguien dejó prendido el aire acondicionado de todo el edificio. A Gabo le cortaron el servicio primero y a Faisan enseguida. Todavía faltaba el cargo por reconexión, un Mulldrifter de cinco, y Salomon mejor entregó las llaves del departamento. Rulo ganó sin lanzar a Draco ni entender el aparato: él nomás leyó el número."
+  ],
+  "verdicts": [
+    {
+      "player": "Gabo",
+      "verdict": "Sacrificó a sus propios kobolds frente a un Blood Artist que le cobraba cada uno. Es el que patea la máquina de refrescos porque no le dio nada, y le sigue metiendo monedas."
+    },
+    {
+      "player": "Faisan",
+      "verdict": "Yuriko entraba a pegarle cuando quería y él usó Swan Song contra Gabo. Portero que salió hasta media cancha a regañar al recogebolas, con la portería sola."
+    },
+    {
+      "player": "Salomon",
+      "verdict": "Exilió a Prossh con toda ceremonia y lo tuvo otra vez enfrente, ahora pegándole de a trece. Sacó la basura en día que no pasa el camión."
+    },
+    {
+      "player": "Rulo",
+      "verdict": "Su plan fue voltear la carta de arriba y ver a cuánto les tocaba. Le salió Draco, se ganó la licuadora en la rifa de la kermés y ya quiere dar conferencias."
+    }
+  ],
+  "awards": [
+    {
+      "award": "Padrino de Pastel, Salón y Mariachi",
+      "player": "Gabo",
+      "reason": "Dieciséis vidas pagadas de su bolsa, kobold por kobold, para que Salomon festejara."
+    },
+    {
+      "award": "Pinito Aromatizante de Oro",
+      "player": "Gabo",
+      "reason": "Perdió un dragón legendario y salió a atacar con el pájaro que le dejaron a cambio."
+    },
+    {
+      "award": "Extintor Vacío, Modelo Cumpleaños",
+      "player": "Faisan",
+      "reason": "Descargó Swan Song en Heroic Intervention y el incendio, que era Rulo, venía después."
+    },
+    {
+      "award": "Quincena Más Corta del Año",
+      "player": "Salomon",
+      "reason": "Le entraron dieciséis de Blood Artist y Draco se llevó dieciséis antes de que los presumiera."
+    },
+    {
+      "award": "Medidor Alterado",
+      "player": "Rulo",
+      "reason": "Pasó cobrando uno, cinco, siete y dieciséis con puras cartas que nunca tuvo que lanzar."
+    }
+  ]
+}

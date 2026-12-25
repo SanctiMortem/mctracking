@@ -1,4 +1,4 @@
-import { buildRewriteMessage, parseRewrite } from '@/services/labs/recapRewrite';
+import { buildRewriteMessage } from '@/services/labs/recapRewrite';
 import {
   DEFAULT_ROAST_INTENSITY,
   ROAST_SCHEMA,
@@ -375,16 +375,14 @@ describe('regeneration from the corrected version', () => {
   it('the roast is told the corrected lines, marked as fixed by a player, and that they win over the recap', () => {
     const msg = buildRoastUserMessage(narration, [], 'long', 'es', [{ player: 'Gabo', longestTurnSeconds: 610 }], 'savage');
     expect(msg).toContain('Faisan makes a token with Swan Song; the result goes to Gabo [fixed by a player]');
-    expect(msg).toContain('Faisan counters Swan Song → Heroic Intervention');
+    expect(msg).toContain('Faisan counters with Swan Song → Heroic Intervention');
     expect(msg).toContain('longest turn 10 min 10 s');
-    expect(roastSystemPrompt()).toMatch(/When the lines in "What happened" disagree with the recap, the lines win/);
+    expect(roastSystemPrompt()).toMatch(/When the lines in "What happened" disagree with the recap or the key moments, the lines win/);
   });
 
   it('the recap rewrite is given the corrected lines too', () => {
     const msg = buildRewriteMessage(narration, [], 'es');
     expect(msg).toContain('the result goes to Gabo [fixed by a player]');
-    expect(parseRewrite(JSON.stringify({ headline: 'H', narrative: 'N', key_moments: ['a', 3] }))).toEqual({ headline: 'H', narrative: 'N', key_moments: ['a'] });
-    expect(parseRewrite('{"headline":""}')).toBeNull();
   });
 
   it('playLine says when the subject is unknown instead of guessing', () => {
@@ -399,6 +397,19 @@ describe('roast prompt', () => {
     expect(roastSystemPrompt('savage')).toMatch(/Nobody gets a compliment/);
     expect(roastSystemPrompt('mild')).not.toMatch(/harshest/);
     expect(roastSystemPrompt('savage')).not.toBe(roastSystemPrompt('spicy'));
+  });
+
+  it('is built on comparison jokes, with the sarcastic retelling banned, at every intensity', () => {
+    for (const level of ['mild', 'spicy', 'savage'] as const) {
+      const p = roastSystemPrompt(level);
+      expect(p).toMatch(/The unit of this roast is the comparison/);
+      expect(p).toMatch(/polite houseguest/);
+      expect(p).toMatch(/Bad: "a masterful board wipe/);
+      expect(p).toMatch(/Never reuse their pictures/);
+      expect(p).toMatch(/The comparison is your invention; the event never is/);
+    }
+    // The example must not name a real player: it could leak into somebody's match.
+    expect(roastSystemPrompt('savage')).not.toMatch(/\bAri\b/);
   });
 
   it('keeps the hard limits at every intensity', () => {

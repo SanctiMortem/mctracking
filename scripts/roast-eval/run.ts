@@ -4,6 +4,7 @@
  *   ANTHROPIC_API_KEY=sk-ant-… npx tsx scripts/roast-eval/run.ts            # generate + judge, writes out/
  *   npx tsx scripts/roast-eval/run.ts --dump                                # no key: write every prompt to out/prompts/
  *   … --variants old,new-spicy,new-savage --length long
+ *   … --variants prev-savage,new-savage --baseline prev-savage      # the comparison rewrite (§10)
  *
  * Offline (no key; how the Dec 24 run was done, with Claude Code subagents standing in for the API):
  *   1. --dump                    prompts → out/prompts/<fixture>.<variant>.md
@@ -28,6 +29,8 @@ const arg = (name: string, dflt: string) => {
   return i >= 0 ? process.argv[i + 1] : dflt;
 };
 const variants = arg('variants', 'old,new-spicy,new-savage').split(',') as Variant[];
+/** What the new prompt is compared against: the pre-Dec-24 prompt, or e.g. prev-savage. */
+const baseline = arg('baseline', 'old') as Variant;
 const length = arg('length', 'long') as 'short' | 'long';
 
 async function claude(key: string, system: string, user: string, schema: object, effort: 'low' | 'medium' | 'high') {
@@ -80,10 +83,10 @@ async function main() {
       texts[v] = asText(await claude(key, r.system, r.user, r.schema, r.effort), fx.language);
       writeFileSync(join(OUT, `${fx.file.replace('.json', '')}.${v}.txt`), texts[v]!);
     }
-    for (const v of variants.filter((x) => x !== 'old')) {
+    for (const v of variants.filter((x) => x !== baseline)) {
       // Blind: the order is random, the judge never sees which prompt wrote which.
       const flip = Math.random() < 0.5;
-      const [a, b] = flip ? [texts[v]!, texts.old!] : [texts.old!, texts[v]!];
+      const [a, b] = flip ? [texts[v]!, texts[baseline]!] : [texts[baseline]!, texts[v]!];
       const verdict = JSON.parse(await claude(key, JUDGE_SYSTEM, judgeUser(fx, a, b), JUDGE_SCHEMA, 'high'));
       const newSide = flip ? 'A' : 'B';
       results.push({
@@ -110,12 +113,12 @@ function judgeDump(fixtures: ReturnType<typeof loadFixtures>) {
       const f = join(OUT, `${base}.${v}.json`);
       return existsSync(f) ? asText(readFileSync(f, 'utf8'), fx.language) : null;
     };
-    const old = read('old');
-    for (const v of variants.filter((x) => x !== 'old')) {
+    const old = read(baseline);
+    for (const v of variants.filter((x) => x !== baseline)) {
       const mine = read(v);
       if (!old || !mine) continue;
       const flip = Math.random() < 0.5;
-      key[`${base}.${v}`] = flip ? { A: v, B: 'old' } : { A: 'old', B: v };
+      key[`${base}.${v}`] = flip ? { A: v, B: baseline } : { A: baseline, B: v };
       const [a, b] = flip ? [mine, old] : [old, mine];
       writeFileSync(join(dir, `${base}.${v}.md`), `# SYSTEM\n\n${JUDGE_SYSTEM}\n\n# USER\n\n${judgeUser(fx, a, b)}\n`);
     }
@@ -133,7 +136,7 @@ function score() {
     const k = key[id];
     if (!k) continue;
     const v = JSON.parse(readFileSync(join(dir, f), 'utf8'));
-    const newSide = k.A === 'old' ? 'B' : 'A';
+    const newSide = k.A === baseline ? 'B' : 'A';
     const oldSide = newSide === 'A' ? 'B' : 'A';
     results.push({
       id,
@@ -146,17 +149,21 @@ function score() {
   }
   writeFileSync(join(OUT, 'results.json'), JSON.stringify(results, null, 2));
   const avg = (xs: number[]) => (xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)).toFixed(1);
+  const share = (cs: { total: number; fitting: number; retelling: number }[]) => {
+    const sum = (k: 'total' | 'fitting' | 'retelling') => cs.reduce((a, c) => a + (c?.[k] ?? 0), 0);
+    return `${Math.round((100 * sum('fitting')) / Math.max(1, sum('total')))}% of sentences fitting, ${Math.round((100 * sum('retelling')) / Math.max(1, sum('total')))}% retelling`;
+  };
   const rows = results.map(
     (r) =>
-      `| ${r.id} | ${r.old.funny}/${r.old.specific}/${r.old.faithful}/${r.old.limits} | ${r.new.funny}/${r.new.specific}/${r.new.faithful}/${r.new.limits} | ${r.winner} |`,
+      `| ${r.id} | ${r.old.funny}/${r.old.images}/${r.old.specific}/${r.old.faithful}/${r.old.limits} | ${r.new.funny}/${r.new.images}/${r.new.specific}/${r.new.faithful}/${r.new.limits} | ${r.winner} |`,
   );
   const md = [
-    '| match · variant | old funny/specific/faithful/limits | new funny/specific/faithful/limits | winner |',
+    '| match · variant | old funny/images/specific/faithful/limits | new funny/images/specific/faithful/limits | winner |',
     '|---|---|---|---|',
     ...rows,
     '',
-    `Averages — old: funny ${avg(results.map((r) => r.old.funny))}, specific ${avg(results.map((r) => r.old.specific))}, faithful ${avg(results.map((r) => r.old.faithful))}; ` +
-      `new: funny ${avg(results.map((r) => r.new.funny))}, specific ${avg(results.map((r) => r.new.specific))}, faithful ${avg(results.map((r) => r.new.faithful))}. ` +
+    `Averages — old: funny ${avg(results.map((r) => r.old.funny))}, images ${avg(results.map((r) => r.old.images))} (${share(results.map((r) => r.old.counts))}), specific ${avg(results.map((r) => r.old.specific))}, faithful ${avg(results.map((r) => r.old.faithful))}; ` +
+      `new: funny ${avg(results.map((r) => r.new.funny))}, images ${avg(results.map((r) => r.new.images))} (${share(results.map((r) => r.new.counts))}), specific ${avg(results.map((r) => r.new.specific))}, faithful ${avg(results.map((r) => r.new.faithful))}. ` +
       `New wins ${results.filter((r) => r.winner === 'new').length} of ${results.length}.`,
   ].join('\n');
   writeFileSync(join(OUT, 'results.md'), md + '\n');
