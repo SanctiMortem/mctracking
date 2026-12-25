@@ -20,7 +20,7 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, Condition, Cost, Effect, ObjectSpec, TokenSpec } from '../behaviour/types';
 import type { Answer, KeywordHelpers, Question } from '../stack/resolve';
 import type { OverlayEvent } from '../state/overlay';
-import { activeStatics, choiceAllows, covers, withGrantedAbilities } from './statics';
+import { liveStatics, choiceAllows, covers, withGrantedAbilities } from './statics';
 import type { Listener } from '../stack/triggers';
 import { charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
@@ -186,6 +186,8 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
     const n = numberOf(k);
     return n === null ? [] : [triggered({ on: 'enters', what: THIS }, [action('fabricate', '702.123', String(n))])];
   },
+  // 702.92a: living weapon. When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach it to that token.
+  'living weapon': () => [triggered({ on: 'enters', what: THIS }, [action('living weapon', '702.92')])],
   // 702.105a: "Whenever this creature attacks the player with the most life or tied for most life, put a
   // +1/+1 counter on this creature." (Checked when it attacks; the engine checks it again as it resolves.)
   dethrone: () => [triggered({ on: 'attacks', what: THIS }, [{ kind: 'add_counters', what: THIS, counter: '+1/+1', amount: 1 }],
@@ -546,7 +548,7 @@ export function keywordEntryEvents(
   // 702.136b: each instance works separately: the printed ones, and one for each static ability that gives it.
   const card = table.cards[iid];
   const printed = ctx.behaviourOf && card && !card.faceDown ? (ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? []).filter((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'riot').length : 0;
-  const given = ctx.behaviourOf ? activeStatics(ctx.view, ctx.behaviourOf).filter((s) => s.effect.kind === 'grant_all' && s.effect.keywords.some((k) => k.toLowerCase() === 'riot') && covers(s.effect.what, me as Parameters<typeof covers>[1], s) === true).length : 0;
+  const given = ctx.behaviourOf ? liveStatics(ctx.view, ctx.behaviourOf).filter((s) => s.effect.kind === 'grant_all' && s.effect.keywords.some((k) => k.toLowerCase() === 'riot') && covers(s.effect.what, me as Parameters<typeof covers>[1], s) === true).length : 0;
   const times = Math.max(1, printed + given);
   if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot${times > 1 ? ` (${times} times, 702.136b)` : ''} — it enters with your choice of a +1/+1 counter or haste${times > 1 ? ', chosen for each' : ''}: do it by hand (702.136a)`); return devoured; }
   let counters = 0, haste = false;
@@ -576,7 +578,7 @@ export function grantedSpellKeywords(
   const xs = (def.manaCost ?? '').match(/\{X\}/g)?.length ?? 0;
   const me = base ? { ...base, controller: seat, manaValue: (base.manaValue ?? def.manaValue ?? 0) + x * xs, ...(spell.info ?? {}) } : null;
   const given: string[] = [];
-  if (me) for (const s of activeStatics(view, behaviourOf)) {
+  if (me) for (const s of liveStatics(view, behaviourOf)) {
     if (s.effect.kind !== 'grant_all' || s.effect.what.noun !== 'spell' || !s.certain) continue;
     if (fitsObject({ ...s.effect.what, quantifier: 'a', noun: undefined, zone: undefined }, me, { controller: s.controller, sourceIid: s.sourceIid, ...(spell.earlier ? { earlierSpells: spell.earlier } : {}) }) === true) given.push(...s.effect.keywords.map((k) => k.toLowerCase()));
   }
@@ -650,8 +652,8 @@ export function grantedListeners(view: EngineView, behaviourOf: BehaviourOf, lis
   const quoted = new Set<string>();
   for (const e of view.overlay.effects ?? []) if ((e.kind === 'grant' || e.kind === 'becomes') && e.abilities?.length) quoted.add(e.iid);
   // 707.9a: … and the ones a copy effect gave it ("except it has 'At the beginning of your upkeep, …'").
-  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (ex.abilities?.some((a) => a.kind === 'triggered' || a.kind === 'activated')) quoted.add(iid);
-  const granting = activeStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
+  for (const [iid, ex] of Object.entries(view.overlay.copyExceptions ?? {})) if (!view.table.cards[iid]?.faceDown && ex.abilities?.some((a) => a.kind === 'triggered' || a.kind === 'activated')) quoted.add(iid);
+  const granting = liveStatics(view, behaviourOf).filter((s) => (s.effect.kind === 'grant_all' || s.effect.kind === 'animate') && !!s.effect.abilities?.length);
   if (granting.length) {
     for (const p of view.table.players) for (const iid of p.zones.battlefield) {
       const o = chars(iid);
@@ -738,7 +740,6 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: src, kind: 'age', delta: 1 });
     const n = h.countersNow(src, 'age');
     const cost = keywordCost({ kind: 'keyword', name: 'cumulative upkeep', param: e.param });
-    const life = cost?.length === 1 && cost[0].kind === 'pay_life' && typeof cost[0].amount === 'number' ? cost[0].amount * n : null;
     // "Cumulative upkeep—Add {R}": the cost is adding that mana, once for each age counter (it empties as the step ends, 500.5).
     const adds = (e.param ?? '').trim().replace(/\.$/, '').match(/^add ((?:\{[WUBRGC]\})+)$/i);
     if (adds) {
@@ -750,15 +751,17 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
       h.moved[src] = 'graveyard';
       return;
     }
-    const words = life !== null ? `${life} life` : n === 1 ? e.param ?? '' : cost ? `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})` : `${(e.param ?? '').replace(/\.$/, '')}, ${n} times`;
-    const a = h.ask({ kind: 'pay', seat: h.me, costs: words, text: `${seatName(h, h.me)}: cumulative upkeep — pay ${words} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)` });
-    if (a === undefined) return h.manual(`cumulative upkeep: pay ${words} or sacrifice ${cardName(h, src)}`);
-    if (a === true) {
-      if (life !== null) h.out.tableEvents.push({ type: 'life', seat: h.me, delta: -life });
-      // A cost the engine can't take itself: the player said it was paid, so the table is told to do it.
-      else if (!cost) h.manual(`${cardName(h, src)}: cumulative upkeep — ${words}`);
-      return;
-    }
+    // The whole cost, once for each age counter: all of it is paid, or none (118.3).
+    const text = (e.param ?? '').replace(/\.$/, '');
+    const life = cost?.length === 1 && cost[0].kind === 'pay_life' && typeof cost[0].amount === 'number' ? cost[0].amount * n : null;
+    const total: Cost[] = life !== null ? [{ kind: 'pay_life', amount: life }] : cost ? Array.from({ length: n }, () => cost).flat() : [{ kind: 'unparsed', text: n === 1 ? text : `${text}, ${n} times` }];
+    const words = life !== null ? `${life} life` : n === 1 ? e.param ?? '' : cost ? `${e.param} ${n} times (${Array.from({ length: n }, () => e.param).join('')})` : `${text}, ${n} times`;
+    const paid = h.payment(h.me, total, {
+      costs: words, buys: { pay: false, words: `sacrifice ${cardName(h, src)}`, say: { do: 'sacrificed', name: cardName(h, src) } },
+      text: `${seatName(h, h.me)}: cumulative upkeep — pay ${words} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)`,
+    });
+    if (paid === undefined) return h.manual(`cumulative upkeep: pay ${words} or sacrifice ${cardName(h, src)}`);
+    if (paid) return;
     h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true });
     h.moved[src] = 'graveyard';
   },
@@ -805,6 +808,13 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     if (a === undefined) return h.manual(`fabricate ${n}: put ${n} +1/+1 counters on it, or create ${n} 1/1 colorless Servo artifact creature tokens`);
     if (a === 0 && here) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: src!, kind: '+1/+1', delta: n });
     else h.mintTokens(h.me, customTokenDef({ name: SERVO.name, power: '1', toughness: '1', colors: [], typeLine: 'Token Artifact Creature — Servo' }), n);
+  },
+  // 702.92a: the Germ, then this attached to it (one step: state-based actions look only once it is attached, 704.4).
+  // The Equipment gone by then: the Germ is created all the same.
+  'living weapon'(_e, _i, h) {
+    const src = h.item.source.iid;
+    const [germ] = h.mintTokens(h.me, customTokenDef({ name: 'Phyrexian Germ', power: '0', toughness: '0', colors: ['B'], typeLine: 'Token Creature — Phyrexian Germ' }), 1);
+    if (germ && src && h.zoneNow(src) === 'battlefield') h.out.tableEvents.push({ type: 'attach', seat: h.me, iid: src, to: germ });
   },
   // 702.116a: "for each opponent other than defending player, you may create a token that's a copy of this
   // creature that's tapped and attacking that player or a planeswalker they control. If one or more tokens

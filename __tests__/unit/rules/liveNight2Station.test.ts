@@ -225,3 +225,21 @@ describe('counters falling back below the number (722.2b, 506.4)', () => {
     expect(g.t.players[1].life).toBe(life);
   });
 });
+
+// Judges' council 2026-12-24 (J-115): this used to throw, so the table could not go on.
+describe('613.8 beside 722.2b', () => {
+  it('a charged Spacecraft is a creature while another effect gives creatures a type', () => {
+    const g = new LiveTable({ ...CARDS, Weaver: ['Enchantment', 'Creatures you control are Elves in addition to their other types.'] }, [['Star Skiff', 'Bears', 'Weaver']], {
+      Weaver: { oracleId: 'weaver', name: 'Weaver', source: 'council', version: 1, schema: 1, faces: [{ name: 'Weaver', abilities: [
+        { kind: 'static', effect: { kind: 'add_types', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, subtypes: ['Elf'] } }] }] } as never,
+    });
+    g.put(0, 'Weaver', 'Bears').act({ kind: 'start' });
+    passUntil(g, 'main1');
+    cast(g, 'Star Skiff'); resolveStack(g); // newer than the Weaver
+    const [skiff] = g.field('Star Skiff');
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'counter', seat: 0, iid: skiff, kind: 'charge', delta: 3 }] });
+    expect(isCreature(g, skiff)).toBe(true);
+    expect(chars(g, skiff)!.typeLine).toMatch(/Elf/);
+    expect(chars(g, g.field('Bears')[0])!.typeLine).toMatch(/Elf/);
+  });
+});

@@ -10,7 +10,7 @@ import type { CardDef } from '@/game';
 import type { Ability, CardBehaviour } from '@/rules/behaviour/types';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { excessDamage } from '@/rules/engine/excess';
-import { LiveTable, type CardSpec } from './liveTable';
+import { LiveTable, type CardSpec, orPlain } from './liveTable';
 
 const pool = (g: LiveTable, seat = 0) => g.snap.pool?.[String(seat)] ?? {};
 const notes = (g: LiveTable) => (g.snap.recent ?? []).join('\n');
@@ -171,7 +171,7 @@ describe('"whenever one or more … are dealt excess noncombat damage" (120.10)'
     g.act({ kind: 'advance', seat: 0, until: 'declare_blockers', attackers: [{ iid: giant, defender: 1 }], blockers: [{ iid: bear, blocks: [giant] }] } as never);
     for (let i = 0; i < 40 && g.t.step !== 'main2'; i++) {
       const q = g.question;
-      if (q) g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: q.kind === 'choose_objects' ? (q.among.includes(bear) ? [bear] : q.among.includes(giant) ? [giant] : []) : true });
+      if (q) g.act({ kind: 'answer', seat: g.snap.pending!.seat, answer: orPlain(q, q.kind === 'choose_objects' ? (q.among.includes(bear) ? [bear] : q.among.includes(giant) ? [giant] : []) : true) });
       else g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
     }
     expect(g.field('Bear', 1)).toHaveLength(0);

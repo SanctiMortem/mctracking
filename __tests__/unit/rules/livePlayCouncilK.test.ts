@@ -17,7 +17,7 @@ const CARDS: Record<string, CardSpec> = {
   Tally: ['Creature — Human Scout', '', ['1', '1'], 1],
   Purge: ['Sorcery', '', undefined, 0],
   Rummage: ['Sorcery', '', undefined, 0],
-  Keeper: ['Creature — Cat Cleric', '', ['1', '1'], 1],
+  Keeper: ['Creature — Cat Cleric', 'Ascend', ['1', '1'], 1],
   Aviary: ['Sorcery', '', undefined, 0],
   Upheaval: ['Sorcery', '', undefined, 0],
   Tithe: ['Sorcery', '', undefined, 0],
@@ -37,7 +37,7 @@ const RECORDS: Record<string, CardBehaviour> = {
   Rummage: spell('Rummage', [{ kind: 'discard', who: 'you', amount: 2 } as Effect]),
   // "At the beginning of your end step, create a 1/1 white Cat creature token. Then if you have the city's blessing,
   // for each token you control that entered this turn, create a token that's a copy of it."
-  Keeper: rec('Keeper', [{
+  Keeper: rec('Keeper', [{ kind: 'keyword', name: 'ascend', rule: '702.131' }, {
     kind: 'triggered', event: { on: 'step', step: 'end', whose: 'your' },
     effects: [
       { kind: 'create_token', who: 'you', amount: 1, token: CAT } as Effect,
@@ -110,7 +110,7 @@ describe('PC-79: "create a 1/1 Cat token. Then if you have the city\'s blessing,
     toStep(g, 'end');
     settle(g, picking(g));
     expect(tokens(g)).toEqual(['Cat', 'Cat']);
-    expect(notes(g)).toBe('');
+    expect(notes(g)).toMatch(/^[^\n]* has the city's blessing [^\n]*$/); // nothing left by hand
   });
 
   it('a token that entered earlier in the turn is copied as well: two Birds, two Cats', () => {
@@ -121,7 +121,7 @@ describe('PC-79: "create a 1/1 Cat token. Then if you have the city\'s blessing,
     toStep(g, 'end');
     settle(g, picking(g));
     expect(tokens(g)).toEqual(['Bird', 'Bird', 'Cat', 'Cat']);
-    expect(notes(g)).toBe('');
+    expect(notes(g)).toMatch(/^[^\n]* has the city's blessing [^\n]*$/); // nothing left by hand
   });
 
   it('without the city\'s blessing only the Cat is made', () => {

@@ -23,6 +23,7 @@ import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, StaticEffect, TriggerEvent } from '../behaviour/types';
 import { defIdOf, enchantedPlayerOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
+import { partOf, stepOf } from './parts';
 import { tick } from '../engine/budget';
 
 export type GameEvent =
@@ -155,10 +156,14 @@ export interface Listener {
    * in any other zone (712.8a), the face being cast for a spell (712.8c). Absent (old callers): every face.
    */
   face?: number;
+  /** Which time it has been on the battlefield (`overlay.entered` seq), when that isn't what the overlay says now (it left in this batch). */
+  entered?: number;
   /** The players chosen as it entered ("choose two players"). */
   chosenPlayers?: SeatId[];
   /** A permanent that is a copy of another (707.2): the kinds of choice it made itself as it entered. A linked ability about a choice it never made does nothing (607.2d). */
   copyChose?: string[];
+  /** What was chosen for it ("as this enters, choose a creature type"), as it was on the battlefield: a leaves-the-battlefield trigger still knows it (603.10a, 607.2d). */
+  chosen?: Record<string, string>;
 }
 /** @deprecated name kept for callers: a listener on the battlefield. */
 export type Permanent = Listener;
@@ -185,7 +190,7 @@ export function listenersOf(table: TableState, behaviourOf: (defId: string) => C
         // 712.8a/d: only the face that is up on the battlefield; the front face anywhere else.
         const face = zone === 'battlefield' && b.faces[c.faceIndex] ? c.faceIndex : 0;
         if (zone !== 'battlefield' && !b.faces[face]?.abilities.some((a) => a.kind === 'triggered' && (a.zone === zone || (zone === 'graveyard' && arrivesInYard(a))))) continue;
-        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}), ...(zone === 'battlefield' && c.copyOf ? { copyChose: Object.keys(c.chosen ?? {}) } : {}) });
+        out.push({ iid, controller: zone === 'battlefield' ? c.controller : c.owner, zone, behaviour: b, face, ...(zone === 'battlefield' ? { attachedTo: c.attachedTo } : {}), ...(c.chosen?.level ? { level: Number(c.chosen.level) } : {}), ...(zone === 'battlefield' && c.chosen && (c.chosen.door0 || c.chosen.door1) ? { doors: c.chosen } : {}), ...(zone === 'battlefield' && c.chosen?.players ? { chosenPlayers: c.chosen.players.split(',').map(Number) } : {}), ...(zone === 'battlefield' && c.chosen ? { chosen: c.chosen } : {}), ...(zone === 'battlefield' && c.copyOf ? { copyChose: Object.keys(c.chosen ?? {}) } : {}) });
       }
     }
   }
@@ -244,12 +249,12 @@ export function spellInfo(ev: Extract<GameEvent, { kind: 'cast' }>): ObjInfo {
 
 /** Does trigger event `te` match game event `ev` for this listener? null = can't tell. */
 export function matches(
-  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null; /** For a delayed trigger: the player its effect was about ("that player"). */ thatPlayer?: SeatId }, memory?: TurnMemory,
+  te: TriggerEvent, ev: GameEvent, listener: { iid: string; controller: SeatId; attachedTo?: string | null; /** "That creature" in the event, when something names it ("if that creature died this turn"). */ thatIid?: string; chosen?: Record<string, string>; /** For a delayed trigger: the player its effect was about ("that player"). */ thatPlayer?: SeatId }, memory?: TurnMemory,
   /** Works out a number a filter compares with ("with power greater than this creature's power"), when the caller can. */
   amountOf?: (a: Amount) => number | null,
 ): boolean | null {
   const view = {
-    controller: listener.controller, sourceIid: listener.iid, ...(listener.thatPlayer !== undefined ? { thatPlayer: listener.thatPlayer } : {}), ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(amountOf ? { amount: amountOf } : {}),
+    controller: listener.controller, sourceIid: listener.iid, ...(listener.thatIid !== undefined ? { thatIid: listener.thatIid } : {}), ...(listener.thatPlayer !== undefined ? { thatPlayer: listener.thatPlayer } : {}), ...(listener.attachedTo !== undefined ? { attachedTo: listener.attachedTo } : {}), ...(listener.chosen ? { chosen: listener.chosen } : {}), ...(amountOf ? { amount: amountOf } : {}),
     // "the first spell you cast from exile each turn": the spells that player cast earlier this turn.
     ...(ev.kind === 'cast' && memory ? { earlierSpells: memory.events.flatMap((e) => (e.kind === 'cast' && e.seat === ev.seat ? [spellInfo(e)] : [])) } : {}),
   };
@@ -587,8 +592,19 @@ export function contextOf(ev: GameEvent): TriggerContext {
   }
 }
 
-// 603.10a: leaves-the-battlefield abilities look back, and so does sacrificing a permanent (Korvold sacrificing itself).
-const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'sacrificed' || ((ev.kind === 'to_graveyard' || ev.kind === 'to_command') && ev.from === 'battlefield');
+// 603.10a: leaves-the-battlefield abilities look back, and so do sacrificing a permanent (Korvold sacrificing itself) and a card leaving a graveyard.
+const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'sacrificed' || ev.kind === 'left_graveyard' || ((ev.kind === 'to_graveyard' || ev.kind === 'to_command') && ev.from === 'battlefield');
+
+/**
+ * 603.6c: an ability that triggers on a card being put into a zone "from anywhere" is never a leaves-the-battlefield
+ * ability: it doesn't look back, even when the card came from the battlefield. (A card's own such ability works from
+ * the graveyard, see `arrivesInYard`; a token stops existing there, so its own is still heard from where it was.)
+ */
+function fromAnywhere(te: TriggerEvent, ev: GameEvent): boolean {
+  if (te.on === 'any_of') return te.events.every((e) => fromAnywhere(e, ev));
+  if (te.on !== 'put_into_graveyard' && te.on !== 'put_into_command_zone') return false;
+  return (te.from ?? 'anywhere') === 'anywhere' && !(te.what.quantifier === 'this' && 'obj' in ev && !!ev.obj?.isToken);
+}
 
 /** Extra copies from "triggers an additional time" effects the listener's controller has. */
 function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles']): number {
@@ -609,6 +625,8 @@ function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], dou
 
 export interface DetectOptions {
   memory?: TurnMemory;
+  /** Which time a listener has been on the battlefield (400.7): part of what "only once each turn" is remembered by. */
+  entered?: (listener: Listener) => number;
   /** Evaluate an intervening "if" for a listener (603.4); null = can't tell. */
   condition?: (c: Condition, listener: Listener, context: TriggerContext) => boolean | null;
   /** The spell just cast, when its own "when you cast this" abilities should listen (zone 'stack'). */
@@ -627,6 +645,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   const out: Detection = { triggered: [], unsure: [], fired: [], seen: {}, stopped: [] };
   const memory = opts.memory;
   const batchFired = new Map<string, Triggered>(); // "one or more": once per batch
+  const batchOf = new Map<Triggered, string>(); // the batch each trigger belongs to
   const firedNow = new Set<string>();
   // Static abilities that stop triggers (see below), found once for the batch.
   const quiet: { by: Listener; effect: Extract<StaticEffect, { kind: 'no_triggers' }> }[] = [];
@@ -638,11 +657,40 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   }
   const seats = [...new Set([...lookForward, ...lookBack].map((l) => l.controller))];
 
+  // Which instruction of the resolution each permanent first left the battlefield in, and last entered it in.
+  const leftIn = new Map<string, number>(), enteredIn = new Map<string, number>();
+  for (const e of events) {
+    const n = stepOf(e);
+    if (n === undefined || (e.kind !== 'leaves' && e.kind !== 'enters') || !e.obj.iid) continue;
+    if (e.kind === 'enters') enteredIn.set(e.obj.iid, n);
+    else if (!leftIn.has(e.obj.iid)) leftIn.set(e.obj.iid, n);
+  }
+
   for (const ev of withDerived(events)) {
     const back = LOOKS_BACK(ev);
-    const listeners = [
-      ...(back ? lookBack.filter((l) => l.zone === 'battlefield') : lookForward.filter((l) => l.zone === 'battlefield')),
-      ...lookForward.filter((l) => l.zone !== 'battlefield'),
+    const put = ev.kind === 'to_graveyard' || ev.kind === 'to_command';
+    const step = stepOf(ev);
+    // Each ability is heard from where 603.10 looks for it: the battlefield just before the event for the ones that look
+    // back, the one just after it for the others. In a resolution of several instructions neither is the one before or
+    // after the whole of it (603.2, 608.2c): an instruction may have taken a permanent away, or brought one, in between.
+    const before = back || (step !== undefined && leftIn.size) ? lookBack.filter((l) => l.zone === 'battlefield') : [];
+    const now = lookForward.filter((l) => l.zone === 'battlefield');
+    /** Is this the wrong moment to hear that ability from (it is heard from the other list)? `at`: the listener's place in `listeners`. */
+    const elsewhere = (a: Extract<Ability, { kind: 'triggered' }>, at: number) => {
+      if (at >= before.length + now.length) return false;
+      const old = at < before.length, looks = back && !(put && fromAnywhere(a.event, ev));
+      if (step === undefined) return old !== looks;
+      const left = leftIn.get(listeners[at].iid), entered = enteredIn.get(listeners[at].iid);
+      // It looks back: there before the event if it hadn't left in an earlier instruction, or entered in one.
+      if (looks) return old ? left !== undefined && left < step : !(entered !== undefined && entered < step);
+      // It doesn't: there after the event if it left in a later instruction, or didn't enter in a later one.
+      return old ? !(left !== undefined && left > step) : entered !== undefined && entered > step;
+    };
+    const listeners: Listener[] = [
+      ...before,
+      ...now,
+      // A card's own "when this leaves your graveyard" is on the card as it was there (603.10a).
+      ...(ev.kind === 'left_graveyard' ? lookBack : lookForward).filter((l) => l.zone !== 'battlefield'),
       ...(opts.spell && ev.kind === 'cast' && ev.iid === opts.spell.iid ? [opts.spell] : []),
     ];
     // "Permanents entering don't cause abilities of permanents your opponents control to trigger" (Elesh Norn, Mother of
@@ -652,13 +700,14 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
       if (!matches(q.effect.cause, ev, { iid: q.by.iid, controller: q.by.controller })) continue;
       for (const seat of seats) if ((q.effect.whose === 'any' || (q.effect.whose === 'you') === (seat === q.by.controller)) && !silenced.has(seat)) silenced.set(seat, q.by);
     }
-    for (const l of listeners) {
+    for (const [at, l] of listeners.entries()) {
       if (!l.behaviour) continue;
       const stopper = l.zone === 'battlefield' ? silenced.get(l.controller) : undefined;
       if (stopper) {
         // Said, so the player sees why nothing happened: each of this permanent's abilities that would have triggered.
         l.behaviour.faces.forEach((f, face) => f.abilities.forEach((a: Ability) => {
           if (a.kind !== 'triggered' || (l.face !== undefined && face !== l.face) || (a.zone ?? 'battlefield') !== 'battlefield') return;
+          if (elsewhere(a, at)) return;
           if (matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined) !== true) return;
           const why = ev.kind === 'enters' ? `${ev.obj.name || 'a permanent'} entering` : ev.kind === 'dies' ? `${ev.obj.name || 'a creature'} dying` : 'that event';
           const line = `${stopper.behaviour?.name ?? 'A static ability'} stops ${l.behaviour!.name}'s triggered ability: ${why} doesn't cause it to trigger`;
@@ -673,7 +722,8 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // A triggered mana ability (605.1b: on tapping for mana, only adds mana) doesn't use the stack:
         // the engine adds its mana as the mana ability resolves (rules/engine/manaBoost.ts).
         if (a.event.on === 'tapped_for_mana' && a.effects.length && a.effects.every((e) => e.kind === 'add_mana')) return;
-        if ((a.zone ?? 'battlefield') !== l.zone && !(l.zone === 'graveyard' && ev.kind === 'to_graveyard' && ev.from !== 'battlefield' && ev.obj.iid === l.iid && arrivesInYard(a))) return;
+        if ((a.zone ?? 'battlefield') !== l.zone && !(l.zone === 'graveyard' && ev.kind === 'to_graveyard' && ev.obj.iid === l.iid && arrivesInYard(a))) return;
+        if (elsewhere(a, at)) return;
         if (a.level !== undefined && a.level > (l.level ?? 1)) return; // 716.2a
         if (a.door !== undefined && l.zone === 'battlefield' && l.doors?.[`door${a.door}`] !== '1') return; // 709.5: a locked door
         const m = matches(a.event, ev, l, memory, opts.amount ? (x) => opts.amount!(x, l) : undefined);
@@ -682,18 +732,23 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         if (ofChosen && !l.copyChose!.includes(ofChosen)) return;
         if (m === null) { out.unsure.push(`${l.behaviour!.name}: can't tell whether "${a.event.on.replace(/_/g, ' ')}" happened`); return; }
         if (!m) return;
-        const key = `${l.iid}:${face}:${index}`;
+        // 400.7: with which time it has been on the battlefield: one that left and came back is a new object, whose
+        // "only once each turn" and "for the first time each turn" start afresh.
+        const key = `${l.iid}:${opts.entered?.(l) ?? l.entered ?? 0}:${face}:${index}`;
         const context = contextOf(ev);
         const caveats: string[] = [];
 
         const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;
         // "One or more creatures deal combat damage to a player": once per player dealt damage (603.2c).
         // "One or more … attack a player" (once for each player attacked): one batch per defending player.
-        const batchKey = a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? (a.event.oncePerBatch ? `${key}:by${ev.source.controller}` : `${key}:${ev.toSeat ?? ev.toObj?.iid}`)
-          : a.event.on === 'attacks' && a.event.perPlayerAttacked && ev.kind === 'attacks' ? `${key}:${ev.defender}` : key;
+        // Two instructions of one resolution are two events (603.2c): the parts the resolution marked.
+        const part = partOf(ev);
+        const batchKey = (a.event.on === 'dealt_damage' && a.event.oncePerBatch ? key : a.event.on === 'deals_combat_damage_to_player' && ev.kind === 'damage' ? (a.event.oncePerBatch ? `${key}:by${ev.source.controller}` : `${key}:${ev.toSeat ?? ev.toObj?.iid}`)
+          : a.event.on === 'attacks' && a.event.perPlayerAttacked && ev.kind === 'attacks' ? `${key}:${ev.defender}` : key) + (part !== undefined ? `#${part}` : '');
+        const oneOrMore = what?.quantifier === 'one_or_more' || (a.event.on === 'dealt_damage' && !!a.event.oncePerBatch);
         // A later event of a "one or more" batch that already triggered is part of that same trigger (603.2c):
         // it is counted below, not a second "time" this turn.
-        const joins = what?.quantifier === 'one_or_more' && batchFired.has(batchKey);
+        const joins = oneOrMore && batchFired.has(batchKey);
         // "for the first time each turn": only the first matching event this turn counts.
         const seenBefore = (memory?.seen[key] ?? 0) + (out.seen[key] ?? 0);
         out.seen[key] = (out.seen[key] ?? 0) + 1;
@@ -717,7 +772,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         }
         // (An optional "you may" is asked as the ability resolves, 603.5: not a caveat.)
 
-        if (what?.quantifier === 'one_or_more') {
+        if (oneOrMore) {
           const prev = batchFired.get(batchKey);
           // "One or more …": one trigger for the batch; "them" is every object in it (603.2c).
           if (prev) {
@@ -732,8 +787,8 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {
           tick('triggered abilities');
-          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(what?.quantifier === 'one_or_more' ? { amount: 1, ...(context.iid ? { iids: [context.iid], ...(context.lki ? { lkis: { [context.iid]: context.lki } } : {}) } : {}) } : {}) }, caveats };
-          if (copy === 0 && what?.quantifier === 'one_or_more') batchFired.set(batchKey, t);
+          const t: Triggered = { sourceIid: l.iid, controller: l.controller, behaviour: l.behaviour!, face, index, event: ev, copy, context: { ...context, ...(oneOrMore ? { amount: 1, ...(context.iid ? { iids: [context.iid], ...(context.lki ? { lkis: { [context.iid]: context.lki } } : {}) } : {}) } : {}) }, caveats };
+          if (oneOrMore) { if (copy === 0) batchFired.set(batchKey, t); batchOf.set(t, batchKey); }
           out.triggered.push(t);
         }
       }));
@@ -741,8 +796,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
   }
   // Copies of a "one or more" trigger share the batch's count.
   for (const t of out.triggered) {
-    const first = batchFired.get(`${t.sourceIid}:${t.face}:${t.index}`)
-      ?? (t.event.kind === 'attacks' ? batchFired.get(`${t.sourceIid}:${t.face}:${t.index}:${t.event.defender}`) : undefined);
+    const first = batchFired.get(batchOf.get(t) ?? '');
     if (first && t !== first) t.context = { ...first.context };
   }
   out.unsure = [...new Set(out.unsure)];

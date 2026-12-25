@@ -211,6 +211,6 @@ describe('B13d-10: station has its own refusal (702.184a)', () => {
     g.act({ kind: 'start' });
     const index = (g.behaviours.Dock?.faces[0].abilities ?? []).findIndex((a) => a.kind === 'activated' && (a as { keyword?: string }).keyword === 'station');
     const go = () => { g.act({ kind: 'activate', seat: 0, iid: g.find(0, 'Dock', 'battlefield'), index, pay: { self: true } }); if (g.snap.pending) g.act({ kind: 'answer', seat: 0, answer: [] as never }); };
-    expect(go).toThrow(/station — tap one other untapped creature you control \(702\.184a\)/);
+    expect(go).toThrow(/station — tap which creature\?/);
   });
 });

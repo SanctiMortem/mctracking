@@ -94,7 +94,7 @@ describe('doublers', () => {
   it('"plus one" and "twice" together: the controller orders them; plus one first gives the most (2 + 1) × 2 = 6', () => {
     const g = table(CARDS, [['Hydra', 'Season', 'Scales']], records);
     g.put(0, 'Season', 'Scales').act({ kind: 'start' });
-    cast(g, 'Hydra'); settle(g, (q) => (q.kind === 'choose_option' ? q.options.findIndex((o) => /6/.test(o)) : true));
+    cast(g, 'Hydra'); settle(g, (q) => (q.kind === 'choose_option' ? q.options.findIndex((o) => /\+1/.test(o)) : true));
     expect(g.t.cards[g.field('Hydra')[0]].counters['+1/+1']).toBe(6);
     expectReplays(g);
   });

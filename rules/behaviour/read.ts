@@ -1287,6 +1287,8 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
   };
   const AND = / and (?=(?:you |each |target |its controller |that player |draws? |creates? |put |exile |destroy |return |scry |gains? |loses? |tap |untap |add |discards? |mills? |sacrifices? |shuffles?\b))/i;
   const sentences = t.split(/\.\s+(?:Then,? )?/);
+  /** Where each instruction (a sentence, or a "… , then …" part) starts in `effects`. */
+  const starts: number[] = [];
   for (let si = 0; si < sentences.length; si++) {
     const sentence = sentences[si];
     if (!sentence.trim()) continue;
@@ -1303,6 +1305,7 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
     for (const [ci, rawClause] of clauses.entries()) {
       const clause = rawClause.trim().replace(/\.$/, '');
       if (!clause) continue;
+      starts.push(effects.length);
       const last = effects[effects.length - 1];
       // "Destroy … . It can't be regenerated." belongs to the destroy before it.
       if (/^(?:it|they) can't be regenerated$/i.test(clause) && last?.kind === 'destroy') {
@@ -1406,6 +1409,8 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
       addWords(rawClause, ci === 0);
     }
   }
+  // "Create a Soldier. Then create a Treasure.": two instructions, two events (603.2c). "Create an X and a Y" is one.
+  for (const at of new Set(starts)) { const e = effects[at]; if (e?.kind === 'create_token' && effects.slice(0, at).some((x) => x.kind === 'create_token')) e.newEvent = true; }
   return { effects, optional };
 }
 
@@ -1845,7 +1850,7 @@ function readWholeLine(line: string, ctx: ReaderContext): Ability[] | null {
   // 613.1f: "Enchanted creature loses all abilities [and has base power and toughness 1/1]", "Creatures your opponents control lose all abilities".
   if ((m = l.match(/^(.+?) loses? all abilities(?: and (?:have|has) base power and toughness (\d+)\/(\d+))?$/))) {
     const o = readObject(m[1]);
-    if (o && !/target/.test(o.quantifier)) return [...st({ kind: 'grant_all', what: o, keywords: [], removeAll: true, layer: '6' }), ...(m[2] ? st({ kind: 'set_pt', what: o, power: Number(m[2]), toughness: Number(m[3]), layer: '7b' }) : [])];
+    if (o && !/target/.test(o.quantifier)) return [...st({ kind: 'grant_all', what: o, keywords: [], removeAll: true, layer: '6' }), ...(m[2] ? st({ kind: 'set_pt', what: o, power: Number(m[2]), toughness: Number(m[3]), layer: '7b', withLoss: true }) : [])];
   }
   // "Enchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1
   // [named …] [in addition to its other types]", and "… is an Insect artifact creature with base power and toughness 0/1

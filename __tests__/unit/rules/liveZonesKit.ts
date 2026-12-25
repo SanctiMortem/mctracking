@@ -7,7 +7,7 @@ import { apply, type TableEvent } from '@/game';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { charsFor } from '@/rules/engine/characteristics';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
-import { LiveTable, type CardSpec } from './liveTable';
+import { LiveTable, type CardSpec, orPlain } from './liveTable';
 
 export { LiveTable, type CardSpec };
 export type Q = NonNullable<LiveTable['question']>;
@@ -60,7 +60,7 @@ export function setup(g: LiveTable, ...events: TableEvent[]) {
 export function settle(g: LiveTable, answer: (q: Q) => unknown = () => true) {
   for (let i = 0; i < 80; i++) {
     const s = g.snap;
-    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: answer(g.question!) as never }); continue; }
+    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: orPlain(g.question!, answer(g.question!)) }); continue; }
     if (!s.stack.items.length) return g;
     g.act({ kind: 'pass', seat: s.stack.priority ?? 0 });
   }
@@ -164,7 +164,7 @@ export function toTurn(g: LiveTable, seat: number, answer: (q: Q) => unknown = (
   const from = g.t.turn;
   for (let i = 0; i < 60; i++) {
     const s = g.snap;
-    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: answer(g.question!) as never }); continue; }
+    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: orPlain(g.question!, answer(g.question!)) }); continue; }
     if (g.t.turn > from && g.t.activeSeat === seat && g.t.step === 'main1' && !s.stack.items.length) return g;
     if (s.stack.items.length || (s.stack.priority ?? g.t.activeSeat) !== g.t.activeSeat) { g.act({ kind: 'pass', seat: s.stack.priority ?? 0 }); continue; }
     g.act({ kind: 'advance', seat: g.t.activeSeat, until: 'next_turn' });
@@ -175,7 +175,7 @@ export function toTurn(g: LiveTable, seat: number, answer: (q: Q) => unknown = (
 export function toStep(g: LiveTable, step: 'end' | 'upkeep' | 'main2' | 'cleanup' | 'declare_attackers' | 'beginning_of_combat', answer: (q: Q) => unknown = (q) => (q.kind === 'may' ? false : q.kind === 'choose_objects' ? q.among.slice(0, q.min) : picking(g)(q))) {
   for (let i = 0; i < 40; i++) {
     const s = g.snap;
-    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: answer(g.question!) as never }); continue; }
+    if (s.pending) { g.act({ kind: 'answer', seat: s.pending.seat, answer: orPlain(g.question!, answer(g.question!)) }); continue; }
     if (g.t.step === step) return g;
     if (s.stack.items.length || (s.stack.priority ?? g.t.activeSeat) !== g.t.activeSeat) { g.act({ kind: 'pass', seat: s.stack.priority ?? 0 }); continue; }
     g.act({ kind: 'advance', seat: g.t.activeSeat, until: step });

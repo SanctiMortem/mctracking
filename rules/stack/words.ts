@@ -154,6 +154,12 @@ function tokenWords(t: { name?: string; power?: string; toughness?: string; colo
   return `${many ? count : `${an(body).split(' ')[0]} `}${body}${t.keywords?.length ? ` with ${t.keywords.join(', ')}` : ''}${state}`;
 }
 
+/** "2 untapped creatures you control", "up to 3 lands": an untargeted pick of several says how many. */
+function countedWords(s: ObjectSpec): string {
+  if (typeof s.count !== 'number' || s.count < 2 || !['a', 'another', 'chosen', 'up_to'].includes(s.quantifier)) return specWords(s);
+  return `${s.quantifier === 'up_to' ? 'up to ' : ''}${s.count} ${s.quantifier === 'another' ? 'other ' : ''}${specWords(s, true)}`;
+}
+
 /** What an effect does, in a few words, for "do it?" questions and the options of a choice ("put a creature card onto the battlefield"). */
 export function effectWords(e: import('../behaviour/types').Effect): string {
   const x = e as { kind: string } & Record<string, unknown>;
@@ -171,11 +177,12 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'gain_life': return `${who}gain ${amountWords(n)} life`;
     case 'lose_life': return `${who}lose ${amountWords(n)} life`;
     case 'set_life': return `${who}life total becomes ${amountWords(n)}`;
-    case 'sacrifice': return `${who}sacrifice ${what}`;
+    case 'sacrifice': return `${who}sacrifice ${x.what && typeof x.what === 'object' ? countedWords(x.what as ObjectSpec) : what}`;
     case 'destroy': return `destroy ${what}`;
     case 'exile': return `exile ${what}`;
     case 'bounce': return `return ${what} to ${x.to === 'hand' ? "its owner's hand" : `the ${String(x.to).replace('library_', '')} of its owner's library`}`;
-    case 'tap': case 'untap': case 'regenerate': case 'transform': return `${x.kind} ${what}`;
+    case 'tap': case 'untap': return `${x.kind} ${x.what && typeof x.what === 'object' ? countedWords(x.what as ObjectSpec) : what}`;
+    case 'regenerate': case 'transform': return `${x.kind} ${what}`;
     case 'phase_out': return `${what} phases out`;
     case 'counter_spell': return `counter ${what}`;
     case 'gain_control': return `gain control of ${what}`;
@@ -201,6 +208,7 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'may': return `${who}may ${all(x.effects)}`;
     // "If its mana value is at most 3, return it to the battlefield; otherwise return it to your hand."
     case 'if': return (x.else as unknown[] | undefined)?.length ? `if ${conditionWords(x.condition as Condition)}, ${all(x.then)}; otherwise ${all(x.else)}` : all(x.then);
+    case 'cast_now': return `${who}cast ${what} now, paying its costs`;
     case 'choose': return `choose ${what || 'one'}`;
     case 'for_each': return `for each ${typeof x.of === 'object' ? specWords({ ...(x.of as ObjectSpec), quantifier: 'a' }).replace(/^an? /, '') : String(x.of).replace(/^each_/, '').replace(/_/g, ' ')}: ${all(x.effects)}`;
     case 'unparsed': return String(x.text ?? 'what the card says');
@@ -215,6 +223,12 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
       return `${subject} can't be blocked by ${specWords(r.by, true)}${turn}`;
     }
     case 'pay': return `pay ${((x.costs as { kind: string; amount?: number; mana?: string }[]) ?? []).map((c) => (c.kind === 'pay_life' ? `${c.amount} life` : c.kind === 'mana' ? String(c.mana) : c.kind.replace(/_/g, ' '))).join(', ')}`;
+    case 'reflexive': return all(x.effects);
+    case 'dig': return `${who}${x.reveal ? 'reveal' : 'look at'} the top ${amountWords(n)} card${s}`;
+    case 'extra_combat': return 'get an extra combat phase';
+    case 'copy_spell': return 'copy it';
+    case 'lose_game': return `${who}lose the game`;
+    case 'win_game': return `${who}win the game`;
     default: return x.kind.replace(/_/g, ' ');
   }
 }

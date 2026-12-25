@@ -224,7 +224,7 @@ export function matchUnits(units: ManaUnit[], cost: CostParts): (ManaKey | null)
 }
 
 /** The mana a source makes as units: fixed colours one each; its undecided mana ("any") limited to its options. */
-function unitsOf(s: ManaSource): ManaUnit[] {
+export function unitsOf(s: ManaSource): ManaUnit[] {
   const out: ManaUnit[] = [];
   for (const k of MANA_KEYS) for (let i = 0; i < (s.makes[k] ?? 0); i++) out.push(k === 'any' && s.options?.length ? [...s.options] : [k]);
   return out;
@@ -454,26 +454,54 @@ export interface TiedMana {
 }
 
 /**
+ * 601.2g-h, 106.6: pay a cost with several lots of mana, the first lots first (mana tied to what it may
+ * pay for goes before the plain pool), where the payer picks which mana pays which symbol: a lot's
+ * "any" takes the {U} the rest can't make, not the {W} a plain {W} is there for. A matching: a lot
+ * already paying keeps paying, it only moves to another symbol so later mana finds one it fits.
+ * `others`: the mana that pays what is left (the plain pool, sources still to be tapped), counted
+ * but not spent here. Returns each lot's mana left, how much each paid, and the cost left.
+ */
+export function payLots(lots: ManaPool[], cost: CostParts, others: ManaUnit[] = []): { left: ManaPool[]; used: number[]; rest: CostParts } {
+  const slots: { pip?: ManaKey[]; colored?: ManaKey; hybrid?: string[] }[] = [];
+  for (const [k, n] of Object.entries(cost.colored) as [ManaKey, number][]) for (let i = 0; i < n; i++) slots.push({ pip: [k], colored: k });
+  for (const h of cost.hybrid) slots.push({ pip: h.filter((x) => (MANA_KEYS as readonly string[]).includes(x)) as ManaKey[], hybrid: h });
+  for (let i = 0; i < cost.generic; i++) slots.push({});
+  const units: { can: ManaUnit; lot: number; key: ManaKey }[] = [];
+  lots.forEach((p, lot) => { for (const k of ['C', 'W', 'U', 'B', 'R', 'G', 'any'] as ManaKey[]) for (let i = 0; i < (p[k] ?? 0); i++) units.push({ can: [k], lot, key: k }); });
+  for (const can of others) units.push({ can, lot: -1, key: can[0] });
+  const fits = (can: ManaUnit, pip: ManaKey[] | undefined) => !pip || pip.some((k) => can.includes(k) || (k !== 'C' && can.includes('any')));
+  const payer: number[] = slots.map(() => -1);
+  const place = (u: number, seen: Set<number>): boolean => {
+    for (let s = 0; s < slots.length; s++) {
+      if (seen.has(s) || !fits(units[u].can, slots[s].pip)) continue;
+      seen.add(s);
+      if (payer[s] < 0 || place(payer[s], seen)) { payer[s] = u; return true; }
+    }
+    return false;
+  };
+  units.forEach((_, u) => { place(u, new Set()); });
+  const left = lots.map((p) => ({ ...p }));
+  const used = lots.map(() => 0);
+  const rest: CostParts = { generic: 0, colored: {}, hybrid: [] };
+  slots.forEach((s, i) => {
+    const u = payer[i] >= 0 ? units[payer[i]] : null;
+    if (u && u.lot >= 0) { left[u.lot][u.key] = (left[u.lot][u.key] ?? 0) - 1; used[u.lot]++; return; }
+    if (s.colored) rest.colored[s.colored as 'W'] = (rest.colored[s.colored as 'W'] ?? 0) + 1;
+    else if (s.hybrid) rest.hybrid.push(s.hybrid);
+    else rest.generic++;
+  });
+  for (const p of left) for (const k of MANA_KEYS) if (!p[k]) delete p[k];
+  return { left, used, rest };
+}
+
+/** A pool's mana as units, for `payLots` and the matchings above. */
+export const poolUnits = (p: ManaPool | undefined): ManaUnit[] => MANA_KEYS.flatMap((k) => Array.from({ length: p?.[k] ?? 0 }, () => [k]));
+
+/**
  * Pay as much of a cost as this mana can: coloured symbols from that colour (else "any"), hybrid
  * from one of its colours, then generic from what is left. Returns the mana left and the cost left.
  */
 export function payPartly(p: ManaPool, c: CostParts): { left: ManaPool; rest: CostParts; used: number } {
-  const pool: ManaPool = { ...p };
-  const rest: CostParts = { generic: c.generic, colored: { ...c.colored }, hybrid: [] };
-  let used = 0;
-  const take = (k: ManaKey) => { if ((pool[k] ?? 0) < 1) return false; pool[k] = (pool[k] ?? 0) - 1; used++; return true; };
-  for (const [k, n] of Object.entries(c.colored) as ['W', number][]) {
-    for (let i = 0; i < n; i++) { if (take(k) || ((k as string) !== 'C' && take('any'))) rest.colored[k] = (rest.colored[k] ?? 0) - 1; else break; }
-    if (!rest.colored[k]) delete rest.colored[k];
-  }
-  for (const h of c.hybrid) {
-    const colours = h.filter((x) => (MANA_KEYS as readonly string[]).includes(x)) as ManaKey[];
-    if (colours.some((k) => take(k)) || (colours.length && take('any'))) continue;
-    rest.hybrid.push(h);
-  }
-  for (const k of ['C', 'W', 'U', 'B', 'R', 'G', 'any'] as ManaKey[]) {
-    while (rest.generic > 0 && take(k)) rest.generic--;
-  }
-  for (const k of MANA_KEYS) if (!pool[k]) delete pool[k];
-  return { left: pool, rest, used };
+  const r = payLots([p], c);
+  return { left: r.left[0], rest: r.rest, used: r.used[0] };
 }

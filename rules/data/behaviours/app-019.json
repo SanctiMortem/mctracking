@@ -791,7 +791,8 @@
           ]
          ]
         }
-       ]
+       ],
+       "conditionOnTrigger": true
       },
       {
        "kind": "static",
@@ -849,7 +850,7 @@
      ]
     }
    ],
-   "notes": "B is right by rule 722.2: every ability in the 8+ band (flying and the hexproof/indestructible grant) needs 8 or more charge counters; A left the grant unconditional. Station bands written as charge-counter conditions; being a creature with its printed P/T at 8+ comes from rule 722.2b, not recorded. One target, counter kind chosen on resolution. No rulings."
+   "notes": "B is right by rule 722.2: every ability in the 8+ band (flying and the hexproof/indestructible grant) needs 8 or more charge counters; A left the grant unconditional. Station bands written as charge-counter conditions; being a creature with its printed P/T at 8+ comes from rule 722.2b, not recorded. One target, counter kind chosen on resolution. No rulings. The charge condition only gates triggering (conditionOnTrigger, 603.4). Judges council 2026-12-24 (open-08)."
   },
   "5daac63a-1534-4194-8cb7-506508e364f4": {
    "name": "Invigorating Surge",

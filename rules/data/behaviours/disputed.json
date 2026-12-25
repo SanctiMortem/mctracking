@@ -1172,18 +1172,6 @@
    "missing": "Case solved state"
   },
   {
-   "oracleId": "626e8acc-20da-496c-9a79-bfbf7529c01d",
-   "name": "Chandra, Acolyte of Flame",
-   "batch": "night2-002",
-   "missing": "cast a card now paying its costs"
-  },
-  {
-   "oracleId": "ed14be15-8f8d-4fe3-a147-f5da8ed873bf",
-   "name": "Conduit of Worlds",
-   "batch": "night2-002",
-   "missing": "cast a card now paying its costs"
-  },
-  {
    "oracleId": "9c6ac895-0644-47ea-8a40-8f35cbbeba42",
    "name": "Cybership",
    "batch": "night2-002",
@@ -1218,18 +1206,6 @@
    "name": "Goblin Welder",
    "batch": "night2-004",
    "missing": "second target in the first target's controller's graveyard; both-or-nothing simultaneous swap"
-  },
-  {
-   "oracleId": "c8f8b4ed-8455-45cd-a24c-e2f42cd5e5b1",
-   "name": "Hawkeye, Young Avenger",
-   "batch": "night2-004",
-   "missing": "damage increased by a computed amount"
-  },
-  {
-   "oracleId": "4fca09ac-8134-43d9-a84b-686db5e2bf69",
-   "name": "Kalain, Reclusive Painter",
-   "batch": "night2-004",
-   "missing": "amount of mana from a Treasure spent to cast a spell"
   },
   {
    "oracleId": "9ea58595-fcb9-455c-9558-b6a3fb2b83c5",
@@ -1268,12 +1244,6 @@
    "missing": "condition on what was milled this way; cast only one spell from among those cards"
   },
   {
-   "oracleId": "e8c36337-135c-460d-a1da-cc01743dda71",
-   "name": "Master of Barbs",
-   "batch": "night2-005",
-   "missing": "damage trigger once per batch"
-  },
-  {
    "oracleId": "800fb917-8898-4eba-9f94-aec6e9d75236",
    "name": "Mazemind Tome",
    "batch": "night2-005",
@@ -1296,12 +1266,6 @@
    "name": "Mindslaver",
    "batch": "night2-005",
    "missing": "control another player's turn"
-  },
-  {
-   "oracleId": "5542ea4d-34ab-4f89-8894-793a7038f501",
-   "name": "Monstrous Emergence",
-   "batch": "night2-005",
-   "missing": "choose a permanent as a cost"
   },
   {
    "oracleId": "4012b400-7dcd-43d6-8806-39a3cb743d8f",

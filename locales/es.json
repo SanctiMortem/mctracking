@@ -1638,7 +1638,10 @@
       "auto": "Pagar por mí",
       "autoHint": "elige las fuentes por ti",
       "byHand": "Ya lo pagué yo",
-      "byHandHint": "no se gira nada por ti"
+      "byHandHint": "no se gira nada por ti",
+      "additional": "Coste adicional: elige uno",
+      "chooseCost": "Elige primero el coste adicional",
+      "ifTargets": "Si tiene como objetivo a {{name}}"
     },
     "duty": {
       "goaded": "Provocada",
@@ -1917,8 +1920,16 @@
       "leaveHint": "puedes volver después",
       "manaHint": "gira tus fuentes de maná"
     },
-    "undo": {"of": "Deshacer: {{what}}", "more": "{{name}} +{{n}}", "turn": "turno {{n}}", "life": "vidas"},
-    "net": { "waiting": "Hay algo esperando", "show": "Mostrarlo" },
+    "undo": {
+      "of": "Deshacer: {{what}}",
+      "more": "{{name}} +{{n}}",
+      "turn": "turno {{n}}",
+      "life": "vidas"
+    },
+    "net": {
+      "waiting": "Hay algo esperando",
+      "show": "Mostrarlo"
+    },
     "newGame": {
       "title": "¿Empezar otra partida?",
       "sub": "Esta partida (turno {{n}}) se pierde.",
@@ -1969,6 +1980,38 @@
       "libraryOf": "Biblioteca de {{name}}",
       "command": "Tu zona de mando",
       "commandOf": "Zona de mando de {{name}}"
+    },
+    "resolvePay": {
+      "plain": "¿Pagar {{cost}}?",
+      "to": "¿Pagar {{cost}}? ({{words}})",
+      "toDraw": "¿Pagar {{cost}} para robar una carta?",
+      "toDrawMany": "¿Pagar {{cost}} para robar {{n}} cartas?",
+      "toCast": "¿Pagar {{cost}} para lanzar {{name}}?",
+      "toToken": "¿Pagar {{cost}} para crear una ficha de {{name}}?",
+      "or": "¿Pagar {{cost}}? Si no: {{words}}",
+      "orDraw": "¿Pagar {{cost}}? Si no, robas una carta",
+      "orDrawMany": "¿Pagar {{cost}}? Si no, robas {{n}} cartas",
+      "orToken": "¿Pagar {{cost}}? Si no, creas una ficha de {{name}}",
+      "orTheirToken": "¿Pagar {{cost}}? Si no, {{by}} crea una ficha de {{name}}",
+      "orCountered": "¿Pagar {{cost}}? Si no, {{name}} se contrarresta",
+      "orSacrificed": "¿Pagar {{cost}}? Si no, {{name}} se sacrifica",
+      "orLoseLife": "¿Pagar {{cost}}? Si no, pierdes {{n}} vidas",
+      "life": "{{n}} vidas",
+      "floating": "Flotando",
+      "paying": "Pagas con",
+      "short": "Aún no alcanza",
+      "pay": "Pagar {{cost}}",
+      "payTapping": "Pagar {{cost}}: girar {{names}}",
+      "dont": "No pagar",
+      "makeFirst": "El motor no puede cubrirlo solo: genera el maná primero, o no pagues.",
+      "notEnough": "Lo que tienes no alcanza.",
+      "makeMana": "Generar maná primero",
+      "makeManaHint": "usa una habilidad de maná; la pregunta vuelve",
+      "self": "Lo pagué de otra forma",
+      "selfHint": "El motor no toma maná. Todos lo verán.",
+      "selfSure": "¿Decir que ya pagaste {{cost}} por tu cuenta?",
+      "selfYes": "Sí, lo pagué",
+      "back": "Volver"
     }
   },
   "aiKeys": {

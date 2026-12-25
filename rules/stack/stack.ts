@@ -18,15 +18,25 @@
  *
  * Mana abilities never use the stack (605.3); callers apply them directly.
  */
+import { keptDivision } from './division';
 import type { Condition, CopyExceptions } from '../behaviour/types';
 import type { CastInfo, SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { tick } from '../engine/budget';
+import { mergeCopyExceptions } from '../engine/copyExceptions';
 
 export type StackItemKind = 'spell' | 'activated' | 'triggered' | 'manual';
 
 /** A chosen target: a card on the table, a player seat, or another item on the stack (for counterspells). */
 export type Target = { iid: string; /** 400.7: the object left the zone it was targeted in: an illegal target from then on, even if the card comes back. */ gone?: true } | { seat: SeatId } | { stackId: string };
+
+const targetKey = (t: Target) => ('seat' in t ? `p${t.seat}` : 'iid' in t ? t.iid : t.stackId);
+
+/** The targets in `chosen` that are new to an item that already had `had` (each once): what just became its target (603.2c, 702.21a). */
+export function newTargets(chosen: Target[], had: Record<string, Target[]> = {}): Target[] {
+  const known = new Set(Object.values(had).flat().filter((t) => !('iid' in t && t.gone)).map(targetKey));
+  return chosen.filter((t) => { const k = targetKey(t); if (known.has(k)) return false; known.add(k); return true; });
+}
 
 export interface StackItem {
   id: string;
@@ -40,6 +50,8 @@ export interface StackItem {
   effects: Effect[];
   /** Chosen targets per slot (see `targetSlots`). */
   targets: Record<string, Target[]>;
+  /** 601.2d: how its damage or counters are divided among those targets, announced with them: one number per target, by slot (rules/stack/division.ts). */
+  division?: Record<string, number[]>;
   /** One line for the stack list: "Lightning Bolt → Ana's Birds of Paradise". */
   text: string;
   /** 'engine' = the rules engine put it here; 'player' = a player did by hand. */
@@ -94,10 +106,19 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
+  /** A spell's own cost chose this object ("choose a creature you control"): if it leaves the battlefield, `iid` goes and `lki` keeps it as it last was (608.2h, 400.7). */
+  costChosen?: boolean;
+  /** The one card a spell's own cost discarded ("if the discarded card wasn't a land card"), as it was; it is public (701.9). */
+  paidCard?: import('../engine/objects').ObjInfo;
   /** For a "one or more" batch: each object's last known information, by the iid in `iids` (608.2h: "the total power of those creatures"). */
   lkis?: Record<string, NonNullable<TriggerContext['lki']>>;
-  /** 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack. */
-  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[] };
+  /**
+   * 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack.
+   * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
+   */
+  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[]; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
+  /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */
+  gone?: string[];
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
@@ -153,8 +174,14 @@ export type StackEvent =
   /** A player orders their own pending triggers: first id goes on the stack first (lowest). */
   | { type: 'order_triggers'; seat: SeatId; ids: string[] }
   | { type: 'pass'; seat: SeatId }
+  /**
+   * A player took a special action (116.2: played a land, turned a permanent face up, unlocked a door, foretold,
+   * suspended, plotted). It is an action (117.4: passes before it aren't "in succession"), and the player
+   * receives priority afterwards (116.3), also once the triggers it caused are on the stack.
+   */
+  | { type: 'special_action'; seat: SeatId }
   /** The top item left the stack. The caller computed its table events (rules/stack/resolve.ts). */
-  | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled'; /** Fizzled: why, in words ("no legal targets, 608.2b"). */ reason?: string }
+  | { type: 'resolve'; id: string; outcome: 'resolved' | 'fizzled'; /** It isn't on top any more (something was put above it by hand while it was resolving). */ mid?: true; /** Fizzled: why, in words ("no legal targets, 608.2b"). */ reason?: string }
   /** Countered by a spell or ability (counter_spell effect). */
   /**
    * `exiled`: the spell was removed from the stack by the effect itself, not countered ("exile target spell": works on
@@ -166,6 +193,8 @@ export type StackEvent =
   | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
   | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string }
+  /** 601.2d: the division of its damage or counters among its targets, as announced. */
+  | { type: 'divide'; id: string; division: Record<string, number[]> }
   | { type: 'fix_effects'; seat: SeatId; id: string; effects: Effect[]; text?: string; reason: string }
   | { type: 'fix_controller'; seat: SeatId; id: string; controller: SeatId; reason: string }
   /** Add a forgotten trigger (or anything) at a position; default on top. */
@@ -179,7 +208,7 @@ export type StackEvent =
   | { type: 'transformed'; iid: string }
   | { type: 'player_left'; seat: SeatId; /** The cards that player owns: a spell that is one of them leaves the stack too, whoever cast it. */ owned?: string[] }
   /** These objects left the zone they were in (400.7): items that target them keep the target, marked as gone (608.2b). */
-  | { type: 'targets_left'; iids: string[] }
+  | { type: 'targets_left'; iids: string[]; /** The ones that left a graveyard: a trigger about one no longer finds that card (603.6, 400.7). */ fromYard?: string[] }
   /**
    * Copy a spell or ability onto the stack (707.10): `times` copies of the item with `id` (still on the
    * stack) or of `item` (the one resolving), controlled by `by`, with the same targets. Copies aren't cast.
@@ -327,10 +356,18 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       }
       break;
     }
+    case 'special_action': {
+      // Only with priority (116.2); without it (never from the table) nothing changes.
+      if (s.priority !== event.seat) break;
+      s.actor = event.seat;
+      s.passed = [];
+      break;
+    }
     case 'resolve': {
-      const top = topItem(s);
-      if (!top || top.id !== event.id) throw new StackError('Only the top of the stack resolves');
-      s.items.pop();
+      const at = s.items.findIndex((i) => i.id === event.id);
+      // (`mid`: it was already resolving when something was put above it by hand; it finishes, 608.2.)
+      if (at < 0 || (!event.mid && at !== s.items.length - 1)) throw new StackError('Only the top of the stack resolves');
+      const [top] = s.items.splice(at, 1);
       s.history.push({ item: top, outcome: event.outcome, by: 'engine', ...(event.reason ? { reason: event.reason } : {}) });
       s.priority = activePriority(s); // 117.3b
       delete s.actor;
@@ -359,8 +396,14 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       fixed(s, event.seat, `moved "${item.text}" to position ${to + 1} from the bottom: ${event.reason}`);
       break;
     }
+    case 'divide': {
+      const i = find(s, event.id);
+      s.items[i] = { ...s.items[i], division: { ...(s.items[i].division ?? {}), ...event.division } };
+      break;
+    }
     case 'fix_targets': {
-      const item = edit(event.id, { targets: event.targets });
+      const item = edit(event.id, { targets: event.targets, division: keptDivision(s.items[find(s, event.id)].division, event.targets) });
+      if (!item.division) delete item.division;
       fixed(s, event.seat, `changed targets of "${item.text}": ${event.reason}`);
       break;
     }
@@ -409,7 +452,7 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
           // 707.10: the copy keeps the decisions made for the original (X, which half, kicked); it wasn't cast.
           cast: original.kind === 'spell' && original.cast ? { ...(original.cast.x !== undefined ? { x: original.cast.x } : {}), ...(original.cast.half !== undefined ? { half: original.cast.half } : {}), ...(original.cast.face !== undefined ? { face: original.cast.face } : {}), ...(original.cast.kicked !== undefined ? { kicked: original.cast.kicked } : {}) } : undefined,
           ...(original.kind === 'spell' ? { copy: true } : {}),
-          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: { ...(original.copyExceptions ?? {}), ...(event.exceptions ?? {}) } } : {}),
+          ...(original.kind === 'spell' && (event.exceptions || original.copyExceptions) ? { copyExceptions: mergeCopyExceptions(original.copyExceptions, event.exceptions) } : {}),
         }));
       }
       s.passed = [];
@@ -439,8 +482,13 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
     case 'targets_left': {
       const mark = <T extends { targets: Record<string, Target[]> }>(it: T): T => (Object.values(it.targets).flat().some((t) => 'iid' in t && !t.gone && event.iids.includes(t.iid))
         ? { ...it, targets: Object.fromEntries(Object.entries(it.targets).map(([k, ts]) => [k, ts.map((t) => ('iid' in t && event.iids.includes(t.iid) ? { ...t, gone: true as const } : t))])) } : it);
-      s.items = s.items.map(mark);
-      s.pendingTriggers = s.pendingTriggers.map(mark);
+      const about = (it: StackItem): StackItem => {
+        if (it.kind !== 'triggered' || !event.fromYard?.length) return it;
+        const gone = [it.source.iid, it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.fromYard!.includes(x) && !it.context?.gone?.includes(x));
+        return gone.length ? { ...it, context: { ...(it.context ?? {}), gone: [...(it.context?.gone ?? []), ...new Set(gone)] } } : it;
+      };
+      s.items = s.items.map(mark).map(about);
+      s.pendingTriggers = s.pendingTriggers.map(mark).map(about);
       break;
     }
     default: {
