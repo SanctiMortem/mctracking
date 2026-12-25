@@ -30,6 +30,8 @@ export interface ObjInfo {
   faceDown?: boolean;
   power?: number;
   toughness?: number;
+  /** 208.3: a permanent that isn't a creature: it HAS no power or toughness (not: the engine doesn't know them), whatever is printed on it. */
+  noPt?: true;
   counters?: Record<string, number>;
   keywords?: string[];
   /** Colour codes: W U B R G. */
@@ -75,6 +77,17 @@ export interface ObjInfo {
   renowned?: boolean;
   monstrous?: boolean;
 }
+
+/**
+ * Power and toughness to remember an object by once it is gone (608.2h). One that had none counts as 0 where a number
+ * is asked for (107.2), and still fits no "with power …" (`noPt`).
+ */
+export const lastSize = (o: Pick<ObjInfo, 'power' | 'toughness' | 'noPt'>): { power?: number; toughness?: number; noPt?: true } => (o.noPt ? { power: 0, toughness: 0, noPt: true }
+  : { ...(o.power !== undefined ? { power: o.power } : {}), ...(o.toughness !== undefined ? { toughness: o.toughness } : {}) });
+
+/** A number of an object, for an amount: 0 for the power of a permanent that has none (208.3, 107.2); undefined when the engine doesn't know it. */
+export const statOf = (o: ObjInfo | null | undefined, stat: 'power' | 'toughness' | 'mana_value'): number | undefined =>
+  (!o ? undefined : stat === 'mana_value' ? o.manaValue : o.noPt ? 0 : o[stat]);
 
 /** Whose point of view: the source's controller, the source itself, and the event's object/player. */
 export interface Perspective {
@@ -316,6 +329,8 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (!['token', 'nontoken', 'tapped', 'untapped', 'commander'].includes(i)) return dunno(`"${i}"`);
   }
   for (const st of [...(spec.stat ? [spec.stat] : []), ...(spec.stats ?? [])]) {
+    // 208.3: a permanent that isn't a creature has no power or toughness: it fits no "with power 4 or greater", nor "2 or less".
+    if (obj.noPt && st.stat !== 'mana_value') return false;
     // A number, or one worked out from the table ("power less than this creature's power", "mana value X or less").
     const v = typeof st.value === 'number' ? st.value : p.amount ? p.amount(st.value) : null;
     // (208.1, 613.4: "total power and toughness": the two current values of that one creature, added.)

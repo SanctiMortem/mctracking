@@ -38,6 +38,8 @@ export interface Chars extends ObjInfo {
   iid: string;
   power?: number;
   toughness?: number;
+  /** What the board may show on a permanent that isn't a creature and so has no power or toughness (`noPt`): the numbers in its box (a Vehicle's). No rule reads them. */
+  box?: { power: number; toughness: number };
   keywords: string[];
   colors: string[];
   /** It lost all abilities (layer 6). */
@@ -295,14 +297,18 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     return o;
   };
   // (One copy, then its fields: this runs for every permanent each time the layers are worked out.)
+  const isCreatureNow = (w: Work) => !w.types.length || w.types.some((t) => t === 'Creature' || t.toLowerCase() === 'creature');
   const look = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
     const o: ObjInfo = { ...baseInfo(table, iid) };
     if (w.name) o.name = w.name;
     o.controller = w.controller;
     o.typeLine = typed ? (w.line ??= typeLineOf(w)) : typeLineOf(w);
-    o.power = w.power;
-    o.toughness = w.toughness;
+    // 208.3: only a creature has power and toughness, whatever is printed on the card (a Vehicle nobody crewed).
+    const creature = isCreatureNow(w);
+    o.power = creature ? w.power : undefined;
+    o.toughness = creature ? w.toughness : undefined;
+    if (!creature) o.noPt = true;
     o.keywords = [...w.keywords];
     o.colors = w.colors;
     o.attacking = attacking.has(iid);
@@ -492,7 +498,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
 
   // 205.1a, 205.3d: a permanent that is no longer a creature (nor kindred) has no creature types: they go with the
   // card type they belong to (a God below its devotion is "Legendary Enchantment"; Enduring Curiosity returned
-  // as an enchantment is no Cat). Its power and toughness stay for now (B03-06).
+  // as an enchantment is no Cat). It has no power or toughness either (208.3): `look` leaves them out.
   for (const iid of iids) {
     const w = work.get(iid)!;
     if (w.types.some((t) => /^(creature|kindred|tribal)$/i.test(t))) continue;
@@ -775,7 +781,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   for (const iid of iids) {
     const w = work.get(iid)!;
     const tm = turnMeta(table, since, iid);
-    out.set(iid, { ...info(iid), iid, ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: Math.max(w.lostAt, -Number.MAX_SAFE_INTEGER) } : {}) } : {}) });
+    out.set(iid, { ...info(iid), iid, ...(w.power !== undefined && w.toughness !== undefined && !isCreatureNow(w) ? { box: { power: w.power, toughness: w.toughness } } : {}), ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: Math.max(w.lostAt, -Number.MAX_SAFE_INTEGER) } : {}) } : {}) });
   }
   const keywordSources = (iid: string) => {
     const w = work.get(iid);

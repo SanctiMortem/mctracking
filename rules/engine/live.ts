@@ -57,7 +57,7 @@ import { canAdvance, hasPriority, startNextStep } from './turn';
 import { activationKey, activationProblem, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
 import { canAct, canRespond } from './autopass';
 import { mark, PART } from '../stack/parts';
-import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo, type ObjInfo, type SpellTarget } from './objects';
+import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
 import { describeCost } from './altCosts';
@@ -337,7 +337,7 @@ const MAX_HISTORY = 40;
 /** 104.4b: how many times running the same one or two triggers resolve before the table is told it may be a loop. */
 const LOOP_SEEN = 30;
 /** What an object last was, for "its power" once it is gone (608.2h). */
-const lkiOf = (o: Pick<ObjInfo, 'power' | 'toughness' | 'manaValue' | 'counters'>) => ({ ...(o.power !== undefined ? { power: o.power } : {}), ...(o.toughness !== undefined ? { toughness: o.toughness } : {}), ...(o.manaValue !== undefined ? { manaValue: o.manaValue } : {}), ...(o.counters && Object.keys(o.counters).length ? { counters: o.counters } : {}) });
+const lkiOf = (o: Pick<ObjInfo, 'power' | 'toughness' | 'noPt' | 'manaValue' | 'counters'>) => ({ ...lastSize(o), ...(o.manaValue !== undefined ? { manaValue: o.manaValue } : {}), ...(o.counters && Object.keys(o.counters).length ? { counters: o.counters } : {}) });
 
 /** "Spend mana as though it were mana of any type": a mana cost with every coloured symbol turned generic ({1}{U}{U} → {3}; {X} stays). */
 export const anyTypeCost = (cost: string): string => {

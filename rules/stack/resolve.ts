@@ -32,7 +32,7 @@ import { currentPT, GOLDFISH, lastsWithSource, turnMeta, type OverlayEvent, type
 import { isSpent } from '../state/delayed';
 import { withReturned, type NewItem, type StackEvent, type StackItem, type StackItemKind, type Target, type TriggerContext } from './stack';
 import { memoryFor, type GameEvent, type Triggered } from './triggers';
-import { compare as compareNums, creatureTypes, defIdOf, fitsObject, hasType, objInfo, type ObjInfo } from '../engine/objects';
+import { compare as compareNums, creatureTypes, defIdOf, fitsObject, hasType, lastSize, objInfo, statOf, type ObjInfo } from '../engine/objects';
 import { evalAmount, evalCondition, withKnownAmounts } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef, tokenTypeLine } from '../engine/tokens';
@@ -1343,8 +1343,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('stat' in a && 'of' in a && a.of.quantifier === 'that' && context.iid === undefined && !context.iids?.length && !firstTargetIid() && sacrificedNow.length) {
       const x = sacrificedNow[sacrificedNow.length - 1];
       const o = ctx.charsOf?.(x) ?? objInfo(table, x);
-      const v = a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat];
-      return v ?? null;
+      return statOf(o, a.stat) ?? null;
     }
     if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
@@ -1357,7 +1356,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const c = iid ? table.cards[iid] : null;
       const layered = iid && ctx.charsOf ? charsNow(iid) : null;
-      if (layered && layered[a.stat] !== undefined) return layered[a.stat]!;
+      const now = statOf(layered, a.stat);
+      if (now !== undefined) return now;
       const pt = c ? currentPT(c, table.defs[c.defId], ctx.overlay) : null;
       return pt ? pt[a.stat] : null;
     }
@@ -1435,8 +1435,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const iid = chosenFor[key];
     if (!iid) return 0; // nothing to choose: the number is 0
     const o = (zoneNow(iid) === 'battlefield' ? charsNow(iid) : null) ?? objInfo(table, iid);
-    const v = a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat];
-    return v ?? null;
+    return statOf(o, a.stat) ?? null;
   };
 
   /** The player chosen as this resolves ("choose a player"), for 'chosen_player'. */
@@ -2669,7 +2668,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           for (const src of gone !== undefined ? [gone] : sources) {
             context.iid = src;
             // "Damage equal to its power": its power as it last existed.
-            if (was && !context.lki) context.lki = { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) };
+            if (was && !context.lki) context.lki = { ...lastSize(was), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) };
             const dealt = amount(e.amount);
             if (dealt === null) { manual(`${table.defs[table.cards[src]?.defId]?.name ?? 'it'} deals ${amountWords(e.amount)} damage — do it by hand`); continue; }
             let to: Target[] | null;
@@ -2778,7 +2777,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const max = k.quantifier === 'any_number' ? among.length : typeof k.count === 'number' ? k.count : 1;
             const limit = k.totalPower ? (typeof k.totalPower.value === 'number' ? k.totalPower.value : amount(k.totalPower.value)) : undefined;
             if (limit === null) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
-            const power = (iid: string) => ctx.charsOf?.(iid)?.power ?? currentPT(table.cards[iid], table.defs[table.cards[iid].defId], ctx.overlay)?.power ?? 0;
+            const power = (iid: string) => statOf(ctx.charsOf?.(iid), 'power') ?? currentPT(table.cards[iid], table.defs[table.cards[iid].defId], ctx.overlay)?.power ?? 0;
             const words = `${seatName(seat)}: ${srcName} — keep ${k.quantifier === 'any_number' ? 'any number of' : max === 1 ? 'one' : `up to ${max}`} ${specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1)}${k.totalPower && limit !== undefined ? ` with total power ${k.totalPower.op === '<=' ? `${limit} or less` : `${k.totalPower.op} ${limit}`}` : ''}; the rest are sacrificed`;
             // "Chooses an artifact, a creature, …": one of each kind they have must be kept; with no more than that many, nothing to choose.
             const must = k.quantifier === 'a' ? Math.min(max, among.length) : 0;
@@ -4294,7 +4293,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // on a trigger about its own source too, where the source would be "this".
         const acted = Array.isArray(lastAffected) && lastAffected.length && (context.iid === undefined || (context.iid === item.source.iid && !lastAffected.includes(context.iid))) ? lastAffected : null;
         const was = acted && moved[acted[0]] && moved[acted[0]] !== 'battlefield' ? ctx.charsOf?.(acted[0]) ?? objInfo(table, acted[0]) : null;
-        const lki = was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}) } } : {};
+        const lki = was ? { lki: { ...lastSize(was), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}) } } : {};
         (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(acted ? { iid: acted[0], ...(context.iid === undefined ? { iids: acted } : {}), ...lki } : {}) } });
         return;
       }
@@ -4673,8 +4672,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.with, i);
         if (iids === null) return manual('exchange your life total with its toughness');
         const iid = iids[0];
-        const tough = iid ? ctx.charsOf?.(iid)?.toughness ?? (table.cards[iid] ? currentPT(table.cards[iid], table.defs[defIdOf(table.cards[iid])], ctx.overlay)?.toughness : undefined) : undefined;
+        const tough = iid ? (ctx.charsOf?.(iid)?.noPt ? undefined : ctx.charsOf?.(iid)?.toughness ?? (table.cards[iid] ? currentPT(table.cards[iid], table.defs[defIdOf(table.cards[iid])], ctx.overlay)?.toughness : undefined)) : undefined;
         if (!iid || zoneNow(iid) !== 'battlefield') return; // 701.12b: no exchange without both
+        if (ctx.charsOf?.(iid)?.noPt) return; // 208.3, 701.12b: it has no toughness to exchange
         if (tough === undefined) return manual('exchange your life total with its toughness');
         const was = lifeNow(who[0]);
         if (was === tough) return;

@@ -14,7 +14,7 @@ import type { Amount, Condition, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
 import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
-import { compare, fitsObject, hasType, objInfo, type ObjInfo } from './objects';
+import { compare, fitsObject, hasType, objInfo, statOf, type ObjInfo } from './objects';
 
 export interface CondEnv {
   table: TableState;
@@ -333,7 +333,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     }
     // A card that isn't on the battlefield has its printed values (mana value of a card in a graveyard).
     const o = env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(env, iid) : objInfo(env.table, iid);
-    return (a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat]) ?? null;
+    return statOf(o, a.stat) ?? null;
   }
   if ('aggregate' in a) {
     // "The total power of those creatures" on a "one or more … die" trigger: each of them as it last was on the
@@ -347,7 +347,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       const vals = ids.map((iid) => {
         const l = env.context?.lkis?.[iid] ?? (iid === env.context?.iid ? env.context?.lki : undefined);
         if (l) return (l as Record<string, number | undefined>)[key];
-        if (onField(iid)) { const o = info(env, iid); return o ? (o as unknown as Record<string, number | undefined>)[key] : undefined; }
+        if (onField(iid)) { const o = info(env, iid); return statOf(o, a.stat); }
         return undefined;
       });
       if (vals.some((v) => v === undefined)) return null;
@@ -356,7 +356,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     }
     const objs = a.among.zone && a.among.zone !== 'battlefield' ? offBattlefield(a.among, env, pick) : each(a.among);
     if (objs.includes(null)) return null;
-    const vals = (objs as ObjInfo[]).map((o) => (a.stat === 'power' ? o.power : a.stat === 'toughness' ? o.toughness : o.manaValue));
+    const vals = (objs as ObjInfo[]).map((o) => statOf(o, a.stat));
     if (vals.some((v) => v === undefined)) return null;
     const nums = vals as number[];
     return a.aggregate === 'greatest' ? (nums.length ? Math.max(...nums) : 0) : nums.reduce((x, y) => x + y, 0);
@@ -391,7 +391,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const key = (o: ObjInfo) => (a.distinct === 'name' ? o.name : a.distinct === 'power' ? o.power : a.distinct === 'color' ? undefined : o.typeLine.split(' — ')[0]);
     if (a.distinct === 'color') return new Set((objs as ObjInfo[]).flatMap((o) => o.colors ?? [])).size;
     if (a.distinct === 'card_type') return new Set((objs as ObjInfo[]).flatMap((o) => o.typeLine.split(' — ')[0].split(' ').filter((t) => !['Legendary', 'Basic', 'Snow', 'World'].includes(t)))).size;
-    return new Set((objs as ObjInfo[]).map(key)).size;
+    return new Set((objs as ObjInfo[]).filter((o) => a.distinct !== 'power' || !o.noPt).map(key)).size;
   }
   if ('multiply' in a) { const v = evalAmount(a.multiply, env, pick); return v === null ? null : (a.round === 'up' ? Math.ceil : Math.floor)(v * a.by); }
   if ('sum' in a) { const vs = a.sum.map((x) => evalAmount(x, env, pick)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }
@@ -405,7 +405,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       // "Sources you controlled dealt 4 or more damage this turn": the damage of those events, added up.
       if (a.total === 'damage') { sum += e.kind === 'damage' ? e.amount : 0; continue; }
       const o = e.kind === 'damage' ? e.source : 'obj' in e ? e.obj : undefined;
-      const v = a.total === 'mana_value' ? o?.manaValue : o?.power;
+      const v = statOf(o, a.total === 'mana_value' ? 'mana_value' : 'power');
       if (v === undefined) return null;
       sum += v;
     }
@@ -575,7 +575,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       // (Back in a hand or library the card has a new id: only what it was is known.)
       const seen = o ?? (lki && env.context?.player !== undefined ? { name: '', controller: env.context.player, owner: env.context.player, typeLine: '' } : null);
       if (!seen) return null;
-      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}) } : seen;
+      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.noPt ? { noPt: true as const } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}) } : seen;
       return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
     }
     case 'this_turn': {
