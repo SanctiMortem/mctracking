@@ -312,7 +312,7 @@ Partly. Fixtures 01 and 02, same roast prompt, one roast each, one judge that di
 - Told lines were best in both. They bring the facts the prose lost (who cast Chaos Warp, what killed Jordan), and those were the best jokes. The told lines were written from the fixtures' ground truth, so this is the best case.
 - Breaking the recap into lines helped once and hurt once: it adds structure, no new facts. Use it to fix a recap, not to get a better roast.
 - What no version had is the table itself. All six roasts run on cards, life totals and turn times; none could use what people said (the grudge, the salsa, "who puts Draco in a deck"). The recap prose does not carry it, and "tell it" keeps only plays, so a funny remark typed there is dropped. This probably explains "it doesn't feel like making fun of the match" better than the prompt does.
-- Two matches and one roast per cell: a direction, not a measurement. The roast prompt was not changed.
+- Two matches and one roast per cell: a direction, not a measurement. The roast prompt was not changed in that pass; §10 does.
 
 ### Checked
 
@@ -325,3 +325,46 @@ Partly. Fixtures 01 and 02, same roast prompt, one roast each, one judge that di
 2. Rules debates are not rewritten by "tell it"; their ruling can still describe the old version.
 3. Older app versions still use the old whole-recap rewrite, on drafts only.
 4. Each "tell it" makes two Claude calls on the user's key.
+
+## 10. The roast is made of comparisons (third pass)
+
+Gabo: it was "just saying what happened in a mocking manner". Taking two life at a time "like a polite houseguest knocking on your door" is funny; "a masterful board wipe beaten by the cheapest spell there" is not.
+
+### What changed in `services/labs/roastPrompt.ts`
+
+- **The unit is the comparison:** one exact fact landed on one everyday picture that fits only that fact. His two lines are in the prompt as the good and the bad example, without a player's name and with an order never to reuse them.
+- **Test for every sentence:** without the adjectives, is anything funny left? Is there a picture? Does it break if the number, card or player changes? If not, find the picture or cut.
+- **Method:** list the facts, name what is odd about each, find three pictures with the same oddity, keep the least obvious one that is understood at once. The best one is the running bit and gets worse as the match goes on.
+- **Variety:** "like a…" at most once per paragraph; scenes, complaints, receipts, headlines. One simple picture per fact, no switching halfway, none of the usual props (loyalty cards, employee of the month, forgotten subscriptions…).
+- **Verdicts and awards** follow the same rule. A verdict names the play in plain words, then the picture.
+- **Spanish:** pictures thought in Spanish, from everyday Mexico.
+- **Thin input:** fewer facts, better pictures, fewer paragraphs.
+- **Limits:** how someone played (timid, greedy, slow, oblivious) is fair game. Still nothing about the person, no quotes, no profanity, and no pictures of illness, injury, pregnancy, homelessness, tragedy or abuse.
+
+### Evaluation
+
+The judge has a new score, **images**: it counts sentences that land a fact on a fitting picture, generic pictures, and sarcastic retelling. `previousRoastPrompt.ts` freezes the prompt that was live before. New fixture 05 is a pre-update recap: prose, log and turn times, no lines (`thin`). Both prompts got the same input. Savage, long.
+
+    npx tsx scripts/roast-eval/run.ts --variants prev-savage,new-savage --baseline prev-savage
+
+Final round, before → after:
+
+| Match | Funny | Images | Specific | Faithful |
+|---|---|---|---|---|
+| 01 (es) | 8 → 8 | 5 → 8 | 9 → 9 | 9 → 9 |
+| 02 (en) | 8 → 8 | 4 → 8 | 9 → 9 | 9 → 8 |
+| 03 (es) | 7 → 8 | 4 → 8 | 9 → 9 | 6 → 8 |
+| 04 (en) | 8 → 8 | 5 → 8 | 9 → 9 | 10 → 10 |
+| 05 (es, thin) | 7 → 8 | 4 → 8 | 8 → 9 | 10 → 10 |
+| **Average** | **7.6 → 8.0** | **4.4 → 8.0** | **8.8 → 9.0** | **8.8 → 9.0** |
+
+Sentences with a fitting picture: 39 % → 70 %. Sarcastic retelling: 50 % → 26 %. The new prompt won 5 of 5, also in the first round (images 4.2 → 7.8). Between the rounds: verdicts nobody could trace to a play, pictures with too many parts, and stock props. Outputs and scores: `scripts/roast-eval/results/round4*` and `round5*`.
+
+Read it with these limits:
+- No API key: Opus subagents wrote and judged. One roast per match and prompt, one judge per round.
+- The blinding is weak: the old roasts share a formula ("Here lies…"). The judge knew it was scoring images, which is what the new prompt asks for.
+- The judge's "funny" barely moved. The gain is in the kind of joke; whether it is funnier is for the table to say.
+- After the last round three small lines changed without another run: lines also beat Key moments, thin input beats the asked length, and injury, pregnancy and homelessness pictures are out (the judge had flagged one roast for them).
+- Fact error left in 03: Toño's Atla Palani "in play". The recap says so and no line denies it; only a player can fix it (§9).
+- The point lost in 02 is a table debate that is in the input but missing from the judge's sheet.
+- Mild and Spicy share the new rules. Spicy was written for two matches with the prompt one step before the final one and read, not judged.

@@ -1,0 +1,24 @@
+{
+  "title": "Gusta redondear, joven: Mariana junta para un cañón",
+  "roast": [
+    "Mariana ganó la partida con el redondeo del súper. Puso a Soul Warden en la caja y cada criatura que entraba le dejaba uno de vida. Casi ninguna era suya. Nacho llegó con Krenko y su camión de goblins, y a cada goblin le preguntaron si gustaba redondear, y cada goblin dijo que sí. Nacho no estaba armando un ejército, estaba patrocinando una campaña, y nunca preguntó para qué era el dinero.",
+    "Chuy, entretanto, se echó un turno de seis minutos cincuenta y dos. Eso es una carne asada: abanicarle al carbón, mover la parrilla, pedir paciencia, prometer que ya mero. Salió Ghalta, Primal Hunger, una sola pieza, enorme, y le sirvió doce a Nacho. Al turno siguiente cayó Wrath of God, o sea el aguacero. Casi siete minutos soplándole a la lumbre para que Ghalta alcanzara a trabajar un día, sin aguinaldo.",
+    "Regina tenía un Counterspell preparado justo para algo así, y vio pasar el Wrath of God completito. Ese Counterspell es la vajilla buena: está en la vitrina, se le quita el polvo, y si alguien se acerca, no, esa es para las visitas. Regina, la visita ya llegó, ya vació la mesa y ya se está sirviendo en platos desechables. Junto a la vajilla guardó Cyclonic Rift, todavía con el plástico puesto. Tampoco salió.",
+    "Nacho volvió a llenar la mesa y a Chuy le tocó morirse por Impact Tremors. El jugador de los dinosaurios gigantes no cayó peleando, cayó por el timbre. Un goblin en la puerta: ¿me da mi calaverita? Otro goblin. Otro. Chuy, que ya traía catorce de un ataque anterior, abrió cada vez, hasta que se le acabaron los dulces y luego la casa. Fue el primero en irse, con el turno más largo de la noche como único recuerdo.",
+    "Ahora, el mazo de Mariana se llama Paz y Tranquilidad. Lo jugó durante dieciséis minutos y cuarto, más que nadie, a ritmo de música de elevador: todos parados, mirando los numeritos, sin saber en qué piso iban. Cuando se abrieron las puertas ahí estaba Aetherflux Reservoir. Es la clase de yoga que te pide cerrar los ojos, respirar profundo y soltar el cuerpo, y te suelta cincuenta de daño en la relajación final.",
+    "El primero en enterarse fue Nacho. Resulta que el redondeo sí tenía causa, y la causa era un cañón. Cincuenta de daño, de golpe, en la cara del donador principal. Sus propios goblins habían hecho fila, de a pesito, para apartar ese tiro. Ni constancia deducible le dieron.",
+    "Quedaba Regina, con dos turnos para reaccionar. Dos turnos viendo el cañón apuntado, como quien ve bajar el agua por la calle y se queda decidiendo si las toallas bonitas son para esto. Cyclonic Rift siguió en su plástico. Llegaron los otros cincuenta y Regina se fue con todo sin estrenar. Mariana cerró la caja, contó la morralla, y al hueco donde estaba Regina todavía le preguntó si gustaba redondear."
+  ],
+  "verdicts": [
+    {"player": "Nacho", "verdict": "Le vendió boletos de la rifa a toda la colonia, casa por casa, y el premio era que le cayera encima el refrigerador."},
+    {"player": "Regina", "verdict": "Llegó al examen con el acordeón más completo del salón y lo entregó en blanco para que no se le arrugara."},
+    {"player": "Chuy", "verdict": "Rentó un tráiler para llevar una sola caja, tardó una eternidad en estacionarlo y se lo llevó la grúa al apagar el motor."},
+    {"player": "Mariana", "verdict": "Ganó como gana el que aparta mesa con una servilleta: se sentó, no soltó el lugar y esperó a que los demás se murieran de hambre."}
+  ],
+  "awards": [
+    {"award": "Donador Platino del Redondeo", "player": "Nacho", "reason": "Cada goblin suyo le daba vida a Mariana con Soul Warden, y Mariana se la devolvió en un solo pago de cincuenta."},
+    {"award": "Vitrina de Honor, Prohibido Tocar", "player": "Regina", "reason": "Terminó la partida sin usar el Counterspell contra Wrath of God y sin lanzar Cyclonic Rift."},
+    {"award": "Carbón Mojado de Plata", "player": "Chuy", "reason": "Seis minutos cincuenta y dos para sacar a Ghalta, que pegó una vez antes del Wrath of God."},
+    {"award": "Clase de Yoga con Permiso de Artillería", "player": "Mariana", "reason": "Dieciséis minutos de Paz y Tranquilidad para acabar a cañonazos de cincuenta."}
+  ]
+}
