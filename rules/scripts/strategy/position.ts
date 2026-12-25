@@ -96,7 +96,7 @@ export class Played {
   }
   /** Is it there now? */
   on(name: string, seat: SeatId = 0) { return this.s.t.players[seat].zones.battlefield.some((i) => same(this.s.name(i), name)); }
-  in(name: string, zone: keyof TableState['players'][number]['zones'], seat: SeatId = 0) { return this.s.t.players[seat].zones[zone].some((i) => same(this.s.name(i), name)); }
+  in(name: string, zone: keyof TableState['players'][number]['zones'], seat: SeatId = 0) { return this.s.t.players[seat].zones[zone]!.some((i) => same(this.s.name(i), name)); }
   life(seat: SeatId) { return this.s.t.players[seat].life; }
   /** Untapped lands of the computer now. */
   openLands() { return this.s.t.players[0].zones.battlefield.filter((i) => /\bLand\b/.test(this.s.t.defs[this.s.t.cards[i].defId]?.typeLine ?? '') && !this.s.t.cards[i].tapped).length; }

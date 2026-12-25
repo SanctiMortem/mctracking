@@ -2452,7 +2452,7 @@ export class AiPlayer implements Opponent {
         for (const e of fx) {
           if (e.kind !== 'pump' && e.kind !== 'grant') continue;
           const w = e.what;
-          if ((w.quantifier !== 'each' && w.quantifier !== 'all') || (w.controller !== 'you' && !w.is?.includes('attacking')) || w.subtypes?.length) continue;
+          if (w.quantifier !== 'each' || (w.controller !== 'you' && !w.is?.includes('attacking')) || w.subtypes?.length) continue;
           if (e.kind === 'pump') { b.p += Math.max(0, amountNow(e.power, this.uctx(view, src)) ?? 0); b.t += Math.max(0, amountNow(e.toughness, this.uctx(view, src)) ?? 0); }
           else b.kws.push(...(e.keywords ?? []));
         }
