@@ -52,7 +52,7 @@ const RECS: Record<string, CardBehaviour> = {
   'No Thanks': spell('No Thanks', [{ kind: 'counter_spell', what: { quantifier: 'target', noun: 'spell' } }]),
   // Search your library for a creature card, put it into your hand.
   Seeker: spell('Seeker', [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', types: ['creature'], noun: 'card', zone: 'library', controller: 'you' }, to: 'hand', shuffle: true } as Effect]),
-  Sweep: spell('Sweep', [{ kind: 'destroy', what: { quantifier: 'all', types: ['creature'] } }]),
+  Sweep: spell('Sweep', [{ kind: 'destroy', what: { quantifier: 'each', types: ['creature'] } }]),
   Altar: rec('Altar', []),
   Beacon: rec('Beacon', [mana(['{C}']), { kind: 'activated', costs: [{ kind: 'tap' }, { kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'move', what: { quantifier: 'chosen', noun: 'card', is: ['commander'], controller: 'you', zone: 'command' }, from: 'command', to: 'hand' } as Effect], isManaAbility: false }]),
 };
@@ -175,6 +175,23 @@ describe('the plan at work', () => {
     const cub = { name: 'Cub', token: false, creature: true };
     expect([gladToDie(plan, cub, new Set(['grove'])), gladToDie(plan, cub, new Set()), gladToDie(plan, { ...cub, token: true }, new Set(['grove'])), gladToDie(plan, { ...cub, name: 'Grove' }, new Set(['grove']))]).toEqual([true, false, false, false]);
   });
+});
+
+describe('cards on top of its library', () => {
+  const ask = (field: string[], hand: string[], cards: string[], kind: 'order_library' | 'order_items') => {
+    const g = start([...hand, ...cards], field);
+    const iids = cards.map((n) => g.hand(n));
+    g.t = apply(g.t, { type: 'move', seat: 0, iids, to: 'library' });
+    // (Its own library is hidden from it too: the engine shows it the cards it looks at.)
+    const q = kind === 'order_library' ? { kind, seat: 0, cards: iids, away: 'bottom', text: 'scry' } : { kind, seat: 0, items: iids.map((id) => ({ id, label: id })), top: true, text: 'order' };
+    const p = new AiPlayer(0, g.behaviourOf, {}) as unknown as { answer(view: unknown, q: unknown, s: unknown): unknown };
+    const a = p.answer(g.t, q, g.t.rules);
+    const names = (l: string[]) => l.map((i) => g.t.defs[g.t.cards[i].defId].name);
+    return kind === 'order_library' ? { top: names((a as { top: string[] }).top), away: names((a as { away: string[] }).away) } : names(a as string[]);
+  };
+  it('short of lands: the land stays on top, the giant goes', () => expect(ask(['Forest', 'Forest'], ['Cub'], ['Titan', 'Forest'], 'order_library')).toEqual({ top: ['Forest'], away: ['Titan'] }));
+  it('lands enough: the land goes', () => expect(ask(Array(6).fill('Forest'), ['Cub'], ['Giant', 'Forest'], 'order_library')).toEqual({ top: ['Giant'], away: ['Forest'] }));
+  it('in an order: the one it wants next first', () => expect(ask(['Forest', 'Forest'], ['Cub'], ['Titan', 'Trio', 'Forest'], 'order_items')).toEqual(['Forest', 'Trio', 'Titan']));
 });
 
 describe('a commander taxed twice and a land that takes it to hand', () => {

@@ -1513,6 +1513,19 @@ export class AiPlayer implements Opponent {
     return best < (pressed ? 1 : 4) + gift ? 'only something small to remove' : null;
   }
 
+  /** How much it wants this card as its next draw; 0 or less: rather another one (a land too many, a card it can't cast for turns). */
+  private nextDraw(view: TableState, iid: string): number {
+    const me = view.players[this.seat];
+    const out = me.zones.battlefield.filter((i) => landCard(view, i)).length;
+    const held = me.zones.hand.filter((i) => landCard(view, i)).length;
+    if (landCard(view, iid)) return held ? (out + held < 5 ? 1 : 0) : out < 4 ? 20 : out < 6 ? 8 : 0;
+    const def = view.defs[view.cards[iid]?.defId];
+    if (!def) return 1; // not shown to it
+    const wait = (def.manaValue ?? 0) - (out + 2);
+    const plan = this.plan ? findWorth(this.plan, def.name, this.sight(view), 'hand') : 0;
+    // What it can cast by then, dearer cards first; one it must wait for loses worth each turn.
+    return 6 + Math.min(def.manaValue ?? 0, 6) + plan - Math.max(0, wait) * 4;
+  }
   /** The damage of its creatures that none of theirs can block. */
   private unblockable(view: TableState, chars: CharsOf, ours: string[], theirs: string[]): number {
     return ours.filter((a) => !this.kw(chars, a, 'defender') && !theirs.some((b) => this.canBlock(chars, b, a))).reduce((n, a) => n + Math.max(0, this.P(chars, a)), 0);
@@ -2012,7 +2025,17 @@ export class AiPlayer implements Opponent {
         set(`modes: ${pick.map((i) => q.options[Number(i)]).join(' + ') || 'none'}`);
         return pick;
       }
-      case 'order_items': set('in the order offered'); return q.items.map((i) => i.id);
+      case 'order_items': {
+        // Cards going back on top of its library: the one it wants to draw next first.
+        if (q.top && q.items.every((i) => !!view.cards[i.id])) {
+          const next = new Map(q.items.map((i) => [i.id, this.nextDraw(view, i.id)]));
+          const order = q.items.map((i) => i.id).sort((a, b) => next.get(b)! - next.get(a)!);
+          set(`${this.nameOf(view, order[0])} on top`);
+          return order;
+        }
+        set('in the order offered');
+        return q.items.map((i) => i.id);
+      }
       case 'divide': {
         // "Three Goblins block — how many block each attacker?": as the blocks were planned.
         const mine = [...this.plannedBlocks].filter(([b, a]) => /how many block each attacker/.test(q.text) && q.text.includes(this.nameOf(view, b)) && q.parts.some((x) => x.id === a));
@@ -2033,8 +2056,8 @@ export class AiPlayer implements Opponent {
         return out;
       }
       case 'order_library': {
-        const lands = me.zones.battlefield.filter((i) => landCard(view, i)).length;
-        const keep = q.cards.filter((iid) => (lands < 6 ? true : !landCard(view, iid)));
+        const next = new Map(q.cards.map((i) => [i, this.nextDraw(view, i)]));
+        const keep = q.cards.filter((i) => next.get(i)! > 0).sort((a, b) => next.get(b)! - next.get(a)!);
         set(`keep ${keep.length} on top`);
         return { top: keep, away: q.cards.filter((c) => !keep.includes(c)) };
       }
