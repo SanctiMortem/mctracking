@@ -22,6 +22,7 @@
  *   - mana is paid so that the least of it is wasted, through Signets and filter lands when needed (pay.ts).
  * Every question gets a legal answer; the driver falls back to the engine's plain answer if not.
  */
+import { publicName } from '@/game/faceDown';
 import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import type { SeatId, TableState } from '@/game/types';
 import { isPlaceholder } from '@/game/view';
@@ -1899,7 +1900,7 @@ export class AiPlayer implements Opponent {
       case 'order_items': set('in the order offered'); return q.items.map((i) => i.id);
       case 'divide': {
         // "Three Goblins block — how many block each attacker?": as the blocks were planned.
-        const mine = [...this.plannedBlocks].filter(([b, a]) => /how many block each attacker/.test(q.text) && q.text.includes(this.nameOf(view, b)) && q.parts.some((x) => x.id === a));
+        const mine = [...this.plannedBlocks].filter(([b, a]) => /how many block each attacker/.test(q.text) && q.text.includes(publicName(view, b)) && q.parts.some((x) => x.id === a));
         if (mine.length && mine.length === q.total) {
           for (const [b] of mine) this.plannedBlocks.delete(b);
           set('the blocks as planned');
@@ -2168,10 +2169,14 @@ export class AiPlayer implements Opponent {
       return pick;
     }
     if (/blocks which attacker/i.test(text)) {
-      const blocker = [...this.plannedBlocks.keys()].find((b) => q.text.includes(this.nameOf(view, b)));
+      // The question names the public names (a face-down blocker is "Face-down creature 1"), the attackers in the order they
+      // attack; of several with one name, the one planned for.
+      const blocker = [...this.plannedBlocks.keys()].find((b) => q.text.includes(publicName(view, b)));
       const want = blocker ? this.plannedBlocks.get(blocker) : undefined;
-      const wantName = want ? this.nameOf(view, want) : '';
-      const k = Math.max(0, q.options.findIndex((o) => wantName && o.startsWith(wantName)));
+      const wantName = want ? publicName(view, want) : '';
+      const like = q.options.flatMap((o, i) => (wantName && o.startsWith(wantName) ? [i] : []));
+      const twins = blocker && want ? (snapOf(view)?.overlay.combat?.attackers ?? []).map((a) => a.iid).filter((a) => publicName(view, a) === wantName && this.canBlock(chars, blocker, a)) : [];
+      const k = like[Math.min(Math.max(0, twins.indexOf(want ?? '')), like.length - 1)] ?? 0;
       if (blocker) this.plannedBlocks.delete(blocker);
       this.lastWhy = `block ${q.options[k]}`;
       return k;
