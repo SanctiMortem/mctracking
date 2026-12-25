@@ -2487,8 +2487,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const newTargetsFor = (target: StackItem, seat: SeatId, rule: string, what = target.source.name, must = false): Record<string, Target[]> | null | undefined => {
     let changed = false;
     const next: Record<string, Target[]> = { ...target.targets };
-    // The copy is its new controller's: legality is judged for them ("target creature you control").
-    const asMine: StackItem = { ...target, controller: seat };
+    // The copy is its new controller's: legality is judged for them ("target creature you control"). A spell whose targets
+    // are only changed stays its controller's: "you don't control" is read from there (109.5, 115.7d).
+    const whose = rule === '115.7' ? target.controller : seat;
+    const asMine: StackItem = { ...target, controller: whose };
     const idOf = (x: Target) => ('seat' in x ? `p${x.seat}` : 'stackId' in x ? x.stackId : x.iid);
     const wordsOf = (x: Target) => ('seat' in x ? seatName(x.seat) : 'stackId' in x ? ctx.stackItems?.find((it) => it.id === x.stackId)?.source.name ?? 'that spell' : table.cards[x.iid]?.faceDown ? 'the face-down permanent' : table.defs[table.cards[x.iid]?.defId ?? '']?.name ?? 'that target');
     const isOther = (sl: TargetSlot) => sl.kind === 'object' && (sl.spec?.quantifier === 'another_target' || sl.spec?.quantifier === 'up_to_another_target');
@@ -2498,7 +2500,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const current = [...(next[sl.slot] ?? [])];
       if (!current.length) continue;
       const stackNoun = sl.kind === 'object' && STACK_NOUNS.has(sl.spec?.noun ?? '');
-      const pool: Target[] = stackNoun ? (ctx.stackItems ?? []).filter((x) => x.id !== target.id && stackItemFits(table, x, sl.spec!, seat)).map((x) => ({ stackId: x.id })) : [
+      const pool: Target[] = stackNoun ? (ctx.stackItems ?? []).filter((x) => x.id !== target.id && stackItemFits(table, x, sl.spec!, whose)).map((x) => ({ stackId: x.id })) : [
         ...(sl.kind !== 'object' || sl.spec?.orPlayer ? live.map((s) => ({ seat: s })) : []),
         ...(sl.kind !== 'player' ? table.players.flatMap((p) => p.zones[(sl.spec?.zone ?? 'battlefield') as ZoneId] ?? []).map((iid) => ({ iid })) : []),
       ];

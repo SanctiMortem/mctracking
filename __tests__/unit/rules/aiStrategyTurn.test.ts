@@ -251,3 +251,60 @@ describe('the merged player', () => {
     expect(p.decide(viewFor(g.t, 1))).toEqual({ kind: 'pass', seat: 1 });
   });
 });
+
+describe('what the experts saw it do more than once', () => {
+  const kicked = (n: number): Effect => ({ kind: 'search_library', who: 'you', what: { quantifier: 'a', count: n, noun: 'card', zone: 'library', controller: 'you', supertypes: ['basic'], types: ['land'] }, to: 'battlefield', shuffle: true } as unknown as Effect);
+  const tapFor = (...produces: string[]): Ability => ({ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces } as Effect], isManaAbility: true } as Ability);
+  const cards: Record<string, CardSpec> = {
+    ...CARDS,
+    'Old Growth': ['Sorcery', '', undefined, 3, '{2}{G}'],
+    Chief: ['Creature — Elf', '', ['8', '8'], 4, '{3}{G}'],
+    Hill: ['Land', '', undefined, 0, ''],
+    Quarry: ['Land', '', undefined, 0, ''],
+    'Red Drake': ['Creature — Dragon', '', ['5', '5'], 2, '{R}{R}'],
+    Trinket: ['Artifact', '', undefined, 1, '{1}'],
+    Grove: ['Land Creature — Forest Dryad', '', ['1', '1'], 0, ''],
+    Elder: ['Creature — Treefolk', '', ['10', '10'], 6, '{5}{G}'],
+    Lord: ['Creature — Treefolk', '', ['6', '6'], 5, '{4}{G}'],
+  };
+  const recs: Record<string, CardBehaviour> = {
+    ...RECS,
+    // Search for a basic land; two instead if a creature was sacrificed as its kicker.
+    'Old Growth': rec('Old Growth', [{ kind: 'keyword', name: 'kicker', cost: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }] } as unknown as Ability, { kind: 'spell', effects: [{ kind: 'if', condition: { kind: 'kicked' }, then: [kicked(2)], else: [kicked(1)] }] } as Ability]),
+    Hill: rec('Hill', [tapFor('{C}')]),
+    Grove: rec('Grove', [tapFor('{G}')]),
+    // One mana; or, for a mana, tapped and sacrificed: destroy target land.
+    Quarry: rec('Quarry', [tapFor('{C}'), { kind: 'activated', costs: [{ kind: 'mana', mana: '{1}' }, { kind: 'tap' }, { kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'destroy', what: target({ types: ['land'] }) }], isManaAbility: false } as Ability]),
+  };
+  const at = (hand: string[], field: string[], theirs: string[] = []) => {
+    const g = table(cards, [[...field, ...hand], theirs], recs);
+    g.put(0, ...field); if (theirs.length) g.put(1, ...theirs);
+    g.act({ kind: 'start', flow: 'auto' });
+    return g;
+  };
+  const name = (g: LiveTable, i: string) => g.t.defs[g.t.cards[i].defId].name;
+  const play = (g: LiveTable) => { const p = new AiPlayer(0, g.behaviourOf); const a = p.decide(viewFor(g.t, 0)); return [a?.kind, a && 'iid' in a && a.iid ? name(g, a.iid) : null, p.why]; };
+
+  it('a land search counts the land it finds without its kicker: the four-drop is cast on four mana', () => {
+    expect(play(at(['Old Growth', 'Chief'], F(4))).slice(0, 2)).toEqual(['cast', 'Chief']);
+  });
+  it('a bigger spell whose colour nothing gives keeps no other spell in hand', () => {
+    expect(play(at(['Red Drake', 'Bear'], F(2))).slice(0, 2)).toEqual(['cast', 'Bear']);
+  });
+  it('a land that destroys another costs its own mana next turn too: the big creature first', () => {
+    expect(play(at(['Lord', 'Elf'], [...F(4), 'Quarry'], ['Forest', 'Hill'])).slice(0, 2)).toEqual(['cast', 'Lord']);
+  });
+  it('a land given up for mana is tapped for its own first', () => {
+    const g = at(['Elder'], [...F(3), 'Grove', 'Blood Altar']);
+    const p = new AiPlayer(0, g.behaviourOf), said: unknown[] = [];
+    for (let i = 0; i < 8; i++) { const a = p.decide(viewFor(g.t, 0)); if (!a || a.kind === 'pass') break; said.push('iid' in a && a.iid ? `${a.kind} ${name(g, a.iid)}` : a.kind); g.act(a); }
+    expect(said).toEqual(['activate Grove', 'activate Blood Altar', 'cast Elder']);
+  });
+  it('permanents to give up: the trinket and the spare creature before the lands', () => {
+    const g = at([], [...F(3), 'Trinket', 'Elf', 'Blood Altar']);
+    const p = new AiPlayer(0, g.behaviourOf);
+    const mine = g.t.players[0].zones.battlefield;
+    const out = p.answer(viewFor(g.t, 0), { kind: 'choose_objects', seat: 0, among: mine, min: 3, max: 3, text: 'Sacrifice three permanents' }, g.snap) as string[];
+    expect(out.map((i) => name(g, i)).sort()).toEqual(['Blood Altar', 'Elf', 'Trinket']);
+  });
+});

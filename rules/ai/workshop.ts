@@ -140,6 +140,9 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
       if (!food) return null;
       const extra = h.makes(iid, index, a.effects);
       const buys = food.net <= 0.5 && extra ? h.unlocks([extra]) : null;
+      // (A land given up is tapped for its own mana first: that mana waits in the pool.)
+      const own = buys && !h.view.cards[food.iid].tapped && landLine(h.chars(food.iid)?.typeLine) ? h.landMana(food.iid) : null;
+      if (buys && own && buys.gain + food.net > 2) return { worth: food.net + buys.gain, why: `tap ${h.name(food.iid)}, then give it up to ${name} for the mana of ${buys.name}`, tap: { iid: food.iid, index: own.index } };
       return { worth: food.net + (buys && buys.gain + food.net > 2 ? buys.gain : 0), why: `give up ${h.name(food.iid)} to ${name}${buys ? ` for the mana of ${buys.name}` : ''}`, food: food.iid };
     }
     const idle = h.idle(a.effects, iid, a.costs);
