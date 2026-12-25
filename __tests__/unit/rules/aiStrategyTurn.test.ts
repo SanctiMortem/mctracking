@@ -6,6 +6,7 @@ import { viewFor } from '@/game/view';
 import { AiPlayer } from '@/rules/ai/player';
 import { answerGrade, engineWorth, losesLater } from '@/rules/ai/threats';
 import { turnPlans, type Play } from '@/rules/ai/turn';
+import type { RulesAction } from '@/rules/engine/live';
 import type { Ability, CardBehaviour, Effect, ObjectSpec } from '@/rules/behaviour/types';
 import { rec, spell, table, type CardSpec } from './liveZonesKit';
 import type { LiveTable } from './liveTable';
@@ -30,6 +31,7 @@ const CARDS: Record<string, CardSpec> = {
   'Card Beast': ['Creature — Beast', '', ['3', '3'], 3, '{2}{G}'],
   'Dread Queen': ['Creature — Praetor', '', ['4', '7'], 7, '{6}{G}'],
   'Wide Wurm': ['Creature — Wurm', '', ['15', '15'], 11, '{10}{G}'],
+  'Sky Terror': ['Creature — Dragon', '', ['5', '4'], 5, '{4}{G}'],
   Hexer: ['Instant', '', undefined, 1, '{G}'],
   'Stone Idol': ['Creature — Golem', '', ['3', '3'], 3, '{3}'],
   'Shield All': ['Instant', '', undefined, 2, '{1}{G}'],
@@ -54,6 +56,8 @@ const RECS: Record<string, CardBehaviour> = {
   'Dread Queen': rec('Dread Queen', [{ kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'each', types: ['creature'], controller: 'opponent' }, power: -2, toughness: -2, layer: '7c' } } as Ability]),
   // Target creature gains hexproof until end of turn.
   Hexer: spell('Hexer', [{ kind: 'grant', what: creature, keywords: ['hexproof'], duration: 'end_of_turn' }]),
+  // Whenever another creature enters under your control, this deals damage equal to that creature's power to any target.
+  'Sky Terror': rec('Sky Terror', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'another', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'damage', to: 'any_target', amount: { stat: 'power', of: { quantifier: 'that' } } } as Effect] } as Ability]),
   'Stone Idol': rec('Stone Idol', [{ kind: 'keyword', name: 'indestructible' }]),
   // Permanents you control gain hexproof and indestructible until end of turn.
   'Shield All': spell('Shield All', [{ kind: 'grant', what: { quantifier: 'each', noun: 'permanent', controller: 'you' }, keywords: ['hexproof', 'indestructible'], duration: 'end_of_turn' }]),
@@ -167,5 +171,19 @@ describe('the computer', () => {
   it('a creature that would die as it arrives is kept', () => {
     expect(decide(game(['Bear'], F(2), ['Dread Queen']))).not.toMatchObject({ kind: 'cast' });
     expect(decide(game(['Card Beast'], F(3), ['Dread Queen']))).toMatchObject({ kind: 'cast' });
+  });
+  it("a trigger's damage counted from the creature that entered goes where it kills, else to the player", () => {
+    const at = (theirs: string[]) => {
+      const g = game(['Bear'], [...F(2), 'Sky Terror'], theirs);
+      const p = ai(g);
+      for (let i = 0; i < 12; i++) {
+        const a = p.decide(viewFor(g.t, 0));
+        if (g.snap.pending?.kind === 'targets') return (a as Extract<RulesAction, { kind: 'answer' }>).answer;
+        g.act(a ?? { kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+      }
+      return 'no question';
+    };
+    expect(at(['Giant', 'Ogre'])).toEqual(['p1']);
+    expect(String(at(['Giant', 'Elf']))).toMatch(/^c\d+$/);
   });
 });

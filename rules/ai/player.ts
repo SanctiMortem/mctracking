@@ -947,6 +947,14 @@ export class AiPlayer implements Opponent {
     return n;
   }
 
+  /** The damage of a trigger that counts something ("damage equal to that creature's power"), with what set it off. */
+  private damageNow(view: TableState, effects: Effect[], source: string | null, context: { iid?: string } | undefined): number | null {
+    if (!context?.iid) return null;
+    const env = condEnv(this.uctx(view, source));
+    for (const e of flat(effects)) if (e.kind === 'damage' && typeof e.amount !== 'number') try { return evalAmount(e.amount, { ...env, context: { ...context } }) ?? null; } catch { return null; }
+    return null;
+  }
+
   /**
    * Would a damage spell or a fight kill something of theirs? Known damage: some creature of theirs that it may hit with
    * that much toughness or less (damage marked counted). A fight: one of mine with the power to kill one of theirs. Unknown: yes.
@@ -1864,11 +1872,11 @@ export class AiPlayer implements Opponent {
   }
 
   /** The spell or ability whose targets or cost it is being asked about: on the stack, or still being announced. */
-  private announced(view: TableState, s: RulesSnapshot): { iid: string | null; effects: Effect[]; x?: number } | null {
+  private announced(view: TableState, s: RulesSnapshot): { iid: string | null; effects: Effect[]; x?: number; context?: { iid?: string } } | null {
     const p = s.pending;
     if (p?.kind === 'targets') {
       const item = s.stack.items.find((i) => i.id === p.itemId);
-      return item ? { iid: item.source.iid, effects: item.effects, x: item.cast?.x } : null;
+      return item ? { iid: item.source.iid, effects: item.effects, x: item.cast?.x, context: item.context } : null;
     }
     const act = p?.kind === 'replay' ? p.action : null;
     if (act?.kind === 'cast') return { iid: act.iid, effects: this.withModes(view, this.spellEffects(view, act.iid), act.iid), x: act.info?.x };
@@ -2131,7 +2139,7 @@ export class AiPlayer implements Opponent {
           // Known damage: the most valuable target it kills first (a 3-damage spell takes the 3/3, not the 7/7).
           const item = this.announced(view, s);
           const eff = item ? withX(item.effects, item.x ?? this.pendingX) : [];
-          const dmg = harmful && item ? this.damageAmount(eff) : null;
+          const dmg = harmful && item ? this.damageAmount(eff) ?? this.damageNow(view, eff, item.iid, item.context) : null;
           const killable = (i: string) => dmg !== null && view.cards[i] && this.T(chars, i) - (s.overlay.damage?.[i] ?? 0) <= dmg;
           // "Destroy" does nothing to an indestructible permanent (702.12b): the last choice.
           const destroys = !!item && JSON.stringify(item.effects).includes('"kind":"destroy"');
