@@ -798,6 +798,28 @@ export class AiPlayer implements Opponent {
     return beside;
   }
 
+  /** The card an "as X enters" question is about: X of its own on the stack or among its cards. */
+  private entering(view: TableState, s: RulesSnapshot, name: string): string | null {
+    const top = [...s.stack.items].reverse().find((x) => x.controller === this.seat && x.source.name === name);
+    return top?.source.iid ?? Object.keys(view.cards).find((i) => view.cards[i].owner === this.seat && this.nameOf(view, i) === name && !view.players[this.seat].zones.graveyard.includes(i)) ?? null;
+  }
+
+  /**
+   * What to give up to devour N (702.82a), the least valuable first: enough to survive entering, then each one worth
+   * less than the N +1/+1 counters it becomes; never the commander, and of its lands a third at most.
+   */
+  private toDevour(view: TableState, chars: CharsOf, among: string[], n: number, iid: string | null): string[] {
+    const tough = Number(view.defs[view.cards[iid ?? '']?.defId]?.toughness ?? 1);
+    const need = tough > 0 || n <= 0 ? 0 : Math.ceil((1 - tough) / n);
+    const cost = (i: string) => this.threat(view, chars, i);
+    const food = among.filter((i) => i !== iid && view.cards[i] && !view.cards[i].commander).sort((a, b) => cost(a) - cost(b));
+    const lands = food.filter((i) => landCard(view, i));
+    const spare = new Set([...food.filter((i) => !lands.includes(i)), ...lands.slice(0, Math.floor(lands.length / 3))]);
+    const fit = food.filter((i) => spare.has(i));
+    if (fit.length < need) return [];
+    return fit.filter((i, k) => k < need || cost(i) < 1.2 * n);
+  }
+
   /** A card with ninjutsu, and a creature of its own that can attack this turn (untapped, not summoning sick). */
   private holdForNinjutsu(view: TableState, chars: CharsOf, iid: string, ours: string[]): boolean {
     const ninja = (this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && (a.zone ?? 'hand') === 'hand');
@@ -1184,6 +1206,9 @@ export class AiPlayer implements Opponent {
       if (!permanent && (!raw.length || hasUnread(raw) || (spellAb?.kind === 'spell' && hasUnread(spellAb.additionalCosts)))) { no('by hand: the engine can\u2019t read it all'); continue; }
       // Champion (702.72a): with nothing to champion it is sacrificed as it enters.
       if (permanent && !this.canChampion(view, chars, iid, ours)) { no('nothing to champion'); continue; }
+      // A 0/0 with devour and nothing it would give up: it dies as it enters.
+      const eats = permanent && Number(def.toughness) <= 0 ? this.bOf(view, iid)?.faces[0]?.abilities.flatMap((a) => (a.kind === 'keyword' && /^devour$/i.test(a.name) ? [String(a.param ?? '').match(/^(?:([a-z]+) )?(\d+)$/i)] : []))[0] : undefined;
+      if (eats && !this.toDevour(view, chars, me.zones.battlefield.filter((i) => new RegExp(`\\b${eats[1] ?? 'creature'}\\b`, 'i').test(chars(i)?.typeLine ?? '')), Number(eats[2]), iid).length) { no('nothing to devour: it would die'); continue; }
       if (permanent && this.skipThisTurn) { no('not developing this turn'); continue; }
       // A Ninja is kept for combat in main 1 while a creature of its own can attack (it comes in by ninjutsu instead).
       if (view.step === 'main1' && (iid === this.ninjaWaits || (me.zones.hand.includes(iid) && this.holdForNinjutsu(view, chars, iid, ours)))) { no('held for ninjutsu'); continue; }
@@ -1767,6 +1792,8 @@ export class AiPlayer implements Opponent {
         if (idle) { set(`no (${idle})`); return false; }
         // Its own creatures aren't tapped for an effect on an opponent's turn, while they may have to block.
         if (about && about.controller === this.seat && view.activeSeat !== this.seat && about.effects.some((e) => e.kind === 'tap' && e.what.controller === 'you' && e.what.quantifier !== 'this')) { set('no (my creatures may have to block)'); return false; }
+        // "(You then do it by hand)": nobody does it for the computer, and what it would replace is lost.
+        if (/\bby hand\b/i.test(q.text)) { set('no (the engine can\u2019t do it for me)'); return false; }
         set('yes'); return true;
       }
       case 'pay': {
@@ -1904,12 +1931,14 @@ export class AiPlayer implements Opponent {
           const futile = (i: string) => ((destroys || dmg !== null) && !!view.cards[i] && this.kw(chars, i, 'indestructible')) || spared(i);
           // Help that lasts the turn goes to a creature that can still attack.
           const forNow = !harmful && flat(eff).some((e) => (e.kind === 'rule' && (e.rule as { action?: string }).action === 'be_blocked') || ((e.kind === 'pump' || e.kind === 'grant') && e.duration === 'end_of_turn'));
+          // A token copy of a legendary permanent of its own is one too many (704.5j).
+          const copies = !harmful && flat(eff).some((e) => e.kind === 'create_token' && !!e.token.copyOf && !e.token.exceptions?.notLegendary);
           const untaps = !harmful && flat(eff).some((e) => e.kind === 'untap');
           // A player among the targets ("any target"): when it is lethal, or when no creature would die of it.
           const life = (i: string) => view.players[ctl(i) ?? -1]?.life ?? 99;
           const tv = (i: string) => (/^p\d+$/.test(i) ? (harmful && dmg !== null ? (life(i) <= dmg ? 1000 : 60 - life(i) * 0.1) : 0)
             : harmful && ctl(i) !== this.seat ? this.threat(view, chars, i) + this.targetBonus(view, chars, i) + (futile(i) || this.warded(view, chars, i, this.available(view)) ? -200 : killable(i) ? 100 : 0)
-            : val(i) + (untaps && view.cards[i]?.tapped ? 100 : 0) + (forNow && this.attackReady(view, chars, i) ? 100 : 0));
+            : val(i) + (untaps && view.cards[i]?.tapped ? 100 : 0) + (forNow && this.attackReady(view, chars, i) ? 100 : 0) - (copies && ctl(i) === this.seat && /\bLegendary\b/.test(chars(i)?.typeLine ?? '') ? 200 : 0));
           const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           for (const i of sorted.slice(0, 5)) this.note(`pick:${i}`, 'target', i, spared(i) ? 'it would do nothing to it' : futile(i) ? 'indestructible' : undefined, tv(i));
           const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));
@@ -1926,6 +1955,20 @@ export class AiPlayer implements Opponent {
           const free = (i: string) => (landCard(view, i) ? -1 : view.defs[view.cards[i]?.defId]?.manaValue ?? 0);
           const pick = [...q.among].sort((a, b) => free(b) - free(a)).slice(0, Math.max(1, q.min));
           set(`hide ${pick.map((p) => this.nameOf(view, p)).join(', ')}`);
+          return pick;
+        }
+        // Conspire (702.78a): two creatures or none, never ones that could attack yet.
+        if (/\bconspire\b/i.test(ask) && q.max === 2) {
+          const spare = q.among.filter((i) => view.activeSeat !== this.seat || view.step === 'main2' || !this.attackReady(view, chars, i)).sort((a, b) => val(a) - val(b));
+          const pick = spare.length >= 2 ? spare.slice(0, 2) : [];
+          set(`conspire: ${pick.length ? `tap ${pick.map((p) => this.nameOf(view, p)).join(', ')}` : 'no'}`);
+          return pick;
+        }
+        // Devour (702.82a).
+        const devour = ask.match(/\bdevour (?:[a-z]+ )?(\d+)\b.* as (.+) enters, sacrifice which/i);
+        if (devour) {
+          const pick = this.toDevour(view, chars, q.among, Number(devour[1]), this.entering(view, s, devour[2]));
+          set(`give up ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'} (devour)`);
           return pick;
         }
         // Creatures tapped as a price: those that do least untapped (can't attack anyway, then the least valuable).
@@ -2041,6 +2084,17 @@ export class AiPlayer implements Opponent {
       if (blocker) this.plannedBlocks.delete(blocker);
       this.lastWhy = `block ${q.options[k]}`;
       return k;
+    }
+    // A creature type for the creature cards coming back of it: the one its graveyard has most of.
+    if (/creature type/i.test(text)) {
+      const top = snapOf(view)?.stack.items.at(-1);
+      const back = top && JSON.stringify(top.effects ?? []).match(/"kind":"return_from_graveyard"[^]*?"ofChosen"/);
+      if (back) {
+        const dead = view.players[this.seat].zones.graveyard.filter((i) => /\bCreature\b/.test(frontType(view.defs[view.cards[i]?.defId]?.typeLine)));
+        const has = (i: string, o: string) => ((view.defs[view.cards[i].defId]?.typeLine ?? '').split(' // ')[0].split(' — ')[1] ?? '').split(' ').includes(o);
+        const best = q.options.map((o, i) => ({ i, n: dead.reduce((k, d) => k + (has(d, o) ? 1 + this.value(view, chars, d) : 0), 0) })).sort((a, b) => b.n - a.n)[0];
+        if (best && best.n > 0) { this.lastWhy = `creature type ${q.options[best.i]} (what comes back)`; return best.i; }
+      }
     }
     const COLOURS: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     if (q.options.length >= 2 && q.options.every((o) => COLOURS[o.toLowerCase()])) {

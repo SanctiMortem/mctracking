@@ -1038,3 +1038,73 @@ describe('PC-62: ninjutsu, the swap weighed for what it gives and gives up', () 
     expect(say(['Shade', 'Pup'], 2, ['Pup'], ['Colossus'])).toMatch(/^cast Pup/);
   });
 });
+
+describe('PC-65: spells that are certain to do nothing', () => {
+  const inYard = (g: LiveTable, seat: number, ...names: string[]) => {
+    for (const n of names) { const id = g.t.players[seat].zones.hand.find((i) => g.t.defs[g.t.cards[i].defId].name === n)!; g.t = { ...g.t, players: g.t.players.map((p) => (p.seat === seat ? { ...p, zones: { ...p.zones, hand: p.zones.hand.filter((i) => i !== id), graveyard: [...p.zones.graveyard, id] } } : p)) }; }
+    return g;
+  };
+  const creatureCard = { types: ['creature'], noun: 'card', zone: 'graveyard', controller: 'you' } as const;
+  const casts = (effects: Effect[], field: string[] = [], theirs: string[] = [], dead: string[] = [], extra: Record<string, CardSpec> = {}) => {
+    const g = inYard(scene(['Rite', ...dead], ['Forest', ...field], theirs, { Rite: SORC('{G}', 1), ...extra }, { Rite: spell('Rite', effects) }), 0, ...dead);
+    const p = ai(g);
+    const a = decide(g, p);
+    return { cast: a?.kind === 'cast' && a.iid === g.hand('Rite'), p, g };
+  };
+  it('up to two creature cards of small total mana value, then counters "on one of them"', () => {
+    const rite: Effect[] = [{ kind: 'return_from_graveyard', what: { quantifier: 'up_to_target', ...creatureCard, count: 2, totalManaValue: { op: '<=', value: 3 } } as never, to: 'battlefield' }, { kind: 'add_counters', what: { quantifier: 'one_of_those' }, counter: 'menace', amount: 1 }];
+    expect(casts(rite).cast).toBe(false);
+    expect(casts(rite, [], [], ['Colossus']).cast).toBe(false);
+    expect(casts(rite, [], [], ['Bully']).cast).toBe(true);
+  });
+  it('creature cards of a chosen type: none in the graveyard; else the type that comes back is chosen', () => {
+    const back = (quantifier: string): Effect => ({ kind: 'return_from_graveyard', what: { quantifier, ...creatureCard, ofChosen: 'creature_type' } as never, to: 'battlefield' });
+    const rite: Effect[] = [{ kind: 'choose', who: 'you', choice: 'creature_type' }, { kind: 'if', condition: { kind: 'foretold' }, then: [back('each')], else: [back('up_to')] }];
+    expect(casts(rite, ['Mouse', 'Mouse']).cast).toBe(false);
+    const r = casts([rite[0], back('each')], ['Mouse', 'Mouse'], [], ['Brute']);
+    expect(r.cast).toBe(true);
+    for (let i = 0; i < 8 && r.g.question?.kind !== 'choose_option'; i++) { const seat = r.g.snap.pending?.seat ?? r.g.snap.stack.priority ?? 0; r.g.t = aiStep(r.g.t, seat, seat === 0 ? r.p : ai(r.g, 1), r.g.behaviourOf)!.events.reduce(apply, r.g.t); }
+    decide(r.g, r.p);
+    expect(r.p.why).toMatch(/^creature type Ogre/);
+  });
+  it('a number the board makes 0: tokens for each, a search for as many as are tapped', () => {
+    const forEach: Effect[] = [{ kind: 'create_token', who: 'you', amount: { countOf: { quantifier: 'each', controller: 'you', subtypes: ['Mouse'] } }, token: { name: 'Mouse', power: '1', toughness: '1', types: ['creature', 'Mouse'] } } as Effect];
+    expect([casts(forEach).cast, casts(forEach, ['Mouse']).cast]).toEqual([false, true]);
+    const seek: Effect[] = [{ kind: 'search_library', who: 'you', what: { quantifier: 'a', noun: 'card', types: ['land'], supertypes: ['basic'] }, countAmount: { countOf: { quantifier: 'each', types: ['creature'], controller: 'you', is: ['tapped'] } }, upTo: true, to: 'battlefield', shuffle: true } as Effect];
+    expect(casts(seek, ['Mouse']).cast).toBe(false);
+  });
+  it('a token copy: not of its only creature when that is legendary, and never of the legendary one', () => {
+    const copy: Effect[] = [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: { quantifier: 'target', controller: 'you', types: ['creature'] } } } as Effect];
+    expect(casts(copy, ['Boss']).cast).toBe(false);
+    const r = casts(copy, ['Boss', 'Mouse']);
+    expect(r.cast).toBe(true);
+    r.g.act({ kind: 'cast', seat: 0, iid: r.g.hand('Rite'), pay: { self: true } } as RulesAction);
+    expect(picks(r.g, r.p)).toEqual(r.g.field('Mouse'));
+  });
+  it('goad when they are all goaded already', () => {
+    const goad: Effect[] = [{ kind: 'keyword_action', name: 'goad', what: { quantifier: 'each', types: ['creature'], controller: 'opponent' } } as Effect];
+    expect(casts(goad, [], ['Mouse']).cast).toBe(true);
+    const g = scene(['Rite'], ['Forest'], ['Mouse'], { Rite: SORC('{G}', 1) }, { Rite: spell('Rite', goad) });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Rite'), pay: { self: true } } as RulesAction);
+    for (let i = 0; i < 4 && g.snap.stack.items.length; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    const view = viewFor(g.t, 0), p = ai(g);
+    expect((p as unknown as { idle(v: unknown, e: Effect[], i: null): string | null }).idle(view, goad, null)).toBe('they are goaded already');
+  });
+  it('a 0/0 with devour gives up lands enough to live, and isn\'t cast with nothing to give up', () => {
+    const extra: Record<string, CardSpec> = { Maw: ['Creature — Leviathan', 'Devour land 3', ['0', '0'], 1, '{G}'] }, recs = { Maw: rec('Maw', [kw('devour', 'land 3')]) };
+    const few = scene(['Maw'], ['Forest'], [], extra, recs);
+    expect(decide(few, ai(few))?.kind).toBe('pass');
+    const g = scene(['Maw'], Array(9).fill('Forest'), [], extra, recs), p = ai(g);
+    for (let i = 0; i < 10 && !g.field('Maw').length; i++) { const seat = g.snap.pending?.seat ?? g.snap.stack.priority ?? 0; g.t = aiStep(g.t, seat, seat === 0 ? p : ai(g, 1), g.behaviourOf)!.events.reduce(apply, g.t); }
+    expect(g.t.cards[g.field('Maw')[0]].counters['+1/+1']).toBe(9);
+    expect(g.field('Forest')).toHaveLength(6);
+  });
+  it('conspire taps two creatures or none; a replacement only a player can carry out is declined', () => {
+    const g = scene([], ['Mouse', 'Mouse', 'Boss'], []);
+    const q = { kind: 'choose_objects', seat: 0, among: [...g.field('Boss'), ...g.field('Mouse')], min: 0, max: 2, text: 'A: Rite — conspire: tap two untapped creatures you control that share a colour with it to copy it?' };
+    expect((ask(g, q) as string[]).length).toBe(0); // they can still attack
+    g.t = { ...g.t, step: 'main2' };
+    expect([...(ask(g, q) as string[])].sort()).toEqual([...g.field('Mouse')].sort());
+    expect(ask(g, { kind: 'may', seat: 0, text: 'A: Relic — replace drawing 3 cards with its effect? (you then do it by hand)' })).toBe(false);
+  });
+});

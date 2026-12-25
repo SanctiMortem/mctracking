@@ -106,6 +106,9 @@ export function fittingCount(spec: ObjectSpec, cx: UsefulCtx): number | null {
   if (!COUNTABLE.has(spec.quantifier)) return null;
   const zone = spec.zone ?? 'battlefield';
   if (zone === 'stack') return null;
+  // "With total mana value 3 or less": each of them has that much or less, and that is all that matters for "none at all".
+  const total = spec.totalManaValue;
+  if (total) return fittingCount({ ...spec, totalManaValue: undefined, ...(total.op === '<=' && typeof total.value === 'number' ? { stats: [...(spec.stats ?? []), { stat: 'mana_value', op: '<=', value: total.value }] } : {}) } as ObjectSpec, cx) === 0 ? 0 : null;
   // A cost that moves cards can feed the zone this effect looks in (sacrifice a creature: return a creature card).
   if (zone !== 'battlefield' && (cx.costs ?? []).some((c) => MOVING_COSTS.has(c.kind) || c.kind === 'one_of')) return null;
   if (HIDDEN_ZONES.has(zone)) {
@@ -122,7 +125,16 @@ export function fittingCount(spec: ObjectSpec, cx: UsefulCtx): number | null {
   // (Not about one object: how many to choose, and the "or a player" part. "Target … or player" can always hit a player.)
   if (spec.orPlayer) return null;
   const n = evalAmount({ countOf: { ...spec, quantifier, count: undefined, min: undefined, countAmount: undefined } as ObjectSpec }, condEnv(cx));
+  // "Of the chosen type", not chosen yet: none of any type is none.
+  if (n === null && spec.ofChosen) return fittingCount({ ...spec, ofChosen: undefined }, cx) === 0 ? 0 : null;
   return n;
+}
+
+/** A number the engine counts now ("for each Elf you control") that is 0; false for one an earlier part of the same effect, or a cost, still makes. */
+function countsNone(a: Amount | undefined, cx: UsefulCtx): boolean {
+  if (a === undefined || (typeof a === 'object' && /"ref"|"quantifier":"(?:this|that|one_of_those|chosen_this_way)"/.test(JSON.stringify(a)))) return false;
+  if (typeof a === 'object' && (cx.costs ?? []).some((c) => MOVING_COSTS.has(c.kind) || c.kind === 'one_of')) return false;
+  return amountNow(a, cx) === 0;
 }
 
 /** A number the effect uses, when the engine knows it now (null: X, or something only the resolution knows). */
@@ -203,7 +215,25 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
     case 'keyword_action':
       // 701.46a: adapt does nothing with a +1/+1 counter already on it.
       if (e.name === 'adapt' && cx.sourceIid && (cx.view.cards[cx.sourceIid]?.counters?.['+1/+1'] ?? 0) > 0) return 'it has +1/+1 counters already';
-      return isSpec(e.what) ? none(e.what, `nothing to ${e.name}`) : null;
+      if (!isSpec(e.what)) return null;
+      // 701.15: creatures goaded already gain nothing by it.
+      if (e.name === 'goad' && ['each', 'target', 'up_to_target', 'any_number_target'].includes(e.what.quantifier)) {
+        const n = fittingCount(e.what, cx);
+        const free = cx.ev.table.players.flatMap((p) => p.zones.battlefield).filter((i) => cx.view.cards[i]?.controller !== cx.seat && /\bCreature\b/i.test(cx.chars(i)?.typeLine ?? '') && !cx.chars(i)?.goaded);
+        if (n !== null && n > 0 && e.what.controller === 'opponent' && !free.length) return 'they are goaded already';
+      }
+      return none(e.what, `nothing to ${e.name}`);
+    case 'create_token': {
+      if (countsNone(e.amount, cx)) return 'makes no tokens';
+      // A copy of a legendary permanent of its own: one of the two goes (704.5j).
+      const of = e.token.copyOf;
+      if (!of || e.token.exceptions?.notLegendary || !COUNTABLE.has(of.quantifier)) return null;
+      const n = fittingCount(of, cx);
+      if (n === 0) return 'nothing to copy';
+      const who = seatsOf(e.who, cx);
+      return n !== null && who?.length === 1 && who[0] === cx.seat && fittingCount({ ...of, controller: of.controller ?? 'you', supertypes: [...(of.supertypes ?? []), 'legendary'] }, cx) === n ? 'only legendary permanents of mine to copy' : null;
+    }
+    case 'add_mana': return countsNone(e.amount, cx) ? 'makes no mana' : null;
     case 'draw': {
       const n = amountNow(e.amount, cx);
       if (n === 0) return 'draws no cards';
@@ -247,7 +277,9 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
         const w = seqNothing(e.else, cx);
         return w ? `its condition is false, and ${w}` : null;
       }
-      return null;
+      // Not known: nothing when neither way does anything.
+      const then = seqNothing(e.then, cx);
+      return then && (!e.else?.length || seqNothing(e.else, cx)) ? then : null;
     }
     case 'may': {
       // "If you don't, …" may still do something.
@@ -303,6 +335,7 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
 
 /** A library search: nothing to find in an empty library, or in one whose every card the computer knows and none fits. */
 function searchNothing(e: Extract<Effect, { kind: 'search_library' }>, cx: UsefulCtx): string | null {
+  if (countsNone(e.countAmount, cx)) return 'searches for no cards';
   if (e.alsoFrom?.length) return null;
   const seats = seatsOf(e.who, cx);
   if (!seats || seats.length !== 1) return null;
@@ -321,8 +354,12 @@ export function seqNothing(effects: Effect[], cx: UsefulCtx): string | null {
   for (const e of effects) {
     // "Target opponent": only says who; what is done to them comes next.
     if (e.kind === 'target' && effects.length > 1) continue;
+    // "Choose a creature type": what is done with it comes next.
+    if (e.kind === 'choose' && e.choice !== 'object' && effects.length > 1) continue;
     // "… for each card exiled this way", after effects that all do nothing: none.
-    const w: string | null = first && /"ref":"[a-z_]+_this_way"/.test(JSON.stringify(e)) && e.kind !== 'if' ? first : doesNothing(e, cx);
+    const w: string | null = first && /"ref":"[a-z_]+_this_way"/.test(JSON.stringify(e)) && e.kind !== 'if' ? first
+      // "Put a counter on one of them": of what the effects before it moved or made, which is nothing.
+      : first && isSpec((e as { what?: unknown }).what) && ['one_of_those', 'chosen_this_way'].includes((e as { what: ObjectSpec }).what.quantifier) ? first : doesNothing(e, cx);
     if (w === null) return null;
     first ??= w;
   }
