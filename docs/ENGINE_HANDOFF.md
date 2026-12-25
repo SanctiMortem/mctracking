@@ -142,7 +142,7 @@ Goal: the 511 cards of the app's 12 new decks (list: `rules/data/generated/new-c
 **Open after this push**
 1. Not tried on real phones.
 2. Still by hand on new cards (each has a specific note; full list per deck in the session note `new-decks-not-clean.md`): piles, "end the turn", harness, the Ring tempts you, Cases, boast twice, suspend (runs since 019b8ff), battles, Roxanne's token and mana, "creature that saddled it this turn", a few one-off wordings.
-3. Underpaid casts are accepted with a note (deliberate, manual-first), including a commander recast with too few lands.
+3. Underpaid casts are accepted with a note (deliberate, manual-first), including a commander recast with too few lands. Since 2026-12-25 not with a kicker or another chosen extra cost: the mana offered must cover it or the cast is taken back (601.2h).
 4. A card in exile with no permission the engine sees can still be cast, with a note (not refused: the engine can't see every permission).
 5. ~~Tokens added by a doubler, "plus an additional token" or "instead" are not seen by later instructions of the same resolution; token copies neither.~~ Fixed 2026-12-24: later instructions act on them (J-68) and count them ("+X/+0, where X is the number of artifacts you control"; an order to choose is asked once, before the count; play council).
 6. ~~Hearthhull's 8+ trigger rechecks its counters on resolution (should not); record is in `app-024.json`.~~ Fixed 2026-12-24 (J-26).
@@ -305,3 +305,15 @@ PC-nn, numbers, and each deck's signature interactions: `docs/PLAY_COUNCIL_DEC24
   `activeStatics` reads must be part of what invalidates it (`playCouncilCacheReview.test.ts`).
 - **When the engine is stuck**: the computer passes over the play that jammed it; Try again a second time takes the item off the
   stack to be done by hand, or starts the next turn.
+
+## Interactions council (2026-12-25)
+
+Twelve decks the earlier councils covered least, 213 interactions against the Comprehensive Rules, and the open questions of the
+earlier councils (J-22, J-66, J-75, Goreclaw, Inscription of Abundance). Verdicts, faults, what the table must show, what is left
+open: `docs/INTERACTIONS_COUNCIL.md`.
+
+- **"One or more" triggers**: each new verb in a resolution is a new event (`newEvent` in a record marks two with the same verb).
+- **"It / that creature"** is the last object the ability itself named, else nothing: `rules/COUNCIL.md` 18q.
+- **Power and toughness** of a permanent that isn't a creature: none for the rules (`noPt`), printed numbers for the board (`Chars.box`).
+- **A permission to cast** ends when the card changes zone (400.7).
+- **Scute Swarm** boards past about 100 tokens are still slow (seconds per landfall on a Mac).
