@@ -59,15 +59,31 @@ const LOSS_NAMES: Record<LossReason, string> = {
   empty_library: 'drew from an empty library', conceded: 'conceded', card_effect: 'a card says so',
 };
 
-export function describe(before: TableState, event: TableEvent): string {
+/** " (Ana)": whose it was, at a table with more than one player (the line's actor may be someone else). */
+const whose = (state: TableState, seat: number) => (state.players.length > 1 && state.players[seat] ? ` (${state.players[seat].name})` : '');
+
+/** The line with who acted in front ("Ana: Cast Bear"), unless it already says whom it is about: "Drew 2 cards (Beto)". */
+export function withActor(text: string, actor: string | undefined, players: string[]): string {
+  if (!text || !actor || text.startsWith(actor) || players.some((p) => text.startsWith(`${p} `) || text.endsWith(` (${p})`))) return text;
+  return `${actor}: ${text}`;
+}
+
+const isCreature = (state: TableState, iid: string) => {
+  const c = state.cards[iid];
+  const def = c ? state.defs[c.copyOf ?? c.defId] : undefined;
+  return !!c && (c.faceDown || /\bCreature\b/.test(def?.faces?.[c.faceIndex ?? 0]?.typeLine ?? def?.typeLine ?? ''));
+};
+
+/** `was`: where a moved card really was, when `before` is one seat's view (a card in another hand isn't found there). The zone it leaves is public. */
+export function describe(before: TableState, event: TableEvent, was?: { zone: ZoneId; seat: number } | null): string {
   switch (event.type) {
     case 'shuffle':
       return 'Shuffled the library';
     case 'draw':
-      return event.count === 1 ? 'Drew a card' : `Drew ${plural(event.count, 'card')}`;
+      return `${event.count === 1 ? 'Drew a card' : `Drew ${plural(event.count, 'card')}`}${whose(before, event.seat)}`;
     case 'mill':
       // 701.17b: as many as the library held.
-      return `Milled ${plural(Math.min(event.count, before.players[event.seat]?.zones.library.length ?? event.count), 'card')}`;
+      return `Milled ${plural(Math.min(event.count, before.players[event.seat]?.zones.library.length ?? event.count), 'card')}${whose(before, event.seat)}`;
     case 'move': {
       const from = event.iids.length > 0 ? locate(before, event.iids[0])?.zone : undefined;
       // Entering face down (manifest, cloak) or cast face down (morph, disguise): nobody reads its name.
@@ -94,6 +110,13 @@ export function describe(before: TableState, event: TableEvent): string {
         const where = event.where === 'bottom' ? 'bottom' : 'top';
         if (event.random) return `Put ${names(before, [...event.iids].sort((a, b) => cardName(before, a).localeCompare(cardName(before, b))))} on the ${where} of the library in a random order`;
         return `Put ${what} on the ${where} of the library`;
+      }
+      if (event.to === 'graveyard' && event.iids.length) {
+        const left = was ?? locate(before, event.iids[0]);
+        // 701.9a: from a hand it is a discard, but not a spell leaving the stack (its card waits in the hand).
+        if (left?.zone === 'hand' && !event.resolved) return `Discarded ${what}${whose(before, left.seat)}`;
+        if (from === 'battlefield' && event.sacrifice) return `${what} ${event.iids.length > 1 ? 'were' : 'was'} sacrificed`;
+        if (from === 'battlefield' && event.iids.every((i) => isCreature(before, i))) return `${what} died`;
       }
       if (from) return `${what}: ${ZONE_NAMES[from]} → ${ZONE_NAMES[event.to]}`;
       return `${what} → ${ZONE_NAMES[event.to]}`;
@@ -177,14 +200,16 @@ export function describe(before: TableState, event: TableEvent): string {
     case 'dungeon_completed':
       return `Completed ${before.players[event.seat]?.dungeon?.name ?? 'a dungeon'}`;
     case 'player_lost':
-      return event.reason === 'conceded' ? 'Conceded' : `Lost the game (${LOSS_NAMES[event.reason]})`;
+      return before.players.length > 1 && before.players[event.seat]
+        ? `${before.players[event.seat].name} ${event.reason === 'conceded' ? 'conceded' : `lost the game (${LOSS_NAMES[event.reason]})`}`
+        : event.reason === 'conceded' ? 'Conceded' : `Lost the game (${LOSS_NAMES[event.reason]})`;
     case 'life':
       // Whose life, when the table has more than one player (the line's actor may be someone else).
       return `Life ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
     case 'player_counter':
       return `${event.kind[0].toUpperCase()}${event.kind.slice(1)} counters ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}${before.players.length > 1 && before.players[event.seat] ? ` (${before.players[event.seat].name})` : ''}`;
     case 'poison':
-      return `Poison ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}`;
+      return `Poison ${event.delta > 0 ? '+' : '−'}${Math.abs(event.delta)}${whose(before, event.seat)}`;
     case 'commander_damage': {
       // 708.5: a commander that is face down on the battlefield isn't named (with two commanders, nobody learns which it is).
       const owner = Number(event.commander.slice(0, event.commander.indexOf(':'))), defId = event.commander.slice(event.commander.indexOf(':') + 1);

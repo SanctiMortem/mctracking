@@ -25,14 +25,17 @@ import { shownDef, viewerName } from '@/game/faceDown';
 import { handViewers } from '@/game/view';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { RulesControls } from '@/hooks/useRulesEngine';
-import { effectKindWords, SKIP_KINDS, type HandEdit, type SkipWhat } from '@/rules/engine/byHand';
+import { SKIP_KINDS, type HandEdit, type SkipWhat } from '@/rules/engine/byHand';
 import type { Continuous, PlayerEffect } from '@/rules/state/overlay';
 import type { Target } from '@/rules/stack/stack';
 
 import { counterIcons, isManaGlyph, MANA_FONT } from './cardIcons';
 import { Pip } from './ManaPips';
 import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
-import { tw } from './words';
+import { seenName } from './linked';
+import { pendingAll } from './pending';
+import { effectKind, fromWords, untilWords } from './stateWords';
+import { spanish, tw, twHas } from './words';
 
 const SEAT = 0;
 type Icon = keyof typeof Feather.glyphMap;
@@ -42,6 +45,13 @@ function useByHand(rules: RulesControls) {
   return (events?: TableEvent[], edit?: HandEdit) => rules.act({ kind: 'by_hand', seat: SEAT, ...(events?.length ? { events } : {}), ...(edit ? { edit } : {}) });
 }
 
+/** A card's name as this phone may read it: a face-down one it may not look at is "Face-down creature 1" (solo holds the computer's real card). */
+const nameOf = (state: TableState, iid: string) => (state.cards[iid]?.faceDown ? seenName(state, iid, SEAT) : viewerName(state, iid));
+/** "a regeneration shield · from Swamp Mage": what an effect is and the card it came from, when that is known. */
+const effectText = (state: TableState, e: Continuous) => {
+  const from = (e.source && state.cards[e.source] ? nameOf(state, e.source) : undefined) ?? ('sourceName' in e ? e.sourceName : undefined);
+  return [effectKind(e), from ? fromWords(from) : '', untilText(e.until)].filter(Boolean).join(' · ');
+};
 const zoneOf = (state: TableState, iid: string) => locate(state, iid)?.zone as string | undefined;
 const playerName = (state: TableState, seat: SeatId) => (seat === SEAT ? tw('byHand.you') : state.players[seat]?.name ?? tw('byHand.aPlayer'));
 const livePlayers = (state: TableState) => state.players.filter((p) => !p.lost);
@@ -91,7 +101,9 @@ function EndLine({ text, onEnd, label }: { text: string; onEnd: () => void; labe
 }
 
 const glyphOf = (kind: string) => counterIcons({ counters: { [kind]: 1 } })[0]?.glyph ?? '';
-const untilText = (u: string | undefined) => (u === 'end_of_turn' ? tw('byHand.untilEot') : u === 'permanent' || !u ? '' : u.replace(/_/g, ' '));
+const untilText = (u: string | undefined) => (u === 'end_of_turn' ? tw('byHand.untilEot') : u === 'permanent' || !u ? '' : spanish() ? untilWords(u) : u.replace(/_/g, ' '));
+/** A chosen colour in the app's language; anything else as it is kept. */
+const markWords = (key: string, v: string) => (key === 'color' && twHas(`layeredColour.${v}`) ? tw(`layeredColour.${v}`) : v);
 
 // ─── A card ───────────────────────────────────────────────────────────────────
 
@@ -127,7 +139,7 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
   const holder = locate(state, iid)?.seat ?? card.owner;
   // Never another player's hidden card: their hand, their library, a card face down in exile.
   const hidden = !mine && (zone === 'hand' || zone === 'library' || (card.faceDown && zone !== 'battlefield'));
-  const name = hidden ? tw('byHand.hiddenCard') : viewerName(state, iid);
+  const name = hidden ? tw('byHand.hiddenCard') : nameOf(state, iid);
   const field = zone === 'battlefield';
   // Another player's face-down permanent: no control or copy changes by hand (the table refuses them: they would show it).
   const blind = card.faceDown && card.controller !== SEAT;
@@ -138,8 +150,9 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
   const counterKinds = [...new Set([...(field ? FIELD_COUNTERS : zone === 'exile' ? EXILE_COUNTERS : []), ...Object.keys(card.counters)])];
   const effects = ((ov.effects ?? []) as Continuous[]).filter((e) => e.iid === iid || (e.kind === 'prevent' && e.toIid === iid));
   const delayed = (ov.delayed ?? []).filter((d) => d.objects.includes(iid) || d.tracked?.includes(iid) || d.source === iid);
+  const coming = delayed.length ? pendingAll(state, SEAT) : [];
   const chosen = Object.entries(card.chosen ?? {}).filter(([k]) => !ENGINE_KEYS.test(k));
-  const isClass = /\bClass\b/.test(def?.typeLine ?? '') || card.chosen?.level !== undefined;
+  const isClass = (!card.faceDown && /\bClass\b/.test(def?.typeLine ?? '')) || card.chosen?.level !== undefined;
   const others = livePlayers(state).filter((p) => p.seat !== card.controller);
   const copyables = field ? [...new Map(state.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !state.cards[x]?.faceDown).map((x) => [state.cards[x].copyOf ?? state.cards[x].defId, x] as const)).entries()].slice(0, 30) : [];
   const flag = (key: string, on: boolean, value: string) => (on ? choose(key, null) : choose(key, value));
@@ -200,7 +213,7 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
 
           <SectionLabel>{tw('byHand.marks')}</SectionLabel>
           {chosen.map(([k, v]) => (
-            <EndLine key={k} text={`${tw(CHOICE_KEYS.find((c) => c.key === k)?.label ?? 'byHand.mark.other')}: ${k === 'player' || k === 'opponent' ? playerName(state, Number(v)) : v}`} onEnd={() => choose(k, null)} />
+            <EndLine key={k} text={`${tw(CHOICE_KEYS.find((c) => c.key === k)?.label ?? 'byHand.mark.other')}: ${k === 'player' || k === 'opponent' ? playerName(state, Number(v)) : markWords(k, v)}`} onEnd={() => choose(k, null)} />
           ))}
           <ChipRow>
             {CHOICE_KEYS.map((c) => <Chip key={c.key} label={tw(c.label)} active={mark === c.key} onPress={() => { setMark(mark === c.key ? null : c.key); setMarkText(''); }} />)}
@@ -208,7 +221,7 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
           {mark === 'color' ? (
             <View style={styles.pipRow}>
               {COLOURS.map(([k, word]) => (
-                <Pressable key={k} onPress={() => { choose('color', word); setMark(null); }} accessibilityRole="button" accessibilityLabel={tw('byHand.chooseColour', { colour: word })} hitSlop={6}><Pip k={k} size={34} /></Pressable>
+                <Pressable key={k} onPress={() => { choose('color', word); setMark(null); }} accessibilityRole="button" accessibilityLabel={tw('byHand.chooseColour', { colour: markWords('color', word) })} hitSlop={6}><Pip k={k} size={34} /></Pressable>
               ))}
             </View>
           ) : mark === 'player' ? (
@@ -246,10 +259,10 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
         <>
           <SectionLabel>{tw('byHand.effects')}</SectionLabel>
           {effects.map((e) => (
-            <EndLine key={`e${e.seq}`} text={[effectKindWords(e), untilText(e.until)].filter(Boolean).join(' · ')} onEnd={() => run(undefined, { what: 'end_effect', seq: e.seq }, false)} />
+            <EndLine key={`e${e.seq}`} text={effectText(state, e)} onEnd={() => run(undefined, { what: 'end_effect', seq: e.seq }, false)} />
           ))}
           {delayed.map((d) => (
-            <EndLine key={`d${d.id}`} text={tw('byHand.delayed', { name: d.sourceName })} onEnd={() => run(undefined, { what: 'delayed_remove', id: d.id }, false)} />
+            <EndLine key={`d${d.id}`} text={[tw('byHand.delayed', { name: d.sourceName }), coming.find((p) => p.id === d.id)?.line].filter(Boolean).join(' · ')} onEnd={() => run(undefined, { what: 'delayed_remove', id: d.id }, false)} />
           ))}
         </>
       ) : null}
@@ -344,7 +357,7 @@ export function PlayerByHandSheet({ state, rules, seat, onClose }: { state: Tabl
       {pEffects.map((e) => <EndLine key={`p${e.seq}`} text={[effectWords(e), e.source ? tw('byHand.from', { name: e.source }) : '', untilText(e.until)].filter(Boolean).join(' · ')} onEnd={() => run(undefined, { what: 'end_player_effect', seq: e.seq })} />)}
       {orders.map(([key, o]) => (
         <View key={key} style={styles.endLine}>
-          <Text style={styles.lineText}>{tw('byHand.order', { what: key.split('|')[0].replace(/_/g, ' '), order: o.order.map((x) => (state.cards[x] ? viewerName(state, x) : x)).join(' → ') })}</Text>
+          <Text style={styles.lineText}>{tw('byHand.order', { what: key.split('|')[0].replace(/_/g, ' '), order: o.order.map((x) => (state.cards[x] ? nameOf(state, x) : x)).join(' → ') })}</Text>
           <Chip label={tw('byHand.askAgain')} onPress={() => run(undefined, { what: 'forget_order', key })} />
         </View>
       ))}
@@ -410,7 +423,7 @@ export function StackByHandSheet({ state, rules, id, onClose }: { state: TableSt
       <SectionLabel>{tw('byHand.targets')}</SectionLabel>
       <ChipRow>
         {livePlayers(state).map((p) => <Chip key={`p${p.seat}`} label={playerName(state, p.seat)} active={chosen.some((x) => same(x, { seat: p.seat }))} onPress={() => toggle({ seat: p.seat })} />)}
-        {permanents.map((x) => <Chip key={x} label={viewerName(state, x)} active={chosen.some((t) => 'iid' in t && t.iid === x)} onPress={() => toggle({ iid: x })} />)}
+        {permanents.map((x) => <Chip key={x} label={nameOf(state, x)} active={chosen.some((t) => 'iid' in t && t.iid === x)} onPress={() => toggle({ iid: x })} />)}
         {otherItems.map((x) => <Chip key={x.id} label={tw('byHand.spellTarget', { name: x.text })} active={chosen.some((t) => same(t, { stackId: x.id }))} onPress={() => toggle({ stackId: x.id })} />)}
       </ChipRow>
       <SheetAction primary label={tw('byHand.saveTargets')} disabled={picked === null} onPress={save} />

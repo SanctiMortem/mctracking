@@ -10,6 +10,9 @@ import { computeChars, type PtStep } from '@/rules/engine/characteristics';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { RulesOverlay } from '@/rules/state/overlay';
 
+import { counterWords, sourceWords, untilWords } from './stateWords';
+import { tw } from './words';
+
 export interface PtView {
   power: number;
   toughness: number;
@@ -30,10 +33,10 @@ const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
 
 function lineOf(s: PtStep): string {
   switch (s.kind) {
-    case 'printed': return `printed ${s.power}/${s.toughness}${s.source ? ` (${s.source})` : ''}`;
-    case 'set': return `becomes ${s.power}/${s.toughness}${s.source ? ` (${s.source})` : ''}`;
-    case 'counters': return `${signed(s.power)}/${signed(s.toughness)} from ${s.counters!.n} ${s.counters!.kind} counter${s.counters!.n === 1 ? '' : 's'}`;
-    case 'modify': return `${signed(s.power)}/${signed(s.toughness)} from ${s.source ?? 'an effect'}${s.until ? ` · ${s.until}` : ''}`;
+    case 'printed': return `${tw('st.printedPt', { pt: `${s.power}/${s.toughness}` })}${s.source ? ` (${s.source === 'face down' ? tw('card.isFaceDown') : s.source})` : ''}`;
+    case 'set': return `${tw('st.becomesPt', { pt: `${s.power}/${s.toughness}` })}${s.source ? ` (${sourceWords(s.source)})` : ''}`;
+    case 'counters': return tw('st.ptFrom', { pt: `${signed(s.power)}/${signed(s.toughness)}`, what: counterWords(s.counters!.n, s.counters!.kind) });
+    case 'modify': return `${tw('st.ptFrom', { pt: `${signed(s.power)}/${signed(s.toughness)}`, what: sourceWords(s.source ?? 'an effect') })}${s.until ? ` · ${untilWords(s.until)}` : ''}`;
   }
 }
 
@@ -47,7 +50,7 @@ export function cardPt(def: CardDef | undefined, card: Pick<CardInstance, 'count
   const plus = card.counters['+1/+1'] ?? 0, minus = card.counters['-1/-1'] ?? 0;
   if (p === undefined || t === undefined || plus === minus) return null;
   const d = plus - minus;
-  return { power: p + d, toughness: t + d, tone: d > 0 ? 'up' : 'down', damage: 0, lines: [`printed ${p}/${t}`, `${signed(d)}/${signed(d)} from counters`, `= ${p + d}/${t + d}`] };
+  return { power: p + d, toughness: t + d, tone: d > 0 ? 'up' : 'down', damage: 0, lines: [tw('st.printedPt', { pt: `${p}/${t}` }), tw('st.ptFrom', { pt: `${signed(d)}/${signed(d)}`, what: tw('st.countersPlain') }), `= ${p + d}/${t + d}`] };
 }
 
 export function ptOf(state: TableState, iid: string, engine?: PtEngine): PtView | null {
@@ -78,6 +81,8 @@ export function ptOf(state: TableState, iid: string, engine?: PtEngine): PtView 
   const printed = steps.find((s) => s.kind === 'printed');
   const dp = power - (printed?.power ?? power), dt = toughness - (printed?.toughness ?? toughness);
   const tone = dp > 0 || dt > 0 ? (dp < 0 || dt < 0 ? 'mixed' : 'up') : dp < 0 || dt < 0 ? 'down' : 'same';
-  const lines = [...steps.map(lineOf), `= ${power}/${toughness}`, ...(damage ? [`${damage} damage marked this turn`] : [])];
+  // (A size set twice alike, a station card's box: said once.)
+  const said = steps.filter((s, k) => !(s.kind === 'set' && k > 0 && steps[k - 1].kind === 'set' && lineOf(s) === lineOf(steps[k - 1])));
+  const lines = [...said.map(lineOf), `= ${power}/${toughness}`, ...(damage ? [tw('st.damageMarked', { n: damage })] : [])];
   return { power, toughness, tone, damage, lines };
 }

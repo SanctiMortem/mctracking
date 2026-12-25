@@ -379,7 +379,8 @@ type QuestionKind =
    */
   | { kind: 'search'; seat: SeatId; among: string[]; unsure: string[]; max: number; min?: number; to: string; restTo?: string; text: string; total?: ChoiceTotal }
   /** "X": the value chosen when it was cast or activated (the table doesn't record casting). */
-  | { kind: 'number'; seat: SeatId; text: string }
+  /** `max`: the most that makes sense, when the engine knows it (the counters there are, the mana to split). */
+  | { kind: 'number'; seat: SeatId; text: string; max?: number }
   /**
    * Look at the top cards (dig): take up to `max` of `fit` to `to`; put the rest as `rest` says.
    * Answer `{ top: taken, away: the rest in the order they go }` — for "any order" the first of
@@ -395,7 +396,7 @@ type QuestionKind =
    * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
    * on the stack first (so it resolves last).
    */
-  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean }
+  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean; /** Things done one after another (two creatures explore): the first goes first. */ first?: boolean }
   /**
    * Divide `total` among `parts` (combat damage, 510.1c-d / 702.19b): answer with one whole number
    * per part, adding up to `total`. A part's `need` is what it takes before the parts marked `past`
@@ -4101,13 +4102,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.untap) { const iids = objects(e.untap, i); if (iids?.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: false }); }
         // "After this main phase, an additional combat phase followed by an additional main phase" (500.8):
         // from a main phase the extra combat comes after a main phase, with one more after it.
-        out.overlayEvents.push({ type: 'extra_combat', ...(e.thenMainPhase ? { afterMain: true } : {}) });
+        out.overlayEvents.push({ type: 'extra_combat', ...(srcName ? { source: srcName } : {}), ...(e.thenMainPhase ? { afterMain: true } : {}) });
         return;
       }
       case 'extra_turn': {
         const who = players(e.who, i);
         if (!who) return manual('an extra turn (whose?)');
-        for (const seat of who) out.overlayEvents.push({ type: 'extra_turn', seat, ...(e.noPowerUp ? { noPowerUp: true } : {}) });
+        for (const seat of who) out.overlayEvents.push({ type: 'extra_turn', seat, ...(srcName ? { source: srcName } : {}), ...(e.noPowerUp ? { noPowerUp: true } : {}) });
         return;
       }
       case 'rule': {
@@ -4204,7 +4205,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const parts: [string, number][] = [];
             for (const sym of syms.slice(0, -1)) {
               if (left <= 0) break;
-              const a = ask({ kind: 'number', seat, text: `${seatName(seat)}: ${srcName} — ${left} mana in any combination of ${syms.join(' and/or ')}: how many ${sym}?`, ask: askKey('manaSplit', { x: left, syms: { all: syms, or: true }, sym }, { src: srcName }) });
+              const a = ask({ kind: 'number', max: left, seat, text: `${seatName(seat)}: ${srcName} — ${left} mana in any combination of ${syms.join(' and/or ')}: how many ${sym}?`, ask: askKey('manaSplit', { x: left, syms: { all: syms, or: true }, sym }, { src: srcName }) });
               if (typeof a !== 'number') { parts.length = 0; left = -1; break; }
               const k = Math.max(0, Math.min(left, Math.floor(a)));
               parts.push([sym, k]);
@@ -4291,7 +4292,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const kinds = (e.counter === 'any' ? Object.keys(table.cards[iid]?.counters ?? {}) : [e.counter]).filter((k) => countersNow(iid, k) > 0);
             for (const k of kinds) {
               const have = countersNow(iid, k);
-              const a = ask({ kind: 'number', seat: me, text: `${seatName(me)}: ${srcName} — remove how many ${k} counters from ${objInfo(table, iid)?.name || 'it'}? (it has ${have})`, ask: askKey('removeHowMany', { counter: k, card: objInfo(table, iid)?.name || word('it'), x: have }, { src: srcName }) });
+              const a = ask({ kind: 'number', max: have, seat: me, text: `${seatName(me)}: ${srcName} — remove how many ${k} counters from ${objInfo(table, iid)?.name || 'it'}? (it has ${have})`, ask: askKey('removeHowMany', { counter: k, card: objInfo(table, iid)?.name || word('it'), x: have }, { src: srcName }) });
               if (typeof a !== 'number') { manual(`remove any number of ${k} counters from ${objInfo(table, iid)?.name || 'it'}`); continue; }
               const take = Math.max(0, Math.min(have, Math.floor(a)));
               if (take) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -take });
@@ -4352,7 +4353,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (barred) { manual(`${objInfo(table, to)?.name || 'it'} can't have ${k} counters put on it (${barred}): none are moved, they stay on ${objInfo(table, from)?.name || 'it'} (122.5)`); continue; }
             let n: number | null = e.amount === 'all' ? have : e.amount === 'any_number' ? null : amount(e.amount);
             if (e.amount === 'any_number') {
-              const a = ask({ kind: 'number', seat: me, text: `${seatName(me)}: move how many ${k} counters from ${objInfo(table, from)?.name || 'it'} (it has ${have})?`, ask: askKey('moveHowMany', { counter: k, card: objInfo(table, from)?.name || word('it'), x: have }) });
+              const a = ask({ kind: 'number', max: have, seat: me, text: `${seatName(me)}: move how many ${k} counters from ${objInfo(table, from)?.name || 'it'} (it has ${have})?`, ask: askKey('moveHowMany', { counter: k, card: objInfo(table, from)?.name || word('it'), x: have }) });
               if (typeof a !== 'number') { manual(`move any number of ${k} counters`); continue; }
               n = a;
             }
@@ -4426,7 +4427,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!who) return manual(`skip the next ${e.step} (whose?)`);
         // (A skipped main phase isn't something the turn does by itself yet: said, not stored in silence.)
         if (e.step === 'main') return manual('skip that main phase by hand (614.10)');
-        for (const seat of who) out.overlayEvents.push({ type: 'skip', seat, what: e.step });
+        for (const seat of who) out.overlayEvents.push({ type: 'skip', seat, what: e.step, ...(srcName ? { source: srcName } : {}) });
         return;
       }
       case 'win_game':

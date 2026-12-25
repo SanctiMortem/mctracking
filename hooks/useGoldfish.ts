@@ -21,6 +21,7 @@ import {
 } from '@/game';
 import { SoloRecorder } from '@/components/table/soloLog';
 import { clearSoloGame, saveSoloGame, type SavedSolo } from '@/components/table/soloSave';
+import { withActor } from '@/game/describe';
 import { logTextFor } from '@/game/logText';
 
 const MAX_UNDO = 300;
@@ -142,7 +143,7 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
           state = apply(state, e);
           let text = others ? logTextFor(before, state, e, 0) : describeEvent(before, e);
           const seat = (e as { seat?: number }).seat;
-          if (text && others && typeof seat === 'number' && seat !== 0 && before.players[seat] && !text.startsWith(before.players[seat].name)) text = `${before.players[seat].name}: ${text}`;
+          if (text && others && typeof seat === 'number' && seat !== 0 && before.players[seat]) text = withActor(text, before.players[seat].name, before.players.map((p) => p.name));
           if (text) lines.push({ seq: state.seq, turn: state.turn, text }); // engine bookkeeping has no text
         }
       } catch (err) {

@@ -22,12 +22,13 @@ import { chosenSubtitle, permanentStatus } from './playerStatus';
 import { hostName, linkHolder, seesFace } from './linked';
 import { artable, cachedTokenArt, tokenArtEvent, type FindTokenArt } from './tokenArt';
 import { tw } from './words';
+import { twn } from './stateWords';
 import { copyText } from './gameStateText';
 import { tokenArtQuery, tokenFits, type TokenArtResult } from '@/services/tokenArt';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
-import { actionWords, hintWords } from './actionWords';
+import { rowWords } from './focusActions';
 
 const SEAT = 0;
 
@@ -103,7 +104,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   // An emblem (114) stays in the command zone for the rest of the game: read it, nothing else.
   if (/^Emblem\b/.test(def?.typeLine ?? '')) {
     return (
-      <Sheet visible title={face.name} subtitle="Emblem · stays for the rest of the game" onClose={onClose}>
+      <Sheet visible title={face.name} subtitle={tw('sheets.emblemSub')} onClose={onClose}>
         {face.oracleText ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
       </Sheet>
     );
@@ -118,11 +119,11 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {(permissionLines?.(iid) ?? []).map((line) => <Text key={line} style={styles.permission} testID="card-permission">{line}</Text>)}
 
       {(engineActions?.(iid) ?? []).map((a, i) => (
-        <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={actionWords(a.label)} hint={hintWords(a.hint)} onPress={() => { a.onPress(); onClose(); }} />
+        <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} {...rowWords(a)} onPress={() => { a.onPress(); onClose(); }} />
       ))}
 
       {(zone as string) === 'phased' && (
-        <SheetAction primary label={tw('card.phaseIn')} hint="it comes back as it was; it would by itself in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
+        <SheetAction primary label={tw('card.phaseIn')} hint={tw('sheets.phaseInHint')} onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: false })} />
       )}
 
       {zone === 'battlefield' && (
@@ -132,15 +133,15 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
           {/* The engine's own "Turn face up" (with its cost) is above; this one is the free way, and says so. */}
           <SheetAction label={tw(card.faceDown ? (engineActions ? 'card.faceUpFree' : 'card.faceUp') : 'card.faceDown')} hint={card.faceDown && engineActions ? tw('card.faceUpFreeHint') : undefined} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: !card.faceDown })} />
           {def?.faces && def.faces.length > 1 ? (
-            <SheetAction label="Transform" hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
+            <SheetAction label={tw('sheets.transform')} hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
-          <SheetAction label={tw('card.copy')} hint="token" onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
+          <SheetAction label={tw('card.copy')} hint={tw('card.isToken')} onPress={() => run({ type: 'copy', seat: SEAT, iid })} />
           {onChangeArt && card.isToken && !card.faceDown && !card.copyOf && card.controller === SEAT && artable(def) ? (
             <SheetAction label={tw('tokenArt.changeArt')} hint={tw('tokenArt.changeArtHint')} onPress={() => { onClose(); onChangeArt(def.id); }} />
           ) : null}
           {under && state.cards[under] ? (
             <>
-              <SheetAction label={lookUnder ? 'Hide the card under it' : 'Look at the card under it'} hint="only you see it" onPress={() => setLookUnder((v) => !v)} />
+              <SheetAction label={tw(lookUnder ? 'sheets.hideUnder' : 'sheets.lookUnder')} hint={tw('linked.onlyYou')} onPress={() => setLookUnder((v) => !v)} />
               {lookUnder ? (
                 <View style={styles.preview}>
                   <BoardCard def={state.defs[state.cards[under].defId]} card={state.cards[under]} width={Math.min(width, 220)} large peek />
@@ -149,7 +150,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
               ) : null}
             </>
           ) : null}
-          {engineActions ? <SheetAction label={tw('card.phaseOut')} hint="with what's attached; back in your untap step" onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
+          {engineActions ? <SheetAction label={tw('card.phaseOut')} hint={tw('sheets.phaseOutHint')} onPress={() => run({ type: 'phase', seat: SEAT, iids: [iid], out: true })} /> : null}
           {card.attachedTo ? (
             <SheetAction label={tw('card.unattach')} onPress={() => run({ type: 'attach', seat: SEAT, iid, to: null })} />
           ) : (
@@ -190,7 +191,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {zone === 'command' && (
         engineActions
           ? <SheetAction label={tw('card.putHand')} hint={tw('card.putHandCommand')} onPress={() => move('battlefield')} />
-          : <SheetAction primary label="Cast" hint={tax > 0 ? `tax +${tax}` : 'no tax yet'} onPress={() => move('battlefield')} />
+          : <SheetAction primary label={tw('card.cast')} hint={tax > 0 ? tw('card.tax', { n: tax }) : tw('sheets.noTax')} onPress={() => move('battlefield')} />
       )}
 
       {/* By hand, when a card lets you play this one and the engine doesn't know it (Ragavan-like): the normal cast flow after. */}
@@ -246,9 +247,11 @@ interface ZoneBrowserProps {
   onByHand?: (iid: string) => void;
   /** Open a permanent's details (the one a linked card is hidden under or exiled with). */
   onShowCard?: (iid: string) => void;
+  /** Show the picked card large, to read it (both sides of a double-faced one). */
+  onRead?: (iid: string) => void;
 }
 
-export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions, permissionLines, onLetPlay, allowedForMe, onByHand, onShowCard }: ZoneBrowserProps) {
+export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, seat = SEAT, engineActions, permissionLines, onLetPlay, allowedForMe, onByHand, onShowCard, onRead }: ZoneBrowserProps) {
   const readOnly = seat !== SEAT;
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
@@ -304,12 +307,13 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
   // "You may play it this turn", a chosen name…: what the engine remembers about the picked card.
   const status = selected ? permanentStatus(state, selected).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')) : [];
   const statusRows = status.map((line) => <Text key={line} style={styles.empty}>{line}</Text>);
-  const actionRows = [...actions.map((a, i) => (
-    <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} label={actionWords(a.label)} hint={hintWords(a.hint)} onPress={() => { a.onPress(); onClose(false); }} />
+  const readable = !!onRead && !!selected && seesFace(state, selected, SEAT);
+  const actionRows = [...(readable ? [<SheetAction key="read" label={tw('sc.readIt')} onPress={() => { const at = selected!; onClose(moved && zone === 'library'); onRead!(at); }} />] : []), ...actions.map((a, i) => (
+    <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} {...rowWords(a)} onPress={() => { a.onPress(); onClose(false); }} />
   )), ...(onByHand && selected && zone !== 'library' ? [<SheetAction key="by-hand" label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { const at = selected; onClose(false); onByHand(at); }} />] : [])];
 
   return (
-    <Sheet visible title={title} subtitle={`${state.players[seat]?.zones[zone].length ?? 0} cards${readOnly ? ' · newest first · tap to read' : ''}`} onClose={close} scroll={false}>
+    <Sheet visible title={title} subtitle={`${twn('sheets.cards', state.players[seat]?.zones[zone].length ?? 0)}${readOnly ? ` · ${tw('sheets.readOnly')}` : ''}`} onClose={close} scroll={false}>
       {zone === 'library' || ids.length > 12 ? (
         <TextInput
           value={filter}
@@ -337,7 +341,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
           const lines = permissionLines?.(item) ?? [];
           const link = linkHolder(state, item);
           return (
-            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly && !allowed ? 'face-down card' : [shownDef(state, c)?.name, ...lines].filter(Boolean).join('. ')}>
+            <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly && !allowed ? tw('sheets.faceDownCard') : [shownDef(state, c)?.name, ...lines].filter(Boolean).join('. ')}>
               <BoardCard def={shownDef(state, c)} card={c} width={cardWidth} peek={!readOnly || allowed} selected={isSel} />
               {lines.length ? <Text style={[styles.permissionTag, { width: cardWidth }]} numberOfLines={2} testID="zone-permission">{lines[0]}</Text> : null}
               {link ? (
@@ -351,7 +355,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
       />
       {selected && readOnly ? (
         <View style={styles.moveBar}>
-          <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown && !allowedForMe?.(selected) && !seesFace(state, selected, SEAT) ? 'Face-down card' : state.defs[state.cards[selected].defId]?.name}</Text>
+          <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown && !allowedForMe?.(selected) && !seesFace(state, selected, SEAT) ? tw('linked.faceDownCardTitle') : state.defs[state.cards[selected].defId]?.name}</Text>
           {(!state.cards[selected].faceDown || allowedForMe?.(selected) || seesFace(state, selected, SEAT)) && state.defs[state.cards[selected].defId]?.oracleText ? (
             <Text style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText}</Text>
           ) : null}
@@ -376,7 +380,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
               <Chip key={t.label} label={t.label} onPress={() => move(selected, t.to, t.where)} />
             ))}
             {commanderDefIds.has(state.cards[selected].defId) && zone !== 'command' ? (
-              <Chip label="Command zone" onPress={() => move(selected, 'command')} />
+              <Chip label={tw('zone.command')} onPress={() => move(selected, 'command')} />
             ) : null}
           </ChipRow>
         </View>
@@ -388,12 +392,13 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
 // ─── Look at the top N ────────────────────────────────────────────────────────
 
 type LookDest = 'top' | 'bottom' | 'hand' | 'graveyard' | 'exile';
+/** `label`: a key of the locale files, read as it is drawn (the language may change after this file loads). */
 const LOOK_DESTS: { id: LookDest; label: string }[] = [
-  { id: 'top', label: 'Top' },
-  { id: 'bottom', label: 'Bottom' },
-  { id: 'hand', label: tw('zone.hand') },
-  { id: 'graveyard', label: 'Grave' },
-  { id: 'exile', label: tw('zone.exile') },
+  { id: 'top', label: 'sheets.top' },
+  { id: 'bottom', label: 'sheets.bottom' },
+  { id: 'hand', label: 'zone.hand' },
+  { id: 'graveyard', label: 'sheets.grave' },
+  { id: 'exile', label: 'zone.exile' },
 ];
 
 interface LookTopProps {
@@ -437,7 +442,7 @@ export function LookTop({ state, count, dispatch, onClose }: LookTopProps) {
   };
 
   return (
-    <Sheet visible title={`Top ${rows.length} of your library`} subtitle="First row ends on top. ↑ moves a card up." onClose={onClose}>
+    <Sheet visible title={twn('sheets.lookTitle', rows.length)} subtitle={tw('sheets.lookSub')} onClose={onClose}>
       {rows.map((row, i) => {
         const c = state.cards[row.iid];
         return (
@@ -447,21 +452,21 @@ export function LookTop({ state, count, dispatch, onClose }: LookTopProps) {
               <View style={styles.lookHead}>
                 <Text style={styles.lookName} numberOfLines={1}>{state.defs[c.defId]?.name}</Text>
                 {i > 0 ? (
-                  <Pressable onPress={() => raise(i)} hitSlop={8} accessibilityLabel="Move up">
+                  <Pressable onPress={() => raise(i)} hitSlop={8} accessibilityLabel={tw('sheets.moveUp')}>
                     <Text style={styles.up}>↑</Text>
                   </Pressable>
                 ) : null}
               </View>
               <ChipRow>
                 {LOOK_DESTS.map((d) => (
-                  <Chip key={d.id} label={d.label} active={row.dest === d.id} onPress={() => setDest(row.iid, d.id)} />
+                  <Chip key={d.id} label={tw(d.label)} active={row.dest === d.id} onPress={() => setDest(row.iid, d.id)} />
                 ))}
               </ChipRow>
             </View>
           </View>
         );
       })}
-      <SheetAction primary label="Done" onPress={done} />
+      <SheetAction primary label={tw('common.done')} onPress={done} />
     </Sheet>
   );
 }
@@ -484,11 +489,11 @@ export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
   return (
     <Sheet visible title={prompt.title} onClose={onClose}>
       <View style={styles.stepper}>
-        <Pressable onPress={() => setN((v) => Math.max(1, v - 1))} style={styles.stepBtn} accessibilityLabel="One less">
+        <Pressable onPress={() => setN((v) => Math.max(1, v - 1))} style={styles.stepBtn} accessibilityLabel={tw('sheets.oneLess')}>
           <Text style={styles.stepText}>−</Text>
         </Pressable>
         <Text style={styles.stepValue}>{n}</Text>
-        <Pressable onPress={() => setN((v) => Math.min(max, v + 1))} style={styles.stepBtn} accessibilityLabel="One more">
+        <Pressable onPress={() => setN((v) => Math.min(max, v + 1))} style={styles.stepBtn} accessibilityLabel={tw('sheets.oneMore')}>
           <Text style={styles.stepText}>+</Text>
         </Pressable>
       </View>
@@ -497,7 +502,7 @@ export function NumberPrompt({ prompt, onClose }: NumberPromptProps) {
           <Chip key={v} label={String(v)} active={v === n} onPress={() => setN(v)} />
         ))}
       </ChipRow>
-      <SheetAction primary label="OK" onPress={() => { prompt.onConfirm(n); onClose(); }} />
+      <SheetAction primary label={tw('common.ok')} onPress={() => { prompt.onConfirm(n); onClose(); }} />
     </Sheet>
   );
 }
@@ -515,15 +520,15 @@ export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableS
   const kinds = [...new Set([...PRESET_COUNTERS, ...Object.keys(card.counters)])];
   const bump = (kind: string, delta: number) => dispatch({ type: 'counter', seat: SEAT, iid, kind, delta });
   return (
-    <Sheet visible title="Counters" subtitle={shownDef(state, card)?.name} onClose={onClose}>
+    <Sheet visible title={tw('card.counters')} subtitle={shownDef(state, card)?.name} onClose={onClose}>
       {kinds.map((kind) => (
         <View key={kind} style={styles.counterRow}>
           <Text style={styles.counterName}>{kind}</Text>
-          <Pressable onPress={() => bump(kind, -1)} style={styles.stepBtnSm} disabled={!card.counters[kind]} accessibilityLabel={`Remove a ${kind} counter`}>
+          <Pressable onPress={() => bump(kind, -1)} style={styles.stepBtnSm} disabled={!card.counters[kind]} accessibilityLabel={tw('sheets.removeCounter', { kind })}>
             <Text style={styles.stepText}>−</Text>
           </Pressable>
           <Text style={styles.counterValue}>{card.counters[kind] ?? 0}</Text>
-          <Pressable onPress={() => bump(kind, 1)} style={styles.stepBtnSm} accessibilityLabel={`Add a ${kind} counter`}>
+          <Pressable onPress={() => bump(kind, 1)} style={styles.stepBtnSm} accessibilityLabel={tw('sheets.addCounter', { kind })}>
             <Text style={styles.stepText}>+</Text>
           </Pressable>
         </View>
@@ -532,13 +537,13 @@ export function CountersSheet({ state, iid, dispatch, onClose }: { state: TableS
         <TextInput
           value={custom}
           onChangeText={setCustom}
-          placeholder="Other counter (e.g. time, oil)"
+          placeholder={tw('sheets.otherCounter')}
           placeholderTextColor={T.muted}
           style={[styles.input, { flex: 1 }]}
           autoCapitalize="none"
         />
         <Chip
-          label="Add"
+          label={tw('byHand.add')}
           onPress={() => {
             const kind = custom.trim().toLowerCase();
             if (kind) {
@@ -639,15 +644,15 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
   const tileWidth = Math.min(110, (Math.min(width, 640) - 32 - 3 * 8) / 4);
 
   return (
-    <Sheet visible={visible} title="Create token" onClose={onClose}>
-      <SectionLabel>How many</SectionLabel>
+    <Sheet visible={visible} title={tw('sheets.createToken')} onClose={onClose}>
+      <SectionLabel>{tw('sheets.howMany')}</SectionLabel>
       <ChipRow>
         {[1, 2, 3, 4, 5, 10].map((n) => (
           <Chip key={n} label={`×${n}`} active={n === count} onPress={() => setCount(n)} />
         ))}
       </ChipRow>
 
-      <SectionLabel>Find a token</SectionLabel>
+      <SectionLabel>{tw('sheets.findToken')}</SectionLabel>
       <TextInput
         value={q}
         onChangeText={setQ}
@@ -656,8 +661,8 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
         style={styles.input}
         autoCorrect={false}
       />
-      {status === 'loading' ? <Text style={styles.empty}>Searching…</Text> : null}
-      {status === 'error' ? <Text style={styles.empty}>Scryfall isn’t answering. Make one by hand below.</Text> : null}
+      {status === 'loading' ? <Text style={styles.empty}>{tw('tokenArt.searching')}</Text> : null}
+      {status === 'error' ? <Text style={styles.empty}>{tw('sheets.tokenError')}</Text> : null}
       <View style={styles.tokenGrid}>
         {results.map((t) => (
           <Pressable key={t.scryfallId} onPress={() => create(tokenDef(t))} style={{ width: tileWidth }} accessibilityRole="button" accessibilityLabel={`${t.name} ${t.power ?? ''}/${t.toughness ?? ''}`}>
@@ -670,11 +675,11 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
         ))}
       </View>
 
-      <SectionLabel>Or make one</SectionLabel>
-      <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={T.muted} style={styles.input} />
+      <SectionLabel>{tw('sheets.makeOne')}</SectionLabel>
+      <TextInput value={name} onChangeText={setName} placeholder={tw('sheets.name')} placeholderTextColor={T.muted} style={styles.input} />
       <View style={styles.customRow}>
-        <TextInput value={power} onChangeText={setPower} placeholder="Power" placeholderTextColor={T.muted} style={[styles.input, { flex: 1 }]} keyboardType="numbers-and-punctuation" />
-        <TextInput value={toughness} onChangeText={setToughness} placeholder="Toughness" placeholderTextColor={T.muted} style={[styles.input, { flex: 1 }]} keyboardType="numbers-and-punctuation" />
+        <TextInput value={power} onChangeText={setPower} placeholder={tw('sheets.power')} placeholderTextColor={T.muted} style={[styles.input, { flex: 1 }]} keyboardType="numbers-and-punctuation" />
+        <TextInput value={toughness} onChangeText={setToughness} placeholder={tw('sheets.toughness')} placeholderTextColor={T.muted} style={[styles.input, { flex: 1 }]} keyboardType="numbers-and-punctuation" />
       </View>
       <ChipRow>
         {COLOR_CHOICES.map((c) => (
@@ -682,7 +687,7 @@ export function TokenSheet({ visible, onClose, dispatch, searchTokens }: TokenSh
         ))}
       </ChipRow>
       <SheetAction
-        label="Create"
+        label={tw('sheets.create')}
         disabled={!name.trim()}
         onPress={() => create(customTokenDef({ name, power: power || null, toughness: toughness || null, colors }))}
       />
@@ -759,10 +764,10 @@ export function TokenArtSheet({ state, defId, dispatch, find, onPlain, onClose }
 export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean; last: string | null; onRoll: (sides: number) => void; onClose: () => void }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <Sheet visible={visible} title="Dice and coins" onClose={onClose}>
-      {last ? <Text style={styles.diceResult}>{last}</Text> : null}
+    <Sheet visible={visible} title={tw('sheets.dice')} onClose={onClose}>
+      {last ? <Text style={styles.diceResult}>{last === 'Heads' ? tw('sheets.heads') : last === 'Tails' ? tw('sheets.tails') : last}</Text> : null}
       <ChipRow>
-        <Chip label="Coin" onPress={() => onRoll(2)} />
+        <Chip label={tw('sheets.coin')} onPress={() => onRoll(2)} />
         {[4, 6, 8, 10, 12, 20].map((s) => (
           <Chip key={s} label={`d${s}`} onPress={() => onRoll(s)} />
         ))}

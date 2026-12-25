@@ -240,6 +240,7 @@ const FIELDS: Record<string, string> = {
   move: 'what from to tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle',
   shuffle: 'who what zones', choose: 'who choice what', target: 'who anyNumber upTo', extra_land: 'who amount duration', add_mana: 'produces amount who choice', reveal_until: 'who until to tapped optional rest count attacking',
   keyword_action: 'name param amount who what rule', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
+  choose_one: 'who options', choose_modes: 'min max modes',
   reveal: 'who what', change_targets: 'what to', cast_free: 'who what mode optional alt', becomes: 'what power toughness addTypes setTypes addSubtypes colors keywords duration',
 };
 
@@ -376,6 +377,8 @@ function effect(e: Effect, env: Env): string {
       const w = e.what, many = !['each', 'another_each', 'this', 'that'].includes(w.quantifier) && w.count !== undefined && w.count !== 1;
       return `hacer que ${spec(w, env)} se ${many ? 'conviertan' : 'convierta'} en ${as}${e.keywords?.length ? ` con ${list(e.keywords, false)}` : ''}${e.setTypes || !all.length ? '' : ' además de sus otros tipos'}${lasts(e.duration)}`;
     }
+    case 'choose_one': return `${act(e.who, env, 'elegir', 'elige')} una opción: ${e.options.map((o) => effects(o, env)).join(' / ')}`;
+    case 'choose_modes': return `elegir ${e.min === e.max ? e.max : `de ${e.min} a ${e.max}`}: ${e.modes.map((m) => effects(m, env)).join(' / ')}`;
     default: return no();
   }
 }

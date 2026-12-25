@@ -12,7 +12,7 @@
  *    nothing else can put a hidden card into a message.
  */
 import { diceEvent, mulliganEvent, shuffleEvent, type Rng } from './actions';
-import { apply, createTable, OPENING_HAND, replay, TableError } from './core';
+import { apply, createTable, locate, OPENING_HAND, replay, TableError } from './core';
 import { describe } from './describe';
 import type { SeatId, TableDeck, TableEvent, TableState } from './types';
 import { validate } from './validate';
@@ -320,7 +320,7 @@ export class TableEngine {
           const ids = was.map((x, k) => (x === '?' && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
           if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
         }
-        text[String(v ?? 'spectator')] = describe(known, seen);
+        text[String(v ?? 'spectator')] = describe(known, seen, event.type === 'move' ? locate(state, event.iids[0]) : null);
       }
       entries.push({
         seq: this.logSeq + entries.length + 1,

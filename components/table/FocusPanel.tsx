@@ -8,7 +8,7 @@
  * "More" opens the full card menu.
  */
 import { Feather } from '@expo/vector-icons';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
@@ -18,14 +18,14 @@ import { shownDef } from '@/game/faceDown';
 import { tw } from './words';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
-import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
+import { BoardCard, CARD_RATIO, faceOf, otherSide } from './BoardCard';
 import { ManaText } from './ManaText';
 import { MANA_FONT, splitGlyph } from './cardIcons';
 import { tableStyles, useTableColors } from './Sheet';
 import { zoneName } from './TableSheets';
 import { actionWords, hintWords } from './actionWords';
 import { LinkedCards, LinkHolderLine } from './LinkedCards';
-import { lookUnder, seesFace } from './linked';
+import { faceDownTitle, lookUnder, seesFace, withoutName } from './linked';
 import type { SourcedLine } from './layered';
 import { SourcedLines } from './SourcedLines';
 import { Z } from './layers';
@@ -132,6 +132,10 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
     [step],
   );
 
+  // Reading the other side of a double-faced card: only here, nothing changes in the game.
+  const [turned, setTurned] = useState(false);
+  useEffect(() => setTurned(false), [iid]);
+
   if (!card || !loc) return null;
   // A copy (707.2) is drawn as what it copies; what it really is stays readable below its name.
   const def = shownDef(state, card);
@@ -142,7 +146,15 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   // Never show another player's hidden card.
   // (A face-down card: whoever the view lets look at it, its controller, or a hideaway card's permanent's controller, 702.75a.)
   const hidden = loc.zone === 'hand' || loc.zone === 'library' ? !mine : !!card.faceDown && !seesFace(state, iid, mySeat);
-  const face = faceOf(def, card.faceIndex);
+  const back = hidden ? null : otherSide(def, card.faceIndex);
+  const side = turned && back !== null ? back : card.faceIndex;
+  const face = faceOf(def, side);
+  // 708.2: on the battlefield a face-down card is a 2/2 everyone sees: its size, counters and what is on it are public,
+  // only the face is not. Its own name never gets into those lines.
+  const onField = loc.zone === 'battlefield';
+  const open = !hidden || onField;
+  const safe = (l: string) => (hidden ? withoutName(state, iid, mySeat, l) : l);
+  const safeLines = (ls: SourcedLine[]) => (hidden ? ls.map((l) => ({ ...l, text: safe(l.text), sources: l.sources.map((x) => ({ ...x, name: safe(x.name) })) })) : ls);
   const owner = state.players[loc.seat]?.name ?? '';
 
   const move = (to: ZoneId) => {
@@ -221,7 +233,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   // The one gold action goes last, the whole width, right above the bar: where the thumb rests. The others in pairs above it.
   const main = actions.find((a) => a.primary);
   const others = [...actions.filter((a) => a !== main), ...(mine && !hidden ? [{ label: tw('card.more'), icon: 'more-horizontal' as const, run: () => onMore(iid) }] : [])];
-  const hand = onByHand && !hidden && !locked;
+  const hand = onByHand && open && !locked;
   const count = others.length + last.length + (hand ? 1 : 0);
   // Three short ones (Counters, More, By hand…) share a row.
   const three = !wide && count === 3 && [...others, ...last].every((a) => a.label.length <= SHORT_LABEL && !a.hint);
@@ -260,7 +272,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
             {hidden ? (
               <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={cardW} />
             ) : (
-              <BoardCard def={def} card={card} width={cardW} large peek doors={loc.zone === 'battlefield'} />
+              <BoardCard def={def} card={side === card.faceIndex ? card : { ...card, faceIndex: side }} width={cardW} large peek doors={loc.zone === 'battlefield'} />
             )}
           </View>
         </GestureDetector>
@@ -268,7 +280,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         <ScrollView style={styles.side} contentContainerStyle={styles.sideContent} showsVerticalScrollIndicator={false} testID="focus-side">
           <View style={styles.header}>
             <View style={styles.titleBlock}>
-              <Text style={styles.name} numberOfLines={2}>{hidden ? tw('card.hidden') : face.name}</Text>
+              <Text style={styles.name} numberOfLines={2}>{hidden ? (onField ? faceDownTitle(state, iid) : tw('card.hidden')) : face.name}</Text>
               <Text style={styles.where} numberOfLines={1}>
                 {mine ? '' : `${owner} · `}
                 {zoneName(loc.zone)}
@@ -284,21 +296,28 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
 
           {!hidden && face.typeLine ? <Text style={styles.type} numberOfLines={2}>{face.typeLine}</Text> : null}
 
-          {!hidden && loc.zone === 'battlefield' && sourced ? <SourcedLines lines={sourced(iid)} onSource={(x) => onFocus(x)} /> : null}
+          {back !== null ? (
+            <Pressable onPress={() => setTurned((v) => !v)} hitSlop={6} accessibilityRole="button" testID="focus-other-side" style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+              <Feather name="repeat" size={15} color={T.text} />
+              <Text style={styles.actionText}>{tw(turned ? 'sc.thisSide' : 'sc.otherSide')}</Text>
+            </Pressable>
+          ) : null}
+
+          {onField && sourced ? <SourcedLines lines={safeLines(sourced(iid))} onSource={(x) => onFocus(x)} /> : null}
           {loc.zone === 'battlefield' && onPeek ? <LinkedCards state={state} host={iid} viewer={mySeat} onOpen={onPeek} /> : null}
           {loc.zone === 'exile' ? <LinkHolderLine state={state} iid={iid} viewer={mySeat} onHost={(h) => onFocus(h)} /> : null}
 
-          {!hidden && loc.zone === 'battlefield' && ptLines?.(iid)?.length ? (
+          {onField && ptLines?.(iid)?.length ? (
             <View style={styles.pt} accessibilityLabel={tw('card.pt')}>
               <Text style={styles.ptTitle}>{tw('card.pt')}</Text>
-              {ptLines(iid)!.map((l, i) => <Text key={i} style={l.startsWith('=') ? styles.ptTotal : styles.ptLine}>{l}</Text>)}
+              {ptLines(iid)!.map(safe).map((l, i) => <Text key={i} style={l.startsWith('=') ? styles.ptTotal : styles.ptLine}>{l}</Text>)}
             </View>
           ) : null}
 
-          {!hidden && iconLines?.(iid)?.length ? (
+          {open && iconLines?.(iid)?.length ? (
             <View style={styles.pt} accessibilityLabel={tw('card.keywords')}>
               <Text style={styles.ptTitle}>{tw('card.keywords')}</Text>
-              {iconLines(iid).map((l, i) => {
+              {iconLines(iid).map(safe).map((l, i) => {
                 const { glyph, rest } = splitGlyph(l);
                 return <Text key={i} style={styles.ptLine}>{glyph ? <Text style={{ fontFamily: MANA_FONT }}>{glyph}</Text> : null}{rest}</Text>;
               })}

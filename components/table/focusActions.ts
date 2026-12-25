@@ -9,7 +9,7 @@
 import type { Feather } from '@expo/vector-icons';
 
 import type { CardAction } from '@/hooks/useRulesEngine';
-import { actionWords } from './actionWords';
+import { actionWords, hintWords } from './actionWords';
 import { tw } from './words';
 
 /** How many engine buttons besides the main one. */
@@ -34,8 +34,16 @@ export function mainEngineAction(actions: CardAction[]): CardAction | null {
 
 /** A button's words: an "Activate" row is named by what it does ("Equip {2}", "{2}{W}: Level 2"). */
 export function buttonLabel(a: CardAction): string {
-  if (a.label === 'Activate' && a.hint && !a.disabled) return a.hint;
+  if (a.label === 'Activate' && a.hint) return a.hint;
   return actionWords(a.label);
+}
+
+/** A row in a menu: its words, and under them why it is off. An ability that is off keeps its name ("Equip {2}", "Crew 1"). */
+export function rowWords(a: Pick<CardAction, 'label' | 'hint' | 'disabled'>): { label: string; hint?: string } {
+  if (!a.disabled) return { label: actionWords(a.label), hint: hintWords(a.hint) };
+  const why = hintWords(a.disabled);
+  if (a.label === 'Activate ×N' && a.hint) return { label: actionWords(a.label), hint: `${a.hint} · ${why}` };
+  return { label: a.label === 'Activate' && a.hint ? a.hint : actionWords(a.label), hint: why };
 }
 
 /** The icon for a row. */

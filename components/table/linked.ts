@@ -8,9 +8,10 @@
  * never "Face-down creature N" (it isn't a creature in exile).
  */
 import type { SeatId, TableState } from '@/game';
+import { faceDownLand, faceDownName, viewerName } from '@/game/faceDown';
 import { canSee, HIDDEN_DEF_ID } from '@/game/view';
 
-import { tw } from './words';
+import { spanish, tw } from './words';
 
 export interface LinkedCard {
   iid: string;
@@ -61,6 +62,29 @@ export function hostName(state: TableState, host: string, viewer: SeatId): strin
   if (!c) return tw('status.aCard');
   if (c.faceDown && !seesFace(state, host, viewer)) return tw('linked.faceDownPermanent');
   return state.defs[c.copyOf ?? c.defId]?.name ?? state.defs[c.defId]?.name ?? tw('status.aCard');
+}
+
+/** A card's name as `viewer` may read it: never the real name of a face-down one they may not look at (solo, this phone holds the computer's real card). */
+export function seenName(state: TableState, iid: string, viewer: SeatId): string {
+  const c = state.cards[iid];
+  if (!c) return tw('status.aCard');
+  if (seesFace(state, iid, viewer)) return viewerName(state, iid);
+  // "Face-down creature 2": the number everyone reads (game/faceDown.ts), so two of them can be told apart.
+  const known = faceDownName(state, iid);
+  const n = known && /^Face-down (?:creature|land) (\d+)$/.exec(known)?.[1];
+  return n ? `${faceDownTitle(state, iid)} ${n}` : spanish() || !known ? tw('linked.faceDownCard') : known;
+}
+
+/** What a face-down permanent is called when its face may not be seen: "Face-down creature". */
+export const faceDownTitle = (state: TableState, iid: string): string => tw(faceDownLand(state, iid) ? 'sc.faceDownLand' : 'sc.faceDownCreature');
+
+/** A line about card `iid`, with its real name taken out when `viewer` may not know it (an effect it made while face up names it). */
+export function withoutName(state: TableState, iid: string, viewer: SeatId, line: string): string {
+  const c = state.cards[iid];
+  if (!c || seesFace(state, iid, viewer) || c.defId === HIDDEN_DEF_ID) return line;
+  const def = state.defs[c.defId];
+  const names = [def?.name, ...(def?.faces ?? []).map((f) => f.name), ...(def?.name ?? '').split(' // ')].filter((n): n is string => !!n);
+  return names.reduce((l, n) => l.split(n).join(tw('linked.faceDownPermanent')), line);
 }
 
 /** The hideaway card under `host` that `viewer` may look at now (702.75a: they control `host`), if any. */

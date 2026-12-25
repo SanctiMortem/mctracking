@@ -20,6 +20,15 @@ import { tw } from './words';
 
 export const CARD_RATIO = 680 / 488;
 
+/** The other side of a double-faced card, to read it: null for a card with one side, or whose two halves share one picture (an adventure, a split card, a Room). */
+export function otherSide(def: CardDef | undefined, faceIndex: number): number | null {
+  if (!def?.faces || def.faces.length < 2) return null;
+  const other = (faceIndex + 1) % def.faces.length;
+  const at = (k: number) => def.faces![k]?.imageNormal ?? null;
+  if (at(other) && at(faceIndex)) return at(other) !== at(faceIndex) ? other : null;
+  return def.imageNormal || def.imageSmall ? null : other;
+}
+
 export function faceOf(def: CardDef | undefined, faceIndex: number) {
   const face = def?.faces?.[faceIndex];
   return {
@@ -88,7 +97,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   const faceDown = !!card?.faceDown && !peek;
   // Face down (708): the card back, with what everyone can see on it: its 2/2 (and counters, pumps),
   // keywords such as ward, combat; never its name.
-  const face = faceDown ? { ...faceOf(undefined, 0), name: 'Face-down creature', typeLine: null, oracleText: null, imageNormal: null, imageSmall: null } : faceOf(def, card?.faceIndex ?? 0);
+  const face = faceDown ? { ...faceOf(undefined, 0), name: tw('onCard.faceDown'), typeLine: null, oracleText: null, imageNormal: null, imageSmall: null } : faceOf(def, card?.faceIndex ?? 0);
   // On the battlefield the board passes the layered total; elsewhere (hand, command zone) counters still count.
   const pt = given !== undefined ? given : card && !faceDown ? cardPt(def, card) : null;
   const uri = faceDown ? null : large ? face.imageNormal ?? face.imageSmall : face.imageSmall ?? face.imageNormal;
@@ -151,7 +160,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
       {types?.length || keywords?.length ? (
         <View style={[styles.topNotes, { top: width * (types?.length && !sick ? 0.03 : 0.16) }]} pointerEvents="none">
         {types?.length ? (
-          <View style={styles.types} pointerEvents="none" accessibilityLabel={`${face.name} is also: ${types.map((t) => t.name).join(', ')}`}>
+          <View style={styles.types} pointerEvents="none" accessibilityLabel={tw('onCard.also', { name: face.name, types: types.map((t) => t.name).join(', ') })}>
             {types.slice(0, typeMax).map((t) => (
               <View key={t.name} style={styles.typeChip}>
                 <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) * k }, styles.typeText]} numberOfLines={k > 1 ? 3 : 2}>{t.short ?? t.name}</Text>
@@ -185,7 +194,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
       ) : null}
       {pt ? (
         <View style={[styles.ptWrap, { right: width * 0.035, bottom: width * 0.035 }]} pointerEvents="none">
-          {pt.damage ? <Text style={[styles.ptDamage, calm && styles.ptDamageCalm, { fontSize: Math.max(8, Math.min(12, width * 0.15)) * k }]}>{`${pt.damage} dmg`}</Text> : null}
+          {pt.damage ? <Text style={[styles.ptDamage, calm && styles.ptDamageCalm, { fontSize: Math.max(8, Math.min(12, width * 0.15)) * k }]}>{tw('onCard.dmg', { n: pt.damage })}</Text> : null}
           {/* Over the printed P/T box (bottom right), in another colour when it's higher or lower than printed. */}
           <View style={[styles.ptBadge, { minWidth: width * 0.24 }, pt.tone === 'up' && styles.ptUp, pt.tone === 'down' && styles.ptDown, pt.tone === 'mixed' && styles.ptMixed]}>
             <Text style={[styles.ptText, pt.tone !== 'same' && styles.ptTextOn, { fontSize: Math.max(9, Math.min(15, width * 0.19)) * k }]} accessibilityLabel={`${pt.power}/${pt.toughness}`}>{`${pt.power}/${pt.toughness}`}</Text>
@@ -197,7 +206,7 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           <Text style={[styles.freshText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]}>{tw('board.fresh')}</Text>
         </View>
       ) : sick ? (
-        <View style={styles.sick} pointerEvents="none" accessibilityLabel={`${face.name}: summoning sick, can't attack or tap yet`}>
+        <View style={styles.sick} pointerEvents="none" accessibilityLabel={tw('onCard.sick', { name: face.name })}>
           <Text style={[styles.sickText, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]}>zZ</Text>
         </View>
       ) : null}
@@ -258,7 +267,7 @@ function CombatBadge({ combat, badge: k, width, radius, name }: { badge: number;
   return (
     <>
       {attacker ? <View style={[styles.attackFrame, calm && styles.attackFrameCalm, { borderRadius: radius }]} pointerEvents="none" testID={calm ? 'attack-frame-calm' : 'attack-frame'} /> : <View style={[styles.blockFrame, calm && styles.blockFrameCalm, { borderRadius: radius }]} pointerEvents="none" />}
-      <View style={[styles.combatBadge, attacker ? (calm ? styles.attackBadgeCalm : styles.attackBadge) : (calm ? styles.blockBadgeCalm : styles.blockBadge)]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? 'attacking, ' : ''}${combat.label}`}>
+      <View style={[styles.combatBadge, attacker ? (calm ? styles.attackBadgeCalm : styles.attackBadge) : (calm ? styles.blockBadgeCalm : styles.blockBadge)]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? `${tw('creatureNow.attacking')}, ` : ''}${combat.label}`}>
         <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]} numberOfLines={2}>
           {`${attacker ? '⚔ ' : '🛡 '}${combat.label}`}
         </Text>

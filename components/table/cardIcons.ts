@@ -6,11 +6,13 @@
  * the card itself, anywhere it is: +1/+1 and -1/-1 counters as one "+2/+2" chip, others with a
  * glyph and a count.
  */
+import { counterWords, fromWords, untilWords } from './stateWords';
 import { tw } from './words';
 import type { CardInstance, TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import { computeChars } from '@/rules/engine/characteristics';
 
+import { seenName } from './linked';
 import { MANA_GLYPHS } from './manaGlyphs';
 import type { PtEngine } from './pt';
 
@@ -170,7 +172,7 @@ export function counterIcons(card: Pick<CardInstance, 'counters'>, explain = fal
   const net = plus - minus;
   if (plus || minus) {
     const s = net >= 0 ? `+${net}` : `−${-net}`;
-    const parts = [plus ? `${plus} +1/+1 counter${plus === 1 ? '' : 's'}` : '', minus ? `${minus} −1/−1 counter${minus === 1 ? '' : 's'}` : ''].filter(Boolean);
+    const parts = [plus ? counterWords(plus, '+1/+1') : '', minus ? counterWords(minus, '−1/−1') : ''].filter(Boolean);
     if (net !== 0) out.push({ kind: '+1/+1', glyph: '', text: `${s}/${s}`, line: parts.join(', ') });
   }
   for (const [kind, n] of Object.entries(card.counters)) {
@@ -178,15 +180,13 @@ export function counterIcons(card: Pick<CardInstance, 'counters'>, explain = fal
     const glyph = manaCounter(kind) ?? COUNTER_GLYPHS[kind.toLowerCase()] ?? titleCase(kind.slice(0, 3));
     // What the counter does, for the ones with rules of their own (122.1c-d, 122.1h).
     const does = explain ? COUNTER_RULES[kind.toLowerCase()] : undefined;
-    out.push({ kind, glyph, text: String(n), line: `${n} ${kind} counter${n === 1 ? '' : 's'}${does ? ` · ${tw(does)}` : ''}` });
+    out.push({ kind, glyph, text: String(n), line: `${counterWords(n, kind)}${does ? ` · ${tw(does)}` : ''}` });
   }
   return out;
 }
 
 /** A type an effect gave a permanent ("It becomes a Bear in addition to its other types"): a chip on the card. */
 export interface TypeChip { name: string; source: string; until?: string; /** What the card itself has room for, when the name is long. */ short?: string }
-
-const UNTIL_WORDS: Record<string, string> = { end_of_turn: 'until end of turn', until_your_next_turn: 'until your next turn', this_combat: 'this combat' };
 
 /** Types effects added to a permanent (Beorn's Bear), with the card that did it. */
 export function typeChips(state: TableState, iid: string, engine?: PtEngine): TypeChip[] {
@@ -198,8 +198,8 @@ export function typeChips(state: TableState, iid: string, engine?: PtEngine): Ty
   const printed = (def?.faces?.[card.faceIndex]?.typeLine ?? def?.typeLine ?? '').toLowerCase().split(/[^a-z']+/);
   for (const e of engine.overlay.effects ?? []) {
     if (e.iid !== iid || e.kind !== 'becomes') continue;
-    const source = (e.source && state.defs[state.cards[e.source]?.defId]?.name) || 'an effect';
-    const until = e.until === 'permanent' ? undefined : UNTIL_WORDS[String(e.until)] ?? String(e.until).replace(/_/g, ' ');
+    const source = (e.source && state.cards[e.source] ? seenName(state, e.source, 0) : '') || tw('layered.anEffect');
+    const until = untilWords(e.until);
     for (const t of [...(e.addTypes ?? []), ...(e.addSubtypes ?? [])]) {
       const name = t.charAt(0).toUpperCase() + t.slice(1);
       if (!printed.includes(t.toLowerCase()) && !out.some((x) => x.name === name)) out.push({ name, source, ...(until ? { until } : {}) });
@@ -212,9 +212,26 @@ export function typeChips(state: TableState, iid: string, engine?: PtEngine): Ty
 export function iconLines(state: TableState, iid: string, engine?: PtEngine): string[] {
   const card = state.cards[iid];
   if (!card) return [];
-  const kws = keywordIcons(state, iid, engine).map((k) => [`${k.glyph} ${k.name}`, k.source === 'printed' ? 'printed' : `from ${k.source}`, k.until].filter(Boolean).join(' · '));
-  const types = typeChips(state, iid, engine).map((t) => [t.name, `from ${t.source}`, t.until].filter(Boolean).join(' · '));
+  const kws = keywordIcons(state, iid, engine).map((k) => [`${k.glyph} ${k.name}`, k.source === 'printed' ? tw('st.printed') : fromWords(k.source), untilWords(k.until)].filter(Boolean).join(' · '));
+  const types = typeChips(state, iid, engine).map((t) => [t.name, fromWords(t.source), t.until].filter(Boolean).join(' · '));
   // The rules of stun / shield / finality counters are said only with the rules engine on.
-  const cs = counterIcons(card, !!engine).map((c) => `${c.glyph ? `${c.glyph} ` : ''}${c.line}`);
+  const cs = counterIcons(card, !!engine).map((c) => [`${c.glyph ? `${c.glyph} ` : ''}${c.line}`, engine ? nextStep(state, card, c.kind) : ''].filter(Boolean).join(' · '));
   return [...kws, ...types, ...cs];
+}
+
+const ROMAN: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 };
+/** What the next counters bring: a station card's next number of charge counters (722.2), a Saga's next chapter (715.2). '' when nothing does. */
+function nextStep(state: TableState, card: CardInstance, kind: string): string {
+  if (card.faceDown || (kind !== 'charge' && kind !== 'lore')) return '';
+  const def = shownDef(state, card);
+  const text = def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText ?? '';
+  const n = card.counters[kind] ?? 0;
+  if (kind === 'charge') {
+    const next = [...text.matchAll(/^(\d+)\+ \|/gm)].map((m) => Number(m[1])).filter((x) => x > n).sort((a, b) => a - b)[0];
+    return next ? tw('sc.nextAt', { n: next }) : '';
+  }
+  const chapters = [...text.matchAll(/^([IVX]+(?:, [IVX]+)*) — /gm)].flatMap((m) => m[1].split(', ').map((r) => ROMAN[r] ?? 0));
+  const last = Math.max(0, ...chapters);
+  if (!last) return '';
+  return n >= last ? tw('sc.chapterLast') : tw('sc.chapterNext', { n: Object.keys(ROMAN).find((r) => ROMAN[r] === n + 1) ?? n + 1 });
 }

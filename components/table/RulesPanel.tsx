@@ -11,7 +11,7 @@
  * Plain lists in the app theme, no animation.
  */
 import { twinsAmong } from '@/game/tokenGroups';
-import { contextLine, promptContext } from './promptContext';
+import { askedCard, contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
 
 import { faceDownLand, viewerName, shownDef } from '@/game/faceDown';
@@ -29,7 +29,7 @@ import { canAct } from '@/rules/engine/autopass';
 import { passLevelOf } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import type { AppTheme } from '@/styles/themes/types';
-import { BoardCard } from './BoardCard';
+import { BoardCard, otherSide } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { ManaText } from './ManaText';
@@ -38,23 +38,34 @@ import { draftKeyOf, drafts } from './questionDraft';
 import type { PassTurn } from './usePassTurn';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { stackCardWidth } from './tableLayout';
-import { tw } from './words';
+import { counterWords, twn } from './stateWords';
+import { hintWords } from './actionWords';
+import { spanish, tw, twHas } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
 import { itemDefId, leftWords, stackInfo, stackInfoLine, stackOrderLines, stackTargetName } from './stackInfo';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
-import { seesFace } from './linked';
+import { faceDownTitle, seenName, seesFace, withoutName } from './linked';
 import { attackOnMe } from './attackOnMe';
 import { creatureNow, type CreatureNow, creatureWords, isLandNow, stateWords } from './creatureNow';
-import { type Ask, costInWords, doingWords, optionWords } from './askData';
+import { type Ask, costInWords, doingWords, noneWords, optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
+import { whyWords } from './refusalWords';
 import { nextStepSub, stepName } from './steps';
 
 const SEAT = 0;
 
-const nameOf = (state: TableState, iid: string) => viewerName(state, iid);
+/** (Solo: this phone holds the computer's real face-down cards; their names never show, 708.5.) */
+const nameOf = (state: TableState, iid: string) => (state.cards[iid]?.faceDown ? seenName(state, iid, SEAT) : viewerName(state, iid));
+
+/** Why the engine says no: as it wrote it in English, in the table's own words in Spanish. */
+function noWords(why: string): string {
+  if (!spanish()) return why;
+  const sick = why.match(/has summoning sickness\b.*(\{[TQ]\})/);
+  return sick ? tw('whyNot.sick', { t: sick[1] }) : hintWords(why) ?? why;
+}
 
 // ─── Bar ──────────────────────────────────────────────────────────────────────
 
@@ -81,7 +92,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
   const step = state.step ? stepName(state.step) : '—';
   const myPriority = snap.stack.priority === SEAT;
   // At a table: whose tap the game is waiting for (passing priority, 117.3d).
-  const waitingFor = snap.stack.priority === null ? 'Stack empty' : `Waiting for ${state.players[snap.stack.priority]?.name ?? 'a player'} to pass`;
+  const waitingFor = snap.stack.priority === null ? tw('rulesBar.empty') : tw('rulesBar.waitPass', { name: state.players[snap.stack.priority]?.name ?? tw('status.aPlayer') });
   // "Hold my next priority" (a raised hand): mine, and the other players' (public, like "hold on" in paper).
   const holds = [...(snap.holds ?? []), ...(snap.holdAll ?? [])];
   const holdingMine = holds.includes(SEAT);
@@ -100,19 +111,19 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
     // Stacked (the landscape right column): not flex 1, which in a column of no set height is 0 high — the step
     // was invisible on tablets and phones in landscape (Gabo, iPad, 2026-12-12: "I can't find what phase I am in").
     <View style={stacked ? styles.barTextStacked : styles.barText} testID="step-words">
-      <Text style={styles.step} numberOfLines={2}>{`Turn ${state.turn} · ${step}`}</Text>
+      <Text style={styles.step} numberOfLines={2}>{tw('label.step', { n: state.turn, step })}</Text>
       <Text style={[styles.sub, mine && { color: theme.colors.priority }]} numberOfLines={2}>
-        {asking ? 'The engine is asking you'
-          : snap.pending ? `Waiting for ${state.players[snap.pending.seat]?.name ?? 'a player'} to answer`
-          : items ? `${items} on the stack · ${myPriority ? 'your priority' : waitingFor}`
-          : myPriority ? 'Your priority' : waitingFor}
+        {asking ? tw('rulesBar.asking')
+          : snap.pending ? tw('rulesBar.waitAnswer', { name: state.players[snap.pending.seat]?.name ?? tw('status.aPlayer') })
+          : items ? `${tw('rulesBar.onStack', { n: items })} · ${myPriority ? tw('rulesBar.yourPriority') : waitingFor}`
+          : myPriority ? tw('label.yourPriority') : waitingFor}
         {holdAllMine ? ` · ${tw('hold.youAll')}` : holdingMine && !myPriority ? ` · ${tw('hold.you')}` : ''}
         {othersHolding.length ? ` · ${tw('hold.others', { names: othersHolding.join(', ') })}` : ''}
-        {fish ? ` · Goldfish ${fish.life}${fish.poison ? ` (${fish.poison} poison)` : ''}${fishCmdr ? ` · ${fishCmdr} cmdr dmg` : ''}` : ''}
+        {fish ? ` · ${tw('players.goldfish', { life: fish.life })}${fish.poison ? ` (${tw('players.poison', { n: fish.poison })})` : ''}${fishCmdr ? ` · ${tw('rulesBar.cmdr', { n: fishCmdr })}` : ''}` : ''}
       </Text>
       {mana || tied.length ? (
         // The floating mana itself opens the Mana sheet.
-        <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={[mana ? `Floating mana ${mana}` : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ')} hitSlop={6}>
+        <Pressable style={styles.barPool} onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={[mana ? tw('rulesBar.floating', { mana }) : '', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ')} hitSlop={6}>
           <PoolPips pool={snap.pool?.[String(SEAT)]} size={14} />
           {tied.map((t, i) => <TiedPips key={i} mana={t.mana} label={tiedLabel(t)} size={14} />)}
         </Pressable>
@@ -121,8 +132,8 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
   );
   const buttons = (
     <>
-      {onlyUndo ? null : <BarButton label="Mana" onPress={() => rules.openManaSheet(true)} />}
-      {onlyUndo ? null : <BarButton label={`Stack · ${items}`} onPress={onStack} />}
+      {onlyUndo ? null : <BarButton label={tw('card.mana')} onPress={() => rules.openManaSheet(true)} />}
+      {onlyUndo ? null : <BarButton label={tw('rulesBar.stack', { n: items })} onPress={onStack} />}
       {undo ? (
         <Pressable onPress={undo.onPress} disabled={!undo.can} accessibilityRole="button" accessibilityLabel={tw('bar.undo')} style={({ pressed }) => [styles.undo, pressed && styles.pressed, !undo.can && styles.disabled]}>
           <Feather name="rotate-ccw" size={20} color={theme.colors.text.primary} />
@@ -303,7 +314,7 @@ export function ManaButton({ rules, tall }: { rules: RulesControls; /** The land
   const pool = snap.pool?.[String(SEAT)];
   const mana = poolText(pool);
   const tied = tiedOf(snap, SEAT);
-  const a11y = [mana ? `Floating mana ${mana}` : 'Mana', ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ');
+  const a11y = [mana ? tw('rulesBar.floating', { mana }) : tw('card.mana'), ...tied.map((t) => `${tw('mana.keptApart')}: ${poolText(t.mana)}, ${tiedLabel(t)}`)].filter(Boolean).join('; ');
   return (
     <Pressable onPress={() => rules.openManaSheet(true)} accessibilityRole="button" accessibilityLabel={a11y} testID="mana-button"
       style={({ pressed }) => [styles.manaBtn, tall && styles.manaBtnTall, pressed && styles.pressed]}>
@@ -418,7 +429,7 @@ export function targetWords(state: TableState, targets: Record<string, { iid?: s
   // A target on the stack (a counterspell's): the spell's name and whose it is, not "a spell" (A-10).
   const snap = state.rules as unknown as RulesSnapshot | undefined;
   const shares = Object.entries(targets).flatMap(([slot, ts]) => ts.map((_, k) => (division?.[slot]?.length === ts.length ? ` (${division[slot][k]})` : '')));
-  const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? 'you' : t.seat === -1 ? 'the goldfish' : state.players[t.seat]?.name ?? 'a player') : 'stackId' in t && t.stackId ? stackTargetName(state, snap?.stack ? snap : undefined, t.stackId, SEAT) : 'a spell'));
+  const names = Object.values(targets).flat().map((t) => ('iid' in t && t.iid ? nameOf(state, t.iid) : 'seat' in t && t.seat !== undefined ? (t.seat === SEAT ? tw('stackInfo.you') : t.seat === -1 ? tw('stackSheet.goldfish') : state.players[t.seat]?.name ?? tw('status.aPlayer')) : 'stackId' in t && t.stackId ? stackTargetName(state, snap?.stack ? snap : undefined, t.stackId, SEAT) : tw('stackInfo.aSpell')));
   names.forEach((n, k) => { names[k] = `${n}${shares[k]}`; });
   return names.length ? `→ ${names.join(', ')}` : '';
 }
@@ -444,19 +455,35 @@ export function stackPeek(state: TableState, rules: RulesControls, it: RulesCont
 export function CardPeek({ state, rules, lines, onHost }: { state: TableState; rules: RulesControls; /** Its status now (P/T, keywords, what it remembers), as the card details show it. */ lines?: (iid: string) => string[]; /** Open the permanent a linked card is under / exiled with. */ onHost?: (iid: string) => void }) {
   const styles = useThemedStyles(createStyles);
   const p = rules.peek;
+  // Reading the other side of a double-faced card: only here, nothing changes in the game.
+  const [turned, setTurned] = useState(false);
+  useEffect(() => setTurned(false), [p?.iid]);
   if (!p) return null;
   const card = p.iid ? state.cards[p.iid] : undefined;
   const def = card ? shownDef(state, card) : undefined;
   // Never a face this phone may not see (a face-down card of another player's, in solo the computer's too).
   const sees = !card || seesFace(state, card.iid, SEAT);
+  // On the battlefield its size, counters and what is on it are public all the same (708.2); its own name stays out of them.
+  const onField = !!card && state.players.some((x) => x.zones.battlefield.includes(card.iid));
+  const back = card && sees ? otherSide(def, card.faceIndex) : null;
+  const side = turned && back !== null ? back : null;
+  const now = card ? lines?.(card.iid) ?? [] : [];
   return (
-    <Panel visible title={sees ? def?.name ?? p.name ?? 'Card' : tw('linked.faceDownCardTitle')} subtitle={p.caption} onClose={() => rules.showPeek(null)}>
-      <View style={styles.peekCard}>{card && def ? (sees ? <BoardCard def={def} card={card} width={220} large peek /> : <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={220} />) : null}</View>
+    <Panel visible title={sees ? (side !== null ? def?.faces?.[side]?.name : undefined) ?? def?.name ?? p.name ?? tw('stackSheet.card') : card && onField ? faceDownTitle(state, card.iid) : tw('linked.faceDownCardTitle')} subtitle={card && !sees ? withoutName(state, card.iid, SEAT, p.caption ?? '') || undefined : p.caption} onClose={() => rules.showPeek(null)}>
+      <View style={styles.peekCard}>{card && def ? (sees ? <BoardCard def={def} card={side !== null ? { ...card, faceIndex: side } : card} width={220} large peek /> : <BoardCard def={undefined} card={{ ...card, faceDown: true }} width={220} />) : null}</View>
       {p.ability && sees ? <Text style={styles.peekAbility}>{p.ability}</Text> : null}
-      {card && sees ? <PeekStatus state={state} iid={card.iid} lines={lines?.(card.iid) ?? []} onOpen={(x) => rules.showPeek({ iid: x })} onHost={onHost} /> : null}
-      {sees && def?.oracleText ? <Text style={styles.note}>{def.oracleText}</Text> : null}
+      {back !== null ? <Row label={tw(turned ? 'sc.thisSide' : 'sc.otherSide')} onPress={() => setTurned((v) => !v)} /> : null}
+      {card && (sees || onField) ? <PeekStatus state={state} iid={card.iid} lines={sees ? now : now.map((l) => withoutName(state, card.iid, SEAT, l))} onOpen={(x) => rules.showPeek({ iid: x })} onHost={onHost} /> : null}
+      {sees && (side !== null ? def?.faces?.[side]?.oracleText : def?.oracleText) ? <Text style={styles.note}>{side !== null ? def?.faces?.[side]?.oracleText : def?.oracleText}</Text> : null}
     </Panel>
   );
+}
+
+/** What the engine could not check about an item, in the app's language where it is one it says often. */
+function caveatWords(c: string): string {
+  if (c === 'only the first time each turn') return tw('stackSheet.firstEach');
+  if (c === 'only once each turn') return tw('stackSheet.onceEach');
+  return c.startsWith('only if: ') ? tw('stackSheet.onlyIf', { what: c.slice(9) }) : c;
 }
 
 export function StackSheet({ visible, state, rules, onClose, onFix }: { visible: boolean; state: TableState; rules: RulesControls; onClose: () => void; /** "By hand…" on an item (targets, controller) or 'new' (an item with no card): ByHandSheet.tsx. */ onFix?: (id: string) => void }) {
@@ -465,11 +492,11 @@ export function StackSheet({ visible, state, rules, onClose, onFix }: { visible:
   const items = [...snap.stack.items].reverse();
   const history = snap.stack.history.slice(-6).reverse();
   return (
-    <Panel visible={visible} title="The stack" subtitle={items.length ? 'Top first: it resolves first' : 'Nothing on the stack'} onClose={onClose}>
+    <Panel visible={visible} title={tw('byHand.stack')} subtitle={tw(items.length ? 'stackSheet.topFirst' : 'stackSheet.none')} onClose={onClose}>
       {items.map((it, k) => (
         <View key={it.id} style={[styles.item, k === 0 && styles.itemTop]}>
-          <Pressable style={styles.itemHead} onPress={() => rules.showPeek(stackPeek(state, rules, it, `${it.kind === 'spell' ? 'Spell' : it.kind === 'triggered' ? 'Trigger' : 'Ability'} · ${state.players[it.controller]?.name ?? ''}`))}
-            accessibilityRole="button" accessibilityLabel={`${it.text}: show the card`}>
+          <Pressable style={styles.itemHead} onPress={() => rules.showPeek(stackPeek(state, rules, it, `${tw(it.kind === 'spell' ? 'ctx.spell' : it.kind === 'triggered' ? 'stackSheet.trigger' : 'stackSheet.ability')} · ${state.players[it.controller]?.name ?? ''}`))}
+            accessibilityRole="button" accessibilityLabel={tw('stackSheet.showCard', { what: it.text })}>
             {it.source.iid && state.cards[it.source.iid] ? <BoardCard def={shownDef(state, state.cards[it.source.iid])} card={state.cards[it.source.iid]} width={44} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={styles.rowText}>{it.text}</Text>
@@ -478,16 +505,16 @@ export function StackSheet({ visible, state, rules, onClose, onFix }: { visible:
             </View>
           </Pressable>
           <Text style={styles.hint}>
-            {[it.kind === 'triggered' ? 'trigger' : it.kind, state.players[it.controller]?.name, it.edited ? 'edited' : null, ...(it.caveats ?? [])].filter(Boolean).join(' · ')}
+            {[twHas(`stackSheet.kind.${it.kind}`) ? tw(`stackSheet.kind.${it.kind}`) : it.kind, state.players[it.controller]?.name, it.edited ? tw('stackSheet.edited') : null, ...(it.caveats ?? []).map(caveatWords)].filter(Boolean).join(' · ')}
           </Text>
           <View style={styles.rowPair}>
             {items.length > 1 ? (
               <>
-                <Row label="Move up" disabled={k === 0} onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_move', seat: SEAT, id: it.id, to: items.length - k, reason: 'moved up by hand' } })} />
-                <Row label="Move down" disabled={k === items.length - 1} onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_move', seat: SEAT, id: it.id, to: items.length - k - 2, reason: 'moved down by hand' } })} />
+                <Row label={tw('sheets.moveUp')} disabled={k === 0} onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_move', seat: SEAT, id: it.id, to: items.length - k, reason: 'moved up by hand' } })} />
+                <Row label={tw('stackSheet.moveDown')} disabled={k === items.length - 1} onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_move', seat: SEAT, id: it.id, to: items.length - k - 2, reason: 'moved down by hand' } })} />
               </>
             ) : null}
-            <Row label="Remove" hint="it shouldn't be there" danger onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_remove', seat: SEAT, id: it.id, reason: 'removed by hand' } })} />
+            <Row label={tw('stackSheet.remove')} hint={tw('stackSheet.removeHint')} danger onPress={() => rules.act({ kind: 'fix', seat: SEAT, event: { type: 'fix_remove', seat: SEAT, id: it.id, reason: 'removed by hand' } })} />
             {onFix ? <Row label={tw('byHand.stackFix')} hint={tw('byHand.stackFixHint')} onPress={() => onFix(it.id)} /> : null}
           </View>
         </View>
@@ -495,13 +522,13 @@ export function StackSheet({ visible, state, rules, onClose, onFix }: { visible:
       {onFix ? <Row label={tw('byHand.stackAdd')} onPress={() => onFix('new')} /> : null}
       {snap.notes.length ? (
         <>
-          <Text style={styles.section}>Left to you</Text>
+          <Text style={styles.section}>{tw('stackSheet.leftToYou')}</Text>
           {snap.notes.slice(-8).reverse().map((n, i) => <Text key={i} style={styles.note}>{n}</Text>)}
         </>
       ) : null}
       {history.length ? (
         <>
-          <Text style={styles.section}>Just happened</Text>
+          <Text style={styles.section}>{tw('stackSheet.history')}</Text>
           {/* Why it left: who countered it and with what, why it fizzled (A-10). */}
           {history.map((h) => <Text key={h.item.id} style={styles.note} testID={`stack-history-${h.item.id}`}>{`${h.item.text} — ${leftWords(state, h, SEAT)}`}</Text>)}
         </>
@@ -518,10 +545,10 @@ export function TapPicker({ state, rules, onJustTap }: { state: TableState; rule
   const close = () => rules.pickTap(null);
   const list = rules.tapAbilities(iid);
   return (
-    <Panel visible title={`Tap ${nameOf(state, iid)}`} subtitle="Just tap it, or use an ability that taps it" onClose={close}>
-      <Row label="Just tap" hint="no ability" onPress={() => { onJustTap(iid); close(); }} />
+    <Panel visible title={tw('stackSheet.tap', { name: nameOf(state, iid) })} subtitle={tw('stackSheet.tapSub')} onClose={close}>
+      <Row label={tw('card.justTap')} hint={tw('stackSheet.noAbility')} onPress={() => { onJustTap(iid); close(); }} />
       {list.map((a) => (
-        <Row key={`${a.face}-${a.index}`} primary={!a.disabled} disabled={!!a.disabled} label={a.label} hint={a.disabled ?? (a.mana ? 'mana · into your floating mana' : 'pays its cost, then onto the stack')}
+        <Row key={`${a.face}-${a.index}`} primary={!a.disabled} disabled={!!a.disabled} label={a.label} hint={a.disabled ? noWords(a.disabled) : tw(a.mana ? 'stackSheet.tapMana' : 'stackSheet.tapCost')}
           onPress={() => { close(); if (a.mana && !a.cost) rules.act({ kind: 'activate', seat: SEAT, iid, index: a.index, face: a.face }); else rules.castOrActivate({ kind: 'activate', iid, index: a.index, face: a.face }); }} />
       ))}
     </Panel>
@@ -815,19 +842,19 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   return (
     <Panel visible title={tw(ask.faceDown ? 'pay.titleFaceDown' : `pay.title${kind}`, { name })} subtitle={tw(floating ? 'pay.floatingFirst' : 'pay.sub')} onClose={rules.closePay}>
       {ask.x !== undefined ? (
-        <View style={styles.payLine} accessibilityLabel={`X is ${ask.x}`}>
+        <View style={styles.payLine} accessibilityLabel={tw('paySheet.xIs', { n: ask.x })}>
           <Text style={styles.payCount}>X</Text>
           <Row label="−" disabled={ask.x <= (ask.xMin ?? 0)} onPress={() => rules.setPayX(ask.x! - 1)} />
           <Text style={styles.payCount}>{ask.x}</Text>
           <Row label="+" onPress={() => rules.setPayX(ask.x! + 1)} />
-          <Text style={styles.hint}>{`total ${ask.total}`}</Text>
+          <Text style={styles.hint}>{tw('paySheet.total', { n: ask.total })}</Text>
         </View>
       ) : null}
       {/* 601.2b: optional additional costs, announced here so the total below includes them (kicker, squad, …). */}
       {(ask.extras ?? []).map((o) => (
-        <View key={`extra-${o.key}`} style={styles.payLine} accessibilityLabel={`${o.label}: paid ${o.count} ${o.count === 1 ? 'time' : 'times'}`}>
+        <View key={`extra-${o.key}`} style={styles.payLine} accessibilityLabel={twn('paySheet.paidTimes', o.count, { label: o.label })}>
           {o.max === 1 ? (
-            <Row label={o.count ? `✓ ${o.label}` : o.label} hint={o.count ? 'paid: tap to not pay it' : o.other.length ? 'tap to pay it; you choose as it is cast' : 'tap to pay it'} onPress={() => rules.setPayExtra(o.key, o.count ? 0 : 1)} />
+            <Row label={o.count ? `✓ ${o.label}` : o.label} hint={tw(o.count ? 'paySheet.paid' : o.other.length ? 'paySheet.tapToPayChoose' : 'paySheet.tapToPay')} onPress={() => rules.setPayExtra(o.key, o.count ? 0 : 1)} />
           ) : (
             <>
               <Text style={styles.payNames} numberOfLines={1}>{o.label}</Text>
@@ -847,7 +874,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
             const c = ask.modes!.costs[k];
             // 700.2a: a mode with no legal target is greyed, with why, before anything is paid.
             const no = ask.modes!.unavailable?.[String(k)];
-            return <Row key={`mode-${k}`} selected={on} label={`${on ? '☑' : '☐'} ${w}`} hint={no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: no })) : c && c !== '{0}' && !w.includes(c) ? `+${c}` : undefined} disabled={!!no} onPress={() => rules.togglePayMode(k)} />;
+            return <Row key={`mode-${k}`} selected={on} label={`${on ? '☑' : '☐'} ${w}`} hint={no ? (no === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: noWords(no) })) : c && c !== '{0}' && !w.includes(c) ? `+${c}` : undefined} disabled={!!no} onPress={() => rules.togglePayMode(k)} />;
           })}
         </View>
       ) : null}
@@ -856,7 +883,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         <View accessibilityLabel={tw('pay.additional')}>
           <Text style={styles.hint}>{tw('pay.additional')}</Text>
           {ask.choice.options.map((o, k) => (
-            <Row key={`choice-${k}`} label={`${ask.choice!.pick === k ? '✓ ' : ''}${o.words}`} hint={o.mana ? `+${o.mana}` : undefined} onPress={() => rules.setPayChoice(k)} />
+            <Row key={`choice-${k}`} label={`${ask.choice!.pick === k ? '✓ ' : ''}${spanish() ? costInWords(o.words).words : o.words}`} hint={o.mana ? `+${o.mana}` : undefined} onPress={() => rules.setPayChoice(k)} />
           ))}
         </View>
       ) : null}
@@ -878,7 +905,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
       <View style={styles.payHead}>
         {/* With X chosen, the pips show what's paid: {X}{G} at X=3 as {3}{G}. */}
         <CostPips cost={ask.x !== undefined ? ask.cost.replace(/\{X\}/gi, ask.x ? `{${ask.x}}` : '') || '{0}' : ask.cost} size={26} />
-        {ask.lines.length > 1 ? <Text style={styles.hint} accessibilityLabel="How the cost adds up">{ask.lines.join(' ')}</Text> : null}
+        {ask.lines.length > 1 ? <Text style={styles.hint} accessibilityLabel={tw('paySheet.addsUp')}>{ask.lines.join(' ')}</Text> : null}
       </View>
       {floating ? (
         <View style={styles.payLine}>
@@ -969,20 +996,21 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
             {!only ? <Text style={styles.manaSection}>{tw(`manaSheet.${sec.toLowerCase()}`)}</Text> : null}
             {list.map((src, at) => {
               const alive = src.alive ? creatureNow(state, src.iids[0], engineOf(rules)) : null;
-              const amount = makesWords(src.makes);
+              const made = makesWords(src.makes);
+              const amount = made === 'by hand' ? tw('paySheet.byHand') : made === 'nothing now' ? tw('paySheet.nothingNow') : made;
               const label = `${src.name}${src.iids.length > 1 ? ` ×${src.iids.length}` : ''} · ${src.options?.length && src.makes ? tw(src.perColor ? 'manaSheet.upTo' : 'manaSheet.ofOne', { n: poolTotal(src.makes) }) : amount}`;
               return (
                 <View key={src.key}>
                   {src.alive && !list[at - 1]?.alive ? <Text style={styles.hint}>{tw(at ? 'creatureNow.also' : 'creatureNow.creatures')}</Text> : null}
                   <Pressable onPress={() => use(src)} disabled={!!src.disabled || !src.makes} accessibilityRole="button"
-                    accessibilityLabel={`${label}${alive ? `, ${creatureWords(alive)}` : ''}${src.disabled ? `: ${src.disabled}` : ''}`}
+                    accessibilityLabel={`${label}${alive ? `, ${creatureWords(alive)}` : ''}${src.disabled ? `: ${noWords(src.disabled)}` : ''}`}
                     style={({ pressed }) => [styles.payGroup, pressed && styles.pressed, (src.disabled || !src.makes) && styles.disabled]}>
                     {src.makes ? <SourcePips makes={src.options?.length ? { any: 1 } : src.makes} options={src.options} size={24} /> : null}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.manaLabel} numberOfLines={1}>{label}</Text>
                       {alive ? <Text style={styles.hint}>{creatureWords(alive)}</Text> : null}
                       <Text style={styles.hint} numberOfLines={2}>
-                        {src.disabled ?? `${src.cost ? `${tw('manaSheet.pays', { cost: src.cost })} · ` : ''}${src.sacrifice ? `${tw('manaSheet.sacrificed')} · ` : ''}${src.label}`}
+                        {src.disabled ? noWords(src.disabled) : `${src.cost ? `${tw('manaSheet.pays', { cost: src.cost })} · ` : ''}${src.sacrifice ? `${tw('manaSheet.sacrificed')} · ` : ''}${src.label}`}
                       </Text>
                     </View>
                   </Pressable>
@@ -990,7 +1018,7 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
                     <View style={styles.payChoose}>
                       <Text style={styles.hint}>{tw('pay.colour')}</Text>
                       {src.options!.map((k) => (
-                        <Pressable key={k} onPress={() => use(src, k)} accessibilityRole="button" accessibilityLabel={`Make ${manaName(k)}${src.perColor ? ` ×${src.perColor[k] ?? 0}` : ''}`} hitSlop={6} style={{ alignItems: 'center' }}>
+                        <Pressable key={k} onPress={() => use(src, k)} accessibilityRole="button" accessibilityLabel={`${tw('pay.makeA11y', { colour: manaName(k) })}${src.perColor ? ` ×${src.perColor[k] ?? 0}` : ''}`} hitSlop={6} style={{ alignItems: 'center' }}>
                           <Pip k={k} size={30} />
                           {src.perColor ? <Text style={styles.hint}>{`×${src.perColor[k] ?? 0}`}</Text> : null}
                         </Pressable>
@@ -1054,42 +1082,42 @@ export function ModifySheet({ state, rules, visible, onClose, dispatch }: { stat
       <Row label="+" onPress={() => set(v + 1)} />
     </View>
   );
-  const verb = mode === 'counters' ? `Put ${n} ${kind} counter${n > 1 ? 's' : ''}` : mode === 'pump' ? `${pt[0] >= 0 ? '+' : ''}${pt[0]}/${pt[1] >= 0 ? '+' : ''}${pt[1]}` : kw.join(', ') || 'Choose keywords';
+  const verb = mode === 'counters' ? tw('modify.put', { what: counterWords(n, kind) }) : mode === 'pump' ? `${pt[0] >= 0 ? '+' : ''}${pt[0]}/${pt[1] >= 0 ? '+' : ''}${pt[1]}` : kw.join(', ') || tw('modify.chooseKeywords');
   return (
-    <Panel visible title="Modify creatures" subtitle="By hand, through the engine: counters trigger what cares about them" onClose={onClose}>
+    <Panel visible title={tw('modify.title')} subtitle={tw('modify.sub')} onClose={onClose}>
       <View style={styles.payLine}>
-        <Row label={`My creatures (${mine.length})`} selected={which === 'mine'} onPress={() => setWhich('mine')} />
-        <Row label={`All creatures (${all.length})`} selected={which === 'all'} onPress={() => setWhich('all')} />
-        <Row label="Choose…" selected={which === 'pick'} onPress={() => setWhich('pick')} />
+        <Row label={tw('modify.mine', { n: mine.length })} selected={which === 'mine'} onPress={() => setWhich('mine')} />
+        <Row label={tw('modify.all', { n: all.length })} selected={which === 'all'} onPress={() => setWhich('all')} />
+        <Row label={tw('modify.choose')} selected={which === 'pick'} onPress={() => setWhich('pick')} />
       </View>
       {which === 'pick' ? all.map((iid) => (
         <Row key={iid} label={nameOf(state, iid)} hint={state.cards[iid].controller === SEAT ? undefined : state.players[state.cards[iid].controller]?.name} selected={picked.includes(iid)} onPress={() => setPicked((p) => (p.includes(iid) ? p.filter((x) => x !== iid) : [...p, iid]))} />
       )) : null}
       <View style={styles.payLine}>
-        <Row label="Counters" selected={mode === 'counters'} onPress={() => setMode('counters')} />
+        <Row label={tw('card.counters')} selected={mode === 'counters'} onPress={() => setMode('counters')} />
         <Row label="+X/+Y" selected={mode === 'pump'} onPress={() => setMode('pump')} />
-        <Row label="Keyword" selected={mode === 'keyword'} onPress={() => setMode('keyword')} />
+        <Row label={tw('modify.keyword')} selected={mode === 'keyword'} onPress={() => setMode('keyword')} />
       </View>
       {mode === 'counters' ? (
         <>
           <View style={styles.payLine}>{COUNTER_KINDS.map((k) => <Row key={k} label={k} selected={kind === k} onPress={() => setKind(k)} />)}</View>
-          {stepper('How many', n, (x) => setN(Math.max(1, x)), 1)}
+          {stepper(tw('modify.howMany'), n, (x) => setN(Math.max(1, x)), 1)}
         </>
       ) : null}
       {mode === 'pump' ? (
         <>
-          {stepper('Power', pt[0], (x) => setPt([x, pt[1]]))}
-          {stepper('Toughness', pt[1], (x) => setPt([pt[0], x]))}
+          {stepper(tw('sheets.power'), pt[0], (x) => setPt([x, pt[1]]))}
+          {stepper(tw('sheets.toughness'), pt[1], (x) => setPt([pt[0], x]))}
         </>
       ) : null}
       {mode === 'keyword' ? <View style={styles.payLine}>{KEYWORDS.map((k) => <Row key={k} label={k} selected={kw.includes(k)} onPress={() => setKw((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]))} />)}</View> : null}
       {mode !== 'counters' ? (
         <View style={styles.payLine}>
-          <Row label="Until end of turn" selected={until === 'end_of_turn'} onPress={() => setUntil('end_of_turn')} />
-          <Row label="Stays (like an Aura)" selected={until === 'permanent'} onPress={() => setUntil('permanent')} />
+          <Row label={tw('modify.untilEot')} selected={until === 'end_of_turn'} onPress={() => setUntil('end_of_turn')} />
+          <Row label={tw('modify.stays')} selected={until === 'permanent'} onPress={() => setUntil('permanent')} />
         </View>
       ) : null}
-      <Row primary label={`${verb} · ${targets.length} creature${targets.length === 1 ? '' : 's'}`} disabled={!targets.length || (mode === 'keyword' && !kw.length)} onPress={apply} />
+      <Row primary label={`${verb} · ${twn('modify.creatures', targets.length)}`} disabled={!targets.length || (mode === 'keyword' && !kw.length)} onPress={apply} />
     </Panel>
   );
 }
@@ -1102,16 +1130,15 @@ export function CountPrompt({ rules }: { rules: RulesControls }) {
   const [n, setN] = useState(1);
   useEffect(() => setN(ask?.max ?? 1), [ask]);
   if (!ask) return null;
-  const verb = ask.what === 'sacrifice' ? 'Sacrifice' : 'Activate';
   return (
-    <Panel visible title={ask.what === 'sacrifice' ? 'Sacrifice how many?' : `Activate how many? ${ask.label ?? ''}`} subtitle={`${ask.max} identical tokens`} onClose={() => rules.askCount(null)}>
+    <Panel visible title={ask.what === 'sacrifice' ? tw('stackSheet.sacrificeAsk') : tw('stackSheet.activateAsk', { what: ask.label ?? '' })} subtitle={tw('whyNot.identical', { n: ask.max })} onClose={() => rules.askCount(null)}>
       <View style={styles.stepper}>
         <Row label="−" disabled={n <= 1} onPress={() => setN((x) => Math.max(1, x - 1))} />
-        <Text style={styles.stepperValue} accessibilityLabel={`${n} of ${ask.max}`}>{n}</Text>
+        <Text style={styles.stepperValue} accessibilityLabel={tw('pay.of', { n, total: ask.max })}>{n}</Text>
         <Row label="+" disabled={n >= ask.max} onPress={() => setN((x) => Math.min(ask.max, x + 1))} />
-        <Row label="All" disabled={n === ask.max} onPress={() => setN(ask.max)} />
+        <Row label={tw('stackSheet.all')} disabled={n === ask.max} onPress={() => setN(ask.max)} />
       </View>
-      <Row primary label={`${verb} ${n}`} onPress={() => rules.doCount(ask, n)} />
+      <Row primary label={tw(ask.what === 'sacrifice' ? 'stackSheet.sacrificeN' : 'stackSheet.activateN', { n })} onPress={() => rules.doCount(ask, n)} />
     </Panel>
   );
 }
@@ -1128,14 +1155,14 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
   const put = (a: { index?: number; face?: number; text?: string }) => { rules.act({ kind: 'put_ability', seat: SEAT, iid, ...a }); close(); };
   const list = rules.abilitiesOf(iid);
   return (
-    <Panel visible title={`${nameOf(state, iid)}: put on the stack`} subtitle="For a trigger or ability the engine missed." onClose={close}>
-      {list.some((a) => a.kind === 'triggered') ? <Text style={styles.section}>Triggered abilities</Text> : null}
-      {list.filter((a) => a.kind === 'triggered').map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint="no cost · the engine resolves it" onPress={() => put({ index: a.index, face: a.face })} />)}
-      {list.some((a) => a.kind === 'activated') ? <Text style={styles.section}>Activated abilities</Text> : null}
-      {list.filter((a) => a.kind === 'activated').map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint="pays its cost first · the engine resolves it" onPress={() => put({ index: a.index, face: a.face })} />)}
-      <Text style={styles.section}>{list.length ? 'Something else' : 'Say what it does'}</Text>
-      <TextInput style={styles.input} value={text} onChangeText={setText} placeholder="e.g. draw a card" placeholderTextColor={styles.hint.color} accessibilityLabel="What the trigger does" />
-      <Row primary label="Put it on the stack" hint="you resolve it by hand" disabled={!text.trim()} onPress={() => put({ text })} />
+    <Panel visible title={tw('stackSheet.put', { name: nameOf(state, iid) })} subtitle={tw('stackSheet.putSub')} onClose={close}>
+      {list.some((a) => a.kind === 'triggered') ? <Text style={styles.section}>{tw('stackSheet.triggered')}</Text> : null}
+      {list.filter((a) => a.kind === 'triggered').map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint={tw('stackSheet.triggeredHint')} onPress={() => put({ index: a.index, face: a.face })} />)}
+      {list.some((a) => a.kind === 'activated') ? <Text style={styles.section}>{tw('stackSheet.activated')}</Text> : null}
+      {list.filter((a) => a.kind === 'activated').map((a) => <Row key={`${a.face}-${a.index}`} label={a.label} hint={tw('stackSheet.activatedHint')} onPress={() => put({ index: a.index, face: a.face })} />)}
+      <Text style={styles.section}>{tw(list.length ? 'stackSheet.somethingElse' : 'stackSheet.sayIt')}</Text>
+      <TextInput style={styles.input} value={text} onChangeText={setText} placeholder={tw('stackSheet.example')} placeholderTextColor={styles.hint.color} accessibilityLabel={tw('stackSheet.whatItDoes')} />
+      <Row primary label={tw('byHand.putIt')} hint={tw('stackSheet.youResolve')} disabled={!text.trim()} onPress={() => put({ text })} />
     </Panel>
   );
 }
@@ -1149,7 +1176,7 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
  */
 /** A choice's total against its limit ("6 or less", "4 or more"). */
 const totalOk = (n: number, op: string, v: number) => (op === '<=' ? n <= v : op === '<' ? n < v : op === '>=' ? n >= v : op === '>' ? n > v : op === '==' ? n === v : n !== v);
-const totalLimitWords = (op: string, v: number) => (op === '<=' ? `${v} or less` : op === '<' ? `less than ${v}` : op === '>=' ? `${v} or more` : op === '>' ? `more than ${v}` : `${op} ${v}`);
+const totalLimitWords = (op: string, v: number) => (op === '<=' ? tw('choice.orLess', { n: v }) : op === '<' ? tw('choice.lessThan', { n: v }) : op === '>=' ? tw('choice.orMore', { n: v }) : op === '>' ? tw('choice.moreThan', { n: v }) : `${op} ${v}`);
 
 function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, engine }: {
   ids: string[];
@@ -1186,11 +1213,11 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
   return (
     <>
       {big ? (
-        <Pressable onPress={() => press(big)} accessibilityRole="button" accessibilityLabel={`${label(big)}: put it back`} style={styles.choiceBig}>
+        <Pressable onPress={() => press(big)} accessibilityRole="button" accessibilityLabel={tw('choice.putBackA11y', { name: label(big) })} style={styles.choiceBig}>
           <BoardCard def={defOf(big)} card={state.cards[big]} width={bigW} large peek={mayRead(big)} pt={ptNow(big)} />
           {/* The card's picture already has its words. */}
           {mayRead(big) && !defOf(big)?.imageNormal && defOf(big)?.oracleText ? <Text style={styles.note}>{defOf(big)!.oracleText}</Text> : null}
-          <Text style={styles.hint}>{picked.includes(big) ? 'Picked. Tap it to put it back.' : hintOf?.(big) ?? 'Tap it to put it back.'}</Text>
+          <Text style={styles.hint}>{picked.includes(big) ? tw('choice.picked') : hintOf?.(big) ?? tw('choice.putBack')}</Text>
         </Pressable>
       ) : null}
       {cards.length ? (
@@ -1284,12 +1311,19 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
   const answer = (a: Answer) => rules.act({ kind: 'answer', seat: SEAT, answer: a });
   const cancel = () => rules.act({ kind: 'cancel', seat: SEAT });
   // The ability's own line from the card, when it has one: the words made from its effects could stop half-way ("…, then becomes").
-  const own = ctx && !ctx.grantedBy && ctx.item.kind !== 'spell' && ctx.item.ability && ctx.sourceIid ? rules.abilitiesOf?.(ctx.sourceIid, itemDefId(state, rules.catalog.behaviourOf, ctx.item)).find((x) => x.index === ctx.item.ability!.index && x.face === (ctx.item.ability!.face ?? x.face))?.label : undefined;
+  // (In Spanish, the effects' own words when all of them have some: the card's line is English.)
+  const own = ctx && !ctx.said && !ctx.grantedBy && ctx.item.kind !== 'spell' && ctx.item.ability && ctx.sourceIid ? rules.abilitiesOf?.(ctx.sourceIid, itemDefId(state, rules.catalog.behaviourOf, ctx.item)).find((x) => x.index === ctx.item.ability!.index && x.face === (ctx.item.ability!.face ?? x.face))?.label : undefined;
+  // Nothing on the stack asks (a cost, as it enters, the command zone): the card itself is one tap away.
+  const asked = ctx ? null : askedCard(state, rules.snap, SEAT);
   const about = ctx ? (
     // What is asking and what it does; a tap shows the source on top (the question comes back after).
     <Pressable onPress={ctx.sourceIid ? () => rules.showPeek({ iid: ctx.sourceIid!, caption: ctx.kind, ability: own ?? ctx.does }) : undefined} accessibilityRole={ctx.sourceIid ? 'button' : undefined} testID="prompt-context" style={styles.promptAbout}>
       <Text style={styles.promptAboutText}>{contextLine(own ? { ...ctx, does: plainWords(own) } : ctx)}</Text>
       {ctx.sourceIid ? <Text style={styles.hint}>{tw('ask.see', { name: ctx.source })}</Text> : null}
+    </Pressable>
+  ) : asked ? (
+    <Pressable onPress={() => rules.showPeek({ iid: asked.iid })} accessibilityRole="button" testID="prompt-card" style={styles.promptAbout}>
+      <Text style={styles.hint}>{tw('ask.see', { name: asked.name })}</Text>
     </Pressable>
   ) : null;
   if (visible && lost) return <PlainAnswers state={state} q={q} text={questionTitle(q, pending.text, me, pending.ask)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
@@ -1302,6 +1336,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
       </Panel>
     );
   }
+  const takenBack = pending.kind === 'targets' && !!pending.back;
   // A cost to pay in mana: its own sheet, in this same panel (118.12, 608.2g).
   if (q.kind === 'pay' && q.mana && pending.kind === 'resolve' && rules.resolvePay) {
     return (
@@ -1312,7 +1347,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     );
   }
   return (
-    <Panel key={rules.promptNonce} minimise visible={visible} title={questionTitle(q, q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top)} onClose={() => rules.showPrompt(false)}>
+    <Panel key={rules.promptNonce} minimise visible={visible} title={questionTitle(q, q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top && !q.first)} onClose={() => rules.showPrompt(false)}>
       {about}
       {/* The cards linked to what is asking (the hideaway card its ability plays, the cards exiled with it): one tap shows each. */}
       {ctx?.sourceIid ? <LinkedCards state={state} host={ctx.sourceIid} viewer={SEAT} onOpen={(x) => rules.showPeek({ iid: x })} /> : null}
@@ -1324,8 +1359,8 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
         <>
           {/* Never trapped by a question: the engine picks, or leave it to the players. */}
           {autoWorthIt(q) ? <Row guard label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
-          {/* A spell still being cast: leaving its targets takes it back (601.2), with its mana. */}
-          <Row guard label={tw(pending?.kind === 'targets' ? 'ask.cancelTargets' : 'ask.byHand')} hint={tw(pending?.kind === 'targets' ? 'ask.cancelTargetsHint' : 'ask.byHandHint')} onPress={cancel} />
+          {/* A spell still being cast: leaving its targets takes it back (601.2), with its mana. A trigger's can't be: that one is done by hand. */}
+          <Row guard label={tw(takenBack ? 'ask.cancelTargets' : 'ask.byHand')} hint={tw(takenBack ? 'ask.cancelTargetsHint' : 'ask.byHandHint')} onPress={cancel} />
         </>
       )}
     </Panel>
@@ -1345,7 +1380,7 @@ type PlainOption = { label: string; answer: Answer; iid?: string };
 function plainOptions(state: TableState, q: Question | undefined): PlainOption[] {
   if (!q) return [];
   const player = (id: string) => /^p-?\d+$/.test(id);
-  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? 'You' : state.players[Number(id.slice(1))]?.name ?? id) : nameOf(state, id));
+  const name = (id: string) => (player(id) ? (Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id) : nameOf(state, id));
   switch (q.kind) {
     case 'may': return [{ label: tw('common.yes'), answer: true }, { label: tw('common.no'), answer: false }];
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
@@ -1354,7 +1389,7 @@ function plainOptions(state: TableState, q: Question | undefined): PlainOption[]
     case 'choose_option': return q.options.map((o, i) => ({ label: optionWords(o, q.optionAsks?.[i]), answer: i }));
     case 'choose_objects': return [
       ...(q.min <= 1 && q.max >= 1 ? q.among.map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
-      ...(q.min === 0 ? [{ label: 'None', answer: [] as string[] }] : []),
+      ...(q.min === 0 ? [{ label: tw('choice.none'), answer: [] as string[] }] : []),
     ];
     default: return [];
   }
@@ -1366,10 +1401,10 @@ function PlainCardRow({ state, o, onPress, onSee, engine }: { state: TableState;
   const c = state.cards[o.iid];
   const def = c ? shownDef(state, c) : undefined;
   const pt = state.players.some((p) => p.zones.battlefield.includes(o.iid)) ? ptOf(state, o.iid, engine) : undefined;
-  const owner = c ? (c.controller === SEAT ? 'yours' : `${state.players[c.controller]?.name ?? ''}'s`) : '';
+  const owner = c ? (c.controller === SEAT ? tw('ctx.yours') : tw('ctx.theirs', { name: state.players[c.controller]?.name ?? '' })) : '';
   return (
     <View style={styles.plainCard}>
-      <Pressable onPress={onPress} style={({ pressed }) => [styles.plainCardMain, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={`Choose ${o.label}`} testID={`plain-card-${o.iid}`}>
+      <Pressable onPress={onPress} style={({ pressed }) => [styles.plainCardMain, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={tw('choice.choose', { name: o.label })} testID={`plain-card-${o.iid}`}>
         {def && c ? <BoardCard def={def} card={c} width={52} peek pt={pt} /> : null}
         <View style={styles.plainCardText}>
           <Text style={styles.plainCardName}>{o.label}</Text>
@@ -1378,8 +1413,8 @@ function PlainCardRow({ state, o, onPress, onSee, engine }: { state: TableState;
           {owner ? <Text style={styles.hint}>{owner}</Text> : null}
         </View>
       </Pressable>
-      <Pressable onPress={onSee} hitSlop={8} accessibilityRole="button" accessibilityLabel={`See ${o.label}`} style={styles.plainSee}>
-        <Text style={styles.plainSeeText}>See</Text>
+      <Pressable onPress={onSee} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('choice.seeA11y', { name: o.label })} style={styles.plainSee}>
+        <Text style={styles.plainSeeText}>{tw('choice.see')}</Text>
       </Pressable>
     </View>
   );
@@ -1401,7 +1436,7 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
         </View>
         <ScrollView contentContainerStyle={styles.body}>
           {about}
-          {q?.kind === 'number' ? <PlainNumber answer={answer} /> : null}
+          {q?.kind === 'number' ? <PlainNumber answer={answer} max={q.max} /> : null}
           {plainOptions(state, q).map((o, i) => (o.iid
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
@@ -1414,7 +1449,7 @@ function PlainAnswers({ state, q, text, about, answer, cancel, replay, onSee, on
 }
 
 /** A number on the table (A-15): − n + and OK, no keyboard needed. */
-function PlainNumber({ answer }: { answer: (a: Answer) => void }) {
+function PlainNumber({ answer, max = Infinity }: { answer: (a: Answer) => void; max?: number }) {
   const styles = useThemedStyles(createStyles);
   const [n, setN] = useState(0);
   return (
@@ -1422,9 +1457,34 @@ function PlainNumber({ answer }: { answer: (a: Answer) => void }) {
       <View style={styles.stepper} testID="plain-number">
         <Pressable onPress={() => setN((v) => Math.max(0, v - 1))} disabled={n <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.minus')} style={[styles.stepBtn, n <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
         <Text style={styles.stepperValue} accessibilityLabel={tw('number.value', { n })}>{n}</Text>
-        <Pressable onPress={() => setN((v) => v + 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.plus')} style={styles.stepBtn}><Text style={styles.btnText}>+</Text></Pressable>
+        <Pressable onPress={() => setN((v) => Math.min(max, v + 1))} disabled={n >= max} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.plus')} style={[styles.stepBtn, n >= max && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
       </View>
       <Row primary label={tw('number.ok', { n })} onPress={() => answer(n)} />
+    </>
+  );
+}
+
+/** Where the rest of the cards looked at go: "bottom any order". */
+const restWords = (rest: string) => (rest === 'top_any_order' ? tw('choice.restTop') : twHas(`askq.w.rest_${rest}`) ? tw(`askq.w.rest_${rest}`) : rest.replace(/_/g, ' '));
+/** Where the ones taken go: the engine's word in English, the zone's name in Spanish. */
+function digToWords(to: string): string {
+  const key = to === 'library_top' ? 'zone.libraryTop' : `zone.${to}`;
+  return spanish() && twHas(key) ? tw(key).toLowerCase() : to;
+}
+
+/** Cards whose order the player says by tapping them one after another; the ones not tapped follow as they were. */
+function OrderCards({ ids, hint, state, label, engine, onDone, onBack }: { ids: string[]; hint: string; state: TableState; label: (id: string) => string; engine?: PtEngine; onDone: (order: string[]) => void; onBack?: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const [order, setOrder] = useState<string[]>([]);
+  const left = ids.filter((id) => !order.includes(id));
+  return (
+    <>
+      <Text style={styles.hint}>{hint}</Text>
+      <CardChoices engine={engine} ids={ids} state={state} picked={order} label={label} onToggle={(id) => setOrder((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]))} hintOf={(id) => (order.includes(id) ? tw('sa.nth', { n: order.indexOf(id) + 1 }) : undefined)} />
+      <PanelFooter>
+        {onBack ? <Row label={tw('sa.back')} onPress={onBack} /> : null}
+        <Row primary label={left.length ? tw(order.length ? 'ask.keepOrderRest' : 'ask.keepOrder') : tw('common.confirm')} onPress={() => onDone([...order, ...left])} />
+      </PanelFooter>
     </>
   );
 }
@@ -1436,6 +1496,8 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
   const [picked, setPicked] = useState<string[]>(draft?.picked ?? (q.kind === 'choose_objects' ? q.preset?.filter((x) => q.among.includes(x)) : undefined) ?? []);
   const [away, setAway] = useState<string[]>(draft?.away ?? []);
   const [num, setNum] = useState(draft?.num ?? '0');
+  /** Which cards go where is said; their order is next (scry's top, the rest on the bottom). */
+  const [ordering, setOrdering] = useState(false);
   useEffect(() => { if (draftKey) drafts.set(draftKey, { picked, away, num }); }, [draftKey, picked, away, num]);
   /** The pile of identical tokens whose "how many" is open. */
   const [pileOpen, setPileOpen] = useState<string | null>(null);
@@ -1443,10 +1505,10 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
   const label = useMemo(() => {
     const stack = (state.rules as unknown as { stack?: { items?: { id: string; kind: string; source: { name: string } }[] } } | undefined)?.stack?.items ?? [];
     return (id: string) => {
-      if (id === 'p-1') return 'The goldfish';
-      if (/^p\d+$/.test(id)) return Number(id.slice(1)) === SEAT ? 'You' : state.players[Number(id.slice(1))]?.name ?? id;
+      if (id === 'p-1') return tw('status.goldfish');
+      if (/^p\d+$/.test(id)) return Number(id.slice(1)) === SEAT ? tw('mayPlay.you') : state.players[Number(id.slice(1))]?.name ?? id;
       const it = stack.find((x) => x.id === id);
-      if (it) return `${it.source.name} (${it.kind === 'spell' ? 'spell' : 'ability'} on the stack)`;
+      if (it) return tw(it.kind === 'spell' ? 'choice.spellOnStack' : 'choice.abilityOnStack', { name: it.source.name });
       return nameOf(state, id);
     };
   }, [state]);
@@ -1466,7 +1528,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
         <>
           <Text style={styles.hint}>{q.min === q.max ? tw('ask.n', { n: q.max }) : tw('ask.range', { min: q.min, max: q.max })}</Text>
           {/* 700.2a: a mode with no legal target is shown greyed, with why. */}
-          {ids.map((id, i) => <Row key={id} label={q.options[i]} hint={q.unavailable?.[id] ? `Can't choose: ${q.unavailable[id]}` : undefined} disabled={!!q.unavailable?.[id]} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
+          {ids.map((id, i) => <Row key={id} label={q.options[i]} hint={q.unavailable?.[id] ? (q.unavailable[id] === 'no legal target' ? tw('pay.modeNoTarget') : tw('pay.modeUnavailable', { why: noWords(q.unavailable[id]) })) : undefined} disabled={!!q.unavailable?.[id]} selected={picked.includes(id)} onPress={() => toggle(id, q.max)} />)}
           <PanelFooter><Row primary label={tw('common.confirm')} disabled={picked.length < q.min} onPress={() => answer(ids.filter((id) => picked.includes(id)))} /></PanelFooter>
         </>
       );
@@ -1476,22 +1538,30 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const left = q.items.filter((i) => !picked.includes(i.id));
       return (
         <>
-          <Text style={styles.hint}>{tw(q.top ? 'ask.orderTop' : 'ask.orderHint')}</Text>
+          <Text style={styles.hint}>{tw(q.top ? 'ask.orderTop' : q.first ? 'sa.firstHint' : 'ask.orderHint')}</Text>
           {q.items.map((i) => {
             const n = picked.indexOf(i.id);
-            return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? 'top card' : `#${n + 1} from the top`) : `#${n + 1} on the stack${n === q.items.length - 1 ? ' · resolves first' : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
+            return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? tw('choice.topCard') : tw('choice.fromTop', { n: n + 1 })) : q.first ? tw('sa.nth', { n: n + 1 }) : `${tw('choice.nthOnStack', { n: n + 1 })}${n === q.items.length - 1 ? ` · ${tw('choice.resolvesFirst')}` : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
           })}
           <PanelFooter><Row primary label={left.length ? tw(picked.length ? 'ask.keepOrderRest' : 'ask.keepOrder') : tw('common.confirm')} onPress={() => answer([...picked, ...left.map((i) => i.id)])} /></PanelFooter>
         </>
       );
     }
-    case 'number':
+    case 'number': {
+      const max = q.max ?? Infinity;
+      const n = Math.min(max, Math.max(0, parseInt(num, 10) || 0));
       return (
         <>
-          <TextInput style={styles.input} keyboardType="number-pad" value={num} onChangeText={setNum} accessibilityLabel="Number" />
-          <Row primary label="OK" onPress={() => answer(Math.max(0, parseInt(num, 10) || 0))} />
+          {q.max !== undefined ? <Text style={styles.hint}>{tw('sa.upTo', { max: q.max })}</Text> : null}
+          <View style={styles.stepper} testID="number-stepper">
+            <Pressable onPress={() => setNum(String(n - 1))} disabled={n <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.minus')} style={[styles.stepBtn, n <= 0 && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+            <TextInput style={[styles.input, { flex: 1 }]} keyboardType="number-pad" value={num} onChangeText={setNum} accessibilityLabel={tw('byHand.mark.number')} />
+            <Pressable onPress={() => setNum(String(n + 1))} disabled={n >= max} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('number.plus')} style={[styles.stepBtn, n >= max && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
+          </View>
+          <Row primary label={tw('common.ok')} onPress={() => answer(n)} />
         </>
       );
+    }
     case 'choose_objects':
     case 'search': {
       const among = q.kind === 'search' ? [...q.among, ...q.unsure] : q.among;
@@ -1519,30 +1589,30 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
           {Object.keys(forced).length ? (
             <View testID="choice-forced">
               <Text style={styles.hint}>{tw('duty.presetHint')}</Text>
-              {Object.entries(forced).map(([id, why]) => <Text key={id} style={styles.hint}>{`⚔ ${why}`}</Text>)}
+              {Object.entries(forced).map(([id, why]) => <Text key={id} style={styles.hint}>{`⚔ ${whyWords(plainWords(why))}`}</Text>)}
             </View>
           ) : null}
-          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
-          {total ? <Text style={styles.hint} testID="choice-total">{`Total mana value: ${sum} (${totalLimitWords(total.op, total.value)})`}</Text> : null}
+          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? tw('choice.reveal') : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
+          {total ? <Text style={styles.hint} testID="choice-total">{tw('choice.totalMv', { n: sum, limit: totalLimitWords(total.op, total.value) })}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
             {...(capped || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) } : {})}
-            hintOf={(id) => (left[id] ? left[id] : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+            hintOf={(id) => (left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : total && total.of[id] !== undefined ? `${tw('choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
             <View style={styles.stepper} testID="pile-stepper">
               <Row label="−" disabled={inPile(pile) <= 0} onPress={() => setPile(pile, inPile(pile) - 1)} />
-              <Text style={styles.stepperValue} accessibilityLabel={`${inPile(pile)} of ${pileOf(pile).length}`}>{inPile(pile)}</Text>
+              <Text style={styles.stepperValue} accessibilityLabel={tw('pay.of', { n: inPile(pile), total: pileOf(pile).length })}>{inPile(pile)}</Text>
               <Row label="+" disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, inPile(pile) + 1)} />
-              <Row label="All" disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, pileOf(pile).length)} />
+              <Row label={tw('stackSheet.all')} disabled={inPile(pile) >= pileOf(pile).length || picked.length >= max} onPress={() => setPile(pile, pileOf(pile).length)} />
             </View>
           ) : null}
           {/* Gold only once something is picked: choosing nothing is allowed, never the obvious tap (UX-05). */}
           <PanelFooter>
             <Row primary={picked.length > 0} label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? tw('ask.reveal', { name: label(picked[0]) }) : askKind(q.text) === 'attack' ? tw('ask.attackWith', { n: picked.length }) : askKind(q.text) === 'block' ? tw('ask.blockWith', { n: picked.length }) : tw('ask.confirmN', { n: picked.length }))
               : min > 0 ? tw('ask.n', { n: min })
-              : askKind(q.text) === 'attack' ? tw('ask.noAttack') : askKind(q.text) === 'block' ? tw('ask.noBlock') : q.kind === 'choose_objects' && q.none ? q.none : tw(q.kind === 'search' ? 'ask.takeNone' : 'ask.none')} disabled={picked.length < min || totalBad} onPress={() => answer(picked)} />
+              : askKind(q.text) === 'attack' ? tw('ask.noAttack') : askKind(q.text) === 'block' ? tw('ask.noBlock') : q.kind === 'choose_objects' && q.none ? noneWords(q.none) : tw(q.kind === 'search' ? 'ask.takeNone' : 'ask.none')} disabled={picked.length < min || totalBad} onPress={() => answer(picked)} />
           </PanelFooter>
         </>
       );
@@ -1550,11 +1620,14 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     case 'order_library': {
       // Tap a card to send it away (bottom / graveyard); the rest stay on top in this order.
       const top = q.cards.filter((c) => !away.includes(c));
+      // (701.22a: the ones kept go back on top in any order too.)
+      if (ordering && top.length > 1) return <OrderCards ids={top} hint={tw('sa.orderTop')} state={state} label={label} engine={engine} onDone={(o) => { setOrdering(false); answer({ top: o, away }); }} onBack={() => setOrdering(false)} />;
       return (
         <>
-          <Text style={styles.hint}>{`Tap a card to put it ${q.away === 'bottom' ? 'on the bottom' : 'into your graveyard'}; the others stay on top, first = top.`}</Text>
-          <CardChoices engine={engine} ids={q.cards} state={state} picked={away} onToggle={(id) => setAway((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))} label={label} hintOf={(id) => (away.includes(id) ? (q.away === 'bottom' ? 'bottom' : 'graveyard') : 'top')} />
-          <PanelFooter><Row primary label={tw('common.done')} onPress={() => answer({ top, away })} /></PanelFooter>
+          <Text style={styles.hint}>{tw(q.away === 'bottom' ? 'choice.awayBottom' : 'choice.awayGrave')}</Text>
+          {q.away === 'bottom' && q.cards.length > 1 ? <Text style={styles.hint}>{tw('sa.bottomTapped')}</Text> : null}
+          <CardChoices engine={engine} ids={q.cards} state={state} picked={away} onToggle={(id) => setAway((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))} label={label} hintOf={(id) => tw(away.includes(id) ? (q.away === 'bottom' ? 'choice.bottom' : 'mayPlay.zone.graveyard') : 'libraryTop.revealedLabel')} />
+          <PanelFooter><Row primary label={tw(top.length > 1 ? 'sa.nextOrder' : 'common.done')} onPress={() => (top.length > 1 ? setOrdering(true) : answer({ top, away }))} /></PanelFooter>
         </>
       );
     }
@@ -1562,12 +1635,14 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       return <DivideBody q={q} answer={answer} />;
     case 'dig': {
       const rest = q.cards.filter((c) => !picked.includes(c));
+      const ordered = q.rest === 'bottom_any_order' && rest.length > 1;
+      if (ordered && (ordering || q.max === 0)) return <OrderCards ids={rest} hint={tw('sa.orderBottom')} state={state} label={label} engine={engine} onDone={(o) => { setOrdering(false); answer({ top: picked, away: o }); }} onBack={q.max === 0 ? undefined : () => setOrdering(false)} />;
       return (
         <>
           {/* Nothing to take (look at a hand, at the top card; order the rest): the cards are only shown. */}
-          <Text style={styles.hint}>{q.to === 'cast' ? `${q.max ? 'Tap one to cast it without paying its mana cost, or none.' : 'None of them can be cast.'} The rest go ${q.rest.replace(/_/g, ' ')}.` : q.max === 0 ? (q.rest === 'stay' ? 'Only you see these. Nothing moves.' : `They go ${q.rest.replace(/_/g, ' ')}.`) : `Take ${q.min ? `${q.min} to ` : 'up to '}${q.max} (${q.to}); the rest go ${q.rest.replace(/_/g, ' ')}.`}</Text>
-          <CardChoices engine={engine} ids={q.cards} state={state} picked={picked} label={label} {...(q.max === 0 ? {} : { onToggle: (id: string) => toggle(id, q.max), hintOf: (id: string) => (q.fit.includes(id) ? undefined : "doesn't fit"), disabledOf: (id: string) => !q.fit.includes(id) })} />
-          <PanelFooter><Row primary label={q.to === 'cast' ? (picked.length ? `Cast ${label(picked[0])}` : "Don't cast") : tw('common.done')} disabled={picked.length < q.min} onPress={() => answer({ top: picked, away: rest })} /></PanelFooter>
+          <Text style={styles.hint}>{q.to === 'cast' ? `${tw(q.max ? 'choice.castOne' : 'choice.castNone')} ${tw('choice.rest', { where: restWords(q.rest) })}` : q.max === 0 ? (q.rest === 'stay' ? tw('choice.onlyYou') : tw('choice.theyGo', { where: restWords(q.rest) })) : tw(q.min ? 'choice.takeRange' : 'choice.take', { min: q.min, max: q.max, to: digToWords(q.to), where: restWords(q.rest) })}</Text>
+          <CardChoices engine={engine} ids={q.cards} state={state} picked={picked} label={label} {...(q.max === 0 ? {} : { onToggle: (id: string) => toggle(id, q.max), hintOf: (id: string) => (q.fit.includes(id) ? undefined : tw('choice.noFit')), disabledOf: (id: string) => !q.fit.includes(id) })} />
+          <PanelFooter><Row primary label={q.to === 'cast' ? (picked.length ? tw('cast.castFace', { name: label(picked[0]) }) : tw('choice.dontCast')) : tw('common.done')} disabled={picked.length < q.min} onPress={() => (ordered ? setOrdering(true) : answer({ top: picked, away: rest }))} /></PanelFooter>
         </>
       );
     }
@@ -1614,12 +1689,12 @@ export function OptionList({ options, asks, state, answer }: { options: string[]
   return (
     <>
       {long ? (
-        <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={`Search ${options.length} options`} placeholderTextColor={theme.colors.text.muted}
-          autoCorrect={false} autoCapitalize="none" accessibilityLabel="Search the options" testID="option-search" />
+        <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={tw('choice.searchN', { n: options.length })} placeholderTextColor={theme.colors.text.muted}
+          autoCorrect={false} autoCapitalize="none" accessibilityLabel={tw('choice.searchA11y')} testID="option-search" />
       ) : null}
-      {shown.map((o) => <Row key={`${o.index}`} label={optionWords(o.option, asks?.[o.index])} hint={long && o.mine ? 'in your deck' : undefined} onPress={() => answer(o.index)} />)}
-      {long && !list.length ? <Text style={styles.hint}>Nothing matches. Check the spelling.</Text> : null}
-      {long && list.length > shown.length ? <Text style={styles.hint}>{`${list.length - shown.length} more: type to find one`}</Text> : null}
+      {shown.map((o) => <Row key={`${o.index}`} label={optionWords(o.option, asks?.[o.index])} hint={long && o.mine ? tw('choice.inDeck') : undefined} onPress={() => answer(o.index)} />)}
+      {long && !list.length ? <Text style={styles.hint}>{tw('choice.noMatch')}</Text> : null}
+      {long && list.length > shown.length ? <Text style={styles.hint}>{tw('choice.moreFind', { n: list.length - shown.length })}</Text> : null}
     </>
   );
 }
@@ -1645,22 +1720,22 @@ export function DivideBody({ q, answer }: { q: Extract<Question, { kind: 'divide
   const missing = each1 && amounts.some((n) => n < 1);
   return (
     <>
-      <Text style={styles.hint}>{left === 0 ? `All ${q.total} assigned` : left > 0 ? `${left} left to assign` : `${-left} too many`}</Text>
+      <Text style={styles.hint}>{left === 0 ? tw('choice.assigned', { n: q.total }) : left > 0 ? tw('choice.left', { n: left }) : tw('choice.tooMany', { n: -left })}</Text>
       {q.parts.map((p, i) => (
         <View key={p.id} style={styles.divideRow} accessibilityLabel={`${p.label}: ${amounts[i]}`}>
           <View style={{ flex: 1 }}>
             <Text style={styles.divideLabel}>{p.label}</Text>
-            {p.need !== undefined ? <Text style={styles.hint}>{`lethal: ${p.need}`}</Text> : p.past ? <Text style={styles.hint}>past the blockers (trample)</Text> : null}
+            {p.need !== undefined ? <Text style={styles.hint}>{tw('choice.lethal', { n: p.need })}</Text> : p.past ? <Text style={styles.hint}>{tw('choice.past')}</Text> : null}
           </View>
-          <Pressable onPress={() => bump(i, -1)} disabled={amounts[i] <= (each1 ? 1 : 0)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} minus 1`} style={[styles.stepBtn, amounts[i] <= (each1 ? 1 : 0) && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
+          <Pressable onPress={() => bump(i, -1)} disabled={amounts[i] <= (each1 ? 1 : 0)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('st.minus', { kind: p.label })} style={[styles.stepBtn, amounts[i] <= (each1 ? 1 : 0) && styles.disabled]}><Text style={styles.btnText}>−</Text></Pressable>
           <Text style={styles.divideNum}>{amounts[i]}</Text>
-          <Pressable onPress={() => bump(i, 1)} disabled={left <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.label} plus 1`} style={[styles.stepBtn, left <= 0 && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
+          <Pressable onPress={() => bump(i, 1)} disabled={left <= 0} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('st.plus', { kind: p.label })} style={[styles.stepBtn, left <= 0 && styles.disabled]}><Text style={styles.btnText}>+</Text></Pressable>
         </View>
       ))}
-      {past && short ? <Text style={[styles.hint, styles.danger]}>Trample: give each blocker lethal damage before any goes past them.</Text> : null}
-      {q.plan?.length ? <Text style={styles.hint}>{`Also: ${q.plan.join(' · ')}`}</Text> : null}
+      {past && short ? <Text style={[styles.hint, styles.danger]}>{tw('choice.trample')}</Text> : null}
+      {q.plan?.length ? <Text style={styles.hint}>{tw('choice.also', { what: q.plan.join(' · ') })}</Text> : null}
       {missing ? <Text style={[styles.hint, styles.danger]}>{tw('divide.each1')}</Text> : null}
-      <Row primary label={combat ? 'Deal combat damage' : q.split ? 'Confirm' : tw('divide.confirm')} disabled={left !== 0 || (past && short) || missing} onPress={() => answer(amounts)} />
+      <Row primary label={tw(combat ? 'askq.opt.dealDamage' : q.split ? 'common.confirm' : 'divide.confirm')} disabled={left !== 0 || (past && short) || missing} onPress={() => answer(amounts)} />
     </>
   );
 }
@@ -1748,7 +1823,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
     const h = [...snap.stack.history].reverse().find((x) => x.item.id === prev.id);
     // Countered, fizzled or removed: by whom and why, for long enough to read it (A-10).
     const odd = !!h && h.outcome !== 'resolved';
-    const words = h ? leftWords(state, h, SEAT) : 'resolved';
+    const words = h ? leftWords(state, h, SEAT) : tw('stackInfo.resolved');
     // What the player wants to know is whether something was stopped: a countered spell under the counterspell
     // leaves with it, and the message used to say only "Counterspell · Resolved" (UX-09).
     const stopped = odd ? undefined : snap.stack.history.slice(seenHistory.current).find((x) => x.outcome !== 'resolved' && x.item.id !== prev.id);
@@ -1793,8 +1868,8 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   if (folded === top.id) {
     return (
       <View style={[styles.topWrap, fit, styles.topFoldedRow]} pointerEvents="box-none">
-        <Pressable style={styles.topChipInline} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={`On the stack: ${top.text}. Show`}>
-          <Text style={styles.topChipText} numberOfLines={1}>{`Stack: ${top.source.name}${snap.stack.items.length > 1 ? ` +${snap.stack.items.length - 1}` : ''}`}</Text>
+        <Pressable style={styles.topChipInline} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={tw('stackSheet.onItShow', { what: top.text })}>
+          <Text style={styles.topChipText} numberOfLines={1}>{`${tw('stackSheet.folded', { name: top.source.name })}${snap.stack.items.length > 1 ? ` +${snap.stack.items.length - 1}` : ''}`}</Text>
         </Pressable>
         {tab}
       </View>
@@ -1802,9 +1877,9 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   }
   return (
     <View style={[styles.topWrap, fit]} pointerEvents="box-none" {...outside}>
-      <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
+      <View style={styles.topCard} accessibilityLabel={tw('stackSheet.onIt', { what: caption })}>
         {/* A tap anywhere on the card shows it large (the Done button or a tap outside comes back). */}
-        <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>
+        <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel={tw('stackSheet.show')} testID="stack-top-show" style={styles.topRow}>
           {card ? <BoardCard def={shownDef(state, card)} card={card} width={48} /> : null}
           <View style={styles.topWords}>
             {/* Name, whose, and what it is aimed at, each on its own line: the target used to be what got cut (UX-11). */}
@@ -1834,7 +1909,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
 // ─── Rolling a die / flipping a coin ─────────────────────────────────────────
 
 /** "1 → Heads" for a coin (2 sides), else the number. */
-export const rollFace = (sides: number, n: number) => (sides === 2 ? (n === 1 ? 'Heads' : 'Tails') : String(n));
+export const rollFace = (sides: number, n: number) => (sides === 2 ? (tw(n === 1 ? 'sheets.heads' : 'sheets.tails')) : String(n));
 
 /**
  * Roll button → the die spins for a moment → the result stays on screen ("rolled 14 → 14 Treasure
@@ -1860,15 +1935,15 @@ export function RollBody({ sides, then, answer }: { sides: number; then?: string
   const done = result !== null && !rolling;
   return (
     <>
-      <View style={styles.die} accessibilityLabel={done ? `Rolled ${rollFace(sides, result!)}` : coin ? 'Coin' : `d${sides}`}>
+      <View style={styles.die} accessibilityLabel={done ? tw('choice.rolled', { n: rollFace(sides, result!) }) : coin ? tw('sheets.coin') : `d${sides}`}>
         <Text style={[styles.dieFace, rolling && styles.dieRolling]}>{face === null ? (coin ? '?' : `d${sides}`) : rollFace(sides, face)}</Text>
       </View>
       {done ? (
-        <Text style={styles.rollResult}>{coin ? `${rollFace(sides, result!)}!` : `Rolled ${result}${then ? ` → ${result} ${then}` : ''}`}</Text>
+        <Text style={styles.rollResult}>{coin ? `${rollFace(sides, result!)}!` : `${tw('choice.rolled', { n: result! })}${then ? ` → ${result} ${then}` : ''}`}</Text>
       ) : null}
       {done
-        ? <Row primary label="Continue" onPress={() => answer(result!)} />
-        : <Row primary label={coin ? 'Flip the coin' : `Roll the d${sides}`} disabled={rolling} onPress={roll} />}
+        ? <Row primary label={tw('common.continue')} onPress={() => answer(result!)} />
+        : <Row primary label={coin ? tw('choice.flip') : tw('choice.roll', { n: sides })} disabled={rolling} onPress={roll} />}
     </>
   );
 }

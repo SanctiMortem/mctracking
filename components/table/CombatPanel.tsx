@@ -73,8 +73,8 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
     // Under the turn pill, and under "Ana to act" when that one is there too.
     const acting = state.players.length > 1 ? turnMarks(state).acting : null;
     const top = acting !== null && acting !== 0 ? 70 : 40;
-    const hit = table.totals.find((t) => t.took > 0);
-    const words = hit ? tw(table.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }) : table.title;
+    const hit = table.totals.find((t) => t.lethal) ?? table.totals.find((t) => t.took > 0);
+    const words = hit ? tw(table.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }) + (hit.lethal ? ` · ${tw('sp.lethal')}` : '') : table.title;
     return (
       <Pressable style={[styles.chip, calm && styles.chipCalm, { top }, stackUp && { maxWidth: winW - stackCardWidth(winW) - 24 }]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={`${words}. ${tw('combat.show')}`} testID="combat-chip" hitSlop={6}>
         <Text style={styles.chipText} numberOfLines={1}>{`⚔ ${words}`}</Text>
@@ -99,7 +99,7 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
           </View>
           {table.rows.map((r) => {
             const against = r.blockedBy.length ? `${r.against}\n${tw('combat.blockedBy', { names: r.blockedBy.map((b) => b.name).join(', ') })}` : `${r.against} · ${tw('combat.unblocked')}`;
-            const damage = [r.dealt ? tw(r.count > 1 ? 'combat.dealtEach' : 'combat.dealtShort', { n: r.dealt }) : null, r.taken ? tw('combat.takenShort', { n: r.taken }) : null].filter(Boolean).join('\n') || '0';
+            const damage = [r.dealt ? tw(r.count > 1 ? 'combat.dealtEach' : 'combat.dealtShort', { n: r.dealt }) : null, r.taken ? tw('combat.takenShort', { n: r.taken }) : null, r.firstStrike ? tw('sp.firstStrike') : null].filter(Boolean).join('\n') || '0';
             // Nobody has died before the damage: the column waits.
             const died = table.planned ? '' : r.died.length ? r.died.join(', ') : '—';
             const name = r.count > 1 ? `${r.name} ×${r.count}` : r.name;
@@ -126,6 +126,7 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
               {` · ${tw(table.planned ? 'combat.willTake' : 'combat.took', { n: t.took })}`}
               {t.commander ? ` · ${tw('combat.commander', { n: t.commander })}` : ''}
               {` · ${table.planned ? tw('combat.life', { from: t.lifeBefore, to: t.life }) : tw('combat.lifeNow', { n: t.life })}`}
+              {t.lethal ? ` · ${tw('sp.lethal')}` : ''}
             </Text>
           ))}
           {onOpen ? <Text style={styles.hint}>{tw('combat.tapHint')}</Text> : null}

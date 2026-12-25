@@ -89,7 +89,7 @@ export function landsFor(state: TableState, behaviourOf: BehaviourOf | undefined
     const mem = overlay.memory?.turn === state.turn ? overlay.memory : undefined;
     const played = (mem?.events ?? []).filter((e) => e.kind === 'land_played' && e.seat === seat).length;
     const hand = maxHandSize(view, behaviourOf, seat);
-    return { left: Math.max(0, left), total: left + played, maxHand: hand.max, handWhy: hand.why };
+    return { left: Math.max(0, left), total: left + played, maxHand: hand.max, handWhy: hand.why.map((w) => { const m = /^(.+): no maximum$/.exec(w); return m ? tw('sp.noMax', { name: m[1] }) : w; }) };
   } catch {
     return null;
   }

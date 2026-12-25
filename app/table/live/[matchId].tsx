@@ -1,7 +1,7 @@
 /**
  * LABS — your seat at a table game (virtual table Phase 2,
  * docs/VIRTUAL_TABLE_PLAN.md). The Phase 1 board for your own seat, with
- * the other seats as counts above it. English only, like the rest of Labs.
+ * the other seats as counts above it.
  *
  * Params: `matchId`, and `url` (the table server address) when opened from
  * the table list; without it the screen looks the table up.
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TableBoard } from '@/components/table/GoldfishTable';
 import { TableErrorBoundary } from '@/components/table/TableErrorBoundary';
+import { tw } from '@/components/table/words';
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { TokenResult } from '@/components/table/TableSheets';
@@ -52,9 +53,9 @@ export default function LiveTableScreen() {
         const t = res.data.find((x) => x.matchId === params.matchId);
         if (cancelled) return;
         if (t?.url) setUrl(t.url);
-        else setLookupError('This table is not open any more.');
+        else setLookupError(tw('live.notOpen'));
       } catch (e) {
-        if (!cancelled) setLookupError((e as Error).message || 'Could not find the table.');
+        if (!cancelled) setLookupError((e as Error).message || tw('live.notFound'));
       }
     })();
     return () => {
@@ -128,7 +129,7 @@ export default function LiveTableScreen() {
 
   const me = table.seats.find((s) => s.seat === table.mySeat);
   const deck = useMemo(
-    () => ({ name: me?.deckName ?? 'Table', commanders: (me?.commanderDefIds ?? []).map((id) => ({ id })) }),
+    () => ({ name: me?.deckName ?? tw('live.table'), commanders: (me?.commanderDefIds ?? []).map((id) => ({ id })) }),
     [me],
   );
 
@@ -150,7 +151,7 @@ export default function LiveTableScreen() {
           seats={{ mySeat: table.mySeat, connected: table.connected, away: table.away, awayAt: table.awayAt, awayWaitMs: table.awayWaitMs }}
           header={
             <>
-              {table.status === 'reconnecting' ? <Notice text="Reconnecting… your moves will be sent when the line is back." /> : null}
+              {table.status === 'reconnecting' ? <Notice text={tw('live.reconnectingLong')} /> : null}
               {table.message ? <Notice text={table.message} /> : null}
               {push.prompt ? <PushPrompt onYes={push.accept} onNo={push.decline} /> : null}
             </>
@@ -163,7 +164,7 @@ export default function LiveTableScreen() {
 
   const text =
     lookupError ??
-    (stopped ? table.message ?? 'You left this table.' : table.status === 'reconnecting' ? 'Reconnecting…' : 'Sitting down…');
+    (stopped ? table.message ?? tw('live.left') : table.status === 'reconnecting' ? tw('live.reconnecting') : tw('live.sitting'));
   return (
     <View style={[styles.center, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
       {!lookupError && !stopped ? <ActivityIndicator color={T.accent} /> : null}
@@ -177,12 +178,12 @@ export default function LiveTableScreen() {
           accessibilityRole="button"
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}
         >
-          <Text style={styles.buttonText}>See the result</Text>
+          <Text style={styles.buttonText}>{tw('live.result')}</Text>
         </Pressable>
       ) : null}
       {lookupError || stopped ? (
         <Pressable onPress={exit} accessibilityRole="button" style={({ pressed }) => [table.status === 'ended' ? styles.buttonQuiet : styles.button, pressed && { opacity: 0.7 }]}>
-          <Text style={table.status === 'ended' ? styles.buttonQuietText : styles.buttonText}>Back</Text>
+          <Text style={table.status === 'ended' ? styles.buttonQuietText : styles.buttonText}>{tw('players.back')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -204,14 +205,14 @@ function PushPrompt({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
   return (
     <View style={styles.notice}>
       <Text style={styles.noticeText}>
-        Get a notification when it is your turn or the table is waiting for you? Only while this phone is away from the table.
+        {tw('live.push')}
       </Text>
       <View style={styles.promptRow}>
         <Pressable onPress={onNo} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [styles.promptQuiet, pressed && { opacity: 0.7 }]}>
-          <Text style={styles.buttonQuietText}>Not now</Text>
+          <Text style={styles.buttonQuietText}>{tw('lib.notNow')}</Text>
         </Pressable>
         <Pressable onPress={onYes} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [styles.promptButton, pressed && { opacity: 0.7 }]}>
-          <Text style={styles.buttonText}>Turn on</Text>
+          <Text style={styles.buttonText}>{tw('paused.on')}</Text>
         </Pressable>
       </View>
     </View>

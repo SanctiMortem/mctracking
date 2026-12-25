@@ -101,6 +101,8 @@ export interface RulesOverlay {
   spells?: string[];
   /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
   extraCombats?: number;
+  /** The cards that gave the additional combat phases still to come, oldest first. */
+  extraCombatFrom?: string[];
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
   extraCombatsAfterMain?: number;
   /** 500.8: the additional combat phases running now follow the second main phase itself, so no main phase comes after them. */
@@ -109,6 +111,8 @@ export interface RulesOverlay {
   mainPhases?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
   extraTurns?: SeatId[];
+  /** Beside `extraTurns`: the card that gave each (null: none known, or by hand). */
+  extraTurnFrom?: (string | null)[];
   /** While extra turns are being taken: the player whose turn (not an extra one) came last; the turn order carries on after them (500.7). */
   orderFrom?: SeatId;
   /** Beside `extraTurns`: whether power-up abilities can't be activated during that extra turn; and the turn that holds for once it began. */
@@ -118,7 +122,7 @@ export interface RulesOverlay {
   /** Effects on a player for a while: keywords ("you gain protection from everything"), rules ("your life total can't change"), extra land plays. */
   playerEffects?: PlayerEffect[];
   /** Steps, phases or turns a player skips the next time they come up (614.10: Blinding Angel's "skips their next combat phase"). */
-  skips?: { seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn' }[];
+  skips?: { seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; /** The card that said so, by name. */ source?: string }[];
   /** Effects of a prevention or replacement that are done right after it applied (615.5), in order. */
   pendingThen?: PendingThen[];
   /** 616.1: the order a player chose for a set of replacement effects (their source permanents) on a kind of event, reused while the set is the same. By `kind|seat`. */
@@ -171,16 +175,16 @@ export type OverlayEvent =
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
-  | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
+  | { type: 'extra_combat'; used?: boolean; /** The card that gave it, by name. */ source?: string; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
-  | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
+  | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** The card that gave it, by name. */ source?: string; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
   | { type: 'city_blessing'; seat: SeatId }
   | { type: 'player_effect'; effect: Omit<PlayerEffect, 'seq'> }
   /** A one-shot effect on a player is used up ("the next spell you cast this turn costs less"): by its `seq`. */
   | { type: 'player_effect_remove'; seq: number }
   /** `seat` skips their next `what` (614.10); `used` when it was skipped. */
-  | { type: 'skip'; seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; used?: boolean }
+  | { type: 'skip'; seat: SeatId; what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; used?: boolean; /** The card that said so, by name. */ source?: string }
   /** A regeneration shield on `iid` was used up (701.15): the oldest one goes. */
   | { type: 'regen_used'; iid: string }
   /** Remove a permanent from combat (506.4: "remove target creature from combat", regeneration). */
@@ -461,6 +465,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         ...(o.mayPlaySpent ? { mayPlaySpent: o.mayPlaySpent.filter((x) => !ends(x, e)) } : {}),
         ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
+        ...(o.extraCombatFrom?.length ? { extraCombatFrom: [] } : {}),
         ...(o.extraCombatsAfterMain ? { extraCombatsAfterMain: 0 } : {}),
         ...(o.noMainAfterCombat ? { noMainAfterCombat: false } : {}),
       };
@@ -474,7 +479,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, playerEffects: (o.playerEffects ?? []).filter((x) => x.seq !== e.seq) };
     case 'skip': {
       const skips = [...(o.skips ?? [])];
-      if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what });
+      if (e.used) { const k = skips.findIndex((x) => x.seat === e.seat && x.what === e.what); if (k >= 0) skips.splice(k, 1); } else skips.push({ seat: e.seat, what: e.what, ...(e.source ? { source: e.source } : {}) });
       return { ...o, seq, skips };
     }
     case 'regen_used': {
@@ -514,18 +519,22 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => !gone.has(b)).map(([b, at]) => [b, at.filter((x) => !gone.has(x))])),
       } };
     }
-    case 'extra_combat':
-      if (e.afterMain) return { ...o, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
-      return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
-    case 'extra_turn':
+    case 'extra_combat': {
+      const from = e.used ? (o.extraCombatFrom?.length ? { extraCombatFrom: o.extraCombatFrom.slice(1) } : {}) : e.source ? { extraCombatFrom: [...(o.extraCombatFrom ?? []), e.source] } : {};
+      if (e.afterMain) return { ...o, ...from, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
+      return { ...o, ...from, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
+    }
+    case 'extra_turn': {
+      const from = !e.source && !o.extraTurnFrom ? {} : { extraTurnFrom: e.used ? (o.extraTurnFrom ?? []).slice(1) : [e.source ?? null, ...(o.extraTurns ?? []).map((_, k) => o.extraTurnFrom?.[k] ?? null)] };
       // 500.7: the most recently created extra turn is taken first.
       // (A rule that comes with an extra turn is kept beside it, and holds for the turn once it starts.)
       if (e.noPowerUp || o.extraTurnNoPowerUp?.some(Boolean)) {
         const flags = (o.extraTurns ?? []).map((_, k) => !!o.extraTurnNoPowerUp?.[k]);
-        return e.used ? { ...o, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] && !e.gone ? { noPowerUpNext: true } : {}) }
-          : { ...o, seq, extraTurns: [e.seat, ...(o.extraTurns ?? [])], extraTurnNoPowerUp: [!!e.noPowerUp, ...flags] };
+        return e.used ? { ...o, ...from, seq, extraTurns: (o.extraTurns ?? []).slice(1), extraTurnNoPowerUp: flags.slice(1), ...(flags[0] && !e.gone ? { noPowerUpNext: true } : {}) }
+          : { ...o, ...from, seq, extraTurns: [e.seat, ...(o.extraTurns ?? [])], extraTurnNoPowerUp: [!!e.noPowerUp, ...flags] };
       }
-      return { ...o, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
+      return { ...o, ...from, seq, extraTurns: e.used ? (o.extraTurns ?? []).slice(1) : [e.seat, ...(o.extraTurns ?? [])] };
+    }
     case 'main_phase':
       return { ...o, seq, mainPhases: (o.mainPhases ?? 0) + 1 };
     case 'city_blessing':

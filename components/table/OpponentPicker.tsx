@@ -20,19 +20,17 @@ import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 import { smartAiGate, type SmartAiGate } from '@/services/labs/smartAi';
 import { loadOpponentChoice, MIRROR, saveOpponentChoice } from './opponentChoice';
+import { tw } from './words';
 
-/** Why Smart AI can't be switched on here, in one line. */
+/** Why Smart AI can't be switched on here, in one line (keys of the locale files). */
 const SMART_HINT: Record<Exclude<SmartAiGate, 'ok'>, string> = {
-  ai_off: 'Smart AI needs AI features on (Settings).',
-  consent: 'Smart AI needs your OK to AI features first (Settings).',
-  key: 'Smart AI needs a Claude key (Settings → Labs).',
+  ai_off: 'versus.aiOff',
+  consent: 'versus.consent',
+  key: 'versus.key',
 };
 
 /** What the computer plays: your own deck again, or another deck by id. */
 export type OpponentPick = { mirror: true } | { mirror: false; id: string; name: string };
-
-/** Section name for the player's own decks in the picker. */
-const YOURS = 'Your decks';
 
 const commanderLabel = (d: PickerDeck) => (d.commander2 ? `${d.commander.name} / ${d.commander2.name}` : d.commander.name);
 
@@ -51,6 +49,8 @@ export function OpponentPicker({
   onAlone: () => void;
 }) {
   // Smart AI: off by default; offered only when AI features, consent and a Claude key are all there.
+  /** Section name for the player's own decks in the picker. */
+  const YOURS = tw('versus.yours');
   const [gate, setGate] = useState<SmartAiGate | null>(null);
   const [smart, setSmart] = useState(false);
   useEffect(() => {
@@ -103,7 +103,7 @@ export function OpponentPicker({
     for (const d of own) if (!seen.has(d.id)) { seen.add(d.id); out.push({ ...d, ownerName: YOURS }); }
     for (const d of pod ?? []) if (!seen.has(d.id)) { seen.add(d.id); out.push(d); }
     return out;
-  }, [own, pod, deckId]);
+  }, [own, pod, deckId, YOURS]);
   const grouped = decks.some((d) => d.ownerName !== YOURS);
 
   // The last choice for this deck; the mirror match until there is one (or when that deck is gone).
@@ -124,19 +124,19 @@ export function OpponentPicker({
   const [open, setOpen] = useState(false);
   const mirror: LeadingOption = {
     id: MIRROR,
-    title: 'Mirror my deck',
-    subtitle: `It plays ${deckName} too`,
+    title: tw('versus.mirror'),
+    subtitle: tw('versus.mirrorSub', { name: deckName }),
     colors: thisDeck?.commander.colorIdentity,
   };
 
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Play against the computer</Text>
+        <Text style={styles.title}>{tw('versus.title')}</Text>
         {message ? <Text style={styles.message}>{message}</Text> : null}
 
-        <Text style={styles.sectionLabel}>Decks</Text>
-        <Slot name="You">
+        <Text style={styles.sectionLabel}>{tw('versus.decks')}</Text>
+        <Slot name={tw('mayPlay.you')}>
           <View style={[styles.deckTrigger, styles.deckFixed]}>
             <View style={styles.deckTriggerFilled}>
               <Text style={styles.deckTriggerName} numberOfLines={1}>
@@ -146,13 +146,13 @@ export function OpponentPicker({
             </View>
           </View>
         </Slot>
-        <Slot name="Computer">
+        <Slot name={tw('versus.computer')}>
           <Pressable
             onPress={() => setOpen(true)}
             disabled={loading}
             style={styles.deckTrigger}
             accessibilityRole="button"
-            accessibilityLabel="Select a deck Computer"
+            accessibilityLabel={tw('versus.select')}
           >
             {loading ? (
               <ActivityIndicator color={theme.colors.accent.primary} size="small" />
@@ -166,7 +166,7 @@ export function OpponentPicker({
             ) : (
               <View style={styles.deckTriggerFilled}>
                 <Text style={styles.deckTriggerName} numberOfLines={1}>
-                  Mirror my deck
+                  {tw('versus.mirror')}
                 </Text>
                 {thisDeck ? <ManaIdentityRow colors={thisDeck.commander.colorIdentity} size="xs" /> : null}
               </View>
@@ -174,13 +174,13 @@ export function OpponentPicker({
             <Text style={styles.chevron}>›</Text>
           </Pressable>
         </Slot>
-        <Text style={styles.hint}>Practice games: never in stats or history.</Text>
+        <Text style={styles.hint}>{tw('versus.practice')}</Text>
 
         <View style={styles.smartRow}>
           <View style={styles.smartText}>
-            <Text style={[styles.smartTitle, gate !== 'ok' && styles.smartOff]}>Smart AI</Text>
+            <Text style={[styles.smartTitle, gate !== 'ok' && styles.smartOff]}>{tw('versus.smart')}</Text>
             <Text style={styles.hint} testID="smart-ai-hint">
-              {gate === null ? ' ' : gate === 'ok' ? 'Before the game, Claude studies the computer’s deck with your key and writes it a plan.' : SMART_HINT[gate]}
+              {gate === null ? ' ' : gate === 'ok' ? tw('versus.ready') : tw(SMART_HINT[gate])}
             </Text>
           </View>
           <Switch
@@ -190,7 +190,7 @@ export function OpponentPicker({
             disabled={gate !== 'ok'}
             trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary }}
             thumbColor={theme.colors.text.primary}
-            accessibilityLabel="Smart AI"
+            accessibilityLabel={tw('versus.smart')}
           />
         </View>
       </ScrollView>
@@ -203,17 +203,17 @@ export function OpponentPicker({
           accessibilityRole="button"
           accessibilityState={{ disabled: loading }}
         >
-          <Text style={[styles.submitBtnText, loading && styles.submitBtnTextDisabled]}>Play</Text>
+          <Text style={[styles.submitBtnText, loading && styles.submitBtnTextDisabled]}>{tw('card.play')}</Text>
           {!loading && <GoldFill borderRadius={theme.radius.xl} />}
         </Pressable>
         <Pressable onPress={onAlone} style={styles.aloneBtn} accessibilityRole="button">
-          <Text style={styles.aloneText}>Play alone</Text>
+          <Text style={styles.aloneText}>{tw('versus.alone')}</Text>
         </Pressable>
       </View>
 
       <DeckPickerModal
         visible={open}
-        title="The computer's deck"
+        title={tw('versus.theirDeck')}
         decks={decks}
         leading={[mirror]}
         selectedDeckId={isMirror ? MIRROR : picked?.id ?? null}

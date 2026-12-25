@@ -50,7 +50,7 @@ function inChosenOrder(h: KeywordHelpers, iids: string[], verb: string): string[
   return seats.flatMap((seat) => {
     const mine = iids.filter((x) => (h.table.cards[x]?.controller ?? h.me) === seat);
     if (mine.length < 2) return mine;
-    const a = h.ask({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x, label: nameOf(h, x) })), text: `${seatName(h, seat)}: ${verb} — in which order? (the first goes first)`, ask: askKey('orderCards', { verb }) });
+    const a = h.ask({ kind: 'order_items', first: true, seat, items: mine.map((x) => ({ id: x, label: nameOf(h, x) })), text: `${seatName(h, seat)}: ${verb} — in which order? (the first goes first)`, ask: askKey('orderCards', { verb }) });
     const order = Array.isArray(a) ? (a as string[]).filter((x) => mine.includes(x)) : [];
     return [...order, ...mine.filter((x) => !order.includes(x))];
   });

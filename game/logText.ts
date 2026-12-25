@@ -4,6 +4,7 @@
  * stays hidden (the computer's draws, a search to its hand) is never named. Peeks are not modelled:
  * the phone's own seat sees what its view shows.
  */
+import { locate } from './core';
 import { describe } from './describe';
 import type { SeatId, TableEvent, TableState } from './types';
 import { bothViews, redact, viewFor } from './view';
@@ -30,5 +31,5 @@ export function logTextFor(before: TableState, next: TableState, event: TableEve
     const ids = was.map((x, k) => (x === '?' && va.cards[event.iids[k]] && !va.cards[event.iids[k]].faceDown ? event.iids[k] : x));
     if (ids.some((x, k) => x !== was[k])) seen = { ...seen, iids: ids };
   }
-  return describe(known, seen);
+  return describe(known, seen, event.type === 'move' ? locate(before, event.iids[0]) : null);
 }

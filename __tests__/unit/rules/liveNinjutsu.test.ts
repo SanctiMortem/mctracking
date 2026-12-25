@@ -224,9 +224,11 @@ describe('the attacking player gets priority after blocks when a Ninja could swa
     expect(g.snap.pending).toBeUndefined();
   });
 
-  it('table auto-pass on, a deck with no ninjutsu card: no stop after blocks (combat damage goes on)', () => {
+  // (By default any card in hand stops the attacker after blocks, afterBlocksStops.test.ts; "pass all" leaves only the Ninja's stop.)
+  it('table auto-pass on "pass all", a deck with no ninjutsu card: no stop after blocks (combat damage goes on)', () => {
     const g = table([['Bear', 'Pebble'], []]).put(0, 'Bear');
     g.act({ kind: 'start', flow: 'auto' });
+    g.act({ kind: 'pass_level', seat: 0, level: 'casts' });
     g.act({ kind: 'pass', seat: 0 });
     g.act({ kind: 'answer', seat: 0, answer: g.field('Bear') });
     for (let i = 0; i < 10 && g.t.step === 'declare_attackers'; i++) {
