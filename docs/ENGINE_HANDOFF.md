@@ -317,3 +317,7 @@ open: `docs/INTERACTIONS_COUNCIL.md`.
 - **Power and toughness** of a permanent that isn't a creature: none for the rules (`noPt`), printed numbers for the board (`Chars.box`).
 - **A permission to cast** ends when the card changes zone (400.7).
 - **Scute Swarm** boards past about 100 tokens are still slow (seconds per landfall on a Mac).
+
+## Bot council (2026-12-25)
+
+A second pass on the computer player: regressions of the strategy council read game by game, three more decks, several opponents, combos, planned turns. Numbers, what got worse, open weaknesses and engine faults found: `docs/BOT_COUNCIL.md`.

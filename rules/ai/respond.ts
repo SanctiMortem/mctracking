@@ -24,6 +24,7 @@ import { stackItemFits, targetSlots } from '@/rules/stack/resolve';
 import type { StackItem, Target } from '@/rules/stack/stack';
 import { bestBlocks, exchange, lifeWorth, LETHAL, type Fighter } from './combat';
 import { amountNow, attachPolarity, costProblem, polarity } from './useful';
+import { answerGrade } from './threats';
 import { fitting, flat, worthOf, type WorthCtx } from './worth';
 
 type Pay = { sources: { iid: string; index: number }[] } | 'none' | null;
@@ -41,6 +42,8 @@ export interface Board {
   cx: (seat: SeatId, source: string | null) => WorthCtx;
   value: (iid: string) => number;
   threat: (iid: string) => number;
+  /** What it is worth to me to be rid of it (mine: `threat`). */
+  prey: (iid: string) => number;
   fighter: (iid: string, at: SeatId | null) => Fighter;
   canBlock: (blocker: string, attacker: string) => boolean;
   /** What its controller gets when it dies, from these permanents' abilities only when given. */
@@ -58,9 +61,11 @@ export interface Board {
   spent: (key: string) => boolean;
   /** Answers it already gave (by the stack item or the target they were for). */
   given: Map<string, number>;
+  /** Removal it would have cast in its own turn, and kept for this one. */
+  waited?: Set<string>;
 }
 
-export interface Play { action: RulesAction; why: string; gain: number; /** What it answers: not answered again in the same way. */ marks: string[] }
+export interface Play { action: RulesAction; why: string; gain: number; /** What it answers: not answered again in the same way. */ marks: string[]; /** A permanent with flash: what its trigger is for (a stack item or a permanent), chosen once it has entered. */ aim?: string }
 
 export type Good = 'counter' | 'redirect' | 'protect' | 'fog' | 'remove' | 'trick';
 const TARGETS = new Set(['target', 'another_target', 'up_to_target', 'up_to_another_target', 'any_number_target']);
@@ -294,6 +299,8 @@ export function outlook(b: Board, item: StackItem): Outlook {
       case 'pump': case 'add_counters': case 'becomes': {
         if (!what) break;
         const { iids, aimed } = reach(what, i);
+        // Their whole team bigger on their own turn: what the attack does with it that it wouldn't without.
+        if (e.kind === 'pump' && ALL.has(what.quantifier) && b.view.activeSeat === them && (amountNow(e.power, cx) ?? 0) > 0) { life += share * swelled(b, item, new Set(iids), amountNow(e.power, cx) ?? 0); return; }
         const t = e.kind === 'pump' ? amountNow(e.toughness, cx) : e.kind === 'add_counters' ? (/^-1\/-1$/.test(e.counter) ? -(amountNow(e.amount, cx) ?? 1) : null) : null;
         if (t !== null && t < 0) { for (const x of iids) if (creature(b, x) && left(b, x) <= -t) lose(x, 'shrink', share, aimed); return; }
         if (e.kind === 'becomes' && (e.loseAbilities || (typeof e.toughness === 'number' && e.toughness <= 0))) { for (const x of iids) lose(x, e.toughness === 0 ? 'shrink' : 'turn off', (e.toughness === 0 ? 1 : 0.5) * share, aimed); return; }
@@ -319,6 +326,13 @@ export function outlook(b: Board, item: StackItem): Outlook {
         const pol = iid ? attachPolarity(b.now(iid)?.faces[0]?.abilities as never) : null;
         const on = targetsOf(`t${i}`).flatMap((t) => ('iid' in t && b.chars(t.iid) ? [t.iid] : []))[0];
         if (on && pol === 'harm') lose(on, 'turn off', 0.7 * share, true);
+        return;
+      }
+      case 'return_from_graveyard': {
+        // What comes back is known: its worth on the table (in hand: a card).
+        const back = Object.values(item.targets).flat().flatMap((t) => ('iid' in t && b.view.players.some((p) => p.zones.graveyard.includes(t.iid)) ? [t.iid] : []));
+        if (e.to !== 'battlefield' || !back.length) break;
+        brings += share * Math.min(30, back.reduce((n, x) => n + permanentWorth(b, { ...item, source: { ...item.source, iid: x } }), 0));
         return;
       }
       case 'win_game': if (seats(e.who, i).some((p) => p !== b.seat)) kills = true; return;
@@ -349,6 +363,26 @@ export function outlook(b: Board, item: StackItem): Outlook {
   const spoils = b.view.activeSeat === b.seat ? spoilsAttack(b, item) : 0;
   const threat = kills ? LETHAL : all.reduce((n, x) => n + x.v, 0) + (life > 0 ? lifeLoss(me.life, life) : 0) + brings + spoils - 0.8 * worse;
   return { lost: all, life, kills, brings, threat };
+}
+
+/** The damage their attack this turn does me with this much more power on these creatures, less what it does without: all of it when that is what kills me. */
+function swelled(b: Board, item: StackItem, team: Set<string>, more: number): number {
+  const combat = b.s.overlay.combat, me = b.view.players[b.seat];
+  if (combat ? !!combat.damageSteps : b.view.step === 'main2' || b.view.step === 'end') return 0;
+  const them = item.controller;
+  const at = combat?.attackers.length ? combat.attackers.filter((a) => a.defender === b.seat).map((a) => a.iid)
+    : field(b).filter((i) => b.view.cards[i].controller === them && creature(b, i) && !b.view.cards[i].tapped && !kws(b, i).includes('defender') && !summoningSick(b.ev, b.chars, i));
+  // (Before the attack it could go at somebody else: at whoever it finishes.)
+  const rivals = b.view.players.filter((p) => !p.lost && p.seat !== them && p.seat !== b.seat);
+  const mine = combat?.attackers.length || rivals.every((p) => p.life >= me.life) ? 1 : 0.4;
+  const walls = field(b).filter((i) => mineIs(b, i) && creature(b, i) && !b.view.cards[i].tapped);
+  const tramples = flat(item.effects).some((e) => e.kind === 'grant' && e.keywords.some((k) => /^trample$/i.test(k)));
+  const hit = (by: number) => {
+    const p = at.map((i) => Math.max(0, (b.chars(i)?.power ?? 0) + (team.has(i) ? by : 0))).sort((x, y) => y - x);
+    return by && tramples ? p.reduce((n, x) => n + x, 0) - walls.reduce((n, i) => n + left(b, i), 0) : p.slice(walls.length).reduce((n, x) => n + x, 0);
+  };
+  const was = hit(0), now = hit(more);
+  return now >= me.life && was < me.life && mine === 1 ? me.life : mine * Math.max(0, Math.min(now, me.life - 1) - was);
 }
 
 const sweeping = (effects: Effect[]) => flat(effects).some((e) => ALL.has(spec((e as { what?: unknown }).what)?.quantifier ?? '') && ['destroy', 'exile', 'bounce'].includes(e.kind));
@@ -389,6 +423,8 @@ export interface Option {
   costs: Cost[];
   /** Mana it takes. */
   mana: number;
+  /** A permanent: the effects are what it does once it is there, so the cast itself has no targets. */
+  enters?: boolean;
 }
 
 /** Everything I could do at instant speed now that is an answer to something, with its modes apart. */
@@ -433,6 +469,20 @@ export function answersOf(b: Board): Option[] {
     // A card is worth about 3; a full hand spends it more easily.
     push({ iid, kind: 'cast', index: -1, face: 0, ...(how.alt ? { alt: how.alt } : {}), pay: how.pay, price: (me.zones.hand.length >= 6 ? 2 : 3) + how.extra + costWorth(b, ab.additionalCosts ?? [], iid), costs: ab.additionalCosts ?? [], mana }, ab.effects);
   }
+  // A permanent with flash that counters or removes something as it enters (or a planeswalker with an ability that does):
+  // the answer, and the permanent stays, so it costs little. Its targets are chosen once it is there.
+  for (const iid of [...me.zones.hand, ...me.zones.command]) {
+    const c = b.view.cards[iid], def = c && b.view.defs[c.defId];
+    if (!def || b.spent(`cast:${iid}`) || !/\b(Creature|Artifact|Enchantment|Planeswalker)\b/.test(front(def.typeLine)) || /\{X\}/.test((def.manaCost ?? '').split(' // ')[0])) continue;
+    const abilities = b.behaviourOf(c.copyOf ?? c.defId)?.faces[0]?.abilities ?? [];
+    const does = abilities.flatMap((a): Effect[][] => (a.kind === 'triggered' && a.event.on === 'enters' && a.event.what.quantifier === 'this' && !a.condition ? [a.effects]
+      : a.kind === 'activated' && /\bPlaneswalker\b/.test(front(def.typeLine)) && a.costs.every((x) => x.kind === 'loyalty' && typeof x.amount === 'number' && x.amount + (Number(def.loyalty) || 0) >= 0) ? [a.effects] : []))
+      .filter((e) => { const g = goodFor(e); return (g.has('counter') || g.has('remove')) && !e.some((x) => x.kind === 'choose_modes') && !JSON.stringify(e).includes('"unparsed"'); });
+    if (!does.length || !hasFlash(b.ev, b.behaviourOf, b.seat, iid) || !b.timely(iid)) continue;
+    const pay = b.payFor(iid);
+    if (pay === null) continue;
+    for (const effects of does) out.push({ iid, kind: 'cast', index: -1, face: 0, pay, price: 1, costs: [], mana: pay === 'none' ? 0 : def.manaValue ?? 0, effects, good: new Set([...goodFor(effects)].filter((g) => g === 'counter' || g === 'remove')), enters: true });
+  }
   for (const iid of field(b)) {
     if (!mineIs(b, iid) || b.view.cards[iid].faceDown) continue;
     const face = b.view.cards[iid].faceIndex ?? 0;
@@ -449,7 +499,8 @@ export function answersOf(b: Board): Option[] {
 /** The payment of an activated ability it could use right now, or null. */
 function usable(b: Board, iid: string, a: Ability, index: number, face: number): Exclude<Pay, null> | null {
   if (a.kind !== 'activated' || a.timing === 'sorcery' || (a.zone ?? 'battlefield') !== 'battlefield' || b.spent(`act:${iid}:${index}`)) return null;
-  if (a.costs.some((x) => !['mana', 'tap', 'sacrifice', 'pay_life'].includes(x.kind)) || JSON.stringify([a.costs, a.effects]).includes('"unparsed"')) return null;
+  if (a.costs.some((x) => x.kind === 'loyalty' && (typeof x.amount !== 'number' || (b.view.cards[iid].counters.loyalty ?? 0) + x.amount < 0))) return null;
+  if (a.costs.some((x) => !['mana', 'tap', 'sacrifice', 'pay_life', 'loyalty'].includes(x.kind)) || JSON.stringify([a.costs, a.effects]).includes('"unparsed"')) return null;
   if (a.costs.some((x) => x.kind === 'tap') && (b.view.cards[iid].tapped || summoningSick(b.ev, b.chars, iid))) return null;
   if (a.costs.some((x) => x.kind === 'pay_life' && (typeof x.amount !== 'number' || x.amount >= b.view.players[b.seat].life - 5))) return null;
   const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
@@ -484,7 +535,7 @@ export function leftover(b: Board, iid: string): number {
 }
 
 const act = (b: Board, o: Option, targets: Record<string, Target[]>): RulesAction => (o.kind === 'cast'
-  ? { kind: 'cast', seat: b.seat, iid: o.iid, ...(Object.keys(targets).length ? { targets } : {}), ...(o.modes ? { modes: o.modes } : {}), ...(o.alt ? { info: { alt: o.alt.alt } as never } : {}), ...(o.pay !== 'none' ? { pay: o.pay } : {}) }
+  ? { kind: 'cast', seat: b.seat, iid: o.iid, ...(Object.keys(targets).length && !o.enters ? { targets } : {}), ...(o.modes ? { modes: o.modes } : {}), ...(o.alt ? { info: { alt: o.alt.alt } as never } : {}), ...(o.pay !== 'none' ? { pay: o.pay } : {}) }
   : { kind: 'activate', seat: b.seat, iid: o.iid, index: o.index, face: o.face, ...(Object.keys(targets).length ? { targets } : {}), ...(o.pay !== 'none' ? { pay: o.pay } : {}) });
 
 const slotsOf = (effects: Effect[]) => { try { return targetSlots(effects); } catch { return null; } };
@@ -520,11 +571,12 @@ function counters(b: Board, item: StackItem, o: Outlook, options: Option[]): Pla
     if (!sl?.spec || slots!.some((y) => y !== sl && y.min > 0) || !stackItemFits(b.ev.table, item, sl.spec, b.seat)) return [];
     const e = x.effects[sl.effectIndex];
     // Put back in its owner's hand: it is cast again later.
-    const share = flat([e]).some((y) => y.kind === 'counter_spell') ? 1 : o.kills || o.lost.length > 1 ? 0.7 : 0.45;
+    // (Exiled: gone, or at least until the permanent that did it leaves.)
+    const share = flat([e]).some((y) => y.kind === 'counter_spell') ? 1 : flat([e]).some((y) => y.kind === 'exile') ? 0.9 : o.kills || o.lost.length > 1 ? 0.7 : 0.45;
     const soft = e.kind === 'unless_pays' ? 0.5 : 1;
     // The card is kept for something that matters: that is worth more than any card.
     const gain = o.threat * share * soft - gift(x.effects, b) - x.price - (x.kind === 'cast' ? 1.5 : 0);
-    return [{ action: act(b, x, { [sl.slot]: [{ stackId: item.id }] }), gain, why: `counter ${item.source.name} with ${nameOf(b, x.iid)} (it is worth ${o.threat >= LETHAL ? 'the game' : o.threat.toFixed(0)} to stop)`, marks: [`stopped:${item.id}`] }];
+    return [{ action: act(b, x, { [sl.slot]: [{ stackId: item.id }] }), gain, why: `counter ${item.source.name} with ${nameOf(b, x.iid)} (it is worth ${o.threat >= LETHAL ? 'the game' : o.threat.toFixed(0)} to stop)`, marks: [`stopped:${item.id}`], ...(x.enters ? { aim: item.id } : {}) }];
   });
 }
 
@@ -697,8 +749,8 @@ function breakCondition(b: Board, item: StackItem, o: Outlook): Play[] {
 }
 
 /** Removal options with the best thing of theirs each would really take, and what that is worth. */
-function removals(b: Board, options: Option[], worth: (iid: string) => number, only?: Set<string>): Play[] {
-  const out: Play[] = [];
+function removals(b: Board, options: Option[], worth: (iid: string) => number, only?: Set<string>): (Play & { grade: number; prey: number })[] {
+  const out: (Play & { grade: number; prey: number })[] = [];
   for (const x of options) {
     if (!x.good.has('remove') || onlyShrinksForTurn(x.effects)) continue;
     const slots = slotsOf(x.effects);
@@ -730,7 +782,7 @@ function removals(b: Board, options: Option[], worth: (iid: string) => number, o
     // (Life it costs me: "you lose life equal to its toughness".)
     const own = flat(x.effects).reduce((m, y) => m + (y.kind === 'lose_life' && y.who === 'you' ? (typeof y.amount === 'number' ? y.amount : b.chars(pool[0].i)?.toughness ?? 3) : 0), 0);
     if (own >= b.view.players[b.seat].life) continue;
-    out.push({ action: act(b, x, targets), gain: pool[0].w - gift(x.effects, b) - x.price - (own ? lifeLoss(b.view.players[b.seat].life, own) : 0), why: `${nameOf(b, x.iid)} on ${nameOf(b, pool[0].i)}`, marks: [`aimed:${pool[0].i}`] });
+    out.push({ action: act(b, x, targets), gain: pool[0].w - gift(x.effects, b) - x.price - (own ? lifeLoss(b.view.players[b.seat].life, own) : 0), why: `${nameOf(b, x.iid)} on ${nameOf(b, pool[0].i)}`, marks: x.enters ? [] : [`aimed:${pool[0].i}`], ...(x.enters ? { aim: pool[0].i } : {}), grade: answerGrade(x.effects), prey: pool[0].w });
   }
   return out;
 }
@@ -749,7 +801,7 @@ function inResponseToHelp(b: Board, item: StackItem, options: Option[]): Play[] 
   const card = item.kind === 'spell' ? 2 + 0.5 * (def?.manaValue ?? 1) : 0;
   // A shield on the way: it can't be aimed at any more afterwards.
   const shield = /"(hexproof|shroud|protection[^"]*)"/i.test(JSON.stringify([item.effects, item.source.iid ? b.now(item.source.iid)?.faces[0]?.abilities : null]));
-  return removals(b, options, (i) => b.threat(i) + card, on).map((p) => ({ ...p, gain: p.gain - (shield || card ? 0.5 : 3), why: `${p.why} in response to ${item.source.name}` }));
+  return removals(b, options, (i) => b.prey(i) + card, on).map((p) => ({ ...p, gain: p.gain - (shield || card ? 0.5 : 3), why: `${p.why} in response to ${item.source.name}` }));
 }
 
 /** The best answer to the opponent's spell or ability on top of the stack (under answers of mine), or null: let it resolve. */
@@ -851,7 +903,7 @@ export function inCombat(b: Board): Play | null {
   }
   // Removal on a creature in the fight: what it is worth, and what the fight is worth without it.
   const theirs = new Set(inFight.filter((i) => !mineIs(b, i)));
-  if (theirs.size) plays.push(...removals(b, options, (i) => (now.dying.includes(i) ? 0 : b.threat(i)) + change({ without: i }) - (now.dying.includes(i) ? 3 : 0), theirs).map((p) => ({ ...p, why: `${p.why} in combat` })));
+  if (theirs.size) plays.push(...removals(b, options, (i) => (now.dying.includes(i) ? 0 : b.prey(i)) + change({ without: i }) - (now.dying.includes(i) ? 3 : 0), theirs).map((p) => ({ ...p, why: `${p.why} in combat` })));
   const out = plays.filter((p) => p.gain >= 2.5);
   // Creatures of mine that die in this fight without taking anything with them are used first (a blocked attacker stays blocked).
   const doomed = now.dying.filter((i) => mineIs(b, i));
@@ -906,5 +958,7 @@ const has = (b: Board, iid: string, k: RegExp) => (b.behaviourOf(b.view.cards[ii
 export function atEndStep(b: Board): Play | null {
   const me = b.view.players[b.seat];
   const eager = me.zones.hand.length >= 6 ? 2 : 4;
-  return best(removals(b, answersOf(b).filter((x) => !x.good.has('counter')), (i) => (land(b, i) && !creature(b, i) ? 0 : b.threat(i))).filter((p) => p.gain >= eager).map((p) => ({ ...p, why: `${p.why} at the end of their turn` })));
+  // (A spell that takes anything is kept for something that matters, as in its own turn: badRemoval in player.ts.)
+  const least = me.life <= 12 ? 5 : me.zones.hand.length >= 7 ? 7 : 9;
+  return best(removals(b, answersOf(b).filter((x) => !x.good.has('counter')), (i) => (land(b, i) && !creature(b, i) ? 0 : b.prey(i))).filter((p) => (p.action.kind === 'cast' && b.waited?.has(p.action.iid) && p.gain >= 1) || p.gain >= eager && (p.grade < 2.5 || p.action.kind !== 'cast' || p.prey >= least)).map((p) => ({ ...p, why: `${p.why} at the end of their turn` })));
 }

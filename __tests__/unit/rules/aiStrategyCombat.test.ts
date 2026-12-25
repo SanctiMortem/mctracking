@@ -63,3 +63,12 @@ describe('mana creatures', () => {
     expect(attack(BASE, recs, ['Giant', 'Pup', 'Pup'], ['Wall'], 10, ['Wall'])).toEqual(['Giant', 'Pup', 'Pup']);
   });
 });
+
+describe('what the attack gives its own creatures, and what a creature holds back (bot council)', () => {
+  const elves: Record<string, CardSpec> = { Elfin: ['Creature — Elf', '', ['3', '2'], 2, '{1}{G}'], Chief: ['Creature — Elf', '', ['2', '3'], 3, '{2}{G}'], Brute: ['Creature — Ogre', '', ['4', '5'], 5, '{4}{R}'] };
+  const chief = rec('Chief', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'one_or_more', controller: 'you', subtypes: ['Elf'] } }, effects: [{ kind: 'grant', what: { quantifier: 'that' }, keywords: ['deathtouch'], duration: 'end_of_turn' }] } as never]);
+  it('"whenever one or more Elves you control attack, they gain deathtouch": they attack into bigger creatures', () => {
+    expect(attack(elves, { Chief: chief }, ['Elfin', 'Elfin', 'Chief'], ['Brute'], 30).length).toBeGreaterThan(0);
+    expect(attack(elves, {}, ['Elfin'], ['Brute'], 30)).toEqual([]);
+  });
+});

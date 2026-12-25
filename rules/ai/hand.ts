@@ -102,9 +102,10 @@ export function handCard(def: CardDef, b: CardBehaviour | null, own: ManaKey[], 
   // (A Ninja comes in for its ninjutsu a turn after something else attacks.)
   const early = ways.map((w) => ({ mv: total(w) + 1, pips: w.colored })).sort((x, y) => x.mv - y.mv)[0];
   const mv = def.manaValue ?? total(parts);
-  const kinds = new Set<string>(cast.map((e) => e.kind));
   const permanent = /\b(Creature|Artifact|Enchantment|Planeswalker|Battle)\b/.test(front);
-  const does = kinds.has('draw') || kinds.has('create_token') || !!found;
+  // (A token or card for somebody else, the price of a counterspell, isn't one of its own.)
+  const forMe = (kind: string) => cast.some((e) => e.kind === kind && /^(you|each_player|undefined)$/.test(String((e as { who?: unknown }).who)));
+  const does = forMe('draw') || forMe('create_token') || !!found;
   return {
     name: def.name, land, either, after: land ? landsNeeded(entersPrice(abilities)) : 0, mv: early && early.mv < mv ? early.mv : mv, pips: (early && early.mv < mv ? early.pips : parts.colored) as HandCard['pips'],
     makes: land || either ? m.colours : found ?? (extra ? own : own0.colours),
@@ -162,6 +163,8 @@ export function scoreHand(cards: readonly HandCard[], commanders: readonly HandC
     if (w >= 0.6) plays++;
   }
   score -= 0.35 * Math.max(0, heavy - 1);
+  // All answers and nothing that does something by itself: it only waits, and draws one card a turn against a whole table.
+  if (spells.length >= 3 && spells.every((c) => c.reactive)) score -= 0.8;
   for (const c of commanders) if (casts(c)) score += (c.mv <= 2 ? 1.25 : c.mv === 3 ? 0.9 : c.mv === 4 ? 0.7 : c.mv === 5 ? 0.35 : 0) * (mana >= c.mv - 1 ? 1 : 0.4);
   if (plan) {
     const wants = new Set(plan.mulligan.wants.map(normName));
