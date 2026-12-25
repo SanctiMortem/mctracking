@@ -38,6 +38,7 @@ const CARDS: Record<string, CardSpec> = {
   Stash: ['Sorcery', ''],
   Hoard: ['Sorcery', ''],
   Litter: ['Sorcery', ''],
+  Brood: ['Sorcery', ''],
   Smuggle: ['Sorcery', ''],
   Twin: ['Enchantment', ''],
   Forger: ['Artifact Creature — Golem', '', ['2', '2']],
@@ -58,6 +59,9 @@ const RECORDS: Record<string, CardBehaviour> = {
   /** Twice as many tokens. */
   Twin: record('Twin', [{ kind: 'replacement', effect: { kind: 'multiply', what: 'tokens', who: 'you', factor: 2 } }]),
   Litter: spell('Litter', [create(token('Cub', ['creature', 'Cub'], { power: '1', toughness: '1', colors: ['green'] }), 2)]),
+  /** Create a 1/1 Cub, put two +1/+1 counters on it, then gain 1 life for each creature you control with power 3 or greater. */
+  Brood: spell('Brood', [create(token('Cub', ['creature', 'Cub'], { power: '1', toughness: '1', colors: ['green'] })), { kind: 'add_counters', what: { quantifier: 'that' }, counter: '+1/+1', amount: 2 },
+    { kind: 'gain_life', who: 'you', amount: { countOf: { quantifier: 'each', types: ['creature'], controller: 'you', stat: { stat: 'power', op: '>=', value: 3 } } } }]),
   /** {0}: create a Treasure, then this gets +X/+0 until end of turn, X the artifacts you control. */
   Forger: record('Forger', [{ kind: 'activated', isManaAbility: false, costs: [], effects: [create(token('Treasure', ['artifact', 'Treasure'])), { kind: 'pump', what: { quantifier: 'this' }, power: { countOf: { quantifier: 'each', types: ['artifact'], controller: 'you' } }, toughness: 0, duration: 'end_of_turn' }] }]),
 };
@@ -209,5 +213,15 @@ describe('PC-06: "+X/+0, X the artifacts you control" after creating a token cou
     // Forger and Factory too.
     expect(power(g)).toBe(2 + artifacts);
     expect(g.replayed()).toEqual(g.t);
+  });
+
+  // (Where the two councils' work meets: J-replace-04 gives the counters to every token made, PC-06 counts the tokens made.)
+  it.each([[[], 1], [['Twin'], 2], [['Twin', 'Twin'], 4]] as [string[], number][])('counters put on "it" are on every token a doubler made, and what is counted next has them all (%j)', (field, n) => {
+    const g = table([...field], ['Brood']);
+    const life = g.t.players[0].life;
+    cast(g, 'Brood');
+    const cubs = g.field('Cub');
+    expect(cubs.map((x) => g.t.cards[x].counters['+1/+1'])).toEqual(Array(n).fill(2));
+    expect(g.t.players[0].life).toBe(life + n);
   });
 });
