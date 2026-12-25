@@ -38,7 +38,7 @@ import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/ru
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
-import { afterTiedMana, autoPayment, strictSources, usableSource } from '@/rules/engine/manaSources';
+import { afterTiedMana, autoPayment, strictSources, tapReluctance, usableSource } from '@/rules/engine/manaSources';
 import type { Considered, Opponent, Rng, Weights } from './types';
 import { NORMAL } from './weights';
 import { isModalDfc } from '@/rules/engine/halves';
@@ -381,10 +381,10 @@ export class AiPlayer implements Opponent {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat || c.tapped || c.faceDown) continue;
       if (summoningSick(ev, chars, iid)) continue;
-      // A land that is a creature now (animated, or made one for good) can attack: tapped for mana last of all.
-      const alive = landCard(view, iid) && this.isCreature(chars, iid) ? 3 : 0;
-      // Before combat, a creature with power that can attack is tapped after the lands and rocks.
-      const fighter = !alive && view.step === 'main1' && this.isCreature(chars, iid) && (chars(iid)?.power ?? 0) >= 2 && this.attackReady(view, chars, iid) ? 0.5 : 0;
+      // The order everybody's mana is tapped in (tapReluctance: a land that is a creature now, last of all), and besides:
+      // before combat, a creature with power that can attack is tapped after the lands and rocks.
+      const land = /\bLand\b/.test(chars(iid)?.typeLine ?? '');
+      const fighter = !land && view.step === 'main1' && this.isCreature(chars, iid) && (chars(iid)?.power ?? 0) >= 2 && this.attackReady(view, chars, iid) ? 0.5 : 0;
       const b = this.now(view, iid);
       // Every {T} mana ability of the permanent (a painland's {C} and its coloured one, a talisman's): one source
       // for the permanent, making any of their colours; the pay step then picks the harmless ability that will do.
@@ -396,12 +396,9 @@ export class AiPlayer implements Opponent {
         const makes = abilityMana(ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
         const options = this.coloursOf(view, iid, a.effects);
-        // A land with a {T} ability of its own besides mana (a utility land) is tapped for mana after the plain lands.
-        const utility = landCard(view, iid) && this.hasTapUtility(b, c.faceIndex);
         // (One that can make itself a creature is tapped after the mana rocks: untapped, it may attack once the spells are cast.)
         const mayFight = landCard(view, iid) && !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects));
-        const harmless = a.effects.every((e) => e.kind === 'add_mana');
-        mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: (landCard(view, iid) ? (mayFight ? 1.3 : utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + (harmless ? 0 : 0.25) + alive + fighter });
+        mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: tapReluctance(ev, chars, iid, a, b!.faces[c.faceIndex].abilities) + (mayFight && !this.isCreature(chars, iid) ? 0.8 : 0) + fighter });
       });
       if (!mine.length) continue;
       mine.sort((x, y) => x.rank - y.rank || x.index - y.index);
@@ -442,7 +439,7 @@ export class AiPlayer implements Opponent {
         const makes = abilityMana(m.ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
         const options = this.coloursOf(view, iid, a.effects);
-        out.push({ iid, index, makes, mana: cost.mana, ...(options.length ? { options } : {}), rank: 1 });
+        out.push({ iid, index, makes, mana: cost.mana, ...(options.length ? { options } : {}), rank: Math.max(1, tapReluctance(m.ev, chars, iid, a, b!.faces[c.faceIndex].abilities)) });
       });
     }
     return out;
@@ -607,7 +604,8 @@ export class AiPlayer implements Opponent {
     // (With a Ninja to bring in during combat, the mana for it is left alone until main 2.)
     const nj = view.step === 'main1' ? this.ninjaPlan(view, chars) : null;
     // (Nor is a land it made a creature for this attack tapped for a spell.)
-    const animated = view.step === 'main1' ? me.zones.battlefield.filter((i) => this.madeToAttack.has(`${view.turn}|${i}`) && this.attackReady(view, chars, i)) : [];
+    // Nor one that is a creature already (earthbent) and is part of the attack it would make.
+    const animated = view.step === 'main1' ? [...new Set([...me.zones.battlefield.filter((i) => this.madeToAttack.has(`${view.turn}|${i}`) && this.attackReady(view, chars, i)), ...this.landsToAttack(view, chars)])] : [];
     const base = [...(nj?.keep ?? []), ...animated];
     this.keepBack = new Set(base);
     const early = this.activations(view, s, chars, false, 'noncreature', true);
@@ -875,6 +873,20 @@ export class AiPlayer implements Opponent {
       return this.attackBest < 1000;
     } finally { this.pretend = null; this.attackAt = was.at; this.lastWhy = was.why; }
   }
+  /**
+   * Its lands made creatures for good with counters (earthbent), with 2 power or more, that the attack it would make this
+   * turn takes. (Any other land that is a creature, every Forest a 1/1, is still worth more as the mana a spell needs.)
+   */
+  private landsToAttack(view: TableState, chars: CharsOf): string[] {
+    const ready = this.myCreatures(view, chars).filter((i) => this.attackReady(view, chars, i));
+    const lands = ready.filter((i) => /\bLand\b/.test(chars(i)?.typeLine ?? '') && (view.cards[i].counters['+1/+1'] ?? 0) > 0 && (chars(i)?.power ?? 0) >= 2);
+    if (!lands.length) return [];
+    const was = { at: this.attackAt, why: this.lastWhy, best: this.attackBest };
+    try {
+      const go = this.attackers(view, { kind: 'choose_objects', seat: this.seat, among: ready, min: 0, max: ready.length, text: '' }, chars);
+      return lands.filter((i) => go.includes(i));
+    } finally { this.attackAt = was.at; this.lastWhy = was.why; this.attackBest = was.best; }
+  }
   /** The permanents it made creatures to attack with (`turn|iid`). */
   private madeToAttack = new Set<string>();
   /** The land being weighed as an attacker before it is animated (animateToAttack). */
@@ -1068,11 +1080,6 @@ export class AiPlayer implements Opponent {
     const any = scored.some((x) => x.gain > 0);
     const score = (x: (typeof scored)[number]) => x.gain * 5 + x.worth + (x.tapped && !any ? 2.5 : 0);
     return scored.sort((a, b) => score(b) - score(a))[0].l;
-  }
-
-  /** Has this face an activated ability with a {T} cost that isn't a mana ability (a utility land's)? */
-  private hasTapUtility(b: CardBehaviour | null, face: number): boolean {
-    return (b?.faces[face]?.abilities ?? []).some((a) => a.kind === 'activated' && !a.isManaAbility && a.costs.some((x) => x.kind === 'tap') && (a.zone ?? 'battlefield') === 'battlefield');
   }
 
   /** Why these effects would do nothing now (rules/ai/useful.ts), seen from `seat`; null when they may do something. */

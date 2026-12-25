@@ -1010,7 +1010,7 @@ class Live {
     const age = (h: (typeof past)[number]) => Number(h.item.id.slice(1));
     if (past.length === LOOP_SEEN && past.every((h) => age(h) >= age(past[0])) && past.every((h) => h.item.kind === 'triggered' && h.item.source.iid && h.item.ability)) {
       const keys = new Set(past.map((h) => `${h.item.source.iid}|${h.item.ability!.face}|${h.item.ability!.index}`));
-      if (keys.size <= 2 && triggered.some((t) => keys.has(`${t.sourceIid}|${t.face}|${t.index}`))) this.note(`This may be a loop: the same ${keys.size === 1 ? 'trigger has' : 'two triggers have'} resolved ${LOOP_SEEN} times in a row with nothing else between. If nobody can stop it, the game is a draw (104.4b): agree on it and end the game by hand; if a player can stop it, they say after how many times`);
+      if (keys.size <= 2 && triggered.some((t) => keys.has(`${t.sourceIid}|${t.face}|${t.index}`))) this.note(`This may be a loop: the same ${keys.size === 1 ? 'trigger has' : 'two triggers have'} resolved ${LOOP_SEEN} times in a row with nothing else between. A loop that ends the game (someone loses) goes on until it does. The game is a draw only if the loop would never end by itself and nobody can stop it (104.4b): then agree on it and end the game by hand; if a player can stop it, they say after how many times`);
     }
     // (An "if" the engine couldn't judge is asked of the controller as the trigger resolves, 603.4: no note for it here.)
     this.note(...triggered.flatMap((t) => t.caveats.filter((c) => !c.startsWith('only if:')).map((c) => `${t.behaviour.name}: ${c}`)));

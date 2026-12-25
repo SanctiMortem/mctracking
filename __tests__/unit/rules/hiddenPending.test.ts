@@ -122,3 +122,53 @@ it('the land just found is in nobody\'s view while its question waits; the serve
   expect(e.state.players[0].zones.battlefield.some((i) => e.state.cards[i].defId === 'Sore Garden')).toBe(true);
   expect(e.state.players[0].life).toBe(38);
 });
+
+it('a card turned over and paid for in the middle of a resolution: its id is in nobody\'s view while the mana is asked for, and paying still works', () => {
+  const cards: CardDef[] = [
+    { ...card('Spark', 'Instant', 'You gain 3 life.'), manaCost: '{R}', cmc: 1, colors: ['R'] } as CardDef,
+    card('Quick Glimpse', 'Sorcery', ''),
+    card('Mountain', 'Basic Land — Mountain', '({T}: Add {R}.)'),
+  ];
+  const glimpse = { r: { name: 'Quick Glimpse', faces: [{ name: 'Quick Glimpse', abilities: [{ kind: 'spell', effects: [{ kind: 'impulse', who: 'you', from: 'you', amount: 1, mode: 'cast', until: 'resolution' }] }] }] } } as unknown as CouncilRecords;
+  const e = TableEngine.create([0, 1].map((i) => ({ name: `P${i}`, deck: { deckId: `d${i}`, name: `D${i}`, commanders: [], library: cards.map((def) => ({ def, quantity: 30 })) } })), rngOf(4),
+    rulesPlug(buildCatalog([0, 1].map((seat) => ({ seat, defs: cards })), glimpse), fixedRolls(20, 1)));
+  e.start(new Date(0));
+  for (const seat of [0, 1]) e.handle(seat, { kind: 'events', events: [{ type: 'keep', seat }] });
+  const act = (seat: number, action: RulesAction) => { const m = e.handle(seat, { kind: 'rules', action }).messages.get(seat)!; if (m.t === 'reject') throw new Error(m.reason); };
+  act(0, { kind: 'start' });
+  let asked = 0;
+  for (let n = 0; n < 200 && !asked; n++) {
+    const s = snapshotOf(e.state)!;
+    if (s.pending) {
+      const pay = (s.pending as { pay?: { iid?: string } }).pay;
+      if (pay?.iid && !viewFor(e.state, 1).cards[pay.iid]) {
+        asked++;
+        for (const v of [0, 1, null] as Viewer[]) {
+          // (The asked player is shown the card by the question itself.)
+          const own = viewFor(e.state, v), sent = e.view(v);
+          expect({ v, server: leaks(sent, (i) => !!e.state.cards[i] && !sent.cards[i]) }).toEqual({ v, server: [] });
+          if (v !== s.pending.seat) expect({ v, solo: leaks(snapshotFor(s, v, e.state, own), (i) => !!e.state.cards[i] && !own.cards[i]) }).toEqual({ v, solo: [] });
+          // What it costs is the payer's to know (a card in a hand is "that card" to the others).
+          expect({ v, cost: (snapshotFor(s, v, e.state, own).pending as { pay?: { cost?: string } }).pay?.cost }).toEqual({ v, cost: v === s.pending.seat ? '{R}' : undefined });
+        }
+        // The engine still knows what is paid for: the card is cast and the mana spent.
+        const land = e.state.players[s.pending.seat].zones.battlefield[0];
+        act(s.pending.seat, { kind: 'answer', seat: s.pending.seat, answer: true });
+        expect(snapshotOf(e.state)!.stuck).toBeUndefined();
+        expect(snapshotOf(e.state)!.stack.items.some((i) => i.source.name === 'Spark') || e.state.players[s.pending.seat].life === 43).toBe(true);
+        expect(e.state.cards[land].tapped).toBe(true);
+        break;
+      }
+      const q = s.private[String(s.pending.seat)].question!;
+      act(s.pending.seat, { kind: 'answer', seat: s.pending.seat, answer: q.kind === 'choose_objects' ? q.among : defaultAnswer(q) });
+      continue;
+    }
+    const seat = s.stack.priority;
+    if (seat === null) { act(e.state.activeSeat, { kind: 'advance', seat: e.state.activeSeat, until: 'next_turn' }); continue; }
+    const spell = e.state.activeSeat === seat && e.state.step === 'main1' && !s.stack.items.length ? e.state.players[seat].zones.hand.find((i) => e.state.cards[i].defId === 'Quick Glimpse') : undefined;
+    const land = spell && !e.state.players[seat].zones.battlefield.length ? e.state.players[seat].zones.hand.find((i) => e.state.cards[i].defId === 'Mountain') : undefined;
+    if (land) { act(seat, { kind: 'play_land', seat, iid: land }); continue; }
+    act(seat, spell ? { kind: 'cast', seat, iid: spell, pay: { self: true } } : { kind: 'pass', seat });
+  }
+  expect(asked).toBe(1);
+});

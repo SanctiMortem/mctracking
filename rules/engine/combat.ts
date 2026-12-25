@@ -879,7 +879,8 @@ export function legalBlocks(view: EngineView, behaviourOf: BehaviourOf, decl: Bl
     const mine = per.get(d.blocker) ?? [];
     if (!mine.includes(d.attacker) && mine.length < blockCapacity(ctx, d.blocker, warn)) per.set(d.blocker, [...mine, d.attacker]);
   }
-  for (let guard = 0; guard < 6; guard++) {
+  /** Takes away the blocks that aren't legal together (menace, "can't block alone", …). */
+  const settle = () => { for (let guard = 0; guard < 6; guard++) {
     const rules = wholeRules(ctx, combat, [...per.keys()], warn);
     const by = new Map<string, string[]>();
     for (const [b, ats] of per) for (const at of ats) by.set(at, [...(by.get(at) ?? []), b]);
@@ -891,10 +892,14 @@ export function legalBlocks(view: EngineView, behaviourOf: BehaviourOf, decl: Bl
     }
     for (const b of [...per.keys()]) if ((rules.notAlone.has(b) && per.size === 1) || (rules.onlyAlone.has(b) && per.size > 1)) drop(b);
     if (!changed) break;
-  }
+  } };
+  settle();
   // "Can't block with more than one creature": the first blockers stay.
   const cap = Math.min(Infinity, ...blockCaps(ctx, defender).map((c) => c.limit));
-  if (per.size > cap) for (const b of [...per.keys()].slice(cap)) per.delete(b);
+  if (per.size > cap) {
+    for (const b of [...per.keys()].slice(cap)) per.delete(b);
+    settle(); // (one blocker left on a creature with menace is no block at all: the step could never go on)
+  }
   const unmet = unmetBlockRequirements(ctx, combat, per, [defender], warn);
   const fixed = unmet ? unmet.blocks : per;
   return toDecl(fixed.size > cap ? per : fixed);
