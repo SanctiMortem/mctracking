@@ -34,6 +34,7 @@ import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { ManaText } from './ManaText';
 import { useOutside } from './outside';
+import { draftKeyOf, drafts } from './questionDraft';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
@@ -1024,16 +1025,6 @@ export const PROMPT_SHOW_MS = 1000;
 
 const onBattlefield = (state: TableState, id: string) => state.players.some((p) => p.zones.battlefield.includes(id));
 
-/**
- * What the player picked in a question so far, kept while the question is set aside to look at the table (or its
- * sheet is mounted anew), and added to by tapping a choice on the table itself. One question at a time.
- */
-type Draft = { picked: string[]; away: string[]; num: string };
-const drafts = new Map<string, Draft>();
-export function draftKeyOf(snap: RulesControls['snap']): string | null {
-  const p = snap.pending;
-  return p && p.seat === SEAT ? `${p.kind}|${p.text}|${snap.stack.seq}` : null;
-}
 /** The cards on the table the pending question lets this phone pick (highlighted there), or null. */
 export function tableChoices(snap: RulesControls['snap']): Set<string> | null {
   const q = snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
@@ -1051,12 +1042,12 @@ export function pickOnTable(snap: RulesControls['snap'], iid: string): boolean {
   return true;
 }
 
-export function QuestionPrompt({ state, rules, onTable, held }: { state: TableState; rules: RulesControls; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void; /** A board sheet (card menu, zone browser, stack list) is closing: wait for it (A-14, sheetSettle.ts). */ held?: boolean }) {
+export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state: TableState; rules: RulesControls; /** It is being answered on the table itself (useCombatPick): no sheet. */ onBoard?: boolean; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void; /** A board sheet (card menu, zone browser, stack list) is closing: wait for it (A-14, sheetSettle.ts). */ held?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
   // Waits for every other engine sheet to be gone (rules.promptBlocked): iOS drops a Modal presented meanwhile.
-  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek && !held;
+  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek && !held && !onBoard;
   const ctx = useMemo(() => (pending?.seat === SEAT ? promptContext(state, rules.snap, SEAT) : null), [state, rules.snap, pending]);
   // The plain list on the table is for a sheet that is NOT on screen, and the only sure sign of that is the
   // player pressing Answer (or the call bar) while the sheet counts as shown: a sheet on screen covers those.

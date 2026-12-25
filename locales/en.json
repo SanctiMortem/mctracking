@@ -1918,6 +1918,7 @@
       "manaHint": "tap your sources for mana"
     },
     "undo": {"of": "Undo: {{what}}", "more": "{{name}} +{{n}}", "turn": "turn {{n}}", "life": "life"},
+    "pick": {"attacks": "Attacking", "blocks": "Blocks {{name}}", "whom": "Blocks whom?", "list": "List", "listA11y": "Pick from a list instead", "hintAttack": "Tap your creatures; hold one to read it", "hintSeveral": "Tap whom to attack, then the creatures that go there", "hintBlock": "Tap your creature, then the attacker it blocks", "hintBlockOne": "Tap the creatures that block", "hintAttacker": "Now tap the attacker", "refused": "Not allowed: {{why}}", "more": "and {{n}} more", "targetA11y": "Attack {{name}}, {{n}} going there", "ofPile": "{{n}} of {{of}}", "attackerA11y": "{{name}} attacks you, {{n}} blocking it", "blockedBy": "blocked · {{n}}", "tapAttack": "Tap your attackers", "tapBlock": "Tap your blockers"},
     "net": { "waiting": "Something is waiting", "show": "Show it" },
     "newGame": {
       "title": "Start a new game?",
