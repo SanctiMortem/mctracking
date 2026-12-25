@@ -166,7 +166,7 @@ function worth1(e: Effect, cx: WorthCtx): number {
     case 'bounce': return harm(e.what, 0.5);
     case 'gain_control': return harm(e.what, 1.5);
     case 'shuffle': return e.what ? harm(e.what, 0.9) : 0;
-    case 'tap': return harm(e.what, 0.15);
+    case 'tap': return harm(e.what, 0.15, (i) => !cx.view.cards[i]?.tapped);
     case 'damage': {
       const n = amountNow(e.amount, cx);
       if (isSpec(e.to)) return harm(e.to, 1, (i) => n === null || dies(i, n, cx, true));

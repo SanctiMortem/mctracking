@@ -195,6 +195,25 @@ export function bestBlocks(attackers: Fighter[], blockers: Fighter[], defender: 
     put(best.o);
     t = taken();
   }
+  // Still dying: from the start again, one blocker each (two for menace) on what kills most, those with the fewest
+  // attackers they can block first. (The steps above never take a pair apart.)
+  if (deadly(t, defender) && blockers.length) {
+    const kept = [...on];
+    attackers.forEach((_, i) => { on[i] = []; });
+    const left = new Set(blockers);
+    const choice = new Map(blockers.map((b) => [b, able.filter((x) => x.includes(b)).length]));
+    const hurts = attackers.map((a, i) => { const x = exchange(a, []); return { i, n: x.through * (a.infect ? 0 : 1) + (a.cmd !== undefined && a.cmd + x.through >= 21 ? 100 : 0) + poisonFrom(a, x) * 3 }; }).sort((x, y) => y.n - x.n);
+    for (const { i, n } of hurts) {
+      const need = attackers[i].menace ? 2 : 1;
+      const who = able[i].filter((b) => left.has(b)).sort((x, y) => (attackers[i].trample ? y.t - x.t : 0) || choice.get(x)! - choice.get(y)! || x.value - y.value).slice(0, need);
+      if (n <= 0 || who.length < need) continue;
+      on[i] = who;
+      for (const b of who) left.delete(b);
+      if (!deadly(taken(), defender)) break;
+    }
+    t = taken();
+    if (deadly(t, defender)) kept.forEach((bs, i) => { on[i] = bs; });
+  }
   const lethal = deadly(t, defender);
   // Nothing saves it: the blocks that are good on their own, not creatures thrown away.
   if (lethal) calm.forEach((bs, i) => { on[i] = bs; });
@@ -315,7 +334,7 @@ function attackScore(q: AttackAsk, who: Fighter[]) {
     if (open.lethal) back = open;
   }
   // Their swing is not certain, and it opens them to my next one.
-  return { score: result.score - back.cost * (back.lethal ? 1 : 0.7), result, back: { dmg: back.dmg, lethal: back.lethal } };
+  return { score: result.score - back.cost * (back.lethal ? 1 : back.dmg * 2 >= q.me.life ? 0.7 : Number(process.env.TIDE ?? 0.7)), result, back: { dmg: back.dmg, lethal: back.lethal } };
 }
 
 /** Their best attack at `me` with these blockers: all of it when it kills, else those that are good for them; what it costs me. */

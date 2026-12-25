@@ -252,6 +252,50 @@ describe('the merged player', () => {
     expect(deepest).toBeLessThanOrEqual(2);
     expect(p.weighing).toBe(false);
   });
+  it('the mana meant for something it cannot do goes to a spell', () => {
+    // {T}: add {G}{G}: what it would make does not pay for itself, and with Forests alone there is no {B}{B}.
+    const henge = rec('Dark Henge', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{G}', '{G}'] } as Effect], isManaAbility: true }, { kind: 'triggered', event: { on: 'enters', what: { quantifier: 'a', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'draw', who: 'you', amount: 1 }] } as Ability]);
+    const g = table({ ...cards, 'Dark Henge': ['Artifact', '', undefined, 9, '{2}{B}{B}'] }, [[...F(4), 'Dark Henge', 'Bear', 'Card Beast'], []], { ...recs, 'Dark Henge': henge });
+    g.put(0, ...F(4));
+    g.act({ kind: 'start', flow: 'auto' });
+    expect(why(g)[0]).toMatch(/Bear|Card Beast/);
+  });
+  it('an ability that is there next turn too does not keep a creature in hand turn after turn', () => {
+    // {4}: create two 2/2s.
+    const maker = rec('Maker', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{4}' }], effects: [{ kind: 'create_token', who: 'you', amount: 2, token: { name: 'Cadet', power: '2', toughness: '2', colors: ['colorless'], types: ['creature'] } }], isManaAbility: false } as Ability]);
+    const run = (n: number) => {
+      const g = table({ ...cards, Maker: ['Enchantment', '', undefined, 3, '{2}{G}'] }, [[...F(n), 'Maker', 'Seed Snake', 'Card Beast'], []], { ...recs, Maker: maker });
+      g.put(0, ...F(n), 'Maker');
+      g.act({ kind: 'start', flow: 'auto' });
+      return why(g)[0];
+    };
+    expect(run(4)).toMatch(/Seed Snake|Card Beast/);
+  });
+  it('a permanent that became an Equipment stays on the creature it is on', () => {
+    // {3}: attach this to target creature you control, without the word equip.
+    const flame = rec('Flame', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{3}' }], effects: [{ kind: 'attach', what: { quantifier: 'this' }, to: target({ types: ['creature'], controller: 'you' }) }], isManaAbility: false, timing: 'sorcery' } as Ability, { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'equipped' }, power: 3, toughness: 3, layer: '7c' } } as Ability]);
+    const g = table({ ...cards, Flame: ['Artifact — Equipment', '', undefined, 4, '{4}'] }, [[...F(3), 'Flame', 'Ogre'], []], { ...recs, Flame: flame });
+    g.put(0, ...F(3), 'Flame', 'Ogre');
+    g.act({ kind: 'start', flow: 'auto' });
+    expect(why(g)[0]).toBe('activate');
+    const [flameId] = g.field('Flame'), [ogre] = g.field('Ogre');
+    g.t = { ...g.t, cards: { ...g.t.cards, [flameId]: { ...g.t.cards[flameId], attachedTo: ogre } } };
+    expect(why(g)[0]).toBe('pass');
+  });
+  it('kicked, with every mode: the player who gains the life is itself, and gains it (S-11)', () => {
+    const boon = rec('Boon', [{ kind: 'spell', effects: [{ kind: 'choose_modes', min: 2, max: 2, modes: [[{ kind: 'gain_life', who: 'target_player', amount: { aggregate: 'greatest', stat: 'power', among: { quantifier: 'each', types: ['creature'], controller: 'target_player' } } }], [{ kind: 'fight', a: target({ types: ['creature'], controller: 'you' }), b: target({ types: ['creature'], controller: 'opponent' }) }]] }] } as unknown as Ability]);
+    const g = table({ ...cards, Boon: ['Sorcery', '', undefined, 1, '{G}'] }, [['Forest', 'Giant', 'Boon'], ['Ogre']], { ...recs, Boon: boon });
+    g.put(0, 'Forest', 'Giant'); g.put(1, 'Ogre');
+    g.act({ kind: 'start', flow: 'auto' });
+    const before = g.t.players.map((x) => x.life);
+    const p = new AiPlayer(0, g.behaviourOf), q = new AiPlayer(1, g.behaviourOf);
+    for (let i = 0; i < 14 && !g.field('Boon').length && !g.t.players[0].zones.graveyard.length; i++) {
+      const seat = g.snap.pending?.seat ?? g.snap.stack.priority ?? 0;
+      const a = (seat ? q : p).decide(viewFor(g.t, seat));
+      g.act(a ?? { kind: 'pass', seat });
+    }
+    expect(g.t.players.map((x, i) => x.life - before[i])).toEqual([7, 0]);
+  });
   it('an enchantment whose condition is met already comes before a creature of the same cost; unmet, after it', () => {
     expect(why(at(['Heart Trap', 'Boss'], F(4), ['Elf', 'Elf', 'Elf'], 40))[0]).toBe('Heart Trap');
     expect(why(at(['Heart Trap', 'Boss'], F(4), [], 40))[0]).toBe('Boss');

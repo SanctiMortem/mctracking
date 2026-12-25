@@ -1246,6 +1246,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       }
       return n;
     }
+    // "The greatest power among creatures they control": the same, over the targeted players' permanents together (608.2h).
+    if ('aggregate' in a && a.among.controller === 'target_player' && a.among.quantifier === 'each') {
+      const seats = [...new Set(Object.entries(legal).filter(([slot]) => slot.startsWith('p')).flatMap(([, ts]) => ts.flatMap((t) => ('seat' in t ? [t.seat] : []))))];
+      const vs = seats.map((seat) => evalAmount({ ...a, among: { ...a.among, controller: 'that_player' } }, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) }));
+      if (vs.some((v) => v === null)) return null;
+      return a.aggregate === 'greatest' ? Math.max(0, ...(vs as number[])) : (vs as number[]).reduce((x, y) => x + y, 0);
+    }
     // Arithmetic over this resolution's own numbers ("twice the cards discarded this way").
     if ('multiply' in a) { const v = amount(a.multiply); return v === null ? null : (a.round === 'up' ? Math.ceil : Math.floor)(v * a.by); }
     if ('sum' in a) { const vs = a.sum.map((x) => amount(x)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }

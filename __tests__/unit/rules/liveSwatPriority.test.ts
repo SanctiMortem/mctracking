@@ -72,6 +72,7 @@ it('"pass all, even aimed at me" still passes for him (his own choice)', () => {
 
 it('the computer passes priority after its spell: it never resolves its own spell past him', () => {
   const { g, chief } = table();
+  g.act({ kind: 'pass_level', seat: 0, level: 'computer' }); // (its first step sets this: not what is tested)
   castGustAt(g, chief);
   // The computer's next move with its spell on the stack is a pass, which hands priority to Gabo.
   const step = aiStep(g.t, 0, { name: 'Ana' } as never, g.behaviourOf);

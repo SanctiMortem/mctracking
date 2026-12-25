@@ -37,7 +37,7 @@ it("the table refuses the computer's own moves: after the watchdog's wait the pl
   act(() => { jest.advanceTimersByTime(200); });
   expect(result.current.solo.state.players[1].kept).toBe(true);
   expect(result.current.solo.log.some((l) => /Computer was stuck/.test(l.text))).toBe(true);
-  expect(aiStalls().at(-1)).toMatch(/waiting on 1 .*computer 1 · last ai: .*keeps.*the table refused it/);
+  expect(aiStalls().at(-1)).toMatch(/waiting on 1 .*computer 1 · last ai: .*keep.*the table refused it/);
   expect(warn).toHaveBeenCalledWith('[ai-watchdog]', expect.stringContaining('turn'));
 
   // The game goes on under the watchdog alone: the computer's priority passes keep coming, every 10–30 s.

@@ -147,7 +147,10 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
     }
     const idle = h.idle(a.effects, iid, a.costs);
     const food = bestFood(h, { costs: a.costs, effects: idle ? [] : a.effects }, iid, upCost);
-    return food && { worth: food.worth, why: `give up ${h.name(food.iid)} to ${name}`, food: food.iid };
+    // (A land of theirs is worth what it does, not its cost: Dust Bowl, Wasteland.)
+    const razes = a.effects.find((e) => e.kind === 'destroy' && e.what.quantifier === 'target' && e.what.types?.includes('land'));
+    const most = razes?.kind === 'destroy' ? Math.max(0, ...fitting(razes.what, { ...h, sourceIid: iid }).filter((i) => h.view.cards[i].controller !== h.seat).map((i) => landImportance(h, i, h.abilities(i)))) - 4 : Infinity;
+    return food && { worth: Math.min(food.worth, most), why: `give up ${h.name(food.iid)} to ${name}`, food: food.iid };
   }
   const flatly = flat(a.effects);
   if (selfSac) {

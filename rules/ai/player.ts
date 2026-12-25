@@ -176,6 +176,7 @@ export function copiesFound(effects: unknown): boolean {
 
 /** With more permanents than this it stops growing its board with abilities. */
 const PLENTY = 60;
+const FOR_ABILITY = 'its mana does more in an ability';
 
 export class AiPlayer implements Opponent {
   readonly weights: Weights;
@@ -848,8 +849,15 @@ export class AiPlayer implements Opponent {
     // From here on mana goes to abilities: a land that is a creature and can attack isn't tapped for them before combat.
     this.keepBack = new Set(view.step === 'main1' ? [...base, ...this.myCreatures(view, chars).filter((i) => landCard(view, i) && this.attackReady(view, chars, i))] : base);
     for (const i of this.heldPay) this.keepBack.add(i);
-    try { return this.afterCasting(view, s, chars); } finally { this.keepBack = new Set(); }
+    try { const other = this.afterCasting(view, s, chars); if (other) return other; } finally { this.keepBack = new Set(); }
+    // The mana was meant for an ability that then wasn't worth using: a spell after all.
+    if (view.step !== 'main2' || ![...this.notes.values()].some((n) => n.why === FOR_ABILITY)) return null;
+    const m = this.memoFor(view);
+    this.spellsOnly = true; m.cast = undefined;
+    try { return this.bestCast(view, s, chars); } finally { this.spellsOnly = false; }
   }
+  /** Look at its spells without counting what abilities could do with the mana. */
+  private spellsOnly = false;
 
   /** What is left of a main phase once nothing is to be cast: animating a land, turning cards up, the other abilities. */
   private afterCasting(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
@@ -2118,6 +2126,8 @@ export class AiPlayer implements Opponent {
         if (this.spent(view, key)) continue;
         if (a.kind !== 'activated' || a.isManaAbility) continue;
         if (breeds && this.findsLand(a.effects)) continue;
+        // (A permanent that became an Equipment, already on a creature of mine: it stays there.)
+        if (a.effects.some((e) => e.kind === 'attach' && e.what.quantifier === 'this') && c.attachedTo && view.cards[c.attachedTo]?.controller === this.seat) continue;
         if ((a.zone ?? 'battlefield') !== 'battlefield') continue;
         // "Becomes a copy of the card it finds" is kept for combat, once the blocks are known (combatCopy).
         if (copiesFound(a.effects)) continue;
@@ -2484,7 +2494,8 @@ export class AiPlayer implements Opponent {
         beside = this.payFor(view, cast.iid) !== null && this.available(view) - p.mana >= 0;
         this.keepBack = kept;
       }
-      if (beside || p.worth > worth) return this.play(view, p);
+      // (An ability that costs only mana is there next turn too: a spell comes first, unless it is worth much less.)
+      if (beside || (p.food || p.up || p.aim ? p.worth : 0.6 * p.worth) > worth) return this.play(view, p);
     }
     return null;
   }
@@ -2839,7 +2850,9 @@ export class AiPlayer implements Opponent {
           const about = this.announced(view, s);
           if (about && q.max === 1) {
             const cx = this.uctx(view, about.iid);
-            const eff = withX(about.effects, about.x ?? this.pendingX);
+            let eff = withX(about.effects, about.x ?? this.pendingX);
+            // (More modes than the one it counted on, a kicked spell say: whichever of them asks for a player.)
+            if (about.iid && !flat(eff).some((e) => /^target_/.test(String((e as { who?: unknown }).who ?? '')))) eff = [...eff, ...this.spellEffects(view, about.iid).flatMap((e) => (e.kind === 'choose_modes' ? e.modes.flat() : []))];
             const loss = targetPlayerLoss(eff, cx), swing = targetPlayerSwing(eff, cx);
             const dead = opps.find((a) => loss > 0 && (view.players[Number(a.slice(1))]?.life ?? 99) <= loss);
             const self = `p${this.seat}`;
@@ -3297,7 +3310,7 @@ export class AiPlayer implements Opponent {
       const fog = inside.some((e) => (e.kind === 'prevent_damage' && e.amount === 'all' && !e.from) || (e.kind === 'grant_player' && e.keywords.some((k) => /protection/i.test(k))));
       if (!counters && !saves && !fog) return [];
       const pay = this.payFor(view, iid);
-      if (pay === null || pay === 'none') return []; // (one that costs nothing needs no mana kept)
+      if (pay === null || pay === 'none' || this.altsOf(view, iid).some((a) => !a.costs.length && !costTotal(parseCost(a.mana)))) return []; // (one that costs nothing needs no mana kept)
       if (mine < 0) {
         mine = nonland((s) => s === this.seat); theirs = nonland((s) => s !== this.seat);
         // What the others could do with their mana and cards on their own turn.
@@ -3322,8 +3335,8 @@ export class AiPlayer implements Opponent {
     for (const c of short) plays.push(this.playOf(view, c.iid, c.score, this.costOf(view, c, false), others, true));
     const keep = this.keepers(view, chars);
     const list: { key: string; iid: string; worth: number; mana: number; ramp?: number }[] = [];
-    if (!this.landNext) this.activations(view, s, chars, undefined, false, undefined, list);
-    for (const a of list) if (a.mana > 0) plays.push({ id: a.key, cost: a.mana, worth: 0.6 * Math.min(10, a.worth), later: false, ...(a.ramp ? { ramp: a.ramp } : {}) }); // (it can be used next turn as well: a spell comes first)
+    if (!this.landNext && !this.spellsOnly) this.activations(view, s, chars, undefined, false, undefined, list);
+    for (const a of list) if (a.mana > 0) plays.push({ id: a.key, cost: a.mana, worth: 0.4 * Math.min(10, a.worth), later: false, ...(a.ramp ? { ramp: a.ramp } : {}) }); // (it can be used next turn as well: a spell comes first)
     const plans = turnPlans({ plays: [...plays, ...keep], mana: this.freeMana(view), next: this.nextMana(view), land: this.landNext });
     const byId = new Map(cands.map((c) => [c.iid, c]));
     // (A card castable face down now and too dear face up: the one it can cast.)
@@ -3336,7 +3349,10 @@ export class AiPlayer implements Opponent {
       if (!this.landNext) {
         const all = plan.order.filter((id) => all2.has(id));
         // What makes mana or cuts costs on the way counts as any colour; the rest of it has to come from what is there.
-        const made = plan.order.reduce((n, id) => { const p = costs.get(id); return n + (p?.mana ?? 0) + (p?.feeds?.mana ? p.feeds.mana * plan.order.length : 0) + (p?.cuts ? p.cuts.by * p.cuts.ids.filter((i) => plan.order.includes(i)).length : 0); }, 0);
+        // (Only what comes before the first it can't pay for: a card's own mana doesn't cast it.)
+        const at = plan.order.findIndex((id) => costs.get(id)?.short);
+        if (at === 0) continue;
+        const made = (at < 0 ? plan.order : plan.order.slice(0, at)).reduce((n, id) => { const p = costs.get(id); return n + (p?.mana ?? 0) + (p?.feeds?.mana ? p.feeds.mana * plan.order.length : 0) + (p?.cuts ? p.cuts.by * p.cuts.ids.filter((i) => plan.order.includes(i)).length : 0); }, 0);
         if (!made && all.some((id) => costs.get(id)?.short)) continue; // (nothing in it gives the colour that is missing)
         if (tries < 12 && all.length + plan.hold.length > 1) { tries++; if (!this.payTogether(view, [...all, ...plan.hold], all2, freeGrant, made)) continue; }
       }
@@ -3345,7 +3361,7 @@ export class AiPlayer implements Opponent {
       if (first === 'land') return null;
       if (!first || !casts.length) {
         const held = this.reserved, uses = plan.order[0];
-        for (const c of cands) this.note(`cast:${c.iid}`, 'cast', c.iid, held ? held.why : uses ? 'its mana does more in an ability' : 'waits', c.score);
+        for (const c of cands) this.note(`cast:${c.iid}`, 'cast', c.iid, held ? held.why : uses ? FOR_ABILITY : 'waits', c.score);
         if (casts.length) return byId.get(casts[0])!;
         return null;
       }

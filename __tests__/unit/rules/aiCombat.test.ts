@@ -33,6 +33,16 @@ describe('the defender’s best blocks', () => {
     const r = bestBlocks([f('ogre', 4, 4)], [f('bear', 2, 2), f('bear2', 2, 2), f('mouse', 0, 1)], { life: 40 }, { life: 40 }, canBlock);
     expect((r.blocks.get('ogre') ?? []).sort()).toEqual(['bear', 'bear2']);
   });
+  it('dying, it takes a pair of blockers apart when one blocker each saves it', () => {
+    // 37 coming in at 19 life: the four blockers have to stand in front of four attackers.
+    const elves = [f('deep', 7, 7), ...[1, 2, 3, 4, 5, 6].map((n) => f(`e${n}`, 5, 5))];
+    const mine = [f('bloom', 3, 3), f('swarm', 1, 1), f('swarm2', 1, 1), f('scout', 3, 3)];
+    const r = bestBlocks(elves, mine, { life: 19 }, { life: 25 }, canBlock);
+    expect(r).toMatchObject({ lethal: false, dmg: 15 });
+    expect(r.blocks.get('deep')).toHaveLength(1);
+    // 21 damage from a commander is death too, whatever the life (903.10a).
+    expect(bestBlocks([f('chief', 9, 9, { cmd: 14 }), f('ogre', 4, 4)], [f('a', 2, 2), f('b', 2, 2)], { life: 40 }, { life: 40 }, canBlock)).toMatchObject({ lethal: false });
+  });
   it('a creature that comes back when it dies is a free blocker', () => {
     const elf = f('elf', 1, 1, { onDeath: 4 });
     expect(bestBlocks([f('wurm', 7, 7)], [elf], { life: 40 }, { life: 40 }, canBlock).blocks.get('wurm')).toEqual(['elf']);
