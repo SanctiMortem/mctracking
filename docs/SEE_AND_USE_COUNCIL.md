@@ -88,7 +88,30 @@ For the table's layout:
 - By-hand notes and the game log as data, in both languages and with the cause (left 1 and 2).
 - "Life your opponents lost this turn" is unknown with 3 or more players (`rules/engine/conditions.ts`), so Bloodsoaked Insight gets no discount there.
 - A test that draws one fixed scene in Spanish and fails on common English words would stop leftovers from coming back.
-- `docs/INTERACTIONS_COUNCIL.md` did not exist yet when this was written. Its playtest notes were used instead. Items that need its engine changes (retrace from Six, hit counters, casts paid with life) are to be looked at once that branch is in `develop`.
+- Look again at the rows marked "with their branch" or "not checked" in the list below once `claude/interactions-council-8d31de` is in `develop`.
+- `soloWayForward.test.ts` takes 3 to 4 minutes (two tests where the engine gives up on an endless loop). It was as slow on `develop`.
+
+## The interactions council's "table must show" list
+
+Its document (`docs/INTERACTIONS_COUNCIL.md`, on its own branch) came out as this work ended. Its "to check or build" items:
+
+| Item | Here |
+|---|---|
+| Permissions to cast: card, cost, zone, how long | shown; the Cast button names the zone and the card that allows it |
+| Retrace row under Six, and the land to discard | with their branch |
+| Hit counters on exiled cards; the Soul-Jar's cards as castable | counters in exile are shown; the Jar is with their branch |
+| Searches with several picks (The World Tree) | work: several picks, and "Take nothing" |
+| Secret Invasion's optional target | not checked |
+| Two target questions with the same text (Calix) | fixed: a pick no longer goes on to the next one |
+| What restricted mana may pay for; mana kept past its step | fixed, in the pay sheet, the Mana button and its sheet |
+| Haste on the permanent; a copy's real size | shown; token copies now say "Copy" |
+| The number each replacement order gives | fixed for counters, damage and life; tokens had it; which draw replacement goes first has none |
+| Many identical triggers | no question when text and targets match; otherwise "Keep this order" is one tap |
+| Several Treasures in one pick | fixed: "Use N" |
+| The revealed top card, also when it can't be cast | fixed: on the closed zones button |
+| "Total mana value" and a kicker left short, in Spanish | the total is in both languages; the kicker's refusal comes from their branch and is still English |
+
+Both branches added the running total for "total power N" and changed the buttons of the trigger questions, so expect to choose one version when merging.
 
 ## When shipping
 
