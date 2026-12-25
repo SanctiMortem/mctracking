@@ -321,6 +321,8 @@ export type Continuous = {
   sourceSeq?: number;
   /** "For as long as it has a … counter on it": applies only while `iid` has a counter of this kind. */
   whileCounter?: string;
+  /** What a face-down permanent is ("it's a Forest land", Yedora): over for good once it is turned face up. */
+  whileFaceDown?: true;
   /** 400.7a: made for a permanent spell on the stack: it waits for the permanent that spell becomes (the mark comes off as it enters). */
   spell?: true;
   seq: number;

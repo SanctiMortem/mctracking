@@ -758,6 +758,9 @@ export function settle(
       // What the new object is a copy of was chosen as it entered (707.9), in this very batch: that stays.
       for (const e of overlayOut) if (e.type === 'copy_exceptions' && flickered.has(e.iid)) overlay = applyOverlay(overlay, e);
     }
+    // What an effect said a face-down permanent is ends as it is turned face up (708.2, ruling on Yedora, Grave Gardener).
+    const shown = (e: { whileFaceDown?: true; iid: string }) => !!e.whileFaceDown && table.cards[e.iid]?.faceDown === false;
+    if (overlay.effects?.some(shown)) overlay = { ...overlay, effects: overlay.effects.filter((e) => !shown(e)) };
     // Layer 2: put the table's controllers in line with control effects (613.1b).
     // One control effect can depend on another ("you control enchanted creature" works for whoever controls the Aura
     // now, 303.4e, 613.8): repeated from the table as it then is until nothing moves. (Bounded: effects that chase each other.)

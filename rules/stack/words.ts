@@ -211,10 +211,15 @@ export function effectWords(e: import('../behaviour/types').Effect): string {
     case 'cast_now': return `${who}cast ${what} now, paying its costs`;
     case 'choose': return `choose ${what || 'one'}`;
     case 'for_each': return `for each ${typeof x.of === 'object' ? specWords({ ...(x.of as ObjectSpec), quantifier: 'a' }).replace(/^an? /, '') : String(x.of).replace(/^each_/, '').replace(/_/g, ' ')}: ${all(x.effects)}`;
+    case 'becomes': {
+      const is = [...((x.setTypes ?? x.addTypes ?? []) as string[])].reverse().join(' ');
+      return is ? `make ${what} a ${is}` : `change what ${what} is`;
+    }
     case 'unparsed': return String(x.text ?? 'what the card says');
     // "This can't be blocked except by creatures with haste this turn" (Gingerbrute): the exception is part of the rule.
     case 'rule': {
-      const r = x.rule as { kind?: string; action?: string; what?: ObjectSpec; by?: ObjectSpec } | undefined;
+      const r = x.rule as { kind?: string; action?: string; what?: ObjectSpec; by?: ObjectSpec; who?: string } | undefined;
+      if (r?.kind === 'control') return r.who === 'its_owner' ? `each player gains control of ${specWords(r.what)} they own` : `${whoWords(r.who) || 'another player '}gain control of ${specWords(r.what)}`;
       if (r?.kind !== 'cant' || r.action !== 'be_blocked') return 'rule';
       const subject = specWords(r.what);
       const turn = x.duration === 'end_of_turn' ? ' this turn' : '';

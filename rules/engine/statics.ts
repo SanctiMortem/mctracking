@@ -264,7 +264,8 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   const subtypes = (line: string) => (line.split(/ — | - /)[1] ?? '').split(/\s+/);
   if (/\bland\b/i.test(chars.typeLine.split(/ — | - /)[0])) {
     for (const [type, mana] of Object.entries(BASIC_MANA)) {
-      if (!subtypes(chars.typeLine).includes(type) || (subtypes(printedLine).includes(type) && !chars.noAbilities)) continue;
+      // (A real Forest lying face down has none of its printed abilities: it taps because it is a Forest now.)
+      if (!subtypes(chars.typeLine).includes(type) || (subtypes(printedLine).includes(type) && !chars.noAbilities && !c.faceDown)) continue;
       extra.push({ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: [mana] }], isManaAbility: true });
     }
   }
