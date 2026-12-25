@@ -8,6 +8,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { db } from '@/services/db';
+import { deckHasList } from '@/services/deckHasList';
 import { commanders, decks, groupMembers, players } from '@/db/schema';
 import type { Commander, Deck, GroupMember, Player } from '@/db/index';
 
@@ -25,6 +26,8 @@ export type PodDeck = Deck & {
   commander2: Commander | null;
   ownerName: string;
   ownerUserId: string;
+  /** Its current version has cards (services/playableDeck.ts). */
+  hasList?: boolean;
 };
 
 // ─────────────────────────────────────────────
@@ -93,6 +96,7 @@ export async function listPodDecks(groupId: string): Promise<PodDeck[]> {
       archivedAt: decks.archivedAt,
       deletedAt: decks.deletedAt,
       createdAt: decks.createdAt,
+      hasList: deckHasList(),
       // Commander 1
       c1Id: cmd1.id,
       c1ScryfallId: cmd1.scryfallId,
@@ -148,6 +152,7 @@ export async function listPodDecks(groupId: string): Promise<PodDeck[]> {
     archivedAt: row.archivedAt,
     deletedAt: row.deletedAt,
     createdAt: row.createdAt,
+    hasList: row.hasList,
     commander: {
       id: row.c1Id,
       scryfallId: row.c1ScryfallId,

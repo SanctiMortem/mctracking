@@ -1804,7 +1804,13 @@
       "samePlayer": "ya elegiste una de este jugador",
       "mustTarget": "Hay que elegir su objetivo. No se puede cancelar.",
       "mustTargetNone": "Puedes no elegir ninguno. No se puede cancelar.",
-      "limit": {"most": "{{n}} o menos", "under": "menos de {{n}}", "least": "{{n}} o más", "above": "más de {{n}}", "exact": "exactamente {{n}}"},
+      "limit": {
+        "most": "{{n}} o menos",
+        "under": "menos de {{n}}",
+        "least": "{{n}} o más",
+        "above": "más de {{n}}",
+        "exact": "exactamente {{n}}"
+      },
       "cancelTargets": "Cancelar la jugada",
       "cancelTargetsHint": "no se lanza nada y recuperas tu maná",
       "pay": "Pagar {{cost}}",
@@ -3021,7 +3027,8 @@
       "practice": "Partidas de práctica: nunca cuentan en estadísticas ni historial.",
       "smart": "Smart AI",
       "alone": "Jugar solo",
-      "theirDeck": "El mazo de la computadora"
+      "theirDeck": "El mazo de la computadora",
+      "noOther": "Ningún otro mazo tiene lista de cartas. Para añadirla: pestaña Mazos, edita el mazo y pega su lista."
     },
     "solo": {
       "fail": {
@@ -3339,6 +3346,12 @@
       "resultRange": "Resultado: de {{min}} a {{max}}",
       "topIs": "Carta de arriba: {{name}}",
       "abilitiesOf": "habilidades de {{what}}"
+    },
+    "pickDeck": {
+      "noneYours": "Ninguno de tus mazos tiene lista de cartas todavía. Para añadirla: pestaña Mazos, edita el mazo y pega su lista.",
+      "noneTheirs": "{{name}} no tiene ningún mazo con lista de cartas todavía. Puede añadirla en su pestaña Mazos.",
+      "goToDecks": "Ir a Mazos",
+      "thisNoList": "Para jugar este mazo en la mesa virtual le falta la lista de cartas: pestaña Mazos, edita el mazo y pega su lista."
     }
   },
   "aiKeys": {

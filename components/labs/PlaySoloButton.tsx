@@ -1,18 +1,19 @@
 /**
  * LABS — "Play this deck solo" on the deck screen: opens the virtual table
  * (docs/VIRTUAL_TABLE_PLAN.md, Phase 1). Renders nothing unless the
- * "Virtual table" Labs switch is on for this device. English only, like Labs.
+ * "Virtual table" Labs switch is on for this device. A deck with no card list says so instead.
  */
 import { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { tw } from '@/components/table/words';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { isVirtualTableEnabled } from '@/services/labs/aiKeys';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
-export function PlaySoloButton({ deckId }: { deckId: string }) {
+export function PlaySoloButton({ deckId, playable }: { deckId: string; /** It has a card list (services/playableDeck.ts). */ playable: boolean }) {
   const router = useRouter();
   const styles = useThemedStyles(createStyles);
   const [enabled, setEnabled] = useState(false);
@@ -28,6 +29,7 @@ export function PlaySoloButton({ deckId }: { deckId: string }) {
   }, []);
 
   if (!enabled) return null;
+  if (!playable) return <Text style={styles.hint} testID="solo-no-list">{tw('pickDeck.thisNoList')}</Text>;
 
   return (
     <TouchableOpacity

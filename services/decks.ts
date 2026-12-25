@@ -10,6 +10,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { db } from '@/services/db';
+import { deckHasList } from '@/services/deckHasList';
 import { isDeckInActiveMatch } from '@/services/matches';
 import { commanders, decks } from '@/db/schema';
 import type { Commander, Deck } from '@/db/index';
@@ -21,6 +22,8 @@ import type { Commander, Deck } from '@/db/index';
 export type DeckWithCommanders = Deck & {
   commander: Commander;
   commander2: Commander | null;
+  /** Its current version has cards (services/playableDeck.ts). */
+  hasList?: boolean;
 };
 
 // Aliases for double join on the same table
@@ -42,6 +45,7 @@ function buildDeckSelect() {
       archivedAt: decks.archivedAt,
       deletedAt: decks.deletedAt,
       createdAt: decks.createdAt,
+      hasList: deckHasList(),
       // Primary commander
       commander: {
         id: cmd1.id,

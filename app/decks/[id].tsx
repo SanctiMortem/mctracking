@@ -37,6 +37,7 @@ import { WinConditionBreakdown } from '@/components/stats/WinConditionBreakdown'
 import { useDeckStats } from '@/hooks/useDeckStats';
 import { useDeckColorsV2, useNewStatsEnabled } from '@/hooks/useStatsV2';
 import { useResponsive } from '@/hooks/useResponsive';
+import { hasPlayableList } from '@/services/playableDeck';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
@@ -234,7 +235,7 @@ export default function DeckDetailScreen() {
         <DecklistSection deckId={deck.id} moxfieldUrl={deck.moxfieldUrl} />
 
         {/* Labs: virtual table, solo play (docs/VIRTUAL_TABLE_PLAN.md Phase 1). */}
-        <PlaySoloButton deckId={deck.id} />
+        <PlaySoloButton deckId={deck.id} playable={hasPlayableList(deck)} />
 
         {/* Labs: only the deck's owner can analyse it. */}
         {deck.createdBy === userId && <AnalyzeButton kind="deck" id={deck.id} />}

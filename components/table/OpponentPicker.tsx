@@ -2,7 +2,7 @@
  * LABS — "Play against the computer": which deck the computer plays, picked the way a
  * match setup assigns decks (the same slot row, deck trigger and DeckPickerModal).
  * "Mirror my deck" is the list's first row; the last choice is remembered per deck.
- * Archived decks stay hidden, as in setup (/api/decks and pod decks leave them out).
+ * Archived decks stay hidden, as in setup (/api/decks and pod decks leave them out), and so do decks with no card list.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
@@ -15,6 +15,7 @@ import { useDecks } from '@/hooks/useDecks';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { useTheme } from '@/contexts/ThemeContext';
 import { apiFetch } from '@/services/api';
+import { playableDecks } from '@/services/playableDeck';
 import type { PodDeck } from '@/services/pods';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
@@ -66,9 +67,10 @@ export function OpponentPicker({
   getTokenRef.current = getToken;
 
   // Your decks, as setup lists them (archived hidden).
-  const { decks: own, loading: loadingOwn } = useDecks();
+  const { decks: own, loading: loadingOwn, error: ownError } = useDecks();
   // Your pods' decks, every pod (setup shows one pod at a time; here any pod deck may play).
   const [pod, setPod] = useState<PodDeck[] | null>(null);
+  const [podFailed, setPodFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -82,10 +84,12 @@ export function OpponentPicker({
             out.push(...(res.data ?? []));
           } catch (e) {
             console.warn('[table] pod decks', e);
+            if (!cancelled) setPodFailed(true);
           }
         }
       } catch (e) {
         console.warn('[table] pods', e);
+        if (!cancelled) setPodFailed(true);
       }
       if (!cancelled) setPod(out);
     })();
@@ -100,8 +104,8 @@ export function OpponentPicker({
   const decks: PickerDeck[] = useMemo(() => {
     const seen = new Set<string>([deckId]);
     const out: PickerDeck[] = [];
-    for (const d of own) if (!seen.has(d.id)) { seen.add(d.id); out.push({ ...d, ownerName: YOURS }); }
-    for (const d of pod ?? []) if (!seen.has(d.id)) { seen.add(d.id); out.push(d); }
+    for (const d of playableDecks(own)) if (!seen.has(d.id)) { seen.add(d.id); out.push({ ...d, ownerName: YOURS }); }
+    for (const d of playableDecks(pod ?? [])) if (!seen.has(d.id)) { seen.add(d.id); out.push(d); }
     return out;
   }, [own, pod, deckId, YOURS]);
   const grouped = decks.some((d) => d.ownerName !== YOURS);
@@ -120,6 +124,8 @@ export function OpponentPicker({
   const loading = loadingOwn || pod === null || choice === null;
   const picked = choice && choice !== MIRROR ? decks.find((d) => d.id === choice) ?? null : null;
   const isMirror = !loading && !picked;
+  /** Only the mirror match is left to choose (not said when a list of decks failed to load). */
+  const noOther = !loading && !ownError && !podFailed && decks.length === 0;
 
   const [open, setOpen] = useState(false);
   const mirror: LeadingOption = {
@@ -174,6 +180,7 @@ export function OpponentPicker({
             <Text style={styles.chevron}>›</Text>
           </Pressable>
         </Slot>
+        {noOther ? <Text style={styles.hint} testID="no-other-decks">{tw('versus.noOther')}</Text> : null}
         <Text style={styles.hint}>{tw('versus.practice')}</Text>
 
         <View style={styles.smartRow}>

@@ -8,10 +8,11 @@
  *
  * HIST-004, HIST-006, HIST-008 (EPIC-04)
  */
-import { and, count, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { countedMatch } from '@/services/statsScope';
 
 import { db } from '@/services/db';
+import { deckHasList } from '@/services/deckHasList';
 import { commanders, decks, groupMembers, matchEvents, matchResults, matches, participations, players } from '@/db/schema';
 import { getPodMemberUserIds } from '@/services/pods';
 import type { Commander, Deck, Player } from '@/db/index';
@@ -668,6 +669,8 @@ export async function getPlayerStats(
 export type DeckWithCommanders = Deck & {
   commander: Commander;
   commander2?: Commander;
+  /** Its current version has cards (services/playableDeck.ts). */
+  hasList?: boolean;
 };
 
 export type PlayerUsage = {
@@ -743,7 +746,7 @@ export async function getDeckStats(
 ): Promise<GetDeckStatsResult> {
   // 1. Deck lookup — existence + ownership
   const [deck] = await db
-    .select()
+    .select({ ...getTableColumns(decks), hasList: deckHasList() })
     .from(decks)
     .where(and(eq(decks.id, deckId), isNull(decks.deletedAt)))
     .limit(1);
