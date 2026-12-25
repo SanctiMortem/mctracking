@@ -3,8 +3,8 @@
  * isn't kept for every table the undo holds. Made-up cards.
  */
 import { charsFor } from '@/rules/engine/characteristics';
-import { fitsObject, rememberTable } from '@/rules/engine/objects';
-import { activeStatics } from '@/rules/engine/statics';
+import { fitsObject, rememberedTable, rememberTable } from '@/rules/engine/objects';
+import { activeStatics, liveStatics } from '@/rules/engine/statics';
 import { oncePerMoment } from '@/rules/engine/viewCache';
 import { emptyOverlay } from '@/rules/state/overlay';
 import type { CardBehaviour } from '@/rules/behaviour/types';
@@ -48,6 +48,23 @@ describe('two tables, or two moments of one, never read each other', () => {
     expect(mine()).toBe(true);
     charsFor({ table: goats, overlay }, of);
     expect(mine()).toBe(true);
+  });
+
+  test('the statics that count now: worked out again when what takes them away comes or goes, and theirs is the table filters read', () => {
+    const { faeries, goats, of, sprite, kin } = two();
+    const overlay = emptyOverlay();
+    const lost = { ...overlay, effects: [{ kind: 'grant', iid: kin, keywords: [], removeAll: true, until: 'permanent', by: 1, turn: 1, seq: 9 }] } as unknown as typeof overlay;
+    for (let n = 0; n < 2; n++) for (const doubts of [false, true]) {
+      expect(liveStatics({ table: faeries, overlay }, of, doubts)).toHaveLength(1);
+      expect(liveStatics({ table: faeries, overlay: lost }, of, doubts)).toHaveLength(0);
+      expect(liveStatics({ table: goats, overlay }, of, doubts)).toHaveLength(0);
+      liveStatics({ table: faeries, overlay }, of, doubts);
+      expect(fitsObject({ quantifier: 'a', ofChosen: 'creature_type' }, charsFor({ table: faeries, overlay }, of)(sprite)!, { controller: 0, sourceIid: kin })).toBe(true);
+    }
+    // Asked again when another table came last, it is the remembered one once more.
+    liveStatics({ table: goats, overlay }, of);
+    liveStatics({ table: faeries, overlay }, of);
+    expect(rememberedTable()).toBe(faeries);
   });
 });
 
