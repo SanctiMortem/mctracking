@@ -87,6 +87,12 @@
  *  haste_held — the same with a good reason on the table, apart: it deals no damage, attacking is taxed, all opposing
  *    creatures together deal its life or more, or (with no "whenever this attacks" of its own) every opponent has an
  *    untapped creature that would kill it, or two that would together. The why of both ends with the computer's words.
+ *  no_development — turn N of its own (its own turns counted, not the table's), N from 4: at its end it has no permanent
+ *    besides lands (tokens count as permanents) or fewer than N-3 lands, while at its last main-phase pass a card worth
+ *    casting whenever it can be (`castables`) was payable. A plan's "not now" is no excuse. The report also gives the
+ *    mana it spent on casts and abilities and the cards it cast, per own turn (per seat and game in the JSON: `play`).
+ *
+ * --plan "Bedats=plan.json": that deck's Smart AI plan (rules/ai/plan.ts), for every seat that plays it.
  *
  * Needs (gitignored, local): rules/data/generated/app-decks.json and the Scryfall oracle bulk file.
  */
@@ -101,11 +107,12 @@ import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { aiStep, waitingOn, type AiStep } from '../ai/driver';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import { AiPlayer } from '../ai/player';
+import { validatePlan } from '../ai/plan';
 import { rngOf, type Opponent } from '../ai/types';
 import { charsFor } from '@/rules/engine/characteristics';
 import { attackChoices, blockChoices, combatDamageOf } from '@/rules/engine/combat';
 import { landsLeft, timingProblem } from '@/rules/engine/timing';
-import { manaCostValue, poolTotal } from '@/rules/engine/mana';
+import { costTotal, manaCostValue, parseCost, poolTotal } from '@/rules/engine/mana';
 import { tableRules } from '@/rules/engine/restrictions';
 import { targetLegal, targetSlots } from '@/rules/stack/resolve';
 import type { StackItem, Target } from '@/rules/stack/stack';
@@ -133,9 +140,12 @@ const OUT = opt('out', '');
 const SKIP = Number(opt('skip', '0'));
 const MERGE = opt('merge', '').split(',').map((s) => s.trim()).filter(Boolean);
 const TRACE = args.includes('--trace') || !!process.env.TRACE;
-const only = opt('decks', '').split(',').map((s) => s.trim()).filter(Boolean);
+/** Smart AI plans by deck name ("name=file,name=file"). */
+const PLANS = new Map(opt('plan', '').split(',').filter(Boolean).map((x) => { const i = x.lastIndexOf('='); return [x.slice(0, i).trim(), JSON.parse(fs.readFileSync(x.slice(i + 1), 'utf8')) as unknown] as const; }));
+/** Names split by "|" when there is one (a deck name may hold a comma), else by ",". */
+const only = opt('decks', '').split(opt('decks', '').includes('|') ? '|' : ',').map((s) => s.trim()).filter(Boolean);
 
-const CATS = ['wasted_activation', 'wasted_spell', 'refused_action', 'missed_land_drop', 'held_commander', 'no_block_lethal', 'suicide_attack', 'self_harm_target', 'bad_discard', 'unused_mana', 'idle_turn', 'animated_no_attack', 'help_to_opponent', 'lost_main_phase', 'ability_before_spell', 'attack_tax_unpaid', 'no_attack_when_dominating', 'haste_no_attack', 'haste_held'] as const;
+const CATS = ['wasted_activation', 'wasted_spell', 'refused_action', 'missed_land_drop', 'held_commander', 'no_block_lethal', 'suicide_attack', 'self_harm_target', 'bad_discard', 'unused_mana', 'idle_turn', 'animated_no_attack', 'help_to_opponent', 'lost_main_phase', 'ability_before_spell', 'attack_tax_unpaid', 'no_attack_when_dominating', 'haste_no_attack', 'haste_held', 'no_development'] as const;
 type Cat = (typeof CATS)[number];
 interface Finding { cat: Cat; seed: number; turn: number; step: string; seat: SeatId; deck: string; card: string; why: string }
 
@@ -283,7 +293,14 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
   const rng = rngOf(seed);
   let t: TableState = createTable(decks.map((d, i) => ({ name: names[i], deck: d.deck })));
   for (const e of startEvents(t, rng)) t = apply(t, e);
-  const inner = decks.map((_, i) => new AiPlayer(i, bO, { rng: rngOf(seed * 31 + i) }));
+  const planOf = (d: (typeof decks)[number]) => {
+    const v = PLANS.has(d.deck.name) ? validatePlan(PLANS.get(d.deck.name), d.deck) : null;
+    if (PLANS.has(d.deck.name) && !v) throw new Error(`The plan for ${d.deck.name} is rejected`);
+    return v?.plan ?? null;
+  };
+  const inner = decks.map((d, i) => new AiPlayer(i, bO, { rng: rngOf(seed * 31 + i), plan: planOf(d) }));
+  /** Per seat: its own turns so far, the mana spent on casts and abilities, the cards cast. */
+  const play = decks.map(() => ({ turns: 0, mana: 0, cast: 0 }));
   // The opponent each seat plays with, wrapped so the audit knows what it chose before the driver's fallbacks.
   let decided: RulesAction | null = null;
   let choices: RulesAction[] = [];
@@ -498,6 +515,15 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
       });
       if (card) find('idle_turn', L, ti.seat, nameOf(L, card), `cast and activated nothing; ${nameOf(L, card)} (mana value ${L.defs[L.cards[card].defId]?.manaValue ?? '?'}) was payable at its last main-phase pass`);
     }
+    // no_development
+    const own = play[ti.seat].turns;
+    if (own >= 4) {
+      const mine = endState.players.flatMap((p) => p.zones.battlefield).filter((i) => endState.cards[i]?.controller === ti.seat);
+      const lands = mine.filter((i) => { try { return /\bLand\b/.test(charsFor(evOf(endState), bO)(i)?.typeLine ?? ''); } catch { return isLandDef(endState, i); } }).length;
+      const short = lands < own - 3, bare = mine.length === lands;
+      const could = short || bare ? castables(L, ti.seat, ti.refused).find((i) => wouldCast(L, ti.seat, i)) : undefined;
+      if (could) find('no_development', L, ti.seat, nameOf(L, could), `turn ${own} of its own: ${lands} land(s)${bare ? ', nothing else on the battlefield' : ''}, ${nameOf(L, could)} (mana value ${mvOf(L, could)}) could be cast; cast this turn: ${[...ti.cast].map((i) => nameOf(L, i)).join(', ') || 'nothing'}`);
+    }
   };
 
   const selfHarm = (tr: Tracked, item: StackItem, S: TableState) => {
@@ -591,6 +617,15 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     }
     if (seat !== null && act && turnInfo && turnInfo.seat === seat && after.turn === turnInfo.turn) {
       if (act.kind === 'play_land') turnInfo.landPlayed = true;
+      if (act.kind === 'cast') {
+        const c = before.cards[act.iid], me = before.players[seat], tax = me.zones.command.includes(act.iid) ? 2 * (me.commanderCasts?.[c?.defId] ?? 0) : 0;
+        play[seat].cast++;
+        play[seat].mana += (act.info as { faceDown?: unknown } | undefined)?.faceDown ? 3 : mvOf(before, act.iid) + (act.info?.x ?? 0) + tax;
+      } else if (act.kind === 'activate' && !isManaAbility(before, act)) {
+        const c = before.cards[act.iid];
+        const ab = bO(c?.copyOf ?? c?.defId)?.faces[act.face ?? c?.faceIndex ?? 0]?.abilities[act.index];
+        if (ab?.kind === 'activated') play[seat].mana += ab.costs.reduce((n, x) => n + (x.kind === 'mana' ? costTotal(parseCost(x.mana, act.x ?? 0)) : 0), 0);
+      }
       if (act.kind === 'cast') { turnInfo.acted = true; turnInfo.cast.add(act.iid); if (before.step === 'main2') turnInfo.cast2.add(act.iid); const c = before.cards[act.iid]; const mv = before.defs[c?.defId]?.manaValue ?? 0; const paid = mv + (act.info?.x ?? 0); turnInfo.maxCastMv = Math.max(turnInfo.maxCastMv, paid); for (const x of turnInfo.blockedSpell) x.maxAfter = Math.max(x.maxAfter, paid); }
       if (act.kind === 'activate' && !isManaAbility(before, act)) turnInfo.acted = true;
     }
@@ -736,6 +771,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     // ── Turns.
     if (after.phase === 'playing' && (!turnInfo || turnInfo.turn !== after.turn || turnInfo.seat !== after.activeSeat)) {
       if (turnInfo) endTurn(turnInfo, after);
+      play[after.activeSeat].turns++;
       turnInfo = { seat: after.activeSeat, turn: after.turn, landPlayed: false, acted: false, maxCastMv: -1, refused: new Set(), lastMain: null, cast: new Set(), attacked: new Set(), animated: new Map(), blockedSpell: [], noAttack: null, hasty: new Map(), main1: null, cast2: new Set() };
     }
   };
@@ -900,7 +936,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
   }
   Math.random = real;
   const alive = t.players.filter((p) => !p.lost);
-  return { seed, decks: names, end, detail, turns: t.turn, steps, refusals, winner: alive.length === 1 ? names[alive[0].seat] : null, lost: t.players.filter((p) => p.lost).map((p) => String(p.lost)) };
+  return { seed, decks: names, end, detail, turns: t.turn, steps, refusals, winner: alive.length === 1 ? names[alive[0].seat] : null, lost: t.players.filter((p) => p.lost).map((p) => String(p.lost)), play };
 }
 
 // ─── Main ───────────────────────────────────────────────────────────────────
@@ -928,6 +964,9 @@ function words(r: Report): string {
   for (const c of CATS) out.push(`${c.padEnd(26)} ${String(of(c).length).padStart(7)} ${per(of(c).length).padStart(14)} ${String(new Set(of(c).map((f) => f.seed)).size).padStart(15)}`);
   const j = r.judged;
   out.push(`(looked at: ${j.turns} own turns, ${j.resolutions} resolutions of its casts and activations, ${j.harmfulTargets} harmful and ${j.helpfulTargets} helpful targets chosen, ${j.animated} self-animations, ${j.noAttackAnswers} "no attack" answers, ${j.hasty ?? 0} hasty creatures at an attack, ${j.attacks ?? 0} attacks declared with ${j.attackers ?? 0} attackers, ${j.combats} combats (${j.attackersDied} attackers died, ${j.combatDeaths} seats died in combat), ${j.discards} cleanup discards)`);
+  const seats = r.results.flatMap((x) => (x.play ?? []).map((y, k) => ({ ...y, deck: x.decks[k] })));
+  const sum = (l: typeof seats) => { const t = Math.max(1, l.reduce((a, y) => a + y.turns, 0)); return `${(l.reduce((a, y) => a + y.mana, 0) / t).toFixed(2)} mana spent and ${(l.reduce((a, y) => a + y.cast, 0) / t).toFixed(2)} cards cast per own turn (${t} turns)`; };
+  if (seats.length) out.push(`(play: ${sum(seats)}${new Set(seats.map((y) => y.deck)).size <= 4 ? `; ${[...new Set(seats.map((y) => y.deck))].map((d) => `${d}: ${sum(seats.filter((y) => y.deck === d))}`).join('; ')}` : ''})`);
   out.push(`(unused mana: ${r.manaLost} mana in all, ${per(r.manaLost)} per 100 games; resolutions too mixed to judge: ${r.unclearResolutions} — ${Object.entries(r.unclearReasons).map(([k, v]) => `${k} ${v}`).join(', ')})`);
   for (const c of CATS) {
     if (!of(c).length) continue;
