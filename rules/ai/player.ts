@@ -1063,7 +1063,7 @@ export class AiPlayer implements Opponent {
         // 601.2c: a required target with no legal choice now (Vendetta with no nonblack creature, Vandalblast with no
         // artifact of theirs): the engine would refuse the cast. (An alternative cost without targets is weighed below.)
         const spellIndex = this.bOf(view, iid)?.faces[0]?.abilities.findIndex((a) => a.kind === 'spell') ?? -1;
-        if (spellIndex >= 0 && !planAlt && targetCheck(view, this.behaviourOf, this.seat, iid, 0, spellIndex).problem) continue;
+        if (spellIndex >= 0 && !planAlt && targetCheck(ev.table, this.behaviourOf, this.seat, iid, 0, spellIndex).problem) continue;
         // Every effect has nothing to act on now ("put a counter on each creature you control" with none): not cast.
         if (this.idle(view, effects, iid)) continue;
         // Removal with only my own things to hit, help with only theirs: not cast.
@@ -1357,14 +1357,16 @@ export class AiPlayer implements Opponent {
         if (kindsA.includes('explore') && !creatures.length) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
         if (a.costs.some((x) => x.kind === 'loyalty' && typeof x.amount === 'number' && x.amount < 0 && (c.counters.loyalty ?? 0) + x.amount < 0)) continue;
-        // Timing, and 602.2b: a required target with no legal choice (Pendelhaven with no 1/1): the engine would refuse it.
-        const legal = (this.memoFor(view).legal ??= new Map());
-        if (!legal.has(key)) legal.set(key, !timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: c.faceIndex }) && !targetCheck(view, this.behaviourOf, this.seat, iid, c.faceIndex, index).problem);
-        if (!legal.get(key)) continue;
         if (kindsA.some((k) => HARMFUL.has(k)) && !this.opponentsCreatures(view, chars).length && !kindsA.includes('damage')) continue;
+        // (The mana rule before the spells, below, as far as it needs no look at the hand.)
+        if (deferManaTaps && !kindsA.includes('draw') && !kindsA.includes('add_mana') && costTotal(parseCost(mana)) > 0 && !this.findsLand(a.effects)) continue;
         // Nothing for it to act on now (no green creature entered this turn for Oran-Rief): not activated.
         if (this.idle(view, a.effects, iid, a.costs)) continue;
         if (this.sideProblem(view, a.effects, iid)) continue;
+        // (After the cheaper checks.) Timing, and 602.2b: a required target with no legal choice (Pendelhaven with no 1/1): the engine would refuse it.
+        const legal = (this.memoFor(view).legal ??= new Map());
+        if (!legal.has(key)) legal.set(key, !timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: c.faceIndex }) && !targetCheck(ev.table, this.behaviourOf, this.seat, iid, c.faceIndex, index).problem);
+        if (!legal.get(key)) continue;
         // Before the spells, mana goes only to abilities that make mana, find a land or draw cards; the rest wait
         // until nothing is left to cast (step 5).
         // (A card drawn for mana waits as well while something can be cast: the spell first, the card with what is left.)
@@ -1903,7 +1905,7 @@ export class AiPlayer implements Opponent {
         : { attackingSeat: t.cards[a]?.controller ?? 0, attackers: [{ iid: a, defender, blockedBy: [], blocked: false }], blockers: {}, struckFirst: [], damageSteps: 0 };
       // (Tapped now is the caller's to judge: the pair check sees it untapped.)
       const untapped = t.cards[b]?.tapped ? { ...t, cards: { ...t.cards, [b]: { ...t.cards[b], tapped: false } } } : t;
-      ok = blockRestriction({ table: untapped, overlay: { ...m.ev.overlay, combat } }, this.behaviourOf, b, a, untapped === t ? chars : undefined) === null;
+      ok = blockRestriction({ table: untapped, overlay: { ...m.ev.overlay, combat } }, this.behaviourOf, b, a, untapped === t ? chars : (i) => { const c = chars(i); return i === b && c ? { ...c, tapped: false } : c; }) === null;
     } catch { ok = old(); }
     m.blocks.set(key, ok);
     return ok;

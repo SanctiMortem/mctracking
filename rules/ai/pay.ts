@@ -30,9 +30,11 @@ const LIGHT = 1.25;
 function plain(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[]): ManaSource[] | null {
   const first = suggestSources(pool, parts, sources);
   if (!first || first.length < 2 && made(first) <= costTotal(parts) - poolTotal(pool)) return first;
-  const bigs = sources.filter((s) => poolTotal(s.makes) > 1);
-  if (!bigs.length) return first;
   const need = costTotal(parts) - poolTotal(pool);
+  // (Exact already: one that makes more than the cost can't do better.)
+  const exact = made(first) <= need;
+  const bigs = sources.filter((s) => poolTotal(s.makes) > 1 && !(exact && poolTotal(s.makes) > need));
+  if (!bigs.length) return first;
   const dear = (xs: ManaSource[]) => xs.filter((s) => s.rank > LIGHT).length;
   const better = (a: ManaSource[], b: ManaSource[]) => {
     const waste = Math.max(0, made(a) - need) - Math.max(0, made(b) - need);
