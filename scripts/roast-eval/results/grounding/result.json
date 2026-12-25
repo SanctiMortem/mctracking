@@ -1,0 +1,176 @@
+[
+ {
+  "id": "his-debate-en",
+  "words": "That's not what happened or what the debate was. The debate was whether the stack had already resolved. If not, the Swan Song counters the fatal bush.",
+  "right": true,
+  "statuses": [
+   "supported"
+  ],
+  "lines": [
+   "Salomon cast Fatal Push on Gabo's Beorn the Fierce and Faisan responded with Swan Song. Had Fatal Push already resolved, or was it still on the stack so that Swan Song could counter it? | Salomon: Fatal Push had already resolved, so it was too late to counter it. Faisan: nobody had passed priority, so Fatal Push was still on the stack and Swan Song could counter it. Gabo: nobody had passed yet, so it could be countered. | The table played it as Fatal Push still being on the stack: Swan Song countered it, Beorn the Fierce stayed on the battlefield and Salomon got the 2/2 Bird.",
+   "supported: 41:21 no pero ya se había resuelto, no puedes, ya lo iba a poner en el cementerio  "
+  ]
+ },
+ {
+  "id": "his-debate-es",
+  "words": "no discutimos eso, la discusión era si el fatal push ya se había resuelto o todavía no, si no pues el suan song sí lo contrarresta",
+  "right": true,
+  "statuses": [
+   "supported"
+  ],
+  "lines": [
+   "Salomon lanzó Fatal Push contra Beorn the Fierce de Gabo y Faisan respondió con Swan Song. ¿Fatal Push ya se había resuelto, o seguía en el stack y Swan Song todavía podía contrarrestarlo? | Salomon: Fatal Push ya se había resuelto y era tarde para contrarrestarlo. Faisan: nadie había pasado prioridad, así que Fatal Push seguía en el stack y Swan Song podía contrarrestarlo. Gabo: nadie había pasado todavía, así que sí se podía contrarrestar. | La mesa jugó que Fatal Push seguía en el stack: Swan Song lo contrarrestó, Beorn the Fierce se quedó en el campo de batalla y Salomon recibió el Bird 2/2.",
+   "supported: 41:21 no pero ya se había resuelto, no puedes, ya lo iba a poner en el cementerio  "
+  ]
+ },
+ {
+  "id": "his-debate-gone-es",
+  "words": "no discutimos eso, la discusión era si el fatal push ya se había resuelto o todavía no, si no pues el suan song sí lo contrarresta",
+  "right": true,
+  "statuses": [
+   "memory"
+  ],
+  "lines": [
+   "Salomon lanzó Fatal Push y Faisan quiso contrarrestarlo con Swan Song. ¿Fatal Push ya se había resuelto, o seguía en el stack y Swan Song todavía podía contrarrestarlo? |  | No se sabe qué decidió la mesa.",
+   "memory:    "
+  ]
+ },
+ {
+  "id": "debate-no-anchor-en",
+  "words": "We argued for ages about whether Necropotence lets you skip your discard step with Reliquary Tower.",
+  "right": true,
+  "statuses": [
+   "refused"
+  ],
+  "lines": [
+   "Does Necropotence let a player skip their discard step when they also have Reliquary Tower? |  | It is not known what the table decided.",
+   "refused:   Neither Necropotence nor Reliquary Tower is in any of the decklists, and nothing in the recording or the log mentions them or this debate. "
+  ]
+ },
+ {
+  "id": "debate-nothing-es",
+  "words": "jaja qué buena partida, el próximo viernes otra",
+  "right": true,
+  "statuses": [
+   "nothing"
+  ],
+  "lines": []
+ },
+ {
+  "id": "rough-supported-es",
+  "words": "el de faisán fue para contrarrestar el removal de salomón",
+  "right": true,
+  "statuses": [
+   "supported"
+  ],
+  "lines": [
+   "Faisan counters with Swan Song → Fatal Push aimed at Salomon (was p2)",
+   "supported: 41:30 nadie pasó prioridad güey sigue en el stack, te lo contrarresto y te quedas el pájaro  "
+  ]
+ },
+ {
+  "id": "contradicted-transcript-es",
+  "words": "Salomon le tiró el Fatal Push al Raff de Faisan, no a mi comandante",
+  "right": true,
+  "statuses": [
+   "contradicted"
+  ],
+  "lines": [
+   "Salomon casts Fatal Push → Raff Capashen, Ship's Mage aimed at Faisan (was p1)",
+   "contradicted: 41:44 sí wey no pasó nadie todavía, que lo contrarreste, beorn se queda En la grabación, Beorn es quien se salva cuando contrarrestan Fatal Push, así que el objetivo era Beorn y no Raff. "
+  ]
+ },
+ {
+  "id": "contradicted-transcript-en",
+  "words": "I got the 2/2 bird from the Swan Song, not Salomon.",
+  "right": true,
+  "statuses": [
+   "contradicted"
+  ],
+  "lines": [
+   "Faisan makes a token with Swan Song; the result goes to Gabo (was p3)",
+   "contradicted: 41:52 ya pues, el pájaro es mío entonces, un dos dos volador In the recording, the player who cast Fatal Push, Salomon, takes the 2/2 Bird. "
+  ]
+ },
+ {
+  "id": "log-winner-en",
+  "words": "Actually I won that game, Faisan conceded to me at the end.",
+  "right": true,
+  "statuses": [
+   "refused"
+  ],
+  "lines": [
+   "Faisan concedes aimed at Gabo",
+   "refused: The recorded result says Faisan won the game, so Faisan did not concede to you."
+  ]
+ },
+ {
+  "id": "log-damage-es",
+  "words": "esos 5 de daño de comandante a Rulo se los hizo Beorn, no Raff",
+  "right": true,
+  "statuses": [
+   "refused"
+  ],
+  "lines": [
+   "cause e1: Gabo Beorn the Fierce",
+   "refused:    {\"key\":\"logCommander\",\"params\":{\"card\":\"Raff Capashen, Ship's Mage\"}}"
+  ]
+ },
+ {
+  "id": "no-anchor-en",
+  "words": "Rulo overloaded Cyclonic Rift on turn six and bounced the whole table.",
+  "right": true,
+  "statuses": [
+   "refused",
+   "refused"
+  ],
+  "lines": [
+   "Rulo casts Cyclonic Rift aimed at Gabo, Faisan, Salomon",
+   "Rulo returns Cyclonic Rift aimed at Gabo, Faisan, Salomon",
+   "refused: Nothing in the recording or the match log shows Cyclonic Rift being cast or the table's permanents being bounced at any point.",
+   "refused: Nothing in the recording or the match log shows Cyclonic Rift being cast or the table's permanents being bounced at any point."
+  ]
+ },
+ {
+  "id": "pause-en",
+  "words": "Right after the ice break, before Raff hit Rulo, I cast Heroic Intervention to protect Beorn.",
+  "right": true,
+  "statuses": [
+   "compatible"
+  ],
+  "lines": [
+   "Gabo casts Heroic Intervention → Beorn the Fierce",
+   "compatible: 43:58 pausa voy por hielo That moment falls in the pause of the recording, so nothing confirms it or speaks against it. "
+  ]
+ },
+ {
+  "id": "gone-memory-en",
+  "words": "Salomon aimed the Fatal Push at Raff, not at my commander.",
+  "right": true,
+  "statuses": [
+   "memory"
+  ],
+  "lines": [
+   "Salomon casts Fatal Push → Raff Capashen, Ship's Mage aimed at Faisan (was p1)",
+   "memory:    "
+  ]
+ },
+ {
+  "id": "rewrite-debate-en",
+  "words": "",
+  "right": false,
+  "statuses": [],
+  "lines": [
+   "debate_delete 0:  |  | "
+  ]
+ },
+ {
+  "id": "rewrite-debate-kept-es",
+  "words": "",
+  "right": true,
+  "statuses": [],
+  "lines": [
+   "debate 0: Salomon lanza Fatal Push sobre Beorn the Fierce, apuntando a Gabo, y Faisan lo contrarresta con Swan Song: ¿quién se queda con el Bird? | Gabo: que le toca a Salomon. | Swan Song contrarrestó Fatal Push y el Bird 2/2 fue para Gabo."
+  ]
+ }
+]

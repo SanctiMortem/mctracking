@@ -1,0 +1,24 @@
+{
+ "lines": [
+  {
+   "id": "n1",
+   "actor": "Salomon",
+   "action": "cast",
+   "card": "Fatal Push",
+   "target_card": "Raff Capashen, Ship's Mage",
+   "target_players": [
+    "Faisan"
+   ],
+   "result_owner": null,
+   "responds_to": null,
+   "replaces": "p1",
+   "check": {
+    "status": "contradicted",
+    "quote": "sí wey no pasó nadie todavía, que lo contrarreste, beorn se queda",
+    "why": "En la grabación, Beorn es quien se salva cuando contrarrestan Fatal Push, así que el objetivo era Beorn y no Raff."
+   }
+  }
+ ],
+ "remove": [],
+ "causes": []
+}

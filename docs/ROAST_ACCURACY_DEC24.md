@@ -282,12 +282,12 @@ Also: tap any paragraph, key moment or line for **Why does it say this?**; **Bre
 
 | Question | Decision |
 |---|---|
-| Player's words against the decklists | The player wins. Decks only fill blanks and show a warning. |
+| Player's words against the decklists | Decks fill blanks. Since §12 a contradiction needs "Apply anyway". |
 | A card the player did not name | Stays as described ("a hexproof spell") unless exactly one card fits. |
 | Break into lines automatically? | No, a button. It would spend the Claude key of whoever opens the match. |
 | Published recap | Stays published and shows "Edited by <player>" with the date. The old approvals stay as a record. |
 | Draft recap | New or undone recap text restarts the approvals. |
-| Someone disagrees with an edit | They hide the part or tell their own version; the latest wins. Only the author can undo a fix. |
+| Someone disagrees with an edit | They hide the part or tell their own version; the latest wins. Since §12 the player it is about can undo it too. |
 | Existing roast | Kept and marked older than the fixes; a new one is offered. |
 | Rewrite fails | The lines are saved anyway; the rewrite can be asked for again. |
 | Decklists | Any player seated in the match can fetch the match's decklists for this. |
@@ -322,7 +322,7 @@ Partly. Fixtures 01 and 02, same roast prompt, one roast each, one judge that di
 ### Open
 
 1. Let "tell it" and the recap keep table moments (remarks, grudges, bets) and pass them to the roast. The transcript is deleted after review, so for new matches they must be captured when the recap is written.
-2. Rules debates are not rewritten by "tell it"; their ruling can still describe the old version.
+2. ~~Rules debates are not rewritten by "tell it"~~: done, §12.
 3. Older app versions still use the old whole-recap rewrite, on drafts only.
 4. Each "tell it" makes two Claude calls on the user's key.
 
@@ -403,3 +403,67 @@ A separate judge subagent checked the 38 new Opus rulings against the local rule
 Limits: **not run on the real API**; the debates and decks are made up, most were written after seeing where the old code failed, and most have the table in the wrong. The old code's result depends on luck: the owner-shaped debate failed on two of three Opus runs and passed on one. The evaluation reads cards from a local file, so Scryfall and the `cards` table query were not exercised. More text per debate (about 28,000 characters instead of 16,000) and up to two more calls make a check slower and dearer on the player's key.
 
 Run it: `ANTHROPIC_API_KEY=… RULES_DATA=<rules/data/generated> npx tsx scripts/roast-eval/rules.ts`. Outputs: `scripts/roast-eval/results/rules-dec24b/`.
+
+## 12. Debates can be fixed, and every fix is held against the recording
+
+The owner's report: the recap said the table argued about who gets the Bird when Swan Song counters Fatal Push. They argued about whether Fatal Push had already resolved. He also asked that a typed fix be matched with the transcript, so nobody can rewrite the match at will.
+
+**No migration and no environment variable.** Three new kinds of row (`debate`, `debate_add`, `debate_delete`) go in `narration_corrections`, whose `kind` is free text and `patch` is jsonb. Deploy the server before the OTA.
+
+### On the phone: fixing that debate
+
+1. Open the match and its recap, and find the debate under **Rules debates**.
+2. Tap **This isn't what we argued**.
+3. Write it in your own words, English or Spanish: "the debate was whether Fatal Push had already resolved; if not, Swan Song counters it". Tap **Continue**.
+4. **This is what I understood, and where I heard it** shows the question, what each player said, what the table decided, and the words and minute it was found at. Wrong? **Change my text**.
+5. Tap **That was it**. The debate is replaced, the old ruling goes, and the new debate is checked with the rules by itself. It shows "changed by <you>".
+
+**Undo this change** brings back the old debate with its old ruling. **This debate never happened** (step 3) takes it out. **+ Add a debate that is missing** is the same flow for one the recap missed.
+
+### Debates follow the plays
+
+A ruling answers a debate about certain plays. When a line that names one of its cards is fixed, the ruling is dropped, the debate is written again from the fixed lines and checked again. "Tell it" does this in the same save; after a tap fix it happens right after, on the phone of whoever made the fix and only if they already accepted AI use. If it fails, the debate says that a play was fixed and offers **Check with the rules**. One undo takes back the fix and the debate that followed it.
+
+Timing words ("had it resolved", "still on the stack", "ya se había resuelto", "seguía en la pila") now lead to rules 117, 405, 601.2a and 608 (`already_resolved` in `concepts.ts`).
+
+### Every fix is matched with what was recorded
+
+Two readers. Claude, on the phone, reads the player's words against the transcript and the timed log, fills in what they left out, and answers per line. Then the server checks what code can check, for every fix (`services/recording/grounding.ts`): the quote must really be in the transcript, and the log, the result and the decklists must not say otherwise.
+
+| Found | What happens | Shown afterwards |
+|---|---|---|
+| Heard | Saved. The words and the minute are shown on the confirm step | changed by X |
+| Nothing against it (not heard, a pause) | Saved | changed by X |
+| Contradicted by the recording, a decklist, or a player already out | Not saved, with the evidence, until **Apply anyway** | changed by X, not what was heard |
+| No trace of it, or against the log or the result (whose commander did the damage, who won) | Not saved, with the reason | – |
+| Recording's text gone | Checked against the plays, log, result and decks only | from memory, not checked against the recording |
+| Claude not available | A typed card or line can be saved with **Save it without checking** | the line's "why" says it was not checked |
+
+Picking another player for a line is one tap and does not call Claude; the log and decks are still checked. App versions that cannot ask have contradicted fixes saved and marked, never the refused ones.
+
+### Decisions
+
+| Question | Decision |
+|---|---|
+| Who sends the transcript to Claude | Only the recorder's phone. The privacy policy says the words go to the recorder's Claude account. For the other players the server looks for the cards and shows the minute, without the full reading. Changing this needs one sentence in the policy. |
+| Keep an index of evidence after the review? | **Not built.** The original plays, which are never changed, already keep who did what, with what, to whom and when; the log, decks and result stay too. Anything more would be a second copy of the talk, guests included, after we promised to delete it. |
+| Are the words heard stored with a fix? | No. Only what it rests on and the time. |
+| A fix to someone else's play | Everyone sees "changed by X". That player can undo it. Deleted lines and debates are listed with who removed them. |
+| Disputed fix | The player it is about can take it back, or anyone in the match can hide the part. There is no vote: the latest version stands. |
+| Approvals on a draft | A debate or text fix restarts them all. A line fix takes back only those of the other players it is about. |
+
+### Checked
+
+- `grounding.test.ts` (fixture `swanSongMatch.ts`): supported, contradicted by the transcript, by the log and by a deck, no anchor, transcript gone, the owner's debate told in words then checked and undone, a debate dropped and followed after a play fix, undo by the affected player. Screens in `fixSheet`, `whatHappened`, `rulesDebates` tests.
+- `scripts/roast-eval/grounding.ts`, 15 made-up cases, English and Spanish, with a subagent standing in for Claude: 14 as expected. The owner's debate came out right in both languages. The other one: a fix took the Bird out of the match, and the debate about who gets it was dropped instead of rewritten. That is a fair reading; it is listed as "no longer fits after a fix by X" and can be put back.
+- Rules check on two timing debates (`rules-cases.json`, group `timing`): still on the stack → table right (117.4, 701.6a); already resolved → table wrong (117.4, 608.2n).
+- The debate flow in Spanish and a contradicted fix in English were opened in a phone-sized browser with canned answers.
+- Limits: **not run on the real API, on a phone or against a database.** The cases are few and written by the author of the prompts, and one context answered 14 of them.
+
+### Limits
+
+1. The server cannot repeat Claude's reading. A tampered app could report a contradicted fix as "nothing against it", unless the log, the result or a deck shows it.
+2. The transcript is speech-to-text: a card it spelled beyond recognition counts as not mentioned, and then needs "Apply anyway".
+3. A fix now makes up to four or five Claude calls on the user's key (understand, rewrite, rules check).
+
+Run it: `ANTHROPIC_API_KEY=… npx tsx scripts/roast-eval/grounding.ts`. Outputs: `scripts/roast-eval/results/grounding/`.

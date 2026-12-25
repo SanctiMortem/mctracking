@@ -1,0 +1,24 @@
+{
+ "lines": [
+  {
+   "id": "n1",
+   "actor": "Faisan",
+   "action": "concede",
+   "card": null,
+   "target_card": null,
+   "target_players": [
+    "Gabo"
+   ],
+   "result_owner": null,
+   "responds_to": null,
+   "replaces": null,
+   "check": {
+    "status": "refused",
+    "quote": null,
+    "why": "The recorded result says Faisan won the game, so Faisan did not concede to you."
+   }
+  }
+ ],
+ "remove": [],
+ "causes": []
+}

@@ -1,0 +1,11 @@
+{
+ "understood": true,
+ "question": "Salomon cast Fatal Push on Gabo's Beorn the Fierce and Faisan responded with Swan Song. Had Fatal Push already resolved, or was it still on the stack so that Swan Song could counter it?",
+ "argued": "Salomon: Fatal Push had already resolved, so it was too late to counter it. Faisan: nobody had passed priority, so Fatal Push was still on the stack and Swan Song could counter it. Gabo: nobody had passed yet, so it could be countered.",
+ "outcome": "The table played it as Fatal Push still being on the stack: Swan Song countered it, Beorn the Fierce stayed on the battlefield and Salomon got the 2/2 Bird.",
+ "check": {
+  "status": "supported",
+  "quote": "no pero ya se había resuelto, no puedes, ya lo iba a poner en el cementerio",
+  "why": ""
+ }
+}
