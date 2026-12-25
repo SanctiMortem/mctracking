@@ -131,8 +131,8 @@ it('a trigger with nothing to do is information, not a chore', async () => {
 
 it('the order of triggers offers no Cancel; another choice made while playing a card does', () => {
   const g = new LiveTable(CARDS, [[], []]).act({ kind: 'start' });
-  const sheet = (question: object) => {
-    const snap = { ...g.snap, pending: { kind: 'replay', seat: 0, answers: [], action: { kind: 'pass', seat: 0 }, text: 'x' }, private: { '0': { question } } };
+  const sheet = (question: object, action: object = { kind: 'pass', seat: 0 }) => {
+    const snap = { ...g.snap, pending: { kind: 'replay', seat: 0, answers: [], action, text: 'x' }, private: { '0': { question } } };
     const t = { ...g.t, rules: snap } as unknown as TableState;
     return render(<QuestionPrompt state={t} rules={controls(t, g)} />);
   };
@@ -140,6 +140,6 @@ it('the order of triggers offers no Cancel; another choice made while playing a 
   expect(screen.getByText('One')).toBeTruthy();
   expect(screen.queryByText('Cancel')).toBeNull();
   v.unmount();
-  sheet({ kind: 'may', seat: 0, text: 'Gabo: do it?' });
+  sheet({ kind: 'may', seat: 0, text: 'Gabo: do it?' }, { kind: 'play_land', seat: 0, iid: 'x' });
   expect(screen.getByText('Cancel')).toBeTruthy();
 });
