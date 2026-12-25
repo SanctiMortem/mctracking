@@ -305,3 +305,7 @@ PC-nn, numbers, and each deck's signature interactions: `docs/PLAY_COUNCIL_DEC24
   `activeStatics` reads must be part of what invalidates it (`playCouncilCacheReview.test.ts`).
 - **When the engine is stuck**: the computer passes over the play that jammed it; Try again a second time takes the item off the
   stack to be done by hand, or starts the next turn.
+
+## Bot council (2026-12-25)
+
+A second pass on the computer player: regressions of the strategy council read game by game, three more decks, several opponents, combos, planned turns. Numbers, what got worse, open weaknesses and engine faults found: `docs/BOT_COUNCIL.md`.
