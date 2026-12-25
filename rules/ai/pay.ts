@@ -7,7 +7,7 @@
  *     alone don't pay the cost, each fed by the plain source that is worth least.
  * The list returned is in the order to tap: what feeds a filter comes before it.
  */
-import { costTotal, parseCost, payFromPool, poolTotal, sourcesCover, suggestSources, type CostParts, type ManaPool, type ManaSource } from '@/rules/engine/mana';
+import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, suggestSources, type CostParts, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 
 /** A mana ability with a mana cost of its own ("{1}, {T}: add {G}{W}"). */
 export interface FilterSource extends ManaSource {
@@ -18,18 +18,39 @@ export interface FilterSource extends ManaSource {
 const made = (xs: ManaSource[]) => xs.reduce((n, s) => n + poolTotal(s.makes), 0);
 const ranks = (xs: ManaSource[]) => xs.reduce((n, s) => n + s.rank, 0);
 
-/** The sources to tap for this cost from plain sources only: the fewest mana wasted, then the least to give up. */
+/** Big sources (more than one mana) tried in every combination for one cost, at most this many. */
+const MAX_BIG = 4;
+/** A source given up lightly (a land, a rock, a creature that isn't about to attack): using it instead of several small ones is a gain. */
+const LIGHT = 1.25;
+
+/**
+ * The sources to tap for this cost from plain sources only: the fewest mana wasted, then the fewest sources (the
+ * creature that makes three pays the {3}, and three lands are left for the next spell), then the least to give up.
+ */
 function plain(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[]): ManaSource[] | null {
   const first = suggestSources(pool, parts, sources);
-  if (!first || !first.length || !sources.some((s) => poolTotal(s.makes) > 1)) return first;
+  if (!first || first.length < 2 && made(first) <= costTotal(parts) - poolTotal(pool)) return first;
+  const bigs = sources.filter((s) => poolTotal(s.makes) > 1);
+  if (!bigs.length) return first;
   const need = costTotal(parts) - poolTotal(pool);
-  if (made(first) <= need) return first;
-  // The same choice with the small sources first, and with the big ones first: whichever wastes least.
+  const dear = (xs: ManaSource[]) => xs.filter((s) => s.rank > LIGHT).length;
+  const better = (a: ManaSource[], b: ManaSource[]) => {
+    const waste = Math.max(0, made(a) - need) - Math.max(0, made(b) - need);
+    return (waste || dear(a) - dear(b) || a.length - b.length || ranks(a) - ranks(b)) < 0;
+  };
+  const small = sources.filter((s) => poolTotal(s.makes) <= 1);
+  // The biggest that fit in the cost first, then the smallest of the others.
+  const tried = [...bigs].sort((a, b) => Number(poolTotal(a.makes) > need) - Number(poolTotal(b.makes) > need)
+    || (poolTotal(a.makes) > need ? 1 : -1) * (poolTotal(a.makes) - poolTotal(b.makes)) || a.rank - b.rank).slice(0, MAX_BIG);
   let best = first;
-  for (const order of [(s: ManaSource) => poolTotal(s.makes) * 10 + s.rank, (s: ManaSource) => -poolTotal(s.makes) * 10 + s.rank]) {
-    const back = new Map<ManaSource, ManaSource>();
-    const got = suggestSources(pool, parts, sources.map((s) => { const c = { ...s, rank: order(s) }; back.set(c, s); return c; }))?.map((c) => back.get(c)!);
-    if (got && (made(got) < made(best) || (made(got) === made(best) && ranks(got) < ranks(best)))) best = got;
+  for (let mask = 0; mask < 1 << tried.length; mask++) {
+    const use = tried.filter((_, i) => mask & (1 << i));
+    const sum = made(use);
+    // One of them more than the cost asks for.
+    if (use.some((s) => sum - poolTotal(s.makes) >= need)) continue;
+    const rest = suggestSources(use.reduce((p, s) => addPool(p, s.makes), { ...(pool ?? {}) } as ManaPool), parts, small);
+    const got = rest && [...use, ...rest];
+    if (got && better(got, best) && sourcesCover(pool, parts, got)) best = got;
   }
   return best;
 }

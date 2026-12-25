@@ -344,6 +344,8 @@ export class AiPlayer implements Opponent {
       if (summoningSick(ev, chars, iid)) continue;
       // A land that is a creature now (animated, or made one for good) can attack: tapped for mana last of all.
       const alive = landCard(view, iid) && this.isCreature(chars, iid) ? 3 : 0;
+      // Before combat, a creature with power that can attack is tapped after the lands and rocks.
+      const fighter = !alive && view.step === 'main1' && this.isCreature(chars, iid) && (chars(iid)?.power ?? 0) >= 2 && this.attackReady(view, chars, iid) ? 0.5 : 0;
       const b = this.now(view, iid);
       // Every {T} mana ability of the permanent (a painland's {C} and its coloured one, a talisman's): one source
       // for the permanent, making any of their colours; the pay step then picks the harmless ability that will do.
@@ -360,7 +362,7 @@ export class AiPlayer implements Opponent {
         // (One that can make itself a creature is tapped after the mana rocks: untapped, it may attack once the spells are cast.)
         const mayFight = landCard(view, iid) && !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects));
         const harmless = a.effects.every((e) => e.kind === 'add_mana');
-        mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: (landCard(view, iid) ? (mayFight ? 1.3 : utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + (harmless ? 0 : 0.25) + alive });
+        mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: (landCard(view, iid) ? (mayFight ? 1.3 : utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + (harmless ? 0 : 0.25) + alive + fighter });
       });
       if (!mine.length) continue;
       mine.sort((x, y) => x.rank - y.rank || x.index - y.index);

@@ -921,3 +921,18 @@ describe('PC-58: nobody goes along in a wide attack only to be blocked and die',
     expect(at(12, true)).toBe(12);
   });
 });
+
+describe('PC-59: the exact payment, from the fewest sources', () => {
+  const extra: Record<string, CardSpec> = { 'Great Stag': ['Creature — Elk', '', ['0', '3'], 3, '{2}{G}'], 'Grey Rock': ['Artifact', '', undefined, 1, '{1}'] };
+  const recs = { 'Great Stag': rec('Great Stag', [mana(['{G}'], [{ kind: 'tap' }], { amount: 3 })]), 'Grey Rock': rec('Grey Rock', [mana(['{C}'], [{ kind: 'tap' }], { amount: 2 })]) };
+  const paidWith = (g: LiveTable) => (decide(g, ai(g)) as Extract<RulesAction, { kind: 'cast' }>).pay?.sources?.map((x) => g.t.defs[g.t.cards[x.iid].defId].name).sort();
+  it('{2}{G}: the creature that makes three, and the Forests are left for the next spell', () => {
+    expect(paidWith(scene(['Three Beast'], ['Forest', 'Forest', 'Forest', 'Great Stag'], [], extra, recs))).toEqual(['Great Stag']);
+  });
+  it('{1}{G}: a Forest for {G}, the two-mana rock not wasted on {1}', () => {
+    expect(paidWith(scene(['Pup'], ['Forest', 'Forest', 'Great Stag', 'Grey Rock'], [], extra, recs))).toEqual(['Forest', 'Forest']);
+  });
+  it('{3}{G}: the rock and two Forests, nothing left over', () => {
+    expect(paidWith(scene(['Brute'], ['Forest', 'Forest', 'Forest', 'Grey Rock'], [], extra, recs))).toEqual(['Forest', 'Forest', 'Grey Rock']);
+  });
+});
