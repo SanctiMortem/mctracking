@@ -1108,3 +1108,18 @@ describe('PC-65: spells that are certain to do nothing', () => {
     expect(ask(g, { kind: 'may', seat: 0, text: 'A: Relic — replace drawing 3 cards with its effect? (you then do it by hand)' })).toBe(false);
   });
 });
+
+describe('PC-66: double strike counts twice when it decides its blocks', () => {
+  it('two attackers with 7 power at 26 life: chump blocks when they have double strike, none without', () => {
+    for (const [words, blocks] of [['Double strike', true], ['', false]] as const) {
+      const extra: Record<string, CardSpec> = { Twin: ['Creature — Giant', words, ['7', '7'], 7, '{6}{G}'] };
+      const recs = { Twin: rec('Twin', words ? [kw('double strike')] : []) };
+      const g = withLife(game([['Twin', 'Twin'], ['Mouse', 'Mouse', 'Mouse']], [['Twin', 'Twin'], ['Mouse', 'Mouse', 'Mouse']], extra, recs), 1, 26);
+      toAttack(g);
+      g.act({ kind: 'answer', seat: 0, answer: g.field('Twin') });
+      for (let i = 0; i < 10 && !/block with which/i.test(g.question?.text ?? ''); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+      const got = attackAnswer(g, ai(g, 1));
+      expect([words, got.length > 0]).toEqual([words, blocks]);
+    }
+  });
+});

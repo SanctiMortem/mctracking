@@ -2419,17 +2419,19 @@ export class AiPlayer implements Opponent {
     const me = view.players[this.seat];
     const attackers = (combat?.attackers ?? []).filter((a) => a.defender === this.seat && view.cards[a.iid]).map((a) => a.iid);
     const P = (i: string) => this.P(chars, i);
+    /** What an attacker deals in the whole combat: twice with double strike (702.4b). */
+    const D = (i: string) => P(i) * (kw(i, 'double strike') ? 2 : 1);
     const T = (i: string) => this.T(chars, i);
     const kw = (i: string, k: string) => this.kw(chars, i, k);
     const val = (i: string) => this.value(view, chars, i);
-    const incoming = attackers.reduce((n, a) => n + P(a), 0);
+    const incoming = attackers.reduce((n, a) => n + D(a), 0);
     const free = new Set(q.among);
     const plan = new Map<string, string>();
     let left = incoming;
     const block = (b: string, a: string) => { plan.set(b, a); free.delete(b); };
-    for (const a of [...attackers].sort((x, y) => P(y) - P(x))) {
+    for (const a of [...attackers].sort((x, y) => D(y) - D(x))) {
       const able = [...free].filter((b) => this.canBlock(chars, b, a)).sort((x, y) => val(x) - val(y));
-      const survive = able.find((b) => T(b) > P(a) && !kw(a, 'deathtouch'));
+      const survive = able.find((b) => T(b) > D(a) && !kw(a, 'deathtouch'));
       const kill = able.find((b) => this.kills(chars, b, a) && val(b) <= val(a));
       const pair = able.length >= 2 && (kw(a, 'menace') || !(survive ?? kill)) ? (() => {
         for (let i = 0; i < able.length; i++) for (let j = i + 1; j < able.length; j++) {
@@ -2437,31 +2439,31 @@ export class AiPlayer implements Opponent {
         }
         return null;
       })() : null;
-      if (pair) { for (const b of pair) block(b, a); if (!kw(a, 'trample')) left -= P(a); continue; }
+      if (pair) { for (const b of pair) block(b, a); if (!kw(a, 'trample')) left -= D(a); continue; }
       if (kw(a, 'menace')) continue;
       const b = survive ?? kill;
       if (!b) continue;
       block(b, a);
-      left -= kw(a, 'trample') ? Math.min(P(a), T(b)) : P(a);
+      left -= kw(a, 'trample') ? Math.min(D(a), T(b)) : D(a);
     }
     // 903.10a: a commander whose damage would reach 21 is chumped first, whatever the life total.
     for (const a of attackers.filter((x) => ![...plan.values()].includes(x))) {
       const so = this.cmdSoFar(view, a, this.seat);
-      if (so === null || so + P(a) < 21 || kw(a, 'menace')) continue;
+      if (so === null || so + D(a) < 21 || kw(a, 'menace')) continue;
       const b = [...free].filter((x) => this.canBlock(chars, x, a)).sort((x, y) => val(x) - val(y))[0];
       if (!b) continue;
       block(b, a);
-      left -= kw(a, 'trample') ? Math.min(P(a), T(b)) : P(a);
+      left -= kw(a, 'trample') ? Math.min(D(a), T(b)) : D(a);
     }
     // Chump blocks: the biggest unblocked attackers first, with the least valuable creatures.
-    const unblocked = attackers.filter((a) => ![...plan.values()].includes(a)).sort((x, y) => P(y) - P(x));
+    const unblocked = attackers.filter((a) => ![...plan.values()].includes(a)).sort((x, y) => D(y) - D(x));
     for (const a of unblocked) {
       if (me.life - left > this.weights.chumpLife) break;
       if (kw(a, 'menace')) continue;
       const b = [...free].filter((x) => this.canBlock(chars, x, a)).sort((x, y) => val(x) - val(y))[0];
       if (!b) continue;
       block(b, a);
-      left -= kw(a, 'trample') ? Math.min(P(a), T(b)) : P(a);
+      left -= kw(a, 'trample') ? Math.min(D(a), T(b)) : D(a);
     }
     // Still dead after all that (a pair of blockers on one attacker, menace left alone): every blocker counts now. Each
     // of the biggest attackers gets the blocker that can block the fewest of the others (two against menace).
@@ -2469,13 +2471,13 @@ export class AiPlayer implements Opponent {
       const pool = new Set(q.among), alt = new Map<string, string>();
       let rest = incoming;
       const reachOf = new Map([...pool].map((b) => [b, attackers.filter((a) => this.canBlock(chars, b, a)).length]));
-      for (const a of [...attackers].sort((x, y) => P(y) - P(x))) {
+      for (const a of [...attackers].sort((x, y) => D(y) - D(x))) {
         const able = [...pool].filter((b) => this.canBlock(chars, b, a)).sort((x, y) => (kw(a, 'trample') ? T(y) - T(x) : 0) || reachOf.get(x)! - reachOf.get(y)! || val(x) - val(y));
         const need = kw(a, 'menace') ? 2 : 1;
         if (able.length < need) continue;
         const use = able.slice(0, need);
         for (const b of use) { alt.set(b, a); pool.delete(b); }
-        rest -= kw(a, 'trample') ? Math.min(P(a), use.reduce((n, b) => n + T(b), 0)) : P(a);
+        rest -= kw(a, 'trample') ? Math.min(D(a), use.reduce((n, b) => n + T(b), 0)) : D(a);
       }
       if (rest < left) { plan.clear(); free.clear(); for (const [b, a] of alt) plan.set(b, a); for (const b of pool) free.add(b); left = rest; }
     }
