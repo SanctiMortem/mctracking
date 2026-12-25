@@ -344,7 +344,7 @@ export function planGaps(plan: GamePlan): string[] {
   for (const w of plan.ways) if (!WAY_SUPPORT[w.way].ai) byWay.set(w.way, [...(byWay.get(w.way) ?? []), w.card]);
   for (const [way, cards] of byWay) out.push(`${way.replace('_', ' ')} (${cards.join(', ')}): ${WAY_SUPPORT[way].note}`);
   const holds = plan.rules.filter((r) => r.kind === 'hold_for_response').map((r) => r.card);
-  if (holds.length) out.push(`holding ${holds.join(', ')} for a response: it keeps them, but answers only with counterspells today`);
+  if (holds.length) out.push(`holding ${holds.join(', ')} for a response: it keeps them, but answers only with counterspells today (removal is cast on its own turn when it has nothing else to cast)`);
   out.push(...(plan.deckGaps ?? []));
   return out;
 }

@@ -183,6 +183,7 @@ export class SoloRecorder {
       if (i?.step) {
         entry.why = cut(i.step.why, 300);
         if (i.step.considered?.length) entry.considered = i.step.considered.slice(0, 6).map((c) => ({ ...c, what: cut(c.what, 160), ...(typeof c.value === 'number' ? { value: Math.round(c.value * 100) / 100 } : {}), ...(c.why ? { why: cut(c.why, 160) } : {}) }));
+        if (i.step.stayedHome?.length) entry.stayedHome = i.step.stayedHome.slice(0, 20).map((c) => ({ what: cut(c.what, 160), why: cut(c.why, 200) }));
         if (i.step.refusals?.length) entry.refusals = i.step.refusals.slice(0, 6).map((r) => ({ action: r.action, error: cut(r.error, 200) }));
       }
       this.push({ entry, before, after });

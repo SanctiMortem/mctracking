@@ -135,6 +135,33 @@ it('blocks: tap your creature, then the attacker; nothing is asked twice', () =>
   expect(g.snap.overlay.combat?.blockers ?? {}).toMatchObject({ [oak]: [birch], [pine]: [ash] });
 });
 
+/** "Creatures can't attack you unless their controller pays {2} for each." on Ana's side. */
+const TOLL = { name: 'Toll', oracleId: 'Toll', source: 'council', version: 1, schema: 1, faces: [{ name: 'Toll', abilities: [{ kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: '{2}' }] } } }] }] };
+it('a tax on attacking: the picks go through, and each cost is asked in its own sheet; yes is the player\'s word, no keeps that one home', () => {
+  const g = new LiveTable({ ...CARDS, Toll: ['Enchantment', ''] }, [['Ash', 'Birch'], ['Toll']]).put(0, 'Ash', 'Birch').put(1, 'Toll');
+  g.behaviours.Toll = TOLL as never;
+  toAttack(g.act({ kind: 'start' }));
+  const p = phone(g);
+  p.tap(g.field('Ash')[0]); p.tap(g.field('Birch')[0]);
+  p.do(() => p.pick().confirm());
+  // Not answered from the taps: the sheet has it.
+  expect(g.question).toMatchObject({ kind: 'pay', costs: '{2}' });
+  expect([p.pick().active, p.pick().follows]).toEqual([false, false]);
+  p.do(() => g.act({ kind: 'answer', seat: 0, answer: true }));
+  expect(g.question).toMatchObject({ kind: 'pay', costs: '{2}' });
+  p.do(() => g.act({ kind: 'answer', seat: 0, answer: false }));
+  expect(attackers(g)).toEqual({ Ash: 1 });
+});
+
+it('the engine stuck: nothing is picked on the table, so the buttons to go on by hand are there; Try again brings the picks back', () => {
+  const g = toAttack(table(['Ash'], [[]]));
+  const rules = (stuck: string | null) => ({ snap: g.snap, catalog: { behaviourOf: g.behaviourOf }, promptHidden: false, stuck, showPrompt: jest.fn(), act: () => false }) as unknown as RulesControls;
+  const h = renderHook(({ r }: { r: RulesControls }) => useCombatPick(g.t, r), { initialProps: { r: rules('stuck') } });
+  expect([h.result.current.active, h.result.current.follows]).toEqual([false, false]);
+  act(() => h.rerender({ r: rules(null) }));
+  expect(h.result.current.active).toBe(true);
+});
+
 it('the list: the sheet takes the picks over, and gives them back', () => {
   const g = toAttack(table(['Ash', 'Birch'], [[]]));
   const p = phone(g);

@@ -6,6 +6,7 @@ import { faceDownLand, faceDownName } from '@/game/faceDown';
 import { altCosts } from '@/rules/engine/altCosts';
 import { computeChars } from '@/rules/engine/characteristics';
 import { mayPlayWords } from '@/rules/engine/live';
+import { liveStatics, staticStands } from '@/rules/engine/statics';
 import type { RulesOverlay } from '@/rules/state/overlay';
 import { printed, rec, setup, table, type CardSpec, type LiveTable } from './liveZonesKit';
 
@@ -33,6 +34,22 @@ describe('PC-07: a face-down permanent returned as a Forest land (Yedora, Grave 
     expect(c.of(bear)?.toughness).toBeUndefined();
     expect(c.ptSteps(bear)).toEqual([]);
     expect(c.of(ogre)).toMatchObject({ typeLine: 'Creature', power: 2, toughness: 2 });
+  });
+
+  it('survives being saved and sent as JSON: what was worked out about it is the same, and so are the statics that count', () => {
+    const { g, bear, ogre, overlay } = make();
+    const view = { table: { ...g.t, rules: { ...g.t.rules!, overlay } }, overlay };
+    const was = computeChars(view, g.behaviourOf).of(bear)!;
+    expect(was.noAbilities).toBe(true);
+    expect(Number.isFinite(was.lostAbilitiesAt)).toBe(true); // (-Infinity would come back as null)
+    expect(JSON.parse(JSON.stringify(was))).toEqual(was);
+    const table2 = JSON.parse(JSON.stringify(view.table)) as typeof view.table;
+    const again = { table: table2, overlay: table2.rules!.overlay };
+    expect(computeChars(again, g.behaviourOf).of(bear)).toEqual(was);
+    expect(liveStatics(again, g.behaviourOf)).toEqual(liveStatics(view, g.behaviourOf));
+    // Whatever was given to it, however early, stays (305.7 takes its own abilities only).
+    const early = { sourceIid: bear, grantedBy: { iid: ogre, at: -1 } } as never;
+    expect(staticStands(early, (iid) => (iid === bear ? was.lostAbilitiesAt : undefined))).toBe(true);
   });
 
   it('is named "Face-down land N", never "Face-down creature"; the other keeps its creature name and number', () => {

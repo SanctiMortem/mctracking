@@ -24,6 +24,9 @@ export interface Considered {
   chosen?: boolean;
 }
 
+/** A creature that didn't attack, or was kept in hand past the first main phase, and why (its own data, like `Considered`). */
+export interface StayedHome { what: string; why: string }
+
 export interface Opponent {
   readonly seat: SeatId;
   /** The next action for this seat, or null when it has nothing to say (the driver then passes). */
@@ -34,6 +37,8 @@ export interface Opponent {
   readonly why: string;
   /** The last decision: the play chosen, then the best others it weighed (5 in all at most). */
   readonly considered?: readonly Considered[];
+  /** Every possible attacker the last decision left at home, and any creature it held until main 2 (20 lines at most). */
+  readonly stayedHome?: readonly StayedHome[];
 }
 
 /** A seeded random source (0 ≤ x < 1). */

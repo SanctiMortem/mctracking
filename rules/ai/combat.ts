@@ -306,7 +306,14 @@ function attackScore(q: AttackAsk, who: Fighter[]) {
   const dead = new Set([...result.deadAttackers, ...result.deadBlockers].map((f) => f.id));
   const stay = [...q.home, ...q.ready.filter((f) => !who.includes(f) || f.vigilance)].filter((f) => !dead.has(f.id) && !f.fleeting);
   const swing = [...q.blockers, ...q.others].filter((f) => !dead.has(f.id) && !f.fleeting && f.p > 0);
-  const back = swingBack(swing, stay, q.me, q.them, q.canBlock, q.unseen ?? 0);
+  let back = swingBack(swing, stay, q.me, q.them, q.canBlock, q.unseen ?? 0);
+  // They need not block: a creature their block would lose is worth more alive when the swing back then kills.
+  if (!back.lethal && result.deadBlockers.length && hits.reduce((n, f) => n + f.p * (f.double ? 2 : 1), 0) < q.them.life) {
+    const all = [...q.blockers, ...q.others].filter((f) => !f.fleeting && f.p > 0);
+    const home = [...q.home, ...q.ready.filter((f) => !who.includes(f) || f.vigilance)].filter((f) => !f.fleeting);
+    const open = swingBack(all, home, q.me, q.them, q.canBlock, q.unseen ?? 0);
+    if (open.lethal) back = open;
+  }
   // Their swing is not certain, and it opens them to my next one.
   return { score: result.score - back.cost * (back.lethal ? 1 : 0.7), result, back: { dmg: back.dmg, lethal: back.lethal } };
 }

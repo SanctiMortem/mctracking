@@ -1003,13 +1003,26 @@
       "shield": "Damage shield",
       "exileIfDies": "Exiled if it would die",
       "exileIfDiesHint": "instead of going to the graveyard",
-      "controlledBy": "Controlled by {{name}}",
       "controlHint": "a control effect",
       "copyForNow": "A copy for now",
       "copyHint": "it goes back to what it was",
       "stunCounter": "instead of untapping, one is removed",
       "shieldCounter": "the next damage or destruction removes one instead",
-      "finalityCounter": "exiled if it would die"
+      "finalityCounter": "exiled if it would die",
+      "yoursForNow": "Yours for now",
+      "theirsForNow": "{{name}}'s for now",
+      "faceDownLandMine": "a {{type}} land with no name; only you may look at it",
+      "faceDownLandTheirs": "a {{type}} land with no name; only its controller may look at it",
+      "controlledBy": "Controlled by {{name}}",
+      "rule": {
+        "mustAttack": "Must attack",
+        "mustBeBlocked": "Must be blocked",
+        "addTypes": "Extra types for now",
+        "setPt": "New power/toughness",
+        "damageByToughness": "Hits with toughness",
+        "attackDefender": "Can attack (defender)",
+        "other": "Special rule"
+      }
     },
     "copy": {
       "badge": "Copy",
@@ -1652,7 +1665,11 @@
       "byHandHint": "nothing is tapped for you",
       "additional": "Additional cost: choose one",
       "chooseCost": "Choose the additional cost first",
-      "ifTargets": "If it targets {{name}}"
+      "ifTargets": "If it targets {{name}}",
+      "groupA11y": "{{names}}: {{left}} of {{total}} untapped",
+      "usedA11y": "{{n}} used",
+      "lessA11y": "Use one less {{name}}",
+      "makeA11y": "Make {{colour}}"
     },
     "duty": {
       "goaded": "Goaded",
@@ -1759,6 +1776,7 @@
       "targetPlayer": "{{name}}: which player?",
       "chooseX": "How much is X for {{name}}?",
       "kick": "Pay the kicker of {{name}}?",
+      "targetBeforeCost": "Choose a target for {{name}} (before its cost is paid){{max}}",
       "targetFor": "Choose a target for {{name}}",
       "orderTriggers": "Which of your triggers resolves first?",
       "subAttack": "Tap the ones that attack",
@@ -1848,7 +1866,9 @@
       "phaseIn": "Phase in",
       "moveTo": "Move to",
       "attacking": "attacking {{what}}",
-      "sick": "can't attack or tap yet"
+      "sick": "can't attack or tap yet",
+      "faceUpFree": "Turn face up without paying",
+      "faceUpFreeHint": "no cost, no megamorph counter; its “when turned face up” abilities still trigger"
     },
     "zone": {
       "library": "Library",
@@ -2007,7 +2027,6 @@
       "orCountered": "Pay {{cost}}? If not, {{name}} is countered",
       "orSacrificed": "Pay {{cost}}? If not, {{name}} is sacrificed",
       "orLoseLife": "Pay {{cost}}? If not, you lose {{n}} life",
-      "life": "{{n}} life",
       "floating": "Floating",
       "paying": "Paying",
       "short": "Not enough yet",
@@ -2022,7 +2041,8 @@
       "selfHint": "The engine takes no mana. Everyone will see this.",
       "selfSure": "Say you already paid {{cost}} yourself?",
       "selfYes": "Yes, I paid it",
-      "back": "Back"
+      "back": "Back",
+      "life": "{{n}} life"
     },
     "pick": {
       "attacks": "Attacking",
@@ -2107,6 +2127,9 @@
       "discard_one": "Discard {{n}}",
       "connive": "Connive — discard {{n}}",
       "connive_one": "Connive — discard {{n}}",
+      "discardCard": "Discard a card",
+      "discardCards": "Discard {{n}} cards",
+      "from": "{{card}} — {{ask}}",
       "discardFor": "{{card}} — discard {{n}}",
       "discardFor_one": "{{card}} — discard {{n}}",
       "scry": "Scry {{n}}",
@@ -2147,8 +2170,56 @@
         "black": "black",
         "red": "red",
         "green": "green",
-        "colorless": "colorless"
+        "colorless": "colorless",
+        "creature": "a creature",
+        "land": "a land",
+        "artifact": "an artifact",
+        "enchantment": "an enchantment",
+        "permanent": "a permanent",
+        "token": "a token"
+      },
+      "cost": {
+        "life": "{{n}} life",
+        "discard": "discard a card",
+        "discardMany": "discard {{n}} cards",
+        "mill": "mill a card",
+        "millMany": "mill {{n}} cards",
+        "sacrificeIt": "sacrifice it",
+        "sacrifice": "sacrifice {{thing}}"
       }
+    },
+    "creatureNow": {
+      "creature": "creature {{pt}}",
+      "attacking": "attacking",
+      "canAttack": "can still attack",
+      "tapped": "tapped",
+      "yours": "{{name}} (yours)",
+      "theirs": "{{name}} ({{who}}'s)",
+      "chip": "{{pt}} creature: {{cause}}",
+      "chipShort": "Creature: {{cause}}",
+      "sizeChip": "{{pt}}: {{cause}}",
+      "also": "Also creatures",
+      "usedUp": "Used up for mana",
+      "creatures": "Creatures"
+    },
+    "manaSheet": {
+      "title": "Mana",
+      "hint": "Tap a source: its mana floats until the step ends",
+      "none": "none",
+      "cantNow": "It has no mana ability it can use now.",
+      "empty": "No untapped mana sources.",
+      "lands": "Lands",
+      "creatures": "Creatures",
+      "artifacts": "Artifacts",
+      "other": "Other",
+      "upTo": "up to {{n}} of one colour",
+      "ofOne": "{{n}} of one colour",
+      "pays": "pays {{cost}} from floating mana",
+      "sacrificed": "sacrificed",
+      "sacrifice": "Sacrifice {{name}} for mana",
+      "sacrificeHint": "it goes to the graveyard",
+      "all": "All mana sources",
+      "done": "Done"
     }
   },
   "aiKeys": {

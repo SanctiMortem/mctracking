@@ -235,3 +235,27 @@ describe("Oran-Rief, the Vastwood (council record)", () => {
     expect((a as Extract<RulesAction, { kind: 'cast' }>).pay?.sources?.map((x) => x.iid)).toContain(iidOf(g, ORAN));
   });
 });
+
+describe('changing who controls something, by the kind of effect', () => {
+  const control = (who: string, what: Partial<ObjectSpec>): Effect => ({ kind: 'rule', rule: { kind: 'control', what, who, layer: '2' }, duration: 'permanent' }) as unknown as Effect;
+  const says = (g: LiveTable, e: Effect[]) => usefulNow(e, cxOf(g)).why;
+  const home = [control('its_owner', { quantifier: 'each', types: ['creature'] })];
+  it('"each player gains control of all creatures they own": only when somebody else has one of mine', () => {
+    const g = game([['Green Cub', 'Trinket'], ['Grey Golem']], [['Green Cub', 'Trinket'], ['Grey Golem']]);
+    const to = (iid: string, controller: number) => { g.t = { ...g.t, cards: { ...g.t.cards, [iid]: { ...g.t.cards[iid], controller } } }; };
+    expect(says(g, home)).toBe('nobody has one of mine');
+    const golem = iidOf(g, 'Grey Golem');
+    to(golem, 0); // theirs in my hands: it would only cost me
+    expect(says(g, home)).toBe('nobody has one of mine');
+    to(golem, 1); to(iidOf(g, 'Trinket'), 1); // not a creature
+    expect(says(g, home)).toBe('nobody has one of mine');
+    to(iidOf(g, 'Green Cub'), 1);
+    expect(says(g, home)).toBe('');
+  });
+  it('giving a permanent away and nothing else: no; with something in return it is weighed', () => {
+    const g = game([['Green Cub'], []], [['Green Cub'], []]);
+    const give = control('target_opponent', { quantifier: 'target', noun: 'permanent', controller: 'you' });
+    expect(says(g, [give])).toBe('it only gives a permanent away');
+    expect(says(g, [give, { kind: 'draw', who: 'you', amount: 2 }])).toBe('');
+  });
+});

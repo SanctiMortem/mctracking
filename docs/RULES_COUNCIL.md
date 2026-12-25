@@ -539,6 +539,11 @@ One defect is one row. When two areas reported the same defect, both ids are on 
 | J-118 | sims-13 | 613.8a | 1 | This council's own fix for keyword dependencies compared every pair of effects on a big board, so some steps ran about five times slower and hit the 8 second limit ("the engine got stuck"). Now only effects that name the same keyword are compared. | fixed | ai-sim seeds 122 and 138; judgesLayers |
 | J-119 | sims-14 | 117.4 | 1 | A long pile of triggers (dozens of Scute Swarms and one land) resolved inside one step, ran past the 8 second limit and stopped the engine. The auto-pass now gives priority back after 4 seconds, between two triggers, and the next pass goes on. Older than this council. | fixed | liveStuck: J-119 |
 | J-120 | sims-15 | 701.34 | 5 | The proliferate question showed internal ids ("players are p0, p1"). Found by the referee; older than this council. | fixed | judgesReview: J-120 |
+| J-121 | owner-01 | 613.1b | 1 | "Each player gains control of all creatures they own" (Homeward Path) and "target opponent gains control of" (Zedruu, Humble Defector, Jon Irenicus, Iroh, Alexios, Wishclaw Talisman) changed nothing: they were kept as a nameless rule. The computer also used Homeward Path every turn for no reason. | fixed | controlLabel |
+| J-122 | owner-02 | 613.1b | 5 | That nameless rule was drawn on every creature as the word "Control", once more for each use; and "Controlled by Ana" was cut to "Control…" on a narrow card. Chips now start with whose it is ("Ana's for now"), and every rule kind has its own words. | fixed | controlLabel |
+| J-123 | owner-03 | 708.2, Yedora ruling | 1 | A Forest made by Yedora stayed a Forest land when it was turned face up. | fixed | controlLabel |
+| J-124 | owner-04 | 708.8, 603.6 | 1 | A face-down card turned face up by hand (the second "Turn face up", in the card's menu) was only flipped: its "when this is turned face up" ability did nothing (Ainok Survivalist, returned by Yedora). It now triggers by any route, and that button says it is the free one. A trigger removed for want of a target is now shown to the player. The engine's own action was right in every case run. | fixed | turnedFaceUp |
+| J-125 | owner-05 | 702.37a | 1 | Temur Charger could not be cast face down or turned face up: its morph cost is showing a green card, and the engine knew only mana costs. | fixed | turnedFaceUp |
 
 ### Counts
 
@@ -546,13 +551,13 @@ Counted from the table above by a script. A defect counts once, in the area of i
 
 | Severity | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|
-| 1 | 74 | 72 | 2 | 0 |
+| 1 | 78 | 76 | 2 | 0 |
 | 2 | 11 | 11 | 0 | 0 |
 | 3 | 6 | 6 | 0 | 0 |
 | 4 | 9 | 9 | 0 | 0 |
-| 5 | 14 | 13 | 1 | 0 |
+| 5 | 15 | 14 | 1 | 0 |
 | – | 6 | 0 | 0 | 6 |
-| **All** | **120** | **111** | **3** | **6** |
+| **All** | **125** | **116** | **3** | **6** |
 
 | Area | Sev | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|---|
@@ -591,6 +596,8 @@ Counted from the table above by a script. A defect counts once, in the area of i
 | Records | 1 | 5 | 5 | 0 | 0 |
 | Records | 4 | 1 | 1 | 0 | 0 |
 | Records | 5 | 1 | 1 | 0 | 0 |
+| Owner's reports (Homeward Path, Yedora, face up) | 1 | 4 | 4 | 0 | 0 |
+| Owner's reports (Homeward Path, Yedora, face up) | 5 | 1 | 1 | 0 | 0 |
 | Review of the merge | 1 | 3 | 3 | 0 | 0 |
 | Review of the merge | 2 | 1 | 1 | 0 | 0 |
 | Review of the merge | 3 | 1 | 1 | 0 | 0 |

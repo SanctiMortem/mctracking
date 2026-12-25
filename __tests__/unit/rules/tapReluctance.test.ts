@@ -23,6 +23,7 @@ const CARDS: Record<string, CardSpec> = {
   'Mixed Vale': ['Land', '', undefined, 0],
   'Lab Elf': ['Creature — Elf Druid', '', ['1', '1'], 1, '{G}'],
   'Lab Rock': ['Artifact', '', undefined, 2, '{2}'],
+  'Lab Hoard': ['Artifact — Treasure', '', undefined, 0],
   'Green Note': ['Sorcery', '', undefined, 1, '{G}'],
   'Big Note': ['Sorcery', '', undefined, 3, '{2}{G}'],
   Toller: ['Enchantment', '', undefined, 1, '{G}'],
@@ -34,6 +35,8 @@ const RECS: Record<string, CardBehaviour> = {
   'Mixed Vale': rec('Mixed Vale', [mana(['{G}', '{U}'], 'one_of')]),
   'Lab Elf': rec('Lab Elf', [mana(['{G}'])]),
   'Lab Rock': rec('Lab Rock', [mana(['{C}'])]),
+  // {T}, sacrifice this: add one mana of any color.
+  'Lab Hoard': rec('Lab Hoard', [{ ...mana(['{W}', '{U}', '{B}', '{R}', '{G}'], 'one_of'), costs: [{ kind: 'tap' }, { kind: 'sacrifice', what: { quantifier: 'this' } }] } as Ability]),
   'Green Note': spell('Green Note', [{ kind: 'gain_life', who: 'you', amount: 1 }]),
   'Big Note': spell('Big Note', [{ kind: 'gain_life', who: 'you', amount: 3 }]),
   // {0}: you may pay {G}. If you do, you gain 1 life.
@@ -123,6 +126,26 @@ describe('real records', () => {
     expect(pay(g, '{G}')).toEqual([b]);
     expect([...pay(g, '{1}{G}')!].sort()).toEqual([b, ...g.field('Island')].sort());
     expect(pay(g, '{2}{G}')).toHaveLength(3);
+  });
+});
+
+describe('a source used up for good (a Treasure)', () => {
+  it('Life and Limb: a 1/1 Forest pays before the Treasure is sacrificed; one with a counter only after it', () => {
+    const g = scene(['Forest', 'Forest', 'Lab Hoard', 'Life and Limb'], [], { 'Life and Limb': real('Life and Limb') });
+    const [a, b] = g.field('Forest'), hoard = g.field('Lab Hoard')[0];
+    expect([...pay(g, '{1}{G}')!].sort()).toEqual([a, b].sort());
+    setup(g, { type: 'counter', seat: 0, iid: a, kind: '+1/+1', delta: 1 });
+    expect(pay(g, '{G}')).toEqual([b]);
+    expect([...pay(g, '{1}{G}')!].sort()).toEqual([b, hoard].sort());
+    expect(pay(g, '{2}{G}')).toHaveLength(3);
+  });
+  it('an earthbent land is kept, the Treasure goes; a plain land before both', () => {
+    const g = scene(['Forest', 'Forest', 'Lab Hoard']);
+    const [bent, plain] = g.field('Forest'), hoard = g.field('Lab Hoard')[0];
+    earthbent(g, bent);
+    expect(pay(g, '{G}')).toEqual([plain]);
+    expect([...pay(g, '{1}{G}')!].sort()).toEqual([plain, hoard].sort());
+    expect(pay(g, '{2}{G}')).toContain(bent);
   });
 });
 

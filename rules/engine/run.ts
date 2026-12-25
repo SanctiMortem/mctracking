@@ -799,6 +799,9 @@ export function settle(
       // What the new object is a copy of was chosen as it entered (707.9), in this very batch: that stays.
       for (const e of overlayOut) if (e.type === 'copy_exceptions' && flickered.has(e.iid)) overlay = applyOverlay(overlay, e);
     }
+    // What an effect said a face-down permanent is ends as it is turned face up (708.2, ruling on Yedora, Grave Gardener).
+    const shown = (e: { whileFaceDown?: true; iid: string }) => !!e.whileFaceDown && table.cards[e.iid]?.faceDown === false;
+    if (overlay.effects?.some(shown)) overlay = { ...overlay, effects: overlay.effects.filter((e) => !shown(e)) };
     // Layer 2: put the table's controllers in line with control effects (613.1b).
     // One control effect can depend on another ("you control enchanted creature" works for whoever controls the Aura
     // now, 303.4e, 613.8): repeated from the table as it then is until nothing moves. (Bounded: effects that chase each other.)
@@ -851,6 +854,14 @@ export function settle(
     const enteredBefore = out.overlay.entered;
     const lookBack = grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf))
       .map((l) => (l.zone === 'battlefield' && enteredBefore?.[l.iid]?.seq !== overlay.entered?.[l.iid]?.seq ? { ...l, entered: enteredBefore?.[l.iid]?.seq ?? 0 } : l));
+    // 708.8, 603.6: a face-down permanent turned face up, by whatever route (its own cost, an effect, or by hand):
+    // "when this is turned face up" sees it once, as the card it now is.
+    for (const e of replaced) {
+      if (e.type !== 'flip' || e.faceDown !== false || !out.table.cards[e.iid]?.faceDown || synced.cards[e.iid]?.faceDown !== false) continue;
+      const obj = objInfo(synced, e.iid);
+      if (!obj || !synced.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
+      extra = [...extra.filter((x) => !(x.kind === 'turned_face_up' && x.obj.iid === e.iid)), { kind: 'turned_face_up', obj }];
+    }
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
       lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf, undefined, since);
     out.table = synced;

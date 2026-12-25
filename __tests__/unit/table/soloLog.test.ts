@@ -76,6 +76,10 @@ it('a whole game, with undos, comes back from its log step by step to the same t
   const plays = log.entries.filter((e) => e.by === 'ai' && e.a?.kind === 'cast');
   expect(plays.length).toBeGreaterThan(0);
   expect(plays.every((e) => e.why && e.considered?.some((c) => c.chosen))).toBe(true);
+  // The creatures it left at home, each with its reason, in the computer's own attack answers only.
+  const homes = log.entries.filter((e) => e.stayedHome?.length);
+  expect(homes.length).toBeGreaterThan(0);
+  expect(homes.every((e) => e.by === 'ai' && e.stayedHome!.length <= 20 && e.stayedHome!.every((x) => x.what && x.why))).toBe(true);
   // Text → log → text is the same.
   expect([lineOf(log.header), ...log.entries.map(lineOf)].join('')).toBe(text);
   // Stopping at a turn gives the table before that entry.

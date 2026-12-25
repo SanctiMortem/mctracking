@@ -4,10 +4,12 @@
  */
 import i18n from 'i18next';
 
-import { askOf, optionWords, renderAsk } from '@/components/table/askData';
+import { askOf, costInWords, optionWords, renderAsk } from '@/components/table/askData';
 import { askWords, plainWords } from '@/components/table/askWords';
 import en from '../../../locales/en.json';
 import es from '../../../locales/es.json';
+import type { Effect } from '@/rules/behaviour/types';
+import { spell, table } from '../rules/liveZonesKit';
 
 beforeAll(async () => { await i18n.init({ lng: 'en', resources: { en: { translation: en }, es: { translation: es } }, interpolation: { escapeValue: false } }); });
 const inSpanish = async (f: () => void) => { await i18n.changeLanguage('es'); try { f(); } finally { await i18n.changeLanguage('en'); } };
@@ -29,7 +31,7 @@ const SAID: [string, string][] = [
   ['entersOne', 'You: Siege enters — choose one'], ['entersColour', 'You: Gate enters — choose a color'], ['entersType', 'You: Cavern enters — choose a creature type'],
   ['entersCopy', 'You: Clone enters as a copy of which permanent?'], ['riot', 'You: riot — Domri enters with a +1/+1 counter or with haste? (702.136a)'],
   ['commandInstead', 'You: put Yarus in the command zone instead? (903.9b)'], ['commandFrom', 'You: move Yarus from your graveyard to the command zone? (903.9a)'],
-  ['discard', 'You: discard 2'], ['connive', 'You: connive — discard 1'], ['discardFor', 'You: Looting — discard 2'], ['scry', 'You: scry 2'], ['surveil', 'You: surveil 1'],
+  ['discard', 'You: discard 2'], ['discardCard', 'You: discard a card'], ['discardCards', 'You: discard 2 cards'], ['connive', 'You: connive — discard 1'], ['discardFor', 'You: Looting — discard 2'], ['scry', 'You: scry 2'], ['surveil', 'You: surveil 1'],
   ['explore', 'You: explore — put Forest into your graveyard?'], ['orderBottom', 'You: order the rest for the bottom'], ['orderTop', 'You: Brainstorm — put them back on top in which order? (the first ends on top)'],
   ['manifestDread', 'You: manifest dread — choose the card to manifest (the other goes to your graveyard)'], ['castExileFree', 'You: cast Rift Bolt from exile without paying its mana cost?'],
   ['castOneFree', 'You: cast one of these without paying its mana cost?'], ['castFree', 'You: cast Bolt without paying its mana cost?'], ['playFree', 'You: play Forest without paying its mana cost?'],
@@ -41,7 +43,7 @@ const bare = (s: string) => plainWords(s).slice('You: '.length);
 
 it('every key has a sentence here, and each sentence is read as its own key', () => {
   expect(SAID.map(([, s]) => askOf(bare(s))?.key)).toEqual(SAID.map(([k]) => k));
-  const keys = Object.keys(en.table.askq).filter((k) => !['and', 'or', 'opt', 'w'].includes(k) && !k.endsWith('_one'));
+  const keys = Object.keys(en.table.askq).filter((k) => !['and', 'or', 'opt', 'w', 'cost', 'from'].includes(k) && !k.endsWith('_one'));
   expect(SAID.map(([k]) => k).sort()).toEqual(keys.sort());
 });
 
@@ -85,4 +87,58 @@ it('sent by the engine: lists and words are joined in the language; a key or wor
 
 it('asked again after a refusal: why, then the question', () => {
   expect(askWords('Not allowed: Rager must attack. You: attack Ana with which creatures?', 'You')).toBe('Not allowed: Rager must attack. Which creatures attack Ana?');
+});
+
+it('the card that asks in front of any of them ("Lab Looter — discard a card"): its name is kept, the rest is translated', async () => {
+  // (Those that begin with a card of their own are never given another in front; "X — discard 2" has a key of its own.)
+  const more = SAID.filter(([key, s]) => key !== 'discard' && !/ — /.test(bare(s)) && !/^[A-Z]/.test(bare(s)) && !/ enters?\b/.test(bare(s)));
+  expect(more.length).toBeGreaterThan(20);
+  for (const [key, s] of more) {
+    expect(askOf(`Lab Looter — ${bare(s)}`)).toMatchObject({ key, src: 'Lab Looter' });
+    expect(askWords(`You: Lab Looter — ${bare(s)}`, 'You')).toBe(`Lab Looter — ${bare(s)}`);
+  }
+  await inSpanish(() => {
+    expect(askWords('You: Lab Looter — discard a card', 'You')).toBe('Lab Looter: descarta una carta');
+    expect(askWords('You: Lab Looter — discard 2 cards', 'You')).toBe('Lab Looter: descarta 2 cartas');
+    expect(askWords('You: Lab Oracle — scry 2', 'You')).toBe('Lab Oracle: adivina (scry) 2');
+    expect(askWords('You: Lab Storm — cast Bolt without paying its mana cost?', 'You')).toBe('Lab Storm: ¿lanzar Bolt sin pagar su coste de maná?');
+    expect(askWords('You: Lab Mirror — Clone enters as a copy of which permanent?', 'You')).not.toMatch(/which/);
+  });
+});
+
+it('what the engine really asks as a spell resolves is recognised: no question loses its Spanish by being reworded there', async () => {
+  const each: Record<string, Effect[]> = {
+    'Lab Scry': [{ kind: 'scry', who: 'you', amount: 2 }], 'Lab Surveil': [{ kind: 'surveil', who: 'you', amount: 1 }],
+    'Lab Loss': [{ kind: 'discard', who: 'you', amount: 1 }], 'Lab Losses': [{ kind: 'discard', who: 'you', amount: 2 }],
+    'Lab Growth': [{ kind: 'keyword_action', name: 'proliferate', who: 'you', rule: '701.34' }],
+    'Lab Kin': [{ kind: 'choose', who: 'you', choice: 'creature_type' }], 'Lab Hue': [{ kind: 'choose', who: 'you', choice: 'color' }],
+  } as never;
+  const said: string[] = [];
+  for (const [name, effects] of Object.entries(each)) {
+    const g = table({ [name]: ['Sorcery', ''] }, [[name, 'Bear', 'Bear', 'Bear', 'Bear', 'Bear'], ['Bear', 'Bear']], { [name]: spell(name, effects) }).put(0, 'Bear');
+    g.t = { ...g.t, cards: { ...g.t.cards, [g.field('Bear')[0]]: { ...g.t.cards[g.field('Bear')[0]], counters: { '+1/+1': 1 } } } };
+    g.act({ kind: 'start' }).act({ kind: 'cast', seat: 0, iid: g.hand(name) });
+    for (let i = 0; i < 4 && !g.question; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+    said.push(g.question?.text ?? `${name}: nothing asked`);
+  }
+  await inSpanish(() => { for (const t of said) { const s = plainWords(t).replace(/^Gabo: /, ''); expect(askOf(s) ? s : `not recognised: ${s}`).toBe(s); expect(askWords(t, 'Gabo')).toMatch(/adivina|vigila|descarta|proliferate: elige|elige un/i); } });
+});
+
+it('choosing a target is said in Spanish also when what it is for has brackets', async () => {
+  const asks = ['choose a target for Volley — any target (deal 4 damage divided as you choose among any number of targets)', 'choose a target for Map (before its cost is paid) — explore target creature you control'];
+  for (const a of asks) expect(askWords(`You: ${a}`, 'You')).toBe(`C${a.slice(1)}`);
+  await inSpanish(() => {
+    expect(askWords(`You: ${asks[0]}`, 'You')).toMatch(/^Elige un objetivo para Volley — /);
+    expect(askWords(`You: ${asks[1]}`, 'You')).toMatch(/^Elige un objetivo para Map \(antes de pagar su coste\) — /);
+  });
+});
+
+it('costs: known pieces in the language, joined; anything unknown keeps the engine\'s words', async () => {
+  for (const c of ['{2}', '3 life', '{2} and 2 life', 'sacrifice an artifact', 'discard 2 cards', 'exile a red card from your graveyard']) expect(costInWords(c).words).toBe(c);
+  expect(costInWords('pay {2} and 2 life')).toEqual({ words: '{2} and 2 life', act: false });
+  await inSpanish(() => {
+    expect(costInWords('{2} and 2 life')).toEqual({ words: '{2} y 2 vidas', act: false });
+    expect(costInWords('sacrifice a land')).toEqual({ words: 'sacrificar un terreno', act: true });
+    expect(costInWords('{1} and exile a red card')).toEqual({ words: '{1} and exile a red card', act: false });
+  });
 });

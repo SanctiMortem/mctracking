@@ -19,6 +19,7 @@ import type { CardBehaviour } from '@/rules/behaviour/types';
 import { modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import { activationProblem, activationTotal, timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { creatureNow } from '@/components/table/creatureNow';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
@@ -52,7 +53,7 @@ function sheetExtras(ask: Pick<PayAsk, 'modes' | 'emerge' | 'choice' | 'ifTarget
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 import { activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
-import { faceUpCost } from '@/rules/engine/faceDown';
+import { faceUpCost, faceUpWords } from '@/rules/engine/faceDown';
 import { sourcesFor, strictSources, tapReluctance, withoutPhyrexian } from '@/rules/engine/manaSources';
 import type { Question } from '@/rules/stack/resolve';
 import type { ManaPool } from '@/rules/engine/mana';
@@ -151,6 +152,8 @@ const SEAT = 0;
  */
 export interface FloatSource {
   key: string;
+  /** Lands that are creatures now too: listed after the plain ones. */
+  alive?: true;
   /** The sources in the group that can be used, first one used first. */
   iids: string[];
   index: number;
@@ -523,17 +526,21 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const sacrifice = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
         const disabled = taps && summoningSick(view, chars, iid) && !activatesAsThoughHaste(view, catalog.behaviourOf, iid) ? `${def?.name ?? 'It'} has summoning sickness: it can't use {T} abilities yet (302.6)` : undefined;
         const name = def?.name ?? 'A card';
-        const key = JSON.stringify([name, index, makes, options, perColor, disabled ?? '', c.isToken ? 't' : '']);
+        // A land that is a creature now is its own row (never a plain Forest's).
+        const alive = section === 'Lands' ? creatureNow(g.state, iid, { overlay: s.overlay, behaviourOf: catalog.behaviourOf }) : null;
+        const key = JSON.stringify([name, index, makes, options, perColor, disabled ?? '', c.isToken ? 't' : '', alive?.key ?? '']);
         const had = by.get(key);
         const dear = inHand.has(iid) ? 0 : tapReluctance(view, chars, iid, a, abilities);
         reluctance.set(`${key}|${iid}`, dear);
         // "Forest ×3": a tap takes the one its player misses least (one that is a creature now, last).
         if (had) { const at = had.iids.findIndex((x) => (reluctance.get(`${key}|${x}`) ?? 0) > dear); had.iids.splice(at < 0 ? had.iids.length : at, 0, iid); return; }
-        by.set(key, { key, iids: [iid], index, face, name, label: words.get(index) ?? 'Add mana', makes, ...(chosen ? { options: ['W', 'U', 'B', 'R', 'G'] as ManaKey[], perColor } : options.length ? { options } : {}), ...(cost ? { cost } : {}), ...(sacrifice ? { sacrifice } : {}), section, ...(disabled ? { disabled } : {}) });
+        by.set(key, { key, iids: [iid], index, face, name, label: words.get(index) ?? 'Add mana', makes, ...(chosen ? { options: ['W', 'U', 'B', 'R', 'G'] as ManaKey[], perColor } : options.length ? { options } : {}), ...(cost ? { cost } : {}), ...(sacrifice ? { sacrifice } : {}), section, ...(alive ? { alive: true } : {}), ...(disabled ? { disabled } : {}) });
       });
     }
+    // (Inside a section, the order mana is tapped in for you: tapReluctance.)
+    const dearOf = (r: FloatSource) => reluctance.get(`${r.key}|${r.iids[0]}`) ?? 0;
     const order = ['Lands', 'Creatures', 'Artifacts', 'Other'];
-    return [...by.values()].sort((x, y) => order.indexOf(x.section) - order.indexOf(y.section) || (x.disabled ? 1 : 0) - (y.disabled ? 1 : 0));
+    return [...by.values()].sort((x, y) => order.indexOf(x.section) - order.indexOf(y.section) || Number(!!x.alive) - Number(!!y.alive) || (x.disabled ? 1 : 0) - (y.disabled ? 1 : 0) || dearOf(x) - dearOf(y));
   }, [catalog]);
 
   const castOrActivateRef = useRef<((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void) | null>(null);
@@ -927,14 +934,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const up = faceUpCost(g.state, catalog.behaviourOf, iid);
       if (up && up.how !== 'manifest' && up.how !== 'cloak') {
         const d = why({ kind: 'cast' });
-        out.push({ label: 'Cast face down · {3}', hint: d ?? `a 2/2 with no name; turn it face up for ${up.cost}`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, faceDown: up.how as 'morph' }); } });
+        out.push({ label: 'Cast face down · {3}', hint: d ?? `a 2/2 with no name; turn it face up for ${faceUpWords(up)}`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, faceDown: up.how as 'morph' }); } });
       }
     }
     // Your face-down permanent: turn it face up (116.2b special action, no stack).
     if (zone === 'battlefield' && card.faceDown) {
       const up = faceUpCost(g.state, catalog.behaviourOf, iid, s.overlay.castOf?.[iid]?.faceDown);
       const d = s.stack.priority !== SEAT ? 'Wait until you have priority (116.2b)' : s.pending ? 'Answer the question first' : !up ? "It can't be turned face up (no morph or disguise; not a creature card)" : undefined;
-      out.push({ label: up ? `Turn face up · ${up.cost}` : 'Turn face up', hint: d ?? 'a special action: no stack', disabled: d, onPress: () => turnFaceUp(iid) });
+      out.push({ label: up ? `Turn face up · ${faceUpWords(up)}` : 'Turn face up', hint: d ?? 'a special action: no stack', disabled: d, onPress: () => turnFaceUp(iid) });
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).
     // …and the keywords that work from a hand, graveyard or command zone (cycling 702.29, unearth, eternalize, commander ninjutsu).
@@ -972,7 +979,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         out.push({ label: 'Mana', hint: ready.length ? `into your floating mana · ${ready.map((m) => makesWords(m.makes)).join(' or ')}` : mana[0].disabled, disabled: ready.length ? undefined : mana[0].disabled, onPress: () => setManaSheet(iid) });
       }
       face.abilities.forEach((a, index) => {
-        if (a.kind !== 'activated' || a.isManaAbility || (a.zone && a.zone !== 'battlefield') || doorLocked(card.chosen, a)) return;
+        // (708.2: a face-down permanent has none of its card's abilities.)
+        if (card.faceDown || a.kind !== 'activated' || a.isManaAbility || (a.zone && a.zone !== 'battlefield') || doorLocked(card.chosen, a)) return;
         const text = words.get(index) ?? 'Ability';
         const d = why({ kind: 'activate', index, face: card.faceIndex });
         out.push({ label: 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });

@@ -147,23 +147,28 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
           <Text style={styles.badgeText}>T</Text>
         </View>
       ) : null}
-      {types?.length ? (
-        <View style={[styles.types, { top: width * 0.03 }]} pointerEvents="none" accessibilityLabel={`${face.name} is also: ${types.map((t) => t.name).join(', ')}`}>
-          {types.slice(0, typeMax).map((t) => (
-            <View key={t.name} style={styles.typeChip}>
-              <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) * k }]} numberOfLines={1}>{t.name}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {keywords?.length ? (
-        <View style={[styles.keywords, { top: width * 0.16 }]} pointerEvents="none" accessibilityLabel={`${face.name}: ${keywords.map((k) => k.name).join(', ')}`}>
-          {keywords.slice(0, kwMax).map((k) => (
-            <View key={k.key} style={[styles.kwIcon, k.until ? styles.kwTemp : null, { minWidth: iconSize * 1.6, height: iconSize * 1.6, borderRadius: iconSize * 0.8 }]}>
-              <Text style={[styles.kwText, { fontSize: iconSize }, isManaGlyph(k.glyph) && { fontFamily: MANA_FONT }]}>{k.glyph}</Text>
-            </View>
-          ))}
-          {k > 1 && keywords.length > kwMax ? <Text style={[styles.kwMore, { fontSize: iconSize * 0.8 }]}>{`+${keywords.length - kwMax}`}</Text> : null}
+      {/* One column: a chip that needs two lines pushes the keyword icons down instead of lying under them. */}
+      {types?.length || keywords?.length ? (
+        <View style={[styles.topNotes, { top: width * (types?.length && !sick ? 0.03 : 0.16) }]} pointerEvents="none">
+        {types?.length ? (
+          <View style={styles.types} pointerEvents="none" accessibilityLabel={`${face.name} is also: ${types.map((t) => t.name).join(', ')}`}>
+            {types.slice(0, typeMax).map((t) => (
+              <View key={t.name} style={styles.typeChip}>
+                <Text style={[styles.badgeText, { fontSize: Math.max(7, Math.min(11, width * 0.12)) * k }, styles.typeText]} numberOfLines={k > 1 ? 3 : 2}>{t.short ?? t.name}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {keywords?.length ? (
+          <View style={styles.keywords} pointerEvents="none" accessibilityLabel={`${face.name}: ${keywords.map((k) => k.name).join(', ')}`}>
+            {keywords.slice(0, kwMax).map((k) => (
+              <View key={k.key} style={[styles.kwIcon, k.until ? styles.kwTemp : null, { minWidth: iconSize * 1.6, height: iconSize * 1.6, borderRadius: iconSize * 0.8 }]}>
+                <Text style={[styles.kwText, { fontSize: iconSize }, isManaGlyph(k.glyph) && { fontFamily: MANA_FONT }]}>{k.glyph}</Text>
+              </View>
+            ))}
+            {k > 1 && keywords.length > kwMax ? <Text style={[styles.kwMore, { fontSize: iconSize * 0.8 }]}>{`+${keywords.length - kwMax}`}</Text> : null}
+          </View>
+        ) : null}
         </View>
       ) : null}
       {shownCounters.length > 0 ? (
@@ -354,11 +359,13 @@ const createStyles = tableStyles((T) => ({
   badgeText: { fontFamily: T.fontMedium, color: T.text, fontSize: 10 },
   counterUp: { borderColor: T.online },
   counterDown: { borderColor: T.danger },
-  keywords: { position: 'absolute', left: 2, gap: 2, alignItems: 'flex-start' },
+  topNotes: { position: 'absolute', left: 2, right: 2, gap: 2 },
+  keywords: { gap: 2, alignItems: 'flex-start' },
   kwIcon: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   kwMore: { fontFamily: T.fontMedium, color: T.text, backgroundColor: T.overlay, borderRadius: 6, overflow: 'hidden', paddingHorizontal: 3 },
   kwTemp: { borderColor: T.accent },
-  types: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 2 },
-  typeChip: { backgroundColor: T.overlay, borderWidth: 1, borderColor: T.accent, borderRadius: 6, paddingHorizontal: 4 },
+  types: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 2 },
+  typeText: { textAlign: 'center' },
+  typeChip: { maxWidth: '100%', backgroundColor: T.overlay, borderWidth: 1, borderColor: T.accent, borderRadius: 6, paddingHorizontal: 4 },
   kwText: { fontFamily: T.fontMedium, color: T.text, textAlign: 'center' },
 }));

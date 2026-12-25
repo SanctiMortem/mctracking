@@ -8,43 +8,42 @@ Nothing here was tried on a real phone.
 
 ## The computer, before and after
 
-Same deals before (`464d3c5`) and after (final `rules/ai/`, commit `27c04aa`), counted by `rules/scripts/ai-audit.ts`, computer against
-computer. Total, and per 100 games.
+Same deals before (`464d3c5`) and after (`2bb3ff7`: this branch with develop `a9d91a6` merged in), counted by the same
+`rules/scripts/ai-audit.ts`, computer against computer, without Smart AI plans. Total, and per 100 games.
 
 | Count (per 100 games) | 2 players, before | after | 4 players, before | after |
 |---|---|---|---|---|
-| Games | 175 | 174 | 36 | 36 |
-| Abilities that did nothing | 232 (132.6) | 3 (1.7) | 43 (119.4) | 3 (8.3) |
-| Spells that did nothing | 28 (16.0) | 3 (1.7) | 4 (11.1) | 1 (2.8) |
-| Plays the engine refused | 354 (202.3) | 2 (1.1) | 30 (83.3) | 1 (2.8) |
-| Land in hand not played | 2 (1.1) | 8 (4.6) | 0 (0.0) | 0 (0.0) |
+| Games | 174 | 174 | 36 | 36 |
+| Abilities that did nothing | 232 (133.3) | 2 (1.1) | 43 (119.4) | 5 (13.9) |
+| Spells that did nothing | 28 (16.1) | 0 (0.0) | 4 (11.1) | 0 (0.0) |
+| Plays the engine refused | 354 (203.4) | 0 (0.0) | 30 (83.3) | 0 (0.0) |
+| Land in hand not played | 2 (1.1) | 6 (3.4) | 0 (0.0) | 0 (0.0) |
 | Castable commander held | 4 (2.3) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
-| Died with a useful blocker unused | 4 (2.3) | 2 (1.1) | 0 (0.0) | 0 (0.0) |
-| Attacker died for nothing | 4 (2.3) | 6 (3.4) | 0 (0.0) | 4 (11.1) |
-| Harm to its own things | 38 (21.7) | 1 (0.6) | 3 (8.3) | 0 (0.0) |
+| Died with a useful blocker unused | 4 (2.3) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
+| Attacker died for nothing | 4 (2.3) | 10 (5.7) | 0 (0.0) | 1 (2.8) |
+| Harm to its own things | 37 (21.3) | 1 (0.6) | 3 (8.3) | 0 (0.0) |
 | Bad discard | 0 (0.0) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
-| Mana made and lost | 106 (60.6) | 105 (60.3) | 33 (91.7) | 42 (116.7) |
-| Turn with nothing done, though it could | 1 (0.6) | 3 (1.7) | 0 (0.0) | 2 (5.6) |
-| Animated, then no attack | 131 (74.9) | 0 (0.0) | 33 (91.7) | 0 (0.0) |
-| Help given to an opponent | 35 (20.0) | 0 (0.0) | 28 (77.8) | 0 (0.0) |
-| Main phase lost to a refusal | 73 (41.7) | 0 (0.0) | 22 (61.1) | 0 (0.0) |
-| Small ability before a castable spell | 433 (247.4) | 5 (2.9) | 142 (394.4) | 1 (2.8) |
-| Attack tax not paid | 53 (30.3) | 4 (2.3) | 0 (0.0) | 0 (0.0) |
+| Mana made and lost | 105 (60.3) | 99 (56.9) | 33 (91.7) | 50 (138.9) |
+| Turn with nothing done, though it could | 1 (0.6) | 1 (0.6) | 0 (0.0) | 0 (0.0) |
+| Animated, then no attack | 131 (75.3) | 0 (0.0) | 33 (91.7) | 0 (0.0) |
+| Help given to an opponent | 35 (20.1) | 0 (0.0) | 28 (77.8) | 0 (0.0) |
+| Main phase lost to a refusal | 73 (42.0) | 0 (0.0) | 22 (61.1) | 0 (0.0) |
+| Small ability before a castable spell | 433 (248.9) | 8 (4.6) | 142 (394.4) | 1 (2.8) |
+| Attack tax not paid | 53 (30.5) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
 | No attack while dominating | 3 (1.7) | 0 (0.0) | 33 (91.7) | 0 (0.0) |
+| Haste creature cast, no attack, no reason | 2 (1.1) | 3 (1.7) | 4 (11.1) | 2 (5.6) |
+| Haste creature held, with a reason | 29 (16.7) | 40 (23.0) | 3 (8.3) | 11 (30.6) |
+| Lands and nothing else, castable spell in hand | 4 (2.3) | 0 (0.0) | 1 (2.8) | 0 (0.0) |
 
-- Games with at least one of these (mana lost aside): **136 of 174 before, 24 after** with 2 players; **34 of 36 before, 10
-  after** with 4.
-- Two players: all 174 end in a win (17.1 turns on average; before, 173 wins and 17.8 turns).
-- Left out of "after": seed 4 (Toph, Hardheaded Teacher against Landing Party). Scute Swarm passes 1,000 permanents and each step takes 6
-  to 10 s, so it was never finished.
-- Oran-Rief, the owner's example: 36 useless activations in the 175 games before, none after.
-- Not better: mana lost (much of it from creatures and lands that make many at once). Worse, small: attackers that die for
-  nothing (6 and 4 games' worth, because it attacks more) and lands not played. Aggressive Mining, which forbids land plays,
-  explains the ones that were checked.
-- "Attack tax not paid": fixed after this count (PC-67): the computer names the sources with its yes and the engine taps
-  them. For people a tax stays on their word, with a public note (B06-12, J-79).
-- In 4-player games 10 of 36 end within 30 turns (12 before): attacking more did not make them shorter.
-- Decision time: 1.15 to 1.35 times the start's (three measurements on a busy Mac; median under 1 ms).
+- Games with at least one of these (mana lost and "held, with a reason" aside): **138 of 174 before, 22 after** with 2 players;
+  **34 of 36 before, 7 after** with 4.
+- Per own turn, 2 players: 3.69 mana spent and 0.91 cards cast before, 4.32 and 1.17 after. 4 players: 3.06 and 0.79, then 3.89 and 1.08.
+- Two players: 174 wins, 16.7 turns on average (173 wins, 17.8 turns). Four: 13 of 36 end within 30 turns (12).
+- Oran-Rief, the owner's example: 36 useless activations before, none after.
+- Not better: mana lost with 4 players. Worse, small: attackers that die for nothing (10 games' worth; it attacks more) and lands not played (Aggressive Mining, which forbids it, in those that were checked).
+- Decision time: 1.15 to 1.35 times the start's before the merge (busy Mac, median under 1 ms); not measured again on the merged code.
+- Left out of both: seed 4 (Toph, Hardheaded Teacher against Landing Party). After the changes Scute Swarm passes 1,000 permanents and
+  each step takes 6 to 10 s, so it was never finished.
 
 ## How the computer decides now
 
@@ -96,7 +95,15 @@ computer. Total, and per 100 games.
 | PC-65 | Reanimation with an empty graveyard, zero tokens, accepting "draw by hand" | fixed |
 | PC-66 | Blocks ignored double strike; several blockers against a trampler | fixed; trample with deathtouch open |
 | PC-67 | A tax on attacking agreed to and never paid | fixed: only attackers it can pay for together, never tapping an attacker for it; really paid |
-| PC-68 | Lands that are creatures (earthbent, Life and Limb) tapped for mana before others | fixed for everybody: one order (`tapReluctance`), used only for what nothing else can pay |
+| PC-68 | Lands that are creatures (earthbent, Life and Limb) tapped for mana before others | fixed for everybody: one order (`tapReluctance`): only for what other sources can't pay, a Treasure before them unless they lose little (a 1/1 Forest) |
+| PC-68 | Automatic payment tapped lands that are creatures first (earthbend, Life and Limb) | fixed for everyone: plain lands, rocks and mana creatures, small creature-lands, Treasures, creature-lands worth keeping |
+| PC-69 | A haste creature with an attack trigger stayed home (Raph & Mikey) | fixed: it feared a double block and gave the trigger no value |
+| PC-72 | Counted its own tapped creatures as blockers for the next turn | fixed |
+| PC-70 | Paying for a hideaway card that was played already, or a land it can't play now | fixed; a condition that is false was skipped already |
+| PC-71 | Lands and nothing else: cards its plan holds, mana that costs a life never counted, +1/−1 Equipment never cast, Atla attacking instead of making an Egg, a kicker it can't pay | fixed; the audit's `no_development` counts it |
+| PC-73 (computer) | Lands that are creatures (Life and Limb) sent to attack and block as if worth nothing | fixed: weighed as lands (`landKeep`), risked only to win or stay alive |
+| PC-74 (computer) | Yes for ever to a "you may" that changes nothing (Yedora, Life and Limb, their Elesh Norn) | fixed: no after three rounds (733.3), or a hundred times in a turn |
+| PC-75 (computer) | Removal cast with only its own creature as a legal target (shroud on theirs) | fixed: asks the engine for the legal targets; modal spells not covered |
 
 **Ninjutsu, from the owner's game** ("the bot had the chance to do a ninjutsu to a 5/5 dragon that was unblocked and didn't").
 Rebuilt with the real cards, since his game wasn't saved. The computer most likely never weighed it properly: it compared power
@@ -132,17 +139,16 @@ main 1. After: 9 ninjutsu in 26 chances (7 in 31 before), 5 lost to mana spent e
 | PC-64 | A question's public part carried ids of hidden cards (a card just found) to the other seats | fixed |
 | PC-49b | A delayed trigger vanished when its permanent had left | fixed |
 
-Left to the judges council: every payment made while something resolves (Torment of Hailfire, attack taxes, ward), the
-"tap two" question, the false loop note.
+Payments made while something resolves (Torment of Hailfire, ward) and the "tap two" question came from the judges council.
 
 ## Engine health
 
 | Run | Before (`464d3c5`) | After |
 |---|---|---|
-| 2 players, seeds 1 to 175 | 174 wins, 1 turn limit, 0 stalls, 0 exceptions; 1 crash inside the engine (seed 149, PC-15), caught and shown as refusals | 174 games: 174 wins, 0 stalls, 0 stuck, 0 exceptions (seed 4 left out) |
+| 2 players, seeds 1 to 175 | 174 wins, 1 turn limit, 0 stalls, 0 exceptions; 1 crash inside the engine (seed 149, PC-15), caught and shown as refusals | 174 games: 174 wins, 0 stalls, 0 stuck, 0 exceptions, 0 refusals (seed 4 left out) |
 | 2 players, seeds 2001 to 2030, 8 s limit on | 28 wins, 1 turn limit, **1 stuck** (seed 2001, PC-17) | seed 2001 ends in a win |
-| 4 players, computer seats, seeds 1001 to 1036, 30 turns | 12 wins, 24 turn limits, 0 stalls, 0 stuck, 0 exceptions | 10 wins, 26 turn limits, 0 stalls, 0 stuck, 0 exceptions |
-| 4 players, judge simulation, all 35 decks | seeds 301 to 309: 9 winners, 0 stuck, 0 exceptions | seeds 311 to 318 and 320, same line-ups: 9 winners, 0 stuck, 0 exceptions |
+| 4 players, computer seats, seeds 1001 to 1036, 30 turns | 12 wins, 24 turn limits, 0 stalls, 0 stuck, 0 exceptions | 13 wins, 23 turn limits, 0 stalls, 0 stuck, 0 exceptions, 0 refusals |
+| 4 players, judge simulation, all 35 decks | seeds 301 to 309: 9 winners, 0 stuck, 0 exceptions | seeds 321 to 329, same line-ups, merged code: 9 winners, 0 stuck, 0 exceptions, slowest step 0.5 s (and 9 more, seeds 311 to 320, before the merge) |
 
 - Five more games first read as "engine stuck" (seeds 91, 119, 134, 144, 149). The limit is 8 s of clock time and the
   Mac was overloaded; with a longer limit all five end in a win. `ai-audit.ts` raises the limit for that reason.
@@ -170,15 +176,17 @@ turn. Details in `docs/ENGINE_HANDOFF.md`.
 - **Huge boards**: one Scute Swarm resolution still costs 40 ms or more here and more on a phone; very big landfalls take
   several passes. Seed 4 above.
 - **Computer**: trample with deathtouch when blocking; a copied spell's new target can be its own legend; Yuriko held for
-  ninjutsu and the mana spent on something else (seed 8 turn 16); Hell to Pay on its own creature (seed 127); Skullclamp not cast
-  (seeds 66, 1001); abilities that change nothing on The Irencrag, Mosswort Bridge, Ugin's Labyrinth.
-- **Secret Tunnel**: its default pair of targets is refused when the creatures share no type.
+  ninjutsu and the mana spent on something else (seed 8 turn 16); Hell to Pay on its own creature (seed 127); abilities that
+  change nothing on The Irencrag, Ugin's Labyrinth, Conduit of Worlds, Staff of Domination (7 times in 210 games).
 - **Tokens**: "instead" isn't applied to tokens made by a copy effect; with more than four such effects only the first 24 orders
   are offered.
 - **Table games**: any seat can cancel another seat's question (older than this work).
-- An ordinary ability whose source was blinked in response still finds the returned card.
-- By hand still: Archpriest of Shadows (battle), Locke, Calix, Elegy Acolyte, Agadeem's Awakening, Worldsoul's Rage, Conduit of
-  Worlds, Smuggler's Surprise, Lazotep Quarry, The Brothers' War, Firebender Ascension, There and Back Again.
+- **Spanish**: about half of the different question texts seen in games (819 of 1,723, before the last merge) are still in English, as
+  on develop; "1 vidas" for 1 life.
+- By hand, seen in the merged games: The Brothers' War, Silent Arbiter (the limit is applied; the note stays), There and Back Again,
+  Karmic Justice, Ugin the Ineffable (looking at the exiled card), Mana Drain's later mana, The Aetherspark. Seen before the merge and
+  not rechecked: Archpriest of Shadows, Locke, Calix, Elegy Acolyte, Agadeem's Awakening, Worldsoul's Rage, Smuggler's Surprise,
+  Lazotep Quarry, Firebender Ascension.
 - The pause on the real Cloudflare server, the share sheet and speed on a real phone: not tried.
 
 ## Decisions taken
@@ -189,10 +197,34 @@ turn. Details in `docs/ENGINE_HANDOFF.md`.
 - A library search that finds nothing isn't counted as its mistake.
 - Shuffles and dice in games against the computer come from a recorded seed, so a log replays the same.
 
+## Merging with the judges council
+
+Both councils fixed some of the same things. One implementation of each was kept (merges `d4343bb`, `5fa3da2`, `2bb3ff7`).
+
+| Topic | Kept |
+|---|---|
+| Pause of a long pile of triggers (PC-16, J-119) | Ours: time and work, for the whole step. From theirs: only once something has resolved |
+| A card that can't enter (PC-17, J-117) | Theirs. Ours only keeps later instructions off that card |
+| Spacecraft crash, layer dependencies (PC-15, J-115, J-118) | Both: their order, on our faster steps |
+| Land types in others' questions (PC-19, J-116) | Ours, it covers more |
+| Proliferate wording (PC-63, J-120) | The same text; one copy |
+| Payments while something resolves | Theirs; the computer picks sources through our `pay.ts` |
+| Additional costs (PC-02, PC-45, J-casting) | Both |
+| Tokens and doublers (PC-03 to PC-06, J-replace-04, J-open-05) | Both; one "board so far" |
+| Last-known information (PC-11, PC-49b, J-zones) | Both, in one check |
+| Question words (PC-40 to PC-44, sims-07) | Ours, with their counts |
+| Static abilities in effect | Their function, our cache |
+| Priority after a land drop | Theirs (116.3): triggers from a land take one pass more |
+| Homeward Path for the computer | Theirs, as a rule by kind of effect |
+| Order of lands when paying | One order (PC-68) for the sheet, the engine and the computer |
+
+After the merge the cached layers and statics were compared again with fresh ones: 12,552 states, all decks, no difference.
+
 ## Signature interactions, per deck
 
-Results are as first played, before the fixes: 156 interactions, 120 OK, 14 wrong, 3 by hand, 19 unclear questions, no
-crash and no stall. The findings above say what was fixed since; Torment of Hailfire went to the judges council.
+Results as first played, before any fix: 156 interactions, 120 OK, 14 wrong, 3 by hand, 19 unclear questions, no crash and no
+stall. The 36 that weren't OK were played again on the merged code: **35 OK**, and the last one (the loop note of Exquisite Blood
+and Sanguine Bond, which called a winning loop a draw) was reworded afterwards. 15 that were OK, of 15 decks, still are.
 
 | Deck (commander) | Interaction | Result when played | Finding |
 |---|---|---|---|

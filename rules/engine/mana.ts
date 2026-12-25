@@ -188,7 +188,7 @@ export interface ManaSource {
   makes: ManaPool;
   /** For a source that makes one of several colours (a dual land, any colour): the colours it can make. */
   options?: ManaKey[];
-  /** The order to tap in (manaSources.ts, tapReluctance): lands, creatures and artifacts that stay, ones that go away (Treasures), lands that are creatures now. */
+  /** The order to tap in (manaSources.ts, tapReluctance): lands, creatures and artifacts that stay, small creature-lands, ones used up (Treasures), the other creature-lands. */
   rank: number;
 }
 
@@ -242,20 +242,25 @@ export function sourcesCover(pool: ManaPool | undefined, cost: CostParts, source
   return !!payFromPool(have, cost);
 }
 
-/** The rank of a land that is a creature now, and up: tapped only for what nothing else can pay. */
+/**
+ * The ranks tapped only for what the ones before can't pay, in this order: a land that is a creature now and loses little
+ * by it (SMALL_CREATURE_LAND), a source used up for good (USED_UP: a Treasure), a creature-land worth more (CREATURE_LAND).
+ */
+export const SMALL_CREATURE_LAND_RANK = 5;
+export const USED_UP_RANK = 8;
 export const CREATURE_LAND_RANK = 10;
 
 /**
- * What `solve` finds with the fewest lands that are creatures: none when the other sources can pay (a dual pays the {G},
- * not the Forest that could attack); else only those it can't do without, the ones that lose least first.
+ * What `solve` finds with the fewest of those: none when the other sources can pay (a dual pays the {G}, not the Forest
+ * that could attack, nor a Treasure); else only the ones it can't do without, the least to give up first.
  */
-export function sparingCreatureLands<S extends ManaSource>(sources: S[], solve: (from: S[]) => ManaSource[] | null): ManaSource[] | null {
+export function sparing<S extends ManaSource>(sources: S[], solve: (from: S[]) => ManaSource[] | null): ManaSource[] | null {
   const all = solve(sources);
-  if (!all?.some((s) => s.rank >= CREATURE_LAND_RANK)) return all;
-  const others = sources.filter((s) => s.rank < CREATURE_LAND_RANK);
+  if (!all?.some((s) => s.rank >= SMALL_CREATURE_LAND_RANK)) return all;
+  const others = sources.filter((s) => s.rank < SMALL_CREATURE_LAND_RANK);
   let used: S[] = [];
   let got = solve(others);
-  for (const s of sources.filter((x) => x.rank >= CREATURE_LAND_RANK).sort((a, b) => a.rank - b.rank)) {
+  for (const s of sources.filter((x) => x.rank >= SMALL_CREATURE_LAND_RANK).sort((a, b) => a.rank - b.rank)) {
     if (got) break;
     used.push(s);
     got = solve([...others, ...used]);
@@ -270,7 +275,7 @@ export function sparingCreatureLands<S extends ManaSource>(sources: S[], solve: 
 
 /** Pick the simplest set of sources that, with the pool, covers the cost (null when they can't). */
 export function suggestSources(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
-  return sparingCreatureLands(sources, (from) => simplest(pool, cost, from));
+  return sparing(sources, (from) => simplest(pool, cost, from));
 }
 
 function simplest(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {

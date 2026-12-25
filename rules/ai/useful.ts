@@ -40,6 +40,8 @@ export interface UsefulCtx {
    * put the very card into a zone a later effect looks at: such zones are then not judged (useful).
    */
   costs?: Cost[];
+  /** May this seat still play a land this turn? (Unknown when left out.) */
+  landPlay?: () => boolean;
 }
 
 /** Quantifiers whose objects are "any that fit" (each, a, up to, target…): none fitting → nothing to act on. */
@@ -265,6 +267,7 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       return seats && zoneSize(seats, 'library', cx) === 0 ? 'the library is empty' : null;
     }
     case 'search_library': return searchNothing(e, cx);
+    case 'cast_free': return hiddenNothing(e, cx);
     case 'shuffle': return null;
     case 'counter_spell': case 'copy_spell': case 'change_targets':
       return (cx.view.rules as { stack?: { items?: unknown[] } } | undefined)?.stack?.items?.length ? null : 'nothing on the stack';
@@ -312,12 +315,14 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       return only ? 'only a card type for the turn' : none(e.what, 'nothing fits (becomes)');
     }
     case 'rule': {
-      // "Each player gains control of what they own": nothing when everything is with its owner.
-      const x = e.rule as { kind?: string; who?: string };
-      if (x.kind === 'control' && x.who === 'its_owner') {
-        return cx.view.players.some((p) => p.zones.battlefield.some((i) => cx.view.cards[i] && cx.view.cards[i].controller !== cx.view.cards[i].owner)) ? null : 'everything is with its owner';
+      if (e.rule.kind !== 'control') return null;
+      const { who } = e.rule, what = e.rule.what;
+      // "Each player gains control of all creatures they own" (Homeward Path): only for one of mine somebody else has.
+      if (who === 'its_owner') {
+        return fittingCount({ ...what, owner: 'you', controller: 'opponent' } as ObjectSpec, cx) === 0 ? 'nobody has one of mine' : null;
       }
-      return null;
+      // Giving a permanent away, and nothing else: never.
+      return who === undefined || who === 'you' ? null : 'it only gives a permanent away';
     }
     default:
       if (ON_OBJECTS.has(e.kind)) {
@@ -331,6 +336,23 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       // Mana, life, tokens, extra turns, anything else: may well do something.
       return null;
   }
+}
+
+/**
+ * "You may play the exiled card" of a permanent that exiled one (hideaway, 702.75a): nothing once that card has left
+ * exile, nor with a land there and no land play left (305.2b). What the engine links to the permanent is what counts.
+ */
+function hiddenNothing(e: Extract<Effect, { kind: 'cast_free' }>, cx: UsefulCtx): string | null {
+  const src = cx.sourceIid;
+  if (e.what.zone !== 'exile' || (e.what.quantifier !== 'that' && e.what.exiledWith !== 'this') || !src) return null;
+  // (Asked in the middle of a resolution: what that resolution exiled isn't on the table yet.)
+  if ((cx.view.rules as { pending?: unknown } | undefined)?.pending || !cx.view.players.some((p) => p.zones.battlefield.includes(src))) return null;
+  const o = cx.ev.overlay;
+  const linked = new Set([...(o.hidden?.[src] ? [o.hidden[src]] : []), ...Object.entries(o.exiledWith ?? {}).filter(([, s]) => s === src).map(([i]) => i)]);
+  const held = cx.view.players.flatMap((p) => p.zones.exile).filter((i) => linked.has(i));
+  if (!held.length) return 'no card is exiled with it';
+  const land = (i: string) => { const c = cx.view.cards[i], d = c && !isPlaceholder(i) ? cx.view.defs[c.defId] : undefined; return /\bLand\b/.test((d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '').split(' // ')[0].split(' — ')[0]); };
+  return held.every(land) && (e.mode !== 'play' || cx.landPlay?.() === false) ? 'the card exiled with it is a land it can\u2019t play now' : null;
 }
 
 /** A library search: nothing to find in an empty library, or in one whose every card the computer knows and none fits. */

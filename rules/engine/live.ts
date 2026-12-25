@@ -17,7 +17,7 @@
 import { publicName } from '@/game/faceDown';
 import { twinsAmong } from '@/game/tokenGroups';
 import { canSee, swapEventSeats } from '@/game/view';
-import { faceUpCost } from './faceDown';
+import { faceUpCost, faceUpWords } from './faceDown';
 import { byHand, type HandEdit } from './byHand';
 import { apply, commanderTax } from '@/game/core';
 import { defaultRng, rollForFirst, shuffled, type Rng } from '@/game/actions';
@@ -1859,7 +1859,7 @@ class Live {
    * put on the stack now (a required target with no legal choice; a modal one with fewer choosable modes than it
    * needs), or null. Also the modes that can't be chosen, each with why. For the computer and the pay sheet.
    */
-  targetCheck(seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string> } {
+  targetCheck(seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string>; legal?: { effectIndex: number; min: number; among: string[] }[] } {
     const card = this.table.cards[iid];
     const b = card ? this.behaviourOf(card.copyOf ?? card.defId) : null;
     const ab = b?.faces[face]?.abilities[index];
@@ -1872,12 +1872,14 @@ class Live {
       return { problem: free < Math.max(1, modal.min) ? this.noModesWhy(unavailable) : null, unavailable };
     }
     const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets: {} }), id: '__check' } as StackItem;
+    const legal: { effectIndex: number; min: number; among: string[] }[] = [];
     for (const slot of targetSlots(item.effects)) {
-      if (slot.kind === 'player' || slot.min <= 0) continue;
-      const n = this.candidatesOf(item, slot).length;
+      if (slot.kind === 'player') continue;
+      const among = this.candidatesOf(item, slot), n = among.length;
+      legal.push({ effectIndex: slot.effectIndex, min: slot.min, among });
       if (n < slot.min) return { problem: n ? `it needs ${slot.min} legal targets and there ${n === 1 ? 'is' : 'are'} only ${n} (601.2c)` : 'no legal target for it (601.2c)', unavailable: {} };
     }
-    return { problem: null, unavailable: {} };
+    return { problem: null, unavailable: {}, legal };
   }
 
   private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo): Record<string, string> {
@@ -2802,7 +2804,11 @@ class Live {
     if (!ways) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
     const was = publicName(this.table, iid);
     // 701.40c-d, 701.58c-d: a manifested or cloaked card with morph or disguise: either way, its controller's choice.
-    const up = ways.other && ways.other.cost !== ways.cost && Number(this.choose({ kind: 'choose_option', seat, options: [`Its ${ways.how} cost ${ways.cost}`, `Its mana cost ${ways.other.cost}`], text: `${this.table.players[seat]?.name}: turn ${was} face up — pay which cost?` })) === 1 ? ways.other : ways;
+    const up = ways.other && ways.other.cost !== ways.cost && Number(this.choose({ kind: 'choose_option', seat, options: [`Its ${ways.how} cost ${faceUpWords(ways)}`, `Its mana cost ${ways.other.cost}`], text: `${this.table.players[seat]?.name}: turn ${was} face up — pay which cost?` })) === 1 ? ways.other : ways;
+    // A cost that isn't mana is paid first: one that can't be paid refuses the whole action (118.3).
+    const otherCosts = up === ways ? ways.costs : undefined;
+    const others = otherCosts?.length ? this.payCosts(seat, iid, otherCosts, was, pay) : [];
+    if (others.length) this.settleCosts(others);
     this.tapSources(seat, pay);
     this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short, for: { kind: 'face_up', iid } });
     this.specialAction(seat);
@@ -4852,7 +4858,7 @@ function untouched(table: TableState): boolean {
  * legal choice now (601.2c, 602.2b), and which of its modes can't be chosen (700.2a). Pure; nothing is applied.
  * `face`/`index`: the ability (a spell's own `spell` ability for a card in hand). No engine running: nothing known.
  */
-export function targetCheck(table: TableState, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string> } {
+export function targetCheck(table: TableState, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string>; /** What each of its targets may legally be now, shroud, hexproof and protection counted (not worked out for modes). */ legal?: { effectIndex: number; min: number; among: string[] }[] } {
   const snap = snapshotOf(table);
   if (!snap) return { problem: null, unavailable: {} };
   try { return new Live(table, snap, behaviourOf).targetCheck(seat, iid, face, index); } catch { return { problem: null, unavailable: {} }; }

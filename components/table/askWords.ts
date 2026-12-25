@@ -32,7 +32,9 @@ const SHAPES: [RegExp, string][] = [
   [/^(.+), target which player\?$/i, 'ask.targetPlayer'],
   [/^choose X for (.+)$/i, 'ask.chooseX'],
   [/^kick (.+)\?$/i, 'ask.kick'],
-  [/^choose a target for ([^(]+)$/i, 'ask.targetFor'],
+  // (What it is for may have brackets of its own: "Volley — any target (deal 4 damage divided as you choose …)".)
+  [/^choose a target for (.+?) \(before its cost is paid\)(.*)$/i, 'ask.targetBeforeCost'],
+  [/^choose a target for (.+)$/i, 'ask.targetFor'],
   [/^order your triggers\b.*$/i, 'ask.orderTriggers'],
   [/^discard (\d+) — your maximum hand size is (\d+)$/i, 'ask.handSize'],
 ];
@@ -65,7 +67,8 @@ export function askSub(text: string, kind: string | undefined, order: boolean): 
 /**
  * The engine's notes that ask the players to DO something. It words every one of those as "… by hand", "check …"
  * or "the engine can't / doesn't …" (rules/engine/live.ts asInstruction); the rest only report what it did.
+ * One more is shown: a trigger with no legal target (603.3d), or it looks as if the card did nothing.
  */
 export function notesToDo(notes: string[]): string[] {
-  return notes.filter((n) => !/^By hand: /.test(n) && /by hand|\bcheck\b|the engine |keep it in mind|\bremember\b/i.test(n)).map(plainWords);
+  return notes.filter((n) => !/^By hand: /.test(n) && /by hand|no legal target, so the trigger is removed|\bcheck\b|the engine |keep it in mind|\bremember\b/i.test(n)).map(plainWords);
 }
