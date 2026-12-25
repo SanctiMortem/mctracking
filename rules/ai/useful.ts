@@ -441,7 +441,9 @@ export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | 
       case 'discard': {
         if (c.what?.quantifier === 'this') break;
         const n = amountNow(c.amount, cx);
-        const hand = (cx.view.players[cx.seat]?.zones.hand ?? []).filter((i) => i !== cx.sourceIid).length;
+        // ("Discard a land card", retrace: only cards of that type count.)
+        const types = c.what?.types ?? [];
+        const hand = (cx.view.players[cx.seat]?.zones.hand ?? []).filter((i) => i !== cx.sourceIid && (!types.length || types.some((t) => new RegExp(`\\b${t}\\b`, 'i').test(cx.view.defs[cx.view.cards[i]?.defId]?.typeLine ?? '')))).length;
         if (n !== null && hand < n) return 'not enough cards to discard';
         break;
       }

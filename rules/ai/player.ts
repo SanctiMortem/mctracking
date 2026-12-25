@@ -2700,6 +2700,13 @@ export class AiPlayer implements Opponent {
           const why = costProblem(kc, cx) ?? (kc.every(small) ? null : 'nothing small enough to give up');
           if (why) { set(`don't kick it (${why})`); return false; }
         }
+        // One that is mana: only with the mana for both, since a kicker left short takes the whole cast back (601.2h).
+        const km = kc.map((x) => (x.kind === 'mana' ? x.mana : '')).join('');
+        if (kicked && km) {
+          const x = this.pendingX ?? 0;
+          const both = spellCost(this.ev(view), this.behaviourOf, this.seat, kicked, x, null, [{ mana: km, label: 'kicker' }]);
+          if (both && !payFromPool(s.pool?.[String(this.seat)], both.parts) && !this.pick(view, both.parts, [{ kind: 'spell', iid: kicked }])) { set("don't kick it (not enough mana for both)"); return false; }
+        }
         // Life for a land that would enter untapped: only when its mana is used this turn.
         if (/\blife\b/i.test(q.costs) && /\benter untapped\b/.test(q.text) && view.activeSeat === this.seat && me.life > 14) {
           const land = me.zones.hand.find((i) => landCard(view, i) && q.text.includes(this.nameOf(view, i)));
