@@ -144,6 +144,13 @@ describe('loops', () => {
     // Better than last time in one thing, but the table was like this before: round and round.
     expect(r.may('a', [1, 2])).toBe(false);
   });
+  it('with a table full of permanents it stops growing the board, but still finishes the opponent', () => {
+    const many = (pyre: boolean) => scene([], ['Forest', 'Hatcher', ...(pyre ? ['Pyre', 'Phoenix', 'Again'] : []), ...Array<string>(62).fill('Mouse')], ['Colossus']);
+    expect(decide(scene([], ['Forest', 'Hatcher', 'Pyre'], ['Colossus']))).toMatchObject({ kind: 'activate' });
+    const full = many(true), did = decide(life(full, 1, 3000)) as { iid?: string };
+    expect(did.iid).toBe(full.field('Pyre')[0]);
+    expect(decide(life(many(false), 1, 3000))?.kind).toBe('pass');
+  });
   it('life beyond what matters is no progress', () => {
     const g = scene([], ['Forest']);
     const cx = (n: number) => ({ view: life(g, 0, n).t, seat: 0, mine: [], mana: 0 }) as unknown as EngineCx;

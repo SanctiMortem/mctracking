@@ -640,7 +640,8 @@ const powered = (effects: Effect[], p: number): Effect[] => effects.map((e) => {
  */
 function cashIn(b: Board, item: StackItem | null, lost: Loss[]): Play[] {
   // Once a card and turn, and not many in all: one that comes back when it dies would be fed for ever.
-  if (!lost.length || (b.given.get('fed') ?? 0) >= 12) return [];
+  // (Nor with a table full of permanents: what is lost is little, and each death may set off dozens of triggers.)
+  if (!lost.length || (b.given.get('fed') ?? 0) >= 12 || field(b).filter((i) => mineIs(b, i)).length > 60) return [];
   const ways = outlets(b);
   if (!ways.length) return [];
   const going = new Map(lost.map((l) => [l.iid, l]));

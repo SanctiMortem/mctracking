@@ -216,8 +216,8 @@ describe('the merged player', () => {
   // The first of these to attack each turn: untap the team, another combat. (Position G-41: the lethal play before the bigger card.)
   const FURY = rec('War Fury', [{ kind: 'triggered', event: { on: 'attack_declared', who: 'you' }, firstTimeEachTurn: true, effects: [{ kind: 'untap', what: { quantifier: 'each', types: ['creature'], controller: 'you' } }, { kind: 'extra_combat' }] } as unknown as Ability]);
   const cards: Record<string, CardSpec> = { ...CARDS, 'War Fury': ['Creature — Barbarian', '', ['2', '2'], 5, '{4}{G}'], 'Heart Trap': ['Enchantment', '', undefined, 4, '{3}{G}'], Boss: ['Creature — Elf', '', ['6', '6'], 4, '{3}{G}'], Denial: ['Instant', '', undefined, 1, '{G}'], Growth: ['Sorcery', '', undefined, 1, '{G}'] };
-  // At the beginning of your upkeep, if an opponent controls three or more creatures, draw four cards.
-  const TRAP = rec('Heart Trap', [{ kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'your' }, condition: { kind: 'controls', who: 'opponent', what: { quantifier: 'a', types: ['creature'] }, atLeast: 3 }, effects: [{ kind: 'draw', who: 'you', amount: 4 }] } as unknown as Ability]);
+  // At the beginning of your upkeep, if an opponent controls three or more creatures, draw five cards.
+  const TRAP = rec('Heart Trap', [{ kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'your' }, condition: { kind: 'controls', who: 'any_opponent', what: { quantifier: 'a', types: ['creature'] }, atLeast: 3 }, effects: [{ kind: 'draw', who: 'you', amount: 5 }] } as unknown as Ability]);
   const recs = { ...RECS, 'War Fury': FURY, 'Heart Trap': TRAP, Denial: spell('Denial', [{ kind: 'counter_spell', what: { quantifier: 'target', noun: 'spell' } }]), Growth: spell('Growth', [{ kind: 'draw', who: 'you', amount: 1 }]) };
   const at = (hand: string[], field: string[], theirs: string[], life: number) => {
     const g = table(cards, [[...field, ...hand], theirs], recs);

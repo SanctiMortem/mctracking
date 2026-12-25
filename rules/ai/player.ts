@@ -165,6 +165,9 @@ export function copiesFound(effects: unknown): boolean {
   return j.includes('"search_library"') && /"copyOf":\{"quantifier":"that"/.test(j);
 }
 
+/** With more permanents than this it stops growing its board with abilities. */
+const PLENTY = 60;
+
 export class AiPlayer implements Opponent {
   readonly weights: Weights;
   private readonly rng: Rng;
@@ -2307,7 +2310,10 @@ export class AiPlayer implements Opponent {
   /** The best play of its engines now; before `cast` only when it brings more, or both can be paid for. */
   private enginePlay(view: TableState, s: RulesSnapshot, chars: CharsOf, cast: RulesAction | null): RulesAction | null {
     this.combatMaths(view);
-    const list = plays(this.host(view, s, chars));
+    let list = plays(this.host(view, s, chars));
+    // Enough is enough: with this many permanents one more round of a loop wins nothing (and one whose tokens copy
+    // themselves doubles the table each time), unless it takes something from the opponent.
+    if (this.mineOf(view).length > PLENTY) list = list.filter((p) => { const a = this.now(view, p.iid)?.faces[view.cards[p.iid]?.faceIndex ?? 0]?.abilities[p.index]; return a?.kind === 'activated' && flat(a.effects).some((e) => ['damage', 'lose_life', 'mill'].includes(e.kind)); });
     if (!list.length) return null;
     if (cast?.kind !== 'cast') return this.play(view, list[0]);
     const worth = this.castWorth(view, cast.iid);
@@ -2350,7 +2356,7 @@ export class AiPlayer implements Opponent {
         return this.play(view, { ...again.play, pay });
       }
     }
-    const best = combatPlays(this.host(view, s, chars), blocks)[0];
+    const best = combatPlays(this.host(view, s, chars), blocks).filter((p) => !p.food || this.mineOf(view).length <= PLENTY)[0];
     if (!best) return null;
     if (best.times > 1) this.boostLeft = { play: best, times: best.times - 1 };
     return this.play(view, best);
