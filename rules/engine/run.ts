@@ -436,7 +436,7 @@ export function applyTableEvents(
         // the turn that comes with the move is part of it.
         const next = events.slice(i + 1).findIndex((x) => x.type === 'move');
         const turned = events.slice(i + 1, next < 0 ? undefined : i + 1 + next).find((x) => x.type === 'transform' && x.iid === iid);
-        const o = info(turned ? applyRecorded(t, turned) : t, iid)!;
+        const o = info(turned ? apply(t, turned) : t, iid)!; // (only looked at here: its own event still comes)
         happened.push({ kind: 'enters', obj: o, from });
         if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: o });
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });

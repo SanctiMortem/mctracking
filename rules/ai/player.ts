@@ -351,7 +351,7 @@ export class AiPlayer implements Opponent {
       const ch = this.charsOf(view)(iid);
       const printed = JSON.stringify(own?.faces[view.cards[iid]?.faceIndex ?? 0]?.abilities.flatMap((x) => (x.kind === 'keyword' ? [x.name.toLowerCase()] : [])) ?? []);
       // 305.6: a land that has another land type now (Forests everywhere) taps for that mana too.
-      const typed = (l?: string) => (l?.split(' — ')[1] ?? '').split(' ').filter((x) => /^(Plains|Island|Swamp|Mountain|Forest)$/.test(x)).join();
+      const typed = (l?: string | null) => (l?.split(' — ')[1] ?? '').split(' ').filter((x) => /^(Plains|Island|Swamp|Mountain|Forest)$/.test(x)).join();
       const c = view.cards[iid], def = c && view.defs[c.copyOf ?? c.defId];
       const same = !c?.faceDown && typed(ch?.typeLine) === typed(def?.faces?.[c?.faceIndex ?? 0]?.typeLine ?? def?.typeLine) && !m.gives && !m.touched.has(iid) && !ch?.noAbilities && !ch?.keywords.some((k) => / /.test(k) && !printed.includes(k.split(' ')[0].toLowerCase()));
       b = same ? own : withAllGranted(m.ev, this.behaviourOf, iid, own);

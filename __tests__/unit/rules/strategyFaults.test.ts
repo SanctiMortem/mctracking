@@ -114,6 +114,7 @@ describe('S-05: a card played with its land face up enters as a land (712.12, 60
     const s = scene([{ battlefield: ['Tireless Provisioner'], hand: ['Khalni Ambush // Khalni Territory'] }, {}]);
     s.act({ kind: 'play_land', seat: 0, iid: s.t.players[0].zones.hand[0] } as never); s.drain();
     expect(inZone(s, 'Food', 'battlefield') + inZone(s, 'Treasure', 'battlefield')).toBe(1);
+    expect(s.chars(s.find('Khalni Ambush // Khalni Territory', 0, 'battlefield'))!.typeLine).toBe('Land');
   });
 });
 
