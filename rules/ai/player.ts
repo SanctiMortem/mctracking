@@ -2990,6 +2990,7 @@ export class AiPlayer implements Opponent {
     const memo = this.memo;
     try {
       for (const eq of h.mine) for (const [index, a] of h.abilities(eq).entries()) {
+        if (this.isCreature(chars, eq)) continue;
         if (!(a.kind === 'keyword' ? a.name.toLowerCase() === 'equip' : a.kind === 'activated' && a.keyword === 'equip' && a.costs.every((x) => x.kind === 'mana'))) continue;
         // (Each Equipment once a turn: what it was moved for didn't come true, and moving it back doesn't help.)
         const key = `act:${eq}:${index}`, moved = `${view.turn}:${eq}`, pay = this.refused.has(key) || this.movedToWin.has(moved) ? null : h.pay(eq, manaText(a));

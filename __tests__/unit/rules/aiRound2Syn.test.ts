@@ -88,6 +88,13 @@ describe('the game won with what is there comes before any spell', () => {
     expect(g.t.step).not.toBe('main1');
     expect(moved).toBeLessThanOrEqual(1);
   });
+  test('an Equipment that is a creature now goes on nobody (301.5c)', () => {
+    const cards: Record<string, CardSpec> = { ...CARDS, Axe: ['Artifact Creature — Equipment', '', ['1', '1'], 3, '{3}'] };
+    const g = table(cards, [['Forest', 'Forest', 'Forest', 'Axe', 'Bear'], ['Giant']], RECS, false);
+    g.put(0, 'Forest', 'Forest', 'Forest', 'Axe', 'Bear');
+    g.act({ kind: 'start', flow: 'auto' });
+    expect(new AiPlayer(0, g.behaviourOf).decide(viewFor(g.t, 0))?.kind).not.toBe('activate');
+  });
   test('what becomes creatures at combat counts: with a kill there, nothing is cast first', () => {
     expect(first(['Bear'], [...many('Forest', 3), 'Forge', 'Scrap', 'Scrap'], [], [20, 6]).kind).toBe('pass');
     expect(first(['Bear'], [...many('Forest', 3), 'Forge', 'Scrap', 'Scrap'], [], [20, 9])).toMatchObject({ kind: 'cast', card: 'Bear' });

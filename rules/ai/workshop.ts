@@ -101,6 +101,8 @@ export function plays(h: Host): Play[] {
         // (Reconfigure, 702.151: attached, it is no creature itself; it comes off only by hand.)
         const own = a.kind === 'activated' && a.keyword === 'reconfigure';
         if (own && (c.attachedTo || !a.effects.some((e) => e.kind === 'attach'))) return;
+        // (An Equipment that is a creature now can't be attached to anything, 301.5c.)
+        if (!own && isCreature(h, iid)) return;
         const best = bestWearer(h, iid, h.early, h.sick)[0];
         if (best && own) best.gain -= 0.6 * h.threat(iid) + swing(h, iid);
         if (best) add({ worth: best.gain, why: `equip ${h.name(iid)} to ${h.name(best.iid)}`, aim: best.iid, now: best.now }, 0.1, 0.1);
