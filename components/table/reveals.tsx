@@ -16,6 +16,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { snapshotOf } from '@/rules/engine/live';
 
 import { BoardCard } from './BoardCard';
+import { useOutside } from './outside';
 import { Sheet, tableStyles, useTableColors } from './Sheet';
 import { tw } from './words';
 
@@ -76,8 +77,20 @@ export const RevealEntry = memo(function RevealEntry({ reveal, onOpen, onDismiss
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const t = title(reveal);
+  // A tap elsewhere folds it to an eye and a number: the cards stay a tap away until dismissed.
+  const [folded, setFolded] = useState(false);
+  useEffect(() => setFolded(false), [reveal.n]);
+  const outside = useOutside('reveal', !folded, () => setFolded(true));
+  if (folded) {
+    return (
+      <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${t}. ${tw('reveal.open')}`} style={[styles.entry, styles.entryMain]} testID="reveal-folded">
+        <Feather name="eye" size={16} color={T.accent} />
+        <Text style={styles.entryText}>{reveal.cards.length}</Text>
+      </Pressable>
+    );
+  }
   return (
-    <View style={styles.entry} testID="reveal-entry">
+    <View style={styles.entry} testID="reveal-entry" {...outside}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${t}. ${tw('reveal.open')}`} style={styles.entryMain}>
         <Feather name="eye" size={16} color={T.accent} />
         <Text style={styles.entryText} numberOfLines={2}>{t}</Text>

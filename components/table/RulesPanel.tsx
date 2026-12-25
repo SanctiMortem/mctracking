@@ -33,6 +33,7 @@ import { BoardCard } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { ManaText } from './ManaText';
+import { useOutside } from './outside';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
@@ -1673,6 +1674,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
   const { snap } = rules;
   const top = snap.stack.items[snap.stack.items.length - 1];
   const [folded, setFolded] = useState<string | null>(null);
+  const outside = useOutside('stack', !!top && folded !== top.id, () => setFolded(top?.id ?? null));
   const [gone, setGone] = useState<{ text: string; outcome: string; ms: number } | null>(null);
   const prevTop = useRef<{ id: string; text: string } | null>(null);
   useEffect(() => {
@@ -1735,7 +1737,7 @@ export function StackTop({ state, rules, onStack }: { state: TableState; rules: 
     );
   }
   return (
-    <View style={[styles.topWrap, fit]} pointerEvents="box-none">
+    <View style={[styles.topWrap, fit]} pointerEvents="box-none" {...outside}>
       <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
         {/* A tap anywhere on the card shows it large (the Done button or a tap outside comes back). */}
         <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>

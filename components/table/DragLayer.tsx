@@ -33,6 +33,7 @@ import type { CardDef, CardInstance } from '@/game';
 import { BoardCard, CARD_RATIO } from './BoardCard';
 import { FINGERS_FRESH_MS, useCameraFingers, useCameraGestures } from './TableCamera';
 import { clampScroll, HAND_DOWN_PX, HAND_SLOP_PX, handStart, HOLD_MOVE_PX, MOVE_PX } from './dragIntent';
+import { useMark } from './outside';
 import { noteCardTouch } from './touchWatch';
 import { Z } from './layers';
 
@@ -229,6 +230,7 @@ export const DraggableCard = memo(function DraggableCard({
   handScroll,
 }: DraggableProps) {
   const { dragX, dragY, draggingId, begin, end, cancel } = useDrag();
+  const onCard = useMark('card');
   // On the table, touching a card is about the card, not moving the table.
   const cameraGestures = useCameraGestures();
   // Every finger on the table, as its pinch counts them (a second finger may land off this card).
@@ -377,7 +379,7 @@ export const DraggableCard = memo(function DraggableCard({
 
   return (
     <GestureDetector gesture={gesture}>
-      <Animated.View style={style}>{children}</Animated.View>
+      <Animated.View style={style} onTouchStart={onCard}>{children}</Animated.View>
     </GestureDetector>
   );
 });
