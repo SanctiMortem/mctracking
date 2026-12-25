@@ -3370,7 +3370,7 @@ class Live {
       const watchTrigger = b.faces[face].abilities.find((t) => t.kind === 'triggered' && t.event.on === 'mana_spent');
       const onSpent: TiedMana['onSpent'] | undefined = watch && watch.kind === 'delayed' ? { what: (watch.event as { what?: ObjectSpec }).what, effects: watch.effects }
         : watchTrigger && watchTrigger.kind === 'triggered' && watchTrigger.event.on === 'mana_spent' ? { what: watchTrigger.event.what, effects: watchTrigger.effects } : undefined;
-      const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), typeLine: selfInfo?.typeLine ?? '', face, index, ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })) } : null;
+      const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), typeLine: selfInfo?.typeLine ?? '', face, index, ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })), picked: undefined as ManaPool[] | undefined } : null;
       if (entry) for (const part of entry.parts) { const now = settledYield(part.made, color); part.pool = now ?? (auto ? undefined : this.pickYield(seat, b.name, part.made, color)); }
       // (Asked before anything is paid, like the land's own choices.)
       if (entry?.taps && entry.parts.every((x) => x.pool)) {
