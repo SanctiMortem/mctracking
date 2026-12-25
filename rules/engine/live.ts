@@ -61,7 +61,7 @@ import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { lastKnown, lastLeft } from '../state/delayed';
 import { STEPS } from '@/game/types';
-import { EngineStuck, tick, timeUsed, withBudget } from './budget';
+import { budgetUsed, EngineStuck, tick, withBudget, worked } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
@@ -3079,6 +3079,7 @@ class Live {
   resolveTop(answers: Answer[], held: Triggered[] = []) {
     const top = topItem(this.stack);
     if (!top) return;
+    worked(this.table.players.reduce((n, p) => n + p.zones.battlefield.length, 0));
     /** What the gift set off (below): put on the stack once the spell has finished resolving (603.3), never under it. */
     const giftHeld: Triggered[] = [...held];
     /** How many items are under the one resolving: a spell this resolution casts goes right above them. */
@@ -3708,13 +3709,13 @@ class Live {
 
   /**
    * Hundreds of triggers resolving in one step (Scute Swarm): between two of them is a place to stop before the
-   * step runs out of time and the engine gives up (rules/engine/budget.ts). The player with priority passes to go on.
+   * step runs out of time and the engine gives up, or has done very much (the server has no clock to go by; rules/engine/budget.ts). The player with priority passes to go on.
    * Once stopped, the step is over (said once). While an answer given to a question further on is still to be used
    * (the step runs again from its start to get there), it stops only at the last moment: a pause would drop it.
    */
   pausesHere(share: number): boolean {
     if (this.paused) return true;
-    if (timeUsed() <= (this.replay.length ? 0.9 : share)) return false;
+    if (budgetUsed() <= (this.replay.length ? 0.9 : share)) return false;
     this.paused = true;
     this.note(`${this.stack.items.length} more on the stack: pass to go on resolving`);
     return true;

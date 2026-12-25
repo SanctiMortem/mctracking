@@ -16,17 +16,25 @@ export class EngineStuck extends Error {
   }
 }
 
-/** How much one step may do: rounds of any one loop, and time (Hermes on a phone runs this code many times slower than node). */
-export const BUDGET = { rounds: 20000, ms: 8000 };
+/**
+ * How much one step may do: rounds of any one loop, and time (Hermes on a phone runs this code many times slower than node).
+ *
+ * `work` is the measure without a clock, for the table server (on Cloudflare the time may stand still while code runs):
+ * each item resolved off the stack counts the permanents on the battlefield, since most of a resolution is reading the
+ * board again. It never stops the engine; automatic passing pauses at a share of it, as with the time (`budgetUsed`).
+ * Half of it is well over All Will Be One with 120 triggers (14,520) and every recorded ordinary turn (under 16,000);
+ * a Scute Swarm landing on 156 to 529 permanents takes six steps instead of one of 14 seconds. A script that raises `ms` so nothing is cut short raises this too.
+ */
+export const BUDGET = { rounds: 20000, ms: 8000, work: 50000 };
 
-interface Budget { from: number; deadline: number; rounds: Map<string, number>; checks: number; limit: number }
+interface Budget { from: number; deadline: number; rounds: Map<string, number>; checks: number; limit: number; work: number }
 let active: Budget | null = null;
 
 /** Run one engine step under a budget. */
 export function withBudget<T>(fn: () => T, opts: { ms?: number; rounds?: number } = {}): T {
   const prev = active;
   const from = Date.now();
-  active = { from, deadline: from + (opts.ms ?? BUDGET.ms), rounds: new Map(), checks: 0, limit: opts.rounds ?? BUDGET.rounds };
+  active = { from, deadline: from + (opts.ms ?? BUDGET.ms), rounds: new Map(), checks: 0, limit: opts.rounds ?? BUDGET.rounds, work: 0 };
   try {
     return fn();
   } finally {
@@ -34,9 +42,14 @@ export function withBudget<T>(fn: () => T, opts: { ms?: number; rounds?: number 
   }
 }
 
-/** How much of the step's time is used, 0 to 1 (0 outside a step): work that can stop halfway stops before the limit. */
-export function timeUsed(): number {
-  return active ? (Date.now() - active.from) / Math.max(1, active.deadline - active.from) : 0;
+/** This much work was done in the step (`BUDGET.work`). */
+export function worked(n: number): void {
+  if (active) active.work += n;
+}
+
+/** How much of the step's time or work is used, whichever is more (1 = all, 0 outside a step): what can stop halfway stops before the limit. */
+export function budgetUsed(): number {
+  return active ? Math.max((Date.now() - active.from) / Math.max(1, active.deadline - active.from), active.work / BUDGET.work) : 0;
 }
 
 /** One round of an engine loop: throws `EngineStuck` when the step has done too much. */

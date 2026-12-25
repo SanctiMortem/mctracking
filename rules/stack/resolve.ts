@@ -518,8 +518,8 @@ export interface Resolution {
   copyTargets?: { nth: number; targets: Record<string, Target[]> }[];
 }
 
-/** Where every card is, listed once per table (a resolution asks for hundreds of cards on a big board). */
-const placesOf = new WeakMap<TableState, Map<string, { readonly seat: SeatId; readonly zone: ZoneId }>>();
+/** Where every card is, listed once per table (a resolution asks for hundreds of cards on a big board); for the last few tables, not all the undo holds. */
+const placesOf = new Map<TableState, Map<string, { readonly seat: SeatId; readonly zone: ZoneId }>>();
 function zoneOf(table: TableState, iid: string): { readonly seat: SeatId; readonly zone: ZoneId } | null {
   let places = placesOf.get(table);
   if (!places) {
@@ -528,6 +528,7 @@ function zoneOf(table: TableState, iid: string): { readonly seat: SeatId; readon
       const at = { seat: p.seat, zone };
       for (const x of p.zones[zone]) if (!places.has(x)) places.set(x, at);
     }
+    for (const oldest of placesOf.keys()) { if (placesOf.size < 16) break; placesOf.delete(oldest); }
     placesOf.set(table, places);
   }
   return places.get(iid) ?? null;

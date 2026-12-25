@@ -13,7 +13,7 @@
  * Flags: --skip K walks past the first K games, keeping every later game's decks and seed (seed = --seed + g), so a run
  * can be split: --skip 0 --games 88 and --skip 88 --games 87. --out is rewritten every 10 games.
  * --games N (20) --turns N (30) --seed N (1) --decks "a,b" (all) --players 2|3|4 (2) --examples N (5)
- * --out file.json (none) --trace. The engine's wall-time budget is raised to 10 minutes here (BUDGET.ms) so a loaded
+ * --out file.json (none) --trace. The engine's wall-time budget is raised to 10 minutes here (BUDGET.ms; no pause for work either, BUDGET.work) so a loaded
  * machine doesn't end games as "engine stuck"; steps over 8 s are listed as slow_step. Two seats: the decks of ai-sim.ts (pool[g], pool[(7g+3)]); more seats: seat k of
  * game g plays pool[(g·P + k) mod pool], so the pool is walked and every deck plays.
  *
@@ -112,6 +112,7 @@ import { appDecks, tableDeckOf } from './judge-sim/decks';
 // stuck that aren't (and breaks replay). The audit gives it 10 minutes; the rounds limit still catches real loops.
 // Steps slower than 8 s are listed apart as slow_step (seed, turn, step), not counted as anything the computer did.
 BUDGET.ms = 600000;
+BUDGET.work = Infinity;
 const SLOW_MS = 8000;
 const slowSteps: { seed: number; turn: number; step: string; ms: number; what: string }[] = [];
 
