@@ -110,6 +110,9 @@ function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf
   }
 }
 
+/** Decisions that threw (a bug in the computer: it then takes the plain choice). The scripts and tests look here. */
+export const faults = { count: 0, last: '' };
+
 /** The computer's next step at this table, or null when it isn't its move (or nothing it may do is accepted). */
 export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourOf: BehaviourOf, rng?: Rng): AiStep | null {
   if (!aiToMove(state, seat)) return null;
@@ -134,7 +137,7 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
   let refused = 0;
   const refusals: AiStep['refusals'] = [];
   let decided: RulesAction | null = null;
-  const decide = () => { try { return ai.decide(viewFor(state, seat)); } catch { return null; } }; // a bug in the opponent never stops the game: the plain choice below
+  const decide = () => { try { return ai.decide(viewFor(state, seat)); } catch (e) { faults.count++; faults.last = (e as Error).stack ?? String(e); return null; } }; // a bug in the opponent never stops the game: the plain choice below
   decided = decide();
   // A refused cast, activation or land play: noted (not tried again this turn) and the computer decides again,
   // a few times, before falling back to a pass that would end its main phase. (The same action again: not retried.)

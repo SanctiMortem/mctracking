@@ -14,6 +14,7 @@ import { validatePlan, type GamePlan } from '../../ai/plan';
 import { appDecks, tableDeckOf } from '../judge-sim/decks';
 import { CURRENT, keeps, play, TOPICS, type Bot, type DeckKey, type HandTest, type Position } from './position';
 
+import { faults } from '../../ai/driver';
 const args = process.argv.slice(2);
 const opt = (k: string, d = '') => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const TRACE = args.includes('--trace');
@@ -76,4 +77,5 @@ async function main() {
   if (ms.length) console.log(`decision and engine step, CPU ms: median ${ms[ms.length >> 1].toFixed(1)}, 95% ${ms[Math.floor(ms.length * 0.95)].toFixed(1)}, most ${ms[ms.length - 1].toFixed(0)}`);
   if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify(rows, null, 1));
 }
+process.on('exit', () => { if (faults.count) console.error(`!! ${faults.count} decisions threw; the last: ${faults.last.split('\n').slice(0, 4).join(' | ')}`); });
 void main();

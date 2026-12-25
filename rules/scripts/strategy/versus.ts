@@ -15,7 +15,7 @@ import { apply, createTable } from '@/game/core';
 import { startEvents } from '@/game/actions';
 import { buildCatalog, type CouncilRecords } from '../../engine/catalog';
 import { rulesStep, snapshotOf } from '../../engine/live';
-import { aiStep, waitingOn } from '../../ai/driver';
+import { aiStep, faults, waitingOn } from '../../ai/driver';
 import { AiPlayer } from '../../ai/player';
 import { validatePlan } from '../../ai/plan';
 import { rngOf } from '../../ai/types';
@@ -102,4 +102,5 @@ async function main() {
   }
   if (!opt('shard')) report(rows);
 }
+process.on('exit', () => { if (faults.count) console.error(`!! ${faults.count} decisions threw; the last: ${faults.last.split('\n').slice(0, 4).join(' | ')}`); });
 void main();

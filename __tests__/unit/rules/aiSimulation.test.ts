@@ -6,6 +6,7 @@
  * exception. The same with the app's real decks is `npx tsx rules/scripts/ai-sim.ts` (local data).
  */
 import type { CardDef, TableDeck } from '@/game';
+import { faults } from '@/rules/ai/driver';
 import { simulateGame, type SimResult } from '@/rules/ai/simulate';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { withTokens } from '@/rules/engine/tokens';
@@ -70,6 +71,7 @@ describe('computer vs computer, whole games', () => {
   it(`${GAMES} games all end with a winner: no stall, no stuck engine, no exception`, () => {
     const bad = results.map((r, i) => ({ seed: i + 1, ...r })).filter((r) => r.end !== 'win');
     expect(bad).toEqual([]);
+    expect(faults).toEqual({ count: 0, last: '' }); // no decision threw
   });
 
   it('the games are real games: lands, spells and combat, decided by life or commander damage', () => {

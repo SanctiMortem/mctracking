@@ -53,7 +53,7 @@ export const POSITIONS: Position[] = [
   { id: 'A-05', deck: 'Atla', against: 'Yedora', topic: 'sequencing', title: 'Turn 4: Egg and Skullclamp, not Cultivate', turn: 9, landPlayed: true,
     expert: 'Make an Egg, put Skullclamp on it: two cards and a giant for three mana.', why: 'The engine is assembled; ramp gives one land and no board.',
     me: { battlefield: [...lands(1, 2, 1), ATLA, 'Skullclamp'], hand: ['Cultivate', AVA], library: [VAULT] }, them: { battlefield: ['Forest', 'Forest', 'Forest', 'Forest', 'Lotus Cobra'] },
-    good: (r) => r.used(ATLA) && r.used('Skullclamp') && r.on(VAULT) },
+    good: (r) => r.used(ATLA) && r.used('Skullclamp') && !r.on('Egg') && (r.on(VAULT) || r.in(VAULT, 'hand')) }, // (Skullclamp's cards may come first: then the Egg finds the next creature.)
   { id: 'A-06', deck: 'Atla', against: 'Goro-Goro', topic: 'sequencing', title: 'Reserve the Egg mana before a small creature', turn: 9, landPlayed: true, until: 'next',
     expert: 'Keep {2} for an Egg this turn cycle and break it with Goblin Bombardment.', why: 'A giant each turn beats a 1/1 that needs another turn before it does anything.',
     me: { battlefield: [...lands(1, 2, 1), ATLA, BOMB], hand: ['Elvish Piper', AVA], library: [VORI] }, them: { battlefield: [...goroLands.slice(0, 4), 'Baleful Strix'] },

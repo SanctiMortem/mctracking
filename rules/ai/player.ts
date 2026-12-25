@@ -23,6 +23,7 @@
  *   - mana is paid so that the least of it is wasted, through Signets and filter lands when needed (pay.ts).
  * Every question gets a legal answer; the driver falls back to the engine's plain answer if not.
  */
+import { apply } from '@/game/core';
 import { publicName } from '@/game/faceDown';
 import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import type { SeatId, TableState } from '@/game/types';
@@ -269,7 +270,14 @@ export class AiPlayer implements Opponent {
     if (this.planRules(view, iid, 'cast_before').some((r) => r.other && sight.ready.has(normName(r.other)))) score += 3;
     // A payoff comes after an engine it could have out first.
     if (pc?.role === 'payoff' && !step.score && this.plan.cards.some((c) => c.role === 'engine' && c.priority >= 8 && !this.haveOut(view, c.name) && first(c.name))) score -= 3;
-    if (view.cards[iid]?.commander) score += commanderTiming(this.plan, sight, this.commanderTax(view, iid), view.defs[view.cards[iid].defId]?.manaValue ?? 0);
+    if (view.cards[iid]?.commander) {
+      // ("Early" and a high priority say the same thing: counted once, and less with mana for bigger things.)
+      const mv = view.defs[view.cards[iid].defId]?.manaValue ?? 0;
+      const when = commanderTiming(this.plan, sight, this.commanderTax(view, iid), mv);
+      const own = (pc ? pc.priority - 5 : 0);
+      score += when > 0 && own > 0 ? Math.max(when, own) - own : when;
+      if (when > 0 && sight.mana >= mv + 2) score -= Math.max(when, own) / 2;
+    }
     return { score, ...(step.why ? { why: step.why } : {}), ...(not ? { not } : {}) };
   }
   /** The extra mana the commander costs from the command zone by now (903.8). */
@@ -1053,11 +1061,8 @@ export class AiPlayer implements Opponent {
     const ready = this.myCreatures(view, chars).filter((i) => this.attackReady(view, chars, i));
     const lands = ready.filter((i) => /\bLand\b/.test(chars(i)?.typeLine ?? '') && (view.cards[i].counters['+1/+1'] ?? 0) > 0 && (chars(i)?.power ?? 0) >= 2);
     if (!lands.length) return [];
-    const was = { at: this.attackAt, why: this.lastWhy, best: this.attackBest };
-    try {
-      const go = this.attackers(view, { kind: 'choose_objects', seat: this.seat, among: ready, min: 0, max: ready.length, text: '' }, chars);
-      return lands.filter((i) => go.includes(i));
-    } finally { this.attackAt = was.at; this.lastWhy = was.why; this.attackBest = was.best; }
+    const go = this.trial(view, chars, ready).go;
+    return lands.filter((i) => go.includes(i));
   }
   /** The permanents it made creatures to attack with (`turn|iid`). */
   private madeToAttack = new Set<string>();
@@ -1535,7 +1540,9 @@ export class AiPlayer implements Opponent {
       if (expiring.has(iid)) why = `${why}, from exile before the permission ends`;
       if (/\bCreature\b/.test(frontType(def.typeLine))) score += (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body;
       if (permanent) {
-        score += 0.5 * this.engine(view, iid);
+        // (Over 10: its condition is met already, so it is about to happen.)
+        const does = this.engine(view, iid);
+        score += does > 10 ? does : 0.5 * does;
         const even = this.helpsThemMore(view, chars, iid);
         if (even) { no(even); continue; }
         // Their "-2/-2 to your creatures" kills it as it arrives: only what it does on the way counts.
@@ -1544,6 +1551,7 @@ export class AiPlayer implements Opponent {
           score -= (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body + 0.5 * (def.manaValue ?? 0) * w.manaValue + 0.5 * this.engine(view, iid);
           why = `${why}, for what it does as it enters`;
         }
+        if (this.winsNow(view, chars, iid)) { score += 60; urgent = true; why = 'the attack kills with it here'; }
         if (this.enough(view, chars, iid)) { no('kept: the board wins already, and a sweeper would take it too'); continue; }
       }
       // "Take an extra turn; you lose the game at its end": only when that turn wins, and once this turn's attack is over.
@@ -1856,7 +1864,7 @@ export class AiPlayer implements Opponent {
     const b = this.board(view, s, chars);
     const top = s.stack.items[s.stack.items.length - 1];
     const does = top.controller === this.seat ? undefined : outlook(b, top);
-    const act = this.take(respondToStack(b, does)) ?? this.planResponse(view, s);
+    const act = this.take(respondToStack(b, does)) ?? (does && does.threat > 3 ? this.planResponse(view, s) : null);
     if (act || !does) return act;
     const lost = new Set(does.lost.filter((l) => l.how !== 'sacrifice').map((l) => l.iid));
     return lost.size ? this.activations(view, s, chars, undefined, false, lost) : null;
@@ -3296,12 +3304,35 @@ const who = Object.values(view.defs).find((d) => q.text.includes(` ${d.name.spli
   /** The attack it would make with these, without making it. */
   private trial(view: TableState, chars: CharsOf, among: string[]): { go: string[]; best: number } {
     if (!among.length) return { go: [], best: 0 };
-    const was = { at: this.attackAt, why: this.lastWhy, best: this.attackBest, stayed: this.stayed };
+    const was = { at: this.attackAt, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
+    this.weighing = true;
     try {
       this.combatMaths(view);
       const go = this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, chars);
       return { go, best: this.attackBest };
-    } finally { this.attackAt = was.at; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; }
+    } finally { this.attackAt = was.at; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; this.weighing = was.weighing; }
+  }
+  /**
+   * Cast now, does this permanent make this turn's attack kill (haste, another combat, a boost for the attackers)?
+   * The attack is weighed with the card already on the table; not asked when the numbers are far from it.
+   */
+  private winsNow(view: TableState, chars: CharsOf, iid: string): boolean {
+    if (view.step !== 'main1') return false;
+    const abilities = this.bOf(view, iid)?.faces[0]?.abilities ?? [];
+    const hasty = abilities.some((a) => a.kind === 'keyword' && /^haste$/i.test(a.name));
+    if (!hasty && !abilities.some((a) => (a.kind === 'triggered' || a.kind === 'static' || a.kind === 'replacement') && /"extra_combat"|"pump"|"grant"|"damage"/.test(JSON.stringify(a)))) return false;
+    const ready = this.myCreatures(view, chars).filter((i) => this.attackReady(view, chars, i));
+    const life = Math.min(...view.players.filter((p) => p.seat !== this.seat && !p.lost).map((p) => p.life));
+    const power = ready.reduce((n, i) => n + this.P(chars, i), 0) + (hasty ? Number(view.defs[view.cards[iid].defId]?.power) || 0 : 0);
+    if (!power || power * 3 + 3 * ready.length < life) return false;
+    const memo = this.memo;
+    try {
+      const after = apply(view, { type: 'move', seat: this.seat, iids: [iid], to: 'battlefield' });
+      const there = this.charsOf(after);
+      const kills = this.trial(after, there, [...ready, ...(hasty && this.isCreature(there, iid) ? [iid] : [])]).best >= 1000;
+      this.memo = memo;
+      return kills && this.trial(view, chars, ready).best < 1000;
+    } catch { return false; } finally { this.memo = memo; }
   }
 
   /** Life this effect costs its caster with `i` as the target ("you lose life equal to its toughness"), what is known. */

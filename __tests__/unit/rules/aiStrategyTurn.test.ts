@@ -211,3 +211,43 @@ describe('the computer', () => {
     expect(decide(game(['Brawl'], [...F(1), 'Ogre'], ['Ogre']))).not.toMatchObject({ kind: 'cast' });
   });
 });
+
+describe('the merged player', () => {
+  // The first of these to attack each turn: untap the team, another combat. (Position G-41: the lethal play before the bigger card.)
+  const FURY = rec('War Fury', [{ kind: 'triggered', event: { on: 'attack_declared', who: 'you' }, firstTimeEachTurn: true, effects: [{ kind: 'untap', what: { quantifier: 'each', types: ['creature'], controller: 'you' } }, { kind: 'extra_combat' }] } as unknown as Ability]);
+  const cards: Record<string, CardSpec> = { ...CARDS, 'War Fury': ['Creature — Barbarian', '', ['2', '2'], 5, '{4}{G}'], 'Heart Trap': ['Enchantment', '', undefined, 4, '{3}{G}'], Boss: ['Creature — Elf', '', ['6', '6'], 4, '{3}{G}'], Denial: ['Instant', '', undefined, 1, '{G}'], Growth: ['Sorcery', '', undefined, 1, '{G}'] };
+  // At the beginning of your upkeep, if an opponent controls three or more creatures, draw four cards.
+  const TRAP = rec('Heart Trap', [{ kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'your' }, condition: { kind: 'controls', who: 'opponent', what: { quantifier: 'a', types: ['creature'] }, atLeast: 3 }, effects: [{ kind: 'draw', who: 'you', amount: 4 }] } as unknown as Ability]);
+  const recs = { ...RECS, 'War Fury': FURY, 'Heart Trap': TRAP, Denial: spell('Denial', [{ kind: 'counter_spell', what: { quantifier: 'target', noun: 'spell' } }]), Growth: spell('Growth', [{ kind: 'draw', who: 'you', amount: 1 }]) };
+  const at = (hand: string[], field: string[], theirs: string[], life: number) => {
+    const g = table(cards, [[...field, ...hand], theirs], recs);
+    g.put(0, ...field); if (theirs.length) g.put(1, ...theirs);
+    g.act({ kind: 'start', flow: 'auto' });
+    g.t = { ...g.t, players: g.t.players.map((p) => (p.seat === 1 ? { ...p, life } : p)) };
+    return g;
+  };
+  const plan = (cardsOf: { name: string; role: 'engine' | 'payoff'; priority: number }[], more: object = {}) => ({ version: 2, strategy: 'x', role: 'midrange', combos: [], threats: [], fetch: [], commander: 'early', deaths: [], mulligan: { lands: [2, 5], needs: [], keep: [] }, cards: cardsOf, rules: [], targets: [], ...more }) as never;
+  const why = (g: LiveTable, pl: unknown = null) => { const p = new AiPlayer(0, g.behaviourOf, { plan: pl as never }); const a = p.decide(viewFor(g.t, 0)); return [a?.kind === 'cast' ? g.t.defs[g.t.cards[a.iid].defId].name : a?.kind, p.why]; };
+
+  it('the permanent that makes this attack kill is cast before a bigger one, whatever the plan prefers', () => {
+    const field = [...F(5), 'Giant'];
+    expect(why(at(['War Fury', 'Sky Terror'], field, [], 40))[0]).toBe('Sky Terror');
+    expect(why(at(['War Fury', 'Sky Terror'], field, [], 14))).toEqual(['War Fury', expect.stringMatching(/the attack kills with it/)]);
+    expect(why(at(['War Fury', 'Sky Terror'], field, [], 14), plan([{ name: 'Sky Terror', role: 'payoff', priority: 10 }]))[0]).toBe('War Fury');
+  });
+  it('an enchantment whose condition is met already comes before a creature of the same cost; unmet, after it', () => {
+    expect(why(at(['Heart Trap', 'Boss'], F(4), ['Elf', 'Elf', 'Elf'], 40))[0]).toBe('Heart Trap');
+    expect(why(at(['Heart Trap', 'Boss'], F(4), [], 40))[0]).toBe('Boss');
+  });
+  it('a counterspell the plan holds is not spent on a spell that does little', () => {
+    const g = at(['Growth'], F(1), ['Denial', 'Forest'], 40);
+    g.t = { ...g.t };
+    g.act({ kind: 'pass_level', seat: 1, level: 'respond' });
+    g.t = { ...g.t, players: g.t.players.map((p) => (p.seat === 1 ? { ...p, zones: { ...p.zones, battlefield: p.zones.battlefield.filter((i) => g.t.defs[g.t.cards[i].defId].name !== 'Denial'), hand: [...p.zones.hand, ...p.zones.battlefield.filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Denial')] } } : p)) };
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Growth') } as RulesAction);
+    g.act({ kind: 'pass', seat: 0 });
+    expect(g.snap.stack.priority).toBe(1);
+    const p = new AiPlayer(1, g.behaviourOf, { plan: plan([{ name: 'Denial', role: 'payoff', priority: 5 }], { rules: [{ kind: 'hold_for_response', card: 'Denial', other: null }] }) });
+    expect(p.decide(viewFor(g.t, 1))).toEqual({ kind: 'pass', seat: 1 });
+  });
+});
