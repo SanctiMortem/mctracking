@@ -82,6 +82,11 @@
  *    with damage to deal, able to attack an opponent untaxed, could not be blocked by any untapped creature there
  *    (blockChoices), and all opposing creatures together deal less than its life. Not judged with infect or toxic, or
  *    a commander near 21, against it. Creatures with a {T} ability of their own are left out.
+ *  haste_no_attack — a creature it cast this turn that has haste (its own or given) and didn't attack that turn: asked
+ *    which creatures attack and left out, or cast only after combat with main 1 behind it when it was payable there. Once per creature and turn.
+ *  haste_held — the same with a good reason on the table, apart: it deals no damage, attacking is taxed, all opposing
+ *    creatures together deal its life or more, or (with no "whenever this attacks" of its own) every opponent has an
+ *    untapped creature that would kill it, or two that would together. The why of both ends with the computer's words.
  *
  * Needs (gitignored, local): rules/data/generated/app-decks.json and the Scryfall oracle bulk file.
  */
@@ -130,7 +135,7 @@ const MERGE = opt('merge', '').split(',').map((s) => s.trim()).filter(Boolean);
 const TRACE = args.includes('--trace') || !!process.env.TRACE;
 const only = opt('decks', '').split(',').map((s) => s.trim()).filter(Boolean);
 
-const CATS = ['wasted_activation', 'wasted_spell', 'refused_action', 'missed_land_drop', 'held_commander', 'no_block_lethal', 'suicide_attack', 'self_harm_target', 'bad_discard', 'unused_mana', 'idle_turn', 'animated_no_attack', 'help_to_opponent', 'lost_main_phase', 'ability_before_spell', 'attack_tax_unpaid', 'no_attack_when_dominating'] as const;
+const CATS = ['wasted_activation', 'wasted_spell', 'refused_action', 'missed_land_drop', 'held_commander', 'no_block_lethal', 'suicide_attack', 'self_harm_target', 'bad_discard', 'unused_mana', 'idle_turn', 'animated_no_attack', 'help_to_opponent', 'lost_main_phase', 'ability_before_spell', 'attack_tax_unpaid', 'no_attack_when_dominating', 'haste_no_attack', 'haste_held'] as const;
 type Cat = (typeof CATS)[number];
 interface Finding { cat: Cat; seed: number; turn: number; step: string; seat: SeatId; deck: string; card: string; why: string }
 
@@ -139,7 +144,7 @@ const findings: Finding[] = [];
 let manaLost = 0;
 const unclear = { resolution: 0, reasons: {} as Record<string, number> };
 /** How much each detector looked at (so a 0 means "looked and found none"). */
-const judged = { turns: 0, resolutions: 0, combats: 0, discards: 0, attackersDied: 0, combatDeaths: 0, harmfulTargets: 0, helpfulTargets: 0, animated: 0, noAttackAnswers: 0 };
+const judged = { turns: 0, resolutions: 0, combats: 0, discards: 0, attackersDied: 0, combatDeaths: 0, harmfulTargets: 0, helpfulTargets: 0, animated: 0, noAttackAnswers: 0, hasty: 0 };
 
 // ─── Small helpers ──────────────────────────────────────────────────────────
 
@@ -257,7 +262,7 @@ const isThat = (x: unknown) => !!x && typeof x === 'object' && (x as Spec).quant
 const objOf = (e: Eff): unknown => (e.kind === 'damage' ? e.to : e.kind === 'rule' ? (e.rule as { what?: unknown })?.what : e.what);
 
 interface Tracked { id: string; seat: SeatId; iid: string; kind: 'cast' | 'activate'; card: string; before: TableState; selfHarmChecked?: boolean }
-interface TurnInfo { seat: SeatId; turn: number; landPlayed: boolean; acted: boolean; maxCastMv: number; refused: Set<string>; lastMain: TableState | null; cast: Set<string>; attacked: Set<string>; animated: Map<string, { card: string; state: TableState }>; blockedSpell: { iid: string; mv: number; by: string; state: TableState; maxAfter: number }[]; noAttack: TableState | null }
+interface TurnInfo { seat: SeatId; turn: number; landPlayed: boolean; acted: boolean; maxCastMv: number; refused: Set<string>; lastMain: TableState | null; cast: Set<string>; attacked: Set<string>; animated: Map<string, { card: string; state: TableState }>; blockedSpell: { iid: string; mv: number; by: string; state: TableState; maxAfter: number }[]; noAttack: TableState | null; hasty: Map<string, { state: TableState; cast2: boolean; said: string }>; main1: TableState | null; cast2: Set<string> }
 
 function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
   const names = decks.map((d) => d.deck.name);
@@ -371,6 +376,34 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
   }
 
   /** It answered "no attack" at S: was there an attacker nothing of theirs could block, and no danger in sending it? */
+  /** A hasty creature cast this turn that stayed home, on the table where it was decided: with a good reason or not. */
+  function stayed(S: TableState, seat: SeatId, iid: string, cast2: boolean, said: string) {
+    try {
+      const ev = evOf(S);
+      const chars = charsFor(ev, bO);
+      const dmg = combatDamageOf(ev, bO, chars);
+      const c = S.cards[iid], me = S.players[seat];
+      const theirs = S.players.flatMap((p) => p.zones.battlefield).filter((i) => S.cards[i] && S.cards[i].controller !== seat && !S.players[S.cards[i].controller]?.lost && /\bCreature\b/.test(chars(i)?.typeLine ?? ''));
+      const swing = theirs.reduce((n, i) => n + dmg(i), 0);
+      const pays = (bO(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities ?? []).some((a) => a.kind === 'triggered' && a.event.on === 'attacks' && (a.event.what as Spec)?.quantifier === 'this');
+      const opts = attackChoices(ev, bO, chars).find((x) => x.iid === iid)?.options.filter((o) => !o.planeswalker && !S.players[o.defender]?.lost) ?? [];
+      const tough = (chars(iid)?.toughness ?? 0), solid = chars(iid)?.keywords.includes('indestructible');
+      const killedBy = (d: SeatId): string | null => {
+        const combat: CombatState = { attackingSeat: seat, attackers: [{ iid, defender: d, blockedBy: [], blocked: false }], blockers: {}, struckFirst: [], damageSteps: 0 };
+        const able = [...blockChoices({ table: S, overlay: { ...ev.overlay, combat } }, bO, d)].filter(([, l]) => l.includes(iid)).map(([b]) => b).sort((x, y) => dmg(y) - dmg(x));
+        if (solid || !able.length) return null;
+        const one = able.find((b) => dmg(b) >= tough || (dmg(b) > 0 && chars(b)?.keywords.includes('deathtouch')));
+        return one ? nameOf(S, one) : able.length > 1 && dmg(able[0]) + dmg(able[1]) >= tough ? `${nameOf(S, able[0])} and ${nameOf(S, able[1])}` : null;
+      };
+      const kills = opts.map((o) => killedBy(o.defender));
+      const reason = cast2 ? null : dmg(iid) <= 0 ? 'it deals no damage'
+        : opts.length && opts.every((o) => o.taxes.length) ? 'attacking is taxed'
+        : swing >= me.life ? `all of theirs swing back for ${swing}, its life ${me.life}`
+        : !pays && opts.length && kills.every(Boolean) ? `${kills[0]} would kill it` : null;
+      find(reason ? 'haste_held' : 'haste_no_attack', S, seat, nameOf(S, iid), `${cast2 ? 'cast after combat, though payable in main 1' : `cast this turn with haste and left at home${pays ? ' (it has an attack trigger)' : ''}`}; ${reason ?? (kills.find(Boolean) ? `${kills.find(Boolean)} would kill it` : 'no block there kills it')}; life ${me.life}, theirs deal ${swing} [${said}]`);
+    } catch { /* unclear */ }
+  }
+
   function dominating(S: TableState, seat: SeatId) {
     try {
       const ev = evOf(S);
@@ -410,6 +443,10 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     if (!endState.players[ti.seat]?.lost) {
       for (const [iid, a] of ti.animated) if (!ti.attacked.has(iid) && onBattlefield(endState, iid)) find('animated_no_attack', a.state, ti.seat, a.card, 'made itself a creature until end of turn on its own turn and did not attack');
       for (const x of ti.blockedSpell) if (!ti.cast.has(x.iid) && x.maxAfter < x.mv && endState.players[ti.seat].zones.hand.includes(x.iid)) find('ability_before_spell', x.state, ti.seat, x.by, `activated first; ${nameOf(x.state, x.iid)} (mana value ${x.mv}) was castable before it, not after, and wasn't cast that turn`);
+      for (const i of ti.cast2) if (!ti.hasty.has(i) && onBattlefield(endState, i) && ti.main1 && ti.main1.players[ti.seat].zones.hand.includes(i)) {
+        try { if (/\bCreature\b/.test(charsFor(evOf(endState), bO)(i)?.typeLine ?? '') && charsFor(evOf(endState), bO)(i)?.keywords.includes('haste') && payOf(ti.main1, ti.seat, i) !== null) ti.hasty.set(i, { state: ti.main1, cast2: true, said: '' }); } catch { /* unclear */ }
+      }
+      for (const [i, h] of ti.hasty) if (!ti.attacked.has(i)) stayed(h.state, ti.seat, i, h.cast2, h.said);
       if (ti.noAttack && !ti.attacked.size) dominating(ti.noAttack, ti.seat);
     }
     const L = ti.lastMain;
@@ -553,14 +590,14 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     }
     if (seat !== null && act && turnInfo && turnInfo.seat === seat && after.turn === turnInfo.turn) {
       if (act.kind === 'play_land') turnInfo.landPlayed = true;
-      if (act.kind === 'cast') { turnInfo.acted = true; turnInfo.cast.add(act.iid); const c = before.cards[act.iid]; const mv = before.defs[c?.defId]?.manaValue ?? 0; const paid = mv + (act.info?.x ?? 0); turnInfo.maxCastMv = Math.max(turnInfo.maxCastMv, paid); for (const x of turnInfo.blockedSpell) x.maxAfter = Math.max(x.maxAfter, paid); }
+      if (act.kind === 'cast') { turnInfo.acted = true; turnInfo.cast.add(act.iid); if (before.step === 'main2') turnInfo.cast2.add(act.iid); const c = before.cards[act.iid]; const mv = before.defs[c?.defId]?.manaValue ?? 0; const paid = mv + (act.info?.x ?? 0); turnInfo.maxCastMv = Math.max(turnInfo.maxCastMv, paid); for (const x of turnInfo.blockedSpell) x.maxAfter = Math.max(x.maxAfter, paid); }
       if (act.kind === 'activate' && !isManaAbility(before, act)) turnInfo.acted = true;
     }
     if (seat !== null && act && choice && JSON.stringify(act) === JSON.stringify(choice) && (act.kind === 'cast' || (act.kind === 'activate' && !isManaAbility(before, act)))) {
       intents.push({ seat, iid: act.iid, kind: act.kind, turn: before.turn, index: act.kind === 'activate' ? act.index : -1, face: (act.kind === 'activate' ? act.face : undefined) ?? before.cards[act.iid]?.faceIndex ?? 0, state: before });
     }
     // The last main-phase pass of the active seat (the moment it said "nothing more").
-    if (seat !== null && choice?.kind === 'pass' && turnInfo && turnInfo.seat === seat && before.activeSeat === seat && isMain(before) && sb && !sb.stack.items.length && !sb.pending) turnInfo.lastMain = before;
+    if (seat !== null && choice?.kind === 'pass' && turnInfo && turnInfo.seat === seat && before.activeSeat === seat && isMain(before) && sb && !sb.stack.items.length && !sb.pending) { turnInfo.lastMain = before; if (before.step === 'main1') turnInfo.main1 = before; }
 
     // ── The stack: new items it chose, and items leaving.
     if (sb) {
@@ -642,6 +679,10 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     if (ca && turnInfo && ca.attackingSeat === turnInfo.seat) for (const x of ca.attackers) turnInfo.attacked.add(x.iid);
     const q = seat !== null && sb?.pending?.seat === seat ? sb.private[String(seat)]?.question : undefined;
     if (seat !== null && act?.kind === 'answer' && q && turnInfo?.seat === seat) {
+      if (q.kind === 'choose_objects' && /: attack\b.* with which creatures\?/.test(q.text) && Array.isArray(act.answer)) {
+        const said = (step as unknown as { stayedHome?: { what: string; why: string }[] } | null)?.stayedHome ?? [];
+        for (const i of q.among) if (turnInfo.cast.has(i)) { judged.hasty++; if (!(act.answer as string[]).includes(i) && !turnInfo.hasty.has(i)) turnInfo.hasty.set(i, { state: before, cast2: false, said: said.find((x) => x.what.startsWith(nameOf(before, i)))?.why ?? step?.why ?? '' }); }
+      }
       if (q.kind === 'choose_objects' && /: attack\b.* with which creatures\?/.test(q.text) && Array.isArray(act.answer) && !act.answer.length) { judged.noAttackAnswers++; turnInfo.noAttack = before; }
       if (q.kind === 'pay' && /508\.1h/.test(q.text) && act.answer === false) find('attack_tax_unpaid', before, seat, /for (.+) to attack /.exec(q.text)?.[1] ?? '?', `declared as an attacker, then ${q.costs} not paid: it doesn't attack (${step?.why})`);
     }
@@ -693,7 +734,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     // ── Turns.
     if (after.phase === 'playing' && (!turnInfo || turnInfo.turn !== after.turn || turnInfo.seat !== after.activeSeat)) {
       if (turnInfo) endTurn(turnInfo, after);
-      turnInfo = { seat: after.activeSeat, turn: after.turn, landPlayed: false, acted: false, maxCastMv: -1, refused: new Set(), lastMain: null, cast: new Set(), attacked: new Set(), animated: new Map(), blockedSpell: [], noAttack: null };
+      turnInfo = { seat: after.activeSeat, turn: after.turn, landPlayed: false, acted: false, maxCastMv: -1, refused: new Set(), lastMain: null, cast: new Set(), attacked: new Set(), animated: new Map(), blockedSpell: [], noAttack: null, hasty: new Map(), main1: null, cast2: new Set() };
     }
   };
 
@@ -884,7 +925,7 @@ function words(r: Report): string {
   const of = (c: Cat) => r.findings.filter((f) => f.cat === c);
   for (const c of CATS) out.push(`${c.padEnd(26)} ${String(of(c).length).padStart(7)} ${per(of(c).length).padStart(14)} ${String(new Set(of(c).map((f) => f.seed)).size).padStart(15)}`);
   const j = r.judged;
-  out.push(`(looked at: ${j.turns} own turns, ${j.resolutions} resolutions of its casts and activations, ${j.harmfulTargets} harmful and ${j.helpfulTargets} helpful targets chosen, ${j.animated} self-animations, ${j.noAttackAnswers} "no attack" answers, ${j.combats} combats (${j.attackersDied} attackers died, ${j.combatDeaths} seats died in combat), ${j.discards} cleanup discards)`);
+  out.push(`(looked at: ${j.turns} own turns, ${j.resolutions} resolutions of its casts and activations, ${j.harmfulTargets} harmful and ${j.helpfulTargets} helpful targets chosen, ${j.animated} self-animations, ${j.noAttackAnswers} "no attack" answers, ${j.hasty ?? 0} hasty creatures at an attack, ${j.combats} combats (${j.attackersDied} attackers died, ${j.combatDeaths} seats died in combat), ${j.discards} cleanup discards)`);
   out.push(`(unused mana: ${r.manaLost} mana in all, ${per(r.manaLost)} per 100 games; resolutions too mixed to judge: ${r.unclearResolutions} — ${Object.entries(r.unclearReasons).map(([k, v]) => `${k} ${v}`).join(', ')})`);
   for (const c of CATS) {
     if (!of(c).length) continue;
