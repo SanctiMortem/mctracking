@@ -1684,8 +1684,12 @@ class Live {
   /**
    * Put a mana ability's mana where it goes: what tapping for mana multiplies or adds on top
    * (106.12b, 605.1b), then plain mana into the pool and mana with strings attached beside it.
+   * Notes which permanents' mana is floating (for "mana from a Treasure was spent", "when that mana is spent to cast …"):
+   * what a triggered mana ability adds is its own source's (106.3, 113.7). Returns what the permanent itself produced.
    */
-  private produce(entry: Live['flex'][number]) {
+  private produce(entry: Live['flex'][number]): number {
+    const key = String(entry.seat);
+    const floating = poolTotal(this.snap.pool?.[key]);
     const total = entry.parts.reduce((p, x) => addPool(p, x.pool ?? {}), {} as ManaPool);
     const boosted = entry.taps ? manaFromTapping(entry.view, this.behaviourOf, entry.seat, entry.iid, total) : null;
     const k = boosted?.factor ?? 1;
@@ -1697,6 +1701,24 @@ class Live {
     for (const [seat, extra] of Object.entries(boosted?.extra ?? {})) this.addMana(Number(seat), extra);
     // Why the pool holds more than the land makes (106.12b, 605.1b): said ("Savannah: Vorinclex makes it twice as much").
     if (boosted?.why.length) this.note(`${entry.name}: ${boosted.why.join('; ')}`);
+    const grew = poolTotal(this.snap.pool?.[key]) - floating;
+    if (grew > 0) {
+      const added = (boosted?.from ?? []).filter((x) => x.seat === entry.seat);
+      const own = grew - added.reduce((n, x) => n + x.n, 0);
+      const chars = charsFor(entry.view, this.behaviourOf);
+      this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [
+        ...(floating > 0 ? this.snap.manaFrom?.[key] ?? [] : []),
+        ...(own > 0 ? [{ iid: entry.iid, typeLine: entry.typeLine ?? '', face: entry.face ?? 0, index: entry.index ?? 0, n: own }] : []),
+        ...added.map((x) => ({ iid: x.iid, typeLine: chars(x.iid)?.typeLine ?? '', face: x.face, index: x.index, n: x.n })),
+      ] } };
+    }
+    return poolTotal(total) * k;
+  }
+  /** 605.3: a mana ability of this permanent resolved; "the amount of mana this creature produced" is what it made itself, replacements included (106.12b), without what other sources' triggered abilities added (106.3). */
+  private heardMana(entry: Live['flex'][number], produced: number): GameEvent[] {
+    if (produced <= 0 || !this.hears('mana_ability_resolves')) return [];
+    const obj = charsFor(entry.view, this.behaviourOf)(entry.iid);
+    return obj ? [{ kind: 'mana_ability', seat: entry.seat, obj, amount: produced }] : [];
   }
 
   /** Settle what the sources tapped for this cost make (see `flex`), by what the cost still needs. */
@@ -1716,14 +1738,12 @@ class Live {
       for (const part of f.parts) if (!part.pool) part.pool = bestYield(part.made, this.snap.pool?.[String(f.seat)], parts);
       const key = String(f.seat);
       const floating = poolTotal(this.snap.pool?.[key]);
-      this.produce(f);
-      // Which permanent's mana is floating ("mana from a Treasure was spent"), as for a source settled at once.
+      const produced = this.produce(f);
       const grew = poolTotal(this.snap.pool?.[key]) - floating;
-      if (grew > 0) {
-        this.flexAdded[key] = (this.flexAdded[key] ?? 0) + grew;
-        const earlier = floating > 0 ? this.snap.manaFrom?.[key] ?? [] : [];
-        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [...earlier, { iid: f.iid, typeLine: f.typeLine ?? '', face: f.face ?? 0, index: f.index ?? 0, n: grew }] } };
-      }
+      if (grew > 0) this.flexAdded[key] = (this.flexAdded[key] ?? 0) + grew;
+      // (Settled while a cost is paid: what it triggers waits like the rest, 603.3b.)
+      const heard = this.heardMana(f, produced);
+      if (heard.length) { this.paying++; try { this.fire(heard); } finally { this.paying--; } }
     }
   }
 
@@ -3349,25 +3369,18 @@ class Live {
       const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), typeLine: selfInfo?.typeLine ?? '', face, index, ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })) } : null;
       if (entry) for (const part of entry.parts) { const now = settledYield(part.made, color); part.pool = now ?? (auto ? undefined : this.pickYield(seat, b.name, part.made, color)); }
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
-      const floating = poolTotal(this.snap.pool?.[String(seat)]);
+      let produced = 0;
       if (!entry) this.note(`${b.name}: add the mana by hand`);
-      else if (entry.parts.every((x) => x.pool)) this.produce(entry);
+      else if (entry.parts.every((x) => x.pool)) produced = this.produce(entry);
       else this.flex.push(entry);
       // The rest of the ability ("this land deals 1 damage to you"), at once (605.3b).
       const rest = restOfManaAbility(a.effects);
       if (rest.length) this.resolveNow(seat, iid, b, face, index, rest);
       // Mana for someone else ("target player adds …") isn't counted here.
       if (a.effects.some((e) => e.kind === 'add_mana' && e.who && e.who !== 'you')) this.note(`${b.name}: the mana another player gets is added by hand`);
-      // Which permanent's mana is floating (for "mana from a Treasure was spent", "when that mana is spent to cast …").
-      const produced = poolTotal(this.snap.pool?.[String(seat)]) - floating;
-      if (produced > 0) {
-        const earlier = floating > 0 ? this.snap.manaFrom?.[String(seat)] ?? [] : [];
-        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [String(seat)]: [...earlier, { iid, typeLine: selfInfo?.typeLine ?? '', face, index, n: produced }] } };
-      }
       const heard: GameEvent[] = [];
       if (selfInfo && this.hears('activates')) heard.push({ kind: 'activated', seat, obj: selfInfo, mana: true });
-      // 605.3: the mana ability resolved; "the amount of mana this creature produced" is what it added.
-      if (selfInfo && produced > 0 && this.hears('mana_ability_resolves')) heard.push({ kind: 'mana_ability', seat, obj: selfInfo, amount: produced });
+      if (entry) heard.push(...this.heardMana(entry, produced));
       this.fire(heard);
       return;
     }

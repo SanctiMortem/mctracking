@@ -272,3 +272,28 @@ describe('P2-05: retrace given to cards in your graveyard (702.81a)', () => {
     expect(offered(g, 'Elf')).toEqual([]);
   });
 });
+
+describe('P2-06: who produced the mana (106.3, 113.7, 605.1b)', () => {
+  const CARDS = {
+    ...BASE, Dork: ['Creature — Elf Druid', '{T}: Add {G}.', ['1', '1'], 1, '{G}'] as CardSpec, 'Leyline of Abundance': ['Enchantment', '', undefined, 4, '{2}{G}{G}'] as CardSpec,
+    'Nyxbloom Ancient': ['Enchantment Creature — Elemental', '', ['5', '5'], 7, '{4}{G}{G}{G}'] as CardSpec, 'Tyvar the Bellicose': ['Legendary Creature — Elf Warrior', '', ['5', '4'], 4, '{2}{B}{G}'] as CardSpec,
+  };
+  const tap = (...others: string[]) => {
+    const g = table(CARDS, [['Dork', 'Tyvar the Bellicose', ...others], []], ['Tyvar the Bellicose', ...others]).put(0, 'Dork', 'Tyvar the Bellicose', ...others).act({ kind: 'start' });
+    const dork = g.field('Dork')[0];
+    g.act({ kind: 'activate', seat: 0, iid: dork, index: 0 });
+    const pool = g.snap.pool?.['0']?.G ?? 0;
+    settle(g);
+    return [pool, g.t.cards[dork].counters['+1/+1'] ?? 0];
+  };
+  it('mana another permanent\'s triggered mana ability adds is that permanent\'s', () => expect(tap('Leyline of Abundance')).toEqual([2, 1]));
+  it('mana multiplied by a replacement effect is the creature\'s own (106.12b)', () => expect(tap('Nyxbloom Ancient')).toEqual([3, 3]));
+  it('a creature whose mana\'s colour waits for the cost it pays has produced it all the same', () => {
+    const cards = { ...CARDS, Bird: ['Creature — Bird', '{T}: Add one mana of any color.', ['0', '1'], 1, '{G}'] as CardSpec };
+    const g = table(cards, [['Bird', 'Tyvar the Bellicose', 'Elf'], []], ['Tyvar the Bellicose']).put(0, 'Bird', 'Tyvar the Bellicose').act({ kind: 'start' });
+    const bird = g.field('Bird')[0];
+    settle(g.act({ kind: 'cast', seat: 0, iid: g.hand('Elf'), pay: { sources: [{ iid: bird, index: 0 }] } }));
+    expect(names(g, 0, 'battlefield')).toContain('Elf');
+    expect(g.t.cards[bird].counters['+1/+1']).toBe(1);
+  });
+});

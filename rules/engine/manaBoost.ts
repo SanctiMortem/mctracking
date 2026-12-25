@@ -30,6 +30,8 @@ export interface ManaMade {
   factor: number;
   /** What triggered mana abilities added on top, per seat (it is plain mana: no strings of the source's attached). */
   extra: Record<string, ManaPool>;
+  /** The same by the ability that added it: that mana is its source's (106.3, 113.7), not the permanent's that was tapped. */
+  from: { seat: SeatId; iid: string; face: number; index: number; n: number }[];
 }
 
 const scale = (p: ManaPool, k: number): ManaPool => Object.fromEntries(Object.entries(p).map(([key, n]) => [key, (n ?? 0) * k])) as ManaPool;
@@ -106,7 +108,8 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
   let mine = made;
   let factor = 1;
   const extras: Record<string, ManaPool> = {};
-  if (!obj) return { pools: { [String(seat)]: made }, why, factor, extra: extras };
+  const from: ManaMade['from'] = [];
+  if (!obj) return { pools: { [String(seat)]: made }, why, factor, extra: extras, from };
   // Replacements first (616): "it produces twice / three times as much of that mana instead".
   for (const r of liveReplacements(view, behaviourOf)) {
     const e = r.effect;
@@ -126,7 +129,8 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
     for (const src of p.zones.battlefield) {
       const card = view.table.cards[src];
       const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
-      for (const a of b?.faces[card.faceIndex]?.abilities ?? b?.faces[0]?.abilities ?? []) {
+      const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
+      for (const [index, a] of (b?.faces[face]?.abilities ?? []).entries()) {
         if (!isManaTrigger(a) || a.kind !== 'triggered' || a.event.on !== 'tapped_for_mana') continue;
         const what = a.event.what;
         // "Whenever you tap a land for {C}": only when that mana is part of what it made.
@@ -139,11 +143,12 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
         const who = a.effects.some((e) => e.kind === 'add_mana' && (e.who === 'that_player' || e.who === 'its_controller')) ? seat : card.controller;
         pools[String(who)] = addPool(pools[String(who)], extra);
         extras[String(who)] = addPool(extras[String(who)], extra);
+        from.push({ seat: who, iid: src, face, index, n: poolTotal(extra) });
         why.push(`${name(src)} adds ${poolTotal(extra)} more`);
       }
     }
   }
-  return { pools, why, factor, extra: extras };
+  return { pools, why, factor, extra: extras, from };
 }
 
 // ─── A mana ability's choices (106.1, 106.4, 605.3) ──────────────────────────
