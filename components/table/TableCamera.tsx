@@ -12,6 +12,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler';
+import { type Box, fitTo, type Insets, type Intent, MAX_SCALE, viewBox } from './cameraMath';
 import { noteCardTouch } from './touchWatch';
 import Animated, {
   type SharedValue,
@@ -20,8 +21,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-
-const MAX_SCALE = 2.2;
 
 /** The table's pan and double-tap, for cards on the table to block. */
 const CameraGestures = createContext<GestureType[]>([]);
@@ -40,22 +39,6 @@ export function useCameraFingers(): { n: SharedValue<number>; at: SharedValue<nu
   return useContext(CameraFingers);
 }
 const FLY_MS = 280;
-
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** Screen points covered at the edges of the view (the turn pill, the closed hand): a fit keeps clear of them. */
-export interface Insets {
-  top?: number;
-  bottom?: number;
-  left?: number;
-}
-/** What the camera was asked to show; `inset`: clear of what floats over the table (a fit, not a gesture). */
-type Intent = Box & { inset?: Insets };
 
 export interface Camera {
   tx: SharedValue<number>;
@@ -84,28 +67,6 @@ export interface Camera {
    * sight above it; null puts the view back. What the camera was asked to show (`intent`) doesn't change.
    */
   keepAbove: (spot: Box | null, covered: number) => void;
-}
-
-/**
- * Where the camera must be for `box` (world units) to fill a w × h view, centred — or, with insets, centred in
- * what they leave free. On a very short view the insets give way: they never take more than a third of it.
- */
-export function fitTo(box: Box, w: number, h: number, maxScale = MAX_SCALE, inset?: Insets): { scale: number; tx: number; ty: number } {
-  'worklet';
-  const want = (inset?.top ?? 0) + (inset?.bottom ?? 0);
-  const k = want > h / 3 ? h / 3 / want : 1;
-  const top = (inset?.top ?? 0) * k;
-  const left = Math.min(inset?.left ?? 0, w / 3);
-  const fw = w - left;
-  const fh = h - want * k;
-  const s = Math.min(maxScale, fw / box.width, fh / box.height);
-  return { scale: s, tx: left + fw / 2 - (box.x + box.width / 2) * s, ty: top + fh / 2 - (box.y + box.height / 2) * s };
-}
-
-/** What the view shows, in world units. */
-export function viewBox(tx: number, ty: number, s: number, w: number, h: number): Box {
-  'worklet';
-  return { x: -tx / s, y: -ty / s, width: w / s, height: h / s };
 }
 
 function clampWorklet(v: number, lo: number, hi: number) {
@@ -176,7 +137,8 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
       const box = intent.value;
       if (!box || vw.value <= 0 || vh.value <= 0) return;
       const { scale: s, ty: y } = fitTo(box, vw.value, vh.value, MAX_SCALE, box.inset);
-      const over = spot ? Math.max(0, y + (spot.y + spot.height) * s - (vh.value - covered - 10)) : 0;
+      // (Never past its own top: in a short pane the card's upper part is what stays.)
+      const over = spot ? Math.max(0, Math.min(y + spot.y * s - 6, y + (spot.y + spot.height) * s - (vh.value - covered - 10))) : 0;
       ty.value = withTiming(y - over, { duration: FLY_MS });
     },
     [ty, vw, vh, intent],
@@ -193,14 +155,11 @@ interface ViewportProps {
   world: { width: number; height: number };
   /** Where double-tapping while zoomed in goes back to (your mat). */
   home: Box;
-  /** The view's ref, so the drag layer can treat the whole table as a drop zone. */
-  viewRef?: (view: View | null) => void;
-  onLayout?: () => void;
   children: ReactNode;
   overlay?: ReactNode;
 }
 
-export function TableViewport({ camera, world, home, viewRef, onLayout, children, overlay }: ViewportProps) {
+export function TableViewport({ camera, world, home, children, overlay }: ViewportProps) {
   const { tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit } = camera;
   const ww = world.width;
   const wh = world.height;
@@ -244,9 +203,8 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         tx.value = to.tx;
         ty.value = to.ty;
       }
-      onLayout?.();
     },
-    [vw, vh, minScale, ww, wh, fit, onLayout, scale, tx, ty, touched, intent],
+    [vw, vh, minScale, ww, wh, fit, scale, tx, ty, touched, intent],
   );
 
   // Keep part of the table on screen, however far it is dragged.
@@ -378,9 +336,8 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
   const setRef = useCallback(
     (view: View | null) => {
       webRef.current = view;
-      viewRef?.(view);
     },
-    [viewRef],
+    [],
   );
 
   // React Native scales around the centre; shift so it scales from the

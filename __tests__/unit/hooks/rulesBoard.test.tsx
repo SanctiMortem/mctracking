@@ -52,8 +52,8 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: CARDS }], {})} />);
   fireEvent.press(screen.getByText('Keep'));
   expect(screen.getByText(/^Turn 1 · Main 1( ·|$)/)).toBeTruthy();
-  // No Stack button any more: the stack list is in More (and on the stack card's tab while something is on it).
-  expect(screen.queryByTestId('stack-tab')).toBeNull();
+  // No Stack button any more: the stack list is in More (and on the line above the buttons while several things are on it).
+  expect(screen.queryByTestId('event-stack')).toBeNull();
   fireEvent.press(screen.getByLabelText('More'));
   fireEvent.press(screen.getByText('Stack and history'));
   expect(screen.getByText('Nothing on the stack')).toBeTruthy();
@@ -62,7 +62,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   const handCards = screen.getAllByTestId(/^hand-c[0-9]+$/);
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Cast'));
-  expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
+  expect(screen.getByLabelText('Opt. You cast it · Waiting to resolve. Show the card.')).toBeTruthy();
   fireEvent.press(screen.getByText('Resolve'));
   // The question's sheet, and under it the bar that brings it back if it is ever lost.
   expect(screen.getAllByText(/scry 1/i).length).toBeGreaterThan(0);
@@ -70,7 +70,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   // The card menu closed on Cast a moment ago: the question waits for that close to settle (A-14, sheetSettle.ts).
   const done = await screen.findByText('Done', {}, { timeout: 2000 });
   act(() => { fireEvent.press(done); });
-  expect(screen.queryByTestId('stack-tab')).toBeNull();
+  expect(screen.queryByTestId('event-stack')).toBeNull();
   expect(screen.getAllByTestId(/^hand-c[0-9]+$/).length).toBe(handCards.length); // −Opt +1 card
 });
 
@@ -145,7 +145,7 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   const rows = screen.getAllByText('Pay 2 life: Draw a card.');
   fireEvent.press(rows[rows.length - 1]);
   expect(screen.getByLabelText(/^Life 38/)).toBeTruthy();
-  expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
+  expect(screen.getByTestId('event-stack-item')).toBeTruthy();
 });
 
 it('engine on: one tap on a basic land taps it for mana; a long press opens it', () => {

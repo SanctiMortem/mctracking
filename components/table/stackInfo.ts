@@ -3,7 +3,7 @@
  * 2026-12-22, A-02 / A-18 / A-10): how a spell was cast (X, kicked, the alternative cost, the zone it came
  * from, for free), the modes chosen (700.2, in the card's own words), the card that gave an ability to
  * its source (613.1f) with that ability's words, and why an item left the stack (who countered it, why
- * it fizzled). Pure: the stack card, the stack list and the card peek all read it.
+ * it fizzled). Pure: the line above the buttons, the stack list and the card peek all read it.
  *
  * Read defensively: the engine keeps `cast` and `modes` on the item; any of `x`, `kicked`, `alt`, `from`
  * found on the item itself is read too, so a later engine change that keeps them there shows up here.
@@ -150,19 +150,6 @@ export function stackInfoLine(info: StackInfo): string {
   return [...info.chips.map((c) => c.text), ...info.modes.map((m) => `• ${m}`), ...(info.grantedBy ? [tw('stackInfo.givenBy', { name: info.grantedBy })] : [])].join(' · ');
 }
 
-/**
- * The stack in order, top first, one line each with its place, what it is and whose (the stack card lists the
- * items under the top one, so two of your own activations show as two, numbered).
- */
-export function stackOrderLines(state: TableState, snap: Pick<RulesSnapshot, 'stack'>, viewer: SeatId = 0): string[] {
-  const items = [...snap.stack.items].reverse();
-  return items.map((it, k) => tw('stackOrder.line', {
-    n: k + 1,
-    name: it.source.name,
-    kind: tw(it.kind === 'spell' ? 'stackOrder.spell' : it.kind === 'triggered' ? 'stackOrder.trigger' : 'stackOrder.ability'),
-    who: it.controller === viewer ? tw('stackOrder.you') : state.players[it.controller]?.name ?? '',
-  }));
-}
 
 /** The engine's own reasons, by how they start (a rule number may follow); in English they are said as the engine wrote them. */
 const REASONS: [string, string][] = [

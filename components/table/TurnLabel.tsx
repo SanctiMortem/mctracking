@@ -19,7 +19,6 @@ import { askWords } from './askWords';
 import { stepAfter, stepName } from './steps';
 import { tableStyles } from './Sheet';
 import { turnMarks } from './turnMarks';
-import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
 import { Z } from './layers';
 import { ComingUpPill } from './ComingUp';
@@ -82,22 +81,20 @@ function drawnWords(state: TableState, words: ReturnType<typeof turnLabelWords>)
   return { line, mine, acting: !solo && turnMarks(state).acting === SEAT ? null : choosingWords(state) ?? words.acting, hands: hands ? `✋ ${hands}` : null };
 }
 
-export const TurnLabel = memo(function TurnLabel({ state, noStep, onComingUp }: { state: TableState; /** Leave the step out (no caller does now: Gabo on the iPad couldn't find the step in landscape). */ noStep?: boolean; /** Delayed triggers waiting (603.7): a pill under the step that opens the "Coming up" list. */ onComingUp?: () => void }) {
+export const TurnLabel = memo(function TurnLabel({ state, noStep, noActing, onComingUp }: { state: TableState; /** Who must act is said elsewhere (the small boards of a table of three or four stand where this pill goes). */ noActing?: boolean; /** Leave the step out (no caller does now: Gabo on the iPad couldn't find the step in landscape). */ noStep?: boolean; /** Delayed triggers waiting (603.7): a pill under the step that opens the "Coming up" list. */ onComingUp?: () => void }) {
   const styles = useThemedStyles(createStyles);
-  // On a phone it keeps to the right part of the top, clear of the stack card on the left.
+  // It keeps to the right part of the top.
   const { width: winW } = useWindowDimensions();
-  const phone = winW < 600;
-  // The stack card is up on the left: beside it the turn number goes, never whose turn it is.
-  const beside = phone && !!snapshotOf(state)?.stack.items.length;
   const all = turnLabelWords(state);
   const words = noStep ? { ...all, step: null } : all;
-  const drawn = drawnWords(state, words);
+  const full = drawnWords(state, words);
+  const drawn = noActing ? { ...full, acting: null } : full;
   const pill = onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null;
   if (!words.turn && !words.acting && !words.step) return pill ? <View style={styles.wrap} pointerEvents="box-none">{pill}</View> : null;
   return (
-    <View style={[styles.wrap, { maxWidth: Math.min(300, beside ? winW - stackCardWidth(winW) - 24 : Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { maxWidth: Math.min(300, Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
     <View style={styles.inner} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, choosingWords(state) ?? words.acting, words.step].filter(Boolean).join(', ')}>
-      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={beside ? 2 : 1} maxFontSizeMultiplier={1.3}>{beside && state.step ? [words.turn && (drawn.mine ? words.turn : state.players[state.activeSeat]?.name), stepName(state.step)].filter(Boolean).join(' · ') : drawn.line}</Text> : null}
+      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.line}</Text> : null}
       {drawn.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={snapshotOf(state)?.overlay.combat ? 1 : 2} maxFontSizeMultiplier={1.3}>{drawn.acting}</Text> : null}
       {drawn.hands ? <Text style={[styles.pill, styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.hands}</Text> : null}
     </View>

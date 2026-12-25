@@ -12,7 +12,8 @@ import { attackOnMe } from '@/components/table/attackOnMe';
 import { combatMarks } from '@/components/table/combatMarks';
 import { CombatPanel } from '@/components/table/CombatPanel';
 import { combatDies, combatTable } from '@/components/table/combatTable';
-import { CallBar, QuestionPrompt } from '@/components/table/RulesPanel';
+import { EventLine } from '@/components/table/EventLine';
+import { QuestionPrompt } from '@/components/table/RulesPanel';
 import { TurnLabel } from '@/components/table/TurnLabel';
 import type { TableState } from '@/game';
 import { swapSeats } from '@/game/view';
@@ -22,6 +23,7 @@ import { defaultAnswer } from '@/rules/engine/sandbox';
 import { LiveTable, type CardSpec } from '../rules/liveTable';
 
 afterEach(async () => { await i18n.changeLanguage('en'); });
+const lineProps = { plays: [], onPlayDone: () => {}, onStack: () => {}, onLog: () => {}, onCard: () => {}, onCombat: () => {} };
 const es = () => i18n.changeLanguage('es');
 
 const CARDS: Record<string, CardSpec> = {
@@ -78,10 +80,18 @@ it('the attacked player reads it after that turn is over, until their own combat
   const { g } = blocked();
   until(g, () => g.t.activeSeat === 1 && g.t.step === 'main1');
   expect(g.snap.overlay.lastCombat ?? null).toBeNull();
-  // Cara was hit by the Ogre: on her phone, folded to one line, and whole when tapped.
+  // Cara was hit by the Ogre: on her phone the line above the buttons says it, and a tap opens it whole.
   const cara = phoneOf(g.t, 2);
-  const v = render(<CombatPanel state={cara} behaviourOf={g.behaviourOf} />);
-  fireEvent.press(screen.getByTestId('combat-chip'));
+  const onCombat = jest.fn();
+  const line = render(<EventLine {...lineProps} state={cara} rules={controls(cara, g)} onCombat={onCombat} />);
+  fireEvent.press(screen.getByTestId('event-combat'));
+  expect(onCombat).toHaveBeenCalledWith(true);
+  line.unmount();
+  // It never covers the turn being played by itself, not even where the panel starts open.
+  const shut = render(<CombatPanel state={cara} behaviourOf={g.behaviourOf} open />);
+  expect(screen.queryByTestId('combat-panel')).toBeNull();
+  shut.unmount();
+  const v = render(<CombatPanel state={cara} behaviourOf={g.behaviourOf} reread />);
   expect(screen.getByText('⚔ Last combat · Gabo attacked you')).toBeTruthy();
   v.unmount();
   await es();
@@ -102,11 +112,12 @@ it('the warning counts poison beside the damage, and an attacker named opens its
   expect(attackOnMe(withAttack(elf), g.behaviourOf)?.detail).toBe('Elf · 4 poison');
   const t = withAttack(rat, elf);
   const c = controls(t, g);
-  render(<CallBar state={t} rules={c} />);
-  fireEvent.press(screen.getByTestId(`call-attacker-${elf}`));
-  expect(c.showPeek).toHaveBeenCalledWith({ iid: elf });
+  const onCard = jest.fn();
+  render(<EventLine {...lineProps} state={t} rules={c} onCard={onCard} />);
+  fireEvent.press(screen.getByTestId(`event-attacker-${elf}`));
+  expect(onCard).toHaveBeenCalledWith(elf);
   await es();
-  expect(attackOnMe(t, g.behaviourOf)?.detail).toBe('Rat, Elf · 3 de daño, 6 de veneno');
+  expect(attackOnMe(t, g.behaviourOf)?.detail).toBe('3 de daño, 6 de veneno · Rat, Elf');
 });
 
 it('beside the stack the turn pill still says whose turn it is', () => {
@@ -114,10 +125,10 @@ it('beside the stack the turn pill still says whose turn it is', () => {
   const g = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' }).act({ kind: 'pass', seat: 0 });
   g.act({ kind: 'cast', seat: 1, iid: g.hand('Heal', 1) });
   const v = render(<TurnLabel state={g.t} />);
-  expect(screen.getByText('Your turn · Beginning of combat')).toBeTruthy();
+  expect(screen.getByText('Your turn 1 · Beginning of combat')).toBeTruthy();
   v.unmount();
   render(<TurnLabel state={phoneOf(g.t, 1)} />);
-  expect(screen.getByText('Gabo · Beginning of combat')).toBeTruthy();
+  expect(screen.getByText("Gabo's turn 1 · Beginning of combat")).toBeTruthy();
   dims.mockRestore();
 });
 

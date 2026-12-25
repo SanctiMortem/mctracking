@@ -16,7 +16,7 @@ function attacked(step: string, defender = 0) {
 it('names the attackers, up to three, and how many more', () => {
   const words = attackOnMe(attacked('declare_attackers'));
   expect(words?.title).toBe('Ana attacks you');
-  expect(words?.detail).toBe('Forest, Forest, Forest and 2 more · 0 damage');
+  expect(words?.detail).toBe('0 damage · Forest, Forest, Forest and 2 more');
 });
 
 it('says nothing when somebody else is attacked, or once the damage is dealt', () => {

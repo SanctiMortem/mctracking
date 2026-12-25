@@ -1,6 +1,6 @@
 /**
- * Virtual table — where each player's mat sits on the big table, in world
- * units. The camera (TableCamera) pans and zooms over this world; the cards on a mat are packed by
+ * Virtual table — each player's mat, in world units. Every mat is a world of its own with a camera over it
+ * (TableCamera; the split table shows two at a time, splitLayout.ts); the cards on a mat are packed by
  * fieldLayout.ts. Saved positions stay fractions (0–1) of a mat (game/layout.ts), so the events and saved
  * games do not change; only the drawing does.
  */
@@ -11,7 +11,7 @@ import { arrangeField, type Field, type FieldView, frame, PEEK, PHONE_VIEW } fro
 import { CARD_H, CARD_W, MAT_H, MAT_W } from './tableSizes';
 
 export { CARD_H, CARD_W, MAT_H, MAT_W };
-/** Space between mats and around the edge of the table. */
+/** Space around a mat. */
 export const GAP = 140;
 
 export interface MatRect {
@@ -30,26 +30,13 @@ export interface TableLayout {
   height: number;
 }
 
-/**
- * Me at the bottom, opponents side by side along the top, like sitting
- * across a long table. One player: just my mat.
- */
+/** A mat per seat, all in the same place: each is looked at through its own camera. Mine is the only one not mirrored. */
 export function layoutTable(seats: number[], mySeat: number): TableLayout {
-  const opponents = seats.filter((s) => s !== mySeat);
-  const cols = Math.max(1, opponents.length);
-  const width = GAP + cols * (MAT_W + GAP);
-  const mats: MatRect[] = [];
-
-  let y = GAP;
-  if (opponents.length > 0) {
-    opponents.forEach((seat, i) => {
-      mats.push({ seat, x: GAP + i * (MAT_W + GAP), y, width: MAT_W, height: MAT_H, mirrored: true });
-    });
-    y += MAT_H + GAP;
-  }
-  mats.push({ seat: mySeat, x: (width - MAT_W) / 2, y, width: MAT_W, height: MAT_H, mirrored: false });
-
-  return { mats, width, height: y + MAT_H + GAP };
+  return {
+    mats: seats.map((seat) => ({ seat, x: GAP, y: GAP, width: MAT_W, height: MAT_H, mirrored: seat !== mySeat })),
+    width: MAT_W + GAP * 2,
+    height: MAT_H + GAP * 2,
+  };
 }
 
 export interface Box {
@@ -57,6 +44,16 @@ export interface Box {
   y: number;
   width: number;
   height: number;
+}
+
+/**
+ * How tall a pane must be for this board's cards to come out as large as its width allows (`insets`: what floats over
+ * the pane's top and bottom). More than that is empty table.
+ */
+export function neededHeight(state: TableState, mat: MatRect, view: FieldView, insets: number, tokensGrouped = true, engine?: Parameters<typeof arrangeField>[4]): number {
+  const tall = { ...view, height: 1e6 };
+  const box = battlefieldBox(state, mat, tall, arrangeField(state, mat, tall, tokensGrouped, engine));
+  return (box.height * view.width) / box.width + insets;
 }
 
 /** What the camera frames for a seat: the cards drawn on that player's battlefield, with a little margin (fieldLayout.ts). */
@@ -136,6 +133,3 @@ export function cardsBox(state: TableState, mats: MatRect[], iids: string[], vie
   }
   return x0 === Infinity ? null : frame({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, mats[0], view);
 }
-
-/** The stack card's width at the top left; the turn pill and the combat chip keep to the right of it. */
-export const stackCardWidth = (winW: number) => Math.min(260, Math.round((winW - 24) * 0.55));

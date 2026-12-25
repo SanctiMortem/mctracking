@@ -1,0 +1,157 @@
+/**
+ * Three or four players: the opponents who are not drawn large, small beside the one who is. Each with their creatures
+ * as little pictures (attackers first, then untapped, then the largest), how many are untapped (the shield) and their lands. A tap
+ * makes that board the large one. Nothing here that isn't on the table for everyone to see.
+ */
+import { memo } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { Image, Pressable, Text, View } from 'react-native';
+
+import { imageSource } from '@/components/ui/imageSource';
+import type { TableState } from '@/game';
+import { shownDef } from '@/game/faceDown';
+import { laneOf } from '@/game/layout';
+import { tokenGroups } from '@/game/tokenGroups';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+import type { RulesOverlay } from '@/rules/state/overlay';
+
+import { CardBack, CARD_RATIO, faceOf } from './BoardCard';
+import { Z } from './layers';
+import type { PtView } from './pt';
+import { tableStyles } from './Sheet';
+import { turnMarks } from './turnMarks';
+import { tw } from './words';
+
+const GAP = 6;
+const PAD = 5;
+const NAME_H = 15;
+const FOOT_H = 14;
+
+export interface GlanceCard { iid: string; count: number; tapped: boolean; attacking: boolean; power: number }
+
+/** What a small board says. */
+export function glanceOf(state: TableState, seat: number, look: { ptFor?: (iid: string) => PtView | null; isCreature?: (iid: string) => boolean } = {}) {
+  const field = state.players[seat].zones.battlefield.filter((id) => state.cards[id]);
+  const combat = (state.rules as { overlay?: RulesOverlay } | undefined)?.overlay?.combat;
+  const attacking = new Set((combat?.attackers ?? []).map((a) => a.iid));
+  const lane = (id: string) => laneOf(shownDef(state, state.cards[id]), state.cards[id].faceIndex ?? 0, state.cards[id].faceDown);
+  const creature = (id: string) => lane(id) === 'creature' || !!look.isCreature?.(id);
+  const groups = tokenGroups(state, seat);
+  const covered = new Set([...groups.values()].flatMap((g) => g.slice(1)));
+  const mine = field.filter(creature);
+  const cards: GlanceCard[] = mine.filter((id) => !covered.has(id)).map((iid) => ({
+    iid, count: groups.get(iid)?.length ?? 1, tapped: !!state.cards[iid].tapped, attacking: attacking.has(iid), power: Number(look.ptFor?.(iid)?.power ?? 0) || 0,
+  }));
+  cards.sort((a, b) => Number(b.attacking) - Number(a.attacking) || Number(a.tapped) - Number(b.tapped) || b.power - a.power);
+  const lands = field.filter((id) => lane(id) === 'land');
+  const up = (ids: string[]) => ids.filter((id) => !state.cards[id].tapped).length;
+  return { cards, untapped: up(mine), creatures: mine.length, lands: lands.length, landsUp: up(lands), attacked: (combat?.attackers ?? []).some((a) => a.defender === seat) };
+}
+
+/** How many pictures fit, and in how many lines; `foot`: there is room for the counts under them. */
+export function glanceFit(width: number, height: number, tile: number): { perLine: number; lines: number; foot: boolean } {
+  const tileH = Math.round(tile * TILE_RATIO);
+  const perLine = Math.max(1, Math.floor((width - PAD * 2 + 3) / (tile + 3)));
+  const linesIn = (h: number) => Math.max(0, Math.floor((h - NAME_H - PAD * 2 + 3) / (tileH + 3)));
+  // The counts go under the pictures when both fit; with no room for a picture they stand alone.
+  const foot = linesIn(height - FOOT_H) > 0 || (!linesIn(height) && height >= NAME_H + FOOT_H + 6);
+  return { perLine, lines: linesIn(foot ? height - FOOT_H : height), foot };
+}
+const TILE_RATIO = 1.1;
+
+export const OpponentGlance = memo(function OpponentGlance({ state, seats, width, height, top, tile, ptFor, isCreature, choices, onShow }: {
+  state: TableState;
+  seats: number[];
+  width: number;
+  /** The room under `top`. */
+  height: number;
+  top: number;
+  /** A picture's width. */
+  tile: number;
+  ptFor?: (iid: string) => PtView | null;
+  isCreature?: (iid: string) => boolean;
+  /** What a question lets you pick: the small boards that have some are ringed. */
+  choices?: Set<string> | null;
+  onShow: (seat: number) => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const each = Math.max(16, (height - GAP * (seats.length - 1)) / Math.max(1, seats.length));
+  const fit = glanceFit(width, each, tile);
+  const { turn, acting } = turnMarks(state);
+  return (
+    <View style={[styles.column, { width, top }]} pointerEvents="box-none" testID="glance">
+      {seats.map((seat) => {
+        const p = state.players[seat];
+        const g = glanceOf(state, seat, { ptFor, isCreature });
+        const room = fit.perLine * fit.lines;
+        const drawn = g.cards.length > room ? g.cards.slice(0, Math.max(0, room - 1)) : g.cards;
+        const more = g.cards.slice(drawn.length).reduce((n, c) => n + c.count, 0);
+        const pick = choices ? p.zones.battlefield.filter((id) => choices.has(id)).length : 0;
+        const words = [tw('split.glance', { name: p.name, up: g.untapped, creatures: g.creatures, landsUp: g.landsUp, lands: g.lands }), acting === seat ? tw('label.toAct', { name: p.name }) : '', g.attacked ? tw('split.attacked') : '', pick ? tw('split.toPick', { n: pick }) : ''].filter(Boolean).join('. ');
+        return (
+          <Pressable key={seat} onPress={() => onShow(seat)} accessibilityRole="button" accessibilityLabel={words} accessibilityHint={tw('split.showLarge')} testID={`glance-${seat}`}
+            style={({ pressed }) => [styles.board, { height: each }, each < 22 && styles.boardThin, turn === seat && styles.active, acting === seat && styles.acting, g.attacked && styles.attacked, pick > 0 && styles.pick, p.lost && styles.lost, pressed && styles.pressed]}>
+            <View style={styles.head}>
+              <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.2}>{p.name}</Text>
+              {pick ? null : <Feather name="shield" size={10} color={styles.up.color} />}
+              {pick ? null : <Text style={styles.up} maxFontSizeMultiplier={1.2}>{g.untapped}</Text>}
+              {pick ? <Text style={styles.toPick} maxFontSizeMultiplier={1.2}>{pick}</Text> : null}
+            </View>
+            {fit.lines > 0 ? (
+              <View style={styles.tiles}>
+                {drawn.map((c) => <Tile key={c.iid} state={state} card={c} width={tile} pt={ptFor?.(c.iid) ?? null} />)}
+                {more ? <View style={[styles.more, { height: Math.round(tile * TILE_RATIO) }]}><Text style={styles.moreText} maxFontSizeMultiplier={1.2}>{`+${more}`}</Text></View> : null}
+              </View>
+            ) : null}
+            {fit.foot ? <Text style={styles.foot} numberOfLines={1} maxFontSizeMultiplier={1.1}>{tw('split.foot', { landsUp: g.landsUp, lands: g.lands })}</Text> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+});
+
+/** A creature as the middle of its picture, its size on it; turned a little when it is tapped. */
+function Tile({ state, card, width, pt }: { state: TableState; card: GlanceCard; width: number; pt: PtView | null }) {
+  const styles = useThemedStyles(createStyles);
+  const c = state.cards[card.iid];
+  const face = faceOf(shownDef(state, c), c.faceIndex ?? 0);
+  const uri = c.faceDown ? null : face.imageSmall ?? face.imageNormal;
+  const height = Math.round(width * TILE_RATIO);
+  const w = width * 1.28;
+  return (
+    <View style={[styles.tile, { width, height }, card.tapped && !card.attacking && styles.tapped, card.attacking && styles.attacking]}>
+      {c.faceDown ? <CardBack width={width} /> : uri
+        ? <Image source={imageSource(uri)} style={{ width: w, height: w * CARD_RATIO, marginLeft: -width * 0.14, marginTop: -width * 0.24 }} resizeMode="cover" />
+        : <Text style={styles.tileName} numberOfLines={3}>{face.name}</Text>}
+      {pt ? <Text style={styles.pt} maxFontSizeMultiplier={1}>{`${pt.power}/${pt.toughness}`}</Text> : null}
+      {card.count > 1 ? <Text style={styles.count} maxFontSizeMultiplier={1}>{`×${card.count}`}</Text> : null}
+    </View>
+  );
+}
+
+const createStyles = tableStyles((T) => ({
+  column: { position: 'absolute' as const, right: 6, gap: GAP, zIndex: Z.glance },
+  board: { borderRadius: 8, borderWidth: 1, borderColor: T.line, backgroundColor: T.panel, paddingHorizontal: PAD - 1, paddingVertical: 2, overflow: 'hidden' as const },
+  boardThin: { paddingVertical: 0 },
+  active: { borderColor: T.turn },
+  acting: { borderColor: T.priority },
+  attacked: { borderColor: T.danger, borderWidth: 2 },
+  pick: { borderColor: T.accent, borderWidth: 2 },
+  lost: { opacity: 0.4 },
+  pressed: { opacity: 0.6 },
+  head: { flexDirection: 'row' as const, alignItems: 'center' as const, height: NAME_H },
+  name: { flex: 1, fontFamily: T.fontMedium, color: T.text, fontSize: 11, lineHeight: 14 },
+  up: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11, lineHeight: 14, marginLeft: 2 },
+  toPick: { fontFamily: T.fontMedium, color: T.onAccent, backgroundColor: T.accent, fontSize: 10, lineHeight: 13, minWidth: 14, textAlign: 'center' as const, paddingHorizontal: 3, borderRadius: 7, overflow: 'hidden' as const },
+  tiles: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 3, marginTop: 1, flex: 1, alignContent: 'flex-start' as const },
+  tile: { borderRadius: 3, overflow: 'hidden' as const, backgroundColor: T.raised },
+  tapped: { opacity: 0.5, transform: [{ rotate: '9deg' as const }] },
+  attacking: { borderWidth: 1.5, borderColor: T.danger },
+  tileName: { fontFamily: T.font, color: T.text, fontSize: 6, padding: 1 },
+  pt: { position: 'absolute' as const, right: 0, bottom: 0, fontFamily: T.fontNumber, color: T.text, backgroundColor: T.panel, fontSize: 9, lineHeight: 11, paddingHorizontal: 2, borderTopLeftRadius: 3, overflow: 'hidden' as const },
+  count: { position: 'absolute' as const, right: 0, top: 0, fontFamily: T.fontMedium, color: T.onAccent, backgroundColor: T.accent, fontSize: 8, lineHeight: 10, paddingHorizontal: 2, borderBottomLeftRadius: 3, overflow: 'hidden' as const },
+  more: { justifyContent: 'center' as const, paddingHorizontal: 2 },
+  moreText: { fontFamily: T.fontMedium, color: T.muted, fontSize: 11 },
+  foot: { fontFamily: T.font, color: T.muted, fontSize: 10, lineHeight: FOOT_H - 1 },
+}));

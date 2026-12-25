@@ -44,7 +44,7 @@ it('the drawn table is the default; the menu shows the list, and the phone remem
   mockStore.clear();
   const g = table().act({ kind: 'start' });
   const v = await show(g);
-  expect(screen.getByTestId('drawn-table')).toBeTruthy();
+  expect(screen.getAllByTestId('drawn-table')).toHaveLength(2);
   expect(screen.queryByTestId('board-list')).toBeNull();
   fireEvent.press(screen.getByLabelText('More'));
   await act(async () => { fireEvent.press(screen.getByText('Show the board as a list')); });
@@ -58,6 +58,6 @@ it('the drawn table is the default; the menu shows the list, and the phone remem
   fireEvent(screen.getByTestId(`row-${bear}`), 'longPress');
   expect(screen.getByTestId('open-card').props.children).toBe(bear);
   await act(async () => { fireEvent.press(screen.getByTestId('list-to-table')); });
-  expect(screen.getByTestId('drawn-table')).toBeTruthy();
+  expect(screen.getAllByTestId('drawn-table')).toHaveLength(2);
   expect(mockStore.get('table_board_as_list')).toBe('0');
 });
