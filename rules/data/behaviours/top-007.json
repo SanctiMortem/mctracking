@@ -1368,7 +1368,7 @@
           "noun": "card"
          },
          "to": "battlefield",
-         "shuffle": true
+         "shuffle": false
         },
         {
          "kind": "for_each",
@@ -1389,10 +1389,23 @@
               "noun": "card"
              },
              "to": "battlefield",
-             "shuffle": true
+             "shuffle": false
             }
-           ],
-           "ifDo": [
+           ]
+          }
+         ],
+         "newEvent": true
+        },
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "did"
+           },
+           "then": [
             {
              "kind": "search_library",
              "who": "you",
@@ -1404,7 +1417,30 @@
               "noun": "card"
              },
              "to": "battlefield",
-             "shuffle": true
+             "shuffle": false,
+             "newEvent": true
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "kind": "shuffle",
+         "who": "you"
+        },
+        {
+         "kind": "for_each",
+         "of": "each_opponent",
+         "effects": [
+          {
+           "kind": "if",
+           "condition": {
+            "kind": "did"
+           },
+           "then": [
+            {
+             "kind": "shuffle",
+             "who": "that_player"
             }
            ]
           }
@@ -1420,7 +1456,7 @@
      "ruling": "2013-10-17",
      "says": "You search once more for each opponent who accepted.",
      "kind": "field",
-     "path": "faces[0].abilities[0].effects[1].effects[0].ifDo[0].kind",
+     "path": "faces[0].abilities[0].effects[2].effects[0].then[0].kind",
      "equals": "search_library"
     },
     {
@@ -1439,7 +1475,7 @@
      "expect": true
     }
    ],
-   "notes": "Same outcome; kept B, which puts the shuffle on each search (convention 16) instead of a separate shuffle effect."
+   "notes": "One shuffle for each player who searched, at the end, as printed. Judges 2026-12-24: separate instructions are separate events (`newEvent`, 603.2c, 608.2c): yours, then the opponents' together, then one more of yours for each who accepted (ruling)."
   }
  }
 }

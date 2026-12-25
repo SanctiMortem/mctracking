@@ -1176,7 +1176,8 @@
                 "controller": "you"
                },
                "to": "battlefield",
-               "tapped": true
+               "tapped": true,
+               "newEvent": true
               }
              ]
             }
@@ -1218,7 +1219,7 @@
      "expect": true
     }
    ],
-   "notes": "Checker rewrite: one shuffle after all searching, as printed (B shuffled after each search; A hung the shuffle on a bare \"did\"). The repeat is nested under the first search; declining the first and taking the second gives the same result as taking only the first."
+   "notes": "Checker rewrite: one shuffle after all searching, as printed (B shuffled after each search; A hung the shuffle on a bare \"did\"). The repeat is nested under the first search; declining the first and taking the second gives the same result as taking only the first. Judges 2026-12-24: separate instructions are separate events (`newEvent`, 603.2c, 608.2c): the two searches."
   },
   "54d48e54-be4a-4a78-a778-b28e74ef7134": {
    "name": "Containment Construct",

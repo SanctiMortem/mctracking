@@ -22,6 +22,7 @@ export function shieldEvents(
 ): ShieldResult {
   const out: ShieldResult = { tableEvents: [], overlayEvents: [], gameEvents: [], notes: [] };
   const name = (seat: number) => (seat === GOLDFISH ? 'the goldfish' : view.table.players[seat]?.name ?? 'that player');
+  // (`modify` may add to `used` — damage dealt back that another one-shot shield prevents — those are done in turn.)
   for (const u of used) {
     out.overlayEvents.push({ type: 'effect_used', seq: u.seq });
     out.notes.push(`${u.reflect?.name ?? 'A prevention effect'}: ${u.amount} damage to ${name(u.by)} is prevented (615.6)`);

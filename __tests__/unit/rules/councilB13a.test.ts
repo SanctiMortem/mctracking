@@ -34,8 +34,9 @@ describe('702.21a: ward', () => {
   };
   /** Seat 1 has `field` on the battlefield; seat 0 casts `spellName` at seat 1's `target`. */
   const aimed = (field: string[], target: string, spellName = 'Shock', hand: string[] = []) => {
-    const g = table(CARDS, [[spellName, ...hand], field], records);
-    g.put(1, ...field);
+    const g = table(CARDS, [[spellName, ...hand, 'Forest', 'Forest'], field], records);
+    // (Two lands to pay a ward cost with: a caster without the mana isn't asked, 118.3.)
+    g.put(0, 'Forest', 'Forest').put(1, ...field);
     g.act({ kind: 'start' });
     cast(g, spellName, 0, [g.field(target, 1)[0]]);
     return g;
@@ -208,7 +209,7 @@ describe('B13a-06 (702.24a): cumulative upkeep whose cost is not a payment', () 
     upkeep(g, true, asked); settle(g, (q) => { asked.push(q.text); return true; });
     expect(g.t.cards[g.field('Toll')[0]].counters?.age).toBe(1);
     expect(asked.join('\n')).toMatch(/cumulative upkeep — pay Put a -1\/-1 counter on a creature you control/);
-    expect(notes(g)).toMatch(/Toll: cumulative upkeep — Put a -1\/-1 counter on a creature you control\.? — do it by hand/);
+    expect(notes(g)).toMatch(/Toll: .*put a -1\/-1 counter on a creature you control\.? — do it by hand/i);
   });
 });
 

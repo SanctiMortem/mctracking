@@ -1,0 +1,88 @@
+{
+ "batch": "judges-sims",
+ "createdAt": "2026-12-24T16:00:00.000Z",
+ "by": "judges' council 2026-12-24, area sims (fixer); second judge to check",
+ "records": {
+  "5542ea4d-34ab-4f89-8894-793a7038f501": {
+   "name": "Monstrous Emergence",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Monstrous Emergence",
+     "abilities": [
+      {
+       "kind": "spell",
+       "additionalCosts": [
+        {
+         "kind": "one_of",
+         "options": [
+          [
+           {
+            "kind": "choose",
+            "what": {
+             "quantifier": "a",
+             "types": [
+              "creature"
+             ],
+             "controller": "you"
+            }
+           }
+          ],
+          [
+           {
+            "kind": "reveal",
+            "what": {
+             "quantifier": "a",
+             "noun": "card",
+             "types": [
+              "creature"
+             ],
+             "zone": "hand",
+             "controller": "you"
+            }
+           }
+          ]
+         ]
+        }
+       ],
+       "effects": [
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ]
+         },
+         "amount": {
+          "stat": "power",
+          "of": {
+           "quantifier": "that"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The cost names the creature chosen or the card revealed; the damage is that one's power (608.2h).",
+   "checks": [
+    {
+     "ruling": "2024-09-20",
+     "says": "the damage is the power of the creature chosen, read as the spell resolves",
+     "kind": "field",
+     "path": "faces[0].abilities[0].effects[0].amount.of.quantifier",
+     "equals": "that"
+    },
+    {
+     "ruling": "2024-09-20",
+     "says": "a creature on the battlefield is chosen for the cost, and nothing happens to it",
+     "kind": "field",
+     "path": "faces[0].abilities[0].additionalCosts[0].options[0][0].kind",
+     "equals": "choose"
+    }
+   ]
+  }
+ }
+}

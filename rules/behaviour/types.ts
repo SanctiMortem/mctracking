@@ -203,6 +203,8 @@ export type Amount =
   | number
   | 'X'
   | { countOf: ObjectSpec }
+  /** "for each mana from a Treasure spent to cast them" (with `enters_with_counters` about another permanent): how much mana permanents like this made that paid for the permanent entering. */
+  | { manaSpentFrom: ObjectSpec }
   /** "equal to its power", "equal to that card's mana value". */
   | { stat: 'power' | 'toughness' | 'mana_value'; of: ObjectSpec }
   /** "the greatest power among creatures you control" / "the total power of …". */
@@ -263,7 +265,7 @@ export type Condition =
   | { kind: 'turn'; whose: 'your' | 'not_your' | 'opponent' }
   | { kind: 'kicked' | 'cast_from_graveyard' | 'cast_from_hand' | 'was_cast' | 'did' | 'did_not' | 'foretold' | 'not_exerted_this_turn' | 'suspected' | /** 702.112b, 701.37b: designations on this permanent. */ 'renowned' | 'monstrous' | 'saddled' | 'full_party' | 'cleave_paid' | 'your_combat' | 'first_combat_this_turn' | 'city_blessing' | 'gift_promised' | 'bargained' | 'your_main_phase' | 'attached' | /** "If it's a combat phase" (anyone's), as an effect resolves. */ 'any_combat' | /** This turn's attackers haven't been declared yet ("cast only before attackers are declared"). */ 'before_attackers' | /** It is a combat phase (anyone's). */ 'during_combat' }
   /** The object the ability is about passes this filter ("if it's a creature card"). */
-  | { kind: 'that_is'; what: ObjectSpec }
+  | { kind: 'that_is'; what: ObjectSpec; /** About what this resolution's last effect moved ("if another Desert was returned this way", "if you put a Cave onto the battlefield this way"), not what the trigger is about. */ justMoved?: true }
   /** 702.138b: it was cast from a graveyard with an escape ability (the spell, or the permanent that spell became). */
   | { kind: 'escaped' }
   /** It is this step or phase now ("during the declare attackers step"); `whose`: of your turn / an opponent's turn only. */
@@ -329,6 +331,14 @@ export interface CopyExceptions {
   manaCost?: string;
 }
 
+/**
+ * "Create a Soldier. Then create a Treasure": this instruction is an event of its own, separate from what the same
+ * resolution did before it, so "whenever you create one or more tokens" triggers again (603.2c, 608.2c). Not for
+ * "create an X and a Y" (one instruction). On a `for_each`, all its passes are that one event (608.2f) unless an
+ * effect inside says `newEvent` too.
+ */
+export type NewEvent = true;
+
 export type Effect =
   | { kind: 'draw'; who: Who; amount: Amount }
   | { kind: 'discard'; who: Who; amount: Amount | 'hand'; random?: boolean }
@@ -353,7 +363,7 @@ export type Effect =
   | { kind: 'add_counters'; what: ObjectSpec | Who; counter: string; amount: Amount; /** "Distribute N counters among" the targets: `amount` is the total, each target gets at least one (601.2d). */ distribute?: boolean }
   | { kind: 'remove_counters'; what: ObjectSpec; counter: string; amount: Amount | 'all' | /** "Remove any number of counters": the player says how many of each kind. */ 'any_number' }
   | { kind: 'move_counters'; from: ObjectSpec; to: ObjectSpec; counter: string; amount: Amount | 'all' | 'any_number' }
-  | { kind: 'create_token'; who: Who; amount: Amount; token: TokenSpec }
+  | { kind: 'create_token'; who: Who; amount: Amount; token: TokenSpec; newEvent?: NewEvent }
   | {
       kind: 'add_mana';
       produces: string[];
@@ -386,7 +396,7 @@ export type Effect =
       /** "This mana can't be spent to cast a nonartifact spell": spells it may NOT pay for; anything else is fine (106.6). */
       notSpendOn?: ObjectSpec[];
     }
-  | { kind: 'search_library'; /** How many, when computed ("up to X, where X is …"). */ countAmount?: Amount; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone }
+  | { kind: 'search_library'; /** How many, when computed ("up to X, where X is …"). */ countAmount?: Amount; who: Who; what: ObjectSpec; to: Zone | 'library_top'; tapped?: boolean; reveal?: boolean; optional?: boolean; /** "up to N": `what.count` is a maximum. */ upTo?: boolean; /** The library is shuffled afterwards (nearly always). */ shuffle?: boolean; /** "your library and/or graveyard". */ alsoFrom?: Zone[]; /** Cultivate: the first card goes `to`, the others here. */ restTo?: Zone; newEvent?: NewEvent }
   | { kind: 'shuffle'; who: Who; /** Shuffled into the library first, if anything. */ what?: ObjectSpec; /** Whole zones shuffled in ("hand and graveyard"). */ zones?: Zone[] }
   | { kind: 'scry' | 'surveil'; who: Who; amount: Amount }
   | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone; tapped?: boolean; underControlOf?: Who; faceDown?: boolean; transformed?: boolean }
@@ -411,6 +421,8 @@ export type Effect =
   /** Permission to play/cast specific cards (from exile, graveyard, …). */
   | { kind: 'may_play'; who: Who; what: ObjectSpec; mode: 'play' | 'cast'; until: Duration; free?: boolean; anyManaType?: boolean; /** "+{2}". */ costChange?: string; /** "A spell cast by an opponent this way costs {2} more": `costChange` applies only when the player allowed is an opponent of this effect's controller. */ costChangeFor?: 'opponent' }
   /** Cast (or, with mode 'play', also play as a land) right now without paying. */
+  /** "You may cast that card" during the resolution, paying its costs (608.2g). `exileAfter`: "if that spell would be put into a graveyard, exile it instead". `then`: "if you do, …", done once it has been cast. */
+  | { kind: 'cast_now'; who: Who; what: ObjectSpec; exileAfter?: boolean; then?: Effect[] }
   | { kind: 'cast_free'; who: Who; what: ObjectSpec; mode?: 'play' | 'cast'; optional?: boolean; /** Cast by suspend's last-counter trigger (702.62a): a creature cast this way has haste. */ alt?: 'suspend' }
   /** Roll a die; the result is `{ ref: 'die_result' }`. `results` lists what each range does, when the card has a table. */
   | { kind: 'roll_die'; who: Who; sides: number; results?: { min: number; max: number; effects: Effect[] }[] }
@@ -490,7 +502,7 @@ export type Effect =
   | { kind: 'may'; who: Who; effects: Effect[]; ifDo?: Effect[]; ifNot?: Effect[]; /** "Do this only once each turn." */ oncePerTurn?: boolean }
   | { kind: 'if'; condition: Condition; then: Effect[]; else?: Effect[] }
   /** Repeat for each object or player ("for each opponent, …"). */
-  | { kind: 'for_each'; of: ObjectSpec | Who; effects: Effect[] }
+  | { kind: 'for_each'; of: ObjectSpec | Who; effects: Effect[]; newEvent?: NewEvent }
   /** Set up a trigger for later ("at the beginning of the next end step, sacrifice it"). */
   | { kind: 'delayed'; event: TriggerEvent; effects: Effect[]; /** Triggers every time until then, not just once. */ repeatsUntil?: Duration }
   | { kind: 'choose_modes'; min: number; max: number; modes: Effect[][]; /** "you may choose both instead" when this holds. */ allIf?: Condition; /** A mode can't be chosen again this turn. */ notChosenThisTurn?: boolean; /** Spree: the extra cost of each mode, in order. */ modeCosts?: string[] }
@@ -525,7 +537,7 @@ export type TriggerEvent =
   | { on: 'land_played'; who: 'you' | 'opponent' | 'any'; from?: Zone }
   | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent'; /** "to one or more players": one trigger for the whole batch, not one for each player dealt damage. */ oncePerBatch?: boolean }
   | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean; /** "deals excess damage": only damage beyond what the permanent could take (120.10). */ excess?: boolean }
-  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean; /** "is dealt excess damage": only damage beyond lethal / loyalty / defense (120.10). */ excess?: boolean }
+  | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean; /** "is dealt excess damage": only damage beyond lethal / loyalty / defense (120.10). */ excess?: boolean; /** "One or more opponents are dealt …": once for everything dealt at the same time (603.2c). */ oncePerBatch?: boolean }
   | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean }
   | { on: 'step'; step: 'upkeep' | 'draw' | 'end' | 'combat' | 'main1' | 'main2' | 'end_combat' | 'untap'; whose: 'your' | 'each' | 'opponent' | 'enchanted_player' | 'next' | 'your_next' | /** The extra turn this ability just granted. */ 'that_turn'; /** With `main2`: "your second main phase" (505.1b): only the second main phase of the turn, not one an extra combat phase adds after it. */ second?: boolean }
   | { on: 'draws'; who: 'you' | 'opponent' | 'any'; nth?: number; /** "except the first one they draw in each of their draw steps". */ exceptFirstInDrawStep?: boolean }
@@ -574,6 +586,8 @@ export type Cost =
   | { kind: 'one_of'; options: Cost[][] }
   | { kind: 'return_to_hand'; what: ObjectSpec }
   | { kind: 'reveal'; what: ObjectSpec }
+  /** "As an additional cost, choose a creature you control": nothing happens to it; it (or the card revealed) is "that" for the spell's effects (601.2b, 608.2h). */
+  | { kind: 'choose'; what: ObjectSpec }
   | { kind: 'mill'; amount: Amount }
   | { kind: 'keyword'; name: string; param?: string; /** How many, when computed ("an amount of {E} equal to its mana value"). */ amount?: Amount } // exert, {E} energy…
   | { kind: 'unparsed'; text: string };
@@ -582,7 +596,7 @@ export type Cost =
 export type StaticEffect =
   | { kind: 'pump_all'; what: ObjectSpec; power: number | Amount; toughness: number | Amount; layer: '7c' }
   /** "This creature's power and toughness are each equal to …" (7a when it's a characteristic-defining ability, else 7b). */
-  | { kind: 'set_pt'; what: ObjectSpec; power?: Amount; toughness?: Amount; layer: '7a' | '7b' }
+  | { kind: 'set_pt'; what: ObjectSpec; power?: Amount; toughness?: Amount; layer: '7a' | '7b'; /** 613.6: the 7b half of one "… lose all abilities and have base power and toughness …" ability: it goes on once its layer-6 half applied, even after that removed the ability. */ withLoss?: boolean }
   | { kind: 'grant_all'; removeAll?: boolean; keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities granted. */ abilities?: Ability[]; /** Keywords removed. */ remove?: string[]; layer: '6'; /** With `keywordCost`: what the granted keyword costs besides ("… plus exile three other cards from your graveyard"). */ keywordExtraCosts?: Cost[] }
   | { kind: 'add_types'; what: ObjectSpec; types?: string[]; subtypes?: string[] | 'every_basic_land_type' | 'every_creature_type' | 'chosen_type'; layer: '4' }
   | { kind: 'control'; what: ObjectSpec; who: Who; layer: '2' }
@@ -626,6 +640,8 @@ export type StaticEffect =
     }
   /** "Enchanted creature is goaded" (701.15): goaded by this permanent's controller for as long as this applies. */
   | { kind: 'goaded'; what: ObjectSpec }
+  /** "You may exert this creature as it attacks" (701.43d): asked as attackers are declared (508.1g). Its "when you do" is a triggered ability on the keyword action `exert` (607.2h). */
+  | { kind: 'may_exert'; what: ObjectSpec }
   /** "`who` chooses which creatures attack / block (and how)": the declarations are that player's to make (the rules still bind them). */
   | { kind: 'choose_combat'; who: Who; attackers?: boolean; blockers?: boolean }
   /**
@@ -727,7 +743,7 @@ export type ReplacementEffect =
   | { kind: 'as_enters_choose'; /** Options that may not be chosen ("a colour other than green"). */ exclude?: string[]; choice: 'color' | 'creature_type' | 'card_type' | 'card_name' | 'player' | 'opponent' | 'basic_land_type' | 'number' | /** One of the card's own named options ("choose Khans or Dragons"): abilities with `chosen` work only for theirs. */ 'option'; /** The names to choose from, for 'option'. */ options?: string[]; /** "Choose two players": how many (with 'player' / 'opponent'); they are `chosen_players`. */ count?: number }
   | { kind: 'enters_as_copy'; of: ObjectSpec; optional?: boolean; except?: string; exceptions?: CopyExceptions; duration?: Duration }
   /** Doubling Season, Hardened Scales (plus 1), Panharmonicon (triggers, plus 1). */
-  | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string; /** "If an EFFECT would put counters": counters put as a cost (a loyalty ability) aren't changed. */ effectOnly?: boolean; /** Tokens only: "those tokens plus an additional [token] are created instead" (614.1a): one more token of this kind for each creation, made with them; nothing is multiplied (`factor` and `plus` are unused). `filter`: which tokens being created make it apply. */ also?: TokenSpec }
+  | { kind: 'multiply'; /** The sources whose damage / tokens / counters are multiplied. */ source?: ObjectSpec; noncombatOnly?: boolean; during?: 'your_turn' | 'opponents_turns'; /** Who or what receives the damage / loses the life. */ to?: ObjectSpec | Who; /** Only triggers caused by this event (Panharmonicon-style). */ cause?: TriggerEvent; what: 'tokens' | 'counters' | 'damage' | 'life_gain' | 'life_loss' | 'triggers' | 'mana' | 'draws'; factor?: number; /** Damage only: less than this is raised to this ("deals damage equal to this's power instead"); no multiplying. */ atLeast?: Amount; /** Halving: which way to round. */ round?: 'down' | 'up'; plus?: number; /** Damage only: "that much damage plus X", X worked out as the damage would be dealt. */ plusAmount?: Amount; who?: 'you' | 'opponent' | 'any'; /** Which tokens / counters / triggers. */ filter?: ObjectSpec | string; counter?: string; /** "If an EFFECT would put counters": counters put as a cost (a loyalty ability) aren't changed. */ effectOnly?: boolean; /** Tokens only: "those tokens plus an additional [token] are created instead" (614.1a): one more token of this kind for each creation, made with them; nothing is multiplied (`factor` and `plus` are unused). `filter`: which tokens being created make it apply. */ also?: TokenSpec }
   /** "If X would happen, Y instead." `event` says what is replaced. */
   | { kind: 'instead'; event: TriggerEvent | { would: string }; effects: Effect[]; optional?: boolean }
   /** "This creature enters prepared" (723.3a): a preparation card's permanent enters with the prepared designation. */

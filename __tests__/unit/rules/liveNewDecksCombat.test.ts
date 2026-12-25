@@ -336,12 +336,13 @@ describe('"cast only during combat on an opponent\'s turn"; untap the attackers 
 
 describe('tokens created tapped and attacking (508.4)', () => {
   it('they join the attack, deal combat damage, and are exiled at the next end step without the city\'s blessing', () => {
-    const g = table([['Summoner'], ['Forest']]).put(0, 'Summoner');
+    const g = table([['Summoner', 'Mountain', 'Mountain', 'Mountain', 'Mountain'], ['Forest']]).put(0, 'Summoner', 'Mountain', 'Mountain', 'Mountain', 'Mountain');
     const [summoner] = g.field('Summoner');
     g.act({ kind: 'start' });
     toQuestion(g);
     g.act({ kind: 'answer', seat: 0, answer: [summoner] });
-    until(g, (x) => x.t.step === 'main2', (q) => (q.kind === 'may' ? true : q.kind === 'number' ? 3 : []));
+    until(g, (x) => x.t.step === 'main2', (q) => (q.kind === 'pay' ? { x: 3 } : []));
+    expect(g.field('Mountain').every((i) => g.t.cards[i].tapped)).toBe(true);
     // Summoner 1 + three 1/1 tokens.
     expect(g.t.players[1].life).toBe(36);
     expect(names(g, 'battlefield').filter((n) => n === 'Elemental').length).toBe(3);

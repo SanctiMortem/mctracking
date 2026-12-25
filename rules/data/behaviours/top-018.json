@@ -210,7 +210,8 @@
               }
              }
             }
-           ]
+           ],
+           "newEvent": true
           }
          ]
         }
@@ -257,7 +258,7 @@
      "ruling": "2024-06-07"
     }
    ],
-   "notes": "Writers identical. Blessing is checked after the Cat is made (sequenced if); copies are untargeted."
+   "notes": "Writers identical. Blessing is checked after the Cat is made (sequenced if); copies are untargeted. Judges 2026-12-24: separate instructions are separate events (`newEvent`, 603.2c, 608.2c): the Cat, then all the copies together."
   },
   "1c95b7cf-be4d-4961-9073-3e39487492c8": {
    "name": "Plagon, Lord of the Beach",

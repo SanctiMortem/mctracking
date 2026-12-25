@@ -244,7 +244,7 @@ describe('put onto the battlefield attacking: the choice is never guessed (508.4
   it('two seats: the player or their planeswalker; an empty answer is refused and the question stays', () => {
     const { g, walker, bear } = toChoice([['Caller', 'Bear'], ['Walker']], 1);
     expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 0, min: 1, max: 1, among: ['p1', walker] });
-    expect(g.refusal({ kind: 'answer', seat: 0, answer: [] } as never)).toMatch(/choose which player or planeswalker it attacks \(508\.4\)/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [] } as never)).toMatch(/which player or planeswalker\? \(508\.4\)/);
     expect(g.refusal({ kind: 'answer', seat: 0, answer: ['p7'] } as never)).toMatch(/508\.4/);
     expect(g.question?.text).toMatch(/enters attacking/);
     answer(g, [walker]);

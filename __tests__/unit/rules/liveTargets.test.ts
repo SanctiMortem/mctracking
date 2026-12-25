@@ -57,7 +57,7 @@ describe('targets', () => {
   });
 
   it("ward {2}: the opponent's Murder is countered unless they pay", () => {
-    const g = new JudgeTable(CARDS, [{ hand: ['Murder', 'Murder'], battlefield: ['Swamp', 'Swamp', 'Swamp'] }, { battlefield: ['Guard'] }]);
+    const g = new JudgeTable(CARDS, [{ hand: ['Murder', 'Murder'], battlefield: ['Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp'] }, { battlefield: ['Guard'] }]);
     const guard = g.field(1, 'Guard');
     const [m1, m2] = g.find(0, 'Murder', 'hand');
     const [s1, s2, s3] = g.find(0, 'Swamp');

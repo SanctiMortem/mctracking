@@ -432,6 +432,9 @@ describe('bestow (702.103)', () => {
     g.act({ kind: 'start' });
     const bird = g.find(0, 'Sleuthbird', 'graveyard');
     g.act({ kind: 'cast', seat: 0, iid: bird, pay: { self: true } });
+    // What it will enchant is chosen before the cost is paid (601.2c, 601.2h).
+    expect(g.question?.text).toMatch(/choose a target for Sleuthbird/);
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear')[0]] });
     // Collect evidence 4: the other cards in the graveyard (not the spell itself).
     const q = g.question!;
     expect(q.text).toMatch(/exile which cards\? \(their mana values must add up to at least 4\)/);

@@ -261,12 +261,21 @@ started before keep the older behaviour (only empty steps pass by themselves).
 keeps moving. It stops for a player:
 - on their own turn's main phases with an empty stack (as before);
 - right after they cast or activate something (117.3c: they keep priority, `snap.justActed`), so
-  they can add more, as with Scion of the Ur-Dragon activated twice;
+  they can add more, as with Scion of the Ur-Dragon activated twice; the same after a special action
+  (116.3: playing a land, turning a permanent face up, unlocking a door, foretell, suspend, plot), also
+  with an empty stack. A special action also breaks a run of passes (117.4): whoever passed before it
+  gets priority again (judges' council 2026-12-24, turn-01 / turn-05);
 - when they are attacked: in the declare attackers step, before blocks, if they hold any card or
   have something on the table they could use; then the blockers question;
 - whenever something asks them (targets, a search, a choice, a "may", a payment, an order). These
   are questions, not priority, so they are never passed.
 A trigger that needs no input goes on the stack and resolves without stopping anyone.
+
+**End turn** (`snap.endingTurn`) is a shortcut proposal (733.2a). When another player casts, activates,
+takes a special action or makes a fix during it, or something another player controls resolves, it is
+shortened there (733.2b-c): `endingTurn` is cleared and the active player is played normally from that
+point (in a main phase they get their stop again). The active player's own triggers that ask nothing
+don't shorten it (judges' council 2026-12-24, turn-08).
 
 **One control.** There is no separate Hold button. The big Pass button is the one tap; a small
 chevron segment beside it shows the current setting (*Auto*, *Target*, *Hold 1*, *Hold all*). A tap

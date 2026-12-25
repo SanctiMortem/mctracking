@@ -88,7 +88,7 @@ describe('choices in words, once each turn, unless several players pay', () => {
 
   it('"each opponent loses 2 life unless they pay": each decides, only those who don\'t pay lose', () => {
     const CARDS = { ...BASE, Toll: ['Sorcery', ''] as CardSpec };
-    const g = new LiveTable(CARDS, [['Toll'], [], []], { Toll: spell('Toll', [{ kind: 'unless_pays', who: 'each_opponent', costs: [{ kind: 'mana', mana: '{2}' }], effects: [{ kind: 'lose_life', who: 'that_player', amount: 2 }] }]) });
+    const g = new LiveTable(CARDS, [['Toll'], ['Forest', 'Forest'], ['Forest', 'Forest']], { Toll: spell('Toll', [{ kind: 'unless_pays', who: 'each_opponent', costs: [{ kind: 'mana', mana: '{2}' }], effects: [{ kind: 'lose_life', who: 'that_player', amount: 2 }] }]) }).put(1, 'Forest', 'Forest').put(2, 'Forest', 'Forest');
     g.act({ kind: 'start' });
     cast(g, 'Toll');
     const seats: number[] = [];
@@ -344,9 +344,10 @@ describe('amounts and divisions', () => {
     const [bear, elf] = [g.field('Bear')[0], g.field('Elf')[0]];
     cast(g, 'Crystal');
     g.act({ kind: 'answer', seat: 0, answer: [bear, elf] });
-    g.act({ kind: 'pass', seat: 0 });
+    // Announced as it is cast (601.2d), not as it resolves.
     expect(g.question).toMatchObject({ kind: 'divide', total: 3, preset: [2, 1] });
     g.act({ kind: 'answer', seat: 0, answer: [1, 2] });
+    settle(g);
     expect(g.t.cards[bear].counters['+1/+1']).toBe(1);
     expect(g.t.cards[elf].counters['+1/+1']).toBe(2);
   });
@@ -375,8 +376,7 @@ describe('amounts and divisions', () => {
     cast(g, 'Volley');
     expect(g.question).toMatchObject({ kind: 'choose_objects', min: 1, max: 5 });
     g.act({ kind: 'answer', seat: 0, answer: [bear, ogre, 'p1'] });
-    g.act({ kind: 'pass', seat: 0 });
-    if (!g.snap.pending) g.act({ kind: 'pass', seat: 1 });
+    // Announced as it is cast (601.2d), not as it resolves.
     expect(g.question).toMatchObject({ kind: 'divide', total: 5 });
     g.act({ kind: 'answer', seat: 0, answer: [2, 2, 1] });
     settle(g);

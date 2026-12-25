@@ -290,6 +290,7 @@ describe('the text reader: "you may" in a spell (608.2d) and token texts (111.2,
 describe('115.7: changing targets and choosing new targets', () => {
   const CARDS: Record<string, CardSpec> = {
     Slay: ['Instant', 'Destroy target creature.', undefined, 2, '{1}{B}'],
+    Mire: ['Basic Land — Swamp', '({T}: Add {B}.)'],
     Twinslay: ['Instant', '', undefined, 4, '{2}{B}{B}'],
     Tilt: ['Instant', '', undefined, 2, '{1}{G}'],
     Bend: ['Instant', '', undefined, 4, '{3}{R}'],
@@ -337,8 +338,8 @@ describe('115.7: changing targets and choosing new targets', () => {
   });
 
   it('a spell moved onto a ward creature of another player: its controller pays or it is countered (702.21a)', () => {
-    const g = table(CARDS, [['Slay'], ['Bend', 'Elf'], ['Sentry']], records);
-    g.put(1, 'Elf'); g.put(2, 'Sentry');
+    const g = table(CARDS, [['Slay', 'Mire', 'Mire', 'Mire'], ['Bend', 'Elf'], ['Sentry']], records);
+    g.put(0, 'Mire', 'Mire', 'Mire'); g.put(1, 'Elf'); g.put(2, 'Sentry');
     g.act({ kind: 'start' });
     duel(g, 'Slay', [g.field('Elf', 1)[0]], 'Bend');
     pick(g, 'Sentry');
