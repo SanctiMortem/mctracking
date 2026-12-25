@@ -437,7 +437,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { /** What a land drop adds to theirs (`growth`). */ growth?: Map<string, number>; /** landKeep, per player. */ lands?: Map<SeatId, number>; /** Opponents' creatures that may not attack me (`grounded`). */ grounded?: Set<string>; /** My creatures that untap before an opponent's attack. */ wakes?: Set<string>; view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter>; /** What dies / attacks / connects triggers bring, by creature. */ triggers?: Map<string, { onAttack?: number; onHit?: number; onDeath?: number }>; /** Creatures' {T} plays and their worth (busyAtHome). */ busy?: Map<string, number>; /** Where a loop stands (engines.ts progress). */ progress?: number[]; sight?: PlanSight; /** Cards that would complete a loop, by card. */ completes?: Map<string, boolean>; /** What each permanent does besides its body (threats.ts). */ engines?: Map<string, number>; /** What each permanent of theirs is worth to be rid of. */ prey?: Map<string, number>; manaOf?: Map<string, { now: number; next: number }>; /** Permanents of its that make mana for each creature of a sort. */ counting?: { iid: string; of: ObjectSpec }[]; /** Treasures this attack makes (`spoils`). */ spoils?: number; winning?: boolean; danger?: boolean; /** What each player has going (`strength`). */ strength?: Map<SeatId, number>; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]> } | null = null;
+  private memo: { /** Per attacker and defender: the view its blockers are judged on (canBlock). */ pairs?: Map<string, { view: EngineView; kept: { ctx?: unknown } }>; /** What a land drop adds to theirs (`growth`). */ growth?: Map<string, number>; /** landKeep, per player. */ lands?: Map<SeatId, number>; /** Opponents' creatures that may not attack me (`grounded`). */ grounded?: Set<string>; /** My creatures that untap before an opponent's attack. */ wakes?: Set<string>; view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter>; /** What dies / attacks / connects triggers bring, by creature. */ triggers?: Map<string, { onAttack?: number; onHit?: number; onDeath?: number }>; /** Creatures' {T} plays and their worth (busyAtHome). */ busy?: Map<string, number>; /** Where a loop stands (engines.ts progress). */ progress?: number[]; sight?: PlanSight; /** Cards that would complete a loop, by card. */ completes?: Map<string, boolean>; /** What each permanent does besides its body (threats.ts). */ engines?: Map<string, number>; /** What each permanent of theirs is worth to be rid of. */ prey?: Map<string, number>; manaOf?: Map<string, { now: number; next: number }>; /** Permanents of its that make mana for each creature of a sort. */ counting?: { iid: string; of: ObjectSpec }[]; /** Treasures this attack makes (`spoils`). */ spoils?: number; winning?: boolean; danger?: boolean; /** What each player has going (`strength`). */ strength?: Map<SeatId, number>; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -2979,7 +2979,7 @@ export class AiPlayer implements Opponent {
     const woken = this.wokenAtCombat(view, chars);
     const team = this.myCreatures(view, chars).filter((i) => !view.cards[i].tapped);
     const ready = [...team.filter((i) => this.attackReady(view, chars, i)), ...woken.who];
-    const kills = (v: TableState, c: CharsOf, who: string[]) => this.trial(v, c, who).best >= 1000;
+    const kills = (v: TableState, c: CharsOf, who: string[]) => this.killsWith(v, c, who);
     // (With others left in the game it goes on after this attack: the turn is planned as always.)
     if (ready.length && kills(view, woken.chars, ready)) { if (foes.length > 1) return null; this.goNow = view.turn; return 'attack'; }
     // Far from it: not looked at. (Poison and commander damage need no life total.)
@@ -2997,8 +2997,10 @@ export class AiPlayer implements Opponent {
         if (pay === null || !h.legal(eq, index)) continue;
         const to = a.kind === 'activated' ? a.effects.flatMap((e) => (e.kind === 'attach' && typeof e.to === 'object' ? [e.to as ObjectSpec] : []))[0] : undefined;
         const fits = to ? new Set(fitting({ ...to, quantifier: 'a' } as ObjectSpec, this.uctx(view, eq))) : null;
-        for (const i of [...team].sort((x, y) => this.P(chars, y) - this.P(chars, x)).slice(0, 5)) {
-          if (view.cards[eq].attachedTo === i || (fits && !fits.has(i))) continue;
+        // (Each of these is a whole attack planned: the two biggest that can attack, and the biggest that could with haste.)
+        const big = team.filter((i) => view.cards[eq].attachedTo !== i && (!fits || fits.has(i))).sort((x, y) => this.P(chars, y) - this.P(chars, x));
+        const quick = /"haste"/i.test(JSON.stringify(h.abilities(eq))), now = big.filter((i) => ready.includes(i));
+        for (const i of [...(quick ? big.filter((x) => !now.includes(x)).slice(0, 1) : []), ...now.slice(0, 2)]) {
           const after: TableState = { ...view, cards: { ...view.cards, [eq]: { ...view.cards[eq], attachedTo: i } } };
           const there = this.charsOf(after);
           const won = kills(after, there, this.myCreatures(after, there).filter((x) => this.attackReady(after, there, x)));
@@ -4489,8 +4491,14 @@ export class AiPlayer implements Opponent {
   /** With another turn right after this one (theirs stay as they are), does an attack with everything kill? */
   private nextAttackKills(view: TableState, chars: CharsOf): boolean {
     if (view.players.filter((p) => p.seat !== this.seat && !p.lost).length > 1) return false; // (one of several: the game goes on)
-    return this.trial(view, chars, this.myCreatures(view, chars).filter((i) => (chars(i)?.power ?? 0) > 0 && !this.kw(chars, i, 'defender'))).best >= 1000;
+    return this.killsWith(view, chars, this.myCreatures(view, chars).filter((i) => (chars(i)?.power ?? 0) > 0 && !this.kw(chars, i, 'defender')));
   }
+  /** Does an attack with these kill? Their swing back doesn't matter for that, and isn't weighed (half the work). */
+  private killsWith(view: TableState, chars: CharsOf, among: string[]): boolean {
+    this.killOnly = true;
+    try { return this.trial(view, chars, among).best >= 1000; } finally { this.killOnly = false; }
+  }
+  private killOnly = false;
   /** The attack it would make with these, without making it. */
   private trial(view: TableState, chars: CharsOf, among: string[]): { go: string[]; best: number } {
     if (!among.length) return { go: [], best: 0 };
@@ -4524,9 +4532,9 @@ export class AiPlayer implements Opponent {
       // (Its boost as it enters, counted with it on the table.)
       const b = rally && boostOf(this.entersEffects(view, iid), this.uctx(after, iid));
       if (b) { this.combatMaths(after); there = boosted(there, b, new Set(fitting(b.what, this.uctx(after, iid)).filter((i) => after.cards[i]?.controller === this.seat)), (i) => { const d = after.defs[after.cards[i]?.defId]; return { p: Number(d?.power) || 0, t: Number(d?.toughness) || 0 }; }); }
-      const kills = this.trial(after, there, who).best >= 1000;
+      const kills = this.killsWith(after, there, who);
       this.memo = memo;
-      return kills && this.trial(view, chars, ready).best < 1000;
+      return kills && !this.killsWith(view, chars, ready);
     } catch { return false; } finally { this.memo = memo; }
   }
 
@@ -4540,12 +4548,12 @@ export class AiPlayer implements Opponent {
     const power = ready.reduce((n, i) => n + Math.max(0, this.P(chars, i)), 0);
     // (Far from it by the numbers: not weighed.)
     const near = inWay.filter((b) => (view.players[view.cards[b].controller]?.life ?? 99) <= 2 * power);
-    if (!near.length || this.trial(view, chars, ready).best >= 1000) return null;
+    if (!near.length || this.killsWith(view, chars, ready)) return null;
     const memo = this.memo;
     try {
       for (const b of near.sort((x, y) => this.prey(view, chars, y) - this.prey(view, chars, x)).slice(0, 4)) {
         const after = apply(view, { type: 'move', seat: view.cards[b].owner, iids: [b], to: 'graveyard' });
-        const kills = this.trial(after, this.charsOf(after), ready).best >= 1000;
+        const kills = this.killsWith(after, this.charsOf(after), ready);
         this.memo = memo;
         if (kills) return b;
       }
@@ -4738,7 +4746,14 @@ export class AiPlayer implements Opponent {
         : { attackingSeat: t.cards[a]?.controller ?? 0, attackers: [{ iid: a, defender, blockedBy: [], blocked: false }], blockers: {}, struckFirst: [], damageSteps: 0 };
       // (Tapped now is the caller's to judge: the pair check sees it untapped.)
       const untapped = t.cards[b]?.tapped ? { ...t, cards: { ...t.cards, [b]: { ...t.cards[b], tapped: false } } } : t;
-      ok = blockRestriction({ table: untapped, overlay: { ...m.ev.overlay, combat } }, this.behaviourOf, b, a, untapped === t ? chars : (i) => { const c = chars(i); return i === b && c ? { ...c, tapped: false } : c; }) === null;
+      // (The same attacker against the same player: the rest of the table is worked out once for all their blockers.)
+      const same = `${a}|${defender}`;
+      if (untapped === t) {
+        m.pairs ??= new Map();
+        let x = m.pairs.get(same);
+        if (!x) m.pairs.set(same, x = { view: { table: t, overlay: { ...m.ev.overlay, combat } }, kept: {} });
+        ok = blockRestriction(x.view, this.behaviourOf, b, a, chars, x.kept) === null;
+      } else ok = blockRestriction({ table: untapped, overlay: { ...m.ev.overlay, combat } }, this.behaviourOf, b, a, (i) => { const c = chars(i); return i === b && c ? { ...c, tapped: false } : c; }) === null;
     } catch { ok = old(); }
     m.blocks.set(key, ok);
     return ok;
@@ -5066,6 +5081,7 @@ export class AiPlayer implements Opponent {
       canBlock: (b, a) => this.canBlock(chars, b.id, a.id),
       dials: { press: this.press(view, chars, at) },
       unseen: this.unseen(view, at),
+      ...(this.killOnly ? { killOnly: true } : {}),
       ...(foes.length ? { foes, backShare: this.share(view, at, at) } : {}),
       ...(team.swell ? { swell: team.swell } : {}), ...(team.again ? { again: team.again } : {}),
     });

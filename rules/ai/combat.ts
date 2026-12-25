@@ -269,6 +269,8 @@ export interface AttackAsk {
    */
   foes?: { swing: Fighter[]; who: Player; share: number; unseen: number }[];
   backShare?: number;
+  /** Only whether it kills is asked: what comes back isn't weighed. */
+  killOnly?: boolean;
 }
 
 export interface AttackPlan { attack: Fighter[]; score: number; result: Result; /** What attacking with nobody comes to. */ idle: number; /** Their best swing back at what stays: its damage, and whether it kills. */ back: { dmg: number; lethal: boolean }; weighed: { who: Fighter[]; score: number; /** Without the swing back. */ gross: number }[] }
@@ -329,6 +331,7 @@ function attackScore(q: AttackAsk, who: Fighter[]) {
     result = { ...second, dmg: result.dmg + second.dmg, poison: result.poison + second.poison, deadAttackers: [...result.deadAttackers, ...second.deadAttackers], deadBlockers: [...result.deadBlockers, ...second.deadBlockers], score: second.lethal ? LETHAL : result.score + second.score };
   }
   if (result.lethal && !q.foes?.length) return { score: LETHAL, result, back: { dmg: 0, lethal: false } };
+  if (q.killOnly && !result.lethal) return { score: result.score, result, back: { dmg: 0, lethal: false } };
   const dead = new Set([...result.deadAttackers, ...result.deadBlockers].map((f) => f.id));
   const stay = [...q.home, ...q.ready.filter((f) => !who.includes(f) || f.vigilance)].filter((f) => !dead.has(f.id) && !f.fleeting);
   if (q.foes?.length) return severalScore(q, result, stay);

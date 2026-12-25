@@ -619,10 +619,12 @@ function pairProblem(ctx: Ctx, combat: CombatState, blocker: string, attacker: s
 }
 
 /** Why `blocker` can't block `attacker`, the two of them alone (509.1a-b), or null when it can. */
-export function blockRestriction(view: EngineView, behaviourOf: BehaviourOf, blocker: string, attacker: string, chars?: CharsOf): string | null {
+export function blockRestriction(view: EngineView, behaviourOf: BehaviourOf, blocker: string, attacker: string, chars?: CharsOf, /** Kept by a caller that asks about many pairs of the very same view: what is worked out once. */ kept?: { ctx?: unknown }): string | null {
   const combat = view.overlay.combat;
   if (!combat) return 'Nobody is attacking';
-  return pairProblem(ctxOf(view, behaviourOf, chars), combat, blocker, attacker, []);
+  const ctx = (kept?.ctx as Ctx | undefined) ?? ctxOf(view, behaviourOf, chars);
+  if (kept) kept.ctx = ctx;
+  return pairProblem(ctx, combat, blocker, attacker, []);
 }
 
 /** The creatures of `defender` that could block, each with the attackers it could block on its own (509.1a-b). */
