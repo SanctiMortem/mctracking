@@ -297,3 +297,31 @@ describe('P2-06: who produced the mana (106.3, 113.7, 605.1b)', () => {
     expect(g.t.cards[bird].counters['+1/+1']).toBe(1);
   });
 });
+
+describe('P2-07: "if mana from a Treasure was spent to cast it" is known (603.4, 601.2h)', () => {
+  const CARDS = { ...BASE, Coin: ['Artifact — Treasure', '{T}, Sacrifice this artifact: Add one mana of any color.', undefined, 0] as CardSpec, Lab: ['Enchantment', '', undefined, 2, '{1}{R}'] as CardSpec };
+  const lab = [{ kind: 'triggered', event: { on: 'cast', what: { quantifier: 'a', noun: 'spell' }, who: 'you' }, condition: { kind: 'mana_spent_from', what: { quantifier: 'a', subtypes: ['Treasure'] } }, effects: [{ kind: 'gain_life', who: 'you', amount: 5 }] }] as Ability[];
+  const setup = () => table(CARDS, [['Lab', 'Coin', 'Forest', 'Forest', 'Bear'], []], [], { Lab: lab }).put(0, 'Lab', 'Coin', 'Forest', 'Forest').act({ kind: 'start' });
+  const cast = (g: LiveTable, from: string[]) => settle(g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: { sources: from.map((iid) => ({ iid, index: 0, color: 'G' as const })) } }));
+
+  it('lands only: no trigger and no question', () => {
+    const g = setup();
+    cast(g, g.field('Forest'));
+    expect(asked).toEqual([]);
+    expect(g.t.players[0].life).toBe(40);
+  });
+  it('a Treasure among them: it triggers without a question', () => {
+    const g = setup();
+    cast(g, [g.field('Forest')[0], g.field('Coin')[0]]);
+    expect(asked).toEqual([]);
+    expect(g.t.players[0].life).toBe(45);
+  });
+  it('paid by hand: only the player knows, asked in plain words', () => {
+    const g = setup();
+    settle(g.act({ kind: 'cast', seat: 0, iid: g.hand('Bear'), pay: { self: true } }));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('mana from a Treasure was spent to cast it');
+    expect(conditionWords(lab[0].kind === 'triggered' ? lab[0].condition! : 'x' as never)).toBe('mana from a Treasure was spent to cast it');
+    expect(conditionEs({ kind: 'mana_spent_from', what: { quantifier: 'a', subtypes: ['Treasure'] } })).toMatch(/^se gastó maná de un .*Treasure para lanzarlo$/);
+  });
+});

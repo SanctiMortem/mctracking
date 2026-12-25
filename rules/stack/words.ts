@@ -194,6 +194,7 @@ export function conditionWords(c: Condition): string {
     case 'or': return (k.of as Condition[]).map(conditionWords).join(' or ');
     case 'that_is': return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })}`;
     case 'turn': return k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
+    case 'mana_spent_from': return `mana from ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })} was spent to cast it`;
     case 'this_turn': return `${pastEventWords(k.event as Record<string, unknown> | undefined)} this turn`;
     default: return CONDITIONS[k.kind] ?? k.kind.replace(/_/g, ' ');
   }

@@ -409,6 +409,7 @@ function condition(c: Condition, env: Env = {}): string {
       const is = ({ '<': 'es menor que', '<=': 'es como máximo', '==': 'es', '>=': 'es al menos', '>': 'es mayor que', '!=': 'no es' } as Record<string, string>)[x.op] ?? no();
       return `${amount(x.left, env)} ${is} ${amount(x.right, env)}`;
     }
+    case 'mana_spent_from': return `se gastó maná de ${spec({ ...c.what, quantifier: 'a' }, env)} para lanzarlo`;
     default: return IS_SO[c.kind] ?? no();
   }
 }
