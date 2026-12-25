@@ -37,6 +37,7 @@ const CARDS: Record<string, CardSpec> = {
   'Mana Grinder': ['Artifact', '', undefined, 2],
   Lurker: ['Creature — Bear', '', ['4', '4'], 3, '{1}{G}'],
   Workshop: ['Artifact', '', undefined, 2],
+  Phoenix: ['Creature — Bird', '', ['2', '2'], 2],
   Dodger: ['Creature — Rogue', '', ['1', '1'], 1],
   'Big Aura': ['Enchantment — Aura', '', undefined, 2],
 };
@@ -57,6 +58,8 @@ const RECS: Record<string, CardBehaviour> = {
   'Mana Grinder': rec('Mana Grinder', [act([sacCreature], [{ kind: 'add_mana', produces: ['{C}'] } as Effect], true)]),
   Lurker: rec('Lurker', [kw('flash')]),
   Workshop: rec('Workshop', [act([{ kind: 'mana', mana: '{2}' }, { kind: 'tap' }], [{ kind: 'draw', who: 'you', amount: 1 }])]),
+  // When it dies, it returns to the battlefield.
+  Phoenix: rec('Phoenix', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'battlefield' }] } as never]),
   Dodger: rec('Dodger', [act([{ kind: 'mana', mana: '{1}' }], [{ kind: 'grant', what: { quantifier: 'this' }, keywords: ['trample'], duration: 'end_of_turn' }])]),
   'Big Aura': rec('Big Aura', [kw('enchant', 'creature'), { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'enchanted' }, power: 3, toughness: 3 } } as never]),
 };
@@ -175,6 +178,20 @@ describe('protecting, turning away, using what is lost', () => {
     const g = at('Banish', 'Titan', [], ['Grinder', 'Titan', 'Runt']);
     expect(letIt(g)[0]).toBe('activate Grinder');
     expect([g.field('Titan', 1).length, g.field('Runt', 1).length]).toEqual([0, 1]);
+  });
+  it('one that comes back each time it dies is fed once, not for ever', () => {
+    const g = cast(game({ hand: ['Ruin'] }, { field: ['Grinder', 'Phoenix'] }), 'Ruin');
+    g.act({ kind: 'pass', seat: 0 });
+    const p = ai(g);
+    let fed = 0;
+    for (let i = 0; i < 30 && g.snap.stack.items.length; i++) {
+      const who = g.snap.pending?.seat ?? g.snap.stack.priority;
+      if (who !== 1) { g.act({ kind: 'pass', seat: 0 }); continue; }
+      const a = aiStep(g.t, 1, p, g.behaviourOf)!.action!;
+      if (a.kind === 'activate') fed++;
+      g.act(a);
+    }
+    expect([fed, g.snap.stack.items.length]).toEqual([1, 0]);
   });
   it('their Aura on a creature of theirs: the creature is killed in response', () => {
     const g = game({ hand: ['Big Aura'], field: ['Stone Hide'] }, { hand: ['Smite'], field: F(1) });

@@ -639,7 +639,8 @@ const powered = (effects: Effect[], p: number): Effect[] => effects.map((e) => {
  * the creatures worth less than that are used while it is still there.
  */
 function cashIn(b: Board, item: StackItem | null, lost: Loss[]): Play[] {
-  if (!lost.length) return [];
+  // Once a card and turn, and not many in all: one that comes back when it dies would be fed for ever.
+  if (!lost.length || (b.given.get('fed') ?? 0) >= 12) return [];
   const ways = outlets(b);
   if (!ways.length) return [];
   const going = new Map(lost.map((l) => [l.iid, l]));
@@ -648,7 +649,7 @@ function cashIn(b: Board, item: StackItem | null, lost: Loss[]): Play[] {
   const sources = lost.map((l) => l.iid);
   const out: Play[] = [];
   for (const iid of field(b)) {
-    if (!mineIs(b, iid)) continue;
+    if (!mineIs(b, iid) || b.given.has(`feed:${iid}`)) continue;
     const l = going.get(iid);
     let gain: number;
     if (l) {
@@ -665,7 +666,7 @@ function cashIn(b: Board, item: StackItem | null, lost: Loss[]): Play[] {
       if (x.iid === iid || !canFeed(b, x, iid)) continue;
       const g = gain + outletWorth(b, x, iid);
       const what = l ? 'it is lost anyway' : `while ${sources.map((y) => nameOf(b, y)).join(', ')} is still here`;
-      out.push({ action: { kind: 'activate', seat: b.seat, iid: x.iid, index: x.index, face: x.face, ...(x.pay !== 'none' ? { pay: x.pay } : {}) }, gain: g, why: `sacrifice ${nameOf(b, iid)} to ${nameOf(b, x.iid)}${item ? ` in response to ${item.source.name}` : ''}: ${what}`, marks: [`feed:${iid}`] });
+      out.push({ action: { kind: 'activate', seat: b.seat, iid: x.iid, index: x.index, face: x.face, ...(x.pay !== 'none' ? { pay: x.pay } : {}) }, gain: g, why: `sacrifice ${nameOf(b, iid)} to ${nameOf(b, x.iid)}${item ? ` in response to ${item.source.name}` : ''}: ${what}`, marks: [`feed:${iid}`, 'fed'] });
     }
   }
   return out;
@@ -675,6 +676,7 @@ const canFeed = (b: Board, x: { what: ObjectSpec; iid: string }, iid: string) =>
 /** "If an opponent controls three or more creatures" as it resolves (603.4): fewer of them, and it does nothing. */
 function breakCondition(b: Board, item: StackItem, o: Outlook): Play[] {
   const c = item.condition;
+  if ((b.given.get('fed') ?? 0) >= 12) return [];
   if (!c || typeof c === 'string' || c.kind !== 'controls' || !c.atLeast || !/opponent/.test(String(c.who)) || o.threat < 6) return [];
   const have = fitting({ ...c.what, controller: 'any' }, b.cx(item.controller, item.source.iid)).filter((i) => mineIs(b, i));
   const need = have.length - c.atLeast + 1;
@@ -685,7 +687,7 @@ function breakCondition(b: Board, item: StackItem, o: Outlook): Play[] {
   const often = ways.some((w) => !(b.now(w.iid)?.faces[w.face]?.abilities[w.index] as { costs?: Cost[] })?.costs?.some((k) => k.kind === 'tap'));
   if (cheap.length < need || (need > 1 && !often)) return [];
   const w = ways.find((x) => canFeed(b, x, cheap[0].i))!;
-  return [{ action: { kind: 'activate', seat: b.seat, iid: w.iid, index: w.index, face: w.face, ...(w.pay !== 'none' ? { pay: w.pay } : {}) }, gain: Math.min(40, o.threat) - cheap.reduce((n, x) => n + Math.max(0, x.cost), 0), why: `sacrifice ${nameOf(b, cheap[0].i)}: with fewer than ${c.atLeast} ${item.source.name} does nothing`, marks: [`feed:${cheap[0].i}`] }];
+  return [{ action: { kind: 'activate', seat: b.seat, iid: w.iid, index: w.index, face: w.face, ...(w.pay !== 'none' ? { pay: w.pay } : {}) }, gain: Math.min(40, o.threat) - cheap.reduce((n, x) => n + Math.max(0, x.cost), 0), why: `sacrifice ${nameOf(b, cheap[0].i)}: with fewer than ${c.atLeast} ${item.source.name} does nothing`, marks: [`feed:${cheap[0].i}`, 'fed'] }];
 }
 
 /** Removal options with the best thing of theirs each would really take, and what that is worth. */
@@ -844,7 +846,7 @@ export function inCombat(b: Board): Play | null {
   const out = plays.filter((p) => p.gain >= 2.5);
   // Creatures of mine that die in this fight without taking anything with them are used first (a blocked attacker stays blocked).
   const doomed = now.dying.filter((i) => mineIs(b, i));
-  if (doomed.length && !out.length) out.push(...cashIn(b, null, doomed.filter((i) => change({ without: i }) >= -0.1 - b.value(i)  && uselessIn(b, i)).map((iid) => ({ iid, how: 'damage' as const, v: b.value(iid), aimed: true }))).filter((p) => p.gain >= 0.6 && p.marks.some((m) => doomed.includes(m.slice(5)))));
+  if (doomed.length && !out.length) out.push(...cashIn(b, null, doomed.filter((i) => change({ without: i }) >= -0.1 - b.value(i)  && uselessIn(b, i)).map((iid) => ({ iid, how: 'damage' as const, v: b.value(iid), aimed: true }))).filter((p) => p.gain >= 0.6 && p.marks.some((m) => m.startsWith('feed:') && doomed.includes(m.slice(5)))));
   return best(out);
 }
 
