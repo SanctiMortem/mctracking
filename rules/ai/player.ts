@@ -595,7 +595,9 @@ export class AiPlayer implements Opponent {
     //    for a spell first; once nothing is left to cast, step 5 uses them (main 1 or main 2).
     // (With a Ninja to bring in during combat, the mana for it is left alone until main 2.)
     const nj = view.step === 'main1' ? this.ninjaPlan(view, chars) : null;
-    const base = nj?.keep ?? [];
+    // (Nor is a land it made a creature for this attack tapped for a spell.)
+    const animated = view.step === 'main1' ? me.zones.battlefield.filter((i) => this.madeToAttack.has(`${view.turn}|${i}`) && this.attackReady(view, chars, i)) : [];
+    const base = [...(nj?.keep ?? []), ...animated];
     this.keepBack = new Set(base);
     const early = this.activations(view, s, chars, false, 'noncreature', true);
     if (early) return early;
@@ -604,11 +606,11 @@ export class AiPlayer implements Opponent {
       this.keepBack = new Set(this.myCreatures(view, chars).filter((i) => this.attackReady(view, chars, i)));
       try {
         const anim = this.activations(view, s, chars, false, 'lethal');
-        if (anim) return anim;
+        if (anim) { if (anim.kind === 'activate') this.madeToAttack.add(`${view.turn}|${anim.iid}`); return anim; }
       } finally { this.keepBack = new Set(base); }
     }
     // 3. The best spell it can pay for; 4. with none, Equipment, before combat.
-    const cast = nj ? this.castBeside(view, s, chars, nj) : this.bestCast(view, s, chars);
+    const cast = nj ? this.castBeside(view, s, chars, nj, animated) : this.bestCast(view, s, chars);
     // (With an attack to pay for, "creatures can't attack you unless …", a spell it can't afford besides waits for main 2.)
     if (cast && view.step === 'main1' && this.keepManaToAttack(view, chars, cast)) return null;
     if (cast) { if (!nj) this.lastWhy = this.memoFor(view).cast!.why; return cast; }
@@ -625,7 +627,7 @@ export class AiPlayer implements Opponent {
     //     and would (activations' 'animate' pass).
     if (view.step === 'main1') {
       const anim = this.activations(view, s, chars, false, 'animate');
-      if (anim) return anim;
+      if (anim) { if (anim.kind === 'activate') this.madeToAttack.add(`${view.turn}|${anim.iid}`); return anim; }
     }
     // 4b. With a plan: turn a face-down creature face up when it can pay (any time it has priority, 702.37e).
     const up = this.faceUp(view);
@@ -781,11 +783,11 @@ export class AiPlayer implements Opponent {
   private ninjaWaits: string | null = null;
 
   /** The best spell that leaves the ninjutsu's mana alone; the best of all only when it is worth more than the swap and what it costs. */
-  private castBeside(view: TableState, s: RulesSnapshot, chars: CharsOf, nj: NinjaPlan): RulesAction | null {
-    this.keepBack = new Set();
+  private castBeside(view: TableState, s: RulesSnapshot, chars: CharsOf, nj: NinjaPlan, animated: string[]): RulesAction | null {
+    this.keepBack = new Set(animated);
     const any = this.bestCast(view, s, chars);
     const why = this.lastWhy;
-    this.keepBack = new Set(nj.keep);
+    this.keepBack = new Set([...nj.keep, ...animated]);
     if (!any) return null;
     this.ninjaWaits = nj.iid;
     let beside: RulesAction | null;
@@ -840,6 +842,8 @@ export class AiPlayer implements Opponent {
       return this.attackBest < 1000;
     } finally { this.pretend = null; this.attackAt = was.at; this.lastWhy = was.why; }
   }
+  /** The permanents it made creatures to attack with (`turn|iid`). */
+  private madeToAttack = new Set<string>();
   /** The land being weighed as an attacker before it is animated (animateToAttack). */
   private pretend: string | null = null;
   /** A creature only until the turn ends (an animated land): it never blocks in the turns to come. */

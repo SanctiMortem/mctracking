@@ -888,6 +888,16 @@ describe('PC-57: a creature land attacks when the attack made with it is a good 
       expect(decide(g, ai(g))).toMatchObject({ kind });
     }
   });
+  it('once animated, it isn\'t tapped for a spell before the attack', () => {
+    const g = withLife(scene(['Mouse'], ['Vault Hollow', 'Forest', 'Pup'], []), 1, 4);
+    const den = g.field('Vault Hollow')[0];
+    expect(decide(g, ai(g))).toMatchObject({ kind: 'activate', iid: den });
+    // The spell costs what only the land could still pay.
+    const h = withLife(scene(['Grey Tool'], ['Vault Hollow', 'Forest', 'Pup'], [], { 'Grey Tool': ['Creature — Rat', '', ['1', '1'], 1, '{1}'] }), 1, 4);
+    const p = ai(h);
+    for (let i = 0; i < 8 && h.t.step === 'main1'; i++) { const st = aiStep(h.t, h.snap.stack.priority ?? 0, h.snap.stack.priority === 1 ? ai(h, 1) : p, h.behaviourOf)!; h.t = st.events.reduce(apply, h.t); }
+    expect(h.t.cards[h.field('Vault Hollow')[0]].tapped).toBe(false);
+  });
   it('a mana rock pays before it does', () => {
     const recs = { Rock: rec('Rock', [mana(['{C}'])]) };
     const g = scene(['Pup'], ['Vault Hollow', 'Forest', 'Rock'], [], { Rock: ['Artifact', '', undefined, 2, '{2}'] }, recs);
