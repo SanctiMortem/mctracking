@@ -2012,6 +2012,26 @@
       "selfSure": "¿Decir que ya pagaste {{cost}} por tu cuenta?",
       "selfYes": "Sí, lo pagué",
       "back": "Volver"
+    },
+    "pick": {
+      "attacks": "Ataca",
+      "blocks": "Bloquea a {{name}}",
+      "whom": "¿A quién bloquea?",
+      "list": "Lista",
+      "listA11y": "Elegir de una lista",
+      "hintAttack": "Toca tus criaturas; mantén una para leerla",
+      "hintSeveral": "Toca a quién atacar y luego las criaturas que van ahí",
+      "hintBlock": "Toca tu criatura y luego al atacante que bloquea",
+      "hintBlockOne": "Toca las criaturas que bloquean",
+      "hintAttacker": "Ahora toca al atacante",
+      "refused": "No se puede: {{why}}",
+      "more": "y {{n}} más",
+      "targetA11y": "Atacar a {{name}}, van {{n}}",
+      "ofPile": "{{n}} de {{of}}",
+      "attackerA11y": "{{name}} te ataca, {{n}} lo bloquean",
+      "blockedBy": "bloqueo · {{n}}",
+      "tapAttack": "Toca tus atacantes",
+      "tapBlock": "Toca tus bloqueadores"
     }
   },
   "aiKeys": {
