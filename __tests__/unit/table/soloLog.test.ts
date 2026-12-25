@@ -11,8 +11,14 @@ import { bare, diff, fingerprint, lineOf, parseLog, patched, type LogEntry } fro
 import type { CardDef, TableDeck, TableState } from '@/game';
 import { apply, createTable, startEvents } from '@/game';
 import { buildCatalog, type CouncilRecords } from '@/rules/engine/catalog';
+import { aiStep, waitingOn } from '@/rules/ai/driver';
+import { AiPlayer } from '@/rules/ai/player';
+import { BUDGET, clockCuts } from '@/rules/engine/budget';
+import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
+import { defaultAnswer } from '@/rules/engine/sandbox';
 import { playLogged } from '@/rules/scripts/solo-log/play';
 import { cardsOf, changedCards, findEntry, replayLog } from '@/rules/scripts/solo-log/replay';
+import { LiveTable } from '../rules/liveTable';
 
 const card = (name: string, typeLine: string, oracleText: string, manaCost: string, pt?: [string, string]): CardDef =>
   ({ id: name, name, typeLine, oracleText, imageNormal: `https://img/${name}`, imageSmall: null, faces: null, colors: [], power: pt?.[0] ?? null, toughness: pt?.[1] ?? null, manaCost, manaValue: (manaCost.match(/\{[^}]+\}/g) ?? []).length });
@@ -76,15 +82,109 @@ it('a whole game, with undos, comes back from its log step by step to the same t
   const plays = log.entries.filter((e) => e.by === 'ai' && e.a?.kind === 'cast');
   expect(plays.length).toBeGreaterThan(0);
   expect(plays.every((e) => e.why && e.considered?.some((c) => c.chosen))).toBe(true);
-  // The creatures it left at home, each with its reason, in the computer's own attack answers only.
+  // The creatures it left at home, each with its reason, in the computer's own attack answers only (that there are some: the next test).
   const homes = log.entries.filter((e) => e.stayedHome?.length);
-  expect(homes.length).toBeGreaterThan(0);
   expect(homes.every((e) => e.by === 'ai' && e.stayedHome!.length <= 20 && e.stayedHome!.every((x) => x.what && x.why))).toBe(true);
   // Text → log → text is the same.
   expect([lineOf(log.header), ...log.entries.map(lineOf)].join('')).toBe(text);
   // Stopping at a turn gives the table before that entry.
   const at = findEntry(log, 5, null);
   expect(replayLog(log, catalog.behaviourOf, { until: at }).state.turn).toBe(log.entries[at].t);
+});
+
+it('the same seed gives the same game: the dice of its steps come from it too', () => {
+  const game = () => { const g = playLogged([DECK, DECK], catalog.behaviourOf, { seed: 3, maxTurns: 11, undoEvery: 17 }); return { g, log: parseLog(files.get(g.log.id)!) }; };
+  const [a, b] = [game(), game()];
+  const lines = (l: typeof a.log) => l.entries.map((e) => [e.k, e.a, e.seed, e.why, e.fp]);
+  expect(a.log.entries.some((e) => e.seed !== undefined)).toBe(true);
+  expect(lines(b.log)).toEqual(lines(a.log));
+  same(b.g.state, a.g.state);
+});
+
+/** A table as it stands, and a log that starts from it. */
+const logged = (g: LiveTable) => ({ rec: new SoloRecorder({ resume: { state: g.t } }), read: (rec: SoloRecorder) => { rec.close(); return parseLog(files.get(rec.id)!); } });
+/** One step as the phone does it: dice, the engine, what it was, the events. */
+const step = (g: LiveTable, rec: SoloRecorder, action: RulesAction) => {
+  const dice = rec.dice(), before = g.t;
+  const r = rulesStep(before, action, g.behaviourOf, dice?.rng);
+  if (r.error) throw new Error(r.error);
+  rec.intent({ by: 'you', action, dice });
+  g.t = r.events.reduce(apply, before);
+  rec.applied(before, g.t, r.events);
+};
+
+it('a creature that would only die in the attack stays home, and the log says which and why', () => {
+  const g = new LiveTable({ Forest: ['Basic Land — Forest', '({T}: Add {G}.)'], Bear: ['Creature — Bear', '', ['2', '2'], 2], Ogre: ['Creature — Ogre', '', ['5', '4'], 4] }, [['Ogre'], ['Bear']]);
+  g.put(0, 'Ogre'); g.put(1, 'Bear');
+  g.act({ kind: 'start', flow: 'auto' });
+  const { rec, read } = logged(g);
+  const ai = new AiPlayer(1, g.behaviourOf);
+  for (let i = 0; i < 60 && g.t.turn < 3; i++) {
+    const seat = waitingOn(g.t)!;
+    const q = snapshotOf(g.t)?.pending ? g.question! : null;
+    if (seat === 0) { step(g, rec, q ? { kind: 'answer', seat, answer: q.kind === 'choose_objects' ? [] : defaultAnswer(q) } : { kind: 'pass', seat }); continue; }
+    const dice = rec.dice(), before = g.t;
+    const s = aiStep(before, seat, ai, g.behaviourOf, dice?.rng)!;
+    rec.intent({ by: 'ai', action: s.action, dice, step: s });
+    g.t = s.events.reduce(apply, before);
+    rec.applied(before, g.t, s.events);
+  }
+  expect(g.t.turn).toBe(3);
+  const log = read(rec);
+  const homes = log.entries.filter((e) => e.stayedHome?.length);
+  expect(homes.map((e) => [e.t, e.by, e.stayedHome!.map((x) => x.what)])).toEqual([[2, 'ai', [expect.stringMatching(/Bear/)]]]);
+  expect(homes[0].stayedHome![0].why).toBeTruthy();
+  const r = replayLog(log, g.behaviourOf);
+  expect(r.differences).toEqual([]);
+  same(r.state, g.t);
+});
+
+describe('a step the phone\'s clock cut short', () => {
+  const real = Date.now;
+  afterEach(() => { Date.now = real; });
+  const slow = (ms: number) => { let now = real(); Date.now = () => (now += ms); };
+  const landfall = (n: number) => {
+    const field = Array(n).fill('Meadow Sprite') as string[];
+    const g = new LiveTable({ Forest: ['Basic Land — Forest', '({T}: Add {G}.)'], 'Meadow Sprite': ['Creature — Faerie', 'Whenever a land you control enters, you gain 1 life.', ['1', '1']] }, [[...field, 'Forest'], []]);
+    g.put(0, ...field);
+    g.act({ kind: 'start', flow: 'auto' });
+    return g;
+  };
+  const play = (ms: number) => {
+    const g = landfall(24), { rec, read } = logged(g), cuts = clockCuts();
+    step(g, rec, { kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    if (ms) slow(ms);
+    step(g, rec, { kind: 'pass', seat: snapshotOf(g.t)!.stack.priority! });
+    Date.now = real;
+    return { g, log: read(rec), cut: clockCuts() > cuts };
+  };
+  it('automatic passing paused by the time: the events go in the log, and a fast replay ends at the same table', () => {
+    const { g, log, cut } = play(400);
+    expect(cut).toBe(true);
+    expect(snapshotOf(g.t)!.stack.items.length).toBeGreaterThan(0);
+    expect(log.entries.filter((e) => e.k === 'do' && e.ev)).toHaveLength(1);
+    const r = replayLog(log, g.behaviourOf);
+    expect(r.differences).toEqual([]);
+    same(r.state, g.t);
+  });
+  it('the engine out of time gives up: the same', () => {
+    // (Without the pauses that come before it.)
+    const was = BUDGET.pause;
+    BUDGET.pause = { active: Infinity, other: Infinity, answer: Infinity };
+    let played: ReturnType<typeof play>;
+    try { played = play(9000); } finally { BUDGET.pause = was; }
+    const { g, log, cut } = played;
+    expect(cut).toBe(true);
+    expect(snapshotOf(g.t)!.stuck).toBeDefined();
+    const r = replayLog(log, g.behaviourOf);
+    expect(r.differences).toEqual([]);
+    same(r.state, g.t);
+  });
+  it('in time: the action alone', () => {
+    const { log, cut } = play(0);
+    expect(cut).toBe(false);
+    expect(log.entries.some((e) => e.k === 'do' && e.ev)).toBe(false);
+  });
 });
 
 it('a game closed and opened again goes on in the same log', () => {
