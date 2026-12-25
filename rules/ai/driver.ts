@@ -23,7 +23,7 @@ import type { Question } from '@/rules/stack/resolve';
 import type { GamePlan } from './plan';
 import { mulliganStep } from './mulligan';
 import { refusalKey } from './player';
-import type { Opponent, Rng } from './types';
+import type { Considered, Opponent, Rng } from './types';
 
 export interface AiStep {
   events: TableEvent[];
@@ -37,6 +37,10 @@ export interface AiStep {
   shown: boolean;
   /** Refused actions on the way to this one. */
   refused: number;
+  /** What the opponent weighed in the decision taken, the play done marked `chosen` (its own data: never public text). */
+  considered: readonly Considered[];
+  /** The actions refused on the way, with the engine's words. */
+  refusals: { action: RulesAction; error: string }[];
 }
 
 const ended = (t: TableState) => t.players.length > 1 && t.players.filter((p) => !p.lost).length <= 1;
@@ -89,15 +93,16 @@ function lineFor(before: TableState, seat: SeatId, action: RulesAction, q: Quest
   }
 }
 
-/** Run one rules action on the whole table; null when the engine refuses it or throws. */
-function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng?: Rng): TableEvent[] | null {
+/** Run one rules action on the whole table; null when the engine refuses it or throws (noted in `refusals`). */
+function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng?: Rng, refusals?: AiStep['refusals']): TableEvent[] | null {
   try {
     const r = rulesStep(state, action, behaviourOf, rng);
-    if (r.error || !r.events.length) return null;
+    if (r.error || !r.events.length) { refusals?.push({ action, error: r.error || 'nothing happened' }); return null; }
     // Applied here once, so an event the table can't take is a refusal too, not a crash on the phone.
     r.events.reduce(apply, state);
     return r.events;
-  } catch {
+  } catch (e) {
+    refusals?.push({ action, error: e instanceof Error ? e.message : String(e) });
     return null;
   }
 }
@@ -107,7 +112,7 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
   if (!aiToMove(state, seat)) return null;
   if (state.phase === 'mulligan') {
     const m = mulliganStep(state, seat, rng, (ai as { plan?: GamePlan | null }).plan);
-    return m ? { events: m.events, action: null, text: m.text, why: m.text, shown: true, refused: 0 } : null;
+    return m ? { events: m.events, action: null, text: m.text, why: m.text, shown: true, refused: 0, considered: [], refusals: [] } : null;
   }
   const s = snapshotOf(state)!;
   const q = s.pending?.seat === seat ? s.private[String(seat)]?.question : undefined;
@@ -115,9 +120,10 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
   if (!s.pending && s.stack.priority === null) {
     const adv: RulesAction = { kind: 'advance', seat, until: 'next_turn' };
     const ev = tryRun(state, adv, behaviourOf, rng);
-    return ev ? { events: ev, action: adv, text: null, why: 'nobody has priority on my turn: next', shown: false, refused: 0 } : null;
+    return ev ? { events: ev, action: adv, text: null, why: 'nobody has priority on my turn: next', shown: false, refused: 0, considered: [], refusals: [] } : null;
   }
   let refused = 0;
+  const refusals: AiStep['refusals'] = [];
   let decided: RulesAction | null = null;
   const decide = () => { try { return ai.decide(viewFor(state, seat)); } catch { return null; } }; // a bug in the opponent never stops the game: the plain choice below
   decided = decide();
@@ -128,8 +134,8 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
     const k = JSON.stringify(decided);
     if (triedOnce.has(k)) { decided = null; break; }
     triedOnce.add(k);
-    const ev = tryRun(state, decided, behaviourOf, rng);
-    if (ev) return { events: ev, action: decided, text: lineFor(state, seat, decided, q), why: ai.why, shown: !!lineFor(state, seat, decided, q), refused };
+    const ev = tryRun(state, decided, behaviourOf, rng, refusals);
+    if (ev) return { events: ev, action: decided, text: lineFor(state, seat, decided, q), why: ai.why, shown: !!lineFor(state, seat, decided, q), refused, considered: ai.considered ?? [], refusals };
     refused++;
     ai.noteRefusal(refusalKey(decided), state.turn);
     decided = decide();
@@ -150,12 +156,15 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
     const k = JSON.stringify(t.action);
     if (seen.has(k)) continue;
     seen.add(k);
-    const ev = tryRun(state, t.action, behaviourOf, rng);
+    const ev = tryRun(state, t.action, behaviourOf, rng, refusals);
     if (ev) {
       // The question was dropped: the cast or activation that asked it doesn't happen; not tried again this turn.
+      // (A plain choice in place of the one decided on: that one isn't what was done.)
+      const weighed = ai.considered ?? [];
+      const considered = t.action === decided ? weighed : [{ what: t.action.kind.replace(/_/g, ' '), why: t.why, chosen: true }, ...weighed.map((x) => { const { chosen: was, ...rest } = x; return was && refusals.length ? { ...rest, why: `refused: ${refusals[refusals.length - 1].error}` } : rest; })].slice(0, 5);
       if (t.action.kind === 'cancel') ai.noteRefusal('cancelled', state.turn);
       const text = lineFor(state, seat, t.action, q);
-      return { events: ev, action: t.action, text, why: t.why, shown: !!text || t.action.kind === 'answer', refused };
+      return { events: ev, action: t.action, text, why: t.why, shown: !!text || t.action.kind === 'answer', refused, considered, refusals };
     }
     refused++;
     ai.noteRefusal(refusalKey(t.action), state.turn);
@@ -172,7 +181,7 @@ export function aiFallback(state: TableState, seat: SeatId, behaviourOf: Behavio
   if (ended(state) || state.players[seat]?.lost) return null;
   if (state.phase === 'mulligan') {
     const m = mulliganStep(state, seat, rng);
-    return m ? { events: m.events, action: null, text: m.text, why: 'watchdog: mulligan', shown: false, refused: 0 } : null;
+    return m ? { events: m.events, action: null, text: m.text, why: 'watchdog: mulligan', shown: false, refused: 0, considered: [], refusals: [] } : null;
   }
   const s = snapshotOf(state);
   if (!s) return null;
@@ -181,9 +190,10 @@ export function aiFallback(state: TableState, seat: SeatId, behaviourOf: Behavio
     ? [{ kind: 'answer', seat, answer: defaultAnswer(q) }, { kind: 'cancel', seat }]
     : [{ kind: 'pass', seat }, { kind: 'cancel', seat }, { kind: 'advance', seat, until: 'next_turn' }];
   let refused = 0;
+  const refusals: AiStep['refusals'] = [];
   for (const action of tries) {
-    const ev = tryRun(state, action, behaviourOf, rng);
-    if (ev) return { events: ev, action, text: null, why: `watchdog: ${action.kind}`, shown: false, refused };
+    const ev = tryRun(state, action, behaviourOf, rng, refusals);
+    if (ev) return { events: ev, action, text: null, why: `watchdog: ${action.kind}`, shown: false, refused, considered: [], refusals };
     refused++;
   }
   return null;

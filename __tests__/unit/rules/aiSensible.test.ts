@@ -936,3 +936,34 @@ describe('PC-59: the exact payment, from the fewest sources', () => {
     expect(paidWith(scene(['Brute'], ['Forest', 'Forest', 'Forest', 'Grey Rock'], [], extra, recs))).toEqual(['Forest', 'Forest', 'Grey Rock']);
   });
 });
+
+describe('The decision log: what the computer weighed', () => {
+  it('a cast: the chosen one first, the others with their value or why not, five at most, and new each time', () => {
+    const g = scene(['Bully', 'Pup', 'Colossus', 'Fell Word', 'Mouse', 'Boss'], ['Forest', 'Forest', 'Forest'], []);
+    const p = ai(g);
+    decide(g, p);
+    expect(p.considered[0]).toMatchObject({ what: 'cast Bully', chosen: true, why: expect.stringMatching(/cast Bully/) });
+    expect(p.considered.length).toBeLessThanOrEqual(5);
+    expect(p.considered.slice(1).every((x) => !x.chosen)).toBe(true);
+    expect(p.considered[1].value!).toBeLessThanOrEqual(p.considered[0].value!);
+    expect(p.considered).toContainEqual({ what: 'cast Fell Word', why: expect.any(String) });
+    const none = scene(['Colossus'], ['Forest'], []);
+    const q = ai(none);
+    decide(none, q);
+    expect(q.considered).toEqual([{ what: 'pass', why: 'nothing worth doing: pass', chosen: true }, { what: 'cast Colossus', why: "can't pay" }]);
+  });
+  it('aiStep carries it, with the refused actions and the engine\'s words', () => {
+    const g = scene(['Pup', 'Colossus'], ['Forest', 'Forest'], []);
+    const p = ai(g);
+    const st = aiStep(g.t, 0, p, g.behaviourOf)!;
+    expect(st.considered[0]).toMatchObject({ what: 'cast Pup', chosen: true });
+    expect(st.refusals).toEqual([]);
+    const h = scene(['Colossus'], ['Forest'], []);
+    const bad = { kind: 'cast', seat: 0, iid: 'nothing' } as RulesAction;
+    const stubborn = { seat: 0, why: 'try it', decide: () => bad, noteRefusal: () => undefined, considered: [{ what: 'cast Colossus', chosen: true }] };
+    const r = aiStep(h.t, 0, stubborn, h.behaviourOf)!;
+    expect(r.refusals[0]).toEqual({ action: bad, error: expect.any(String) });
+    expect(r.considered.filter((x) => x.chosen)).toEqual([{ what: 'pass', why: 'pass', chosen: true }]);
+    expect(r.text).toBeNull();
+  });
+});
