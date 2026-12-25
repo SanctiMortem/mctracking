@@ -97,6 +97,8 @@ computer. Total, and per 100 games.
 | PC-66 | Blocks ignored double strike; several blockers against a trampler | fixed; trample with deathtouch open |
 | PC-67 | A tax on attacking agreed to and never paid | fixed: only attackers it can pay for together, never tapping an attacker for it; really paid |
 | PC-68 | Lands that are creatures (earthbent, Life and Limb) tapped for mana before others | fixed for everybody: one order (`tapReluctance`): only for what other sources can't pay, a Treasure before them unless they lose little (a 1/1 Forest) |
+| PC-70 | Paying for a hideaway card that was played already, or a land it can't play now | fixed; a condition that is false was skipped already |
+| PC-71 | Lands and nothing else: cards its plan holds, mana that costs a life never counted, +1/−1 Equipment never cast, Atla attacking instead of making an Egg, a kicker it can't pay | fixed; the audit's `no_development` counts it |
 
 **Ninjutsu, from the owner's game** ("the bot had the chance to do a ninjutsu to a 5/5 dragon that was unblocked and didn't").
 Rebuilt with the real cards, since his game wasn't saved. The computer most likely never weighed it properly: it compared power
