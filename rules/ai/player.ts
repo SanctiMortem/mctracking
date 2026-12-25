@@ -2318,11 +2318,14 @@ export class AiPlayer implements Opponent {
     this.combatMaths(view);
     const me = view.players[this.seat];
     const w = this.weights;
-    const P = (i: string) => this.P(chars, i);
+    const dealt = this.damageTimes(view, this.seat, at);
+    const P = (i: string) => this.P(chars, i) * dealt;
     const val = (i: string) => this.value(view, chars, i);
     // Small creatures that tap for mana or an ability do more at home.
     const utility = (iid: string) => P(iid) <= 1 && !landCard(view, iid) && (this.bOf(view, iid)?.faces[view.cards[iid]?.faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.costs.some((x) => x.kind === 'tap'));
-    let cands = q.among.filter((iid) => P(iid) > 0 && !utility(iid)).sort((a, b) => P(b) - P(a));
+    const team = this.teamAttack(view, chars, at);
+    // (When an attack trigger makes the whole team big, the small ones count too.)
+    let cands = q.among.filter((iid) => P(iid) > 0 && (team.swells || !utility(iid))).sort((a, b) => P(b) - P(a));
     if (!cands.length) { this.lastWhy = 'attack with nobody (no attacker worth sending)'; return []; }
     const target = view.players[at];
     const poisonPer = new Map(cands.map((i) => [i, this.poisonOf(view, chars, i)]));
@@ -2385,7 +2388,9 @@ export class AiPlayer implements Opponent {
       canBlock: (b, a) => this.canBlock(chars, b.id, a.id),
       dials: { press: this.press(view, chars, at) },
       unseen: this.unseen(view, at),
+      ...(team.swell ? { swell: team.swell } : {}), ...(team.again ? { again: team.again } : {}),
     });
+    this.attackedTurn = view.turn;
     const out = plan.attack.map((x) => x.id);
     for (const i of every) if (!out.includes(i)) this.stayed.set(i, !cands.includes(i) ? "can't pay to attack" : plan.back.lethal || plan.back.dmg > me.life / 3 ? 'kept home against the swing back' : 'a block would kill it for too little');
     // A poison deck goes for the player closest to ten poison counters (704.5c); otherwise damage, and the lowest life.
@@ -2395,6 +2400,84 @@ export class AiPlayer implements Opponent {
       ? `attack with ${out.map((i) => `${this.nameOf(view, i)} ${P(i)}/${this.T(chars, i)}`).join(', ')} (worth ${plan.score.toFixed(1)}; their swing back ${plan.back.dmg})`
       : `no attack (${plan.weighed.some((x) => x.who.length && x.gross > 0) ? 'kept home against the swing back' : 'every attack loses a creature for nothing'})`;
     return out;
+  }
+
+  /** The turn an attack was last decided: a trigger for "the first time each turn" brings no other combat after that. */
+  private attackedTurn = -1;
+
+  /**
+   * How many times over the damage of `from`'s creatures counts against `to` and its creatures: "it deals double that damage
+   * instead", "prevent half that damage" (614.1a, 615.1a), from the permanents in play.
+   */
+  private damageTimes(view: TableState, from: SeatId, to: SeatId): number {
+    let n = 1;
+    const covers = (of: unknown, seat: SeatId, controller: SeatId): boolean => {
+      if (of === undefined) return true;
+      const who = typeof of === 'string' ? of : (of as ObjectSpec).quantifier === 'this' ? null : (of as { orPlayer?: string }).orPlayer ?? (of as ObjectSpec).controller ?? 'any';
+      return who !== null && (/^(any|each|player|any_target)/.test(who) || (/^you/.test(who) ? seat === controller : /opponent/.test(who) ? seat !== controller : false));
+    };
+    for (const src of view.players.flatMap((p) => p.zones.battlefield)) {
+      const c = view.cards[src];
+      if (!c || c.faceDown) continue;
+      for (const a of this.now(view, src)?.faces[c.faceIndex]?.abilities ?? []) {
+        if (a.kind !== 'replacement') continue;
+        const e = a.effect;
+        if (e.kind === 'multiply' && e.what === 'damage' && e.factor && !e.noncombatOnly && covers(e.source, from, c.controller) && covers(e.to, to, c.controller) && (!e.during || (e.during === 'your_turn') === (view.activeSeat === c.controller))) n *= e.factor;
+        else if (e.kind === 'prevent' && e.half && !e.noncombatOnly && covers(e.damageFrom, from, c.controller) && covers(e.damageTo, to, c.controller)) n *= 0.5;
+      }
+    }
+    return n;
+  }
+
+  /**
+   * What attacking does to the attackers themselves: "whenever this attacks, creatures you control get +X/+X and gain trample",
+   * and another combat after this one. Read from the records of its permanents.
+   */
+  private teamAttack(view: TableState, chars: CharsOf, at: SeatId): { swells: boolean; swell?: (who: Fighter[]) => Fighter[]; again?: (who: Fighter[]) => boolean } {
+    type Boost = { needs: string | null; p: number; t: number; kws: string[]; attackersOnly: boolean };
+    const boosts: Boost[] = [];
+    const again: (string | null)[] = [];
+    for (const src of view.players[this.seat].zones.battlefield) {
+      const c = view.cards[src];
+      if (!c || c.controller !== this.seat || c.faceDown) continue;
+      for (const a of this.now(view, src)?.faces[c.faceIndex]?.abilities ?? []) {
+        if (a.kind !== 'triggered') continue;
+        const own = a.event.on === 'attacks' && a.event.what?.quantifier === 'this';
+        const any = a.event.on === 'attack_declared' && a.event.who === 'you' && (a.event.min ?? 1) <= 1 && !a.event.withThis;
+        if (!own && !any) continue;
+        const needs = own ? src : null;
+        const fx = flat(a.effects);
+        if (fx.some((e) => e.kind === 'extra_combat') && this.attackedTurn !== view.turn) again.push(needs);
+        const b: Boost = { needs, p: 0, t: 0, kws: [], attackersOnly: false };
+        for (const e of fx) {
+          if (e.kind !== 'pump' && e.kind !== 'grant') continue;
+          const w = e.what;
+          if ((w.quantifier !== 'each' && w.quantifier !== 'all') || (w.controller !== 'you' && !w.is?.includes('attacking')) || w.subtypes?.length) continue;
+          if (e.kind === 'pump') { b.p += Math.max(0, amountNow(e.power, this.uctx(view, src)) ?? 0); b.t += Math.max(0, amountNow(e.toughness, this.uctx(view, src)) ?? 0); }
+          else b.kws.push(...(e.keywords ?? []));
+        }
+        if (b.p || b.kws.length) boosts.push(b);
+      }
+    }
+    const on = (x: string | null, who: Fighter[]) => (x === null ? who.length > 0 : who.some((f) => f.id === x));
+    const made = new Map<string, Fighter>();
+    const times = this.damageTimes(view, this.seat, at);
+    return {
+      swells: boosts.some((b) => b.p > 0),
+      ...(boosts.length ? { swell: (who: Fighter[]) => {
+        const live = boosts.filter((b) => on(b.needs, who));
+        if (!live.length) return who;
+        const p = live.reduce((n, b) => n + b.p, 0) * times, t = live.reduce((n, b) => n + b.t, 0), kws = live.flatMap((b) => b.kws);
+        const key = live.map((b) => b.needs).join();
+        return who.map((f) => {
+          const k = `${key}|${f.id}`;
+          let g = made.get(k);
+          if (!g) made.set(k, (g = { ...f, p: f.p + p, t: f.t + t, trample: f.trample || kws.includes('trample'), first: f.first || kws.includes('first strike'), double: f.double || kws.includes('double strike'), menace: f.menace || kws.includes('menace'), lifelink: f.lifelink || kws.includes('lifelink'), deathtouch: f.deathtouch || kws.includes('deathtouch'), indestructible: f.indestructible || kws.includes('indestructible') }));
+          return g;
+        });
+      } } : {}),
+      ...(again.length ? { again: (who: Fighter[]) => again.some((x) => on(x, who)) } : {}),
+    };
   }
 
   /** A creature as the combat arithmetic sees it, attacking `at` (or blocking). */
@@ -2407,7 +2490,7 @@ export class AiPlayer implements Opponent {
     const kw = (k: string) => this.kw(chars, i, k);
     const fleeting = this.fleeting(view, i);
     const f: Fighter = {
-      id: i, p: Math.max(0, this.P(chars, i)), t: this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0),
+      id: i, p: Math.max(0, this.P(chars, i)) * (at === null ? 1 : this.damageTimes(view, view.cards[i]?.controller ?? this.seat, view.cards[i]?.controller === at ? this.seat : at)), t: this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0),
       value: this.value(view, chars, i) * (fleeting ? 0.3 : 1),
       first: kw('first strike'), double: kw('double strike'), trample: kw('trample'), deathtouch: kw('deathtouch'), lifelink: kw('lifelink'),
       menace: kw('menace'), indestructible: kw('indestructible'), vigilance: kw('vigilance'), infect: kw('infect'), fleeting,
@@ -2565,7 +2648,7 @@ export class AiPlayer implements Opponent {
     const me = view.players[this.seat];
     const attackers = (combat?.attackers ?? []).filter((a) => a.defender === this.seat && view.cards[a.iid]).map((a) => a.iid);
     const kw = (i: string, k: string) => this.kw(chars, i, k);
-    const incoming = attackers.reduce((n, a) => n + this.P(chars, a) * (kw(a, 'double strike') ? 2 : 1), 0);
+    const incoming = attackers.reduce((n, a) => n + this.P(chars, a) * this.damageTimes(view, view.cards[a].controller, this.seat) * (kw(a, 'double strike') ? 2 : 1), 0);
     const plan = new Map<string, string>();
     if (attackers.length) {
       const foe = view.cards[attackers[0]].controller;

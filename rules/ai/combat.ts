@@ -237,6 +237,10 @@ export interface AttackAsk {
   dials: Dials;
   /** Damage they may add to the swing back that isn't on the table yet (haste, burn): kept in hand as a margin. */
   unseen?: number;
+  /** The attackers as they fight once their attack triggers have resolved ("creatures you control get +X/+X and gain trample"); absent: as they are. */
+  swell?: (who: Fighter[]) => Fighter[];
+  /** Does this attack bring another combat after this one (Aurelia, Karlach)? */
+  again?: (who: Fighter[]) => boolean;
   /** Attackers that must attack if able (goad). */
   forced?: Set<string>;
 }
@@ -290,7 +294,14 @@ export function bestAttack(q: AttackAsk): AttackPlan {
 }
 
 function attackScore(q: AttackAsk, who: Fighter[]) {
-  const result = who.length ? bestBlocks(who, q.blockers, q.them, q.me, q.canBlock, q.dials) : { blocks: new Map(), dmg: 0, poison: 0, lethal: false, deadAttackers: [], deadBlockers: [], score: 0 } as Result;
+  const hits = who.length && q.swell ? q.swell(who) : who;
+  let result = who.length ? bestBlocks(hits, q.blockers, q.them, q.me, q.canBlock, q.dials) : { blocks: new Map(), dmg: 0, poison: 0, lethal: false, deadAttackers: [], deadBlockers: [], score: 0 } as Result;
+  // Another combat: those left attack again into what is left to block.
+  if (who.length && !result.lethal && q.again?.(who)) {
+    const gone = new Set([...result.deadAttackers, ...result.deadBlockers].map((x) => x.id));
+    const second = bestBlocks(hits.filter((x) => !gone.has(x.id)).map((x) => ({ ...x, onAttack: 0, ...(x.cmd !== undefined && !result.blocks.has(x.id) ? { cmd: x.cmd + x.p } : {}) })), q.blockers.filter((x) => !gone.has(x.id)), { life: q.them.life - result.dmg, poison: (q.them.poison ?? 0) + result.poison }, q.me, q.canBlock, q.dials);
+    result = { ...second, dmg: result.dmg + second.dmg, poison: result.poison + second.poison, deadAttackers: [...result.deadAttackers, ...second.deadAttackers], deadBlockers: [...result.deadBlockers, ...second.deadBlockers], score: second.lethal ? LETHAL : result.score + second.score };
+  }
   if (result.lethal) return { score: LETHAL, result, back: { dmg: 0, lethal: false } };
   const dead = new Set([...result.deadAttackers, ...result.deadBlockers].map((f) => f.id));
   const stay = [...q.home, ...q.ready.filter((f) => !who.includes(f) || f.vigilance)].filter((f) => !dead.has(f.id) && !f.fleeting);
