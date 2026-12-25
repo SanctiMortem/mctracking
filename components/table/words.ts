@@ -19,6 +19,9 @@ const lookup = (key: string): string | undefined => {
 
 const fill = (s: string, vars?: Vars) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(vars?.[k] ?? ''));
 
+/** Whether `table.<key>` has words. */
+export const twHas = (key: string): boolean => (i18n.isInitialized && i18n.exists(`table.${key}`)) || lookup(key) !== undefined;
+
 /** The words for `table.<key>` in the app's language, with `{{name}}`-style values filled in. */
 export function tw(key: string, vars?: Vars): string {
   const full = `table.${key}`;

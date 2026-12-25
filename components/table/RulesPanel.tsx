@@ -47,6 +47,7 @@ import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
 import { seesFace } from './linked';
 import { attackOnMe } from './attackOnMe';
+import { optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
 import { nextStepSub, stepName } from './steps';
 
@@ -1395,7 +1396,7 @@ export function OptionList({ options, state, answer }: { options: string[]; stat
         <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={`Search ${options.length} options`} placeholderTextColor={theme.colors.text.muted}
           autoCorrect={false} autoCapitalize="none" accessibilityLabel="Search the options" testID="option-search" />
       ) : null}
-      {shown.map((o) => <Row key={`${o.index}`} label={o.option} hint={long && o.mine ? 'in your deck' : undefined} onPress={() => answer(o.index)} />)}
+      {shown.map((o) => <Row key={`${o.index}`} label={optionWords(o.option)} hint={long && o.mine ? 'in your deck' : undefined} onPress={() => answer(o.index)} />)}
       {long && !list.length ? <Text style={styles.hint}>Nothing matches. Check the spelling.</Text> : null}
       {long && list.length > shown.length ? <Text style={styles.hint}>{`${list.length - shown.length} more: type to find one`}</Text> : null}
     </>
