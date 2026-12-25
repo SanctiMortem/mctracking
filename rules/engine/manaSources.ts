@@ -14,7 +14,7 @@ import type { Ability, Cost } from '../behaviour/types';
 import { charsFor, summoningSick, type CharsOf } from './characteristics';
 import { withAllGranted } from './keywordAbilities';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, tiedMayPay, yieldColours, type PayFor } from './manaBoost';
-import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
+import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, matchUnits, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
 import { activateVerdict, activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 import { withGrantedAbilities } from './statics';
@@ -123,12 +123,44 @@ export function strictSources(view: EngineView, behaviourOf: BehaviourOf, seat: 
 }
 
 /**
+ * 305.6, 305.7: a permanent with several mana abilities (a Forest that is every basic land type has five) can pay any of
+ * the colours they make, one of them each time it is tapped. Which ability each permanent uses so that together they pay
+ * this cost, by matching the cost's symbols to permanents; null when no such choice pays it. Permanents worth keeping
+ * (tapReluctance: a Treasure, a creature-land) are matched only when the others can't do it alone. One whose abilities
+ * make different amounts keeps the ability that makes the most.
+ */
+function settledAbilities(all: ManaSource[], plain: ManaSource[], parts: CostParts, pool: ManaPool | undefined): ManaSource[] | null {
+  const floating = poolUnits(pool);
+  const colours = (s: ManaSource) => unitsOf(s).flat();
+  const of = plain.map((s) => {
+    const mine = all.filter((x) => x.iid === s.iid);
+    return mine.length > 1 && mine.every((x) => poolTotal(x.makes) === 1) ? mine : [s];
+  });
+  for (const most of [SMALL_CREATURE_LAND_RANK, USED_UP_RANK, CREATURE_LAND_RANK, Infinity]) {
+    const now = plain.map((_, k) => k).filter((k) => Math.min(...of[k].map((x) => x.rank)) < most);
+    const units = now.flatMap((k) => (of[k].length > 1 ? [{ k, unit: [...new Set(of[k].flatMap(colours))] }] : unitsOf(of[k][0]).map((unit) => ({ k, unit }))));
+    const picked = matchUnits([...floating, ...units.map((u) => u.unit)], parts).slice(floating.length);
+    const choice = [...plain];
+    units.forEach((u, j) => {
+      const c = picked[j];
+      if (c && of[u.k].length > 1) choice[u.k] = of[u.k].find((s) => colours(s).includes(c)) ?? of[u.k].find((s) => c !== 'C' && colours(s).includes('any')) ?? choice[u.k];
+    });
+    if (sourcesCover(pool, parts, now.map((k) => choice[k]))) return choice;
+  }
+  return null;
+}
+
+/**
  * The same for one cost: when a permanent's biggest ability can't pay it (a pain land's {C} for a {G} cost), the
  * ability of it that makes a colour the cost names is the one listed instead.
  */
 export function sourcesFor(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, parts: CostParts, pool: ManaPool | undefined, o: { exclude?: readonly string[]; payFor?: PayFor } = {}): ManaSource[] {
   const all = allSources(view, behaviourOf, seat, o.payFor, (x) => !!o.exclude?.includes(x));
   const plain = onePerPermanent(all, (a, b) => poolTotal(a.makes) > poolTotal(b.makes));
+  // (A Treasure that could pay is no reason to leave the lands' other colours out.)
+  if (sourcesCover(pool, parts, plain.filter((s) => s.rank < SMALL_CREATURE_LAND_RANK))) return plain;
+  const settled = settledAbilities(all, plain, parts, pool);
+  if (settled) return settled;
   if (sourcesCover(pool, parts, plain)) return plain;
   const wanted = new Set([...Object.entries(parts.colored).flatMap(([k, n]) => (n ? [k] : [])), ...parts.hybrid.flat()]);
   const helps = (s: ManaSource) => Object.entries(s.makes).some(([k, n]) => !!n && (wanted.has(k) || (k === 'any' && (!s.options?.length || s.options.some((x) => wanted.has(x)))))) ? 1 : 0;

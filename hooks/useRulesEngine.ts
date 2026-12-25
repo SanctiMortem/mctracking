@@ -689,8 +689,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       const left = afterTied(sc?.parts ?? parseCost(back.manaCost), payFor, sources);
       const lines = [...(sc?.lines ?? [back.manaCost]), ...left.lines];
       if (xBack === undefined && !taxes?.some((t) => t.mana) && (!costTotal(left.parts) || payFromPool(s.pool?.[String(SEAT)], left.parts))) { go(); return; }
-      const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, sources);
-      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, ...(taxes ? { ifTargets: taxes } : {}), ...(xBack !== undefined ? { x: xBack } : {}), cost: back.manaCost, parts: left.parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
+      const forIt = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, left.parts, s.pool?.[String(SEAT)], { payFor });
+      const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, forIt);
+      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, ...(taxes ? { ifTargets: taxes } : {}), ...(xBack !== undefined ? { x: xBack } : {}), cost: back.manaCost, parts: left.parts, sources: forIt, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
     }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
@@ -793,8 +794,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const left = afterTied(parseCost(up.cost), undefined, sources);
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
-    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+    // (Listed with the ability of each permanent that pays this cost: a Forest that is a Swamp too, 305.6.)
+    const forIt = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, parts, s.pool?.[String(SEAT)], { exclude: [iid], payFor: { kind: 'face_up', iid } });
+    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, forIt);
+    setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources: forIt, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
   /** Unlock a Room's door (709.5e: a special action): the pay sheet for that door's mana cost. */
@@ -810,8 +813,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const left = afterTied(parseCost(cost), undefined, sources);
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'unlock', seat: SEAT, iid, door }); return; }
-    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+    const forIt = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, parts, s.pool?.[String(SEAT)], { exclude: [iid] });
+    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, forIt);
+    setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources: forIt, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
   const cardActions = useCallback((iid: string): CardAction[] => {

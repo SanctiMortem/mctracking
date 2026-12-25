@@ -188,3 +188,48 @@ describe('P2-03: a replacement effect is there or it isn\'t, instruction by inst
     expect(treasures(g)).toBe(2);
   });
 });
+
+describe('P2-04: every colour a land makes from its land types pays (305.6)', () => {
+  const CARDS = {
+    ...BASE, 'Dryad of the Ilysian Grove': ['Enchantment Creature — Nymph Dryad', '', ['2', '4'], 3, '{2}{G}'] as CardSpec,
+    'Yavimaya, Cradle of Growth': ['Legendary Land', '', undefined, 0] as CardSpec, Bog: ['Legendary Land', '', undefined, 0] as CardSpec,
+    Spell: ['Creature — Zombie', '', ['3', '3'], 4, '{1}{B}{R}{G}'] as CardSpec, Mint: ['Artifact', '', undefined, 1, '{1}'] as CardSpec, Box: ['Artifact — Treasure', '{T}, Sacrifice this artifact: Add one mana of any color.', undefined, 0] as CardSpec,
+  };
+  const dryad = (forests: number, ...more: string[]) => table(CARDS, [['Dryad of the Ilysian Grove', ...Array(forests).fill('Forest'), ...more, 'Spell'], []], ['Dryad of the Ilysian Grove']).put(0, 'Dryad of the Ilysian Grove', ...Array(forests).fill('Forest'), ...more).act({ kind: 'start' });
+
+  it.each([['{B}{G}', 2], ['{1}{B}{R}{G}', 4], ['{W}{U}{B}{R}{G}', 5], ['{2}{U/R}', 3]])('Forests that are every basic land type pay %s', (cost, n) => {
+    const g = dryad(5);
+    expect(autoPayment(view(g), g.behaviourOf, 0, parseCost(cost), {})).toHaveLength(n);
+    expect(manaCover(view(g), g.behaviourOf, 0, cost, {})).toBe('covered');
+    // The phone's sheet: the same list, and what it suggests is one ability of each land.
+    const sheet = suggestSources(undefined, parseCost(cost), sourcesFor(view(g), g.behaviourOf, 0, parseCost(cost), undefined))!;
+    expect(new Set(sheet.map((s) => s.iid)).size).toBe(n);
+  });
+
+  it('not more than it has', () => {
+    const g = dryad(3);
+    expect(autoPayment(view(g), g.behaviourOf, 0, parseCost('{1}{B}{R}{G}'), {})).toBeNull();
+  });
+
+  it('a Treasure is kept while the lands can do it', () => {
+    const g = dryad(2, 'Box');
+    expect(autoPayment(view(g), g.behaviourOf, 0, parseCost('{B}{G}'), {})!.map((s) => s.iid).sort()).toEqual([...g.field('Forest')].sort());
+    expect(autoPayment(view(g), g.behaviourOf, 0, parseCost('{B}{G}{R}'), {})).toHaveLength(3);
+  });
+
+  it('casting it with those sources spends exactly them', () => {
+    const g = dryad(4);
+    const sources = autoPayment(view(g), g.behaviourOf, 0, parseCost('{1}{B}{R}{G}'), {})!.map((s) => ({ iid: s.iid, index: s.index }));
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Spell'), pay: { sources } });
+    settle(g);
+    expect(names(g, 0, 'battlefield')).toContain('Spell');
+    expect(g.field('Forest').every((x) => g.t.cards[x].tapped)).toBe(true);
+    expect(Object.values(g.snap.pool?.['0'] ?? {}).reduce((x: number, y) => x + (y ?? 0), 0)).toBe(0);
+  });
+
+  const swamps: Ability[] = [{ kind: 'static', effect: { kind: 'add_types', what: { quantifier: 'each', types: ['land'] }, subtypes: ['Swamp'], layer: '4' } }];
+  it.each([['Yavimaya, Cradle of Growth', 'Swamp', '{B}{G}{G}'], ['Bog', 'Forest', '{B}{B}{G}']])('%s: each land has one more land type', (name, land, cost) => {
+    const g = table(CARDS, [[name, land, land, land], []], name === 'Bog' ? [] : [name], name === 'Bog' ? { Bog: swamps } : {}).put(0, name, land, land, land).act({ kind: 'start' });
+    expect(autoPayment(view(g), g.behaviourOf, 0, parseCost(cost), {})).toHaveLength(3);
+  });
+});
