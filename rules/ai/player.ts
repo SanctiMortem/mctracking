@@ -55,6 +55,8 @@ import { actsOn, attachPolarity, condEnv, costProblem, amountNow, ownLifeLoss, p
 import type { Cost, ObjectSpec } from '@/rules/behaviour/types';
 import { COUNTERS_THAT_ACT, faceDamage, fitting, flat, readsCounter, targetPlayerLoss, targetPlayerSwing, withX, worthOf, type WorthCtx } from './worth';
 
+/** A "you may" of one permanent is taken this often in a turn at most. */
+const MOST_YES = 60;
 const ALL_OF = /^(each|all|another_each)$/;
 /** Alternative costs that cast a card from its owner's graveyard. */
 const FROM_YARD = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start']);
@@ -1295,7 +1297,7 @@ export class AiPlayer implements Opponent {
       if (eats && !this.toDevour(view, chars, me.zones.battlefield.filter((i) => new RegExp(`\\b${eats[1] ?? 'creature'}\\b`, 'i').test(chars(i)?.typeLine ?? '')), Number(eats[2]), iid).length) { no('nothing to devour: it would die'); continue; }
       if (permanent && this.skipThisTurn) { no('not developing this turn'); continue; }
       // A Ninja is kept for combat in main 1 while a creature of its own can attack (it comes in by ninjutsu instead).
-      if (view.step === 'main1' && (iid === this.ninjaWaits || (me.zones.hand.includes(iid) && (this.holdForNinjutsu(view, chars, iid, ours) || this.carrierFor(view, iid))))) { no('held for ninjutsu'); continue; }
+      if (view.step === 'main1' && (iid === this.ninjaWaits || (me.zones.hand.includes(iid) && (this.holdForNinjutsu(view, chars, iid, ours) || this.carrierFor(view, iid)) && !(this.inDanger(view, chars) && this.stops(view, chars, iid, []))))) { no('held for ninjutsu'); continue; }
       const inYard = yard.includes(iid);
       // Alternative costs: the ones that cast a card from the graveyard (the plain cost otherwise); with a plan,
       // also overload and dash where the plan says so (when it can pay, else the plain cost).
@@ -1984,6 +1986,12 @@ export class AiPlayer implements Opponent {
         // "You may destroy …" with only my own things chosen for it: no.
         const mineOnly = this.onlyMine(view, s);
         if (mineOnly) { set(`no (${mineOnly})`); return false; }
+        // The same optional trigger over and over in one turn (what it returns dies at once and comes back): it has to stop somewhere.
+        if (this.agreed.turn !== view.turn) this.agreed = { turn: view.turn, by: new Map() };
+        const by = s.pending?.kind === 'resolve' ? s.stack.items.find((i) => i.id === (s.pending as { itemId?: string }).itemId)?.source.iid : null;
+        const n = (this.agreed.by.get(by ?? q.text) ?? 0) + 1;
+        this.agreed.by.set(by ?? q.text, n);
+        if (n > MOST_YES) { set('no (it has gone round often enough)'); return false; }
         set('yes'); return true;
       }
       case 'pay': {
@@ -2376,6 +2384,8 @@ export class AiPlayer implements Opponent {
 
   /** What each removal spell weighed in this decision would hit: the target when it has one, its worth, and the spell's grade. */
   private aims2 = new Map<string, { at: string | null; worth: number; grade: number }>();
+  /** How often this turn it said yes to the same permanent's "you may". */
+  private agreed = { turn: -1, by: new Map<string, number>() };
   /** A land about to be played, and the mana it gives (what is cast before it is being weighed). */
   private landNext: { mana: number } | null = null;
 

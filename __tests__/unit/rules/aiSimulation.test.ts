@@ -61,7 +61,8 @@ describe('computer vs computer, whole games', () => {
       let m = seed * 7919;
       Math.random = () => { m = (m * 16807) % 2147483647; return (m - 1) / 2147483646; };
       const decks = seed % 3 === 0 ? [GREEN_RED, GREEN_RED] : seed % 2 ? [GREEN_RED, BLUE_GREEN] : [BLUE_GREEN, GREEN_RED];
-      results.push(simulateGame(decks, behaviourOf, { seed, maxTurns: 60 }));
+      // (Two even boards can trade for long: seed 12 is a real game of 73 turns, the average is 29.)
+      results.push(simulateGame(decks, behaviourOf, { seed, maxTurns: 90 }));
     }
     Math.random = real;
   }, 240_000);

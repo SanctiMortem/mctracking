@@ -186,4 +186,12 @@ describe('the computer', () => {
     expect(at(['Giant', 'Ogre'])).toEqual(['p1']);
     expect(String(at(['Giant', 'Elf']))).toMatch(/^c\d+$/);
   });
+  it('an optional trigger that keeps coming back is declined in the end', () => {
+    const g = game(['Bear'], F(2));
+    const p = ai(g);
+    const q = { kind: 'may', seat: 0, text: 'Return it to the battlefield?' } as never;
+    const said = Array.from({ length: 70 }, () => p.answer(viewFor(g.t, 0), q, g.snap));
+    expect(said[0]).toBe(true);
+    expect(said[69]).toBe(false);
+  });
 });
