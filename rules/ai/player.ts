@@ -2486,6 +2486,21 @@ export class AiPlayer implements Opponent {
       }
       if (rest < left) { plan.clear(); free.clear(); for (const [b, a] of alt) plan.set(b, a); for (const b of pool) free.add(b); left = rest; }
     }
+    // Damage tramples over them all the same: the creatures still free join those blocks, when together that saves it (702.19b).
+    if (left >= me.life && free.size) {
+      const more = new Map<string, string>();
+      let rest = left;
+      for (const a of attackers.filter((x) => kw(x, 'trample') && !kw(x, 'deathtouch'))) {
+        let over = D(a) - [...plan].filter(([, y]) => y === a).reduce((n, [b]) => n + T(b), 0);
+        for (const b of [...free].filter((x) => !more.has(x) && this.canBlock(chars, x, a)).sort((x, y) => T(y) - T(x))) {
+          if (over <= 0 || rest < me.life) break;
+          more.set(b, a);
+          rest -= Math.min(over, T(b));
+          over -= T(b);
+        }
+      }
+      if (rest < me.life) { for (const [b, a] of more) block(b, a); left = rest; }
+    }
     // Poison (704.5c): chump the attackers that would bring this player to ten poison counters, most poison first.
     const poisonIn = (a: string) => this.poisonOf(view, chars, a);
     let poisonLeft = attackers.filter((a) => ![...plan.values()].includes(a) || kw(a, 'trample')).reduce((n, a) => n + poisonIn(a), 0);

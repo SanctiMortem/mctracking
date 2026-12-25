@@ -1128,4 +1128,16 @@ describe('PC-66: double strike counts twice when it decides its blocks', () => {
       expect([words, got.length > 0]).toEqual([words, blocks]);
     }
   });
+  it('a lethal trampler: as many blockers as it takes together, when that saves it', () => {
+    const extra: Record<string, CardSpec> = { Rex: ['Creature — Dinosaur', 'Trample', ['12', '12'], 8, '{7}{G}'] };
+    const recs = { Rex: rec('Rex', [kw('trample')]) };
+    for (const [life, n] of [[4, 3], [2, 1]] as const) {
+      const walls = ['Wall', 'Wall', 'Wall'];
+      const g = withLife(game([['Rex'], walls], [['Rex'], walls], extra, recs), 1, life);
+      toAttack(g);
+      g.act({ kind: 'answer', seat: 0, answer: g.field('Rex') });
+      for (let i = 0; i < 10 && !/block with which/i.test(g.question?.text ?? ''); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+      expect([life, attackAnswer(g, ai(g, 1)).length]).toEqual([life, n]);
+    }
+  });
 });
