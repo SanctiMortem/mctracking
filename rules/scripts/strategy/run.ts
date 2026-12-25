@@ -4,7 +4,7 @@
  *
  *   npx tsx rules/scripts/strategy/run.ts                     # all decks, both ways
  *   npx tsx rules/scripts/strategy/run.ts --only Y-07 --trace # one position, each step
- *   … --deck Yedora --plan off|on|both --bot old --json out.json
+ *   … --deck Yedora --plan off|on|both --plans plans.v1.json --bot old --set dev|held --json out.json
  *
  * `--bot old`: the computer of an earlier commit, copied by old-bot.sh into scratch/ai-old.
  */
@@ -24,7 +24,11 @@ async function main() {
   const all: (Position | HandTest)[] = [];
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.ts')).sort()) { const m = await import(path.join(dir, f)); all.push(...(m.POSITIONS as Position[] ?? []), ...(m.HANDS as HandTest[] ?? [])); }
   const deck = opt('deck');
-  const list = all.filter((p) => (!deck || p.deck === deck) && (!only.length || only.includes(p.id)));
+  // A third of the positions are held out: the changes to the computer were made without looking at them, so they tell
+  // whether it got better or only learnt the others. (Y-03, Y-06 … and every third hand.)
+  const held = (id: string) => Number(/\d+$/.exec(id)?.[0] ?? 1) % 3 === 0;
+  const set = opt('set', 'all');
+  const list = all.filter((p) => (!deck || p.deck === deck) && (!only.length || only.includes(p.id)) && (set === 'all' || held(p.id) === (set === 'held')));
   let bot: Bot = CURRENT;
   let keep: unknown;
   if (opt('bot') === 'old') {
@@ -33,7 +37,7 @@ async function main() {
     bot = { make: (seat, b, plan) => new pl.AiPlayer(seat, b, { plan, rng: ty.rngOf(1) }), step: dr.aiStep };
     keep = mu.keepable;
   }
-  const planFile = path.join(__dirname, 'plans.json');
+  const planFile = path.join(__dirname, opt('plans', 'plans.json'));
   const raws = fs.existsSync(planFile) ? (JSON.parse(fs.readFileSync(planFile, 'utf8')) as Record<string, unknown>) : {};
   const plans = new Map<DeckKey, GamePlan | null>();
   for (const k of ['Yedora', 'Atla', 'Goro-Goro'] as DeckKey[]) {
