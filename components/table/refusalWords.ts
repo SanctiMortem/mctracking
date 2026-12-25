@@ -181,6 +181,8 @@ export function changedWords(note: string): string | null {
   const unpaid = /^(.+) doesn't attack: the cost wasn't paid$/.exec(note);
   if (unpaid) return tw('sp.unpaid', { name: unpaid[1] });
   if (/ must attack if able: it attacks /.test(note)) return inCombat(note);
+  const idle = /^(.+?): ([^:]+), so the trigger is removed(?: and does nothing)?$/.exec(note);
+  if (idle) return tw('sq.idleTrigger', { name: idle[1], why: known(idle[2]) ?? idle[2] });
   const skip = /^(.+) skips this (upkeep step|draw step|untap step|combat phase|turn)$/.exec(note);
   return skip ? tw('sp.skipsThis', { name: skip[1], what: tw(`sp.step.${skip[2]}`) }) : null;
 }

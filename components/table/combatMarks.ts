@@ -39,18 +39,24 @@ export function attackTarget(state: TableState, a: CombatState['attackers'][numb
 
 const list = (names: string[]) => (names.length <= 2 ? names.join(` ${tw('sp.and')} `) : `${names.slice(0, -1).join(', ')} ${tw('sp.and')} ${names[names.length - 1]}`);
 
-export function combatMarks(state: TableState, viewer: SeatId = 0): Map<string, CombatMark> {
+/** `dying`: what the coming damage kills (combatTable.ts combatDies), said on the card. */
+export function combatMarks(state: TableState, viewer: SeatId = 0, dying?: Set<string>): Map<string, CombatMark> {
   const m = new Map<string, CombatMark>();
   const combat = combatOf(state);
   if (!combat) return m;
+  const dies = (iid: string) => (dying?.has(iid) ? tw('sq.dies') : null);
+  const words = (...w: (string | null)[]) => w.filter(Boolean).join(' · ');
+  // Blocked, it still attacks somebody: said when there is more than one it could be.
+  const several = state.players.filter((p) => !p.lost).length > 2;
   for (const a of combat.attackers) {
     const blockers = a.blockedBy.filter((b) => state.cards[b]);
-    const label = blockers.length ? tw('sp.blockedBy', { names: list(blockers.map((b) => cardName(state, b))) }) : a.blocked ? tw('sp.blocked') : `→ ${attackTarget(state, a, viewer)}`;
-    m.set(a.iid, { role: 'attacker', label });
+    const aim = `→ ${attackTarget(state, a, viewer)}`;
+    const blocked = blockers.length ? tw('sp.blockedBy', { names: list(blockers.map((b) => cardName(state, b))) }) : a.blocked ? tw('sp.blocked') : null;
+    m.set(a.iid, { role: 'attacker', label: words(!blocked || several ? aim : null, dies(a.iid), blocked) });
   }
   for (const [b, attackers] of Object.entries(combat.blockers)) {
     if (!state.cards[b]) continue;
-    m.set(b, { role: 'blocker', label: tw('sp.blocking', { names: list(attackers.map((x) => cardName(state, x))) }) });
+    m.set(b, { role: 'blocker', label: words(dies(b), tw('sp.blocking', { names: list(attackers.map((x) => cardName(state, x))) })) });
   }
   return m;
 }

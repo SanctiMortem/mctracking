@@ -166,6 +166,22 @@ it('a short phone: the panel fits its height, so the main button is never under 
   }
 });
 
+it('a button that is off keeps its reason on a line of its own, however long the ability is', () => {
+  const g = table(['Bear']);
+  const label = '−9: You get an emblem with "Whenever a creature you control deals combat damage to a player, that player loses the game."';
+  render(panel(g, g.field('Bear')[0], { engineMore: () => [{ label, disabled: 'not enough loyalty', onPress: () => {} }] }));
+  expect(screen.getByTestId('action-why').props.children).toMatch(/loyalty/);
+});
+
+it("an opponent's commander says what it costs them more to cast it again", async () => {
+  await es();
+  const g = table(['Bear'], ['Wolf']);
+  const wolf = g.field('Wolf', 1)[0];
+  const state = apply(apply(g.t, { type: 'move', seat: 1, iids: [wolf], to: 'command' } as never), { type: 'commander_casts', seat: 1, defId: g.t.cards[wolf].defId, delta: 2 } as never);
+  render(<FocusPanel state={state} iid={wolf} mySeat={0} locked={false} maxHeight={600} dispatch={() => true} onFocus={() => {}} onMore={() => {}} onCounters={() => {}} onByHand={() => {}} />);
+  expect(screen.getByTestId('focus-tax').props.children).toBe('impuesto +4');
+});
+
 it('F4: a creature that came this turn says why it cannot attack yet', async () => {
   const g = table(['Wolf'], [], ['Bear']);
   const bear = g.hand('Bear');

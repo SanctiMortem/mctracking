@@ -81,6 +81,8 @@ interface Props {
   choices?: Set<string> | null;
   /** Attackers or blockers being picked here. */
   picks?: Map<string, CombatMark>;
+  /** What the coming combat damage kills. */
+  dying?: Set<string>;
   /** The player looked at (a tap on their name): the list goes to them. */
   watching: number | null;
   ptFor?: (iid: string) => PtView | null;
@@ -101,9 +103,9 @@ interface Props {
   covered: number;
 }
 
-export const BoardList = memo(function BoardList({ state, focused, choices, picks, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
+export const BoardList = memo(function BoardList({ state, focused, choices, picks, dying, watching, ptFor, kwFor, typesFor, creatureFor, sick, onTap, onLand, onRead, onZone, onTable, under, covered }: Props) {
   const styles = useThemedStyles(createStyles);
-  const marks = useMemo(() => new Map([...combatMarks(state), ...(picks ?? [])]), [state, picks]);
+  const marks = useMemo(() => new Map([...combatMarks(state, 0, dying), ...(picks ?? [])]), [state, picks, dying]);
   const seats = useMemo(() => state.players.map((p) => ({ p, rows: boardRows(state, p.seat, { ptFor, kwFor, typesFor, creatureFor, sick }) })), [state, ptFor, kwFor, typesFor, creatureFor, sick]);
   const scroll = useRef<ScrollView>(null);
   const tops = useRef<Record<number, number>>({});

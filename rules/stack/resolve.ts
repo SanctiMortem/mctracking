@@ -452,11 +452,11 @@ export interface TaxAsk { mana: string; sources: { iid: string; index: number }[
 export interface PayBuys { pay: boolean; words: string; /** The same as data (rules/stack/ask.ts). */ data?: EffectsParam; say?: { do: 'draw' | 'cast' | 'token' | 'countered' | 'sacrificed' | 'lose_life'; n?: number; name?: string; /** Who gets it, when it isn't the payer. */ by?: string } }
 
 /**
- * A limit on the whole choice ("any number of creature cards with total mana value 6 or less", collect evidence 8): the
+ * A limit on the whole choice ("any number of creature cards with total mana value 6 or less", collect evidence 8; total power): the
  * chosen cards' mana values must add up to `op` `value`. `of`: each choosable card's mana value (null: unknown, the
  * player judges), so the question can show the running total. An answer that breaks the limit is refused.
  */
-export interface ChoiceTotal { stat: 'mana_value'; op: Comparison; value: number; of: Record<string, number | null> }
+export interface ChoiceTotal { stat: 'mana_value' | 'power'; op: Comparison; value: number; of: Record<string, number | null> }
 
 /** What a keyword action needs from the resolution it's part of. */
 export interface KeywordHelpers {
@@ -2765,7 +2765,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const words = `${seatName(seat)}: ${srcName} — keep ${k.quantifier === 'any_number' ? 'any number of' : max === 1 ? 'one' : `up to ${max}`} ${specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1)}${k.totalPower && limit !== undefined ? ` with total power ${k.totalPower.op === '<=' ? `${limit} or less` : `${k.totalPower.op} ${limit}`}` : ''}; the rest are sacrificed`;
             // "Chooses an artifact, a creature, …": one of each kind they have must be kept; with no more than that many, nothing to choose.
             const must = k.quantifier === 'a' ? Math.min(max, among.length) : 0;
-            const a = must && among.length <= max ? among : ask({ kind: 'choose_objects', seat, among, min: must, max, text: must && max === 1 ? words.replace(' keep one ', ' keep ') : words, ask: askKey(limit !== undefined ? 'keepPower' : 'keep', { what: { en: (k.quantifier === 'any_number' ? 'any number of ' : max === 1 ? must ? '' : 'one ' : `up to ${max} `) + specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1), spec: { ...k, quantifier: k.quantifier === 'any_number' ? 'any_number' : must && max === 1 ? 'a' : 'up_to', controller: undefined, totalPower: undefined, count: max } }, ...(limit !== undefined ? { x: limit } : {}) }, { src: srcName }) });
+            const a = must && among.length <= max ? among : ask({ kind: 'choose_objects', seat, among, min: must, max, text: must && max === 1 ? words.replace(' keep one ', ' keep ') : words, ask: askKey(limit !== undefined ? 'keepPower' : 'keep', { what: { en: (k.quantifier === 'any_number' ? 'any number of ' : max === 1 ? must ? '' : 'one ' : `up to ${max} `) + specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1), spec: { ...k, quantifier: k.quantifier === 'any_number' ? 'any_number' : must && max === 1 ? 'a' : 'up_to', controller: undefined, totalPower: undefined, count: max } }, ...(limit !== undefined ? { x: limit } : {}) }, { src: srcName }), ...(k.totalPower && limit !== undefined ? { total: { stat: 'power', op: k.totalPower.op, value: limit, of: Object.fromEntries(among.map((x) => [x, power(x)])) } satisfies ChoiceTotal } : {}) });
             if (a === undefined) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
             let picked = [...new Set((a as string[]).filter((x) => among.includes(x)))].slice(0, max);
             for (const x of among) if (picked.length < must && !picked.includes(x)) picked.push(x);
@@ -3620,7 +3620,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             return st && limit !== null && o.manaValue !== undefined ? compareNums(o.manaValue, st.op, limit) : true;
           });
           freeCastDone.add(castOne);
-          const q = ask({ kind: 'dig', seat, cards, fit: castable, min: castOne.optional === false && castable.length ? 1 : 0, max: castable.length ? 1 : 0, to: 'cast', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: ${srcName} — ${castable.length ? `cast one of these${limit !== null ? ` (mana value ${limit} or less)` : ''} without paying its mana cost?` : 'nothing here can be cast'} The rest go ${e.rest.replace(/_/g, ' ')}.`, ask: askKey(!castable.length ? 'castFromNone' : limit !== null ? 'castFromTheseMax' : 'castFromThese', { x: limit ?? 0, rest: word(`rest_${e.rest}`) }, { src: srcName }) });
+          const q = ask({ kind: 'dig', seat, cards, fit: castable, min: castOne.optional === false && castable.length ? 1 : 0, max: castable.length ? 1 : 0, to: 'cast', rest: e.rest, reveal: !!e.reveal, text: `${seatName(seat)}: ${srcName} — ${castable.length ? `cast one of these${limit !== null ? ` (mana value ${limit} or less)` : ''} without paying its mana cost?` : 'nothing here can be cast'} The rest go ${e.rest.replace(/_/g, ' ')}.`, ask: askKey(!castable.length ? 'castFromNone' : limit !== null ? 'castFromTheseMax' : 'castFromThese', { x: limit ?? 0, rest: word(`rest_${e.rest}`) }, { src: srcName }), casts: Object.fromEntries(castable.map((x) => [x, 'library'])) });
           if (q === undefined) return manual(`reveal the top ${cards.length}; you may cast one${limit !== null ? ` with mana value ${limit} or less` : ''} without paying its mana cost; the rest ${e.rest.replace(/_/g, ' ')}`);
           const chosen = (q as { top: string[] }).top.find((x) => castable.includes(x));
           if (e.reveal) out.tableEvents.push({ type: 'reveal', seat, iids: cards });
@@ -3812,7 +3812,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const card = item.source.iid;
           if (!card || !table.cards[card] || zoneNow(card) !== 'exile') return;
           const o = objInfo(table, card);
-          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: cast ${o?.name || 'it'} from exile without paying its mana cost?${e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? ' (it will have haste)' : ''}`, ask: askKey(e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? 'castExileFreeHaste' : 'castExileFree', { card: o?.name || word('it') }) });
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: cast ${o?.name || 'it'} from exile without paying its mana cost?${e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? ' (it will have haste)' : ''}`, ask: askKey(e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? 'castExileFreeHaste' : 'castExileFree', { card: o?.name || word('it') }), casts: { [card]: 'exile' } });
           if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'it'} from exile without paying its mana cost`);
           if (a) (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: 'exile', ...(e.alt ? { alt: e.alt } : {}) } });
           return;
@@ -3841,7 +3841,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const caster = e.who === 'its_owner' ? table.cards[card].owner : seat;
             const o = objInfo(table, card);
             if (o && /\bland\b/i.test(o.typeLine.split(' — ')[0]) && e.mode !== 'play') continue;
-            const a = e.optional === false ? true : ask({ kind: 'may', seat: caster, text: `${seatName(caster)}: cast ${o?.name || 'the exiled card'} without paying its mana cost?`, ask: askKey('castFree', { card: o?.name || word('exiledCard') }) });
+            const a = e.optional === false ? true : ask({ kind: 'may', seat: caster, text: `${seatName(caster)}: cast ${o?.name || 'the exiled card'} without paying its mana cost?`, ask: askKey('castFree', { card: o?.name || word('exiledCard') }), casts: { [card]: 'exile' } });
             if (a === undefined) { manual(`${seatName(caster)} may cast ${o?.name || 'the exiled card'} without paying its mana cost`); continue; }
             if (a) (out.casts ??= []).push({ seat: caster, iid: card, info: { free: true, from: 'exile' } });
           }
@@ -3851,7 +3851,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const thatExiled = zone === 'exile' && e.what.quantifier === 'that' && !e.what.exiledWith && !hiddenCard && !!context.iid && table.cards[context.iid] && zoneNow(context.iid) === 'exile' ? context.iid : undefined;
         if (thatExiled) {
           const o = objInfo(table, thatExiled);
-          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — cast ${o?.name || 'that card'} from exile without paying its mana cost?`, ask: askKey('castExileFree', { card: o?.name || word('thatCard') }, { src: srcName }) });
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — cast ${o?.name || 'that card'} from exile without paying its mana cost?`, ask: askKey('castExileFree', { card: o?.name || word('thatCard') }, { src: srcName }), casts: { [thatExiled]: 'exile' } });
           if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'that card'} from exile without paying its mana cost`);
           if (a) (out.casts ??= []).push({ seat, iid: thatExiled, info: { free: true, from: 'exile' } });
           return;
@@ -3871,7 +3871,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             if (ok === undefined) manual('you may play the exiled card without paying its mana cost (a land only if you could play a land now: 305.2b, 305.3)');
             return;
           }
-          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: play ${o?.name || 'the exiled card'} without paying its mana cost?`, ask: askKey('playFree', { card: o?.name || word('exiledCard') }) });
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: play ${o?.name || 'the exiled card'} without paying its mana cost?`, ask: askKey('playFree', { card: o?.name || word('exiledCard') }), ...(isLand ? {} : { casts: { [hiddenCard]: 'exile' } }) });
           if (a === undefined) return manual('you may play the exiled card without paying its mana cost');
           if (!a) return;
           if (isLand) {
@@ -3904,7 +3904,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // A land can't be cast (305.1); "play" lets it be played as the land for the turn (the caller checks 305.2b).
           if (o && /\bland\b/i.test(o.typeLine.split(' — ')[0]) && e.mode !== 'play') return;
           if (st && limit !== null && o?.manaValue !== undefined && !compareNums(o.manaValue, st.op, limit)) return;
-          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost?`, ask: askKey(e.mode === 'play' ? 'playFree' : 'castFree', { card: o?.name || word('thatCard') }, { src: srcName }) });
+          const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost?`, ask: askKey(e.mode === 'play' ? 'playFree' : 'castFree', { card: o?.name || word('thatCard') }, { src: srcName }), ...(o && /\bland\b/i.test(o.typeLine.split(' — ')[0]) ? {} : { casts: { [card]: at } }) });
           if (a === undefined) return manual(`${seatName(seat)} may ${e.mode === 'play' ? 'play' : 'cast'} ${o?.name || 'that card'} without paying its mana cost`);
           if (!a) return;
           (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: at as ZoneId } });
@@ -3923,7 +3923,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return st && limit !== null && o.manaValue !== undefined ? compareNums(o.manaValue, st.op, limit) : true;
         });
         if (!pool.length) return;
-        const a = ask({ kind: 'choose_objects', seat, among: pool, min: 0, max: 1, text: `${seatName(seat)}: cast one of these without paying its mana cost?`, ask: askKey('castOneFree') });
+        const a = ask({ kind: 'choose_objects', seat, among: pool, min: 0, max: 1, text: `${seatName(seat)}: cast one of these without paying its mana cost?`, ask: askKey('castOneFree'), casts: Object.fromEntries(pool.map((x) => [x, zone])) });
         if (a === undefined) return manual(`cast ${describeSpec(e.what)} without paying its mana cost`);
         for (const iid of (a as string[]).filter((x) => pool.includes(x)).slice(0, 1)) (out.casts ??= []).push({ seat, iid, info: { free: true, from: zone } });
         return;
@@ -4182,7 +4182,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (e.what.singleTarget && targetSlots(target.effects).reduce((n, sl) => n + (target.targets[sl.slot]?.length ?? 0), 0) !== 1) { manual(`${target.source.name} has more than one target`); continue; }
           const next = newTargetsFor(target, me, '115.7', target.source.name, !!e.what.singleTarget);
           if (next === undefined) return manual(`change the target of ${target.source.name}`);
-          if (next) out.stackEvents.push({ type: 'fix_targets', seat: me, id: target.id, targets: next, reason: `new targets from ${item.source.name} (115.7)` });
+          if (next) out.stackEvents.push({ type: 'fix_targets', own: true, seat: me, id: target.id, targets: next, reason: `new targets from ${item.source.name} (115.7)` });
         }
         return;
       }

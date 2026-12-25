@@ -386,6 +386,26 @@ export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<T
   return unsure ? null : false;
 }
 
+type Strings = Pick<AddMana, 'spendOn' | 'spendOnly' | 'spendOnFaceUp' | 'notSpendOn'>;
+/** What mana with strings attached is only for, in words ("creature spells or Dragon abilities"); `not`: "anything but …" (106.6). */
+export function onlyForWords(e: Strings): { only: string; not: boolean } {
+  const kind = (x: ObjectSpec) => `${[...(x.supertypes ?? []), ...(x.colors ?? []), ...(x.subtypes ?? []), ...(x.types ?? [])].join(' ')} ${x.noun === 'ability' ? 'abilities' : 'spells'}${x.ofChosen ? ` of the chosen ${x.ofChosen === 'creature_type' ? 'type' : x.ofChosen.replace(/_/g, ' ')}` : ''}`.trim();
+  const only = e.spendOn || e.spendOnly || e.spendOnFaceUp ? e.spendOnly ?? [...new Set([...(e.spendOn ?? []).map(kind), ...(e.spendOnFaceUp ? ['turning permanents face up'] : [])])].join(' or ') : '';
+  if (only || !e.notSpendOn) return { only, not: false };
+  return { only: `anything but ${e.notSpendOn.map((x) => `${(x.notTypes ?? []).map((t) => `non${t}`).join(' ')} ${kind({ ...x, notTypes: undefined })}${x.castFrom ? ` cast from your ${x.castFrom.join(' or ')}` : ''}`.trim()).join(' or ')}`, not: true };
+}
+
+/** What is special about the mana this ability makes, before it is tapped: all of it carries the same strings (else null: some of it is free). */
+export function manaStrings(effects: Effect[]): Pick<TiedMana, 'only' | 'spendOn' | 'spendOnly' | 'faceUp' | 'grantsSpell' | 'persists'> | null {
+  const adds = effects.filter((e): e is AddMana => e.kind === 'add_mana');
+  const [e] = adds;
+  if (!e || !(e.spendOn || e.spendOnly || e.spendOnFaceUp || e.notSpendOn || e.grantsSpell || e.persists)) return null;
+  const strings = (x: AddMana) => JSON.stringify([x.spendOn, x.spendOnly, x.spendOnFaceUp, x.notSpendOn, x.grantsSpell, x.persists]);
+  if (adds.some((x) => strings(x) !== strings(e))) return null;
+  const { only } = onlyForWords(e);
+  return { ...(only ? { only } : {}), ...(e.spendOn ? { spendOn: e.spendOn } : {}), ...(e.spendOnly ? { spendOnly: e.spendOnly } : {}), ...(e.spendOnFaceUp ? { faceUp: true } : {}), ...(e.grantsSpell ? { grantsSpell: e.grantsSpell } : {}), ...(e.persists ? { persists: e.persists } : {}) };
+}
+
 /** Could the mana this ability makes pay for that? False only when every "add" in it is tied to something else. */
 export function manaUsableFor(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, effects: Effect[], what: PayFor | undefined): boolean {
   const adds = /"(notS|s)pendOn/.test(JSON.stringify(effects)) ? effects.flatMap((e) => (e.kind === 'add_mana' ? [e] : e.kind === 'if' ? [...e.then, ...(e.else ?? [])].filter((x): x is AddMana => x.kind === 'add_mana') : [])) : [];

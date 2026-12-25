@@ -17,6 +17,8 @@ import {
 import { shownDef } from '@/game/faceDown';
 import type { LogLine } from '@/hooks/useGoldfish';
 
+import { castFromHand } from './castFromHand';
+import { ManaText } from './ManaText';
 import { BoardCard, faceOf } from './BoardCard';
 import { chosenSubtitle, permanentStatus } from './playerStatus';
 import { hostName, linkHolder, seesFace } from './linked';
@@ -97,6 +99,8 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
     { label: tw('zone.libraryBottom'), to: 'library', where: 'bottom' },
     ...(isCommander ? [{ label: tw('zone.command'), to: 'command' as ZoneId }] : []),
   ];
+  // Being cast: it leaves the hand as the spell resolves; no hand moves or discard until then.
+  const casting = zone === 'hand' && castFromHand(state, loc.seat).has(iid);
   const targets = allTargets.filter((t) => t.to !== zone || t.to === 'library');
 
   const tax = zone === 'command' ? commanderTax(state, SEAT, card.defId) : 0;
@@ -105,18 +109,18 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
   if (/^Emblem\b/.test(def?.typeLine ?? '')) {
     return (
       <Sheet visible title={face.name} subtitle={tw('sheets.emblemSub')} onClose={onClose}>
-        {face.oracleText ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
+        {face.oracleText ? <ManaText style={styles.oracle}>{face.oracleText}</ManaText> : null}
       </Sheet>
     );
   }
 
   return (
-    <Sheet visible title={face.name} subtitle={`${zoneName(zone)}${card.faceDown ? ` · ${tw('card.isFaceDown')}` : ''}${card.isToken ? ` · ${tw('card.isToken')}` : ''}${chosenSubtitle(state, card)}`} onClose={onClose}>
+    <Sheet visible title={face.name} subtitle={`${casting ? tw('sr.onStack') : zoneName(zone)}${card.faceDown ? ` · ${tw('card.isFaceDown')}` : ''}${card.isToken ? ` · ${tw('card.isToken')}` : ''}${chosenSubtitle(state, card)}`} onClose={onClose}>
       <View style={styles.preview}>
         <BoardCard def={def} card={card} width={width} large peek />
       </View>
-      {face.oracleText && !face.imageNormal ? <Text style={styles.oracle}>{face.oracleText}</Text> : null}
-      {(permissionLines?.(iid) ?? []).map((line) => <Text key={line} style={styles.permission} testID="card-permission">{line}</Text>)}
+      {face.oracleText && !face.imageNormal ? <ManaText style={styles.oracle}>{face.oracleText}</ManaText> : null}
+      {(permissionLines?.(iid) ?? []).map((line) => <ManaText key={line} style={styles.permission} testID="card-permission">{line}</ManaText>)}
 
       {(engineActions?.(iid) ?? []).map((a, i) => (
         <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} {...rowWords(a)} onPress={() => { a.onPress(); onClose(); }} />
@@ -159,7 +163,8 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
         </>
       )}
 
-      {zone === 'hand' && (
+      {casting ? <Text style={styles.oracle}>{tw('sr.onStackHint')}</Text> : null}
+      {zone === 'hand' && !casting && (
         <>
           {/* Rules engine on: Cast / Play land (above) follow the rules; this is the hand move that skips them. */}
           {engineActions
@@ -204,7 +209,7 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
       {onByHand ? <SheetAction label={tw('byHand.menu')} hint={tw('byHand.menuHint')} onPress={() => { onClose(); onByHand(iid); }} /> : null}
 
       {/* Another player's card outside the battlefield (in their exile, say): moved by its owner, not from here. */}
-      {foreign ? null : (
+      {foreign || casting ? null : (
         <>
           {zone === 'exile' && card.faceDown ? (
             <SheetAction label={tw('card.faceUp')} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: false })} />
@@ -306,7 +311,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
   const actions = selected && zone !== 'library' ? engineActions?.(selected) ?? [] : [];
   // "You may play it this turn", a chosen name…: what the engine remembers about the picked card.
   const status = selected ? permanentStatus(state, selected).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')) : [];
-  const statusRows = status.map((line) => <Text key={line} style={styles.empty}>{line}</Text>);
+  const statusRows = status.map((line) => <ManaText key={line} style={styles.empty}>{line}</ManaText>);
   const readable = !!onRead && !!selected && seesFace(state, selected, SEAT);
   const actionRows = [...(readable ? [<SheetAction key="read" label={tw('sc.readIt')} onPress={() => { const at = selected!; onClose(moved && zone === 'library'); onRead!(at); }} />] : []), ...actions.map((a, i) => (
     <SheetAction key={`engine-${i}`} primary={i === 0 && !a.disabled} disabled={!!a.disabled} {...rowWords(a)} onPress={() => { a.onPress(); onClose(false); }} />
@@ -343,7 +348,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
           return (
             <Pressable onPress={() => setSelected(isSel ? null : item)} accessibilityRole="button" accessibilityLabel={c.faceDown && readOnly && !allowed ? tw('sheets.faceDownCard') : [shownDef(state, c)?.name, ...lines].filter(Boolean).join('. ')}>
               <BoardCard def={shownDef(state, c)} card={c} width={cardWidth} peek={!readOnly || allowed} selected={isSel} />
-              {lines.length ? <Text style={[styles.permissionTag, { width: cardWidth }]} numberOfLines={2} testID="zone-permission">{lines[0]}</Text> : null}
+              {lines.length ? <ManaText style={[styles.permissionTag, { width: cardWidth }]} numberOfLines={2} testID="zone-permission">{lines[0]}</ManaText> : null}
               {link ? (
                 <Pressable onPress={onShowCard ? () => { onClose(false); onShowCard(link.host); } : undefined} accessibilityRole="button" testID="zone-link" hitSlop={4}>
                   <Text style={[styles.permissionTag, { width: cardWidth }]} numberOfLines={2}>{link.kind === 'hidden' ? tw('linked.under', { name: hostName(state, link.host, SEAT) }) : tw('status.exiledWith', { name: hostName(state, link.host, SEAT) })} ›</Text>
@@ -357,7 +362,7 @@ export function ZoneBrowser({ state, zone, dispatch, onClose, commanderDefIds, s
         <View style={styles.moveBar}>
           <Text style={styles.moveTitle} numberOfLines={1}>{state.cards[selected].faceDown && !allowedForMe?.(selected) && !seesFace(state, selected, SEAT) ? tw('linked.faceDownCardTitle') : state.defs[state.cards[selected].defId]?.name}</Text>
           {(!state.cards[selected].faceDown || allowedForMe?.(selected) || seesFace(state, selected, SEAT)) && state.defs[state.cards[selected].defId]?.oracleText ? (
-            <Text style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText}</Text>
+            <ManaText style={styles.empty} numberOfLines={6}>{state.defs[state.cards[selected].defId]?.oracleText ?? ''}</ManaText>
           ) : null}
           {statusRows}
           {actionRows}
@@ -805,12 +810,12 @@ export function LogSheet({ visible, log, onClose, copyState, revealLine, onRevea
         renderItem={({ item }) => (onRevealLine && revealLine?.(item) ? (
           <Pressable onPress={onRevealLine} accessibilityRole="button" accessibilityLabel={`${item.text}. ${tw('reveal.open')}`} style={styles.logRow} testID="log-reveal">
             <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
-            <Text style={[styles.logText, styles.logLink]}>{item.text}</Text>
+            <ManaText style={[styles.logText, styles.logLink]}>{item.text}</ManaText>
           </Pressable>
         ) : (
           <View style={styles.logRow}>
             <Text style={styles.logTurn}>{item.turn > 0 ? `T${item.turn}` : '—'}</Text>
-            <Text style={styles.logText}>{item.text}</Text>
+            <ManaText style={styles.logText}>{item.text}</ManaText>
           </View>
         ))}
       />

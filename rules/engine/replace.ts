@@ -169,7 +169,9 @@ function ordered(n: number, steps: Step[], seat: SeatId, what: string, prefer: '
     }
     // 616.1: the affected player chooses which applies first; then what still applies is looked at again (616.1f).
     const options = [best[0], ...left.filter((s) => s !== best[0])].filter((s, i, all) => all.findIndex((o) => o.label === s.label) === i);
-    const a = ctx.choose({ kind: 'choose_option', seat, options: options.map((s) => s.label), text: `${who}: ${what} — several effects change it; which applies first? (616.1)`, ask: askKey('severalReplace', { what: eventOf(what) }) });
+    // What each answer ends in (every order was tried above, up to four effects), for the player to read beside it.
+    const results = left.length <= 4 ? options.map((s): [number, number] => { const xs = runs.flatMap((r, k) => (orders[k][0].label === s.label ? [r.x] : [])); return [Math.min(...xs), Math.max(...xs)]; }) : null;
+    const a = ctx.choose({ kind: 'choose_option', seat, options: options.map((s) => s.label), text: `${who}: ${what} — several effects change it; which applies first? (616.1)`, ask: askKey('severalReplace', { what: eventOf(what) }), ...(results ? { optionResults: results } : {}) });
     const pick = options[typeof a === 'number' ? a : 0] ?? options[0];
     asked = true;
     picked.push(pick);

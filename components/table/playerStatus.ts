@@ -180,7 +180,7 @@ export function playerBadges(state: TableState, seat: SeatId, behaviourOf?: Beha
     if (a.seat !== seat) continue;
     const c = state.cards[a.iid];
     const name = state.defs[c.copyOf ?? c.defId]?.name ?? tw('status.aCard');
-    out.push({ key: `aura:${a.iid}`, chip: `✧ ${name.length > 14 ? `${name.slice(0, 13)}…` : name}`, line: tw('attach.onPlayer', { name, whose: c.controller === seat ? tw('attach.theirOwn') : state.players[c.controller]?.name ?? tw('status.aPlayer') }), iid: a.iid });
+    out.push({ key: `aura:${a.iid}`, chip: `✧ ${name.length > 14 ? `${name.slice(0, 13)}…` : name}`, line: c.controller === seat ? tw(seat === 0 ? 'sr.curseMine' : 'sr.curseOwn', { name }) : c.controller === 0 ? tw('sr.curseYours', { name }) : tw('sr.curseOf', { name, who: state.players[c.controller]?.name ?? tw('status.aPlayer') }), iid: a.iid });
   }
   const turns = (o.extraTurns ?? []).filter((s) => s === seat).length;
   if (turns) out.push({ key: 'turns', chip: `↻ ${turns}`, line: twn('st.extraTurns', turns) + givenBy((o.extraTurns ?? []).map((s, k) => (s === seat ? o.extraTurnFrom?.[k] : null))) });

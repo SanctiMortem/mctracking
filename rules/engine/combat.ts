@@ -1186,6 +1186,7 @@ export function combatDamage(
     combat: {
       ...combat, damageSteps: step,
       struckFirst: plan.firstStrike ? [...new Set([...dealt, ...inCombat.filter((iid) => strikesFirst(ctx.chars(iid)))])] : combat.struckFirst,
+      fought: [...(combat.fought ?? []), ...combat.attackers.filter((a) => !combat.fought?.some((f) => f.iid === a.iid))],
       // What was dealt, for every phone to read once it's done (names, in case a creature died of it).
       dealt: [...(combat.dealt ?? []), ...plan.lines.map((l) => ({ ...l, step, firstStrike: plan.firstStrike, sourceName: ctx.name(l.source), ...('iid' in l.to ? { toName: ctx.name(l.to.iid) } : {}) }))],
     },

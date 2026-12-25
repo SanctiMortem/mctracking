@@ -127,7 +127,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (hit) {
         const others = exiled.filter((x) => x !== hit && !put.includes(x)).map((x) => nameOf(h, x));
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: "Don't cast it",
-          text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.`, ask: askKey(others.length ? 'cascadeThen' : 'cascade', { source: label, mv, n: exiled.length, card: nameOf(h, hit), ...(others.length ? { others: others.join(', ') } : {}) }) });
+          text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.`, ask: askKey(others.length ? 'cascadeThen' : 'cascade', { source: label, mv, n: exiled.length, card: nameOf(h, hit), ...(others.length ? { others: others.join(', ') } : {}) }), casts: { [hit]: 'exile' } });
         if (a === undefined) return h.manual(`${label}: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
         cast = (a as string[]).includes(hit);
         if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'bottom_random', mvMax: mv - 1 });

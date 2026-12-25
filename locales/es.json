@@ -1177,8 +1177,6 @@
       "resolveOneA11y": "Resolver solo lo de arriba: vuelves a tener prioridad antes de lo siguiente",
       "passOneA11y": "Pasar solo por lo de arriba: vuelves a tener prioridad antes de lo siguiente",
       "attacked": "{{name}} te ataca",
-      "attackedBy": "{{names}} · {{n}} de daño",
-      "attackedMore": "{{names}} y {{more}} más · {{n}} de daño",
       "card1": "1 carta"
     },
     "players": {
@@ -3247,7 +3245,53 @@
         "anEffect": "un efecto de prevención",
         "adventure": "(aventura)",
         "both": "Las dos (fuse)"
-      }
+      },
+      "lineTax": "impuesto de comandante",
+      "lineWay": "por lanzarlo así",
+      "lineLeast": "mínimo {{n}}",
+      "trigNth": "{{n}} de {{of}}",
+      "trigBy": "por {{name}}",
+      "trigHere": "Habilidad disparada {{n}}",
+      "actHere": "Habilidad activada"
+    },
+    "sq": {
+      "lastOnYou": "Último combate · {{name}} te atacó",
+      "dies": "muere",
+      "diesCol": "Muere",
+      "damage": "{{n}} de daño",
+      "poison": "{{n}} de veneno",
+      "andMore": "y {{more}} más",
+      "idleTrigger": "{{name}}: su habilidad disparada no hace nada ({{why}})"
+    },
+    "sr": {
+      "onStack": "en la pila",
+      "onStackHint": "La estás lanzando. Sale de tu mano cuando se resuelva.",
+      "curseMine": "Tu propia {{name}} está anexada a ti",
+      "curseYours": "Tu {{name}} encanta a este jugador",
+      "curseOwn": "{{name}}, de este mismo jugador, está anexada a él",
+      "curseOf": "{{name}}, de {{who}}, encanta a este jugador"
+    },
+    "st2": {
+      "faceUp": "poner permanentes boca arriba",
+      "or": "o",
+      "empties": "se vacía al terminar este paso",
+      "kept": "lo conservas al terminar los pasos",
+      "keptSome": "solo conservas {{what}} al terminar los pasos",
+      "becomes": "como {{what}}",
+      "keptShort": "se conserva",
+      "keptPart": "se conserva una parte",
+      "hintKept": "Toca una fuente: su maná sigue flotando al terminar los pasos",
+      "useMany": "Usar {{n}}",
+      "useManyA11y": "Usar {{n}} más de una vez: {{name}}",
+      "totalPower": "Fuerza total: {{n}} ({{limit}})",
+      "power": "fuerza {{n}}",
+      "totalOver": "Pasa del total: quita una para confirmar",
+      "totalShort": "Aún no alcanza: elige más para confirmar",
+      "noCast": "{{name}} no se puede lanzar ahora: {{why}}. Si lo eliges, no se lanza.",
+      "result": "Resultado: {{n}}",
+      "resultRange": "Resultado: de {{min}} a {{max}}",
+      "topIs": "Carta de arriba: {{name}}",
+      "abilitiesOf": "habilidades de {{what}}"
     }
   },
   "aiKeys": {

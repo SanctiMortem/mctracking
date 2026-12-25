@@ -12,6 +12,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { counterIcons, isManaGlyph, MANA_FONT, type KeywordIcon, type TypeChip } from './cardIcons';
 import { HitFloat, useCombatLook, useHit } from './combatLook';
+import { ManaText } from './ManaText';
 import { cardPt } from './pt';
 import { tableStyles } from './Sheet';
 import { imageSource } from '@/components/ui/imageSource';
@@ -110,7 +111,8 @@ export const BoardCard = memo(function BoardCard({ def, card, width, large, shar
   const typeMax = k > 1 ? 1 : 3;
   const radius = width * 0.05;
   // A copy (707.2): drawn as the card it copies, with a small mark so the table knows it is one.
-  const isCopy = !!card?.copyOf && !faceDown && def?.id === card.copyOf;
+  // (A token copy of a card has the card's own definition, not a token's.)
+  const isCopy = !faceDown && !!card && ((!!card.copyOf && def?.id === card.copyOf) || (card.isToken && !card.defId.startsWith('token:')));
 
   // The power/toughness box already shows the total, +1/+1 and -1/-1 counters included: a "+2/+2" pill
   // beside a 3/3 reads as five. With the total shown, those counters are listed in the card's details only.
@@ -239,9 +241,9 @@ export function RoomDoors({ halves, chosen, width, radius, tappable }: { halves:
           <>
             {seen ? null : <Feather name="lock" size={lock} style={styles.doorLock} />}
             {tappable ? (
-              <Text style={[styles.doorText, seen && styles.doorTextSeen]} numberOfLines={2}>
+              <ManaText style={[styles.doorText, seen && styles.doorTextSeen]} numberOfLines={2}>
                 {seen ? `${words}${h.manaCost ? ` · ${h.manaCost}` : ''}` : `${words} · ${tw('status.doorLook')}`}
-              </Text>
+              </ManaText>
             ) : null}
           </>
         );
@@ -268,7 +270,7 @@ function CombatBadge({ combat, badge: k, width, radius, name }: { badge: number;
     <>
       {attacker ? <View style={[styles.attackFrame, calm && styles.attackFrameCalm, { borderRadius: radius }]} pointerEvents="none" testID={calm ? 'attack-frame-calm' : 'attack-frame'} /> : <View style={[styles.blockFrame, calm && styles.blockFrameCalm, { borderRadius: radius }]} pointerEvents="none" />}
       <View style={[styles.combatBadge, attacker ? (calm ? styles.attackBadgeCalm : styles.attackBadge) : (calm ? styles.blockBadgeCalm : styles.blockBadge)]} pointerEvents="none" accessibilityLabel={`${name}: ${attacker ? `${tw('creatureNow.attacking')}, ` : ''}${combat.label}`}>
-        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]} numberOfLines={2}>
+        <Text style={[styles.combatText, attacker && styles.attackText, calm && attacker && styles.attackTextCalm, { fontSize: Math.max(7, Math.min(11, width * 0.13)) * k }]} numberOfLines={3}>
           {`${attacker ? '⚔ ' : '🛡 '}${combat.label}`}
         </Text>
       </View>

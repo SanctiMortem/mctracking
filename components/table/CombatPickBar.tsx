@@ -38,7 +38,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
       <View style={styles.row}>
         <View style={styles.words}>
           <Text style={styles.title} numberOfLines={1}>{ask.kind === 'attack' ? tw('ask.attack') : tw('ask.block')}</Text>
-          <Text style={styles.hint} numberOfLines={2}>{hint}</Text>
+          <ManaText style={styles.hint} numberOfLines={2}>{hint}</ManaText>
         </View>
         <Pressable onPress={pick.openList} accessibilityRole="button" accessibilityLabel={tw('pick.listA11y')} testID="pick-list" style={({ pressed }) => [styles.list, pressed && styles.pressed]}>
           <Text style={styles.listText}>{tw('pick.list')}</Text>

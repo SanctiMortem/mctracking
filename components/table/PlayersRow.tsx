@@ -17,6 +17,7 @@ import type { TableEvent, TableState } from '@/game';
 import { isPlaceholder } from '@/game/view';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
+import { ManaText } from './ManaText';
 import { HitFloat, DamageHits, useCombatLook } from './combatLook';
 import { BoardCard } from './BoardCard';
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
@@ -193,7 +194,7 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
       {card ? (
         <>
           <View style={styles.readCard}><BoardCard def={def} card={card} width={240} large /></View>
-          {def?.oracleText ? <Text style={styles.readText}>{def.oracleText}</Text> : null}
+          {def?.oracleText ? <ManaText style={styles.readText}>{def.oracleText}</ManaText> : null}
           <SheetAction label={tw('players.back')} onPress={() => setReading(null)} />
         </>
       ) : (

@@ -17,7 +17,8 @@ import i18n from 'i18next';
 
 import { optionWords } from '@/components/table/askData';
 import { HandCardButtons, NoteBanner } from '@/components/table/GoldfishTable';
-import { QuestionBody, QuestionPrompt } from '@/components/table/RulesPanel';
+import { draftKeyOf } from '@/components/table/questionDraft';
+import { costLine, QuestionBody, QuestionPrompt } from '@/components/table/RulesPanel';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import en from '@/locales/en.json';
 import es from '@/locales/es.json';
@@ -127,6 +128,18 @@ it('a question nothing on the stack asks shows its card with a tap (a commander 
   render(<QuestionPrompt state={g.t} rules={controls(g, { snap, showPeek })} />);
   fireEvent.press(screen.getByText('Tap to see Bear'));
   expect(showPeek).toHaveBeenCalledWith({ iid: g.field('Bear')[0] });
+  // Asked as the game moved on: dropping it only asked it again. (What the player chose to do can still be dropped.)
+  expect(screen.queryByText('Cancel')).toBeNull();
+  const chosen = { ...snap, pending: { ...snap.pending, action: { kind: 'activate', seat: 0, iid: g.field('Bear')[0], index: 0 } } };
+  screen.rerender(<QuestionPrompt state={g.t} rules={controls(g, { snap: chosen, showPeek })} />);
+  expect(screen.getByText('Cancel')).toBeTruthy();
+});
+
+it('what a cost adds up to is in the player\'s language, card names as they are', async () => {
+  const lines = ['{B}{R}{G}', '+ 2 (commander tax)', '+ 1 (cast this way)', '+ 1 (Trinisphere: at least 3)', '= 6'];
+  expect(lines.map(costLine)).toEqual(lines);
+  await i18n.changeLanguage('es');
+  expect(lines.map(costLine)).toEqual(['{B}{R}{G}', '+ 2 (impuesto de comandante)', '+ 1 (por lanzarlo así)', '+ 1 (Trinisphere: mínimo 3)', '= 6']);
 });
 
 it('an answer for choosing nothing, and what each replacement does, are in Spanish', async () => {
@@ -164,4 +177,24 @@ it('notes to do by hand: one at a time, each with its card', async () => {
   expect(onDone).not.toHaveBeenCalled();
   fireEvent.press(screen.getByText('OK'));
   expect(onDone).toHaveBeenCalled();
+});
+
+it('a board wipe: each of the like triggers says which it is, what set it off and what it does; a pick stays in its own question', async () => {
+  const g = new LiveTable({ ...CARDS, Leech: ['Creature — Vampire', 'Whenever a creature dies, target player loses 1 life.', ['0', '1']], Wrath: ['Sorcery', 'Destroy all creatures.', undefined, 1, '{G}'] }, [['Leech', 'Bear', 'Wisp', 'Wrath'], ['Bear']]);
+  g.put(0, 'Leech', 'Bear', 'Wisp').act({ kind: 'start' });
+  g.act({ kind: 'cast', seat: 0, iid: g.hand('Wrath'), pay: { self: true } });
+  for (let i = 0; i < 6 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+  await i18n.changeLanguage('es');
+  const said: string[] = [], keys = new Set<string | null>();
+  for (let i = 0; i < 6 && (g.snap.private['0']?.question as Question | undefined)?.trig; i++) {
+    const v = render(<QuestionPrompt state={g.t} rules={controls(g)} />);
+    said.push([screen.getByTestId('prompt-trig').props.children].flat().join(''));
+    keys.add(draftKeyOf(g.snap));
+    fireEvent.press(screen.getByText(g.t.players[1].name));
+    v.unmount();
+    g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
+  }
+  expect(said.map((x) => x.split(' · ').slice(0, 2).join(' · ')).sort()).toEqual(['1 de 3 · por Leech', '2 de 3 · por Bear', '3 de 3 · por Wisp']);
+  expect(said[0]).toMatch(/pierde una vida/);
+  expect(keys.size).toBe(3);
 });

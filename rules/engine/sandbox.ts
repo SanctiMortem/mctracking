@@ -271,7 +271,7 @@ export class Sandbox {
     const fresh = this.stack.items.filter((i) => !wereOnStack.has(i.id));
     for (const ct of r.copyTargets ?? []) {
       const it = fresh[ct.nth];
-      if (it) this.stack = applyStack(this.stack, { type: 'fix_targets', seat: it.controller, id: it.id, targets: ct.targets, reason: 'new targets for the copy (707.10c)' });
+      if (it) this.stack = applyStack(this.stack, { type: 'fix_targets', own: true, seat: it.controller, id: it.id, targets: ct.targets, reason: 'new targets for the copy (707.10c)' });
     }
     // A permanent spell resolves into a permanent that remembers how it was cast.
     const tableEvents = permanent ? [{ type: 'move' as const, seat: top.controller, iids: [top.source.iid!], to: 'battlefield' as const, ...(top.cast ? { cast: top.cast } : {}) }] : r.tableEvents;

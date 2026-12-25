@@ -7,6 +7,7 @@
  * server's seat `mySeat` sits at index 0's old place (see `swapSeats`).
  */
 import { memo, useState } from 'react';
+import { ManaText } from './ManaText';
 import { BoardCard } from './BoardCard';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -156,7 +157,7 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
     {read && state.cards[read] ? (
       <Sheet visible title={state.defs[state.cards[read].defId]?.name ?? tw('bar.commander')} subtitle={state.cards[read].commander ? tw('opp.cmdrOf', { name: state.players[state.cards[read].owner]?.name ?? '' }) : state.players[state.cards[read].owner]?.zones.hand.includes(read) ? tw('handShown.readHint') : tw('libraryTop.revealedHint')} onClose={() => setRead(null)}>
         <View style={styles.readCard}><BoardCard def={state.defs[state.cards[read].defId]} card={state.cards[read]} width={260} large /></View>
-        {state.defs[state.cards[read].defId]?.oracleText ? <Text style={styles.readText}>{state.defs[state.cards[read].defId]!.oracleText}</Text> : null}
+        {state.defs[state.cards[read].defId]?.oracleText ? <ManaText style={styles.readText}>{state.defs[state.cards[read].defId]!.oracleText!}</ManaText> : null}
       </Sheet>
     ) : null}
     {dispatch && who ? (

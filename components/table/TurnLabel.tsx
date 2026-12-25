@@ -87,8 +87,7 @@ export const TurnLabel = memo(function TurnLabel({ state, noStep, onComingUp }: 
   // On a phone it keeps to the right part of the top, clear of the stack card on the left.
   const { width: winW } = useWindowDimensions();
   const phone = winW < 600;
-  // The stack card is up on the left: the step alone fits beside it (the gold pill still says the turn is yours,
-  // the players row whose it is).
+  // The stack card is up on the left: beside it the turn number goes, never whose turn it is.
   const beside = phone && !!snapshotOf(state)?.stack.items.length;
   const all = turnLabelWords(state);
   const words = noStep ? { ...all, step: null } : all;
@@ -98,7 +97,7 @@ export const TurnLabel = memo(function TurnLabel({ state, noStep, onComingUp }: 
   return (
     <View style={[styles.wrap, { maxWidth: Math.min(300, beside ? winW - stackCardWidth(winW) - 24 : Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
     <View style={styles.inner} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, choosingWords(state) ?? words.acting, words.step].filter(Boolean).join(', ')}>
-      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{beside && state.step ? stepName(state.step) : drawn.line}</Text> : null}
+      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={beside ? 2 : 1} maxFontSizeMultiplier={1.3}>{beside && state.step ? [words.turn && (drawn.mine ? words.turn : state.players[state.activeSeat]?.name), stepName(state.step)].filter(Boolean).join(' · ') : drawn.line}</Text> : null}
       {drawn.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={snapshotOf(state)?.overlay.combat ? 1 : 2} maxFontSizeMultiplier={1.3}>{drawn.acting}</Text> : null}
       {drawn.hands ? <Text style={[styles.pill, styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.hands}</Text> : null}
     </View>

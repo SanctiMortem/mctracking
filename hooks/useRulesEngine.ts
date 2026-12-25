@@ -451,8 +451,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     let t = 0;
     const out: { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[] = [];
     (b?.faces[face]?.abilities ?? []).forEach((ab, index) => {
-      if (ab.kind === 'triggered') out.push({ label: tl[t++] ?? `Triggered ability ${t}`, index, face, kind: 'triggered' });
-      else if (ab.kind === 'activated' && !ab.isManaAbility) out.push({ label: words.get(index) ?? 'Activated ability', index, face, kind: 'activated' });
+      if (ab.kind === 'triggered') out.push({ label: tl[t++] ?? tw('sa.trigHere', { n: t }), index, face, kind: 'triggered' });
+      else if (ab.kind === 'activated' && !ab.isManaAbility) out.push({ label: words.get(index) ?? tw('sa.actHere'), index, face, kind: 'activated' });
     });
     // …and the written-out ones another card gave it, at the engine's numbers.
     const snap = snapshotOf(g.state);
@@ -853,9 +853,12 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // no legal target): said on the button, not after the pay sheet. Only looked at when the timing is right.
     const why = (what: TimedAction, of = iid) => whenOf(what, of) ?? cantDo(g.state, catalog.behaviourOf, SEAT, of, what) ?? undefined;
     // "You may play lands from your graveyard", "you may play lands and cast spells from the top of your library".
+    /** The permanent whose rule lets it be cast from there, and from where: on its Cast button. */
+    let byCard: string | undefined;
     if (zone && zone !== 'hand' && zone !== 'battlefield' && !onStack) {
       const from = playFrom({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid, isLand ? 'land' : 'cast');
       const where = from?.zone === 'library' ? 'the top of your library' : `your ${from?.zone}`;
+      if (from && !isLand && zone !== 'library') byCard = `from ${where} (${from.source})`;
       if (from && isLand) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       if (from && !isLand && zone === 'library') { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
     }
@@ -908,7 +911,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
           if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · ${isOmen(def) ? tw('cast.omenThen') : `then exiled, to cast ${halves[0].name} later`}`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
         } else if (halves && layout === 'room') {
           halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
-        } else out.push({ label: mdfc ? `Cast ${def!.faces![0].name}` : 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        } else out.push({ label: mdfc ? `Cast ${def!.faces![0].name}` : 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : byCard ?? 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
         // 712.11b: a modal double-faced card's back face that isn't a land is cast as that face (its cost is paid by hand).
         if (back && isModalDfc(def) && !/\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
           const db = why({ kind: 'cast', typeLine: back.typeLine ?? '', half: 1 });

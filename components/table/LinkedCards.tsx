@@ -11,6 +11,7 @@ import type { SeatId, TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
+import { ManaText } from './ManaText';
 import { BoardCard } from './BoardCard';
 import { hostName, linkedCards, linkedName, linkHolder, seesFace } from './linked';
 import { tableStyles, useTableColors } from './Sheet';
@@ -48,7 +49,7 @@ export function LinkedCards({ state, host, viewer, onOpen }: { state: TableState
       </View>
       <View style={styles.row}>
         {ids.map((x) => <LinkedThumb key={x} state={state} iid={x} viewer={viewer} onOpen={onOpen} />)}
-        <Text style={styles.hint} numberOfLines={3}>{hint}</Text>
+        <ManaText style={styles.hint} numberOfLines={3}>{hint}</ManaText>
       </View>
     </View>
   );
@@ -71,7 +72,7 @@ export function LinkHolderLine({ state, iid, viewer, onHost }: { state: TableSta
   return (
     <Pressable onPress={() => onHost(h.host)} accessibilityRole="button" accessibilityLabel={`${words}: ${tw('linked.showHost')}`} testID="link-holder" style={({ pressed }) => [styles.holder, pressed && { opacity: 0.6 }]}>
       <Feather name={h.kind === 'hidden' ? 'eye-off' : 'link'} size={13} color={T.accent} />
-      <Text style={styles.holderText} numberOfLines={2}>{words}</Text>
+      <ManaText style={styles.holderText} numberOfLines={2}>{words}</ManaText>
       <Feather name="chevron-right" size={14} color={T.accent} />
     </Pressable>
   );

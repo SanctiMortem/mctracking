@@ -1177,8 +1177,6 @@
       "resolveOneA11y": "Resolve the top item only: you get priority again before the next one",
       "passOneA11y": "Pass for the top item only: you get priority again before the next one",
       "attacked": "{{name}} attacks you",
-      "attackedBy": "{{names}} · {{n}} damage",
-      "attackedMore": "{{names}} and {{more}} more · {{n}} damage",
       "card1": "1 card"
     },
     "players": {
@@ -3247,7 +3245,53 @@
         "anEffect": "a prevention effect",
         "adventure": "(adventure)",
         "both": "Both (fused)"
-      }
+      },
+      "lineTax": "commander tax",
+      "lineWay": "cast this way",
+      "lineLeast": "at least {{n}}",
+      "trigNth": "{{n}} of {{of}}",
+      "trigBy": "set off by {{name}}",
+      "trigHere": "Triggered ability {{n}}",
+      "actHere": "Activated ability"
+    },
+    "sq": {
+      "lastOnYou": "Last combat · {{name}} attacked you",
+      "dies": "dies",
+      "diesCol": "Dies",
+      "damage": "{{n}} damage",
+      "poison": "{{n}} poison",
+      "andMore": "and {{more}} more",
+      "idleTrigger": "{{name}}: its trigger does nothing ({{why}})"
+    },
+    "sr": {
+      "onStack": "on the stack",
+      "onStackHint": "You are casting it. It leaves your hand when it resolves.",
+      "curseMine": "Your own {{name}} enchants you",
+      "curseYours": "Your {{name}} enchants this player",
+      "curseOwn": "This player's own {{name}} enchants them",
+      "curseOf": "{{who}}'s {{name}} enchants this player"
+    },
+    "st2": {
+      "faceUp": "turning permanents face up",
+      "or": "or",
+      "empties": "empties when this step ends",
+      "kept": "you keep it when steps end",
+      "keptSome": "you keep only {{what}} when steps end",
+      "becomes": "as {{what}}",
+      "keptShort": "kept",
+      "keptPart": "part kept",
+      "hintKept": "Tap a source: its mana stays floating as steps end",
+      "useMany": "Use {{n}}",
+      "useManyA11y": "Use {{n}} more at once: {{name}}",
+      "totalPower": "Total power: {{n}} ({{limit}})",
+      "power": "power {{n}}",
+      "totalOver": "Over the total: take one out to confirm",
+      "totalShort": "Not enough yet: pick more to confirm",
+      "noCast": "{{name}} can't be cast now: {{why}}. If you choose to, it isn't cast.",
+      "result": "Result: {{n}}",
+      "resultRange": "Result: {{min}} to {{max}}",
+      "topIs": "Top card: {{name}}",
+      "abilitiesOf": "abilities of {{what}}"
     }
   },
   "aiKeys": {

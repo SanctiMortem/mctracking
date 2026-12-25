@@ -320,7 +320,7 @@ function describeEnchant(spec: { types?: string[]; noun?: string; controller?: s
  * doesn't tap the permanent, and "can't be regenerated" doesn't stop it.
  */
 /** The Auras with umbra armor (702.89a) attached to a permanent. */
-function armorsOf(view: EngineView, behaviourOf: BehaviourOf): (host: string) => string[] {
+export function armorsOf(view: EngineView, behaviourOf: BehaviourOf): (host: string) => string[] {
   const onField = view.table.players.flatMap((p) => p.zones.battlefield);
   return (host) => onField.filter((x) => {
     const c = view.table.cards[x];

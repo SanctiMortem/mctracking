@@ -29,6 +29,7 @@ import { SKIP_KINDS, type HandEdit, type SkipWhat } from '@/rules/engine/byHand'
 import type { Continuous, PlayerEffect } from '@/rules/state/overlay';
 import type { Target } from '@/rules/stack/stack';
 
+import { ManaText } from './ManaText';
 import { counterIcons, isManaGlyph, MANA_FONT } from './cardIcons';
 import { Pip } from './ManaPips';
 import { Chip, ChipRow, SectionLabel, Sheet, SheetAction, tableStyles, useTableColors } from './Sheet';
@@ -92,7 +93,7 @@ function EndLine({ text, onEnd, label }: { text: string; onEnd: () => void; labe
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.endLine}>
-      <Text style={styles.lineText}>{text}</Text>
+      <ManaText style={styles.lineText}>{text}</ManaText>
       <Pressable onPress={onEnd} hitSlop={8} style={styles.endBtn} accessibilityRole="button" accessibilityLabel={label ?? tw('byHand.end', { what: text })}>
         <Feather name="x" size={18} color={T.danger} />
       </Pressable>

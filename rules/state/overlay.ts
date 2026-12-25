@@ -58,6 +58,8 @@ export interface RulesOverlay {
   combat?: CombatState | null;
   /** The combat that ended this turn, kept until cleanup so every phone can still see what it dealt. */
   lastCombat?: CombatState | null;
+  /** The last combat in which each player was attacked, by seat, until the end of that player's next turn: `lastCombat` goes with the turn's cleanup, often before the attacked player could read it. */
+  attackedIn?: Record<string, CombatState>;
   /** 725.2d: an effect ended this combat phase: the game goes straight to the next phase (no end of combat step). */
   combatEnded?: boolean;
   /** An effect ended the turn (725.1): the game goes straight to the cleanup step. */
@@ -387,6 +389,18 @@ export interface CombatState {
   damageSteps: number;
   /** Combat damage dealt so far this combat, as assigned (rules/engine/combat.ts DamageLine), with names. */
   dealt?: DealtLine[];
+  /** The attackers as they were when damage was dealt: one that died of it has left `attackers` (506.4). */
+  fought?: CombatState['attackers'];
+  /** Those of this combat no longer on the battlefield when it ended. */
+  gone?: string[];
+}
+
+/** `lastCombat` kept for the players attacked in it, as a turn ends (`seat`: whose; what they were keeping goes). */
+function keepAttacked(o: RulesOverlay, seat?: SeatId): Pick<RulesOverlay, 'attackedIn'> {
+  const { [String(seat)]: _over, ...kept } = o.attackedIn ?? {};
+  void _over;
+  for (const a of o.lastCombat?.fought ?? []) if (a.defender !== GOLDFISH) kept[String(a.defender)] = o.lastCombat!;
+  return o.attackedIn || Object.keys(kept).length ? { attackedIn: kept } : {};
 }
 
 export interface DealtLine {
@@ -458,7 +472,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       };
     case 'cleanup':
       return {
-        ...o, seq, damage: {}, deathtouch: {}, ...(o.lastCombat ? { lastCombat: null } : {}),
+        ...o, seq, damage: {}, deathtouch: {}, ...(o.lastCombat ? { lastCombat: null } : {}), ...keepAttacked(o, e.seat),
         pumps: o.pumps.filter((p) => !ends(p, e)),
         ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}),
         ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((x) => !ends(x, e)) } : {}),
@@ -690,6 +704,7 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // 506.4: a permanent that leaves the battlefield (or phases out) is removed from combat.
     attackers: o.combat.attackers.filter((a) => inPlay.has(a.iid)).map((a) => ({ ...a, blockedBy: a.blockedBy.filter((b) => inPlay.has(b)) })),
     blockers: Object.fromEntries(Object.entries(o.combat.blockers).filter(([b]) => inPlay.has(b))),
+    ...(o.combat.fought ? { gone: [...new Set([...o.combat.fought.flatMap((a) => [a.iid, ...a.blockedBy]), ...(o.combat.gone ?? [])])].filter((iid) => !here.has(iid)) } : {}),
   };
   // 613.7c, 613.7e–g: a new timestamp for a permanent that became attached, changed face, or got a counter
   // since the last look (later than every effect made so far, earlier than the next one).
