@@ -643,7 +643,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     const q = seat !== null && sb?.pending?.seat === seat ? sb.private[String(seat)]?.question : undefined;
     if (seat !== null && act?.kind === 'answer' && q && turnInfo?.seat === seat) {
       if (q.kind === 'choose_objects' && /: attack\b.* with which creatures\?/.test(q.text) && Array.isArray(act.answer) && !act.answer.length) { judged.noAttackAnswers++; turnInfo.noAttack = before; }
-      if (q.kind === 'pay' && /508\.1h/.test(q.text) && act.answer !== true) find('attack_tax_unpaid', before, seat, /for (.+) to attack /.exec(q.text)?.[1] ?? '?', `declared as an attacker, then ${q.costs} not paid: it doesn't attack (${step?.why})`);
+      if (q.kind === 'pay' && /508\.1h/.test(q.text) && act.answer === false) find('attack_tax_unpaid', before, seat, /for (.+) to attack /.exec(q.text)?.[1] ?? '?', `declared as an attacker, then ${q.costs} not paid: it doesn't attack (${step?.why})`);
     }
     if (seat !== null && turnInfo) {
       const old = new Set(sb?.notes ?? []);

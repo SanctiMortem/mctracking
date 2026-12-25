@@ -361,7 +361,7 @@ export function triggerItems(
 export type Question =
   | { kind: 'may'; seat: SeatId; text: string }
   /** `mana`: part of the cost is mana, really paid (118.12, 608.2g): the answer says which sources to tap (see `Answer`). `buys`: what paying (or not paying) does, for the phone's words. */
-  | { kind: 'pay'; seat: SeatId; costs: string; text: string; mana?: ManaAsk; buys?: PayBuys }
+  | { kind: 'pay'; seat: SeatId; costs: string; text: string; mana?: ManaAsk; buys?: PayBuys; tax?: TaxAsk }
   | { kind: 'choose_objects'; seat: SeatId; among: string[]; min: number; max: number; text: string; /** The words for choosing none ("No blocks"). */ none?: string; /** Shown greyed out with why they can't be chosen (blockers that can't block). */ left?: Record<string, string>; /** Picked already when the question opens (creatures that must attack or block, 508.1d / 509.1c); the player may still change it. */ preset?: string[]; /** Why some of them are required ("attacks each combat if able (Kardur)"): marked on each. */ forced?: Record<string, string>; /** Cards from the asker's hand to reveal: every player sees the one picked (701.20). */ reveal?: boolean; total?: ChoiceTotal; /** Targets chosen before the spell or ability is on the stack (601.2c): the effect they are for. */ aim?: { effect: Effect; slot: string } }
   /** Scry / surveil: the top cards; answer which stay on top (in order) and which go away. */
   | { kind: 'order_library'; seat: SeatId; cards: string[]; away: 'bottom' | 'graveyard'; text: string }
@@ -434,6 +434,13 @@ export interface ManaAsk {
   /** Whether the mana the engine can count pays it; 'unsure': another mana ability might. */
   cover?: 'covered' | 'unsure';
 }
+
+/**
+ * A mana cost to attack (508.1h). A plain yes is the player's word: they pay it by hand (RULES_COUNCIL.md B06-12). An
+ * answer that names `sources` (the computer's) has them tapped for it as the attack is declared. `mana` and `sources`:
+ * what was agreed so far in this declaration with sources named; `attackers`: tapped by then, so no sources (508.1f).
+ */
+export interface TaxAsk { mana: string; sources: { iid: string; index: number }[]; attackers: string[] }
 
 /** What a payment is for: `pay` = "you may pay. If you do, …" (`words` is what it buys); else `words` is what happens if it isn't paid. `say`: the same for the phone's language, when it is one of the common ones. */
 export interface PayBuys { pay: boolean; words: string; say?: { do: 'draw' | 'cast' | 'token' | 'countered' | 'sacrificed' | 'lose_life'; n?: number; name?: string; /** Who gets it, when it isn't the payer. */ by?: string } }

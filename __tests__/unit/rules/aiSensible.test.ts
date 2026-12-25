@@ -447,6 +447,9 @@ describe('PC-33: modes, players and abilities by what they do', () => {
 });
 
 describe('PC-28: attack taxes', () => {
+  /** Who attacked: combat runs through by itself, with nobody to block. */
+  const went = (g: LiveTable) => g.field('Colossus').filter((x) => g.t.cards[x].tapped);
+  const life = (g: LiveTable) => g.t.players[1].life;
   const extra: Record<string, CardSpec> = { Tollgate: ['Enchantment', '', undefined, 3, '{2}{G}'] };
   const recs = { Tollgate: rec('Tollgate', [{ kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana', mana: '{2}' }] } } } as never]) };
   it('two lands, a tax of {2}, a 7/7 and a 4/4: only the 7/7 attacks, and the tax is paid', () => {
@@ -456,7 +459,76 @@ describe('PC-28: attack taxes', () => {
     expect(got).toEqual(g.field('Colossus'));
     g.act({ kind: 'answer', seat: 0, answer: got as never });
     expect(g.question?.kind).toBe('pay');
-    expect(decide(g, p)).toMatchObject({ kind: 'answer', answer: true });
+    // It names its lands, so that the engine takes the mana for real (PC-67).
+    const yes = decide(g, p)!;
+    expect(yes).toMatchObject({ kind: 'answer', answer: { sources: g.field('Forest').map((iid) => ({ iid })) } });
+    g.act(yes);
+    expect([went(g), life(g)]).toEqual([g.field('Colossus'), 33]);
+    expect(g.field('Forest').every((x) => g.t.cards[x].tapped)).toBe(true);
+    expect(Object.values(g.snap.pool?.['0'] ?? {}).reduce((n, x) => n + (x ?? 0), 0)).toBe(0);
+    expect(g.snap.notes.join('\n')).toMatch(/Colossus attacks .*\{2\} paid/);
+    expect(g.snap.notes.join('\n')).not.toMatch(/by hand/);
+  });
+  it('three attackers and mana for two: two attack, each paid for; a creature that makes the mana stays home (PC-67)', () => {
+    const more = { ...extra, Druid: ['Creature — Elf Druid', '{T}: Add {G}.', ['4', '4'], 1, '{G}'] as CardSpec };
+    const g = toAttack(scene([], ['Forest', 'Forest', 'Forest', 'Druid', 'Colossus', 'Colossus', 'Colossus'], ['Tollgate'], more, recs));
+    const p = ai(g);
+    for (let i = 0; i < 8 && g.question && g.t.step === 'beginning_of_combat'; i++) g.act(decide(g, p)!);
+    expect([went(g).length, life(g)]).toEqual([2, 26]);
+    expect([...g.field('Forest'), ...g.field('Druid')].every((x) => g.t.cards[x].tapped)).toBe(true);
+    expect(g.snap.notes.join('\n')).toMatch(/\{4\} paid/);
+    expect(g.snap.notes.join('\n')).not.toMatch(/by hand|doesn't attack/);
+  });
+  it('sources named for the tax are checked: not an attacker, not twice, not too few, not somebody else\'s; a refusal leaves the question', () => {
+    const g = toAttack(scene([], ['Forest', 'Forest', 'Colossus'], ['Tollgate', 'Forest'], extra, recs));
+    g.act({ kind: 'answer', seat: 0, answer: g.field('Colossus') as never });
+    const [a, b] = g.field('Forest').filter((x) => g.t.cards[x].controller === 0);
+    const theirs = g.t.players[1].zones.battlefield.find((x) => g.t.defs[g.t.cards[x].defId].name === 'Forest')!;
+    const say = (...iids: string[]) => g.refusal({ kind: 'answer', seat: 0, answer: { sources: iids.map((iid) => ({ iid, index: 0 })) } });
+    expect(say(a)).toMatch(/doesn't cover \{2\}/);
+    expect(say(a, a)).toMatch(/only once/);
+    expect(say(a, theirs)).toMatch(/can't be tapped/);
+    expect(say(a, g.field('Colossus')[0])).toMatch(/can't be tapped/);
+    expect(g.question?.kind).toBe('pay');
+    // Any other shape is refused too; the question stays, nothing is stuck, and yes, no and the right lands all still go.
+    for (const bad of [[], 3, ['x'], { sources: 'x' }, { sources: [{ iid: a }] }, { sources: [{ iid: 'nope', index: 0 }] }, { top: [], away: [] }]) expect(g.refusal({ kind: 'answer', seat: 0, answer: bad as never })).toBeTruthy();
+    expect(g.question?.kind).toBe('pay');
+    expect(g.snap.stuck).toBeUndefined();
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: true })).toBeNull();
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: false })).toBeNull();
+    expect(say(a, b)).toBeNull();
+  });
+  it('a tax that is counted (as Sphere of Safety): the sources are taken for it', () => {
+    const counted = { Tollgate: rec('Tollgate', [{ kind: 'static', effect: { kind: 'cant', what: { quantifier: 'each', types: ['creature'] }, action: 'attack_you', unless: { who: 'its_controller', costs: [{ kind: 'mana_amount', amount: { countOf: { quantifier: 'each', controller: 'you', types: ['enchantment'] } } }] } } } as never]) };
+    const g = toAttack(scene([], ['Forest', 'Forest', 'Colossus'], ['Tollgate'], extra, counted));
+    g.act({ kind: 'answer', seat: 0, answer: g.field('Colossus') as never });
+    expect(g.question).toMatchObject({ kind: 'pay', costs: '{1}' });
+    const [a, b] = g.field('Forest');
+    g.act({ kind: 'answer', seat: 0, answer: { sources: [{ iid: a, index: 0 }] } });
+    expect(g.snap.stuck).toBeUndefined();
+    expect([went(g).length, life(g)]).toEqual([1, 33]);
+    expect([a, b].map((x) => g.t.cards[x].tapped)).toEqual([true, false]);
+  });
+  it('a land named for one attacker is tapped by hand before the next question: that one stays home, and the questions go on', () => {
+    const g = toAttack(scene([], ['Forest', 'Forest', 'Forest', 'Forest', 'Colossus', 'Colossus'], ['Tollgate'], extra, recs));
+    g.act({ kind: 'answer', seat: 0, answer: g.field('Colossus') as never });
+    const [a, b, c, d] = g.field('Forest').map((iid) => ({ iid, index: 0 }));
+    g.act({ kind: 'answer', seat: 0, answer: { sources: [a, b] } });
+    g.act({ kind: 'manual', seat: 0, events: [{ type: 'tap', seat: 0, iids: [a.iid], tapped: true }] });
+    expect(g.question?.kind).toBe('pay');
+    g.act({ kind: 'answer', seat: 0, answer: { sources: [c, d] } });
+    expect(g.snap.stuck).toBeUndefined();
+    expect(g.snap.pending).toBeUndefined();
+    expect([went(g), life(g)]).toEqual([[g.field('Colossus')[1]], 33]);
+    expect([b, c, d].map((x) => g.t.cards[x.iid].tapped)).toEqual([false, true, true]);
+  });
+  it('a person\'s plain yes is their word, as before: nothing is tapped, and a note says to pay by hand', () => {
+    const g = toAttack(scene([], ['Forest', 'Forest', 'Colossus'], ['Tollgate'], extra, recs));
+    g.act({ kind: 'answer', seat: 0, answer: g.field('Colossus') as never });
+    g.act({ kind: 'answer', seat: 0, answer: true });
+    expect([went(g).length, life(g)]).toEqual([1, 33]);
+    expect(g.field('Forest').some((x) => g.t.cards[x].tapped)).toBe(false);
+    expect(g.snap.notes.join('\n')).toMatch(/pay \{2\} by hand/);
   });
   it('no mana for the tax: no attack is declared', () => {
     const g = toAttack(scene([], ['Colossus'], ['Tollgate'], extra, recs));

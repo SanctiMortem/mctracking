@@ -41,7 +41,8 @@ computer. Total, and per 100 games.
 - Not better: mana lost (much of it from creatures and lands that make many at once). Worse, small: attackers that die for
   nothing (6 and 4 games' worth, because it attacks more) and lands not played. Aggressive Mining, which forbids land plays,
   explains the ones that were checked.
-- "Attack tax not paid": the engine asks for it "by hand"; the judges' council has the fix.
+- "Attack tax not paid": fixed after this count (PC-67): the computer names the sources with its yes and the engine taps
+  them. For people a tax stays on their word, with a public note (B06-12, J-79).
 - In 4-player games 10 of 36 end within 30 turns (12 before): attacking more did not make them shorter.
 - Decision time: 1.15 to 1.35 times the start's (three measurements on a busy Mac; median under 1 ms).
 
@@ -71,7 +72,7 @@ computer. Total, and per 100 games.
 | PC-25 | Ignored 21 commander damage, attacking and blocking | fixed |
 | PC-26 | Attacked into double blocks; ignored "can't be blocked by" rules | fixed |
 | PC-27 | Sat still with a dominating board | fixed |
-| PC-28 | Declared attacks whose tax it didn't pay | fixed on its side; the engine's tax is the judges' sims-03 |
+| PC-28 | Declared attacks whose tax it didn't pay | fixed: PC-67 |
 | PC-29 | Removal on indestructible or worthless targets | fixed (conditions on the target: PC-56) |
 | PC-30 | Discards, hideaway, costs and tutors by mana value alone | fixed |
 | PC-31 | Cast sweeping enters triggers as "develop the board" | fixed |
@@ -94,6 +95,7 @@ computer. Total, and per 100 games.
 | PC-62 | Ninjutsu weighed by power alone, and its mana spent earlier | fixed, see below |
 | PC-65 | Reanimation with an empty graveyard, zero tokens, accepting "draw by hand" | fixed |
 | PC-66 | Blocks ignored double strike; several blockers against a trampler | fixed; trample with deathtouch open |
+| PC-67 | A tax on attacking agreed to and never paid | fixed: only attackers it can pay for together, never tapping an attacker for it; really paid |
 
 **Ninjutsu, from the owner's game** ("the bot had the chance to do a ninjutsu to a 5/5 dragon that was unblocked and didn't").
 Rebuilt with the real cards, since his game wasn't saved. The computer most likely never weighed it properly: it compared power

@@ -32,7 +32,7 @@ import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
 import { exiledWithGrant, playerCant } from '@/rules/engine/restrictions';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
-import { costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
+import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { choosePayment, type FilterSource } from './pay';
 import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
@@ -1853,6 +1853,12 @@ export class AiPlayer implements Opponent {
         const none = buys && buys.controller === this.seat && buys.effects.length ? this.idle(view, buys.effects, buys.source) : null;
         if (none) { set(`don't pay ${q.costs} (${none})`); return false; }
         if (q.mana) return this.payAsked(view, q, q.mana, s, set);
+        if (/508\.1h/.test(q.text)) {
+          // A tax on attacking: it names what it taps, so that it really pays (a plain yes is a person's word).
+          const sources = q.tax ? this.taxPayment(view, q.tax.mana + q.costs, q.tax.attackers, q.tax.sources) : null;
+          set(`${sources ? 'pay' : "don't pay"} ${q.costs}`);
+          return sources ? { sources } : false;
+        }
         const life = /life/i.test(q.costs);
         // "Pay {X}" with nothing to pay X from is a "no" (X = 0 would do nothing); otherwise X is what it has.
         if (/\{X\}/.test(q.costs)) {
@@ -2457,19 +2463,32 @@ export class AiPlayer implements Opponent {
     return (m.taxes = out);
   }
 
+  /**
+   * What to tap, besides `named` (named for it already), so that all of it pays the costs to attack: never an attacker,
+   * and no floating mana (gone as beginning of combat ends, 500.4). Null when it can't be paid.
+   */
+  private taxPayment(view: TableState, mana: string, attackers: string[], named: { iid: string; index: number }[] = []): { iid: string; index: number }[] | null {
+    const ev = this.ev(view);
+    const use = (x: { iid: string; index: number }) => usableSource(ev, this.behaviourOf, this.seat, x.iid, x.index, { kind: 'resolution', iid: '' });
+    const parts = parseCost(mana);
+    const have = named.reduce<ManaPool>((p, x) => { const u = use(x); return u ? addPool(p, u.makes) : p; }, {});
+    if (payFromPool(have, parts)) return [];
+    const free = this.manaSources(view).filter((x) => !attackers.includes(x.iid) && !named.some((y) => y.iid === x.iid) && !!use(x));
+    const got = choosePayment(have, parts, free);
+    const which = got && this.whichAbility(view, have, parts, got);
+    return which && which.every((x) => !!use(x)) ? which : null;
+  }
+
   /** Those of these attackers whose costs to attack `seat` can be paid all together, the first ones first (mana from the attackers themselves not counted). */
   private payable(view: TableState, list: string[], taxes: Map<string, Map<SeatId, string | null>>, seat: SeatId): string[] {
     let mana = '';
     const out: string[] = [];
-    const before = this.keepBack;
     for (const a of list) {
       const cost = taxes.get(a)?.get(seat);
       if (cost === '') { out.push(a); continue; }
       if (!cost) continue; // it can't attack that player, or not for mana
-      this.keepBack = new Set([...before, ...out, a]);
-      if (this.payForAbility(view, '', mana + cost) !== null) { mana += cost; out.push(a); }
+      if (this.taxPayment(view, mana + cost, [...this.keepBack, ...out, a])) { mana += cost; out.push(a); }
     }
-    this.keepBack = before;
     return out;
   }
 

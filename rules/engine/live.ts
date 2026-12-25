@@ -25,7 +25,7 @@ import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/g
 import { applyOverlay, currentPT, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
-  isPaidFact, type Answer, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot,
+  isPaidFact, type Answer, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
   sourceName,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, strictSources, usableSource, withoutPhyrexian } from './manaSources';
@@ -472,7 +472,7 @@ const WITHDRAWN = { withdrawn: true } as unknown as Answer;
 function fits(q: Question, a: Answer): boolean {
   switch (q.kind) {
     case 'may': return typeof a === 'boolean';
-    case 'pay': return typeof a === 'boolean' || (!!q.mana && isPayAnswer(a));
+    case 'pay': return typeof a === 'boolean' || ((!!q.mana || !!q.tax) && isPayAnswer(a));
     case 'choose_option': case 'number': case 'roll': return typeof a === 'number';
     case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
     case 'divide': return Array.isArray(a) && a.length === q.parts.length && a.every((n) => typeof n === 'number');
@@ -482,6 +482,11 @@ function fits(q: Question, a: Answer): boolean {
 
 /** An answer to a question that asks for mana: which sources, X, or "I paid another way". */
 const isPayAnswer = (a: Answer): a is PayAnswer => typeof a === 'object' && a !== null && !Array.isArray(a) && !('top' in a) && !isPaidFact(a) && !('withdrawn' in a);
+
+type PaySources = { iid: string; index: number }[];
+/** A cost to attack the active player agreed to; with `sources`, what is tapped for it (else it is paid by hand). */
+interface AttackPayment { mana: string | null; what: string; sources?: PaySources }
+const ATTACK_COST: PayFor = { kind: 'resolution', iid: '' };
 
 /** A split of `total` identical tokens into `parts` counts: the answer if it adds up, else all to the first. */
 function splitAnswer(a: Answer, total: number, parts: number): number[] {
@@ -4045,7 +4050,7 @@ class Live {
     this.combatQueue = [...combatAnswers];
     this.combatUsed = [];
     /** The costs to attack the active player agreed to (508.1h): paid once beginning of combat's mana is gone. */
-    let attackCosts: { mana: string | null; what: string }[] = [];
+    let attackCosts: AttackPayment[] = [];
     const handedIn = this.table.step === 'beginning_of_combat' ? combat.attackers : undefined;
     try {
       if (this.table.step === 'beginning_of_combat' && !this.snap.overlay.combatEnded) {
@@ -4129,12 +4134,24 @@ class Live {
     // (beginning of combat's floating mana emptied as that step ended, 106.4 / 500.4, unless something kept it),
     // else paid by hand (508.1g: mana abilities activated during the declaration).
     for (const p of attackCosts) {
+      if (p.sources) continue; // (below)
       if (p.mana && poolTotal(this.snap.pool?.[String(this.table.activeSeat)]) > 0) this.payMana(this.table.activeSeat, p.mana, manaCostValue(p.mana), p.what);
       else this.note(`${p.what}: pay ${p.mana ?? 'the cost'} by hand`);
     }
     this.snap = { ...this.snap, overlay: r.overlay, cleanupAgain: false, ...(r.advance.newTurn ? { casts: {} } : {}) };
     this.stack = r.stack;
     for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
+    // The costs whose sources were named with the answer: all tapped, then the whole paid at once (508.1h-j).
+    const named = attackCosts.filter((p) => p.sources);
+    if (named.length) {
+      const seat = this.table.activeSeat, what = named.map((p) => p.what).join('; ');
+      const parts = parseCost(named.map((p) => p.mana ?? '').join(''));
+      this.tapSources(seat, { sources: named.flatMap((p) => p.sources!) });
+      // (Checked as they were named. Should a mana ability give less after all, the note says what is owed.)
+      const said = this.snap.notes.length;
+      this.payMana(seat, null, 0, what, { parts, for: ATTACK_COST });
+      if (this.snap.notes.length === said) this.note(`${what}: ${partsText(parts)} paid`);
+    }
     // 502.4: nobody gets priority in the untap step; the turn goes straight on to upkeep.
     if (r.advance.step === 'untap') { this.snap = { ...this.snap, held: [...(this.snap.held ?? []), ...r.triggered] }; this.nextStep([]); return; }
     // 503.1a, 117.5: what triggered in the untap step goes on the stack the next time a player would receive
@@ -4493,9 +4510,20 @@ class Live {
       let paid = true;
       for (const t of taxes) {
         const cost = t.mana ?? 'the cost';
-        const yes = this.askCombat({ kind: 'pay', seat, costs: cost, text: `${who}: pay ${cost} for ${nameOfCard(this.table, a.iid)} to attack ${label(a)}? (${nameOfCard(this.table, t.source)}, 508.1h)` });
-        if (yes !== true) { paid = false; break; }
-        this.attackPayments.push({ mana: t.mana, what: `${nameOfCard(this.table, a.iid)} attacks ${label(a)} (${nameOfCard(this.table, t.source)})` });
+        const before = this.attackPayments.filter((p) => p.sources);
+        const tax: TaxAsk | undefined = t.mana ? { mana: before.map((p) => p.mana ?? '').join(''), sources: before.flatMap((p) => p.sources!), attackers: decl.map((x) => x.iid) } : undefined;
+        const yes = this.askCombat({ kind: 'pay', seat, costs: cost, ...(tax ? { tax } : {}), text: `${who}: pay ${cost} for ${nameOfCard(this.table, a.iid)} to attack ${label(a)}? (${nameOfCard(this.table, t.source)}, 508.1h)` });
+        if (yes !== true && !isPayAnswer(yes)) { paid = false; break; }
+        let sources: PaySources | undefined;
+        if (tax && isPayAnswer(yes) && !yes.self && yes.sources) {
+          try { sources = this.taxSources(seat, cost, tax, yes.sources); } catch (e) {
+            // Refused as it is given, the question stays. An answer from before (a land it named was tapped by hand since)
+            // can't be given again: that creature stays home, or no later answer could ever go through.
+            if (!this.combatQueue.length) throw e;
+            paid = false; break;
+          }
+        }
+        this.attackPayments.push({ mana: t.mana, ...(sources ? { sources } : {}), what: `${nameOfCard(this.table, a.iid)} attacks ${label(a)} (${nameOfCard(this.table, t.source)})` });
       }
       if (paid) out.push(taxes.length ? { ...a, paid: true } : a);
       else {
@@ -4513,7 +4541,21 @@ class Live {
     return out;
   }
   /** Costs to attack the player agreed to pay in the declaration being made: charged once the step starts. */
-  private attackPayments: { mana: string | null; what: string }[] = [];
+  private attackPayments: AttackPayment[] = [];
+
+  /** The sources named for a cost to attack (508.1i-j): each the player's to tap now, once, no attacker (508.1f), and all named so far cover what they were named for. */
+  private taxSources(seat: SeatId, cost: string, tax: TaxAsk, sources: PaySources): PaySources {
+    const all = [...tax.sources, ...sources];
+    if (new Set(all.map((s) => s.iid)).size !== all.length) throw new Error('A source can be tapped only once');
+    const makes = all.map((s) => {
+      const can = tax.attackers.includes(s.iid) ? null : usableSource(this.view, this.behaviourOf, seat, s.iid, s.index, ATTACK_COST);
+      if (!can) throw new Error(`${this.table.cards[s.iid] && canSee(this.table, s.iid, seat) ? nameOfCard(this.table, s.iid) : 'That'} can't be tapped for this mana now`);
+      return can;
+    });
+    const parts = parseCost(tax.mana + cost);
+    if (!sourcesCover(undefined, parts, makes)) throw new Error(`That doesn't cover ${partsText(parts)} (508.1j)`);
+    return sources.map((s) => ({ iid: s.iid, index: s.index }));
+  }
   /** While a resolution's own casts go on the stack: where the next one goes (under the triggers that resolution made, 603.3b). */
   private duringAt: number | null = null;
 
