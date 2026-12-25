@@ -432,7 +432,11 @@ export function applyTableEvents(
         happened.push({ kind: 'cast', seat, iid, obj: { ...o, controller: seat }, priorCasts: [...castsThisTurn(memory, table.turn, seat), ...happened.flatMap((h) => (h.kind === 'cast' && h.seat === seat ? [h.obj.typeLine] : []))], info: e.cast });
       }
       if (to === 'battlefield') {
-        const o = info(t, iid)!;
+        // 712.12, 603.6a: a card put onto the battlefield with its back face up (a land face played) enters as that face:
+        // the turn that comes with the move is part of it.
+        const next = events.slice(i + 1).findIndex((x) => x.type === 'move');
+        const turned = events.slice(i + 1, next < 0 ? undefined : i + 1 + next).find((x) => x.type === 'transform' && x.iid === iid);
+        const o = info(turned ? applyRecorded(t, turned) : t, iid)!;
         happened.push({ kind: 'enters', obj: o, from });
         if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: o });
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });

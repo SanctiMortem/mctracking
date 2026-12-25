@@ -190,7 +190,7 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
     }
     if (a.kind === 'static' && a.effect.kind === 'alt_cost' && (a.zone ?? 'stack') === 'stack' && !a.effect.what) {
       const e = a.effect;
-      if (e.condition !== undefined && evalCondition(e.condition, { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory }) !== true) continue;
+      if (e.condition !== undefined && evalCondition(e.condition, { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: charsFor(view, behaviourOf) }) !== true) continue;
       if (e.costs === 'free') { out.push({ alt: 'other', label: 'Without paying its mana cost', mana: '{0}', costs: [], own: true }); continue; }
       const mana = e.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}';
       const rest = e.costs.filter((c) => c.kind !== 'mana');

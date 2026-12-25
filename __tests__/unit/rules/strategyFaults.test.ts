@@ -2,6 +2,10 @@
  * Strategy council 2026-12-24, engine faults (S-nn): found by playing the lines of the three deck guides (Yedora, Atla,
  * Goro-Goro) through the engine. Council records by card name, or made-up cards; no printed text.
  */
+import { predefinedTokenDef } from '@/rules/engine/tokens';
+import { costTotal } from '@/rules/engine/mana';
+import { spellCost } from '@/rules/engine/costs';
+import { strictSources } from '@/rules/engine/manaSources';
 import { AiPlayer } from '@/rules/ai/player';
 import { viewFor } from '@/game/view';
 import { Scene, eagerAnswer, type Placement } from '../../../rules/scripts/judge-sim/scene';
@@ -101,5 +105,66 @@ describe('S-04: mana that may only be spent on certain things pays for nothing e
     s.act(a!); s.drain();
     expect(s.notes.join('\n')).not.toMatch(/by hand/);
     expect(inZone(s, 'Tri Elf', 'battlefield')).toBe(1);
+  });
+});
+
+
+describe('S-05: a card played with its land face up enters as a land (712.12, 603.6a)', () => {
+  it('landfall sees it', () => {
+    const s = scene([{ battlefield: ['Tireless Provisioner'], hand: ['Khalni Ambush // Khalni Territory'] }, {}]);
+    s.act({ kind: 'play_land', seat: 0, iid: s.t.players[0].zones.hand[0] } as never); s.drain();
+    expect(inZone(s, 'Food', 'battlefield') + inZone(s, 'Treasure', 'battlefield')).toBe(1);
+  });
+});
+
+describe('S-06: "when you do, if …, put a counter on target creature and it gains trample" (603.12, 608.2c)', () => {
+  it('the creature targeted gains it, not the land that entered', () => {
+    const s = scene([{ battlefield: ['Earthbender Ascension', 'Lab Bear'], hand: ['Forest'] }, {}]);
+    s.setup({ type: 'counter', seat: 0, iid: s.find('Earthbender Ascension'), kind: 'quest', delta: 3 } as never);
+    s.act({ kind: 'play_land', seat: 0, iid: s.find('Forest', 0, 'hand') } as never); s.drain('landfall', pick(s, 'Lab Bear'));
+    const bear = s.chars(s.find('Lab Bear', 0, 'battlefield'))!, land = s.chars(s.find('Forest', 0, 'battlefield'))!;
+    expect([bear.power, bear.keywords.includes('trample'), land.keywords.includes('trample')]).toEqual([3, true, false]);
+  });
+});
+
+describe('S-07: "costs {1} less for each creature" counts what is a creature now (601.2f, 613.1d)', () => {
+  it('eight Forests with Life and Limb: Blasphemous Act costs {R}', () => {
+    const s = scene([{ hand: ['Blasphemous Act'] }, { battlefield: ['Life and Limb', ...Array(8).fill('Forest')] }]);
+    const view = { table: s.t, overlay: s.snap!.overlay };
+    expect(costTotal(spellCost(view as never, s.behaviourOf, 0 as never, s.find('Blasphemous Act', 0, 'hand'))!.parts)).toBe(1);
+  });
+});
+
+describe('S-08: mana the automatic payment left out', () => {
+  const ai = (s: Scene) => new AiPlayer(0 as never, s.behaviourOf as never).manaSources(viewFor(s.t, 0 as never)).map((x) => s.name(x.iid)).sort();
+  it('a Gold token (sacrifice it, no {T}), for the pay sheet and the computer; a creature that does the same stays a choice', () => {
+    const s = scene([{ battlefield: ['Spawnling'] }, {}], { extra: [made('Spawnling', 'Creature — Eldrazi Spawn', { power: '0', toughness: '1' })],
+      behaviours: { Spawnling: rec('Spawnling', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'add_mana', produces: ['{C}'] }], isManaAbility: true }]) } });
+    s.setup({ type: 'token_create', seat: 0, def: predefinedTokenDef('Gold')!, count: 1 } as never);
+    expect(strictSources({ table: s.t, overlay: s.snap!.overlay } as never, s.behaviourOf, 0 as never).map((x) => s.name(x.iid))).toEqual(['Gold']);
+    expect(ai(s)).toEqual(['Gold']);
+  });
+  it('for the computer: a land that is a Forest by an effect, face down (Yedora) or not (305.6)', () => {
+    const s = scene([{ battlefield: ['Yavimaya, Cradle of Growth', 'Yedora, Grave Gardener', 'Lab Bear'] }, {}]);
+    expect(ai(s)).toEqual(['Yavimaya, Cradle of Growth']);
+    move(s, 0, [s.find('Lab Bear', 0, 'battlefield')], 'graveyard'); s.drain();
+    expect(ai(s)).toEqual(['Lab Bear', 'Yavimaya, Cradle of Growth']);
+  });
+  it('for the computer: a face-down creature taps for nothing (708.2)', () => {
+    const s = scene([{ battlefield: ['Elvish Mystic'] }, {}]);
+    s.setup({ type: 'flip', seat: 0, iid: s.find('Elvish Mystic'), faceDown: true } as never);
+    expect(ai(s)).toEqual([]);
+  });
+});
+
+describe('S-09: the computer pays for the mode of a spree spell too (702.172a, 601.2f)', () => {
+  const at = (lands: number) => {
+    const s = scene([{ battlefield: Array(lands).fill('Redrock'), hand: ['Spree Bolt'] }, {}], { extra: [...LANDS.extra, made('Spree Bolt', 'Sorcery', { manaCost: '{R}', colors: ['R'] })],
+      behaviours: { ...LANDS.behaviours, 'Spree Bolt': rec('Spree Bolt', [{ kind: 'keyword', name: 'spree' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modeCosts: ['{R}', '{2}'], modes: [[{ kind: 'draw', who: 'you', amount: 2 }], [{ kind: 'gain_life', who: 'you', amount: 2 }]] }] }]) } });
+    return new AiPlayer(0 as never, s.behaviourOf as never).payFor(viewFor(s.t, 0 as never), s.find('Spree Bolt', 0, 'hand'));
+  };
+  it('one land is not enough, two are', () => {
+    expect(at(1)).toBeNull();
+    expect((at(2) as { sources: unknown[] }).sources).toHaveLength(2);
   });
 });
