@@ -97,10 +97,18 @@ function allSources(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, pa
       const printed = abilityMana(view, behaviourOf, seat, iid, a.effects);
       if (!printed || !poolTotal(printed)) return;
       // What it really makes for this seat (Mirari's Wake +1 for a land, Nyxbloom ×3), so the sheet counts it.
-      const makes = manaFromTapping(view, behaviourOf, seat, iid, printed).pools[String(seat)] ?? printed;
+      const tapped = manaFromTapping(view, behaviourOf, seat, iid, printed);
+      const makes = tapped.pools[String(seat)] ?? printed;
       // The colours it can be tapped for (a dual, any colour, the commander's identity, what an opponent's lands could make).
-      const options = yieldColours(manaYields(view, behaviourOf, seat, iid, a.effects));
-      out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: tapReluctance(view, chars, iid, a, b!.faces[c.faceIndex].abilities) });
+      const yields = manaYields(view, behaviourOf, seat, iid, a.effects);
+      let options = yieldColours(yields);
+      // Fixed mana, and more "of any type that land produced" (Zendikar Resurgent on a Gruul Turf): that part is one of those types.
+      const open = tapped.choose.filter((x) => x.seat === seat);
+      if (!options.length && open.length && open.reduce((n, x) => n + x.n, 0) === (makes.any ?? 0)) options = [...new Set(open.flatMap((x) => x.among))];
+      // A dual land with Mirari's Wake: both mana are of the one type it made ({G}{G} or {W}{W}).
+      const each = options.length > 1 && (makes.any ?? 0) > 1 && !open.length ? options.map((k) => [k, manaFromTapping(view, behaviourOf, seat, iid, Object.fromEntries(Object.entries(printed).map(([x, n]) => [x === 'any' ? k : x, n])) as ManaPool)] as const) : [];
+      const alike = yields?.length === 1 && 'oneOf' in yields[0].made && each.length && each.every(([, m]) => !m.choose.length && !m.pools[String(seat)]?.any) ? Object.fromEntries(each.map(([k, m]) => [k, m.pools[String(seat)]])) : undefined;
+      out.push({ iid, index, makes, ...(options.length ? { options } : {}), ...(alike ? { alike } : {}), rank: tapReluctance(view, chars, iid, a, b!.faces[c.faceIndex].abilities) });
     });
   }
   return out;

@@ -547,7 +547,7 @@ export function payGroups(state: TableState, sources: ManaSource[], engine?: PtE
   const by = new Map<string, PayGroup>();
   for (const s of [...sources].sort((a, b) => a.rank - b.rank)) {
     const alive = creatureNow(state, s.iid, engine);
-    const makes = s.options?.length ? `opt:${s.options.join('')}:${poolTotal(s.makes)}` : `fix:${MANA_KEYS.map((k) => `${k}${s.makes[k] ?? 0}`).join('')}`;
+    const makes = s.options?.length ? `opt:${s.options.join('')}:${poolTotal(s.makes)}${poolTotal(s.makes) !== (s.makes.any ?? 0) ? `:${s.makes.any ?? 0}` : ''}` : `fix:${MANA_KEYS.map((k) => `${k}${s.makes[k] ?? 0}`).join('')}`;
     const gone = !alive && s.rank >= USED_UP_RANK;
     const key = alive ? `${makes}|${nameOf(state, s.iid)}|${alive.key}` : gone ? `${makes}|gone` : makes;
     const g = by.get(key) ?? { key, sources: [], makes: s.makes, ...(s.options?.length ? { options: s.options } : {}), names: [], ...(alive ? { alive } : {}), ...(gone ? { gone: true as const } : {}) };

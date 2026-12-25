@@ -188,6 +188,8 @@ export interface ManaSource {
   makes: ManaPool;
   /** For a source that makes one of several colours (a dual land, any colour): the colours it can make. */
   options?: ManaKey[];
+  /** When it makes more than one mana that way and all of it follows the one colour chosen (a dual land with Mirari's Wake: {G}{G} or {W}{W}, never one of each): what each colour gives. */
+  alike?: Partial<Record<ManaKey, ManaPool>>;
   /** The order to tap in (manaSources.ts, tapReluctance): lands, creatures and artifacts that stay, small creature-lands, ones used up (Treasures), the other creature-lands. */
   rank: number;
 }
@@ -230,16 +232,51 @@ export function unitsOf(s: ManaSource): ManaUnit[] {
   return out;
 }
 
-/** Do these sources, with the pool, cover the cost — each source making only colours it really can? */
-export function sourcesCover(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): boolean {
-  const units: ManaUnit[] = [];
-  for (const k of MANA_KEYS) for (let i = 0; i < (pool?.[k] ?? 0); i++) units.push([k]);
-  for (const s of sources) units.push(...unitsOf(s));
+/** Do these units pay the cost, each as the colour the matching gives it? */
+function unitsPay(units: ManaUnit[], cost: CostParts): boolean {
   if (units.length < costTotal(cost)) return false;
   const picked = matchUnits(units, cost);
   let have: ManaPool = {};
   units.forEach((u, i) => { have = addPool(have, { [picked[i] && u[0] !== 'any' ? picked[i]! : u[0]]: 1 } as ManaPool); });
   return !!payFromPool(have, cost);
+}
+
+/**
+ * One result for each source whose mana all follows one colour (`alts`: its results), so that with `units` they pay the
+ * cost: the index per source, null when no choice does, undefined when there are too many to try.
+ */
+export function pickAlike(units: ManaUnit[], alts: ManaPool[][], cost: CostParts): number[] | null | undefined {
+  const wanted = new Set<string>([...Object.entries(cost.colored).flatMap(([k, n]) => (n ? [k] : [])), ...cost.hybrid.flat()]);
+  const keys = alts.map((a) => JSON.stringify(a));
+  // Colours the cost doesn't name are all the same to it: one of them is enough.
+  const tries = alts.map((a) => { const useful = a.map((_, i) => i).filter((i) => Object.keys(a[i]).some((k) => wanted.has(k) || k === 'any')); const other = a.findIndex((_, i) => !useful.includes(i)); return other < 0 ? useful : [...useful, other]; });
+  const order = alts.map((_, i) => i).sort((x, y) => (keys[x] < keys[y] ? -1 : keys[x] > keys[y] ? 1 : 0));
+  const out: number[] = alts.map(() => 0);
+  let left = 400;
+  const go = (k: number, from: number, have: ManaUnit[]): boolean => {
+    if (k === order.length) { left--; return unitsPay(have, cost); }
+    const at = order[k];
+    for (let t = from; t < tries[at].length && left > 0; t++) {
+      out[at] = tries[at][t];
+      // (Two lands that make the same: their order doesn't matter.)
+      if (go(k + 1, k + 1 < order.length && keys[order[k + 1]] === keys[at] ? t : 0, [...have, ...poolUnits(alts[at][out[at]])])) return true;
+    }
+    return false;
+  };
+  if (go(0, 0, units)) return out;
+  return left > 0 ? null : undefined;
+}
+
+/** Do these sources, with the pool, cover the cost — each source making only colours it really can? */
+export function sourcesCover(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): boolean {
+  const units: ManaUnit[] = [];
+  for (const k of MANA_KEYS) for (let i = 0; i < (pool?.[k] ?? 0); i++) units.push([k]);
+  const fixed = units.length;
+  for (const s of sources) units.push(...unitsOf(s));
+  if (!unitsPay(units, cost)) return false;
+  const alike = sources.flatMap((s) => { const r = s.alike ? (s.options ?? []).flatMap((k) => (s.alike![k] ? [s.alike![k]!] : [])) : []; return r.length > 1 ? [{ s, r }] : []; });
+  if (!alike.length) return true;
+  return pickAlike([...units.slice(0, fixed), ...sources.filter((s) => !alike.some((x) => x.s === s)).flatMap(unitsOf)], alike.map((x) => x.r), cost) !== null;
 }
 
 /**
@@ -414,6 +451,15 @@ export function bestYield(y: ManaYield, have: ManaPool | undefined, cost: CostPa
   const need = unmet(have ?? {}, cost);
   const score = (p: ManaPool) => MANA_KEYS.reduce((n, k) => n + Math.min(p[k] ?? 0, need[k] ?? 0), 0);
   return [...y.oneOf].sort((a, b) => score(b) - score(a))[0] ?? {};
+}
+
+/** The mana a yield still leaves open, as units (null: not a plain choice of colours). */
+export function yieldUnits(y: ManaYield): ManaUnit[] | null {
+  if ('fixed' in y) return poolUnits(y.fixed);
+  if ('split' in y) return Array.from({ length: y.split.n }, () => [...y.split.among]);
+  const n = poolTotal(y.oneOf[0]);
+  const keys = y.oneOf.map((p) => { const ks = MANA_KEYS.filter((k) => p[k]); return ks.length === 1 && poolTotal(p) === n ? ks[0] : null; });
+  return n === 1 && keys.every((k) => k) ? [keys as ManaKey[]] : null;
 }
 
 /**

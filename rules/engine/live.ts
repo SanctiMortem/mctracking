@@ -58,7 +58,7 @@ import { activationKey, activationProblem, hasFlash, restrictionHolds, timingPro
 import { canAct, canRespond } from './autopass';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
-import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
+import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
@@ -1656,7 +1656,7 @@ class Live {
    */
   /** Mana the sources settled late (see `flex`) added to each seat's pool since it was last reset (a cast counts what it spent). */
   private flexAdded: Record<string, number> = {};
-  private flex: { seat: SeatId; iid: string; name: string; view: EngineView; taps: boolean; typeLine?: string; face?: number; index?: number; onSpent?: TiedMana['onSpent']; quiet?: boolean; parts: { effect: Extract<Effect, { kind: 'add_mana' }>; made: ManaYield; pool?: ManaPool }[] }[] = [];
+  private flex: { seat: SeatId; iid: string; name: string; view: EngineView; taps: boolean; typeLine?: string; face?: number; index?: number; onSpent?: TiedMana['onSpent']; quiet?: boolean; /** What the trigger mana of `manaFromTapping` with a type to choose was chosen to be. */ picked?: ManaPool[]; parts: { effect: Extract<Effect, { kind: 'add_mana' }>; made: ManaYield; pool?: ManaPool }[] }[] = [];
 
   /** The result of one "add mana" instruction: settled by itself, by the colour named, or asked (106.1b: chosen as the ability resolves). */
   private pickYield(seat: SeatId, name: string, y: ManaYield, color: ManaKey | undefined): ManaPool {
@@ -1681,6 +1681,8 @@ class Live {
     return out;
   }
 
+  private static oneOf(c: { among: ManaKey[]; n: number }): ManaYield { return c.n === 1 ? { oneOf: c.among.map((k) => ({ [k]: 1 }) as ManaPool) } : { split: { n: c.n, among: c.among } }; }
+
   /**
    * Put a mana ability's mana where it goes: what tapping for mana multiplies or adds on top
    * (106.12b, 605.1b), then plain mana into the pool and mana with strings attached beside it.
@@ -1695,6 +1697,12 @@ class Live {
       else this.addMana(entry.seat, mana);
     }
     for (const [seat, extra] of Object.entries(boosted?.extra ?? {})) this.addMana(Number(seat), extra);
+    // "One mana of any type that land produced" when it produced several (106.12a): chosen as the ability resolves; tapped
+    // to pay a cost with no colour named, settled by what that cost needs, like the land's own choices.
+    (boosted?.choose ?? []).forEach((c, i) => {
+      if (entry.picked?.[i]) this.addMana(c.seat, entry.picked[i]);
+      else this.flex.push({ ...entry, seat: c.seat, name: c.name, taps: false, onSpent: undefined, picked: undefined, parts: [{ effect: { kind: 'add_mana', produces: [] }, made: Live.oneOf(c) }] });
+    });
     // Why the pool holds more than the land makes (106.12b, 605.1b): said ("Savannah: Vorinclex makes it twice as much").
     if (boosted?.why.length) this.note(`${entry.name}: ${boosted.why.join('; ')}`);
   }
@@ -1707,8 +1715,22 @@ class Live {
     // Paying a cost: every open choice is settled together, so the coloured symbols are all paid when they can be.
     if (parts) {
       for (const who of new Set(mine.map((f) => f.seat))) {
+        // A dual land with Mirari's Wake gives two mana of the one colour chosen: those lands' colours first, all together.
+        const theirs = mine.filter((f) => f.seat === who);
+        const alike = theirs.flatMap((f) => {
+          const part = f.parts.length === 1 && f.taps && !f.parts[0].pool ? f.parts[0] : null;
+          if (!part || !('oneOf' in part.made)) return [];
+          const alts = part.made.oneOf.map((p) => manaFromTapping(f.view, this.behaviourOf, f.seat, f.iid, p).pools[String(who)] ?? p);
+          return alts.some((p, i) => poolTotal(p) > poolTotal((part.made as { oneOf: ManaPool[] }).oneOf[i])) ? [{ part, alts }] : [];
+        });
+        let boosted: ManaPool = {};
+        if (alike.length) {
+          const rest = theirs.flatMap((f) => f.parts).filter((x) => !alike.some((a) => a.part === x)).flatMap((x) => (x.pool ? poolUnits(x.pool) : yieldUnits(x.made) ?? []));
+          const got = pickAlike([...poolUnits(this.snap.pool?.[String(who)]), ...rest], alike.map((a) => a.alts), parts);
+          if (got) alike.forEach((a, i) => { a.part.pool = (a.part.made as { oneOf: ManaPool[] }).oneOf[got[i]]; boosted = addPool(boosted, Object.fromEntries(MANA_KEYS.map((k) => [k, (a.alts[got[i]][k] ?? 0) - (a.part.pool?.[k] ?? 0)])) as ManaPool); });
+        }
         const open = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).filter((x) => !x.pool);
-        const fixed = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).reduce((p, x) => addPool(p, x.pool ?? {}), this.snap.pool?.[String(who)] ?? {});
+        const fixed = mine.filter((f) => f.seat === who).flatMap((f) => f.parts).reduce((p, x) => addPool(p, x.pool ?? {}), addPool(this.snap.pool?.[String(who)], boosted));
         settleYields(open.map((x) => x.made), fixed, parts).forEach((pool, i) => { if (pool) open[i].pool = pool; });
       }
     }
@@ -1725,6 +1747,8 @@ class Live {
         this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [...earlier, { iid: f.iid, typeLine: f.typeLine ?? '', face: f.face ?? 0, index: f.index ?? 0, n: grew }] } };
       }
     }
+    // What those lands' triggers added with a type to choose (see `produce`).
+    if (this.flex.some((f) => f.parts.some((x) => !x.pool) && (seat === undefined || f.seat === seat))) this.flushFlex(seat, parts);
   }
 
   /** Tap the chosen mana sources (each a mana ability: its mana goes into the pool). */
@@ -3348,6 +3372,11 @@ class Live {
         : watchTrigger && watchTrigger.kind === 'triggered' && watchTrigger.event.on === 'mana_spent' ? { what: watchTrigger.event.what, effects: watchTrigger.effects } : undefined;
       const entry = yields ? { seat, iid, name: b.name, view, taps: a.costs.some((c) => c.kind === 'tap'), typeLine: selfInfo?.typeLine ?? '', face, index, ...(onSpent ? { onSpent } : {}), ...(auto ? { quiet: true } : {}), parts: yields.map((y) => ({ effect: y.effect, made: y.made, pool: undefined as ManaPool | undefined })) } : null;
       if (entry) for (const part of entry.parts) { const now = settledYield(part.made, color); part.pool = now ?? (auto ? undefined : this.pickYield(seat, b.name, part.made, color)); }
+      // (Asked before anything is paid, like the land's own choices.)
+      if (entry?.taps && entry.parts.every((x) => x.pool)) {
+        const open = manaFromTapping(view, this.behaviourOf, seat, iid, entry.parts.reduce((p, x) => addPool(p, x.pool ?? {}), {} as ManaPool)).choose;
+        if (open.length && (!auto || color)) entry.picked = open.map((c) => (color && c.among.includes(color) ? { [color]: c.n } as ManaPool : auto ? undefined : this.pickYield(c.seat, c.name, Live.oneOf(c), undefined))) as ManaPool[];
+      }
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
       const floating = poolTotal(this.snap.pool?.[String(seat)]);
       if (!entry) this.note(`${b.name}: add the mana by hand`);
