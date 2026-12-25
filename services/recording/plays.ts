@@ -21,6 +21,7 @@
  * Pure: no database, no network, no device imports (unit-tested in __tests__/unit/services/recording/plays.test.ts).
  */
 import type { NarrationSpeaker } from '@/db/schema';
+import { dropLongQuotes } from '@/services/recording/publishQuotes';
 
 export const PLAY_ACTIONS = [
   'cast',
@@ -48,6 +49,11 @@ export type PlayAction = (typeof PLAY_ACTIONS)[number];
 /** Below this the line is shown with "Who did this?". Same threshold as the log causes. */
 export const PLAY_REVIEW_CONFIDENCE = 0.6;
 export const MAX_PLAYS = 300;
+/** Fixes one request may carry: a whole stack told in words, plus the recap parts it changes. */
+export const MAX_FIXES_PER_REQUEST = 60;
+/** A part of the recap text a fix can change. */
+export const PART_ID = /^(headline|(paragraph|moment):\d{1,2})$/;
+const NEW_LINE_ID = /^t[a-z0-9]{2,40}$/;
 
 export interface Play {
   /** Stable within one analysis run: "p1", "p2", … (added lines: "u<correction id>"). */
@@ -83,6 +89,10 @@ export interface Play {
    * never moves the line to a player who is not here (one speaker label often holds two people).
    */
   holders?: string[];
+  /** 'recap' = read out of the stored recap text (an older recap), not heard in the recording. */
+  source?: 'recap';
+  /** With `source`: the part of the recap it was read from ("paragraph:0", "moment:2"). */
+  part?: string;
 }
 
 /** A play as everyone sees it, after the corrections. */
@@ -93,6 +103,10 @@ export interface ShownPlay extends Play {
   learned: boolean;
   /** A person added this line. */
   added: boolean;
+  /** Who made the newest fix of this line, as given in `Correction.created_by` (the server puts the player's name). */
+  fixed_by?: string;
+  /** What the line said before the first fix. */
+  was?: Pick<Play, 'actor' | 'action' | 'card' | 'result_owner'>;
   /** Show it highlighted, with "Who did this?". */
   needs_review: boolean;
 }
@@ -200,6 +214,8 @@ export function sanitizePlays(raw: unknown, players: string[], matchStartMs: num
       ...(Array.isArray(p.holders)
         ? { holders: p.holders.map((c) => tablePlayer(c, players)).filter((c): c is string => !!c) }
         : {}),
+      ...(p.source === 'recap' ? { source: 'recap' as const } : {}),
+      ...(typeof p.part === 'string' && PART_ID.test(p.part) ? { part: p.part } : {}),
     });
   }
   // A reply to a play that is not there is no reply.
@@ -318,7 +334,7 @@ export function checkPlays(plays: Play[], idx: DeckIndex): Play[] {
 
 // ─── Corrections overlay ─────────────────────────────────────────────────────
 
-export const CORRECTION_KINDS = ['play', 'delete', 'add', 'speaker', 'cause'] as const;
+export const CORRECTION_KINDS = ['play', 'delete', 'add', 'speaker', 'cause', 'text'] as const;
 export type CorrectionKind = (typeof CORRECTION_KINDS)[number];
 
 /** Fields a person may change on a play. */
@@ -330,6 +346,10 @@ export interface PlayPatch {
   target_players?: string[];
   result_owner?: string | null;
   at?: number | null;
+  /** The line this one answers or results from. */
+  responds_to?: string | null;
+  /** New lines only: the line it goes right after; null = first. Absent = last (or by `at`). */
+  after?: string | null;
 }
 
 export interface CausePatch {
@@ -340,9 +360,12 @@ export interface CausePatch {
 export interface Correction {
   id: string;
   kind: CorrectionKind;
-  /** play id (play, delete), new line id (add), speaker label (speaker), match event id (cause). */
+  /**
+   * play id (play, delete), new line id chosen by the phone or '' (add), speaker label (speaker),
+   * match event id (cause), recap part (text: "headline", "paragraph:0", "moment:2").
+   */
   target: string;
-  patch: PlayPatch & CausePatch & { player?: string | null };
+  patch: PlayPatch & CausePatch & { player?: string | null; text?: string };
   created_by: string;
   created_at: string;
 }
@@ -356,6 +379,42 @@ export interface CauseLike {
   evidence_quote: string | null;
 }
 
+export interface KnownTargets {
+  playIds: Set<string>;
+  eventIds: Set<string>;
+  /** Visible recap parts ("paragraph:0"). */
+  partIds?: Set<string>;
+  /** Lines being added in the same request: they may be linked to. */
+  newIds?: Set<string>;
+}
+
+/**
+ * All the fixes of one tap. New lines may point at each other (`responds_to`, `after`), so they are
+ * checked together: one bad fix refuses the lot, nothing is half stored.
+ */
+export function parseCorrections(
+  body: unknown,
+  players: string[],
+  known: KnownTargets,
+): Omit<Correction, 'id' | 'created_by' | 'created_at'>[] | string {
+  const list = Array.isArray(body) ? body : [body];
+  if (list.length === 0) return 'nothing to change';
+  if (list.length > MAX_FIXES_PER_REQUEST) return `at most ${MAX_FIXES_PER_REQUEST} fixes at once`;
+  const newIds = new Set<string>();
+  for (const c of list) {
+    if (c?.kind !== 'add' || typeof c.target !== 'string' || !c.target) continue;
+    if (newIds.has(c.target)) return 'two new lines share an id';
+    newIds.add(c.target);
+  }
+  const out: Omit<Correction, 'id' | 'created_by' | 'created_at'>[] = [];
+  for (const c of list) {
+    const clean = parseCorrection(c, players, { ...known, newIds });
+    if (typeof clean === 'string') return clean;
+    out.push(clean);
+  }
+  return out;
+}
+
 /**
  * Validates one correction a phone sends. `players` = names at the table; `known` = what it may
  * point at. Returns the clean correction (without id / author / time) or a reason.
@@ -363,7 +422,7 @@ export interface CauseLike {
 export function parseCorrection(
   body: unknown,
   players: string[],
-  known: { playIds: Set<string>; eventIds: Set<string> },
+  known: KnownTargets,
 ): Omit<Correction, 'id' | 'created_by' | 'created_at'> | string {
   if (!body || typeof body !== 'object') return 'correction must be an object';
   const b = body as Record<string, unknown>;
@@ -395,6 +454,16 @@ export function parseCorrection(
       if (Object.keys(patch).length === 0) return 'nothing to change';
       return { kind, target, patch };
     }
+    case 'text': {
+      if (!PART_ID.test(target) || !known.partIds?.has(target)) return 'unknown part of the recap';
+      if (typeof raw.text !== 'string') return 'text is required';
+      // One part stays one part (a blank line would split it), and the recap never quotes anyone (R-A6).
+      const max = target.startsWith('paragraph') ? 3000 : target === 'headline' ? 300 : 400;
+      const text = dropLongQuotes(raw.text.replace(/\s*\n\s*/g, ' ').trim()).slice(0, max);
+      // An empty key moment is a moment that did not happen; the rest always says something.
+      if (!text && !target.startsWith('moment')) return 'text is required';
+      return { kind, target, patch: { text } };
+    }
     case 'delete':
       if (!known.playIds.has(target)) return 'unknown line';
       return { kind, target, patch: {} };
@@ -416,9 +485,21 @@ export function parseCorrection(
         patch.target_players = raw.target_players.map((t) => tablePlayer(t, players)).filter((t): t is string => !!t);
       }
       if (typeof raw.at === 'number' && Number.isFinite(raw.at)) patch.at = raw.at;
+      const linkable = (v: unknown) => typeof v === 'string' && v !== target && (known.playIds.has(v) || !!known.newIds?.has(v));
+      if (raw.responds_to !== undefined) {
+        if (raw.responds_to !== null && !linkable(raw.responds_to)) return 'responds_to must be another line';
+        patch.responds_to = raw.responds_to as string | null;
+      }
+      if (kind === 'add' && raw.after !== undefined) {
+        if (raw.after !== null && !linkable(raw.after)) return 'after must be another line';
+        patch.after = raw.after as string | null;
+      }
       if (Object.keys(patch).length === 0) return 'nothing to change';
-      if (kind === 'add' && !patch.actor && !patch.card) return 'a new line needs a player or a card';
-      return { kind, target: kind === 'add' ? '' : target, patch };
+      if (kind === 'add') {
+        if (!patch.actor && !patch.card) return 'a new line needs a player or a card';
+        if (target && (!NEW_LINE_ID.test(target) || known.playIds.has(target))) return 'bad id for a new line';
+      }
+      return { kind, target, patch };
     }
   }
 }
@@ -441,6 +522,31 @@ function needsReview(p: Play, corrected: boolean): boolean {
 }
 
 /**
+ * The order fixes were made. Those of one tap share their time and have random ids in the database,
+ * so within a tap the new lines come first, each after the new line it follows (`after`).
+ */
+function inOrder(corrections: Correction[]): Correction[] {
+  const sorted = [...corrections].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  const out: Correction[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    let j = i;
+    while (j < sorted.length && sorted[j].created_at === sorted[i].created_at) j++;
+    const tap = sorted.slice(i, j);
+    let adds = tap.filter((c) => c.kind === 'add');
+    while (adds.length) {
+      const waiting = new Set(adds.map((c) => c.target).filter(Boolean));
+      const ready = adds.filter((c) => !c.patch.after || !waiting.has(c.patch.after));
+      const next = ready.length ? ready : adds; // Lines that follow each other in a circle: take them as they are.
+      out.push(...next);
+      adds = adds.filter((c) => !next.includes(c));
+    }
+    out.push(...tap.filter((c) => c.kind !== 'add'));
+    i = j;
+  }
+  return out;
+}
+
+/**
  * The overlay. Corrections apply in the order they were made (later wins per field).
  * Never changes `original`.
  */
@@ -448,7 +554,7 @@ export function applyCorrections(
   original: { plays: Play[]; speakers: NarrationSpeaker[]; annotations: CauseLike[] },
   corrections: Correction[],
 ): Overlaid {
-  const ordered = [...corrections].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  const ordered = inOrder(corrections);
 
   // Voices: the analysis' guess, then what people said.
   const speakerMap = new Map<string, string | null>(original.speakers.map((s) => [s.label, s.player]));
@@ -480,6 +586,8 @@ export function applyCorrections(
   }
 
   const deleted = new Set<string>();
+  /** New lines with no place of their own: last. */
+  const loose = new Set<string>();
   for (const c of ordered) {
     if (c.kind === 'delete') deleted.add(c.target);
     else if (c.kind === 'play') {
@@ -488,11 +596,15 @@ export function applyCorrections(
       byId.set(c.target, {
         ...p,
         ...(c.patch as PlayPatch),
+        // The decks were checked for the old card.
+        ...('card' in c.patch && c.patch.card !== p.card ? { holders: undefined, candidates: undefined, deck_fixed: false } : {}),
+        was: p.was ?? (p.added ? undefined : { actor: p.actor, action: p.action, card: p.card, result_owner: p.result_owner }),
+        fixed_by: c.created_by,
         ...('actor' in c.patch ? { confidence: c.patch.actor ? 1 : 0, candidates: undefined, deck_fixed: false, learned: false } : {}),
         corrected: true,
       });
     } else if (c.kind === 'add') {
-      const id = `u${c.id}`;
+      const id = c.target || `u${c.id}`;
       byId.set(id, {
         id,
         at: c.patch.at ?? null,
@@ -502,7 +614,7 @@ export function applyCorrections(
         target_card: c.patch.target_card ?? null,
         target_players: c.patch.target_players ?? [],
         result_owner: c.patch.result_owner ?? null,
-        responds_to: null,
+        responds_to: c.patch.responds_to ?? null,
         confidence: 1,
         quote: null,
         speaker: null,
@@ -510,22 +622,30 @@ export function applyCorrections(
         corrected: true,
         learned: false,
         added: true,
+        fixed_by: c.created_by,
         needs_review: false,
       });
-      order.push(id);
+      const after = c.patch.after;
+      const at = after === null ? 0 : after === undefined ? -1 : order.indexOf(after) + 1;
+      if (after === undefined || (after !== null && at === 0)) {
+        order.push(id);
+        loose.add(id);
+      } else order.splice(at, 0, id);
     }
   }
 
-  const plays = order
-    .filter((id) => !deleted.has(id))
-    .map((id) => byId.get(id)!)
-    .map((p) => ({ ...p, needs_review: needsReview(p, p.corrected) }));
-  // Lines with a time stay in time order; a line added without one goes at the end.
-  const timed = plays.map((p, i) => ({ p, i }));
-  timed.sort((a, b) => {
-    if (a.p.at !== null && b.p.at !== null) return a.p.at - b.p.at || a.i - b.i;
-    return a.i - b.i;
+  // Lines with a time stay in time order; one without sits right after the line before it.
+  let last = -Infinity;
+  const keyed = order.map((id, i) => {
+    const p = byId.get(id)!;
+    const key = p.at ?? (loose.has(id) ? Infinity : last);
+    last = key;
+    return { p, key, i };
   });
+  keyed.sort((a, b) => (a.key === b.key ? a.i - b.i : a.key < b.key ? -1 : 1));
+  const plays = keyed
+    .filter(({ p }) => !deleted.has(p.id))
+    .map(({ p }) => ({ ...p, needs_review: needsReview(p, p.corrected) }));
 
   const annotations = original.annotations.map((a) => ({ ...a }));
   for (const c of ordered) {
@@ -540,7 +660,16 @@ export function applyCorrections(
     a.confidence = 1;
   }
 
-  return { plays: timed.map((t) => t.p), speakerMap, annotations };
+  return { plays, speakerMap, annotations };
+}
+
+/** The recap parts people changed: part id → the newest text and who wrote it. The original stays stored. */
+export function textEdits(corrections: Correction[]): Map<string, { text: string; by: string; at: string }> {
+  const out = new Map<string, { text: string; by: string; at: string }>();
+  for (const c of inOrder(corrections)) {
+    if (c.kind === 'text' && typeof c.patch.text === 'string') out.set(c.target, { text: c.patch.text, by: c.created_by, at: c.created_at });
+  }
+  return out;
 }
 
 /**
@@ -567,7 +696,7 @@ export function sameVoiceLines(plays: ShownPlay[], play: Pick<Play, 'id' | 'spea
 
 const ACTION_WORDS: Record<PlayAction, string> = {
   cast: 'casts',
-  counter: 'counters',
+  counter: 'counters with',
   resolve: 'resolves',
   token: 'makes a token with',
   attack: 'attacks with',

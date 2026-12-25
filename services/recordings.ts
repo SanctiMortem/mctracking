@@ -163,6 +163,20 @@ export async function deleteMatchTranscripts(matchId: string): Promise<void> {
   await db.delete(matchTranscripts).where(eq(matchTranscripts.matchId, matchId));
 }
 
+/** The recording's text is still on the server. False too on a server from before migration 0020. */
+export async function hasMatchTranscript(matchId: string): Promise<boolean> {
+  try {
+    const rows = await db
+      .select({ id: matchTranscripts.id })
+      .from(matchTranscripts)
+      .where(eq(matchTranscripts.matchId, matchId))
+      .limit(1);
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function saveTranscript(
   userId: string,
   matchId: string,
@@ -261,7 +275,8 @@ export async function getRecapInput(userId: string, matchId: string): Promise<{ 
     .from(matchRecordings)
     .where(and(eq(matchRecordings.matchId, matchId), eq(matchRecordings.userId, userId)))
     .limit(1);
-  if (mine.length === 0) return { forbidden: true };
+  // Any player of the match fixes its recap, and the fix is checked against the decks.
+  if (mine.length === 0 && !access.seated) return { forbidden: true };
 
   const m = access.match;
   const parts = (
