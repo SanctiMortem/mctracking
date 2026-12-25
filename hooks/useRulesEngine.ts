@@ -313,12 +313,18 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // A table game: the server runs the engine; refusals come back as the table's message.
     const remote = gameRef.current.rules;
     if (remote) return remote(action);
+    // A solo game against the computer keeps a debug log (components/table/soloLog.ts); no other game has one.
+    const { soloLog: log, state: before } = gameRef.current;
+    const from = Date.now();
     try {
-      const r = rulesStep(gameRef.current.state, action, catalog.behaviourOf);
-      if (r.error) { setError(r.error); return false; }
+      const dice = log?.dice();
+      const r = rulesStep(before, action, catalog.behaviourOf, dice?.rng);
+      if (r.error) { setError(r.error); log?.refused(before, 'you', action, r.error, Date.now() - from); return false; }
       setError(null);
+      log?.intent({ by: 'you', action, dice, ms: Date.now() - from });
       return gameRef.current.dispatch(r.events);
     } catch (e) {
+      log?.refused(before, 'you', action, `threw: ${(e as Error).message}`, Date.now() - from);
       // Never let a tap throw (a thrown error in a handler can close the app): say it instead.
       setError(`The rules engine failed: ${(e as Error).message}. Continue by hand, or undo.`);
       return false;
@@ -358,13 +364,18 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (events.length === 1 && events[0].type === 'next_turn') return act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
     if (g.rules) return g.rules({ kind: 'manual', seat: SEAT, events });
     let r: ReturnType<typeof rulesStep>;
+    const action: RulesAction = { kind: 'manual', seat: SEAT, events };
+    const from = Date.now();
+    const dice = g.soloLog?.dice();
     try {
-      r = rulesStep(g.state, { kind: 'manual', seat: SEAT, events }, catalog.behaviourOf);
+      r = rulesStep(g.state, action, catalog.behaviourOf, dice?.rng);
     } catch (e) {
+      g.soloLog?.refused(g.state, 'you', action, `threw: ${(e as Error).message}`, Date.now() - from);
       setError(`The rules engine failed: ${(e as Error).message}. The move was made by hand.`);
       return g.dispatch(input);
     }
     if (r.error) {
+      g.soloLog?.refused(g.state, 'you', action, r.error, Date.now() - from);
       // An instant or sorcery dragged onto the battlefield is cast; when it can't be cast now, it doesn't land there.
       const e = events[0];
       const tl = e?.type === 'move' && e.to === 'battlefield' && e.iids.length === 1 ? (g.state.defs[g.state.cards[e.iids[0]]?.defId]?.typeLine ?? '') : '';
@@ -374,6 +385,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       }
       return g.dispatch(input); // the engine can't follow: the move still happens
     }
+    g.soloLog?.intent({ by: 'you', action, dice, ms: Date.now() - from });
     return g.dispatch(r.events);
   }, [catalog, act]);
 

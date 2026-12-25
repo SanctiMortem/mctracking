@@ -1447,6 +1447,13 @@
       "readHint": "in their hand: shown to you",
       "mark": "{{name}} shows you their hand"
     },
+    "soloLog": {
+      "label": "Game log for debugging",
+      "hint": "It includes both players' hands and decks, and leaves this phone only when you share it.",
+      "failed": "The log couldn't be shared.",
+      "none": "There is no log of this game on this phone.",
+      "tooLong": "This log is too long to share as text."
+    },
     "libraryTop": {
       "read": "Look at the top card: {{name}}",
       "mineHint": "only you see it (a card lets you look any time)",

@@ -19,6 +19,7 @@ import {
   type TableEvent,
   type TableState,
 } from '@/game';
+import { SoloRecorder } from '@/components/table/soloLog';
 import { clearSoloGame, saveSoloGame, type SavedSolo } from '@/components/table/soloSave';
 import { logTextFor } from '@/game/logText';
 
@@ -36,6 +37,12 @@ interface History {
   log: LogLine[];
 }
 
+/** A game and, against the computer, its debug log (components/table/soloLog.ts). */
+interface Dealt {
+  history: History;
+  recorder: SoloRecorder | null;
+}
+
 /** Labs "Play against the computer": the computer's seat (seat 1), its deck and name. */
 export interface SoloOpponent {
   deck: TableDeck;
@@ -44,11 +51,16 @@ export interface SoloOpponent {
   plan?: GamePlan | null;
 }
 
-function newGame(deck: TableDeck, name: string, opponent?: SoloOpponent | null): History {
-  const initial = createTable(opponent ? [{ name, deck }, { name: opponent.name, deck: opponent.deck }] : [{ name, deck }]);
+function newGame(deck: TableDeck, name: string, opponent?: SoloOpponent | null): Dealt {
+  const seats = opponent ? [{ name, deck }, { name: opponent.name, deck: opponent.deck }] : [{ name, deck }];
+  const initial = createTable(seats);
+  const events = startEvents(initial);
   let state = initial;
-  for (const e of startEvents(initial)) state = apply(state, e);
-  return { state, past: [], log: [{ seq: state.seq, turn: 0, text: 'Shuffled and drew 7' }] };
+  for (const e of events) state = apply(state, e);
+  return {
+    history: { state, past: [], log: [{ seq: state.seq, turn: 0, text: 'Shuffled and drew 7' }] },
+    recorder: opponent ? new SoloRecorder({ game: { seats, state, events } }) : null,
+  };
 }
 
 export interface UseGoldfishReturn {
@@ -59,6 +71,8 @@ export interface UseGoldfishReturn {
   dispatch: (events: TableEvent | TableEvent[] | null, line?: string | null) => boolean;
   undo: () => void;
   restart: () => void;
+  /** The debug log of a game against the computer (kept on this phone); null for any other game. */
+  soloLog: SoloRecorder | null;
 }
 
 /** The computer's seat of a saved game against the computer, rebuilt from the table (its cards are all there). */
@@ -85,9 +99,13 @@ export interface SoloPersist {
 const SAVE_DELAY_MS = 600;
 
 export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloPersist, opponent?: SoloOpponent | null): UseGoldfishReturn {
-  const [history, setHistoryState] = useState<History>(() => (persist?.saved
-    ? { state: persist.saved.state, past: [], log: [...persist.saved.log, { seq: persist.saved.state.seq, turn: persist.saved.state.turn, text: 'Resumed the saved game' }] }
+  const [dealt] = useState<Dealt>(() => (persist?.saved
+    ? { history: { state: persist.saved.state, past: [], log: [...persist.saved.log, { seq: persist.saved.state.seq, turn: persist.saved.state.turn, text: 'Resumed the saved game' }] },
+      recorder: persist.saved.state.players.length > 1 ? new SoloRecorder({ resume: { id: persist.saved.logId, state: persist.saved.state } }) : null }
     : newGame(deck, playerName, opponent)));
+  const [history, setHistoryState] = useState<History>(dealt.history);
+  const [soloLog, setSoloLog] = useState(dealt.recorder);
+  const recorder = useRef(soloLog);
   // Latest history, read synchronously so dispatch can report success.
   const ref = useRef(history);
   const setHistory = useCallback((h: History) => {
@@ -99,7 +117,7 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
     (input: TableEvent | TableEvent[] | null, line?: string | null) => {
       if (!input) return false;
       const events = Array.isArray(input) ? input : [input];
-      if (events.length === 0) return false;
+      if (events.length === 0) { recorder.current?.failed(ref.current.state, 'nothing happened'); return false; }
       const h = ref.current;
       // A token's picture (token_art) is looks only: no undo step, and the earlier states get it too, so undo keeps it.
       if (events.every((e) => e.type === 'token_art')) {
@@ -130,8 +148,10 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
       } catch (err) {
         // An impossible action (a card that already moved…): nothing happens.
         console.warn('[goldfish]', (err as Error).message);
+        recorder.current?.failed(h.state, (err as Error).message);
         return false;
       }
+      recorder.current?.applied(h.state, state, events);
       setHistory({
         state,
         past: [...h.past.slice(-(MAX_UNDO - 1)), h.state],
@@ -148,6 +168,7 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
     if (!prev) return;
     // Undone actions leave the log.
     setHistory({ state: prev, past: h.past.slice(0, -1), log: h.log.filter((l) => l.seq <= prev.seq) });
+    recorder.current?.undone(prev);
   }, [setHistory]);
 
   // Abandoned for a new game: the old one's save goes (the new one saves itself as it's played).
@@ -156,7 +177,11 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
   const opponentRef = useRef(opponent ?? opponentOf(persist?.saved?.state));
   const restart = useCallback(() => {
     if (deckId) clearSoloGame(deckId);
-    setHistory(newGame(deck, playerName, opponentRef.current));
+    recorder.current?.close();
+    const next = newGame(deck, playerName, opponentRef.current);
+    recorder.current = next.recorder;
+    setSoloLog(next.recorder);
+    setHistory(next.history);
   }, [deck, playerName, setHistory, deckId]);
 
   // Save as the game goes: shortly after each change, and at once when the app goes to the background.
@@ -164,7 +189,7 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
   const flush = useCallback(() => {
     if (!deckId || !dirty.current) return;
     dirty.current = false;
-    saveSoloGame(deckId, ref.current.state, ref.current.log);
+    saveSoloGame(deckId, ref.current.state, ref.current.log, recorder.current?.id);
   }, [deckId]);
   const first = useRef(true);
   useEffect(() => {
@@ -180,6 +205,12 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
     return () => { sub.remove(); flush(); };
   }, [deckId, flush]);
 
+  // The debug log is written in batches; at once when the app leaves the screen or the table closes.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => { if (s !== 'active') recorder.current?.flush(); });
+    return () => { sub.remove(); recorder.current?.close(); };
+  }, []);
+
   return useMemo(
     () => ({
       state: history.state,
@@ -188,7 +219,8 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
       dispatch,
       undo,
       restart,
+      soloLog,
     }),
-    [history, dispatch, undo, restart],
+    [history, dispatch, undo, restart, soloLog],
   );
 }
