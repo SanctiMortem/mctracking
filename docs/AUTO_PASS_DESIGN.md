@@ -349,8 +349,8 @@ Blood Artist triggers never asks one tap per item. To answer your own trigger, r
 
 `stopAfter`, `holds`, `holdAll`, `passLevel`, `justActed` and `keptMana` are now swapped into each phone's seat-0
 view (`swapSnapshotSeats`): before, a guest's phone read the host's raised hand and pass setting as its own.
-The stack card lists the items under the top one ("2. Scion of the Ur-Dragon · ability · you"). Code:
+The line above the buttons shows the top one, and "Stack 2 ›" opens the list (docs/SPLIT_TABLE.md). Code:
 `stopAgain` / `skipIdle` in `rules/engine/live.ts`, `resolveOneByOne` and `TurnButtons` in
-`components/table/RulesPanel.tsx`, `stackOrderLines` in `components/table/stackInfo.ts`. Tests:
+`components/table/RulesPanel.tsx`. Tests:
 `__tests__/unit/rules/resolveOne.test.ts`, `__tests__/unit/hooks/resolveOnePhone.test.tsx`.
 

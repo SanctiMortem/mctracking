@@ -18,7 +18,6 @@ it('card details are the top layer on the table; the combat notice sits above th
   const { details, ghost, ...rest } = Z;
   for (const [k, z] of Object.entries(rest)) expect([k, z < details]).toEqual([k, true]);
   expect(Z.combat).toBeGreaterThan(Z.handFan);
-  expect(Z.combat).toBeGreaterThan(Z.stackTop);
   expect(ghost).toBeGreaterThan(details);
 });
 

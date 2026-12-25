@@ -17,8 +17,9 @@ jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) })
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { StackTop, TurnButtons, resolveOneByOne } from '@/components/table/RulesPanel';
-import { stackOrderLines } from '@/components/table/stackInfo';
+import { EventLine } from '@/components/table/EventLine';
+import type { TableState } from '@/game';
+import { StackSheet, TurnButtons, resolveOneByOne } from '@/components/table/RulesPanel';
 import { apply } from '@/game';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import type { RulesControls } from '@/hooks/useRulesEngine';
@@ -36,6 +37,9 @@ const CARDS: Record<string, CardSpec> = {
   'Rot Wyrm': ['Creature — Dragon', 'Flying, infect', ['4', '4']],
 };
 const controls = (g: LiveTable, act = jest.fn()) => ({ snap: g.snap, act, catalog: { behaviourOf: g.behaviourOf }, showPrompt: jest.fn(), abilitiesOf: () => [], showPeek: jest.fn() } as unknown as RulesControls);
+
+/** The line above the buttons, on its own. */
+const Line = ({ state, rules }: { state: TableState; rules: RulesControls }) => <EventLine state={state} rules={rules} plays={[]} onPlayDone={() => {}} onStack={() => {}} onLog={() => {}} onCard={() => {}} onCombat={() => {}} />;
 
 function twoActivations() {
   const g = new LiveTable(CARDS, [[NAME, 'Ember Wyrm', 'Rot Wyrm'], []], { [NAME]: { name: NAME, faces: record.faces } as CardBehaviour });
@@ -90,11 +94,13 @@ it('no Resolve one while someone else has priority, while a question waits, or s
   expect(resolveOneByOne(solo, { ...g.snap, pending: undefined, stack: { ...g.snap.stack, priority: 0 } })).toBe(false);
 });
 
-it('the stack card lists what waits under the top item, numbered, and whose', () => {
+it('two things on the stack: the line says how many and opens the list with both', () => {
   const { g } = twoActivations();
-  expect(stackOrderLines(g.t, g.snap, 0)).toEqual([`1. ${NAME} · ability · you`, `2. ${NAME} · ability · you`]);
-  render(<StackTop state={g.t} rules={controls(g)} />);
-  expect(screen.getByTestId('stack-under').props.children).toBe(`2. ${NAME} · ability · you`);
+  render(<Line state={g.t} rules={controls(g)} />);
+  expect(screen.getByText('Stack 2 ›')).toBeTruthy();
+  expect(screen.queryByTestId('event-log')).toBeNull();
+  render(<StackSheet visible state={g.t} rules={controls(g)} onClose={() => {}} />);
+  expect(screen.getAllByLabelText(/: show the card$/)).toHaveLength(2);
 });
 
 it("after the first copy resolved, the second item still reads as Scion's ability (its search), not the Dragon's pump", async () => {
@@ -112,7 +118,7 @@ it("after the first copy resolved, the second item still reads as Scion's abilit
   const state = t.g().state;
   expect(state.defs[state.cards[scion].copyOf!].name).toBe('Ember Wyrm');
   expect(t.r().snap.stack.items).toHaveLength(1);
-  render(<StackTop state={state} rules={t.r()} />);
+  render(<Line state={state} rules={t.r()} />);
   expect(screen.queryByText(/Ember Wyrm gets \+1\/\+0/)).toBeNull();
   expect(screen.getByText(/Dragon/i, { exact: false })).toBeTruthy();
   // The menu itself offers the copied Dragon's ability now (707.2).

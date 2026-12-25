@@ -133,6 +133,3 @@ export function cardsBox(state: TableState, mats: MatRect[], iids: string[], vie
   }
   return x0 === Infinity ? null : frame({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, mats[0], view);
 }
-
-/** The stack card's width at the top left; the turn pill and the combat chip keep to the right of it. */
-export const stackCardWidth = (winW: number) => Math.min(260, Math.round((winW - 24) * 0.55));

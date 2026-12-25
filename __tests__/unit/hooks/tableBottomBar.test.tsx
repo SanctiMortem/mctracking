@@ -195,13 +195,10 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByLabelText(/^Cara, 40 life, \d+ cards in hand\. Show their board$/)).toBeTruthy();
     expect(screen.queryByLabelText("Look at Ana's board")).toBeNull();
     // The call sits under the table and above the step line.
-    expect(screen.getByText('Your priority: respond or pass')).toBeTruthy();
-    expect(at('table-wrap')).toBeLessThan(at('respond or pass'));
-    // The stack card floats on the table with its tab; the call sits above the bar.
-    expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
-    expect(at('table-wrap')).toBeLessThan(at('stack-tab'));
-    expect(at('stack-tab')).toBeLessThan(at('respond or pass'));
-    expect(at('respond or pass')).toBeLessThan(at('bottom-bar'));
+    expect(screen.getByText('Ana casts it · answer or pass')).toBeTruthy();
+    // One line, under the table (never over it) and above the buttons.
+    expect(at('table-wrap')).toBeLessThan(at('event-line'));
+    expect(at('event-line')).toBeLessThan(at('bottom-bar'));
     expect(screen.queryByLabelText('End turn')?.props.accessibilityState?.disabled).toBe(true);
     fireEvent.press(screen.getByLabelText('Pass'));
     expect(pass).toHaveBeenCalledWith({ kind: 'pass', seat: 0 });
@@ -269,7 +266,7 @@ describe('the table screen: one bar at the bottom', () => {
       // Portrait: the piles are behind the Zones button.
       if (screen.queryByTestId('zones-button') && !screen.queryByTestId('zone-pop')) fireEvent.press(screen.getByTestId('zones-button'));
       for (const l of [/^Library, \d+ cards$/, /^Graveyard, \d+ cards$/, /^Exile, \d+ cards$/, /^More$/, /^End turn$/, /^Resolve$/, /^Undo$/, /^Zoom into your hand$/, /^Show both boards whole$/, /^Life 40, poison 0\. Change$/, /^Ana, 40 life/]) expect(screen.getAllByLabelText(l).length).toBeGreaterThan(0);
-      expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
+      expect(screen.getByTestId('event-line')).toBeTruthy();
       expect(screen.getByText('Mana')).toBeTruthy();
     };
     // Landscape: left rail holds the piles, the right column the players, the step and the buttons.
@@ -360,7 +357,7 @@ describe('the table screen: one bar at the bottom', () => {
     drop(iid);
     fireEvent.press(screen.getByText('Put it there without casting'));
     expect(screen.queryByTestId(`fan-${iid}`)).toBeNull();
-    expect(screen.queryByTestId('stack-tab')).toBeNull();
+    expect(screen.queryByTestId('event-stack')).toBeNull();
     on.unmount();
     // Engine off: straight onto the table, no question.
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);

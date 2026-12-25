@@ -4,7 +4,7 @@
  * Modals and sit above all of it, with the card peek (CardPeek) rendered last so it comes up over them.
  *
  *   battlefield (the camera's world) · the split table's line and the small boards beside the large one
- *   rails and the turn label · the stack's top · the play feed and the closed hand · the open hand
+ *   rails and the turn label · a reveal's notice and the closed hand · the open hand
  *   the combat notice · small pop-ups (zones, pass setting) · the game-over combat card
  *   card details (FocusPanel) — always the top layer on the table
  *   the dragged card's ghost (only while a finger holds it)
@@ -14,7 +14,6 @@ export const Z = {
   splitLine: 20,
   rail: 22,
   turnLabel: 22,
-  stackTop: 24,
   feed: 25,
   handStrip: 25,
   handFan: 30,

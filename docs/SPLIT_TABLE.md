@@ -36,6 +36,34 @@ screen); who attacks you; whom you attacked; whose turn it is. On your own turn 
 Tried and left out: one opponent at a time (you lose sight of the others) and columns side by side (unreadable cards at
 320 points).
 
+## The event line
+
+Gabo, 2026-12-25 (option B): one line says what is happening, who did it and what you can do. It took the place of the
+violet call bar, the red attack box, the stack card and the "Ana played…" notices.
+Code: `components/table/eventWords.ts` (what it says, pure), `EventLine.tsx`.
+
+**Where it lives.** At the foot of the table, in flow: your board, your hand, the line, the buttons. It belongs to the
+screen and not to a board, so it is the same width with one opponent or three, on either side of any split.
+The draggable line is inside the table area above it: dragging never moves the event line, and the two can't meet
+(your board keeps at least 150 points between them). Nothing floats over the boards any more except the turn's words,
+a reveal and the combat's rows once you open them.
+
+**It keeps its place.** At a table of two or more on a screen at least 620 points tall it is always there, so the
+boards and the divider don't jump when something is cast. With nothing going on it says so in grey. On a shorter screen
+(a small phone, a phone on its side) it shows only when it has something to say. While you pick attackers or blockers,
+that bar has its place.
+
+**What it says**, the first of these: a question for you; the top of the stack; a spell that was stopped, and by whom;
+an attack on you; what just resolved; what another player just played; a combat; whose turn it is.
+Violet: the table waits for you. Red: you are attacked. Grey: nothing is asked of you.
+
+- A tap shows the card. During a combat with blocks known it opens the combat's rows.
+- The button is the log, or the whole stack when more than one thing is on it.
+- A trigger says what it does, without the "Whenever…" (it has happened). When all it does is move your life by a set
+  number, it says what set it off and your life before and after.
+- Hidden cards: names come from what this phone may see. A face-down card is never named, and what set a trigger off is
+  left out when that card has gone to a hand or a library.
+
 ## The rest
 
 - Their name on their board, or their chip in the players row, opens their library, graveyard, exile and commander beside

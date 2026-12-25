@@ -905,7 +905,6 @@
       "lifeNow": "life {{n}}",
       "tapHint": "Tap a row to see the card",
       "fold": "Fold the combat display",
-      "show": "Show combat",
       "chip": "{{n}} to {{name}} · {{from}} → {{to}}",
       "willTake": "will take {{n}}",
       "chipDone": "{{n}} to {{name}} · life {{to}}",
@@ -1169,7 +1168,6 @@
       "cards": "{{n}} cards",
       "zones": "Zones",
       "zonesLabel": "Your zones: library {{library}}, graveyard {{graveyard}}, exile {{exile}}. Show them",
-      "stackTab": "Stack · {{n}} ›",
       "stackOpen": "The stack, {{n}} on it: open the list",
       "stackMenu": "Stack and history",
       "stackMenuHint": "what is on it, what resolved, what the engine left to you",
@@ -1178,7 +1176,8 @@
       "passOneA11y": "Pass for the top item only: you get priority again before the next one",
       "attacked": "{{name}} attacks you",
       "attackedBy": "{{names}} · {{n}} damage",
-      "attackedMore": "{{names}} and {{more}} more · {{n}} damage",
+      "attackedSeveral": "{{n}} damage · {{names}}",
+      "attackedMore": "{{n}} damage · {{names}} and {{more}} more",
       "card1": "1 card"
     },
     "players": {
@@ -1687,14 +1686,6 @@
       "requiredOff": "Required · tap to pick",
       "attackYou": "Must attack you"
     },
-    "stackOrder": {
-      "line": "{{n}}. {{name}} · {{kind}} · {{who}}",
-      "spell": "spell",
-      "ability": "ability",
-      "trigger": "trigger",
-      "you": "you",
-      "more": "+{{n}} more below"
-    },
     "split": {
       "handle": "Line between the boards",
       "handleHint": "Drag it to give a board more room. Double tap: back to automatic",
@@ -1772,11 +1763,8 @@
     },
     "stackTop": {
       "you": "you",
-      "triggered": "triggered ability",
-      "ability": "ability",
       "resolving": "Resolving…",
-      "waiting": "Waiting to resolve",
-      "fold": "Fold the stack display"
+      "waiting": "Waiting to resolve"
     },
     "ask": {
       "attackWho": "Which creatures attack {{name}}?",
@@ -1981,6 +1969,30 @@
       "title": "Life and poison",
       "life": "Life",
       "poison": "Poison"
+    },
+    "event": {
+      "answerOrPass": "answer or pass",
+      "waitingFor": "waiting for {{name}}",
+      "youCast": "You cast it",
+      "theyCast": "{{name}} casts it",
+      "died": "{{name}} died",
+      "entered": "{{name}} entered",
+      "attacked": "{{name}} attacked",
+      "cast": "{{name}} was cast",
+      "so": "{{cause}}, so {{what}}",
+      "loseLife": "you lose {{n}} life ({{from}} → {{to}})",
+      "gainLife": "you gain {{n}} life ({{from}} → {{to}})",
+      "getsThrough": "You take {{n}} ({{from}} → {{to}})",
+      "nothingThrough": "Nothing gets through",
+      "andMore": "{{names}} and {{n}} more",
+      "tapCombat": "Tap to see the combat",
+      "quiet": "Nothing for you to do yet",
+      "quietMine": "Nothing is waiting",
+      "log": "Log ›",
+      "logOpen": "Open the log",
+      "stack": "Stack {{n}} ›",
+      "showCard": "Show the card",
+      "showCombat": "Show the combat"
     },
     "feed": {
       "someone": "Someone",

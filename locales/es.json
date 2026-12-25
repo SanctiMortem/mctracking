@@ -905,7 +905,6 @@
       "lifeNow": "vida {{n}}",
       "tapHint": "Toca una fila para ver la carta",
       "fold": "Plegar el combate",
-      "show": "Ver el combate",
       "chip": "{{n}} a {{name}} · {{from}} → {{to}}",
       "willTake": "recibirá {{n}}",
       "chipDone": "{{n}} a {{name}} · vida {{to}}",
@@ -1169,7 +1168,6 @@
       "cards": "{{n}} cartas",
       "zones": "Zonas",
       "zonesLabel": "Tus zonas: biblioteca {{library}}, cementerio {{graveyard}}, exilio {{exile}}. Mostrarlas",
-      "stackTab": "Pila · {{n}} ›",
       "stackOpen": "La pila, {{n}} en ella: abrir la lista",
       "stackMenu": "Pila e historial",
       "stackMenuHint": "lo que hay, lo que se resolvió, lo que el motor te dejó",
@@ -1178,7 +1176,8 @@
       "passOneA11y": "Pasar solo por lo de arriba: vuelves a tener prioridad antes de lo siguiente",
       "attacked": "{{name}} te ataca",
       "attackedBy": "{{names}} · {{n}} de daño",
-      "attackedMore": "{{names}} y {{more}} más · {{n}} de daño",
+      "attackedSeveral": "{{n}} de daño · {{names}}",
+      "attackedMore": "{{n}} de daño · {{names}} y {{more}} más",
       "card1": "1 carta"
     },
     "players": {
@@ -1687,14 +1686,6 @@
       "requiredOff": "Obligatoria · tócala para elegirla",
       "attackYou": "Debe atacarte"
     },
-    "stackOrder": {
-      "line": "{{n}}. {{name}} · {{kind}} · {{who}}",
-      "spell": "hechizo",
-      "ability": "habilidad",
-      "trigger": "disparada",
-      "you": "tú",
-      "more": "+{{n}} más abajo"
-    },
     "split": {
       "handle": "Línea entre los tableros",
       "handleHint": "Arrástrala para dar más espacio a un tablero. Doble toque: vuelve a automático",
@@ -1772,11 +1763,8 @@
     },
     "stackTop": {
       "you": "tú",
-      "triggered": "habilidad disparada",
-      "ability": "habilidad",
       "resolving": "Resolviendo…",
-      "waiting": "Esperando a resolverse",
-      "fold": "Ocultar la pila"
+      "waiting": "Esperando a resolverse"
     },
     "ask": {
       "attackWho": "¿Qué criaturas atacan a {{name}}?",
@@ -1981,6 +1969,30 @@
       "title": "Vida y veneno",
       "life": "Vida",
       "poison": "Veneno"
+    },
+    "event": {
+      "answerOrPass": "responde o pasa",
+      "waitingFor": "esperando a {{name}}",
+      "youCast": "La lanzas tú",
+      "theyCast": "La lanza {{name}}",
+      "died": "{{name}} murió",
+      "entered": "{{name}} entró",
+      "attacked": "{{name}} atacó",
+      "cast": "Se lanzó {{name}}",
+      "so": "{{cause}}: {{what}}",
+      "loseLife": "pierdes {{n}} de vida ({{from}} → {{to}})",
+      "gainLife": "ganas {{n}} de vida ({{from}} → {{to}})",
+      "getsThrough": "Recibes {{n}} ({{from}} → {{to}})",
+      "nothingThrough": "No pasa nada de daño",
+      "andMore": "{{names}} y {{n}} más",
+      "tapCombat": "Toca para ver el combate",
+      "quiet": "Todavía no te toca nada",
+      "quietMine": "No hay nada pendiente",
+      "log": "Registro ›",
+      "logOpen": "Abrir el registro",
+      "stack": "Pila {{n}} ›",
+      "showCard": "Ver la carta",
+      "showCombat": "Ver el combate"
     },
     "feed": {
       "someone": "Alguien",

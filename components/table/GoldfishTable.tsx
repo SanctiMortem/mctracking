@@ -44,7 +44,8 @@ import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './c
 import { ptOf, type PtView } from './pt';
 import { causeChip, creatureNow } from './creatureNow';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
-import { PlayFeed, usePlayFeed } from './PlayFeed';
+import { EventLine } from './EventLine';
+import { RevealNotice, usePlayFeed } from './PlayFeed';
 import { RevealSheet, revealCurrent, useReveals } from './reveals';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { PlayerTurnRow } from './PlayerTurnRow';
@@ -76,7 +77,7 @@ import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
 import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
-import { AbilityPicker, CallBar, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, tableChoices, StackSheet, StackTop, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
+import { AbilityPicker, CardPeek, ManaButton, CountPrompt, ManaSheet, ModifySheet, PaySheet, pickOnTable, QuestionPrompt, tableChoices, StackSheet, TapPicker, TurnButton, TurnButtons } from './RulesPanel';
 import { PlayerDetailSheet, PlayersRow, type TableSeats } from './PlayersRow';
 import { ZoneRail } from './ZoneRail';
 import { LibraryTopCard, shownTop } from './libraryTop';
@@ -526,8 +527,16 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Hand cards a "can't cast" rule stops (Reflector Mage): dimmed, and why when one is lifted.
   const barred = useMemo(() => (rules ? castBarred(state, SEAT, ptEngine) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT).map((s) => `${s.name} · ${s.source}`), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
-  // Table games: what the other players just did slides in from the side.
+  // Table games: what the other players just did, for the line above the buttons.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
+  // The combat's rows: open by themselves only where there is room for them; the line opens them anywhere.
+  const [combatOpen, setCombatOpen] = useState(Math.min(winW, winH) >= 600);
+  const openCombat = useCallback(() => setCombatOpen(true), []);
+  const foldCombat = useCallback(() => setCombatOpen(false), []);
+  const openStack = useCallback(() => setSheet({ kind: 'stack' }), []);
+  const openLog = useCallback(() => setSheet({ kind: 'log' }), []);
+  const showPeek = rules?.showPeek;
+  const readEvent = useCallback((iid: string) => (showPeek ? showPeek({ iid }) : setFocus(iid)), [showPeek]);
   // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
   const reveals = useReveals(state, state.players.length > 1);
   const revealLine = useCallback((l: LogLine) => revealCurrent(state, reveals.reveal) && !!reveals.reveal && l.seq > reveals.reveal.seqFrom && l.seq <= reveals.reveal.seqTo && /\breveal/i.test(l.text), [state, reveals.reveal]);
@@ -813,8 +822,6 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           />
         ) : null}
 
-        {/* Phone in portrait: the call ("Your priority", a set-aside question) sits under the top bar, in flow, never over a button (Gabo, 2026-12-13). */}
-        {rules && !onBoard && !passTurn.passing && !wide && !tablet ? <CallBar state={state} rules={rules} atTop /> : null}
         {rules && seats ? <AwaySeatBar state={state} rules={rules} seats={seats} /> : null}
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
         {rules && !wide && !tablet ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} atTop /> : null}
@@ -867,9 +874,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               sourced={(iid) => layeredLines(state, iid, ptEngine, SEAT)}
             />
           ) : null}
-          {rules ? <StackTop state={state} rules={rules} onStack={() => setSheet({ kind: 'stack' })} /> : null}
-          {rules ? <CombatPanel right={8 + sideW} underActing={!split} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
-          <PlayFeed right={8 + sideW} state={state} plays={plays} onDone={dropPlay} onOpen={(iid) => (rules ? rules.showPeek({ iid }) : setFocus(iid))} reveal={reveals.reveal} onReveal={() => reveals.setOpen(true)} onDismissReveal={reveals.dismiss} />
+          {rules ? <CombatPanel open={combatOpen} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
+          <RevealNotice right={8 + sideW} reveal={reveals.reveal} onReveal={() => reveals.setOpen(true)} onDismissReveal={reveals.dismiss} />
           {/* The closed hand: a small arc in the table's bottom-left corner, beside the commander. */}
           {handOpen ? null : handStrip}
           {/* The open hand floats over the bottom of the table: the table keeps its size, so the camera doesn't move. */}
@@ -893,8 +899,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             />
           ) : null}
         </View>
-        {/* The table needs this phone (another player's spell, their turn, a question whose sheet was closed): said just above the buttons. */}
-        {rules && !onBoard && !passTurn.passing && (wide || tablet) ? <CallBar state={state} rules={rules} /> : null}
+        {/* The one line of what is happening, in flow above the buttons; choosing attackers or blocks, that bar has its place. */}
+        {onBoard || mulligan ? null : (
+          <EventLine state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} />
+        )}
         <CombatPickBar pick={pick} state={state} ptFor={ptFor} onRead={focusCard} />
         {rules && (wide || tablet) ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} /> : null}
         {rules && (wide || tablet) ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} /> : null}

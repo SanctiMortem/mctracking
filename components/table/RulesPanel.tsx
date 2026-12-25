@@ -3,7 +3,6 @@
  *
  *   RulesBar        the step line: the step, who has priority, Mana, the stack badge, Undo
  *   TurnButtons     the bottom bar's two buttons: End turn / Hold, and the big Next step / Pass / Resolve / Answer
- *   CallBar         "Your priority: respond or pass", or the question whose sheet was closed
  *   StackSheet      the stack, top first, with Remove; what the engine left to you; recent history
  *   ManaSheet       float mana at any time: every mana source you control, tap one into the pool
  *   QuestionPrompt  the choice a card gives you (may, pay, choose, scry, search, look at the top…)
@@ -16,7 +15,7 @@ import { Feather } from '@expo/vector-icons';
 
 import { faceDownLand, viewerName, shownDef } from '@/game/faceDown';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/contexts/ThemeContext';
@@ -33,20 +32,17 @@ import { BoardCard } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { ManaText } from './ManaText';
-import { useOutside } from './outside';
 import { draftKeyOf, drafts } from './questionDraft';
 import type { PassTurn } from './usePassTurn';
 import { tiedLabel, tiedOf } from './tiedMana';
-import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
 import { Z } from './layers';
 import { StackDetails } from './StackDetails';
-import { itemDefId, leftWords, stackInfo, stackInfoLine, stackOrderLines, stackTargetName } from './stackInfo';
+import { itemDefId, leftWords, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
 import { seesFace } from './linked';
-import { attackOnMe } from './attackOnMe';
 import { creatureNow, type CreatureNow, creatureWords, isLandNow, stateWords } from './creatureNow';
 import { type Ask, costInWords, doingWords, optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
@@ -692,7 +688,7 @@ export function payTitle(q: PayQuestion): string {
 }
 
 /** A question's line wherever it is drawn (its sheet, the call bar, the plain answers): one asking for mana says what the payment is for. */
-const questionTitle = (q: Question | undefined, text: string, me?: string, ask?: Ask) => (q?.kind === 'pay' && q.mana ? payTitle(q) : askWords(q?.text ?? text, me, q ? q.ask : ask));
+export const questionTitle = (q: Question | undefined, text: string, me?: string, ask?: Ask) => (q?.kind === 'pay' && q.mana ? payTitle(q) : askWords(q?.text ?? text, me, q ? q.ask : ask));
 
 /**
  * A cost asked for while a spell or ability resolves (118.12), inside the question: tap the sources (floating mana is
@@ -1683,153 +1679,6 @@ export function whoActs(state: TableState, snap: RulesControls['snap']): Turn {
   return { seat: p, kind: 'priority', mine: p === SEAT };
 }
 
-/**
- * A bar just above the step line when the table needs this phone: "Your priority: respond or pass"
- * with what is waiting (someone else's spell, or their turn), or the question whose sheet was closed.
- * The answer is the big button in the bottom bar (Pass, Answer); playing a card is the response.
- */
-export function CallBar({ state, rules, atTop }: { state: TableState; rules: RulesControls; /** Under the top bar (a phone in portrait), not above the buttons. */ atTop?: boolean }) {
-  const styles = useThemedStyles(createStyles);
-  const { snap } = rules;
-  const called = isCalled(state, snap);
-  // Asked: always shown under the question's sheet, so if that sheet was hidden, covered or lost, a tap brings it back.
-  const asked = snap.pending?.seat === SEAT;
-  const key = `${state.turn}|${state.step}|${snap.stack.seq}`;
-  useEffect(() => {
-    if (called && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
-  }, [called, key]);
-  const asksYou = asked ? questionTitle(snap.private[String(SEAT)]?.question as Question | undefined, snap.pending!.text, state.players[SEAT]?.name) : '';
-  if (asked) {
-    return (
-      <Pressable style={[styles.call, atTop && styles.callTop]} onPress={rules.reopenPrompt} testID="call-answer" accessibilityRole="button" accessibilityLabel={`${asksYou}${/[.?!]$/.test(asksYou) ? '' : '.'} ${tw('bar.tapAnswer')}`}>
-        <ManaText style={styles.callTitle} numberOfLines={2}>{asksYou}</ManaText>
-        <Text style={styles.callSub} numberOfLines={1}>{tw('bar.tapAnswer')}</Text>
-      </Pressable>
-    );
-  }
-  if (!called) return null;
-  const items = snap.stack.items.length;
-  const top = items ? snap.stack.items[items - 1] : null;
-  // Attacked (UX-03): the most important thing an opponent does is said in words, with who and how much.
-  const attack = !top ? attackOnMe(state, rules.catalog?.behaviourOf) : null;
-  const aim = top ? targetWords(state, top.targets, top.division) : '';
-  const what = top ? `${top.text}${top.controller !== SEAT ? ` (${state.players[top.controller]?.name})` : ''}${aim ? ` ${aim}` : ''}` : attack ? attack.detail : tw('bar.theirTurn', { name: state.players[state.activeSeat]?.name ?? '' });
-  return (
-    <View style={[styles.call, atTop && styles.callTop, attack && styles.callAttack]} accessibilityRole="alert" testID="call-bar">
-      <Text style={[styles.callTitle, attack && styles.callTitleAttack]} numberOfLines={1}>{attack ? attack.title : tw('bar.yourPriority')}</Text>
-      <Text style={styles.callSub} numberOfLines={2}>{what}</Text>
-    </View>
-  );
-}
-
-// ─── The top of the stack, on display while priority goes round ───────────────
-
-/**
- * While something is on the stack, every phone shows its top item: the card, "Lightning Bolt (Ana)
- * → you", with the violet priority accent. It stays until the item leaves, folds into a chip, and
- * says "Resolving…" while its resolution waits on a question, then "Resolved" / "Fizzled" /
- * "Countered" for a moment as it goes.
- */
-export function StackTop({ state, rules, onStack }: { state: TableState; rules: RulesControls; /** Open the stack list (its Remove buttons, what the engine left to you, the history). */ onStack?: () => void }) {
-  const styles = useThemedStyles(createStyles);
-  // A phone: the stack card keeps to the left part of the top, the turn words to the right (they never cross).
-  const { width: winW } = useWindowDimensions();
-  const fit = { maxWidth: stackCardWidth(winW) };
-  const { snap } = rules;
-  const top = snap.stack.items[snap.stack.items.length - 1];
-  const [folded, setFolded] = useState<string | null>(null);
-  const outside = useOutside('stack', !!top && folded !== top.id, () => setFolded(top?.id ?? null));
-  const [gone, setGone] = useState<{ text: string; outcome: string; ms: number } | null>(null);
-  const prevTop = useRef<{ id: string; text: string } | null>(null);
-  useEffect(() => {
-    const prev = prevTop.current;
-    prevTop.current = top ? { id: top.id, text: top.text } : null;
-    if (!prev || prev.id === top?.id || snap.stack.items.some((i) => i.id === prev.id)) return;
-    const h = [...snap.stack.history].reverse().find((x) => x.item.id === prev.id);
-    // Countered, fizzled or removed: by whom and why, for long enough to read it (A-10).
-    const odd = !!h && h.outcome !== 'resolved';
-    const words = h ? leftWords(state, h, SEAT) : 'resolved';
-    // What the player wants to know is whether something was stopped: a countered spell under the counterspell
-    // leaves with it, and the message used to say only "Counterspell · Resolved" (UX-09).
-    const stopped = odd ? undefined : snap.stack.history.slice(seenHistory.current).find((x) => x.outcome !== 'resolved' && x.item.id !== prev.id);
-    if (stopped) {
-      const w = leftWords(state, stopped, SEAT);
-      setGone({ text: stopped.item.text, outcome: w.charAt(0).toUpperCase() + w.slice(1), ms: 3500 });
-    } else setGone({ text: prev.text, outcome: words.charAt(0).toUpperCase() + words.slice(1), ms: odd ? 3500 : 1300 });
-  }, [top, snap.stack.items, snap.stack.history]); // eslint-disable-line react-hooks/exhaustive-deps
-  const seenHistory = useRef(snap.stack.history.length);
-  useEffect(() => { seenHistory.current = snap.stack.history.length; }, [snap.stack.history]);
-  // Its own timer (UX-10): tied to the stack above, any new state within the second cancelled it and the message stayed for turns.
-  useEffect(() => {
-    if (!gone) return;
-    const t = setTimeout(() => setGone(null), gone.ms);
-    return () => clearTimeout(t);
-  }, [gone]);
-  if (!top) {
-    return gone ? (
-      // Under the turn pill's line: the pill goes back to its full words once the stack is empty.
-      <View style={[styles.topWrap, fit, winW < 600 && { top: 40 }]} pointerEvents="none"><View style={styles.topCard}><Text style={styles.topCaption}>{`${gone.text} · ${gone.outcome}`}</Text></View></View>
-    ) : null;
-  }
-  const card = top.source.iid ? state.cards[top.source.iid] : undefined;
-  const who = top.controller === SEAT ? tw('stackTop.you') : state.players[top.controller]?.name ?? '';
-  const under = stackOrderLines(state, snap, SEAT).slice(1);
-  const resolving = snap.pending?.kind === 'resolve' && snap.pending.itemId === top.id;
-  const caption = `${top.text} (${who})${targetWords(state, top.targets, top.division) ? ` ${targetWords(state, top.targets, top.division)}` : ''}`;
-  // The words of the ability itself (a trigger or an activated ability), from the card that has it.
-  let info: ReturnType<typeof stackInfo> | undefined;
-  try { info = stackInfo(state, snap, rules.catalog.behaviourOf, top); } catch { info = undefined; }
-  // (A given ability isn't in its source's text: its words come from what it does, A-18.)
-  const ability = top.kind !== 'spell' && top.ability && top.source.iid && state.cards[top.source.iid]
-    ? rules.abilitiesOf(top.source.iid, itemDefId(state, rules.catalog.behaviourOf, top)).find((x) => x.index === top.ability!.index && x.face === (top.ability!.face ?? x.face))?.label ?? info?.words ?? undefined
-    : top.kind === 'manual' ? top.text : top.kind !== 'spell' ? info?.words ?? undefined : undefined;
-  const aim = targetWords(state, top.targets, top.division);
-  // The way into the stack list: a tab under the card (there is no Stack button in the bar any more).
-  const tab = onStack ? (
-    <Pressable onPress={onStack} accessibilityRole="button" accessibilityLabel={tw('bar.stackOpen', { n: snap.stack.items.length })} testID="stack-tab" style={({ pressed }) => [styles.stackTab, pressed && styles.pressed]}>
-      <Text style={styles.stackTabText}>{tw('bar.stackTab', { n: snap.stack.items.length })}</Text>
-    </Pressable>
-  ) : null;
-  if (folded === top.id) {
-    return (
-      <View style={[styles.topWrap, fit, styles.topFoldedRow]} pointerEvents="box-none">
-        <Pressable style={styles.topChipInline} onPress={() => setFolded(null)} accessibilityRole="button" accessibilityLabel={`On the stack: ${top.text}. Show`}>
-          <Text style={styles.topChipText} numberOfLines={1}>{`Stack: ${top.source.name}${snap.stack.items.length > 1 ? ` +${snap.stack.items.length - 1}` : ''}`}</Text>
-        </Pressable>
-        {tab}
-      </View>
-    );
-  }
-  return (
-    <View style={[styles.topWrap, fit]} pointerEvents="box-none" {...outside}>
-      <View style={styles.topCard} accessibilityLabel={`On the stack: ${caption}`}>
-        {/* A tap anywhere on the card shows it large (the Done button or a tap outside comes back). */}
-        <Pressable onPress={() => rules.showPeek(stackPeek(state, rules, top, caption))} accessibilityRole="button" accessibilityLabel="Show the card" testID="stack-top-show" style={styles.topRow}>
-          {card ? <BoardCard def={shownDef(state, card)} card={card} width={48} /> : null}
-          <View style={styles.topWords}>
-            {/* Name, whose, and what it is aimed at, each on its own line: the target used to be what got cut (UX-11). */}
-            <Text style={styles.topCaption} numberOfLines={2}>{ability ? top.source.name : top.text}</Text>
-            <Text style={styles.topWho} numberOfLines={1}>{ability ? `${who} · ${tw(top.kind === 'triggered' ? 'stackTop.triggered' : 'stackTop.ability')}` : who}</Text>
-            {aim ? <Text style={styles.topAim} numberOfLines={2} testID="stack-aim">{aim}</Text> : null}
-            {/* An ability on the stack: its own words, not just the card's name. */}
-            {ability ? <Text style={styles.topAbility} numberOfLines={4}>{plainWords(ability)}</Text> : null}
-            <StackDetails state={state} rules={rules} item={top} info={info} compact />
-            {resolving || snap.stack.items.length < 2 ? <Text style={styles.topState} numberOfLines={1}>{tw(resolving ? 'stackTop.resolving' : 'stackTop.waiting')}</Text> : null}
-            {/* What waits under it, in order and whose: two of your own activations show as two (117.3c). */}
-            {under.length ? <Text style={styles.topUnder} numberOfLines={2} testID="stack-under">{[...under.slice(0, 1), ...(under.length > 1 ? [tw('stackOrder.more', { n: under.length - 1 })] : [])].join('\n')}</Text> : null}
-          </View>
-        </Pressable>
-      </View>
-      {/* Under the card, not beside it: the fold button took a sixth of its width. */}
-      <View style={styles.topTabs}>
-        {tab}
-        <Pressable onPress={() => setFolded(top.id)} accessibilityRole="button" accessibilityLabel={tw('stackTop.fold')} testID="stack-top-fold" style={({ pressed }) => [styles.topFold, pressed && styles.pressed]}>
-          <Text style={styles.topFoldText}>–</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
 
 // ─── Rolling a die / flipping a coin ─────────────────────────────────────────
 
@@ -1930,12 +1779,6 @@ const createStyles = (t: AppTheme) => ({
   turnBtnText: { color: t.colors.text.primary, fontSize: 12, fontWeight: '600' as const, textAlign: 'center' as const },
   turnBtnTextBig: { fontSize: 17, fontWeight: '700' as const },
   turnBtnTextCalled: { color: t.colors.onPriority },
-  call: { marginHorizontal: 8, marginBottom: 6, minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, justifyContent: 'center' as const, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
-  callTop: { marginTop: 6, marginBottom: 0 },
-  callTitle: { color: t.colors.priority, fontSize: 14, fontWeight: '700' as const },
-  callAttack: { borderColor: t.colors.status.error },
-  callTitleAttack: { color: t.colors.text.primary },
-  callSub: { color: t.colors.text.secondary, fontSize: 12 },
   btn: { minHeight: 44, paddingHorizontal: 10, borderRadius: 8, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
   btnPrimary: { backgroundColor: t.colors.accent.primary, borderColor: t.colors.accent.primary },
   btnText: { color: t.colors.text.primary, fontSize: 13, fontWeight: '600' as const },
@@ -1997,29 +1840,10 @@ const createStyles = (t: AppTheme) => ({
   choiceName: { color: t.colors.text.primary, fontSize: 11, textAlign: 'center' as const },
   choiceBig: { alignItems: 'center' as const, gap: 6, paddingVertical: 6 },
   peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },
-  topWrap: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 260, zIndex: Z.stackTop },
-  topCard: { flexDirection: 'row' as const, gap: 6, padding: 6, borderRadius: 10, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
-  topRow: { flexDirection: 'row' as const, gap: 8, alignItems: 'flex-start' as const, flex: 1 },
-  topCaption: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
-  topAbility: { color: t.colors.text.primary, fontSize: 12, lineHeight: 16, marginTop: 2 },
-  topState: { color: t.colors.priority, fontSize: 12, fontWeight: '600' as const, marginTop: 2 },
-  topUnder: { color: t.colors.text.secondary, fontSize: 11, marginTop: 2 },
-  topTabs: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, marginTop: 4 },
-  topFold: { width: 44, height: 36, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.surface, borderWidth: 1, borderColor: t.colors.border.strong },
-  topWords: { flex: 1, minWidth: 0 },
-  topWho: { color: t.colors.text.secondary, fontSize: 12 },
-  topAim: { color: t.colors.priority, fontSize: 13, fontWeight: '700' as const },
-  topFoldText: { color: t.colors.text.secondary, fontSize: 20, fontWeight: '700' as const },
   divideRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 4 },
   divideLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
   divideNum: { color: t.colors.text.primary, fontSize: 18, fontWeight: '800' as const, minWidth: 28, textAlign: 'center' as const },
   stepBtn: { width: 36, height: 36, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.default },
-  topFoldedRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
-  topChipInline: { maxWidth: 200, minHeight: 32, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.priority },
-  stackTab: { alignSelf: 'flex-start' as const, minHeight: 36, justifyContent: 'center' as const, paddingHorizontal: 12, borderRadius: 16, backgroundColor: t.colors.background.surface, borderWidth: 2, borderColor: t.colors.priority },
-  stackTabText: { color: t.colors.text.primary, fontSize: 13, fontWeight: '700' as const },
-  topChip: { position: 'absolute' as const, left: 8, top: 8, maxWidth: 220, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: t.colors.priority, zIndex: Z.stackTop },
-  topChipText: { color: t.colors.onPriority, fontSize: 12, fontWeight: '800' as const },
   rowPair: { flexDirection: 'row' as const, gap: 6, flexWrap: 'wrap' as const },
   item: { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: t.colors.border.subtle },
   section: { color: t.colors.text.secondary, fontSize: 13, fontWeight: '700' as const, marginTop: 8 },

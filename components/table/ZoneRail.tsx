@@ -10,7 +10,6 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 
 import type { TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { snapshotOf } from '@/rules/engine/live';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { commandersOf } from './OpponentStrip';
@@ -39,8 +38,6 @@ export const ZoneRail = memo(function ZoneRail({ state, seat, onZone, onCommande
   const winH = useWindowDimensions().height;
   const short = winH < SHORT_H || (room !== undefined && room < ROOM_FULL);
   const W = short ? CARD_SHORT_W : CARD_FULL_W;
-  // The stack card and its tab are above it on the left.
-  const stackUp = !!snapshotOf(state)?.stack.items.length;
   const p = state.players[seat];
   if (!p) return null;
   const topOf = (zone: 'graveyard' | 'exile') => {
@@ -50,7 +47,7 @@ export const ZoneRail = memo(function ZoneRail({ state, seat, onZone, onCommande
   };
   const cmdrs = commandersOf(state, seat).slice(0, 2);
   const revealed = shownTop(state, seat);
-  const top = room !== undefined ? (stackUp ? Math.min(104, room * 0.4) : 40) : short ? (stackUp ? 104 : 44) : stackUp ? 184 : 120;
+  const top = room !== undefined ? 40 : short ? 44 : 120;
   return (
     <View style={[styles.rail, { top }, room !== undefined && { maxHeight: Math.max(60, room - top - 8) }]} testID={`zone-rail-${seat}`} accessibilityLabel={tw('rail.label', { name: p.name })}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.items, short && styles.itemsShort]}>
@@ -98,7 +95,7 @@ function Item({ w: W, label, count, icon, gold, a11y, onPress, children }: { w: 
 }
 
 const createStyles = tableStyles((T) => ({
-  // Below the stack card's place (top left), above the combat list's (bottom left).
+  // Under the turn's line, above the combat list's (bottom left).
   rail: { position: 'absolute' as const, left: 0, width: 60, backgroundColor: T.panel, borderWidth: 1, borderLeftWidth: 0, borderColor: T.line, borderTopRightRadius: 12, borderBottomRightRadius: 12, zIndex: Z.rail },
   items: { paddingVertical: 6, gap: 4, alignItems: 'center' as const },
   itemsShort: { gap: 0 },

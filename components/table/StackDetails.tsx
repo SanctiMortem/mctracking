@@ -1,5 +1,5 @@
 /**
- * Under a stack item's name (the stack card and the stack list): how it was cast as small chips (X, kicked,
+ * Under a stack item's name (the stack list): how it was cast as small chips (X, kicked,
  * flashback, from the graveyard…, with the Mana font's symbol where it has one), the modes chosen, and the
  * card that gave an ability to its source. Nothing when there is nothing to say. See stackInfo.ts.
  */
@@ -15,7 +15,7 @@ import { MANA_FONT } from './cardIcons';
 import { stackInfo, type StackInfo } from './stackInfo';
 import { tw } from './words';
 
-export function StackDetails({ state, rules, item, info: given, compact }: { state: TableState; rules: RulesControls; item: StackItem; /** Already worked out by the caller. */ info?: StackInfo; /** The stack card: fewer mode lines. */ compact?: boolean }) {
+export function StackDetails({ state, rules, item, info: given }: { state: TableState; rules: RulesControls; item: StackItem; /** Already worked out by the caller. */ info?: StackInfo }) {
   const styles = useThemedStyles(createStyles);
   let info: StackInfo;
   try {
@@ -24,7 +24,7 @@ export function StackDetails({ state, rules, item, info: given, compact }: { sta
     return null;
   }
   if (!info.chips.length && !info.modes.length && !info.grantedBy) return null;
-  const modes = compact ? info.modes.slice(0, 3) : info.modes;
+  const modes = info.modes;
   return (
     <View style={styles.wrap} testID={`stack-details-${item.id}`}>
       {info.chips.length ? (
@@ -39,8 +39,7 @@ export function StackDetails({ state, rules, item, info: given, compact }: { sta
       ) : null}
       {modes.length ? (
         <View accessibilityLabel={`${tw('stackInfo.modes')}: ${info.modes.join('; ')}`} testID="stack-modes">
-          {modes.map((m, i) => <Text key={i} style={styles.mode} numberOfLines={compact ? 2 : undefined}>{`• ${m}`}</Text>)}
-          {modes.length < info.modes.length ? <Text style={styles.mode}>{`+${info.modes.length - modes.length}`}</Text> : null}
+          {modes.map((m, i) => <Text key={i} style={styles.mode}>{`• ${m}`}</Text>)}
         </View>
       ) : null}
       {info.grantedBy ? <Text style={styles.given} testID="stack-given-by">{tw('stackInfo.givenBy', { name: info.grantedBy })}</Text> : null}

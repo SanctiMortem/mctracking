@@ -130,8 +130,8 @@ describe('solo against the computer: the board gets the human seat\'s view', () 
     render(<GoldfishTable deck={deckOf(0, g)} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={catalog} persist={{ deckId: 'd0', saved }} />);
     const drawn = () => JSON.stringify(screen.toJSON());
     for (const name of SECRETS) expect(drawn()).not.toContain(name);
-    // The computer's face-down spell: open the stack card large.
-    const show = screen.queryByTestId('stack-top-show');
+    // The computer's face-down spell: open its card from the line.
+    const show = screen.queryByTestId('event-stack-item');
     if (show) {
       act(() => { fireEvent.press(show); });
       for (const name of SECRETS) expect(drawn()).not.toContain(name);
