@@ -192,7 +192,8 @@ export function conditionWords(c: Condition): string {
     }
     case 'and': return (k.of as Condition[]).map(conditionWords).join(' and ');
     case 'or': return (k.of as Condition[]).map(conditionWords).join(' or ');
-    case 'that_is': return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })}`;
+    // ("If it was attacking": nothing but the state asked.)
+    case 'that_is': if (Object.keys(k.what as object).every((x) => x === 'quantifier' || x === 'is')) return `it is ${((k.what as ObjectSpec).is ?? []).join(' and ')}`; return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })}`;
     case 'turn': return k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
     case 'this_turn': return `${pastEventWords(k.event as Record<string, unknown> | undefined)} this turn`;
     default: return CONDITIONS[k.kind] ?? k.kind.replace(/_/g, ' ');

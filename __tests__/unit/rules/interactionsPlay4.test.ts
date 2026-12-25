@@ -4,6 +4,8 @@
  */
 import RECORDS from '@/rules/data/records.json';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
+import { parseCost, sourcesCover } from '@/rules/engine/mana';
+import { sourcesFor } from '@/rules/engine/manaSources';
 import { type CardSpec, type LiveTable, type Q, cast, chars, etb, life, names, notes, picking, rec, setup, settle, spell, table, toStep } from './liveZonesKit';
 
 const record = (name: string) => Object.values(RECORDS as unknown as Record<string, CardBehaviour>).find((r) => r?.name === name)!;
@@ -171,6 +173,10 @@ describe('IC-P4-03: extra mana of a type the land produced (106.12a, 106.1b)', (
     pay(g, 'Blue', [g.field('Turf')[0]]);
     expect(notes(g)).toMatch(/doesn't cover \{U\}/);
   });
+  it('the payment sheet does not count one such land as {G}{U}, and counts two', () => {
+    const covers = (lands: string[], cost: string) => { const g = setupTable(lands, 'mine', 'Pair'); const c = parseCost(cost); return sourcesCover(undefined, c, sourcesFor({ table: g.t, overlay: g.snap.overlay }, g.behaviourOf, 0, c, undefined)); };
+    expect([covers(['Triome'], '{G}{U}'), covers(['Triome'], '{G}{G}'), covers(['Triome', 'Triome'], '{G}{U}'), covers(['Turf'], '{U}')]).toEqual([false, true, true, false]);
+  });
   it('one land for {G} or {U} with the extra mana: both of one type, so it does not pay {G}{U} alone; two such lands do', () => {
     const one = setupTable(['Triome'], 'mine', 'Pair');
     pay(one, 'Pair', [one.field('Triome')[0]]);
@@ -211,10 +217,12 @@ describe('IC-P4-05: "you may cast it … if you don\'t, put it into your hand" (
 describe('IC-P4-06: "a spell was warped this turn" (702.185; Elegy Acolyte)', () => {
   const C: Record<string, CardSpec> = { Acolyte: ['Creature — Human Cleric', '', ['4', '4'], 4], Ardent: ['Creature — Kavu', 'Warp {R}', ['2', '3'], 3] };
   const play = (alt?: 'warp') => {
+    // (The Acolyte's trigger resolves before the warped creature is exiled: nothing has left the battlefield yet.)
+    const answer = (g: LiveTable) => (q: Q): unknown => (q.kind === 'order_items' ? [...q.items].sort((a, b) => Number(/Acolyte/.test(a.label)) - Number(/Acolyte/.test(b.label))).map((i) => i.id) : picking(g)(q));
     const g = start(table(C, [['Acolyte', 'Ardent'], []], { Acolyte: record('Elegy Acolyte'), Ardent: rec('Ardent', [{ kind: 'keyword', name: 'warp', param: '{R}' }]) }));
     setup(g, { type: 'move', seat: 0, iids: [g.hand('Acolyte')], to: 'battlefield' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Ardent'), pay: { self: true }, ...(alt ? { info: { alt } } : {}) } as never); settle(g, picking(g));
-    toStep(g, 'end'); settle(g, picking(g));
+    toStep(g, 'end', answer(g)); settle(g, answer(g));
     return names(g, 'battlefield').filter((n) => n === 'Robot').length;
   };
   it('a warped spell makes the token, the same spell cast normally does not', () => {
