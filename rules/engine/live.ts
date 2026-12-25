@@ -179,7 +179,9 @@ export interface RulesSnapshot {
    */
   revealed?: { n: number; seat: SeatId; iids: string[] };
   /** The engine got stuck on a step (rules/engine/budget.ts): it proposes nothing until resumed; moves by hand go through. */
-  stuck?: { what: string; action: string };
+  stuck?: { what: string; action: string; /** What it was working on (`jamOf`), and whether that already stuck it once before "Try again". */ on?: string; again?: boolean };
+  /** What the engine was stuck on before the last "Try again" (`stuck.on`): stuck on it once more, the next one leaves it to the players. */
+  jammed?: string;
   /**
    * Per seat: the permanents whose mana abilities put the mana now floating in that seat's pool (their
    * type line as they were, and which ability), for "mana from a Treasure was spent to cast it" and
@@ -4239,9 +4241,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   const current = snapshotOf(table);
   if (current?.stuck) {
     if (action.kind === 'resume' || action.kind === 'start') {
-      const { stuck: _s, ...rest } = current;
-      void _s;
-      return { events: [{ type: 'rules', seat: action.kind === 'resume' ? action.seat : table.activeSeat, state: { ...rest, recent: [] } as unknown as NonNullable<TableState['rules']> }] };
+      return resumeStep(table, current, action.kind === 'resume' ? action.seat : table.activeSeat);
     }
     // Moves by hand happen as they are; the engine doesn't follow them while it's stuck.
     if (action.kind === 'manual') return { events: action.events };
@@ -4640,12 +4640,66 @@ function undoOf(events: TableEvent[], before: TableState): TableEvent[] | null {
   return out;
 }
 
-function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string): RulesStepResult {
+function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction, what: string, /** The item on top of the stack as it gave up. */ top?: string): RulesStepResult {
   const { pending: _p, revealed: _r, ...rest } = prior;
   void _p; void _r;
   const words = stuckWords(what);
-  const snap: RulesSnapshot = { ...rest, private: {}, stuck: { what, action: action.kind }, notes: [...(prior.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
+  const on = jamOf(table, prior, action, top);
+  const snap: RulesSnapshot = { ...rest, private: {}, stuck: { what, action: action.kind, ...(on ? { on } : {}), ...(on && on === prior.jammed ? { again: true } : {}) }, notes: [...(prior.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
   return { events: [{ type: 'rules', seat: 'seat' in action ? action.seat : table.activeSeat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+}
+
+/** What moving the game on got stuck on: an item of the stack ("s12"), or the step itself ("step:4:upkeep"). Null for what a player chose to do (a cast): they can just not do it. */
+function jamOf(table: TableState, prior: RulesSnapshot, action: RulesAction, top?: string): string | null {
+  if (!['pass', 'answer', 'advance', 'resolve_all', 'cancel'].includes(action.kind)) return null;
+  const items = prior.stack.items;
+  if (items.length) return items.find((i) => i.id === top)?.id ?? items[items.length - 1].id;
+  // (A question of a step the player skipped themselves is no jam: skipping two must not cost them their turn.)
+  return table.step !== undefined && action.kind !== 'cancel' ? `step:${table.turn}:${table.step}` : null;
+}
+
+/**
+ * "Try again": the engine runs from the table as it is now. Stuck twice on the same thing, it would be stuck on it
+ * for ever (and in the computer's turn nobody could move the game on), so the second time that thing is left to the
+ * players: the item leaves the stack (an instant or sorcery to the graveyard, a permanent onto the battlefield, as
+ * they would by hand), or, stuck in a step with an empty stack, the next player's turn begins.
+ */
+function resumeStep(table: TableState, current: RulesSnapshot, seat: SeatId): RulesStepResult {
+  const { stuck, jammed: _j, ...rest } = current;
+  void _j;
+  const events: TableEvent[] = [];
+  const recent: string[] = [];
+  let stack = rest.stack;
+  let active = table.activeSeat;
+  const left = stuck?.again ? stuck.on : undefined;
+  const item = left ? stack.items.find((i) => i.id === left) : undefined;
+  if (item) {
+    stack = applyStack(stack, { type: 'fix_remove', seat, id: item.id, reason: "the engine can't resolve it" });
+    const iid = item.kind === 'spell' && !item.copy ? item.source.iid : null;
+    const at = iid ? table.players.flatMap((p) => Object.entries(p.zones).filter(([, ids]) => ids.includes(iid)).map(([z]) => z))[0] : undefined;
+    if (iid && at && at !== 'battlefield' && at !== 'graveyard') {
+      const def = table.defs[table.cards[iid].defId];
+      const front = (def?.faces?.[item.cast?.face ?? 0]?.typeLine ?? def?.typeLine ?? '').split(' — ')[0];
+      events.push({ type: 'move', seat: item.controller, iids: [iid], to: /\b(Instant|Sorcery)\b/.test(front) ? 'graveyard' : 'battlefield' });
+    }
+    recent.push(`${item.text}: the engine can't work it out, so it left the stack — do it by hand`);
+  } else if (left?.startsWith('step:') && left === `step:${table.turn}:${table.step}`) {
+    const seats = liveSeats(table);
+    active = seats[(seats.indexOf(table.activeSeat) + 1) % seats.length] ?? table.activeSeat;
+    events.push({ type: 'next_turn', seat: active });
+    recent.push(`The engine can't get past this step, so ${table.players[active]?.name ?? 'the next player'}'s turn begins — do by hand what was missed`);
+  }
+  // The turn moved on by hand meanwhile (or just now): priority is the active player's (117.3a), not whoever had it when the engine stopped.
+  // What ends with a turn ended with it: the combat (511.3), "until end of turn" (514.2); and the new one began (302.6).
+  let overlay = rest.overlay;
+  if (stack.activeSeat !== active) {
+    const turn = table.turn + (active !== table.activeSeat ? 1 : 0);
+    const over: OverlayEvent[] = [{ type: 'end_combat' }, { type: 'cleanup', seat: stack.activeSeat, turn: turn - 1 }, { type: 'turn_started', seat: active, turn }];
+    overlay = over.reduce(applyOverlay, overlay);
+    stack = stack.items.length ? { ...stack, activeSeat: active } : applyStack(stack, { type: 'new_step', activeSeat: active });
+  }
+  const snap: RulesSnapshot = { ...rest, stack, overlay, ...(stuck?.on && !recent.length ? { jammed: stuck.on } : {}), ...(recent.length ? { notes: [...(rest.notes ?? []), ...recent].slice(-MAX_NOTES) } : {}), recent };
+  return { events: [...events, { type: 'rules', seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
 }
 
 // Manual moves: applied as they are, then the engine settles what follows.

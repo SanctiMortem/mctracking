@@ -94,12 +94,15 @@ function lineFor(before: TableState, seat: SeatId, action: RulesAction, q: Quest
 }
 
 /** Run one rules action on the whole table; null when the engine refuses it or throws (noted in `refusals`). */
-function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng?: Rng, refusals?: AiStep['refusals']): TableEvent[] | null {
+function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng?: Rng, refusals?: AiStep['refusals'], /** The first step that left the engine stuck, kept for when nothing else goes. */ jam?: { events?: TableEvent[]; action?: RulesAction }): TableEvent[] | null {
   try {
     const r = rulesStep(state, action, behaviourOf, rng);
     if (r.error || !r.events.length) { refusals?.push({ action, error: r.error || 'nothing happened' }); return null; }
     // Applied here once, so an event the table can't take is a refusal too, not a crash on the phone.
-    r.events.reduce(apply, state);
+    const after = r.events.reduce(apply, state);
+    // The engine gave up on it: nothing of it happens, and the game would stop there. Refused, while there is another choice.
+    const stuck = jam ? snapshotOf(after)?.stuck : undefined;
+    if (jam && stuck) { if (!jam.events) { jam.events = r.events; jam.action = action; } refusals?.push({ action, error: `the engine got stuck on ${stuck.what}` }); return null; }
     return r.events;
   } catch (e) {
     refusals?.push({ action, error: e instanceof Error ? e.message : String(e) });
@@ -130,14 +133,17 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
   // A refused cast, activation or land play: noted (not tried again this turn) and the computer decides again,
   // a few times, before falling back to a pass that would end its main phase. (The same action again: not retried.)
   const triedOnce = new Set<string>();
+  const jam: { events?: TableEvent[]; action?: RulesAction } = {};
   for (let again = 0; again < 5 && decided && !q && (decided.kind === 'cast' || decided.kind === 'activate' || decided.kind === 'play_land'); again++) {
     const k = JSON.stringify(decided);
     if (triedOnce.has(k)) { decided = null; break; }
     triedOnce.add(k);
-    const ev = tryRun(state, decided, behaviourOf, rng, refusals);
+    const ev = tryRun(state, decided, behaviourOf, rng, refusals, jam);
     if (ev) return { events: ev, action: decided, text: lineFor(state, seat, decided, q), why: ai.why, shown: !!lineFor(state, seat, decided, q), refused, considered: ai.considered ?? [], refusals };
     refused++;
     ai.noteRefusal(refusalKey(decided), state.turn);
+    // Getting stuck can take the engine seconds: no other idea after one, just the plain choice.
+    if (jam.events) { decided = null; break; }
     decided = decide();
     if (decided && triedOnce.has(JSON.stringify(decided))) decided = null;
   }
@@ -156,7 +162,7 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
     const k = JSON.stringify(t.action);
     if (seen.has(k)) continue;
     seen.add(k);
-    const ev = tryRun(state, t.action, behaviourOf, rng, refusals);
+    const ev = tryRun(state, t.action, behaviourOf, rng, refusals, jam);
     if (ev) {
       // The question was dropped: the cast or activation that asked it doesn't happen; not tried again this turn.
       // (A plain choice in place of the one decided on: that one isn't what was done.)
@@ -168,7 +174,11 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
     }
     refused++;
     ai.noteRefusal(refusalKey(t.action), state.turn);
+    // Passing itself gets stuck: there is nothing else to do here (dropping no question changes nothing, for ever).
+    if (jam.events && t.action.kind === 'pass') break;
   }
+  // Everything it may do gets the engine stuck: that is what happens, and the table says so ("Try again").
+  if (jam.events) return { events: jam.events, action: jam.action!, text: null, why: 'the engine got stuck', shown: false, refused, considered: ai.considered ?? [], refusals };
   return null;
 }
 

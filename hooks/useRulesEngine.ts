@@ -17,6 +17,7 @@ import { shownDef } from '@/game/faceDown';
 import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { defaultAnswer } from '@/rules/engine/sandbox';
 import { activationCost, activationCostFromOthers, activationProblem, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
@@ -293,7 +294,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   // moment the trigger's question opened, and iOS never showed the question (a Modal presented while another is
   // being dismissed is dropped, though React still counts it as shown). So the question waits until no other
   // engine sheet is open, and SHEET_SETTLE_MS more after the last one closed.
-  const otherSheet = !!(payAsk || manaSheet || tapPicker || abilityPicker || countAsk || peek);
+  // (A picker whose card is gone, a token that died meanwhile, draws nothing: it holds no question back.)
+  const there = (iid: string | null) => !!iid && !!state?.cards[iid];
+  const otherSheet = !!(payAsk || manaSheet || there(tapPicker) || there(abilityPicker) || countAsk || peek);
   const sheetWas = useRef(otherSheet);
   const sheetClosedAt = useRef(0);
   if (sheetWas.current && !otherSheet) sheetClosedAt.current = Date.now();
@@ -319,7 +322,20 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     try {
       const dice = log?.dice();
       const r = rulesStep(before, action, catalog.behaviourOf, dice?.rng);
-      if (r.error) { setError(r.error); log?.refused(before, 'you', action, r.error, Date.now() - from); return false; }
+      if (r.error) {
+        setError(r.error);
+        log?.refused(before, 'you', action, r.error, Date.now() - from);
+        // The answer means it can't be done at all ("No" to "does a card let you cast it?", no legal target whatever the
+        // answer): it isn't done, and the question goes, instead of staying up over the words that say why.
+        const p = snapshotOf(before)?.pending;
+        const q = p?.seat === SEAT ? snapshotOf(before)?.private[String(SEAT)]?.question : undefined;
+        if (action.kind === 'answer' && p?.kind === 'replay' && q && (action.answer === false || rulesStep(before, { kind: 'answer', seat: SEAT, answer: defaultAnswer(q) }, catalog.behaviourOf).error)) {
+          const drop: RulesAction = { kind: 'cancel', seat: SEAT };
+          const out = rulesStep(before, drop, catalog.behaviourOf);
+          if (!out.error) { log?.intent({ by: 'you', action: drop, ms: 0 }); gameRef.current.dispatch(out.events); }
+        }
+        return false;
+      }
       setError(null);
       log?.intent({ by: 'you', action, dice, ms: Date.now() - from });
       return gameRef.current.dispatch(r.events);
@@ -334,14 +350,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   // Switch the engine on once the game is under way (after the mulligans).
   const started = useRef(false);
   useEffect(() => {
-    if (!catalog || started.current || state?.phase !== 'playing' || state.rules) return;
+    // Once, unless this is a game that hasn't begun its first turn: "New game", or undo to before the engine started
+    // (it stayed off for that whole game, and the computer never moved). Switched off by hand mid-game, it stays off.
+    const fresh = !game.rules && state?.turn !== undefined && state.turn <= 1 && state.step === undefined;
+    if (!catalog || (started.current && !fresh) || state?.phase !== 'playing' || state.rules) return;
     // At a table game only the host's phone switches it on, for everyone.
     if (game.rules && !game.rulesHost) return;
     started.current = true;
     // A table of two or more (a table game, or a game against the computer) gets the table's auto-pass
     // (docs/AUTO_PASS_DESIGN.md §9); solo stays as it was.
     act({ kind: 'start', ...(state.players.length > 1 ? { flow: 'auto' as const } : {}) });
-  }, [catalog, state?.phase, state?.rules, game.rules, game.rulesHost, act]);
+  }, [catalog, state?.phase, state?.rules, state?.turn, state?.step, game.rules, game.rulesHost, act]);
 
   // Against the computer (two or more seats, all on this phone): nobody can read the hand from how long the
   // table waits, so the default is "stop when I could respond" (Gabo, 2026-12-12: a bounce spell resolved past
