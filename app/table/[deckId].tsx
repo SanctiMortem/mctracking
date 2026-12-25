@@ -237,6 +237,9 @@ export default function GoldfishScreen() {
           onPlay={(pick, smart) => playAgainst(deck, pick, smart)}
           onAlone={() => begin(deck, null)}
         />
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          <Button label="Back to the deck" onPress={exit} />
+        </View>
       </View>
     );
   }
@@ -274,6 +277,7 @@ export default function GoldfishScreen() {
               setStatus(status.deck.unresolved.length > 0 ? { kind: 'check', deck: status.deck } : fresh(status.deck));
             }}
           />
+          <Button label="Back to the deck" onPress={exit} />
         </>
       ) : status.kind === 'check' ? (
         <>
