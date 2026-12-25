@@ -190,7 +190,8 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         const tokens = h.table.players.flatMap((p) => p.zones.battlefield).filter((iid) =>
           h.zoneNow(iid) === 'battlefield' && h.table.cards[iid].isToken && h.table.cards[iid].controller === h.me
           && h.fits(iid, { quantifier: 'a', types: ['creature'] }, h.me));
-        if (!tokens.length) return; // 701.36b: nothing to copy, nothing happens
+        // 701.36b: nothing to copy, nothing happens; said, or it looks as if the card didn't work.
+        if (!tokens.length) return h.say(`${h.item.source.name}: ${seatName(h, h.me)} has no creature token to copy, so populate does nothing (701.36b)`);
         let pick = tokens[0];
         if (tokens.length > 1) {
           const a = h.ask({ kind: 'choose_objects', seat: h.me, among: tokens, min: 1, max: 1, text: `${seatName(h, h.me)}: populate — choose a creature token to copy`, ask: askKey('populate') });
