@@ -944,6 +944,7 @@
       "plotHint": "exile it face up; cast it free on a later turn, in your main phase",
       "plotted": "Plotted (free)",
       "plottedFree": "without paying its mana cost",
+      "payLife": "you pay life equal to its mana value, no mana",
       "plottedWait": "Plotted this turn: cast it free from your next turn",
       "plottedTiming": "Only in your own main phase with an empty stack"
     },

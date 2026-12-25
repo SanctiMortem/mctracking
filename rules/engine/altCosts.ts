@@ -10,7 +10,7 @@ import type { Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
-import { freeCast, grantedAltCosts, tableRules } from './restrictions';
+import { exiledWithGrant, freeCast, grantedAltCosts, playFrom, tableRules } from './restrictions';
 import { liveStatics } from './statics';
 import { fitsObject, hasType, objInfo } from './objects';
 import { charsFor } from './characteristics';
@@ -104,8 +104,44 @@ export function prototypeOf(behaviourOf: BehaviourOf, defId: string): { mana: st
   return null;
 }
 
-/** The alternative costs `seat` could cast this card with right now. */
-export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): AltCost[] {
+/** Ways of casting that are no alternative cost: they go together with one (702.81a, 702.133a, 702.160a). */
+export const NOT_ALTERNATIVE: ReadonlySet<string> = new Set(['retrace', 'jump-start', 'prototype']);
+/** Ways of casting that work from the graveyard or exile by themselves (702.34a, 702.138a, 702.143a …). */
+const FROM_AWAY: ReadonlySet<string> = new Set(['flashback', 'escape', 'retrace', 'disturb', 'jump-start', 'foretell', 'aftermath', 'bestow']);
+
+/**
+ * 601.3, 118.9: may `seat` cast this card from where it is, apart from its own flashback and the like? An alternative
+ * cost says what is paid, never where from: "you may cast this spell without paying its mana cost" works in the hand
+ * (or with something else letting it be cast from there), not in the graveyard.
+ */
+function castableThere(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+  const { table } = view;
+  const zones = table.players[seat]?.zones;
+  if (!['graveyard', 'exile', 'library'].some((z) => table.players.some((p) => p.zones[z as 'exile'].includes(iid)))) return true;
+  return (view.overlay.mayPlay ?? []).some((m) => m.seat === seat && m.iids.includes(iid))
+    || !!exiledWithGrant(view, behaviourOf, seat, iid) || !!playFrom(view, behaviourOf, seat, iid, 'cast')
+    || (!!zones?.exile.includes(iid) && !!(table.rules as { adventures?: string[] } | null | undefined)?.adventures?.includes(iid));
+}
+
+/** "Pay life equal to its mana value rather than pay its mana cost" (118.9): the permission this card would be cast with says so. */
+export function paidWithLife(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
+  const grant = (view.overlay.mayPlay ?? []).find((m) => m.seat === seat && m.iids.includes(iid)) ?? exiledWithGrant(view, behaviourOf, seat, iid);
+  return !!grant?.lifeForCost;
+}
+
+/**
+ * The alternative costs `seat` could cast this card with right now. `allowed`: something lets it be cast from where it
+ * is that the engine doesn't see (the player's word, already asked for).
+ */
+export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, o: { allowed?: boolean } = {}): AltCost[] {
+  const all = everyAltCost(view, behaviourOf, seat, iid);
+  if (!all.length) return all;
+  // 118.9a: a cost in life that isn't a choice leaves no room for another alternative cost.
+  if (paidWithLife(view, behaviourOf, seat, iid)) return all.filter((a) => NOT_ALTERNATIVE.has(a.alt));
+  return o.allowed || castableThere(view, behaviourOf, seat, iid) ? all : all.filter((a) => FROM_AWAY.has(a.alt));
+}
+
+function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): AltCost[] {
   const card = view.table.cards[iid];
   const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
   if (!card) return [];

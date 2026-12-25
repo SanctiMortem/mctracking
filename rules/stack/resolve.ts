@@ -493,7 +493,7 @@ export interface KeywordHelpers {
 /** How a payment is asked: the whole question, its cost in words, what it buys. `never`: it can't be paid whatever the player has. */
 export interface PaymentWords { ask?: Ask; text: string; costs: string; buys?: PayBuys; never?: boolean }
 /** Amounts that count cards somewhere, and the table events that change such a count (608.2c, 608.2h). */
-const COUNTS_CARDS = /"countOf"|"cards_in_hand"/;
+const COUNTS_CARDS = /"countOf"|"aggregate"|"cards_in_hand"/;
 const MOVES_CARDS = new Set<TableEvent['type']>(['token_create', 'copy', 'move', 'search_library', 'mill', 'draw']);
 /** Conditions about the players and the board as a whole: read as this resolution left them so far. */
 const ABOUT_THE_BOARD = new Set(['compare', 'this_turn', 'full_party']);
@@ -707,8 +707,9 @@ function fitsSpec(
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
   // What isn't about one object (how many, where, an "or player" part) is the caller's; every other part goes
   // to the matcher. A part nobody can check is said out loud, never dropped quietly.
-  const dropped = Object.entries(spec).filter(([k, v]) => v !== undefined && !FITS_KEYS.has(k) && !NOT_PER_OBJECT.has(k)).map(([k, v]) => (k === 'other' ? `"${String(v)}"` : `"${k.replace(/([A-Z])/g, ' $1').toLowerCase()}"`));
-  const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
+  const kept = perObjectParts(spec, quantifier);
+  const dropped = kept.dropped;
+  const checked: ObjectSpec = { ...kept.checked };
   if (checked.is) checked.is = checked.is.filter((x) => x !== 'attacking' && x !== 'blocking');
   // "… defending player controls" on an attack trigger: the player that attack is about.
   if (checked.controller === 'defending_player' && extra.context?.player !== undefined) checked.controller = 'that_player';
@@ -740,6 +741,18 @@ function fitsSpec(
   });
   if (extra.unsure) for (const why of [...dropped, ...(fit === null ? unsure : [])]) extra.unsure(why);
   return fit !== false;
+}
+
+/** A description split into what the matcher takes and what nobody can check, once per description (asked for every permanent on every look). */
+const partsCache = new WeakMap<ObjectSpec, { quantifier: 'a' | 'another'; dropped: readonly string[]; checked: ObjectSpec }>();
+function perObjectParts(spec: ObjectSpec, quantifier: 'a' | 'another') {
+  const known = partsCache.get(spec);
+  if (known && known.quantifier === quantifier) return known;
+  const dropped = Object.entries(spec).filter(([k, v]) => v !== undefined && !FITS_KEYS.has(k) && !NOT_PER_OBJECT.has(k)).map(([k, v]) => (k === 'other' ? `"${String(v)}"` : `"${k.replace(/([A-Z])/g, ' $1').toLowerCase()}"`));
+  const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
+  const parts = { quantifier, dropped, checked };
+  partsCache.set(spec, parts);
+  return parts;
 }
 
 /** The parts of a description fitsObject knows; the others are said out loud (never dropped quietly). */
@@ -1238,12 +1251,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return xValue;
     }
     if (typeof a !== 'object') return null;
+    // (608.2c, 608.2h: as this item's earlier parts leave them: counters put on a creature first count for its power.)
+    const theirs = ('countOf' in a && a.countOf.controller === 'target_player') || ('aggregate' in a && a.among.controller === 'target_player');
+    const then = theirs && (nowAt[0] || nowAt[1]) ? ctx.boardSoFar?.(out.tableEvents.slice(0, nowAt[0]), out.overlayEvents.slice(0, nowAt[1])) : undefined;
     // "The number of creatures those opponents control": every player this item targeted (still a legal target), added up.
     if ('countOf' in a && a.countOf.controller === 'target_player' && a.countOf.quantifier === 'each') {
       const seats = [...new Set(Object.entries(legal).filter(([slot]) => slot.startsWith('p')).flatMap(([, ts]) => ts.flatMap((t) => ('seat' in t ? [t.seat] : []))))];
       let n = 0;
       for (const seat of seats) {
-        const v = evalAmount({ countOf: { ...a.countOf, controller: 'that_player' } }, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
+        const v = evalAmount({ countOf: { ...a.countOf, controller: 'that_player' } }, { table: then?.table ?? table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(then ? { infoOf: then.charsOf } : ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
         if (v === null) return null;
         n += v;
       }
@@ -1252,7 +1268,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // "The greatest power among creatures they control": the same, over the targeted players' permanents together (608.2h).
     if ('aggregate' in a && a.among.controller === 'target_player' && a.among.quantifier === 'each') {
       const seats = [...new Set(Object.entries(legal).filter(([slot]) => slot.startsWith('p')).flatMap(([, ts]) => ts.flatMap((t) => ('seat' in t ? [t.seat] : []))))];
-      const vs = seats.map((seat) => evalAmount({ ...a, among: { ...a.among, controller: 'that_player' } }, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) }));
+      const vs = seats.map((seat) => evalAmount({ ...a, among: { ...a.among, controller: 'that_player' } }, { table: then?.table ?? table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(then ? { infoOf: then.charsOf } : ctx.charsOf ? { infoOf: ctx.charsOf } : {}) }));
       if (vs.some((v) => v === null)) return null;
       return a.aggregate === 'greatest' ? Math.max(0, ...(vs as number[])) : (vs as number[]).reduce((x, y) => x + y, 0);
     }
@@ -2189,9 +2205,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // Its own moves too (608.2c): a land it just put onto the battlefield counts, one it sacrificed doesn't.
       const field = zonesOf(who[0]).battlefield.filter((iid) => (zoneNow(iid) ?? 'battlefield') === 'battlefield')
         .concat(Object.entries(moved).filter(([iid, z]) => z === 'battlefield' && table.cards[iid]?.owner === who[0] && !zonesOf(who[0]).battlefield.includes(iid)).map(([iid]) => iid));
-      const n = field.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0], zoneNow, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length
+      const theirs: ObjectSpec = { ...c.what, controller: 'you' };
+      const n = field.filter((iid) => fitsSpec(table, iid, theirs, who[0], zoneNow, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length
         // The tokens it just created too (608.2c).
-        + madeFitting({ ...c.what, controller: 'you' }, who[0]).length;
+        + madeFitting(theirs, who[0]).length;
       if (c.atLeast !== undefined) return n >= c.atLeast;
       if (c.exactly !== undefined) return n === c.exactly;
       if (c.fewerThan !== undefined) return n < c.fewerThan;
