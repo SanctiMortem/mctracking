@@ -335,7 +335,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; /** What each creature's {T} ability would do in main 2 (homeWork). */ work?: Map<string, number>; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** My creatures that untap before an opponent attacks. */ wakes?: Set<string>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean> } | null = null;
+  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; /** What each creature's {T} ability would do in main 2 (homeWork). */ work?: Map<string, number>; /** landKeep, per player. */ lands?: Map<SeatId, number>; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** My creatures that untap before an opponent attacks. */ wakes?: Set<string>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -394,12 +394,29 @@ export class AiPlayer implements Opponent {
   /** How much a permanent matters (to kill theirs, or to keep ours). */
   value(view: TableState, chars: CharsOf, iid: string): number {
     const c = view.cards[iid];
+  /** What a land that is a creature is worth to a player as a land, dying in combat or given up: more while they have few, or (its own) while its hand asks for more. */
+  private landKeep(view: TableState, seat: SeatId): number {
+    const m = this.memoFor(view);
+    const known = (m.lands ??= new Map()).get(seat);
+    if (known !== undefined) return known;
+    const n = view.players.flatMap((p) => p.zones.battlefield).filter((i) => view.cards[i]?.controller === seat && landCard(view, i)).length;
+    const short = seat === this.seat && view.players[seat].zones.hand.some((i) => view.cards[i] && !landCard(view, i) && (view.defs[view.cards[i].defId]?.manaValue ?? 0) > n);
+    const worth = (n <= 4 ? 7 : n <= 6 ? 5.5 : n <= 8 ? 4 : 2.5) + (short ? 1 : 0);
+    m.lands.set(seat, worth);
+    return worth;
+  }
+
     if (!c) return 0;
     const ch = chars(iid);
     const def = view.defs[c.defId];
     let v = def?.manaValue ?? 0;
     if (/\bCreature\b/.test(ch?.typeLine ?? frontType(def?.typeLine))) v += (ch?.power ?? 0) + (ch?.toughness ?? 0);
-    if (landCard(view, iid)) v = this.pretend === iid ? 2 + (ch?.power ?? 0) + (ch?.toughness ?? 0) : 0.5;
+    if (landCard(view, iid)) {
+      const body = 2 + (ch?.power ?? 0) + (ch?.toughness ?? 0);
+      const mine = c.controller === this.seat && this.isCreature(chars, iid) && view.players.some((p) => p.zones.battlefield.includes(iid));
+      // One with a real body (PC-57) is risked as the creature it is, when that is less.
+      v = this.pretend === iid ? body : mine ? ((ch?.power ?? 0) >= 2 ? Math.min(body, this.landKeep(view, this.seat)) : this.landKeep(view, this.seat)) : 0.5;
+    }
     if (c.isToken) v *= 0.6;
     if (c.commander) v += 8;
     return v;
@@ -993,7 +1010,8 @@ export class AiPlayer implements Opponent {
     if (!c) return 0;
     const land = landCard(view, iid);
     const makes = !land && (this.bOf(view, iid)?.faces[c.faceIndex]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility && !a.costs.some((x) => x.kind === 'sacrifice'));
-    return this.value(view, chars, iid) + (land ? 2 : 0) + (makes ? 3 : 0);
+    // (A creature land of its own is already counted as the land it is.)
+    return this.value(view, chars, iid) + (land && !(c.controller === this.seat && this.isCreature(chars, iid)) ? 2 : 0) + (makes ? 3 : 0);
   }
 
   /** A creature of mine that can attack this turn: untapped, not summoning sick, with damage to deal, no defender. */
@@ -1210,7 +1228,8 @@ export class AiPlayer implements Opponent {
     }
     const mine = [...hit].filter((i) => view.cards[i]?.controller === this.seat);
     const theirs = [...hit].filter((i) => view.cards[i]?.controller !== this.seat);
-    const sum = (xs: string[]) => xs.reduce((k, i) => k + this.threat(view, chars, i), 0);
+    // Lands that are creatures count as lands on both sides.
+    const sum = (xs: string[]) => xs.reduce((k, i) => k + (landCard(view, i) && this.isCreature(chars, i) ? Math.max(this.threat(view, chars, i), this.landKeep(view, view.cards[i].controller)) : this.threat(view, chars, i)), 0);
     return { theirs: theirs.length, mine: mine.length, net: sum(theirs) - sum(mine) };
   }
 
