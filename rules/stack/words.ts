@@ -215,7 +215,8 @@ export function pastEventWords(ev: Record<string, unknown> | undefined): string 
       return min > 1 ? `${who} attacked with ${NUM[min] ?? min} or more creatures` : `${who} attacked`;
     }
     case 'attacks': return `${what('a creature')} attacked`;
-    case 'cast': return `${who} cast ${what('a spell')}`;
+    case 'cast': return ev.alt === 'warp' ? 'a spell was warped' : `${who} cast ${what('a spell')}`;
+    case 'any_of': return (Array.isArray(ev.events) ? ev.events : []).map((x) => pastEventWords(x as Record<string, unknown>)).join(' or ');
     case 'enters': return `${what('a permanent')} entered the battlefield`;
     case 'dies': return `${what('a creature')} died`;
     case 'leaves': return `${what('a permanent')} left the battlefield`;

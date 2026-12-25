@@ -320,6 +320,7 @@ export function matches(
         return fits({ ...te.what, quantifier: 'a', noun: undefined }, { ...ev.obj, iid: undefined });
       }
       if (ev.kind !== 'cast') return false;
+      if (te.alt && ev.info?.alt !== te.alt) return false;
       const w = whoMatches(te.who, ev.seat, listener);
       if (w !== true) return w;
       if (te.what.quantifier === 'this') return ev.iid === listener.iid;
