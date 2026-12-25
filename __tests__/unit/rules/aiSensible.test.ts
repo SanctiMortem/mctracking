@@ -291,8 +291,10 @@ describe('PC-30: discard by need', () => {
 });
 
 describe('PC-29: removal is not wasted', () => {
+  // (At 10 life: at a healthy life total it now keeps this for more than a 2/2.)
   it('"destroy target creature" skips an indestructible creature worth more', () => {
     const g = game([['Forest', 'Forest', 'Fell Word'], ['Colossus', 'Pup']], [['Forest', 'Forest'], ['Colossus', 'Pup']], {}, { Colossus: rec('Colossus', [kw('Indestructible')]) });
+    g.t = { ...g.t, players: g.t.players.map((pl) => (pl.seat === 0 ? { ...pl, life: 10 } : pl)) };
     const p = ai(g);
     g.act(decide(g, p)!);
     expect((decide(g, p) as Extract<RulesAction, { kind: 'answer' }>).answer).toEqual(g.field('Pup', 1));

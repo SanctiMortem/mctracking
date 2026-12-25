@@ -1,0 +1,213 @@
+/**
+ * What the computer spends its turn on (rules/ai/turn.ts, threats.ts and their hooks in player.ts): the set of plays and
+ * their order, mana kept for an instant, which removal at what, what not to cast. Made-up cards with their records.
+ */
+import { viewFor } from '@/game/view';
+import { AiPlayer } from '@/rules/ai/player';
+import { answerGrade, engineWorth, losesLater } from '@/rules/ai/threats';
+import { turnPlans, type Play } from '@/rules/ai/turn';
+import type { RulesAction } from '@/rules/engine/live';
+import type { Ability, CardBehaviour, Effect, ObjectSpec } from '@/rules/behaviour/types';
+import { rec, spell, table, type CardSpec } from './liveZonesKit';
+import type { LiveTable } from './liveTable';
+
+const target = (more: Partial<ObjectSpec> = {}): ObjectSpec => ({ quantifier: 'target', ...more });
+const creature = target({ types: ['creature'] });
+const landfall = (effects: Effect[]): Ability => ({ kind: 'triggered', event: { on: 'landfall', who: 'you' }, effects });
+
+const CARDS: Record<string, CardSpec> = {
+  'Seed Snake': ['Creature — Snake', '', ['2', '1'], 2, '{1}{G}'],
+  Ogre: ['Creature — Ogre', '', ['4', '4'], 4, '{3}{G}'],
+  Giant: ['Creature — Giant', '', ['7', '7'], 7, '{6}{G}'],
+  Elf: ['Creature — Elf', '', ['1', '1'], 1, '{G}'],
+  Bear: ['Creature — Bear', '', ['2', '2'], 2, '{1}{G}'],
+  'Small Ray': ['Instant', '', undefined, 1, '{G}'],
+  'Final Word': ['Instant', '', undefined, 1, '{G}'],
+  'Toll Doom': ['Sorcery', '', undefined, 1, '{G}'],
+  'Last Hour': ['Instant', '', undefined, 1, '{G}'],
+  'Rush Field': ['Enchantment', '', undefined, 1, '{G}'],
+  'Fog Frog': ['Creature — Frog', '', ['1', '1'], 1, '{G}'],
+  'Blood Altar': ['Artifact', '', undefined, 3, '{3}'],
+  'Card Beast': ['Creature — Beast', '', ['3', '3'], 3, '{2}{G}'],
+  'Dread Queen': ['Creature — Praetor', '', ['4', '7'], 7, '{6}{G}'],
+  'Wide Wurm': ['Creature — Wurm', '', ['15', '15'], 11, '{10}{G}'],
+  'Sky Terror': ['Creature — Dragon', '', ['5', '4'], 5, '{4}{G}'],
+  Brawl: ['Sorcery', '', undefined, 1, '{G}'],
+  Hexer: ['Instant', '', undefined, 1, '{G}'],
+  'Stone Idol': ['Creature — Golem', '', ['3', '3'], 3, '{3}'],
+  'Shield All': ['Instant', '', undefined, 2, '{1}{G}'],
+};
+const RECS: Record<string, CardBehaviour> = {
+  // Whenever a land enters under your control, add one mana of any colour.
+  'Seed Snake': rec('Seed Snake', [landfall([{ kind: 'add_mana', produces: [], amount: 1, choice: 'any_color' } as Effect])]),
+  Elf: rec('Elf', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{G}'] } as Effect], isManaAbility: true }]),
+  'Small Ray': spell('Small Ray', [{ kind: 'damage', to: creature, amount: 3 }]),
+  'Final Word': spell('Final Word', [{ kind: 'exile', what: creature }]),
+  // Destroy target creature; you lose life equal to its toughness.
+  'Toll Doom': spell('Toll Doom', [{ kind: 'destroy', what: creature }, { kind: 'lose_life', who: 'you', amount: { stat: 'toughness', of: { quantifier: 'that' } } } as Effect]),
+  // Take an extra turn; at its end you lose the game.
+  'Last Hour': spell('Last Hour', [{ kind: 'extra_turn', who: 'you' }, { kind: 'delayed', event: { on: 'step', step: 'end', whose: 'that_turn' }, effects: [{ kind: 'lose_game', who: 'you' }] } as Effect]),
+  // All creatures have haste.
+  'Rush Field': rec('Rush Field', [{ kind: 'static', effect: { kind: 'grant_all', what: { quantifier: 'each', types: ['creature'] }, keywords: ['haste'], layer: '6' } } as Ability]),
+  // Sacrifice this: prevent all combat damage this turn.
+  'Fog Frog': rec('Fog Frog', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'prevent_damage', amount: 'all', combatOnly: true, duration: 'end_of_turn' }], isManaAbility: false }]),
+  // Sacrifice a creature: add {C}{C}.
+  'Blood Altar': rec('Blood Altar', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] } as Effect], isManaAbility: true }]),
+  // Creatures your opponents control get -2/-2.
+  'Dread Queen': rec('Dread Queen', [{ kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'each', types: ['creature'], controller: 'opponent' }, power: -2, toughness: -2, layer: '7c' } } as Ability]),
+  // Target creature you control fights target creature an opponent controls.
+  Brawl: spell('Brawl', [{ kind: 'fight', a: target({ types: ['creature'], controller: 'you' }), b: target({ types: ['creature'], controller: 'opponent' }) }]),
+  // Target creature gains hexproof until end of turn.
+  Hexer: spell('Hexer', [{ kind: 'grant', what: creature, keywords: ['hexproof'], duration: 'end_of_turn' }]),
+  // Whenever another creature enters under your control, this deals damage equal to that creature's power to any target.
+  'Sky Terror': rec('Sky Terror', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'another', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'damage', to: 'any_target', amount: { stat: 'power', of: { quantifier: 'that' } } } as Effect] } as Ability]),
+  'Stone Idol': rec('Stone Idol', [{ kind: 'keyword', name: 'indestructible' }]),
+  // Permanents you control gain hexproof and indestructible until end of turn.
+  'Shield All': spell('Shield All', [{ kind: 'grant', what: { quantifier: 'each', noun: 'permanent', controller: 'you' }, keywords: ['hexproof', 'indestructible'], duration: 'end_of_turn' }]),
+};
+const F = (n: number) => Array<string>(n).fill('Forest');
+/** Hands and fields by seat; the cards in play are taken from the hand they were dealt in. */
+function game(hand: string[], field: string[], theirs: string[] = [], life?: [number, number]): LiveTable {
+  const g = table(CARDS, [[...field, ...hand], theirs], RECS);
+  if (field.length) g.put(0, ...field);
+  if (theirs.length) g.put(1, ...theirs);
+  g.act({ kind: 'start', flow: 'auto' });
+  if (life) g.t = { ...g.t, players: g.t.players.map((p, i) => ({ ...p, life: life[i] })) };
+  return g;
+}
+const ai = (g: LiveTable) => new AiPlayer(0, g.behaviourOf);
+const decide = (g: LiveTable, p = ai(g)) => p.decide(viewFor(g.t, 0));
+
+describe('turn.ts: the set of plays and their order', () => {
+  const p = (id: string, cost: number, worth: number, more: Partial<Play> = {}): Play => ({ id, cost, worth, ...more });
+  const top = (plays: Play[], mana: number, next = mana + 1, land: { mana: number } | null = null) => turnPlans({ plays, mana, next, land })[0];
+
+  it('two spells that use all the mana before one that wastes some', () => {
+    expect(top([p('three', 3, 4), p('two', 2, 3), p('also two', 2, 3)], 4).order.sort()).toEqual(['also two', 'two']);
+  });
+  it('a rock that pays for itself first, then the spell it makes possible', () => {
+    expect(top([p('rock', 1, 3, { mana: 2, ramp: 2 }), p('big', 4, 6, { short: true })], 3).order).toEqual(['rock', 'big']);
+  });
+  it('what the land feeds comes before the land, and its mana pays for the next spell', () => {
+    expect(top([p('snake', 2, 3, { feeds: { on: 'land', worth: 0, mana: 1 } }), p('three', 3, 3.5)], 3, 4, { mana: 1 }).order).toEqual(['snake', 'land', 'three']);
+  });
+  it('the spell that makes the others cheaper goes first', () => {
+    expect(top([p('a', 3, 4), p('cutter', 2, 2, { cuts: { ids: ['a'], by: 1 } })], 4).order).toEqual(['cutter', 'a']);
+  });
+  it('mana is kept for an instant worth more than the marginal spell, and not for one worth less', () => {
+    expect(top([p('small', 2, 2)].concat(p('shield', 2, 7, { hold: true })), 3)).toMatchObject({ order: [], hold: ['shield'] });
+    expect(top([p('small', 2, 5)].concat(p('shield', 2, 1, { hold: true })), 3)).toMatchObject({ order: ['small'], hold: [] });
+  });
+});
+
+describe('threats.ts: engines and answers', () => {
+  it('a permanent that draws a card every turn is worth far more than a vanilla one; an enters trigger is no engine', () => {
+    expect(engineWorth(rec('x', [{ kind: 'triggered', event: { on: 'step', step: 'upkeep', whose: 'your' }, effects: [{ kind: 'draw', who: 'you', amount: 1 }] }]))).toBeGreaterThanOrEqual(3);
+    expect(engineWorth(rec('y', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'this' } }, effects: [{ kind: 'draw', who: 'you', amount: 1 }] }]))).toBe(0);
+  });
+  it('three damage is a narrower answer than exile', () => {
+    expect(answerGrade([{ kind: 'damage', to: creature, amount: 3 }])).toBeLessThan(answerGrade([{ kind: 'exile', what: creature }]));
+  });
+  it('knows an extra turn that ends in losing', () => {
+    expect(losesLater([{ kind: 'delayed', event: { on: 'step', step: 'end', whose: 'next' }, effects: [{ kind: 'lose_game', who: 'you' }] } as Effect])).toBe(true);
+  });
+});
+
+describe('the computer', () => {
+  it('casts the landfall creature before its land', () => {
+    const g = game(['Seed Snake', 'Forest', 'Card Beast'], F(3));
+    expect(decide(g)).toMatchObject({ kind: 'cast', iid: g.hand('Seed Snake') });
+  });
+  it('plays the land first when nothing is fed by it', () => {
+    const g = game(['Bear', 'Forest'], F(3));
+    expect(decide(g)).toMatchObject({ kind: 'play_land' });
+  });
+  it('uses the lesser answer on what both can kill', () => {
+    const g = game(['Final Word', 'Small Ray'], F(1), ['Bear', 'Bear']);
+    expect(decide(g)).toMatchObject({ kind: 'cast', iid: g.hand('Small Ray') });
+  });
+  it('keeps the unconditional answer from a mana elf, and spends it on a giant', () => {
+    expect(decide(game(['Final Word'], F(1), ['Elf']))).not.toMatchObject({ kind: 'cast' });
+    expect(decide(game(['Final Word'], F(1), ['Giant']))).toMatchObject({ kind: 'cast' });
+  });
+  it('never pays more life than it has for a removal spell', () => {
+    expect(decide(game(['Toll Doom'], F(1), ['Giant'], [6, 40]))).not.toMatchObject({ kind: 'cast' });
+    expect(decide(game(['Toll Doom'], F(1), ['Giant'], [30, 40]))).toMatchObject({ kind: 'cast' });
+  });
+  it('takes no extra turn that would only lose the game', () => {
+    expect(decide(game(['Last Hour'], [...F(1), 'Bear'], [], [40, 30]))).not.toMatchObject({ kind: 'cast' });
+  });
+  it('gives nobody haste when only they gain by it', () => {
+    expect(decide(game(['Rush Field'], F(1), ['Ogre']))).not.toMatchObject({ kind: 'cast' });
+  });
+  it('facing a lethal attack, the fog creature comes before a body that does not stop it', () => {
+    const g = game(['Fog Frog', 'Card Beast'], F(3), ['Giant', 'Giant'], [7, 40]);
+    expect(decide(g)).toMatchObject({ kind: 'cast', iid: g.hand('Fog Frog') });
+  });
+  it('an altar with nothing to sacrifice is no mana: the creature first', () => {
+    const g = game(['Blood Altar', 'Card Beast'], F(3));
+    expect(decide(g)).toMatchObject({ kind: 'cast', iid: g.hand('Card Beast') });
+  });
+  it('ahead on the board it keeps the mana for the spell that saves it, and says so', () => {
+    const g = game(['Shield All', 'Bear'], [...F(3), 'Giant', 'Giant', 'Ogre'], F(5));
+    const p = ai(g);
+    expect(decide(g, p)).not.toMatchObject({ kind: 'cast' });
+    expect(p.reserved).toMatchObject({ mana: 2, cards: [g.hand('Shield All')] });
+  });
+  it('burn does not go to an indestructible creature', () => {
+    expect(decide(game(['Small Ray'], F(1), ['Stone Idol']))).not.toMatchObject({ kind: 'cast' });
+  });
+  it('a spell that protects one creature waits for something to protect it from', () => {
+    expect(decide(game(['Hexer'], [...F(1), 'Ogre'], ['Bear']))).not.toMatchObject({ kind: 'cast' });
+  });
+  it('a creature put in from the hand: the one that stops the attack, not the biggest', () => {
+    const g = game(['Wide Wurm', 'Dread Queen'], F(3), ['Bear', 'Bear', 'Bear', 'Bear'], [6, 40]);
+    const q = { kind: 'choose_objects', seat: 0, among: [g.hand('Wide Wurm'), g.hand('Dread Queen')], min: 0, max: 1, text: 'put a creature card from your hand onto the battlefield' } as never;
+    expect(ai(g).answer(viewFor(g.t, 0), q, g.snap)).toEqual([g.hand('Dread Queen')]);
+  });
+  it('cards going back on top: the one it can use next ends on top', () => {
+    const g = game(['Wide Wurm', 'Card Beast', 'Forest'], F(3));
+    const [wurm, beast] = [g.hand('Wide Wurm'), g.hand('Card Beast')];
+    const q = { kind: 'order_items', seat: 0, top: true, items: [{ id: wurm, label: 'a' }, { id: beast, label: 'b' }], text: 'order' } as never;
+    expect(ai(g).answer(viewFor(g.t, 0), q, g.snap)).toEqual([beast, wurm]);
+  });
+  it('a creature that would die as it arrives is kept', () => {
+    expect(decide(game(['Bear'], F(2), ['Dread Queen']))).not.toMatchObject({ kind: 'cast' });
+    expect(decide(game(['Card Beast'], F(3), ['Dread Queen']))).toMatchObject({ kind: 'cast' });
+  });
+  it("a trigger's damage counted from the creature that entered goes where it kills, else to the player", () => {
+    const at = (theirs: string[]) => {
+      const g = game(['Bear'], [...F(2), 'Sky Terror'], theirs);
+      const p = ai(g);
+      for (let i = 0; i < 12; i++) {
+        const a = p.decide(viewFor(g.t, 0));
+        if (g.snap.pending?.kind === 'targets') return (a as Extract<RulesAction, { kind: 'answer' }>).answer;
+        g.act(a ?? { kind: 'pass', seat: g.snap.stack.priority ?? 0 });
+      }
+      return 'no question';
+    };
+    expect(at(['Giant', 'Ogre'])).toEqual(['p1']);
+    expect(String(at(['Giant', 'Elf']))).toMatch(/^c\d+$/);
+  });
+  it('an optional trigger that keeps coming back is declined in the end', () => {
+    const g = game(['Bear'], F(2));
+    const p = ai(g);
+    const q = { kind: 'may', seat: 0, text: 'Return it to the battlefield?' } as never;
+    const said = Array.from({ length: 70 }, () => p.answer(viewFor(g.t, 0), q, g.snap));
+    expect(said[0]).toBe(true);
+    expect(said[69]).toBe(false);
+  });
+  it('a fight is chosen as a pair: the creature that kills and lives; no even trade of a card for nothing', () => {
+    const g = game(['Brawl'], [...F(1), 'Giant', 'Bear'], ['Ogre', 'Elf']);
+    const p = ai(g);
+    const said: unknown[] = [];
+    for (let i = 0; i < 4; i++) {
+      const a = p.decide(viewFor(g.t, 0));
+      if (a?.kind === 'answer') said.push(a.answer);
+      if (!a || a.kind === 'pass') break;
+      g.act(a);
+    }
+    expect(said.slice(0, 2)).toEqual([g.field('Giant'), g.t.players[1].zones.battlefield.concat(g.t.players[1].zones.graveyard).filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Ogre')]);
+    expect(decide(game(['Brawl'], [...F(1), 'Ogre'], ['Ogre']))).not.toMatchObject({ kind: 'cast' });
+  });
+});
