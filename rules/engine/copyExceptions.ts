@@ -6,8 +6,15 @@
  */
 import type { CopyExceptions } from '../behaviour/types';
 
+/** Do these exceptions give an ability that defines power and toughness ("… are each equal to the number of …", 604.3)? */
+export const definesPT = (ex: CopyExceptions | null | undefined): boolean => !!ex?.abilities?.some(isPT);
+const isPT = (a: NonNullable<CopyExceptions['abilities']>[number]): boolean => a.kind === 'static' && a.effect.kind === 'set_pt' && a.effect.layer === '7a';
+
 export function mergeCopyExceptions(inherited: CopyExceptions | null | undefined, own: CopyExceptions | null | undefined): CopyExceptions {
   const { counters: _notCopied, ...base } = inherited ?? {};
+  // 707.9d: new values for power and toughness, a number or an ability that defines them, take the place of the first copy's.
+  if (definesPT(own)) { delete base.power; delete base.toughness; }
+  if ((definesPT(own) || own?.power !== undefined || own?.toughness !== undefined) && base.abilities) base.abilities = base.abilities.filter((a) => !isPT(a));
   const out: CopyExceptions = { ...base, ...(own ?? {}) };
   const union = (a: string[] | undefined, b: string[] | undefined, same: (x: string, y: string) => boolean) => {
     const v: string[] = [];

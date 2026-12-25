@@ -1178,12 +1178,6 @@
    "missing": "attack with total power N or more"
   },
   {
-   "oracleId": "f7d52eac-edc9-464b-a163-07c136aa6e4c",
-   "name": "Elegy Acolyte",
-   "batch": "night2-003",
-   "missing": "condition: a spell was warped this turn"
-  },
-  {
    "oracleId": "96cc63af-69d1-4493-b241-0cb244a9e48a",
    "name": "Firebender Ascension",
    "batch": "night2-003",
