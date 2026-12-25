@@ -101,7 +101,9 @@ export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: Se
     }
     const ms = Date.now() - from;
     if (!planned) { lastMove.current = 'no accepted move'; log?.note(state, 'the computer had no move the engine accepts'); return; }
-    const wait = undone.current ? AI_AFTER_UNDO_MS : planned.shown ? AI_SHOWN_MS : AI_QUIET_MS;
+    // (A pass on the player's turn at once: a wait there would only say that it holds something it could have used.)
+    const quiet = planned.action?.kind === 'pass_level' || (planned.action?.kind === 'pass' && state.activeSeat !== seat);
+    const wait = undone.current ? AI_AFTER_UNDO_MS : quiet ? 0 : planned.shown ? AI_SHOWN_MS : AI_QUIET_MS;
     const t = setTimeout(() => {
       undone.current = false;
       const g = gameRef.current;
