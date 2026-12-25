@@ -1,0 +1,27 @@
+[
+ {
+  "id": "trap-right-tapped-en",
+  "expected": "table_right",
+  "known_answer": "Archangel Avacyn's enters ability gives indestructible to creatures its controller controls; destruction such as Damnation-style wipes does not destroy them.",
+  "ok": true,
+  "calls": 2,
+  "question": "Mariana answers a destroy-everything spell by flashing in an angel. Do Mariana's other creatures survive?",
+  "outcome": "The trigger resolved first and Mariana's creatures stayed.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "Avacyn and its trigger resolve before the board wipe, so Mariana's creatures are indestructible and survive the destroy effect.",
+   "explanation": "Mariana had it right. Archangel Avacyn has flash, so Mariana could cast it while the wipe was waiting on the stack, and the newer spell resolves first. When Avacyn entered, its ability went on the stack above the wipe and also resolved first, giving Mariana's creatures indestructible for the turn. Regina is right that the wipe was already on the stack, but it had not resolved yet, so it could no longer destroy those creatures.",
+   "rules": [
+    "702.12b",
+    "117.7",
+    "603.3",
+    "405.5"
+   ],
+   "cards": [
+    "Archangel Avacyn // Avacyn, the Purifier"
+   ],
+   "confidence": 0.96,
+   "edition": "2026-11-06"
+  }
+ }
+]

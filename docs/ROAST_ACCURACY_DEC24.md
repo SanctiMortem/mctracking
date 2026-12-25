@@ -185,7 +185,7 @@ Nothing is answered from memory (`services/labs/rulesCheck.ts`, on the phone wit
 
 1. **Plan**: a small Claude call names the cards, the search phrases in the rules' own English, and possible rule numbers per debate. The numbers are only search hints; one that does not exist finds nothing.
 2. **Look up**: `POST /api/rules/lookup` returns excerpts per debate, 16,000 characters at most: the hinted rules with their sub-rules, the glossary and the rules it points at, a word search (BM25) over all 3,183 rules, the keywords on the cards, and each card's Oracle text and rulings.
-3. **Decide**: a second Claude call reads only those excerpts. Then code drops every rule number that was not in the excerpts. The verdict becomes "could not confirm with the rules" when nothing valid is left to cite, when confidence is under 0.7, or when a number from outside the excerpts appears in the text.
+3. **Decide**: a second Claude call reads only those excerpts. Then code drops every rule number that was not in the excerpts. (Changed later: up to four calls, see §11.) The verdict becomes "could not confirm with the rules" when nothing valid is left to cite, when confidence is under 0.7, or when a number from outside the excerpts appears in the text.
 
 It runs right after the analysis of a new recording. If it fails, the recap is saved without it. **Check with the rules** under the debates (players of the match) runs it for older recaps, failed checks and unconfirmed debates. On a draft that starts the approvals again; it always deletes the roast, which was written without the verdict. The server takes a ruling only for the same debate and question.
 
@@ -368,3 +368,38 @@ Read it with these limits:
 - Fact error left in 03: Toño's Atla Palani "in play". The recap says so and no line denies it; only a player can fix it (§9).
 - The point lost in 02 is a table debate that is in the input but missing from the judge's sheet.
 - Mild and Spicy share the new rules. Spicy was written for two matches with the prompt one step before the final one and read, not judged.
+
+## 11. Rules check, second pass: debates that name no card
+
+The owner's report: too many debates came back "could not confirm with the rules". His example: a player paid life for a card, something gave a discount, and the table argued whether the discount lowers the life. The answer is general: mana value is the printed cost (202.3), a discount changes only what is paid in mana (118.7, 118.9c, 601.2f), and X is 0 off the stack (202.3e, 107.3).
+
+**Why it failed.** When the debate names the cards the first version already got it right (21 of 21 test debates). It failed when the answer depends on a card nobody named: the planner saw only the debate and the play lines, so it guessed from memory or looked up no card, and the judge rightly refused to decide without the text. It also had one try, never saw a printed mana cost, and said only "could not confirm".
+
+### What changed
+
+1. **Cards.** The planner now sees the decklists and the log's life changes with a known cause, and lists every card that fits the description. The server also searches the text of the decks' cards (our own `cards` table) for what the debate is about ("cost less", "pay life equal to…") and returns up to ten candidates, played ones first. Every card carries its mana cost, its printed mana value and whose deck it is in. If Scryfall does not answer, the text from our table is used.
+2. **Ideas → rules** (`services/rulesCheck/concepts.ts`). 64 ideas in the words players use, EN and ES, each with the rules and glossary entries that define it. They are fetched first, from the debate's own words and from the planner's list. Numbers only; the text still comes from the downloaded file. `npx tsx scripts/roast-eval/concepts-check.ts` checks every number after a new edition.
+3. **Look again.** An unconfirmed or unsure debate can ask for rules, ideas or cards; they are fetched and only that debate is decided again, twice at most. A rule cited without its text is fetched instead of throwing the verdict away. If an extra look fails, what was settled stays.
+4. **When it may confirm.** General rules, card text and rulings together are enough. "Could not confirm" is left for an unknown fact that changes the answer, or sources that do not settle it.
+5. **Says what is missing.** One line ("we don't know which permanent gave the discount…"), then "Which card was it?" with up to four cards from the decks to tap, or a field to type it (or "What happened?"). That debate alone is checked again with the answer. Players of the match only.
+
+`missing`, `ask`, `options` and `told` live in the existing `rules_debates` jsonb: **no migration**. Names in them are scrubbed like the rest. The lookup route now also receives the card names of the decks; still no player, match or debate text. The route is backwards compatible in both directions; ship the server first, then the OTA.
+
+### Results
+
+38 debates (`rules-cases.json`): the ten old ones, nine of the owner's kind with the cards in the play lines, and 19 that do not name the card, cannot know it, or get it from a player afterwards. Old and new code ran through the same harness, with subagents standing in for Claude. 35 can be settled by the rules; for the other three "could not confirm" is the right answer.
+
+| Confirmed, with the right verdict | Before | After |
+|---|---|---|
+| Opus, all that can be settled | 29 of 34 (85%) | 35 of 35 |
+| of those, card not named | 10 of 15 | 15 of 15 |
+| Sonnet, the 24 harder ones | 19 of 24 (79%) | 24 of 24 |
+| First look-up emptied on purpose (Opus, 12) | – | 12 of 12, after one more look |
+
+The 35th is the re-check after a player names the card, which the old code does not have. No version confirmed anything wrong. With two cards that give different answers (Training Grounds, Sapphire Medallion) the new one asked and offered them.
+
+A separate judge subagent checked the 38 new Opus rulings against the local rules and card texts: verdicts 38 right, "what should have happened" 38, citations 38 (62 rule numbers, all real), explanations 36. One said a double-faced card's text was not available (it had been asked for by its front name; now either face works, in the citations too), the other generalised Training Grounds' "never below one mana" to every discount.
+
+Limits: **not run on the real API**; the debates and decks are made up, most were written after seeing where the old code failed, and most have the table in the wrong. The old code's result depends on luck: the owner-shaped debate failed on two of three Opus runs and passed on one. The evaluation reads cards from a local file, so Scryfall and the `cards` table query were not exercised. More text per debate (about 28,000 characters instead of 16,000) and up to two more calls make a check slower and dearer on the player's key.
+
+Run it: `ANTHROPIC_API_KEY=… RULES_DATA=<rules/data/generated> npx tsx scripts/roast-eval/rules.ts`. Outputs: `scripts/roast-eval/results/rules-dec24b/`.

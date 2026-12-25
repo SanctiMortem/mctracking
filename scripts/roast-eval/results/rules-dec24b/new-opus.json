@@ -1,0 +1,941 @@
+[
+ {
+  "id": "path-hexproof-es",
+  "expected": "table_wrong",
+  "known_answer": "Heroic Intervention resolves first and gives Prossh hexproof; Path to Exile's only target is illegal on resolution, so it does not resolve and Prossh stays. No land search.",
+  "ok": true,
+  "calls": 2,
+  "question": "Salomon lanza Path to Exile al Prossh de Gabo y Gabo responde con Heroic Intervention. ¿El hexproof salva a Prossh si el Path ya estaba en el stack?",
+  "outcome": "Quedaron en que el hexproof llega tarde: Prossh se fue al exilio y Gabo buscó una tierra básica.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Prossh debió quedarse en el campo de batalla: Path to Exile no se resolvía y Gabo no buscaba tierra básica.",
+   "explanation": "Gabo tenía razón. Heroic Intervention se lanzó en respuesta, así que se resuelve primero y Prossh ya tiene hexproof cuando le toca al Path. Los objetivos se revisan otra vez al resolver, no solo al lanzar; como Prossh ya no es un objetivo legal para Salomon, el Path no hace nada, ni siquiera dar la tierra.",
+   "rules": [
+    "608.2b",
+    "702.11b",
+    "117.7"
+   ],
+   "cards": [
+    "Path to Exile",
+    "Heroic Intervention"
+   ],
+   "confidence": 0.99,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "path-after-swan-song-es",
+  "expected": "table_right",
+  "known_answer": "Heroic Intervention was countered, so Prossh never got hexproof; Path resolves and exiles it.",
+  "ok": true,
+  "calls": 2,
+  "question": "Faisan contrarresta con Swan Song el Heroic Intervention con el que Gabo respondía al Path to Exile de Salomon. ¿El Path todavía exilia a Prossh?",
+  "outcome": "El Path se resolvió y Prossh se fue al exilio.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "Path to Exile se resolvió y exilió a Prossh, porque Heroic Intervention nunca llegó a dar hexproof.",
+   "explanation": "Faisan tenía razón. Un hechizo contrarrestado no se resuelve y no hace nada de lo que dice, así que Prossh nunca ganó hexproof. Cuando el Path se resolvió, Prossh seguía siendo un objetivo legal; haber respondido no basta si la respuesta no se resuelve.",
+   "rules": [
+    "701.6a",
+    "608.2b",
+    "405.5"
+   ],
+   "cards": [
+    "Swan Song",
+    "Heroic Intervention",
+    "Path to Exile"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "swan-song-bird-es",
+  "expected": "table_wrong",
+  "known_answer": "The controller of the countered spell (Gabo) creates the Bird, not Faisan and not Salomon.",
+  "ok": true,
+  "calls": 2,
+  "question": "Faisan contrarresta con Swan Song el Heroic Intervention de Gabo. ¿Quién crea el pájaro 2/2?",
+  "outcome": "El pájaro se lo quedó Faisan porque lanzó Swan Song.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debió crear el pájaro 2/2, porque él controlaba Heroic Intervention, el hechizo contrarrestado.",
+   "explanation": "Gabo tenía razón. Swan Song le da el pájaro al controlador del hechizo que contrarresta, no a quien lanza Swan Song. Gabo lanzó Heroic Intervention, así que él lo controlaba y el pájaro entra bajo su control.",
+   "rules": [
+    "112.2",
+    "111.2",
+    "608.2c"
+   ],
+   "cards": [
+    "Swan Song",
+    "Heroic Intervention"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "commander-bounce-es",
+  "expected": "table_wrong",
+  "known_answer": "If a commander would go to its owner's hand, its owner may put it into the command zone instead (903.9b).",
+  "ok": true,
+  "calls": 2,
+  "question": "Rulo regresa con Cyclonic Rift el comandante de Gabo. ¿Gabo lo puede mandar a la zona de comandante en lugar de a la mano?",
+  "outcome": "Tuvo que irse a la mano; la zona de comandante solo aplica cuando muere o se exilia.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debió poder mandar a su comandante a la zona de comandante en lugar de regresarlo a su mano.",
+   "explanation": "Gabo tenía razón. Cuando un comandante va a ir a la mano o a la biblioteca de su dueño, el dueño puede mandarlo a la zona de comandante en su lugar. Lo que decía Rulo sobre el cementerio y el exilio también existe, pero no son los únicos casos. Es opcional: Gabo también podía dejarlo en su mano.",
+   "rules": [
+    "903.9b",
+    "903.9a"
+   ],
+   "cards": [
+    "Cyclonic Rift"
+   ],
+   "confidence": 0.99,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "commander-dies-trigger-en",
+  "expected": "table_wrong",
+  "known_answer": "The commander does go to the graveyard, so it dies and Blood Artist triggers; moving to the command zone is a later state-based action (903.9a).",
+  "ok": true,
+  "calls": 2,
+  "question": "Maya's commander creature is destroyed and she moves it to the command zone. Does Priya's Blood Artist trigger?",
+  "outcome": "No trigger: a commander going to the command zone did not die.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Blood Artist should have triggered: Priya's target player loses 1 life and Priya gains 1 life.",
+   "explanation": "Priya was right. A destroyed commander really goes to the graveyard first, and that is what dying means. Only afterwards may Maya move it to the command zone. The option to skip the zone entirely exists for a commander going to hand or library, not to the graveyard.",
+   "rules": [
+    "903.9a",
+    "700.4",
+    "603.6c",
+    "603.2"
+   ],
+   "cards": [
+    "Blood Artist"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "trample-deathtouch-en",
+  "expected": "table_wrong",
+  "known_answer": "With deathtouch 1 damage is lethal, so 1 to the blocker and 4 may trample over (702.2c, 702.19b).",
+  "ok": true,
+  "calls": 2,
+  "question": "Dev attacks with a 5/5 that has trample and deathtouch and Maya blocks with a 4/4. How much can trample over to Maya?",
+  "outcome": "One damage went through; four had to be assigned to the 4/4.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Dev could have assigned 1 damage to the 4/4 blocker and 4 to Maya.",
+   "explanation": "Dev was right. A trampler only has to assign lethal damage to its blocker before the rest can go through. With deathtouch, a single point already counts as lethal, whatever the blocker's toughness. That leaves 4 of the 5 damage for Maya.",
+   "rules": [
+    "702.2c",
+    "702.19b",
+    "510.1a"
+   ],
+   "cards": [],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "trample-blocker-gone-en",
+  "expected": "table_right",
+  "known_answer": "With no creature left blocking, a blocked trampler assigns all its damage to the player (702.19d).",
+  "ok": true,
+  "calls": 2,
+  "question": "Dev's 6/6 trampler is blocked, then the blocker is sacrificed before damage. Is any damage dealt to the defending player?",
+  "outcome": "All six went to the defending player.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "All 6 damage went to the defending player, because the trampler had no blocker left when damage was assigned.",
+   "explanation": "The table got it right. The attacker still counts as blocked after its blocker is sacrificed, and a creature without trample would deal no damage there. Trample changes that: with no blocker left to assign damage to, all of it goes to the defending player.",
+   "rules": [
+    "702.19d",
+    "509.1h",
+    "510.1a"
+   ],
+   "cards": [],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "commander-damage-partners-en",
+  "expected": "table_wrong",
+  "known_answer": "21 combat damage must come from the same commander; 12 and 10 from two partners is not a loss (903.10a / 704.6c).",
+  "ok": true,
+  "calls": 2,
+  "question": "Sam has taken 12 combat damage from one of Alex's partner commanders and 10 from the other, and still has 9 life. Is Sam out?",
+  "outcome": "Sam was out with 22 commander damage.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Sam should have stayed in the game: 12 and 10 are separate totals, and neither one reaches 21.",
+   "explanation": "Sam was right. The 21 combat damage has to come from the same commander. Partner commanders are tracked separately, so Alex's 12 and 10 are never added together. With 9 life left, Sam was still alive.",
+   "rules": [
+    "702.124d",
+    "903.10a",
+    "704.6c"
+   ],
+   "cards": [],
+   "confidence": 0.99,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "sacrifice-cost-en",
+  "expected": "unsettled",
+  "known_answer": "No: the sacrifice is a cost, paid while activating; no player has priority until the ability is on the stack, so the creature is already gone.",
+  "ok": true,
+  "calls": 2,
+  "question": "Nico activates an ability whose cost is sacrificing a creature. Can Carmen respond by killing that creature before it is sacrificed, so the ability cannot be activated?",
+  "outcome": "They never agreed; Carmen kept her removal spell.",
+  "ruling": {
+   "verdict": "unsettled",
+   "should": "Nico's creature was sacrificed as part of activating, so Carmen could only respond afterwards, with the ability already on the stack.",
+   "explanation": "Nico was right. Announcing the ability and paying its cost is one process, and nobody gets priority in the middle of it. By the time Carmen can respond, the creature is already gone and the ability is on the stack. Killing the creature then is too late; she would have to do it before Nico starts activating.",
+   "rules": [
+    "602.2",
+    "602.2b",
+    "601.2h",
+    "117.3c"
+   ],
+   "cards": [],
+   "confidence": 0.96,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "too-vague-en",
+  "expected": "unconfirmed",
+  "known_answer": "Which enchantment and which trigger are unknown: cannot be confirmed.",
+  "ok": true,
+  "calls": 2,
+  "question": "Does Carmen's enchantment stop Nico's trigger?",
+  "outcome": "The trigger was allowed.",
+  "ruling": {
+   "verdict": "unconfirmed",
+   "should": "",
+   "explanation": "",
+   "rules": [],
+   "cards": [],
+   "confidence": 0,
+   "edition": "2026-11-06",
+   "missing": "We don't know which enchantment Carmen had; its exact wording decides whether it stops Nico's trigger.",
+   "ask": "card"
+  }
+ },
+ {
+  "id": "life-discount-es",
+  "expected": "table_wrong",
+  "known_answer": "Bolas's Citadel: life equal to mana value. Gray Merchant's mana value is 5; Bontu's Monument lowers only the mana part of the cost. 5 life, not 4. (202.3, 118.7, 118.9d, 601.2f)",
+  "ok": true,
+  "calls": 2,
+  "question": "Gabo lanza la criatura de arriba de su biblioteca pagando vida y tiene algo que le da descuento a sus criaturas negras. ¿El descuento también baja la vida que paga?",
+  "outcome": "Le dejaron el descuento: pagó 4 de vida por Gray Merchant en lugar de 5.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debió pagar 5 de vida por Gray Merchant of Asphodel, no 4.",
+   "explanation": "Salomon tenía razón. Bolas's Citadel pide vida igual al valor de maná de la carta, y ese número sale del costo impreso: Gray Merchant of Asphodel vale 5. El descuento de Bontu's Monument solo quita maná genérico de lo que se paga; no cambia el valor de maná ni la vida, y aquí no había maná que bajar.",
+   "rules": [
+    "118.9c",
+    "202.3",
+    "118.7a",
+    "601.2f"
+   ],
+   "cards": [
+    "Bolas's Citadel",
+    "Bontu's Monument",
+    "Gray Merchant of Asphodel"
+   ],
+   "confidence": 0.96,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "x-top-library-es",
+  "expected": "table_right",
+  "known_answer": "X is 0 when cast this way (107.3b) and in the library (202.3e / 107.3g), so mana value 2, 2 life; X=0 does nothing.",
+  "ok": true,
+  "calls": 2,
+  "question": "Sale un hechizo con X arriba de la biblioteca de Gabo. Si lo lanza pagando vida, ¿cuánto vale la X?",
+  "outcome": "Quedaron en que X es 0: pagaría 2 de vida y el hechizo no haría nada.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "X valía 0: Gabo pagaría 2 de vida por Torment of Hailfire y el hechizo no haría nada.",
+   "explanation": "Rulo tenía razón. Con Bolas's Citadel se paga vida en lugar del costo de maná, y ese pago no incluye una X que Gabo pueda escoger, así que la única opción es 0. Torment of Hailfire queda con valor de maná 2, cuesta 2 de vida y se repite cero veces.",
+   "rules": [
+    "107.3b",
+    "202.3e",
+    "118.9"
+   ],
+   "cards": [
+    "Bolas's Citadel",
+    "Torment of Hailfire"
+   ],
+   "confidence": 0.96,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "delve-cascade-es",
+  "expected": "table_wrong",
+  "known_answer": "Treasure Cruise's mana value is 8 no matter what was paid (delve pays, it does not change it), so Imoti gives it cascade (needs 6 or more).",
+  "ok": true,
+  "calls": 2,
+  "question": "Rulo lanza Treasure Cruise pagando solo una azul porque exilió su cementerio. ¿Le da cascada su comandante?",
+  "outcome": "No le dieron la cascada porque solo pagó un maná.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Treasure Cruise debió tener cascada, porque su valor de maná es 8 aunque Rulo solo pagó una azul.",
+   "explanation": "Rulo tenía razón. Imoti, Celebrant of Bounty se fija en el valor de maná del hechizo, no en lo que se pagó. Exiliar cartas con delve es solo una forma de pagar: Treasure Cruise sigue valiendo 8, que pasa de 6, así que sí le tocaba cascada.",
+   "rules": [
+    "202.3",
+    "702.66b",
+    "702.85a"
+   ],
+   "cards": [
+    "Imoti, Celebrant of Bounty",
+    "Treasure Cruise"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "indestructible-toughness-es",
+  "expected": "table_wrong",
+  "known_answer": "Toxic Deluge gives -X/-X; toughness 0 or less puts a creature into the graveyard as a state-based action (704.5f), that is not destruction, indestructible does not help (702.12b).",
+  "ok": true,
+  "calls": 2,
+  "question": "Gabo paga vida y les da menos ocho a todas las criaturas. ¿Se muere el ángel de Salomon, que es indestructible?",
+  "outcome": "El ángel se quedó en la mesa por ser indestructible.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Avacyn, Angel of Hope debió irse al cementerio al quedar con resistencia 0 por Toxic Deluge.",
+   "explanation": "Gabo tenía razón. Indestructible solo evita que la destruyan, ya sea por un efecto o por daño letal. Toxic Deluge no destruye: le baja la resistencia, y una criatura con resistencia 0 o menos se va al cementerio sin que eso cuente como destruirla.",
+   "rules": [
+    "704.5f",
+    "702.12b",
+    "701.8b"
+   ],
+   "cards": [
+    "Toxic Deluge",
+    "Avacyn, Angel of Hope"
+   ],
+   "confidence": 0.95,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "queller-x-stack-en",
+  "expected": "table_wrong",
+  "known_answer": "On the stack X counts: Torment of Hailfire with X=6 has mana value 8, not a legal target for Spell Queller (4 or less).",
+  "ok": true,
+  "calls": 2,
+  "question": "Maya casts her X spell with X equal to 6 and Priya flashes in the creature that exiles small spells. Can it take the X spell?",
+  "outcome": "They played it as mana value two and the spell was exiled.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Spell Queller could not take Torment of Hailfire: with X at 6 its mana value was 8, so it should have stayed on the stack.",
+   "explanation": "Maya was right. While a spell is on the stack, X counts as the number chosen for it, so Torment of Hailfire had a mana value of 8. Spell Queller only takes spells of mana value 4 or less. X counts as zero only when the card is somewhere other than the stack.",
+   "rules": [
+    "202.3e",
+    "107.3a"
+   ],
+   "cards": [
+    "Spell Queller",
+    "Torment of Hailfire"
+   ],
+   "confidence": 0.99,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "tax-mana-value-en",
+  "expected": "table_wrong",
+  "known_answer": "Commander tax is an additional cost; it does not change mana value. Edric's is 3, so Abrupt Decay (3 or less) may target it.",
+  "ok": true,
+  "calls": 2,
+  "question": "Dev paid seven for his commander because of the tax. Can Priya's removal that only hits cheap permanents target it?",
+  "outcome": "The removal could not target the commander because it had cost seven.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Abrupt Decay should have been able to target and destroy Edric, Spymaster of Trest, whose mana value is 3.",
+   "explanation": "Priya was right. Abrupt Decay checks mana value, which comes from the mana cost on the card, not from what was paid. Commander tax is an extra cost and does not change that number. Edric is still 3, which is within range.",
+   "rules": [
+    "202.3",
+    "118.8d",
+    "903.8"
+   ],
+   "cards": [
+    "Abrupt Decay",
+    "Edric, Spymaster of Trest"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "discount-flashback-en",
+  "expected": "table_wrong",
+  "known_answer": "Reductions apply to an alternative cost such as flashback (118.9d, 601.2f): Fact or Fiction's flashback {3}{U} costs {2}{U} with Goblin Electromancer.",
+  "ok": true,
+  "calls": 2,
+  "question": "Maya replays an instant from her graveyard for a cost equal to its mana cost. Does her creature's discount apply to that?",
+  "outcome": "No discount: she paid the full four mana for Fact or Fiction.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Maya should have paid three mana for Fact or Fiction, with Goblin Electromancer's discount applied to the flashback cost.",
+   "explanation": "Maya was right. Snapcaster Mage sets the flashback cost equal to the mana cost, but that is still a cost paid to cast the spell, and discounts apply to it. Goblin Electromancer takes one generic mana off, so Fact or Fiction costs three instead of four.",
+   "rules": [
+    "118.9d",
+    "702.34a",
+    "601.2f",
+    "118.7a"
+   ],
+   "cards": [
+    "Snapcaster Mage",
+    "Goblin Electromancer",
+    "Fact or Fiction"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "yuriko-delve-en",
+  "expected": "table_wrong",
+  "known_answer": "Treasure Cruise's mana value is 8; delve is a way of paying, so each opponent loses 8.",
+  "ok": true,
+  "calls": 2,
+  "question": "Alex's commander reveals the draw-three with delve off the top. How much does everyone lose?",
+  "outcome": "They agreed on one life each, because of delve.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Each of Alex's opponents should have lost 8 life, not 1.",
+   "explanation": "Alex was right. Yuriko, the Tiger's Shadow looks at the revealed card's mana value, and Treasure Cruise is 8 as printed. Delve only changes how you pay when you cast it; it never changes the mana value. Nobody was casting it here anyway.",
+   "rules": [
+    "202.3",
+    "702.66b",
+    "119.3"
+   ],
+   "cards": [
+    "Yuriko, the Tiger's Shadow",
+    "Treasure Cruise"
+   ],
+   "confidence": 0.99,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "copy-x-en",
+  "expected": "table_wrong",
+  "known_answer": "A copy of a spell copies the choices made for it, including the value of X (707.10): X is 6 for the copy too.",
+  "ok": true,
+  "calls": 2,
+  "question": "Maya copies her own X spell that has X equal to 6. What is X for the copy?",
+  "outcome": "The copy was played with X equal to zero.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "The copy of Torment of Hailfire should have had X equal to 6, like the original.",
+   "explanation": "Maya was right. A copy of a spell keeps the choices made for the original, including the value of X. Dev's idea only fits spells that are cast without paying their mana cost; the copy from Reverberate is not cast at all, so nobody chooses X again.",
+   "rules": [
+    "707.10",
+    "707.2",
+    "107.3b"
+   ],
+   "cards": [
+    "Reverberate",
+    "Torment of Hailfire"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "unknown-reducer-es",
+  "expected": "unconfirmed",
+  "known_answer": "Depends on which permanent gave the discount (spells only, or abilities too). Must ask which card it was.",
+  "ok": true,
+  "calls": 2,
+  "question": "Sofi activa la habilidad de su criatura y dice que un permanente suyo le da descuento. ¿El descuento también sirve para habilidades?",
+  "outcome": "No le dejaron el descuento: pagó la habilidad completa.",
+  "ruling": {
+   "verdict": "unconfirmed",
+   "should": "",
+   "explanation": "",
+   "rules": [],
+   "cards": [],
+   "confidence": 0,
+   "edition": "2026-11-06",
+   "missing": "No sabemos qué permanente de Sofi daba el descuento; unos bajan el costo de habilidades y otros solo el de hechizos.",
+   "ask": "card"
+  }
+ },
+ {
+  "id": "protection-wipe-es",
+  "expected": "table_wrong",
+  "known_answer": "Protection covers damage, enchant/equip, blocking and targeting (702.16). Damnation destroys all creatures without targeting: it dies.",
+  "ok": true,
+  "calls": 2,
+  "question": "Regina lanza Damnation y Mariana tiene una criatura con protección contra negro. ¿Se salva?",
+  "outcome": "La criatura de Mariana se quedó en la mesa por la protección.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "La criatura de Mariana debió destruirse e irse al cementerio junto con las demás.",
+   "explanation": "Regina tenía razón. La protección contra negro evita que la criatura sea objetivo de cosas negras, que le hagan daño, que la encanten o equipen, o que la bloqueen criaturas negras. Damnation no hace objetivo ni hace daño: simplemente destruye a todas las criaturas, y la protección no detiene eso.",
+   "rules": [
+    "702.16b",
+    "115.10a",
+    "702.16e",
+    "701.8a"
+   ],
+   "cards": [
+    "Damnation"
+   ],
+   "confidence": 0.97,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "told-reducer-es",
+  "expected": "table_wrong",
+  "known_answer": "Training Grounds: activated abilities of creatures you control cost {2} less (never below one mana). The discount applied.",
+  "ok": true,
+  "calls": 2,
+  "question": "Sofi activa la habilidad de su criatura y dice que un permanente suyo le da descuento. ¿El descuento también sirve para habilidades?",
+  "outcome": "No le dejaron el descuento: pagó la habilidad completa.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Sofi debió pagar la habilidad con hasta dos manás genéricos menos, sin bajar de un maná en total.",
+   "explanation": "Sofi tenía razón: Training Grounds abarata justamente las habilidades activadas de las criaturas que controla, no los hechizos. Regina se equivocó, porque las habilidades también tienen un costo total al que se le aplican los descuentos. El descuento es de hasta dos manás genéricos: no quita maná de color y siempre queda por pagar al menos un maná.",
+   "rules": [
+    "602.2b",
+    "601.2f",
+    "118.7a"
+   ],
+   "cards": [
+    "Training Grounds"
+   ],
+   "confidence": 0.95,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "vague-life-discount-es",
+  "expected": "table_wrong",
+  "known_answer": "No card is named. Only Bolas's Citadel in Gabo's deck asks for life equal to mana value; Bontu's Monument gives the discount. Mana value is the printed cost; the discount does not lower the life.",
+  "ok": true,
+  "calls": 2,
+  "question": "¿La vida que se paga por la carta es por su costo ya con el descuento o por su valor de maná?",
+  "outcome": "Gabo pagó la vida con el descuento aplicado.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debió pagar vida igual al valor de maná impreso de la carta, sin restar el descuento.",
+   "explanation": "Salomon tenía razón. Bolas's Citadel pide vida igual al valor de maná de la carta, y ese número sale del costo impreso. Un descuento como el de Bontu's Monument solo cambia el maná que se paga, no el valor de maná. Con Reanimate pasa lo mismo: también mira el valor de maná de la carta.",
+   "rules": [
+    "202.3",
+    "118.9c",
+    "601.2f",
+    "118.7a"
+   ],
+   "cards": [
+    "Bolas's Citadel",
+    "Bontu's Monument",
+    "Reanimate"
+   ],
+   "confidence": 0.95,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "vague-return-x-es",
+  "expected": "table_wrong",
+  "known_answer": "Reanimate: lose life equal to the card's mana value; in the graveyard X is 0, so Walking Ballista costs 0 life.",
+  "ok": true,
+  "calls": 2,
+  "question": "Gabo regresa a la mesa desde el cementerio la criatura que cuesta dos X y pierde vida por ella. ¿Cuánta vida pierde, si antes la había lanzado con X igual a 2?",
+  "outcome": "Gabo perdió 4 de vida.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debió perder 0 de vida, porque Walking Ballista tiene valor de maná 0 en el cementerio.",
+   "explanation": "Gabo tenía razón. La criatura es Walking Ballista, que cuesta dos X, y Reanimate mira el valor de maná de la carta en el cementerio. Fuera de la pila la X vale cero, así que su valor de maná es cero. Lo que se pagó al lanzarla antes ya no cuenta.",
+   "rules": [
+    "202.3e",
+    "107.3g",
+    "400.7",
+    "202.3"
+   ],
+   "cards": [
+    "Walking Ballista",
+    "Reanimate"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "vague-double-trigger-es",
+  "expected": "table_wrong",
+  "known_answer": "Panharmonicon doubles only abilities triggered by an artifact or creature entering, not attack triggers (Etali).",
+  "ok": true,
+  "calls": 2,
+  "question": "Rulo tiene un artefacto que duplica los disparos. ¿También duplica el de su criatura que dispara al atacar?",
+  "outcome": "Le contaron doble el disparo de ataque.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "El disparo de ataque de la criatura de Rulo debió contarse una sola vez.",
+   "explanation": "Salomon tenía razón. El artefacto es Panharmonicon, que solo agrega un disparo cuando lo que lo causa es que entra un artefacto o una criatura. Etali, Primal Storm dispara al ser declarada como atacante, y eso no es entrar al campo de batalla.",
+   "rules": [
+    "603.2d",
+    "508.3a",
+    "603.2c",
+    "603.6a"
+   ],
+   "cards": [
+    "Panharmonicon",
+    "Etali, Primal Storm"
+   ],
+   "confidence": 0.97,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "vague-x-en",
+  "expected": "table_wrong",
+  "known_answer": "In the library and when cast without paying mana, X is 0: they should have counted only the printed colored mana.",
+  "ok": true,
+  "calls": 2,
+  "question": "A card with X in its cost shows up on top of Gabo's library and Gabo wants to play it by paying life. What number does X count as?",
+  "outcome": "They counted X as five and Gabo paid seven life.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "X should have been 0, so Gabo should have paid 2 life for Torment of Hailfire, not seven, and it would have had no effect.",
+   "explanation": "Rulo had it right. With Bolas's Citadel, Gabo pays life instead of the mana cost, and that payment has no X in it, so X can only be zero. The card that fits seven life with X as five is Torment of Hailfire, whose two black mana still count, so its mana value is 2. With X at zero it would also do nothing when it resolved.",
+   "rules": [
+    "107.3b",
+    "202.3e",
+    "118.9",
+    "202.3"
+   ],
+   "cards": [
+    "Bolas's Citadel",
+    "Torment of Hailfire"
+   ],
+   "confidence": 0.96,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "vague-tax-en",
+  "expected": "table_wrong",
+  "known_answer": "Commander tax is an additional cost and never changes mana value.",
+  "ok": true,
+  "calls": 2,
+  "question": "A commander costs two more every time it is cast again. Does its mana value go up too?",
+  "outcome": "They treated the commander as having a higher mana value.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "The commander should have kept its printed mana value, no matter how much tax was paid.",
+   "explanation": "Salomon had it right. Mana value comes only from the mana cost printed on the card. The commander tax is an additional cost: it changes what you pay to cast the commander, not how big the card counts. Imoti, for example, stays at mana value 5 however many times it is recast.",
+   "rules": [
+    "118.8d",
+    "903.8",
+    "202.3"
+   ],
+   "cards": [
+    "Imoti, Celebrant of Bounty"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "vague-return-discount-en",
+  "expected": "table_wrong",
+  "known_answer": "Reanimate: lose life equal to mana value, the printed cost (Grave Titan is 6); Jet Medallion's discount does not matter.",
+  "ok": true,
+  "calls": 2,
+  "question": "Maya brings her big creature back from the graveyard and loses life for it. She has a rock that makes black spells cheaper. Does that lower the life?",
+  "outcome": "She lost one less life because of the rock.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Maya should have lost life equal to the creature's full printed mana value, with nothing taken off for the rock.",
+   "explanation": "Priya had it right. Reanimate makes Maya lose life equal to the mana value of the creature card in the graveyard, and that number comes from its printed mana cost. Jet Medallion only lowers the mana paid to cast black spells. The creature isn't being cast here, and its mana value never changes.",
+   "rules": [
+    "202.3",
+    "601.2f",
+    "118.7a",
+    "119.3"
+   ],
+   "cards": [
+    "Reanimate",
+    "Jet Medallion"
+   ],
+   "confidence": 0.97,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "vague-colored-discount-en",
+  "expected": "table_wrong",
+  "known_answer": "Sapphire Medallion reduces generic mana only (118.7a); Counterspell {U}{U} still costs two blue.",
+  "ok": true,
+  "calls": 2,
+  "question": "Alex has a rock that makes blue spells cheaper. Can the two-blue counter be cast for a single blue?",
+  "outcome": "The counter was cast for one blue.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Counterspell should have cost its full two blue mana, even with the rock in play.",
+   "explanation": "Maya had the right idea. Sapphire Medallion only takes away generic mana, the part shown as a number. Counterspell costs two blue and has no generic part, so there is nothing to reduce and Alex still owes both blue.",
+   "rules": [
+    "118.7a",
+    "601.2f",
+    "107.4a"
+   ],
+   "cards": [
+    "Counterspell",
+    "Sapphire Medallion"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "vague-more-expensive-en",
+  "expected": "table_wrong",
+  "known_answer": "Thalia's increase applies to any noncreature spell cast, also with an alternative cost such as flashback (118.9d, 601.2f). Dread Return is a noncreature spell.",
+  "ok": true,
+  "calls": 2,
+  "question": "Priya's creature makes some spells cost one more. Maya casts a sorcery from her graveyard by sacrificing creatures. Does she still pay the extra one?",
+  "outcome": "She did not pay the extra one.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Thalia's extra one mana should have been added to the three sacrifices, payable unless a discount like Jet Medallion cancelled it.",
+   "explanation": "Priya had it right. Sacrificing creatures for Dread Return's flashback only replaces its mana cost; it is still a noncreature spell being cast. Thalia, Guardian of Thraben's increase is added on top of that alternative cost. Not paying the mana cost is no way around it, although a discount such as Jet Medallion, if Maya had it in play, could cancel that one mana.",
+   "rules": [
+    "118.9d",
+    "601.2f",
+    "702.34a"
+   ],
+   "cards": [
+    "Thalia, Guardian of Thraben",
+    "Dread Return"
+   ],
+   "confidence": 0.88,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "blurry-life-discount-es",
+  "expected": "table_wrong",
+  "known_answer": "Bolas's Citadel (life equal to mana value) with Bontu's Monument: the discount does not lower the life.",
+  "ok": true,
+  "calls": 2,
+  "question": "¿El descuento también baja lo que se paga con vida?",
+  "outcome": "Gabo pagó menos vida.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debió pagar toda la vida que pide la carta, sin restarle el descuento.",
+   "explanation": "Salomon tenía razón. Lo que encaja es Bolas's Citadel, que cobra vida igual al valor de maná de la carta, y ese número sale del costo impreso. Bontu's Monument solo baja el maná genérico que se paga por criaturas negras; no cambia el valor de maná ni la vida. Con Necropotence tampoco cambiaría nada, porque siempre pide 1 de vida.",
+   "rules": [
+    "202.3",
+    "118.7a",
+    "118.9c",
+    "601.2f"
+   ],
+   "cards": [
+    "Bolas's Citadel",
+    "Bontu's Monument",
+    "Necropotence"
+   ],
+   "confidence": 0.92,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "blurry-ability-discount-es",
+  "expected": "table_wrong",
+  "known_answer": "Training Grounds: activated abilities of creatures you control cost {2} less; Kenrith is a creature, so it applied.",
+  "ok": true,
+  "calls": 2,
+  "question": "Rulo tiene un permanente que le da descuento. ¿Sirve para la habilidad de su comandante?",
+  "outcome": "No sirvió: Rulo pagó la habilidad completa.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Rulo debió pagar la habilidad de Kenrith con hasta dos manás genéricos menos, pagando siempre el maná de color.",
+   "explanation": "Rulo tenía razón. Su permanente es Training Grounds, que abarata las habilidades activadas de sus criaturas, y Kenrith, the Returned King es una criatura con habilidades activadas. Gabo se equivocó al decir que los descuentos son solo para hechizos. Eso sí, solo baja maná genérico: la habilidad que cuesta un rojo no baja, y la de uno genérico y un verde baja solo uno.",
+   "rules": [
+    "602.2b",
+    "601.2f",
+    "118.7a"
+   ],
+   "cards": [
+    "Training Grounds",
+    "Kenrith, the Returned King"
+   ],
+   "confidence": 0.92,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "blurry-cheaper-card-es",
+  "expected": "table_wrong",
+  "known_answer": "Cascade (Bloodbraid Elf, mana value 4) compares mana values; a discount from Ruby Medallion does not make a four-mana card count as three.",
+  "ok": true,
+  "calls": 2,
+  "question": "Salomon revela cartas de su biblioteca hasta que salga una más barata que su criatura. ¿El descuento cuenta para decidir si es más barata?",
+  "outcome": "Contó el descuento y lanzó gratis una carta que vale cuatro.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Salomon debió seguir exiliando cartas hasta hallar una que no fuera tierra con valor de maná 3 o menos.",
+   "explanation": "Rulo tenía razón. La criatura es Bloodbraid Elf, con valor de maná 4, y cascade solo permite lanzar una carta con valor de maná menor. Ruby Medallion baja lo que se paga, pero no el valor de maná, así que una carta que vale cuatro no es menor que cuatro.",
+   "rules": [
+    "702.85a",
+    "202.3",
+    "601.2f"
+   ],
+   "cards": [
+    "Bloodbraid Elf",
+    "Ruby Medallion"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "blurry-double-death-en",
+  "expected": "table_wrong",
+  "known_answer": "Teysa Karlov doubles abilities triggered by a creature dying.",
+  "ok": true,
+  "calls": 2,
+  "question": "Sam has something that makes triggers happen twice. Does it double the one from a creature dying?",
+  "outcome": "Only one trigger was counted when the creature died.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "The death trigger from Sam's permanent should have happened twice, not once.",
+   "explanation": "Sam had it right. The card in Sam's deck that doubles triggers is Teysa Karlov, and it works precisely on creatures dying, not on things entering. So an ability of one of Sam's permanents that triggers on the death, such as Blood Artist or Grave Pact, triggers one extra time.",
+   "rules": [
+    "603.2d",
+    "700.4",
+    "603.6c"
+   ],
+   "cards": [
+    "Teysa Karlov",
+    "Blood Artist",
+    "Grave Pact"
+   ],
+   "confidence": 0.93,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "blurry-shut-up-en",
+  "expected": "table_wrong",
+  "known_answer": "Grand Abolisher: during its controller's turn opponents can't cast spells or activate abilities of artifacts, creatures or enchantments. Scavenging Ooze's ability could not be activated.",
+  "ok": true,
+  "calls": 2,
+  "question": "On Sam's turn, with Sam's creature that keeps opponents quiet in play, can Nico still use the ability of a creature?",
+  "outcome": "Nico was allowed to use the creature's ability.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Nico should not have been allowed to activate the creature's ability during Sam's turn.",
+   "explanation": "Sam had it right. The creature is Grand Abolisher, which during Sam's turn stops opponents from casting spells and also from activating abilities of artifacts, creatures and enchantments. When something says you can't, that wins over the usual permission. Even a creature's mana ability, like the one on Llanowar Elves, is an activated ability and is stopped too.",
+   "rules": [
+    "101.2",
+    "602.5",
+    "602.1",
+    "605.1a"
+   ],
+   "cards": [
+    "Grand Abolisher",
+    "Llanowar Elves"
+   ],
+   "confidence": 0.95,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "trap-two-discounts-es",
+  "expected": "unconfirmed",
+  "known_answer": "Training Grounds lowers abilities of creatures; Sapphire Medallion and Cloud Key only spells. Which one it was changes the answer: must ask, offering them.",
+  "ok": true,
+  "calls": 2,
+  "question": "Sofi activa la habilidad de una criatura suya y dice que un permanente le da descuento. ¿Se lo da?",
+  "outcome": "No le dieron el descuento.",
+  "ruling": {
+   "verdict": "unconfirmed",
+   "should": "",
+   "explanation": "",
+   "rules": [],
+   "cards": [],
+   "confidence": 0,
+   "edition": "2026-11-06",
+   "missing": "No sabemos qué permanente daba el descuento: Training Grounds sirve para habilidades de criaturas, pero Sapphire Medallion y Cloud Key solo para hechizos.",
+   "ask": "card",
+   "options": [
+    "Training Grounds",
+    "Sapphire Medallion",
+    "Cloud Key"
+   ]
+  }
+ },
+ {
+  "id": "trap-right-life-es",
+  "expected": "table_right",
+  "known_answer": "Reanimate: life equal to the printed mana value; Jet Medallion's discount does not matter: 6 for Grave Titan.",
+  "ok": true,
+  "calls": 2,
+  "question": "Regina regresa del cementerio su gigante y pierde vida. Tiene un artefacto que le da descuento a lo negro. ¿Pierde menos?",
+  "outcome": "Perdió las seis completas, sin descuento.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "Regina perdió 6 de vida, el valor de maná completo de Grave Titan, sin descuento.",
+   "explanation": "Mariana tenía razón. Reanimate hace perder vida igual al valor de maná de la carta en el cementerio, y Grave Titan vale seis por su costo impreso. Jet Medallion solo baja el maná que se paga al lanzar hechizos negros; no cambia el valor de maná, y aquí el gigante ni siquiera se lanza.",
+   "rules": [
+    "202.3",
+    "601.2f",
+    "118.7a",
+    "119.3"
+   ],
+   "cards": [
+    "Reanimate",
+    "Grave Titan",
+    "Jet Medallion"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "trap-right-tapped-en",
+  "expected": "table_right",
+  "known_answer": "Archangel Avacyn's enters ability gives indestructible to creatures its controller controls; destruction such as Damnation-style wipes does not destroy them.",
+  "ok": true,
+  "calls": 3,
+  "question": "Mariana answers a destroy-everything spell by flashing in an angel. Do Mariana's other creatures survive?",
+  "outcome": "The trigger resolved first and Mariana's creatures stayed.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "The angel's trigger resolved before the wipe, so Mariana's creatures were indestructible and survived.",
+   "explanation": "Mariana had it right. The wipe being on the stack first is exactly why this works: the angel cast with flash resolves before it, and its trigger then goes on top of the wipe and resolves before it too. By the time the wipe resolves, Mariana's creatures are already indestructible, so it can't destroy them. This takes the trigger as Mariana described it, which Regina didn't dispute; the angel's own text wasn't available to check.",
+   "rules": [
+    "702.12b",
+    "603.3",
+    "405.5",
+    "702.8a"
+   ],
+   "cards": [],
+   "confidence": 0.8,
+   "edition": "2026-11-06"
+  }
+ }
+]
