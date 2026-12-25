@@ -1683,6 +1683,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const own = (legal[`t${j}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
       if (own.length) return own.filter((x) => inZone(x));
     }
+    // 400.7e, 603.6c: "whenever another creature dies, exile it" finds the card it became in the graveyard, as for "this"
+    // above: only the one it became then (one that left the graveyard since is a new object), never a token (it isn't there).
+    if (spec.quantifier === 'that' && !spec.zone && item.kind === 'triggered' && (effectKind === 'exile' || effectKind === 'bounce')) {
+      const died = context.iids?.length ? context.iids.filter((x) => context.lkis?.[x]) : context.iid && context.lki ? [context.iid] : [];
+      const there = died.filter((x) => zoneNow(x) === 'graveyard' && !isNewObject(x));
+      if (there.length) return there;
+    }
+    // "Exile it with a hit counter on it" (Mari, the Killing Quill): the counter goes on the card this item just exiled.
+    if (spec.quantifier === 'that' && !spec.zone && effectKind === 'add_counters') {
+      const put = (context.iids?.length ? context.iids : context.iid ? [context.iid] : []).filter((x) => moved[x] === 'exile');
+      if (put.length) return put;
+    }
     if (spec.quantifier === 'that' && context.iids?.length && (zone === 'battlefield' || context.iids.some((x) => inZone(x)))) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "Tap up to two target creatures and put a stun counter on each of them": every target of the effect before.
