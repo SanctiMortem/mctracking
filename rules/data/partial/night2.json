@@ -179,91 +179,6 @@
     }
    ]
   },
-  "d9f01177-2237-475e-ad91-114bfae077ce": {
-   "name": "Calix, Destiny's Hand",
-   "faces": [
-    {
-     "name": "Calix, Destiny's Hand",
-     "abilities": [
-      {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "loyalty",
-         "amount": 1
-        }
-       ],
-       "effects": [
-        {
-         "kind": "dig",
-         "who": "you",
-         "amount": 4,
-         "take": {
-          "upTo": 1,
-          "to": "hand",
-          "reveal": true,
-          "what": {
-           "quantifier": "a",
-           "noun": "card",
-           "types": [
-            "enchantment"
-           ]
-          },
-          "optional": true
-         },
-         "rest": "bottom_random"
-        }
-       ],
-       "isManaAbility": false,
-       "timing": "sorcery"
-      },
-      {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "loyalty",
-         "amount": -3
-        }
-       ],
-       "effects": [
-        {
-         "kind": "unparsed",
-         "text": "exile until another target permanent leaves"
-        }
-       ],
-       "isManaAbility": false,
-       "timing": "sorcery"
-      },
-      {
-       "kind": "activated",
-       "costs": [
-        {
-         "kind": "loyalty",
-         "amount": -7
-        }
-       ],
-       "effects": [
-        {
-         "kind": "return_from_graveyard",
-         "what": {
-          "quantifier": "each",
-          "zone": "graveyard",
-          "controller": "you",
-          "noun": "card",
-          "types": [
-           "enchantment"
-          ]
-         },
-         "to": "battlefield"
-        }
-       ],
-       "isManaAbility": false,
-       "timing": "sorcery"
-      }
-     ]
-    }
-   ]
-  },
   "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6": {
    "name": "Case of the Locked Hothouse",
    "faces": [
@@ -595,34 +510,6 @@
         }
        ],
        "isManaAbility": false
-      }
-     ]
-    }
-   ]
-  },
-  "9ea58595-fcb9-455c-9558-b6a3fb2b83c5": {
-   "name": "Karmic Justice",
-   "faces": [
-    {
-     "name": "Karmic Justice",
-     "abilities": [
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "unparsed",
-        "text": "opponent's spell or ability destroys a noncreature permanent you control"
-       },
-       "optional": true,
-       "effects": [
-        {
-         "kind": "destroy",
-         "what": {
-          "quantifier": "target",
-          "noun": "permanent",
-          "controller": "that_player"
-         }
-        }
-       ]
       }
      ]
     }
@@ -1050,74 +937,6 @@
     }
    ]
   },
-  "22fa2860-d746-4429-b7e3-3403bef27f7b": {
-   "name": "Midnight Crusader Shuttle",
-   "faces": [
-    {
-     "name": "Midnight Crusader Shuttle",
-     "abilities": [
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "attacks",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "choose_one",
-         "who": "defending_player",
-         "options": [
-          [
-           {
-            "kind": "sacrifice",
-            "who": "defending_player",
-            "what": {
-             "quantifier": "a",
-             "types": [
-              "creature"
-             ]
-            }
-           }
-          ],
-          [
-           {
-            "kind": "gain_control",
-            "what": {
-             "quantifier": "chosen",
-             "types": [
-              "creature"
-             ],
-             "controller": "defending_player"
-            },
-            "duration": "end_of_turn"
-           },
-           {
-            "kind": "tap",
-            "what": {
-             "quantifier": "that"
-            }
-           },
-           {
-            "kind": "unparsed",
-            "text": "that creature becomes an attacker, attacking that player"
-           }
-          ]
-         ]
-        }
-       ]
-      },
-      {
-       "kind": "keyword",
-       "name": "crew",
-       "param": "2",
-       "rule": "702.122"
-      }
-     ]
-    }
-   ]
-  },
   "a806f4ee-f48a-46c3-8772-5aaabebe4c7e": {
    "name": "Mindslaver",
    "faces": [
@@ -1312,66 +1131,6 @@
          "amount": 2
         }
        ]
-      }
-     ]
-    }
-   ]
-  },
-  "25443ea4-3177-4e29-a2b1-f3fee60b3205": {
-   "name": "Secret Invasion",
-   "faces": [
-    {
-     "name": "Secret Invasion",
-     "abilities": [
-      {
-       "kind": "keyword",
-       "name": "enchant",
-       "param": "creature you control",
-       "rule": "702.5"
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "enters",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "unparsed",
-         "text": "target other than the enchanted creature"
-        },
-        {
-         "kind": "becomes",
-         "what": {
-          "quantifier": "enchanted",
-          "types": [
-           "creature"
-          ]
-         },
-         "copyOf": {
-          "quantifier": "that"
-         },
-         "duration": "while_source_on_battlefield"
-        }
-       ]
-      },
-      {
-       "kind": "static",
-       "effect": {
-        "kind": "grant_all",
-        "what": {
-         "quantifier": "enchanted",
-         "types": [
-          "creature"
-         ]
-        },
-        "keywords": [
-         "ward {2}"
-        ],
-        "layer": "6"
-       }
       }
      ]
     }

@@ -283,6 +283,8 @@ export interface Delayed {
   /** The card whose effect made it (for its name; "until this leaves" watches it). */
   source: string | null;
   sourceName: string;
+  /** With `atOnce`, when what it waits for isn't its own permanent ("until target enchantment you control leaves", Calix): the permanent that exiled the cards. `source` is the one watched. */
+  exiledBy?: string | null;
   /** What it is, for its name on the stack and in "order your triggers" ("blitz: sacrifice it"); "delayed" when unset. */
   label?: string;
   event: TriggerEvent;

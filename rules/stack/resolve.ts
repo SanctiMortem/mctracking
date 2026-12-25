@@ -59,6 +59,10 @@ export interface TargetSlot {
 }
 
 const TARGETED_OBJECT = new Set(['target', 'up_to_target', 'another_target', 'any_number_target', 'up_to_another_target']);
+/** An effect that acts on, or counts, "that" object. */
+const SAYS_THAT = /"quantifier":"(?:that|one_of_those)"|"its_(?:controller|owner)"/;
+/** Words of an instruction left by hand that single out an object: what "it" means after them is that object. */
+const NAMES_OBJECT = /\b(?:target|choose|chosen|exile|reveal|return|create|copy|search|look at|put|mill|discard|sacrifice|gain control|separate|pile)/i;
 type WhoLike = Who | 'any_target' | 'target_player_or_planeswalker';
 
 /** 701.66a: "Earthbend N" targets a land you control, whether or not the record spells it out. */
@@ -90,6 +94,7 @@ function choiceVerb(e: Effect | null, spec: ObjectSpec): string {
     case 'destroy': case 'untap': case 'transform': return `${e.kind} {}`;
     case 'gain_control': return 'gain control of {}';
     case 'phase_out': return 'phase out {}';
+    case 'join_attack': return '{} joins the attack';
     case 'add_counters': return `${effectWords({ ...e, what: { quantifier: 'that' } }).replace(/ on it\b.*$/, '')} on {}`;
     case 'keyword_action': return `${e.name.replace(/_/g, ' ')} {}`;
     default: return 'choose';
@@ -242,6 +247,8 @@ function slotsAndAliases(effects: Effect[]): { slots: TargetSlot[]; aliases: Rec
     if (e.kind === 'move_counters' && TARGETED_OBJECT.has(e.from.quantifier) && TARGETED_OBJECT.has(e.to.quantifier)) {
       out.push({ slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.to, min: e.to.quantifier === 'up_to_target' ? 0 : 1, max: 1 });
     }
+    // "Exile target creature you don't control until target enchantment you control leaves": the second target.
+    if (e.kind === 'exile' && typeof e.until === 'object') out.push({ slot: `u${i}`, effectIndex: i, kind: 'object', spec: e.until.leaves, min: 1, max: 1 });
     // "Target creature you control deals damage equal to its power to target creature you don't control": the
     // creature dealing it is a second target (601.2c), chosen first as the words have it.
     if (e.kind === 'damage' && e.source && TARGETED_OBJECT.has(e.source.quantifier) && typeof e.to === 'object' && TARGETED_OBJECT.has(e.to.quantifier) && o === e.to) {
@@ -697,7 +704,7 @@ function fitsSpec(
     // The engine keeps every such link itself, so a card with none wasn't exiled with this (one exiled by hand is returned by hand).
     info.exiledWith = [
       ...Object.entries(extra.overlay.hidden ?? {}).filter(([, x]) => x === iid).map(([s]) => s),
-      ...(extra.overlay.delayed ?? []).filter((d) => d.source && d.objects.includes(iid)).map((d) => d.source!),
+      ...(extra.overlay.delayed ?? []).flatMap((d) => { const by = d.exiledBy === undefined ? d.source : d.exiledBy; return by && d.objects.includes(iid) ? [by] : []; }),
       // A leaves-the-battlefield trigger: what its source held as it left, and nothing a new object with its id holds now.
       ...(extra.context?.exiledWith ? (extra.context.exiledWith.includes(iid) && extra.sourceIid ? [extra.sourceIid] : [])
         : extra.overlay.exiledWith?.[iid] ? [extra.overlay.exiledWith[iid]] : []),
@@ -719,7 +726,7 @@ function fitsSpec(
     return o ? creatureTypes(o) : null;
   };
   const fit = fitsObject(checked, info, {
-    controller, sourceIid: extra.sourceIid ?? null, unsure, ...(extra.chosen ? { chosen: extra.chosen } : {}),
+    controller, sourceIid: extra.sourceIid ?? null, unsure, ...(checked.notHost ? { attachedTo: (extra.sourceIid && table.cards[extra.sourceIid]?.attachedTo) || null } : {}), ...(extra.chosen ? { chosen: extra.chosen } : {}),
     // "A creature that player controls": the player the item's trigger is about.
     ...(extra.context?.player !== undefined ? { thatPlayer: extra.context.player } : {}),
     // "with the same name as that creature": the object the item is about.
@@ -748,7 +755,7 @@ const FITS_KEYS = new Set([
   'controller', 'owner', 'is', 'stat', 'stats', 'hasCounter', 'noCounters', 'named', 'hasKeyword', 'lacksKeyword', 'anyOf',
   'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn',
   'ofChosen', 'notOfChosen', 'notThat',
-  'notThis', 'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
+  'notThis', 'notHost', 'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
   'lacksCounter', 'sameNameAs', 'notNamed', 'manaCostIn', 'notController', 'createdWith', 'attachedWith',
   'notSharesCreatureTypeWith', 'saddledThis',
 ]);
@@ -1540,6 +1547,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let lastCards: string[] = [];
   /** A reveal or a choice took nothing: "that card" is no card (not unknown). */
   let thatIsNothing = false;
+  /** An instruction before this one is by hand: what "it" / "that creature" means since is something the engine doesn't know. */
+  let thatUnread = false;
+  /**
+   * "Exile up to one target creature. This becomes a copy of that creature", with no target chosen: "that creature" is
+   * nothing. On a trigger about its own source it isn't the source (that would be "this").
+   */
+  const thatUnchosen = (i: number): boolean => !!context.iid && context.iid === item.source.iid && !(Array.isArray(lastAffected) && lastAffected.length) && lastAffected !== '@created'
+    && slots.some((s) => s.kind !== 'player' && (s.effectIndex < i || (s.effectIndex === i && afterOwnTarget))) && !legalTargets().length;
   /** The cards this item manifested or cloaked so far (701.40e: one at a time; "the creatures manifested this way"). */
   let manifestedHere: string[] = [];
   /** Set by "one of those": the set stays the same for the effects after it. */
@@ -1683,6 +1698,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const own = (legal[`t${j}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
       if (own.length) return own.filter((x) => inZone(x));
     }
+    if (spec.quantifier === 'that' && thatUnchosen(i)) return [];
     if (spec.quantifier === 'that' && context.iids?.length && (zone === 'battlefield' || context.iids.some((x) => inZone(x)))) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "Tap up to two target creatures and put a stun counter on each of them": every target of the effect before.
@@ -1812,7 +1828,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     manual(`${def?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays where it is (400.4a)`);
     return true;
   };
-  const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
+  const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; destroyBy?: SeatId; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
     const went: string[] = [];
     for (const iid of iids) {
@@ -2446,7 +2462,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let parent = -1;
   let looping = 0; // inside "for each …": all its passes are one event (608.2f)
   /** What follows is a later instruction than what this resolution did before it (608.2c). */
-  const nextStep = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, STEP, step++); };
+  // (What an instruction changed beside the table counts too: "creatures lose all abilities", then "destroy all creatures".)
+  const nextStep = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? []), ...out.overlayEvents]; if (before.length) mark(before, STEP, step++); };
   /** Inside an "if …" part: an effect before this one in it had a target of its own (it is in this slot). */
   let afterOwnTarget = false;
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
@@ -2551,12 +2568,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
 
   function one(e: Effect, i: number): void {
+    // A half-read ability: what "it" is was said by a part the engine can't do. Doing the rest to something else (its own
+    // source, what set it off) would be a guess: that part is by hand too.
+    if (thatUnread && !('effects' in e && e.kind !== 'delayed' && e.kind !== 'reflexive') && !('then' in e && e.kind === 'if') && SAYS_THAT.test(JSON.stringify(e))) return manual(effectWords(e) || e.kind.replace(/_/g, ' '));
     const outerKind = effectKind, outerEffect = effectNow, affectedBefore = lastAffected;
     effectKind = e.kind;
     effectNow = e;
     createdOk = e.kind === 'grant' || e.kind === 'pump' || e.kind === 'add_counters';
     if (out.shuffles?.length && readsLibrary(e)) shuffleNow();
-    try { oneEffect(e, i); } finally { effectKind = outerKind; effectNow = outerEffect; if (Array.isArray(lastAffected) && lastAffected !== affectedBefore && lastAffected.length) { if (!('effects' in e) && !('then' in e)) thatIsNothing = false; const cards = lastAffected.filter((x) => moved[x] && moved[x] !== 'battlefield' && moved[x] !== 'gone' && !table.cards[x]?.isToken); if (cards.length) lastCards = cards; } if (keepAffected) { lastAffected = keepAffected; keepAffected = null; } }
+    try { oneEffect(e, i); } finally { effectKind = outerKind; effectNow = outerEffect; if (Array.isArray(lastAffected) && lastAffected !== affectedBefore && lastAffected.length) { if (!('effects' in e) && !('then' in e)) { thatIsNothing = false; thatUnread = false; } const cards = lastAffected.filter((x) => moved[x] && moved[x] !== 'battlefield' && moved[x] !== 'gone' && !table.cards[x]?.isToken); if (cards.length) lastCards = cards; } if (keepAffected) { lastAffected = keepAffected; keepAffected = null; } }
   }
 
   function oneEffect(e: Effect, i: number): void {
@@ -2711,7 +2731,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!ctx.keywordsOf && iids.length > 1) return manual('destroy each matching permanent (check indestructible)');
         // 701.8: destroyed (regeneration may replace it, 701.15; "can't be regenerated" stops that).
         const dying = iids.filter((iid) => !kw(iid).includes('indestructible'));
-        moveEach(dying, 'graveyard', undefined, { destroy: true, ...(e.noRegenerate ? { noRegen: true } : {}) });
+        moveEach(dying, 'graveyard', undefined, { destroy: true, destroyBy: me, ...(e.noRegenerate ? { noRegen: true } : {}) });
         tally.destroyed_this_way += dying.length;
         tally.did = dying.length > 0;
         return;
@@ -2832,15 +2852,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // "Exile … until this leaves the battlefield" (610.3) / "until the next end step": comes back then.
           // 610.3b: if the source already left before this resolved (even if it is back: a new object, 400.7), nothing is exiled at all.
           if (e.until === 'source_leaves' && item.source.iid && !sourceOnBattlefield()) return;
+          // The same for "until target enchantment leaves": gone, or no legal target any more, and nothing is exiled.
+          const watched = typeof e.until === 'object' ? (legal[`u${i}`] ?? []).flatMap((t) => ('iid' in t && zoneNow(t.iid) === 'battlefield' ? [t.iid] : []))[0] : undefined;
+          if (typeof e.until === 'object' && !watched) return;
           moveEach(iids, 'exile');
           // 610.3: it comes back to the zone it was in (a card exiled from a hand returns to its owner's hand).
           const fromZone = e.what.zone && e.what.zone !== 'battlefield' ? e.what.zone : 'battlefield';
           const back: Effect[] = [fromZone === 'battlefield' ? { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: 'battlefield', underControlOf: 'its_owner' } : { kind: 'move', what: { quantifier: 'that' }, from: 'exile', to: fromZone as Zone }];
-          if (e.until === 'source_leaves') {
+          if (e.until === 'source_leaves' || watched) {
             registerDelayed({ on: 'leaves', what: { quantifier: 'this' } }, back, i);
             // 610.3: the return is a second one-shot effect right after the event, not a triggered ability.
             const made = out.overlayEvents[out.overlayEvents.length - 1];
-            if (made?.type === 'delayed_add') made.delayed.atOnce = true;
+            if (made?.type === 'delayed_add') { made.delayed.atOnce = true; if (watched) { made.delayed.exiledBy = made.delayed.source; made.delayed.source = watched; delete made.delayed.sourceLeft; } }
           }
           else registerDelayed({ on: 'step', step: 'end', whose: 'next' }, back, i);
           return;
@@ -3109,6 +3132,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           // 707.2: it becomes a copy of that object: its copiable values, with this effect's own "except" (707.9).
           const q = e.copyOf.quantifier;
           const from = TARGETED_OBJECT.has(q) && !TARGETED_OBJECT.has(e.what.quantifier) ? (legal[`t${i}`] ?? []).flatMap((x) => ('iid' in x ? [x.iid] : []))
+            : q === 'that' && thatUnchosen(i) ? []
             : q === 'that' ? (Array.isArray(lastAffected) && lastAffected.length ? lastAffected.slice(0, 1) : context.iid ? [context.iid] : firstTargetIid() ? [firstTargetIid()!] : [])
             : objects(e.copyOf, i, me, 'copy');
           if (from === null) return manual(`becomes a copy of ${describeSpec(e.copyOf)}`);
@@ -3239,7 +3263,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         const seat = who[0];
         // "Any number of …" (Protean Hulk): no count of its own; the limit is the total, if any (asked below).
-        const anyNumber = e.what.quantifier === 'any_number';
+        // (Told as "each", all of them: the same, since cards with a stated quality need never be found, 701.23b.)
+        const anyNumber = e.what.quantifier === 'any_number' || (e.what.quantifier === 'each' && e.countAmount === undefined && typeof e.what.count !== 'number');
         let n = e.countAmount !== undefined ? amount(e.countAmount) : typeof e.what.count === 'number' ? e.what.count : 1;
         if (n === null) return manual(`search for ${describeSpec(e.what)}`);
         const tmv = e.what.totalManaValue;
@@ -4220,6 +4245,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         }
         return;
       }
+      case 'join_attack': {
+        // 508.4: it becomes an attacking creature without having attacked (no attack triggers, no costs or restrictions).
+        const iids = objects(e.what, i);
+        const combat = combatNow ?? ctx.overlay?.combat;
+        if (iids === null || !combat) return iids?.length === 0 ? undefined : manual(effectWords(e));
+        // 506.3b: only a creature of the attacking player can be an attacking creature; one that already attacks stays as it is.
+        const join = iids.filter((iid) => zoneNow(iid) === 'battlefield' && (controlNow[iid] ?? ctx.charsOf?.(iid)?.controller ?? table.cards[iid].controller) === combat.attackingSeat
+          && !combat.attackers.some((a) => a.iid === iid) && /\bcreature\b/i.test(ctx.charsOf?.(iid)?.typeLine ?? typeLineOf(table, iid)));
+        if (!join.length) return;
+        const whom = attackWhom(e.whom);
+        if (!whom) return manual(effectWords(e));
+        combatNow = { ...combat, attackers: [...combat.attackers, ...join.map((iid) => ({ iid, ...whom, blockedBy: [], blocked: false }))] };
+        out.overlayEvents.push({ type: 'combat', combat: combatNow });
+        return;
+      }
       case 'phase_out': {
         // 702.26: they phase out (with what's attached to them), treated as though they don't exist
         // until their controller's next untap step. Not a zone change: nothing triggers.
@@ -4734,6 +4774,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       default:
+        if (e.kind === 'unparsed' && NAMES_OBJECT.test(e.text)) thatUnread = true;
         return manual(e.kind === 'unparsed' ? e.text : `${e.kind.replace(/_/g, ' ')} — do it by hand`);
     }
   }
@@ -4760,7 +4801,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (part) mark(all, PART, part);
     if (age) mark(all, AGE, age);
     // (Only when a card moved: with the same permanents there all along, the instructions hear the same abilities.)
-    if (step) { if (all.some((e) => 'type' in e && (e.type === 'move' || e.type === 'mill' || e.type === 'search_library'))) mark(all, STEP, step); else unmark(all, STEP); }
+    if (step) { const steps = [...all, ...out.overlayEvents]; if (all.some((e) => 'type' in e && (e.type === 'move' || e.type === 'mill' || e.type === 'search_library'))) mark(steps, STEP, step); else unmark(steps, STEP); }
   } catch (err) {
     if (err instanceof NeedsAnswer) {
       return { outcome: 'needs_answer', tableEvents: [], overlayEvents: [], stackEvents: [], manual: [], question: err.question };

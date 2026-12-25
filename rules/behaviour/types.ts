@@ -140,6 +140,8 @@ export interface ObjectSpec {
   anyOf?: ObjectSpec[];
   /** Not the card this ability is on ("up to two other target creatures" on a creature). */
   notThis?: boolean;
+  /** Not the permanent this Aura or Equipment is attached to ("target creature other than enchanted creature"). */
+  notHost?: boolean;
   /** Not the object the ability already picked ("each other creature" after "target creature"). */
   notThat?: boolean;
   /** Has at least one of these keywords. */
@@ -350,8 +352,10 @@ export type Effect =
   | { kind: 'damage'; to: ObjectSpec | Who | 'any_target' | 'target_player_or_planeswalker'; /** Number of targets when `to` is a string target ("up to two targets"). */ targets?: number; upTo?: boolean; amount: Amount; /** Default: this card. */ source?: ObjectSpec; /** "Divided as you choose among" the targets: each gets at least 1 (601.2d). */ divided?: boolean; /** "If a permanent dealt damage this way would die this turn, exile it instead." */ exileIfWouldDie?: boolean }
   | { kind: 'gain_life'; who: Who; amount: Amount }
   | { kind: 'lose_life'; who: Who; amount: Amount }
+  /** A creature already on the battlefield becomes an attacking creature (508.4: it never "attacked"), attacking `whom`. */
+  | { kind: 'join_attack'; what: ObjectSpec; whom: 'that_player' | 'chosen' }
   | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean; /** "Destroy one of them at random": one of the objects `what` names, picked by a die roll everyone sees. */ random?: boolean }
-  | { kind: 'exile'; what: ObjectSpec; /** "until this leaves the battlefield". */ until?: 'source_leaves' | 'end_of_turn' | 'next_end_step'; faceDown?: boolean }
+  | { kind: 'exile'; what: ObjectSpec; /** "until this leaves the battlefield". */ until?: 'source_leaves' | 'end_of_turn' | 'next_end_step' | /** "Until target enchantment you control leaves the battlefield": a second target, after `what` (610.3). */ { leaves: ObjectSpec }; faceDown?: boolean }
   | { kind: 'sacrifice'; who: Who; what: ObjectSpec }
   /**
    * Each of `who` chooses permanents to keep among their `among` (one choice per `keep` entry, each
@@ -550,6 +554,8 @@ export type TriggerEvent =
   | { on: 'becomes_target'; what: ObjectSpec; by?: 'spell' | 'ability' | 'spell_or_ability'; of?: 'you' | 'opponent' | 'any' }
   | { on: 'becomes_tapped' | 'untaps' | 'tapped_for_mana'; what: ObjectSpec; /** 'tapped_for_mana' only: the mana it was tapped for includes this symbol ("tap a land for {C}"). */ forMana?: string }
   | { on: 'discards' | 'mills'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec }
+  /** Destroyed by a spell's or ability's effect (701.8), never by damage or a state-based action; `by`: whose spell or ability (Karmic Justice). "That player" is its controller. */
+  | { on: 'destroyed'; what: ObjectSpec; by?: 'you' | 'opponent' | 'any' }
   | { on: 'sacrifices'; who: 'you' | 'opponent' | 'any'; what: ObjectSpec }
   | { on: 'token_created'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec }
   | { on: 'counter_placed'; counter?: string; what: ObjectSpec | Who; /** Who put them there. */ by?: 'you' | 'opponent' | 'any' }

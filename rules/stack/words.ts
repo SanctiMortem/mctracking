@@ -41,6 +41,9 @@ function quantity(s: ObjectSpec, body: string): string {
 }
 
 /** "a green creature you control", "each nonland permanent an opponent controls", "up to 2 target creatures", "it". */
+/** "third" (from the top). */
+const ordinalWord = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'][n - 1] ?? `${n}th`;
+
 export function specWords(s: ObjectSpec | undefined, many = false): string {
   if (!s) return 'it';
   if (s.quantifier === 'this') return 'this';
@@ -52,6 +55,11 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
     return n === 1 ? (s.min === 0 ? 'up to one of them' : 'one of them') : `${s.min === 0 ? 'up to ' : ''}${n} of them`;
   }
   const several = many || isMany(s) || s.quantifier === 'one_or_more';
+  // "Target ability you control from an enchantment source": the types are its source's, never the ability's own.
+  if (s.noun === 'ability' && (s.types?.length || s.anyTypes?.length)) {
+    const from = specWords({ quantifier: 'a', noun: 'permanent', ...(s.types ? { types: s.types } : {}), ...(s.anyTypes ? { anyTypes: s.anyTypes } : {}) });
+    return `${specWords({ ...s, types: undefined, anyTypes: undefined }, many)} from ${from} source`;
+  }
   if (s.position === 'top' && s.zone === 'library') return `the top card of ${s.controller === 'that_player' || s.owner === 'that_player' ? "that player's" : 'your'} library`;
   const bits: string[] = [];
   if (s.is?.length) bits.push(...s.is.filter((x) => x !== 'commander' && !(x === 'token' && (!s.noun || s.noun === 'permanent' || s.noun === 'token') && !s.types?.length && !s.anyTypes?.length)).map((x) => STATE[x] ?? x));
@@ -83,7 +91,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
     ...(s.hasKeyword ? [s.hasKeyword] : []),
     ...(s.hasCounter ? [`${s.hasCounter === 'any' ? 'a counter' : `a ${s.hasCounter} counter`} on it`] : []),
   ];
-  const stat = `${limits.length ? ` with ${limits.join(' and ')}` : ''}${s.lacksKeyword ? ` without ${s.lacksKeyword}` : ''}${s.ofChosen ? ` of the chosen ${s.ofChosen.replace('_', ' ')}` : ''}${s.exiledWith ? ' exiled with this' : ''}${s.enteredThisTurn ? ' that entered this turn' : ''}${s.saddledThis ? ' that saddled it this turn' : ''}${s.sharesCreatureTypeWith ? ` that share${several ? '' : 's'} a creature type with ${s.sharesCreatureTypeWith === 'commander' ? 'your commander' : s.sharesCreatureTypeWith === 'this' ? 'this' : 'it'}` : ''}`;
+  const stat = `${limits.length ? ` with ${limits.join(' and ')}` : ''}${s.lacksKeyword ? ` without ${s.lacksKeyword}` : ''}${s.ofChosen ? ` of the chosen ${s.ofChosen.replace('_', ' ')}` : ''}${s.notHost ? ' other than the one this is attached to' : ''}${s.exiledWith ? ' exiled with this' : ''}${s.enteredThisTurn ? ' that entered this turn' : ''}${s.saddledThis ? ' that saddled it this turn' : ''}${s.sharesCreatureTypeWith ? ` that share${several ? '' : 's'} a creature type with ${s.sharesCreatureTypeWith === 'commander' ? 'your commander' : s.sharesCreatureTypeWith === 'this' ? 'this' : 'it'}` : ''}`;
   const named = s.named?.length ? ` named ${orList(s.named)}` : '';
   // "A basic land card or a card named …": each alternative with its own description.
   const alts = s.anyOf?.length ? orList(s.anyOf.map((x, k) => specWords({ noun: s.noun, ...x, quantifier: 'a', count: undefined, zone: undefined }, several).replace(k ? /^$/ : /^an? /, ''))) : '';
@@ -94,7 +102,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const theirs = holder === 'that_player' ? "that player's" : holder === 'target_player' ? "target player's" : 'a';
   const where = s.zone === 'hand' && zoned ? ` ${card}${named} from ${yours ? 'your' : theirs === 'a' ? "a player's" : theirs} hand` : s.zone === 'graveyard' ? ` ${card}${named} from ${yours ? 'your' : theirs} graveyard` : s.zone === 'library' || s.zone === 'exile' ? ` ${card}${named}` : '';
   const each = s.countAmount !== undefined && !many ? `, where X is ${amountWords(s.countAmount)}` : '';
-  return `${q}${body}${where || named}${where ? '' : who}${stat}${each}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').replace(/\bcard cards\b/, 'cards').replace(/\bspell cards?\b/, several ? 'spells' : 'spell').trim();
+  return `${q}${body}${where || named}${where ? '' : who}${stat}${each}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').replace(/\bcards? cards\b/, 'cards').replace(/\bspell cards?\b/, several ? 'spells' : 'spell').trim();
 }
 
 /** "less than 5", "3 or less", "4 or greater": a limit as the card words it. */
@@ -220,6 +228,7 @@ export function pastEventWords(ev: Record<string, unknown> | undefined): string 
     case 'dies': return `${what('a creature')} died`;
     case 'leaves': return `${what('a permanent')} left the battlefield`;
     case 'put_into_graveyard': return `${what('a card')} was put into a graveyard${ev.from ? ` from ${String(ev.from).replace(/_/g, ' ')}` : ''}`;
+    case 'destroyed': return `${what('a permanent')} was destroyed by a spell or ability${ev.by === 'opponent' ? ' an opponent controls' : ev.by === 'you' ? ' you control' : ''}`;
     case 'sacrifices': return `${who} sacrificed ${what('a permanent')}`;
     case 'gains_life': return `${who} gained life`;
     case 'loses_life': return `${who} lost life`;
@@ -521,7 +530,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'move': {
         const from = e.what.zone ?? e.from;
         const it = specWords(from ? { ...e.what, zone: from, ...(e.what.controller || e.what.owner || e.optional === undefined ? {} : {}) } : e.what);
-        const to = e.to === 'battlefield' ? 'onto the battlefield' : e.to === 'hand' ? (e.what.quantifier === 'that' || e.what.controller === 'you' || e.what.owner === 'you' || from === 'library' ? 'into your hand' : "into its owner's hand") : e.to === 'library_bottom' ? "on the bottom of its owner's library" : e.to === 'library_top' ? "on top of its owner's library" : e.to === 'command' ? 'into the command zone' : `into the ${String(e.to).replace(/_/g, ' ')}`;
+        const to = e.to === 'battlefield' ? 'onto the battlefield' : e.to === 'hand' ? (e.what.quantifier === 'that' || e.what.controller === 'you' || e.what.owner === 'you' || from === 'library' ? 'into your hand' : "into its owner's hand") : e.to === 'library_bottom' ? "on the bottom of its owner's library" : e.nthFromTop && e.nthFromTop > 1 && (e.to === 'library_top' || e.to === 'library') ? `into its owner's library ${ordinalWord(e.nthFromTop)} from the top` : e.to === 'library_top' ? "on top of its owner's library" : e.to === 'command' ? 'into the command zone' : `into the ${String(e.to).replace(/_/g, ' ')}`;
         return `${e.optional ? 'you may ' : ''}put ${it} ${e.to === 'exile' ? 'into exile' : to}${stateWords(e)}${e.attacking ? ' and attacking' : ''}`;
       }
       case 'draw': case 'mill': { const [c, w] = countOfThings(e.amount, 'card'); return `${by(e.who, e.kind)} ${c}${w}`; }
@@ -536,10 +545,11 @@ function say(raw: Effect, st: WordsState): string {
       case 'sacrifice': return `${by(e.who, 'sacrifice')} ${e.what.quantifier === 'each' || e.what.quantifier === 'another_each' ? `all ${e.what.quantifier === 'another_each' ? 'other ' : ''}` : ''}${specWords({ ...e.what, controller: e.what.controller === 'you' && (e.who ?? 'you') !== 'you' ? undefined : e.what.controller }, e.what.quantifier === 'each' || e.what.quantifier === 'another_each')}`;
       case 'sacrifice_rest': return `${by(e.who, 'keep')} ${e.keep.map((k) => specWords({ ...k, controller: undefined })).join(' and ')}, then ${(e.who ?? 'you') === addressed ? 'sacrifice' : 'sacrifices'} all other ${specWords({ ...e.among, controller: undefined }, true)}`;
       case 'destroy': return `destroy ${what}${e.random ? ' (one at random)' : ''}`;
-      case 'exile': return `exile ${what}${e.faceDown ? ' face down' : ''}${e.until === 'source_leaves' ? ' until this leaves the battlefield' : e.until === 'next_end_step' ? ' until the next end step' : ''}`;
+      case 'exile': return `exile ${what}${e.faceDown ? ' face down' : ''}${e.until === 'source_leaves' ? ' until this leaves the battlefield' : typeof e.until === 'object' ? ` until ${specWords(e.until.leaves)} leaves the battlefield` : e.until === 'next_end_step' ? ' until the next end step' : ''}`;
       case 'bounce': return `return ${what} to ${e.to === 'hand' ? "its owner's hand" : `the ${String(e.to).replace('library_', '')} of its owner's library`}`;
       case 'tap': case 'untap': case 'regenerate': case 'transform': return `${e.kind} ${what}`;
       case 'phase_out': return `${does('phase')} out`;
+      case 'join_attack': return `${what} becomes an attacking creature, attacking ${e.whom === 'that_player' ? 'that player' : 'a player of your choice'}`;
       case 'turn_face_up': return `turn ${what} face up`;
       case 'turn_face_down': return `turn ${what} face down`;
       case 'counter_spell': return `counter ${what}`;
