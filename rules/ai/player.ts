@@ -1143,13 +1143,17 @@ export class AiPlayer implements Opponent {
     const go = this.trial(view, chars, ready).go;
     return lands.filter((i) => go.includes(i));
   }
-  /** With a table full of permanents, each land would make more of them for each of many triggers: enough (PLENTY). */
-  private landsBreed(view: TableState): boolean {
-    const mine = this.mineOf(view);
-    if (mine.length <= PLENTY) return false;
+  /** Its permanents that make a token each time a land enters: with many of them one more land is dozens of triggers. */
+  private breeders(view: TableState): number {
     const breeds = (i: string) => (this.now(view, i)?.faces[view.cards[i]?.faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'triggered' && (a.event.on === 'landfall' || (a.event.on === 'enters' && !!a.event.what.types?.includes('land'))) && flat(a.effects).some((e) => e.kind === 'create_token'));
-    return mine.filter(breeds).length >= 5;
+    return this.mineOf(view).filter(breeds).length;
   }
+  /** Has it enough on the table (PLENTY)? What would double with the next land counts twice more. */
+  private full(view: TableState): boolean {
+    const n = this.mineOf(view).length;
+    return n > PLENTY || (n > PLENTY / 3 && n + 2 * this.breeders(view) > PLENTY);
+  }
+  private landsBreed(view: TableState): boolean { return this.full(view) && this.breeders(view) >= 5; }
   /** The permanents it made creatures to attack with (`turn|iid`). */
   private madeToAttack = new Set<string>();
   /** The land being weighed as an attacker before it is animated (animateToAttack). */
@@ -2101,6 +2105,7 @@ export class AiPlayer implements Opponent {
     const holding = view.activeSeat === this.seat && only !== 'animate' && only !== 'lethal' && (view.step === 'main2' || landsLeft(ev, this.behaviourOf, this.seat) <= 0) && this.instantAnswers(view).some((x) => !x.free && this.payFor(view, x.iid) !== null);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
     const creatures = this.myCreatures(view, chars);
+    const breeds = this.landsBreed(view);
     for (const iid of view.players.flatMap((p) => p.zones.battlefield)) {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat || c.faceDown || (among && !among.has(iid))) continue;
@@ -2112,6 +2117,7 @@ export class AiPlayer implements Opponent {
         const key = `act:${iid}:${index}`;
         if (this.spent(view, key)) continue;
         if (a.kind !== 'activated' || a.isManaAbility) continue;
+        if (breeds && this.findsLand(a.effects)) continue;
         if ((a.zone ?? 'battlefield') !== 'battlefield') continue;
         // "Becomes a copy of the card it finds" is kept for combat, once the blocks are known (combatCopy).
         if (copiesFound(a.effects)) continue;
@@ -2463,7 +2469,8 @@ export class AiPlayer implements Opponent {
     let list = plays(this.host(view, s, chars));
     // Enough is enough: with this many permanents one more round of a loop wins nothing (and one whose tokens copy
     // themselves doubles the table each time), unless it takes something from the opponent.
-    if (this.mineOf(view).length > PLENTY) list = list.filter((p) => { const a = this.now(view, p.iid)?.faces[view.cards[p.iid]?.faceIndex ?? 0]?.abilities[p.index]; return a?.kind === 'activated' && flat(a.effects).some((e) => ['damage', 'lose_life', 'mill'].includes(e.kind)); });
+    const breeds = this.landsBreed(view);
+    if (this.full(view)) list = list.filter((p) => { if (breeds && p.food && landLine(chars(p.food)?.typeLine)) return false; const a = this.now(view, p.iid)?.faces[view.cards[p.iid]?.faceIndex ?? 0]?.abilities[p.index]; return a?.kind === 'activated' && flat(a.effects).some((e) => ['damage', 'lose_life', 'mill'].includes(e.kind)); });
     if (!list.length) return null;
     if (cast?.kind !== 'cast') return this.play(view, list[0]);
     const worth = this.castWorth(view, cast.iid);
@@ -2515,7 +2522,7 @@ export class AiPlayer implements Opponent {
         return this.play(view, { ...again.play, pay });
       }
     }
-    const best = combatPlays(this.host(view, s, chars), blocks).filter((p) => !p.food || this.mineOf(view).length <= PLENTY)[0];
+    const best = combatPlays(this.host(view, s, chars), blocks).filter((p) => !p.food || !this.full(view))[0];
     if (!best) return null;
     if (best.times > 1) this.boostLeft = { play: best, times: best.times - 1 };
     return this.play(view, best);

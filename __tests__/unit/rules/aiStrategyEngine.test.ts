@@ -158,7 +158,7 @@ describe('loops', () => {
       g.act({ kind: 'start', flow: 'auto' });
       return decide(g)?.kind;
     };
-    expect([at(6), at(61)]).toEqual(['play_land', 'pass']);
+    expect([at(6), at(23), at(61)]).toEqual(['play_land', 'pass', 'pass']);
   });
   it('life beyond what matters is no progress', () => {
     const g = scene([], ['Forest']);
