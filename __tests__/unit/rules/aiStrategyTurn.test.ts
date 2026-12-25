@@ -128,7 +128,16 @@ describe('the computer', () => {
   });
   it('keeps the unconditional answer from a mana elf, and spends it on a giant', () => {
     expect(decide(game(['Final Word'], F(1), ['Elf']))).not.toMatchObject({ kind: 'cast' });
-    expect(decide(game(['Final Word'], F(1), ['Giant']))).toMatchObject({ kind: 'cast' });
+    // (Bot council: an instant for a plain body waits, its mana kept, and is cast by the end of the other turn.)
+    const g = game(['Final Word'], F(1), ['Giant']), p = ai(g), giant = g.field('Giant', 1)[0];
+    g.act({ kind: 'pass_level', seat: 0, level: 'computer' });
+    expect(decide(g, p)).not.toMatchObject({ kind: 'cast' });
+    expect(p.reserved).toMatchObject({ cards: [g.hand('Final Word')] });
+    for (let i = 0; i < 40 && g.t.turn < 3 && g.t.players[1].zones.battlefield.includes(giant); i++) {
+      const a = p.decide(viewFor(g.t, 0)), q = g.question;
+      g.act(a ?? (q ? { kind: 'answer', seat: 1, answer: q.kind === 'choose_objects' ? [] : 0 } : { kind: 'pass', seat: 1 }));
+    }
+    expect(g.t.players[1].zones.battlefield).not.toContain(giant);
   });
   it('never pays more life than it has for a removal spell', () => {
     expect(decide(game(['Toll Doom'], F(1), ['Giant'], [6, 40]))).not.toMatchObject({ kind: 'cast' });

@@ -204,10 +204,10 @@ describe('filters', () => {
     expect(q.kind).toBe('search');
     const among = q.kind === 'search' ? q.among : [];
     expect(among.map((i) => g.t.defs[g.t.cards[i].defId].name).sort()).toEqual(['Elf', 'Elf', 'Ogre']);
-    g.act({ kind: 'answer', seat: 0, answer: among });
-    // The second Elf has a name already taken: it stays in the library.
+    // Both Elves share a name: that choice can't be made (608.2d); the question stays and one of them is found.
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: among })).toMatch(/different names/);
+    g.act({ kind: 'answer', seat: 0, answer: among.filter((i, k) => among.findIndex((j) => g.t.cards[j].defId === g.t.cards[i].defId) === k) });
     expect(names(g, 'hand').sort()).toEqual(['Elf', 'Ogre']);
-    expect(g.snap.notes.join(' ')).toMatch(/different names/);
   });
 
   it('"an artifact card with mana cost {0} or {1}": the printed cost, not the mana value (a land has none)', () => {
@@ -236,14 +236,14 @@ describe('filters', () => {
     expect(names(g, 'battlefield', 1)).toEqual(['Ogre']);
   });
 
-  it('keeping more than the total allows is put right and said', () => {
+  it('keeping more than the total allows is refused and asked again (608.2d)', () => {
     const SLAUGHTER = spell('Spell', [{ kind: 'sacrifice_rest', who: 'you', among: { quantifier: 'each', types: ['creature'] }, keep: [{ quantifier: 'any_number', types: ['creature'], totalPower: { op: '<=', value: 4 } }] }]);
     const g = new LiveTable(CARDS, [['Spell', 'Bear', 'Ogre']], { Spell: SLAUGHTER }).put(0, 'Bear', 'Ogre').act({ kind: 'start' });
     cast(g, 'Spell');
     g.act({ kind: 'pass', seat: 0 });
-    g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear')[0], g.field('Ogre')[0]] });
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [g.field('Bear')[0], g.field('Ogre')[0]] })).toMatch(/total power 4 or less/);
+    g.act({ kind: 'answer', seat: 0, answer: [g.field('Bear')[0]] });
     expect(names(g, 'battlefield')).toEqual(['Bear']);
-    expect(g.snap.notes.join(' ')).toMatch(/more than total power 4/);
   });
 
   it('"tokens created with this": only the tokens its own ability made', () => {

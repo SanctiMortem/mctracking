@@ -13,8 +13,10 @@ import { twinsAmong } from '@/game/tokenGroups';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { plainWords } from './askWords';
+import { whyWords } from './refusalWords';
 import { BoardCard } from './BoardCard';
 import { cardName } from './combatMarks';
+import { ManaText } from './ManaText';
 import type { PtView } from './pt';
 import { TurnButton } from './RulesPanel';
 import { tableStyles } from './Sheet';
@@ -26,7 +28,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
   const { ask, pairs, pile } = pick;
   if (!ask || !pick.active) return null;
   const several = ask.kind === 'attack' && ask.targets.length > 1;
-  const reasons = Object.entries(ask.forced).map(([, why]) => plainWords(why));
+  const reasons = Object.entries(ask.forced).map(([, why]) => whyWords(plainWords(why)));
   const hint = ask.kind === 'block' ? tw(pick.blocker ? 'pick.hintAttacker' : Math.max(...ask.among.map((id) => ask.options[id].length)) > 1 ? 'pick.hintBlock' : 'pick.hintBlockOne') : several ? tw('pick.hintSeveral') : tw('pick.hintAttack');
   // Blocks: who attacks you, as small cards here by the thumb; your own creatures keep the whole table.
   const combat = (state.rules as { overlay?: { combat?: { attackers: { iid: string; defender: number }[] } | null } } | undefined)?.overlay?.combat;
@@ -36,7 +38,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
       <View style={styles.row}>
         <View style={styles.words}>
           <Text style={styles.title} numberOfLines={1}>{ask.kind === 'attack' ? tw('ask.attack') : tw('ask.block')}</Text>
-          <Text style={styles.hint} numberOfLines={2}>{hint}</Text>
+          <ManaText style={styles.hint} numberOfLines={2}>{hint}</ManaText>
         </View>
         <Pressable onPress={pick.openList} accessibilityRole="button" accessibilityLabel={tw('pick.listA11y')} testID="pick-list" style={({ pressed }) => [styles.list, pressed && styles.pressed]}>
           <Text style={styles.listText}>{tw('pick.list')}</Text>
@@ -44,14 +46,17 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
       </View>
       {ask.problem ? <Text style={styles.problem} numberOfLines={4} accessibilityRole="alert">{tw('pick.refused', { why: ask.problem })}</Text> : null}
       {!ask.problem && reasons.length ? <Text style={styles.why} numberOfLines={3} testID="pick-forced">{[...reasons.slice(0, 2), ...(reasons.length > 2 ? [tw('pick.more', { n: reasons.length - 2 })] : [])].map((r) => `⚔ ${r}`).join('\n')}</Text> : null}
+      {pick.why ? <Text style={styles.problem} numberOfLines={3} accessibilityRole="alert" testID="pick-why">{pick.why}</Text> : null}
+      {!several && ask.targets[0]?.tax ? <ManaText style={styles.why} numberOfLines={2} testID="pick-tax">{ask.targets[0].tax}</ManaText> : null}
       {several ? (
         <View style={styles.chips}>
           {ask.targets.map((t) => {
             const n = [...pairs.values()].filter((k) => k === t.key).length;
             const on = pick.to === t.key;
             return (
-              <Pressable key={t.key} onPress={() => pick.target(t.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={tw('pick.targetA11y', { name: t.name, n })} testID={`pick-target-${t.key}`} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
+              <Pressable key={t.key} onPress={() => pick.target(t.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${tw('pick.targetA11y', { name: t.name, n })}${t.tax ? `. ${t.tax}` : ''}`} testID={`pick-target-${t.key}`} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
                 <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>{n ? `${t.name} · ${n}` : t.name}</Text>
+                {t.tax ? <ManaText style={[styles.tax, on && styles.chipTextOn]} numberOfLines={2}>{t.tax}</ManaText> : null}
               </Pressable>
             );
           })}
@@ -118,6 +123,7 @@ const createStyles = tableStyles((T) => ({
   chipOn: { backgroundColor: T.accent, borderColor: T.accent },
   chipText: { fontFamily: T.fontMedium, color: T.text, fontSize: 13 },
   chipTextOn: { color: T.onAccent },
+  tax: { fontFamily: T.font, color: T.muted, fontSize: 11 },
   pile: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 12 },
   step: { width: 44, height: 44, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: T.raised },
   stepText: { fontFamily: T.fontMedium, color: T.text, fontSize: 20 },

@@ -72,6 +72,11 @@ it('attacked: it waits; the block is asked, never answered; it is off once the t
   p.sync();
   expect(g.snap.pending?.text).toMatch(/block/);
   g.act({ kind: 'answer', seat: 0, answer: [] });
+  if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 });
+  p.sync();
+  // After blocks (509.4) he still could respond to the attack: it waits there too, and goes on once he passes.
+  expect([g.t.step, g.snap.stack.priority, passTurnStop(g.t, g.snap)]).toEqual(['declare_blockers', 0, 'attacked']);
+  g.act({ kind: 'pass', seat: 0 });
   for (let i = 0; i < 30 && g.t.activeSeat === 1; i++) { const q = g.snap.pending; if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 }); p.sync(); }
   expect(g.t.activeSeat).toBe(0);
   expect(p.now()).toMatchObject({ offered: false, on: false });

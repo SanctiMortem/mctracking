@@ -38,7 +38,7 @@ for (const line of zlib.gunzipSync(fs.readFileSync(path.join(GEN, bulk))).toStri
 }
 
 /** Event kinds the detector can match (anything else falls to `default: return false`). */
-const SEEN = new Set(['any_of', 'enters', 'landfall', 'dies', 'leaves', 'put_into_graveyard', 'step', 'cast', 'draws', 'gains_life', 'loses_life', 'token_created', 'sacrifices', 'tapped_for_mana', 'land_played', 'becomes_tapped', 'untaps', 'counter_placed', 'discards', 'attacks', 'attack_declared', 'player_attacked', 'blocks', 'becomes_blocked', 'deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'keyword_action', 'chapter', 'cycles', 'level_reached', 'room']);
+const SEEN = new Set(['any_of', 'enters', 'landfall', 'dies', 'leaves', 'put_into_graveyard', 'step', 'cast', 'draws', 'gains_life', 'loses_life', 'token_created', 'sacrifices', 'destroyed', 'tapped_for_mana', 'land_played', 'becomes_tapped', 'untaps', 'counter_placed', 'discards', 'attacks', 'attack_declared', 'player_attacked', 'blocks', 'becomes_blocked', 'deals_combat_damage_to_player', 'deals_damage', 'dealt_damage', 'keyword_action', 'chapter', 'cycles', 'level_reached', 'room']);
 
 const triggerLines = (text: string | undefined) => (text ?? '').split('\n').map((l) => l.replace(/\([^)]*\)/g, '').trim())
   .filter((l) => /^(When|Whenever|At)\b/.test(l) || /—\s*(When|Whenever|At)\b/.test(l));

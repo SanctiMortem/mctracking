@@ -17,6 +17,7 @@ import type { TableEvent, TableState } from '@/game';
 import { isPlaceholder } from '@/game/view';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
+import { ManaText } from './ManaText';
 import { HitFloat, DamageHits, useCombatLook } from './combatLook';
 import { BoardCard } from './BoardCard';
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
@@ -47,6 +48,8 @@ export interface TableSeats {
 interface Props {
   state: TableState;
   deckName: string;
+  /** Rules engine on: the rules permanents put on each player, among their badges. */
+  behaviourOf?: BehaviourOf;
   seats?: TableSeats;
   /** The seat whose board the camera was last sent to (its chip is marked; a tap on it opens the details). */
   watching: number | null;
@@ -62,7 +65,7 @@ interface Props {
 /** Board index → server seat (the board swaps 0 and mySeat). */
 const toServer = (i: number, mySeat: number) => (i === 0 ? mySeat : i === mySeat ? 0 : i);
 
-export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, watching, onWatch, onDetails, onLife, undo, column }: Props) {
+export const PlayersRow = memo(function PlayersRow({ state, deckName, behaviourOf, seats, watching, onWatch, onDetails, onLife, undo, column }: Props) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -80,7 +83,7 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
       {others.length === 0 ? (
         <View style={[styles.titleBlock, column && styles.titleColumn]}>
           <Text style={styles.deckName} numberOfLines={1}>{deckName || 'Goldfish'}</Text>
-          <Text style={styles.turn} numberOfLines={1}>{mulligan ? tw('players.mulligan') : (fish ? tw('players.goldfish', { life: fish.life }) + (fish.poison ? ` (${fish.poison} poison)` : '') : tw('players.turnN', { n: state.turn }))}</Text>
+          <Text style={styles.turn} numberOfLines={1}>{mulligan ? tw('players.mulligan') : (fish ? tw('players.goldfish', { life: fish.life }) + (fish.poison ? ` (${tw('players.poison', { n: fish.poison })})` : '') : tw('players.turnN', { n: state.turn }))}</Text>
         </View>
       ) : (
         <Chips column={!!column}>
@@ -99,11 +102,11 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
                   <Text style={styles.life}>{p.life}</Text>
                 </View>
                 {calm && hits.get(`seat:${p.seat}`) ? <HitFloat key={hits.get(`seat:${p.seat}`)!.key} n={hits.get(`seat:${p.seat}`)!.n} /> : null}
-                <ChipBadges state={state} seat={p.seat} />
+                <ChipBadges state={state} seat={p.seat} behaviourOf={behaviourOf} />
                 <View style={styles.line}>
                   {/* Their hand is shown to this phone: an eye (the cards are in their details). */}
                   {p.zones.hand.some((iid) => !isPlaceholder(iid)) ? <Feather name="eye" size={12} color={T.accent} accessibilityLabel={tw('handShown.mark', { name: p.name })} testID={`hand-eye-${p.seat}`} /> : null}
-                  <Text style={styles.small} numberOfLines={1}>{p.poison > 0 ? tw('players.poison', { n: p.poison }) : tw('players.cards', { n: hand })}</Text>
+                  <Text style={styles.small} numberOfLines={1}>{p.poison > 0 ? tw('sp.handPoison', { n: hand, p: p.poison }) : tw('players.cards', { n: hand })}</Text>
                   {p.lost ? <Text style={styles.small}>{tw('players.lost')}</Text>
                     : mulligan && p.kept ? <Text style={styles.tagTurn}>{tw('players.kept')}</Text>
                     : acting ? <Text style={styles.tagAct}>{tw('players.toAct')}</Text>
@@ -139,9 +142,9 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
 
 /** One player's details, from a second tap on their chip: everything the wide strip used to show, and the commander damage steppers. */
 /** S-10: an opponent's monarch, initiative, counters and effects on their chip, a few glyphs and "+N"; the details sheet has the words. */
-function ChipBadges({ state, seat }: { state: TableState; seat: number }) {
+function ChipBadges({ state, seat, behaviourOf }: { state: TableState; seat: number; behaviourOf?: BehaviourOf }) {
   const styles = useThemedStyles(createStyles);
-  const all = playerBadges(state, seat);
+  const all = playerBadges(state, seat, behaviourOf);
   if (!all.length) return null;
   const { shown, more } = chipBadges(all);
   return (
@@ -187,17 +190,17 @@ export function PlayerDetailSheet({ state, seat, read, seats, dispatch, onWatch,
   const def = card ? state.defs[card.defId] : undefined;
   const close = () => { setReading(null); onClose(); };
   return (
-    <Sheet visible title={who.name} subtitle={`${who.life} life`} onClose={close}>
+    <Sheet visible title={who.name} subtitle={tw('st.lifeLine', { n: who.life })} onClose={close}>
       {card ? (
         <>
           <View style={styles.readCard}><BoardCard def={def} card={card} width={240} large /></View>
-          {def?.oracleText ? <Text style={styles.readText}>{def.oracleText}</Text> : null}
+          {def?.oracleText ? <ManaText style={styles.readText}>{def.oracleText}</ManaText> : null}
           <SheetAction label={tw('players.back')} onPress={() => setReading(null)} />
         </>
       ) : (
         <>
           <PlayerTurnRow state={state} seat={who.seat} behaviourOf={behaviourOf} />
-          <OpponentStrip state={state} mySeat={seats?.mySeat ?? 0} connected={seats?.connected ?? state.players.map((p) => p.seat)} only={who.seat} onRead={setReading} onZone={(s, zone) => { close(); onZone(s, zone); }} />
+          <OpponentStrip state={state} mySeat={seats?.mySeat ?? 0} connected={seats?.connected ?? state.players.map((p) => p.seat)} only={who.seat} behaviourOf={behaviourOf} onRead={setReading} onZone={(s, zone) => { close(); onZone(s, zone); }} />
           <SheetAction label={tw('players.lookBoard')} onPress={() => { close(); onWatch(who.seat); }} />
           {onExileTop && !who.lost ? <SheetAction label={tw('mayPlay.exileTopOf', { name: who.name })} hint={tw('mayPlay.exileTopHint')} disabled={!who.zones.library.length} onPress={() => { close(); onExileTop(who.seat); }} /> : null}
           {onByHand ? <SheetAction label={tw('byHand.playerMenu')} hint={tw('byHand.playerMenuHint')} onPress={() => { close(); onByHand(who.seat); }} /> : null}

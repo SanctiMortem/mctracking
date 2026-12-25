@@ -1,11 +1,12 @@
 /**
  * "This turn", one compact row in a player's sheet (S-14, S-15): spells cast (with the table's total, for
  * storm), life gained and lost, creatures that died, whether they attacked, lands left to play of those
- * allowed, and the maximum hand size when it isn't seven. Icons with numbers; each says itself in words to a
- * screen reader. Nothing with the rules engine off. See playerInfo.ts.
+ * allowed, and the maximum hand size when it isn't seven. Icons with numbers; a tap says one in words (a
+ * screen reader reads them all). Nothing with the rules engine off. See playerInfo.ts.
  */
 import { Feather } from '@expo/vector-icons';
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import type { SeatId, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -37,18 +38,20 @@ export function PlayerTurnRow({ state, seat, behaviourOf }: { state: TableState;
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const items = turnItems(state, seat, behaviourOf);
+  const [said, setSaid] = useState<string | null>(null);
   if (!items.length) return null;
   return (
     <View style={styles.wrap} testID={`this-turn-${seat}`}>
       <Text style={styles.title}>{tw('playerInfo.thisTurn')}</Text>
       <View style={styles.row}>
         {items.map((i) => (
-          <View key={i.key} style={styles.chip} accessible accessibilityLabel={i.words} testID={`this-turn-${i.key}`}>
+          <Pressable key={i.key} onPress={() => setSaid((k) => (k === i.key ? null : i.key))} hitSlop={8} style={[styles.chip, said === i.key && styles.on]} accessibilityRole="button" accessibilityLabel={i.words} testID={`this-turn-${i.key}`}>
             {i.glyph ? <Text style={[styles.glyph, { color: T.text }]}>{i.glyph}</Text> : i.icon ? <Feather name={i.icon} size={12} color={T.text} /> : null}
             <Text style={styles.text}>{i.text}</Text>
-          </View>
+          </Pressable>
         ))}
       </View>
+      {items.some((i) => i.key === said) ? <Text style={styles.said} testID="this-turn-said">{items.find((i) => i.key === said)!.words}</Text> : null}
     </View>
   );
 }
@@ -58,6 +61,8 @@ const createStyles = tableStyles((T) => ({
   title: { fontFamily: T.fontMedium, color: T.muted, fontSize: 12 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
+  on: { borderColor: T.accent },
+  said: { fontFamily: T.font, color: T.text, fontSize: 13 },
   glyph: { fontFamily: MANA_FONT, fontSize: 12 },
   text: { fontFamily: T.fontMedium, color: T.text, fontSize: 12 },
 }));

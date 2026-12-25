@@ -16,12 +16,14 @@ import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO } from './BoardCard';
+import { castFromHand } from './castFromHand';
 import { DraggableCard, useDrag } from './DragLayer';
 import { HandTrack, useHandScroll } from './HandTrack';
 import { tableStyles } from './Sheet';
 import { fanCardWidth, liftScale, openingCardWidth } from './tableLayout';
 import { Z } from './layers';
 import { useOutside } from './outside';
+import { tw } from './words';
 
 /** How much of each covered card shows. */
 const SHOW = 0.46;
@@ -121,6 +123,7 @@ export function HandFan({ state, seat, selected, picks, locked, onClose, onSelec
   );
 
   const sel = selected && ids.includes(selected) ? selected : null;
+  const casting = castFromHand(state, seat);
 
   return (
     <View ref={zoneRef} onLayout={onLayout} style={styles.wrap} pointerEvents="box-none" testID="hand-fan" {...outside}>
@@ -146,8 +149,9 @@ export function HandFan({ state, seat, selected, picks, locked, onClose, onSelec
               ]}
             >
               <DraggableCard iid={id} width={cardW * 0.7} onTap={onTap} onLongPress={onMore} draggable={!locked} handScroll={handScroll}>
-                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={lifted ? bigW : cardW} peek large selected={lifted || picked} dimmed={!picks && barred?.has(id)} />
+                <BoardCard def={shownDef(state, state.cards[id])} card={state.cards[id]} width={lifted ? bigW : cardW} peek large selected={lifted || picked} dimmed={!picks && (casting.has(id) || barred?.has(id))} />
                 {lifted && !picks && barred?.has(id) ? <View style={styles.barred} pointerEvents="none" testID={`hand-barred-${id}`}><Text style={styles.barredText} numberOfLines={4}>{barred.get(id)}</Text></View> : null}
+                {casting.has(id) ? <View style={styles.onStack} pointerEvents="none" testID={`hand-on-stack-${id}`}><Text style={styles.onStackText} numberOfLines={2}>{tw('sr.onStack')}</Text></View> : null}
                 {tags.has(id) ? <View style={styles.elsewhere} pointerEvents="none" testID={`hand-elsewhere-${id}`}><Text style={styles.elsewhereText} numberOfLines={2}>{tags.get(id)}</Text></View> : null}
               </DraggableCard>
             </View>
@@ -165,6 +169,9 @@ const createStyles = tableStyles((T) => ({
   // A card from elsewhere: a gold tag over its top edge (whose it is, until when).
   elsewhere: { position: 'absolute' as const, left: 4, right: 4, top: 4, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 6, backgroundColor: T.accent },
   elsewhereText: { fontFamily: T.fontMedium, color: T.onAccent, fontSize: 10, textAlign: 'center' as const },
+  // Being cast: still in the hand until it resolves.
+  onStack: { position: 'absolute' as const, left: 4, right: 4, top: 4, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 6, backgroundColor: T.priority },
+  onStackText: { fontFamily: T.fontMedium, color: T.onPriority, fontSize: 11, textAlign: 'center' as const },
   // A card a "can't cast" rule stops: why, over its lower half (the card itself is dimmed).
   barred: { position: 'absolute' as const, left: 4, right: 4, bottom: 6, paddingHorizontal: 6, paddingVertical: 4, borderRadius: 6, backgroundColor: T.raised, borderWidth: 1, borderColor: T.danger },
   barredText: { fontFamily: T.fontMedium, color: T.text, fontSize: 11, textAlign: 'center' as const },

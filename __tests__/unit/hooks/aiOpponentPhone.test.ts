@@ -79,11 +79,12 @@ describe('a game against the computer on the phone', () => {
   it('after an undo the computer waits longer before moving again', () => {
     const { result } = setup(landless);
     act(() => { result.current.game.dispatch({ type: 'keep', seat: 0 }); });
-    const before = result.current.solo.state.seq;
     act(() => { jest.advanceTimersByTime(AI_SHOWN_MS + 10); });
     expect(result.current.solo.state.players[1].mulligans).toBe(1);
+    // Undo goes back to where you had something to decide (your own keep), not to the computer about to do it again.
     act(() => { result.current.solo.undo(); });
-    expect(result.current.solo.state.seq).toBe(before);
+    expect(result.current.solo.state.players.map((p) => [p.kept, p.mulligans])).toEqual([[false, 0], [false, 0]]);
+    act(() => { result.current.game.dispatch({ type: 'keep', seat: 0 }); });
     act(() => { jest.advanceTimersByTime(AI_SHOWN_MS + 10); });
     expect(result.current.solo.state.players[1].mulligans).toBe(0); // still waiting
     act(() => { jest.advanceTimersByTime(AI_AFTER_UNDO_MS); });

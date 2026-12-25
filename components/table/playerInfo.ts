@@ -45,6 +45,7 @@ export function effectWords(e: PlayerEffect): { chip: string; line: string } | n
     try { what = specWords(e.entersTapped, true); } catch { what = ''; }
     parts.push({ chip: tw('playerInfo.tappedChip'), line: tw('playerInfo.entersTapped', { what: what || tw('playerInfo.permanents') }) });
   }
+  if (e.exiledInstead) parts.push({ chip: tw('playerInfo.exiledChip'), line: tw('playerInfo.exiledInstead') });
   const r = e.rule as { kind?: string; what?: Parameters<typeof specWords>[0]; delta?: string } | undefined;
   if (r?.kind === 'cost_change') {
     let what = '';
@@ -66,7 +67,7 @@ export function chipBadges(badges: PlayerBadge[], max = 3): { shown: PlayerBadge
 }
 
 /** A badge's chip, short enough for a player chip: the glyph and a number, no long words. */
-export const shortChip = (b: PlayerBadge) => (b.chip.length > 6 ? `${b.chip.slice(0, 5)}…` : b.chip);
+export const shortChip = (b: PlayerBadge) => (b.chip.includes('{') ? b.chip.replace(/\}\{|[{}]/g, '') : b.chip.length > 6 ? `${b.chip.slice(0, 5)}…` : b.chip);
 
 export interface LandsInfo {
   /** Lands still to play this turn. */
@@ -89,7 +90,7 @@ export function landsFor(state: TableState, behaviourOf: BehaviourOf | undefined
     const mem = overlay.memory?.turn === state.turn ? overlay.memory : undefined;
     const played = (mem?.events ?? []).filter((e) => e.kind === 'land_played' && e.seat === seat).length;
     const hand = maxHandSize(view, behaviourOf, seat);
-    return { left: Math.max(0, left), total: left + played, maxHand: hand.max, handWhy: hand.why };
+    return { left: Math.max(0, left), total: left + played, maxHand: hand.max, handWhy: hand.why.map((w) => { const m = /^(.+): no maximum$/.exec(w); return m ? tw('sp.noMax', { name: m[1] }) : w; }) };
   } catch {
     return null;
   }

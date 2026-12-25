@@ -15,10 +15,10 @@ import { snapshotOf } from '@/rules/engine/live';
 import { afterPhase } from '@/rules/engine/turn';
 import type { RulesOverlay } from '@/rules/state/overlay';
 
+import { askWords } from './askWords';
 import { stepAfter, stepName } from './steps';
 import { tableStyles } from './Sheet';
 import { turnMarks } from './turnMarks';
-import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
 import { Z } from './layers';
 import { ComingUpPill } from './ComingUp';
@@ -52,6 +52,18 @@ export function turnLabelWords(state: TableState): { turn: string | null; acting
   };
 }
 
+/** Somebody else is being asked something: "Ana is choosing: Sacrifice a creature". (The engine's public words: they never name a hidden card.) */
+export function choosingWords(state: TableState): string | null {
+  const p = snapshotOf(state)?.pending;
+  const name = p && p.seat !== SEAT ? state.players[p.seat]?.name : undefined;
+  if (!p || !name || !p.text) return null;
+  const own = askWords(p.text, name, p.ask);
+  return tw('sp.choosing', { name, what: own.startsWith(`${name}: `) ? own.slice(name.length + 2) : own });
+}
+
+/** This is an extra turn (500.7). */
+const extraTurn = (state: TableState) => snapshotOf(state)?.overlay.orderFrom !== undefined;
+
 /**
  * What is drawn: one line, "Your turn 3 · Main 1" (UX-02: three pills took 158 x 94 pt over the opponent's cards).
  * Where Next step goes is on the button itself, and "Your priority" is the bar's; only someone ELSE to act keeps a pill.
@@ -62,30 +74,28 @@ function drawnWords(state: TableState, words: ReturnType<typeof turnLabelWords>)
   const solo = state.players.length < 2;
   const mine = !solo && turnMarks(state).turn === SEAT;
   const step = words.step && state.step ? stepName(state.step) : null;
-  const line = !step ? words.turn
+  const said = !step ? words.turn
     : solo || !words.turn ? tw('label.step', { n: state.turn, step })
     : mine ? tw('label.yourTurnN', { n: state.turn, step }) : tw('label.theirTurnN', { name: state.players[state.activeSeat]?.name ?? '', n: state.turn, step });
-  return { line, mine, acting: !solo && turnMarks(state).acting === SEAT ? null : words.acting, hands: hands ? `✋ ${hands}` : null };
+  const line = said && extraTurn(state) ? `${said} · ${tw('sp.extraTurn')}` : said;
+  return { line, mine, acting: !solo && turnMarks(state).acting === SEAT ? null : choosingWords(state) ?? words.acting, hands: hands ? `✋ ${hands}` : null };
 }
 
-export const TurnLabel = memo(function TurnLabel({ state, noStep, onComingUp }: { state: TableState; /** Leave the step out (no caller does now: Gabo on the iPad couldn't find the step in landscape). */ noStep?: boolean; /** Delayed triggers waiting (603.7): a pill under the step that opens the "Coming up" list. */ onComingUp?: () => void }) {
+export const TurnLabel = memo(function TurnLabel({ state, noStep, noActing, onComingUp }: { state: TableState; /** Who must act is said elsewhere (the small boards of a table of three or four stand where this pill goes). */ noActing?: boolean; /** Leave the step out (no caller does now: Gabo on the iPad couldn't find the step in landscape). */ noStep?: boolean; /** Delayed triggers waiting (603.7): a pill under the step that opens the "Coming up" list. */ onComingUp?: () => void }) {
   const styles = useThemedStyles(createStyles);
-  // On a phone it keeps to the right part of the top, clear of the stack card on the left.
+  // It keeps to the right part of the top.
   const { width: winW } = useWindowDimensions();
-  const phone = winW < 600;
-  // The stack card is up on the left: the step alone fits beside it (the gold pill still says the turn is yours,
-  // the players row whose it is).
-  const beside = phone && !!snapshotOf(state)?.stack.items.length;
   const all = turnLabelWords(state);
   const words = noStep ? { ...all, step: null } : all;
-  const drawn = drawnWords(state, words);
+  const full = drawnWords(state, words);
+  const drawn = noActing ? { ...full, acting: null } : full;
   const pill = onComingUp ? <ComingUpPill state={state} onPress={onComingUp} /> : null;
   if (!words.turn && !words.acting && !words.step) return pill ? <View style={styles.wrap} pointerEvents="box-none">{pill}</View> : null;
   return (
-    <View style={[styles.wrap, { maxWidth: Math.min(300, beside ? winW - stackCardWidth(winW) - 24 : Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
-    <View style={styles.inner} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, words.acting, words.step].filter(Boolean).join(', ')}>
-      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{beside && state.step ? stepName(state.step) : drawn.line}</Text> : null}
-      {drawn.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.acting}</Text> : null}
+    <View style={[styles.wrap, { maxWidth: Math.min(300, Math.round((winW - 24) * 0.62)) }]} pointerEvents="box-none">
+    <View style={styles.inner} pointerEvents="none" testID="turn-label" accessibilityRole="text" accessibilityLabel={[words.turn, choosingWords(state) ?? words.acting, words.step].filter(Boolean).join(', ')}>
+      {drawn.line ? <Text style={[styles.pill, drawn.mine ? styles.turn : styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.line}</Text> : null}
+      {drawn.acting ? <Text style={[styles.pill, styles.acting]} numberOfLines={snapshotOf(state)?.overlay.combat ? 1 : 2} maxFontSizeMultiplier={1.3}>{drawn.acting}</Text> : null}
       {drawn.hands ? <Text style={[styles.pill, styles.step]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{drawn.hands}</Text> : null}
     </View>
     {pill}

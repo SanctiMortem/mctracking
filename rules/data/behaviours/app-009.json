@@ -562,7 +562,8 @@
           ],
           "controller": "you"
          },
-         "rule": "701.66"
+         "rule": "701.66",
+         "newEvent": true
         },
         {
          "kind": "gain_life",
@@ -596,7 +597,7 @@
      "equals": "701.66"
     }
    ],
-   "notes": "Same meaning. Took A: it names each earthbend's target (land you control, rule 701.66a) so the two separate targets are visible; the action itself is not expanded."
+   "notes": "Same meaning. Took A: it names each earthbend's target (land you control, rule 701.66a) so the two separate targets are visible; the action itself is not expanded. Interactions council 2026-12-25: the second instruction is an event of its own (`newEvent`, 603.2c, 608.2c)."
   },
   "dfe1a112-97aa-4e81-8431-81552ba2cdcf": {
    "name": "Crawling Barrens",

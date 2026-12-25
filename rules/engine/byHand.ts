@@ -147,7 +147,7 @@ export function byHand(live: HandLive, seat: SeatId, events: TableEvent[] = [], 
           if (k < 0 || k >= list.length) throw new Error('No extra turn to remove');
           const gone = list.splice(k, 1)[0];
           const flags = o.extraTurnNoPowerUp ? o.extraTurnNoPowerUp.filter((_, i) => i !== k) : undefined;
-          set({ ...o, extraTurns: list, ...(flags ? { extraTurnNoPowerUp: flags } : {}) });
+          set({ ...o, extraTurns: list, ...(flags ? { extraTurnNoPowerUp: flags } : {}), ...(o.extraTurnFrom ? { extraTurnFrom: o.extraTurnFrom.filter((_, i) => i !== k) } : {}) });
           words.push(`removed ${whose(t, gone)} extra turn`);
         } else {
           ov.push({ type: 'extra_turn', seat: edit.who });

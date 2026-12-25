@@ -1316,5 +1316,1641 @@
     "needs": null
    }
   ]
+ },
+ "Henzie": {
+  "strategy": "The computer ramps into Henzie by turn three and then uses him to cast one or two big creatures a turn for their blitz cost: they attack at once, do something when they enter and when they die, and each one gives a card. Creatures that work every turn, like Meren, are cast for their full cost and stay. Blitzed bodies feed Birthing Pod, Birthing Ritual, Victimize or Skullclamp before they are lost, and the full graveyard comes back with Living Death.",
+  "role": "midrange",
+  "combos": [
+   {
+    "cards": [
+     "Henzie \"Toolbox\" Torre",
+     "Kokusho, the Evening Star"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 5,
+    "note": "blitz it: it dies at the end step and drains five"
+   },
+   {
+    "cards": [
+     "Terror of the Peaks"
+    ],
+    "oneOf": [
+     "Evercoat Ursine",
+     "Ojer Kaslem, Deepest Growth",
+     "Inferno Titan",
+     "Kogla, the Titan Ape",
+     "Protean Hulk"
+    ],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "Terror first: each creature after it deals its power at once"
+   },
+   {
+    "cards": [
+     "Terror of the Peaks",
+     "Living Death"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "everything that returns deals its power"
+   },
+   {
+    "cards": [
+     "Henzie \"Toolbox\" Torre",
+     "Birthing Pod"
+    ],
+    "oneOf": [
+     "Noxious Gearhulk",
+     "Kokusho, the Evening Star",
+     "Inferno Titan",
+     "Etali, Primal Storm"
+    ],
+    "payoff": "board",
+    "damage": 0,
+    "note": "blitz, attack, then turn the six-drop into Protean Hulk or Vaultborn Tyrant"
+   },
+   {
+    "cards": [
+     "Henzie \"Toolbox\" Torre",
+     "Birthing Ritual"
+    ],
+    "oneOf": [
+     "Kokusho, the Evening Star",
+     "Chaos Defiler",
+     "Noxious Gearhulk",
+     "Solemn Simulacrum"
+    ],
+    "payoff": "board",
+    "damage": 0,
+    "note": "give the blitzed creature to the Ritual at the end step"
+   },
+   {
+    "cards": [
+     "Henzie \"Toolbox\" Torre",
+     "Victimize"
+    ],
+    "oneOf": [
+     "Chaos Defiler",
+     "Solemn Simulacrum",
+     "Kokusho, the Evening Star"
+    ],
+    "payoff": "board",
+    "damage": 0,
+    "note": "sacrifice the blitzed creature after combat for two giants"
+   },
+   {
+    "cards": [
+     "Henzie \"Toolbox\" Torre",
+     "Skullclamp"
+    ],
+    "oneOf": [
+     "Solemn Simulacrum",
+     "Chaos Defiler",
+     "Kethek, Crucible Goliath"
+    ],
+    "payoff": "cards",
+    "damage": 0,
+    "note": "equip the blitzed creature: two more cards"
+   },
+   {
+    "cards": [
+     "Ilharg, the Raze-Boar"
+    ],
+    "oneOf": [
+     "Archon of Cruelty",
+     "Inferno Titan",
+     "Bladewing, Deathless Tyrant"
+    ],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "keep the giant in hand and attack with Ilharg"
+   },
+   {
+    "cards": [
+     "Henzie \"Toolbox\" Torre",
+     "Bloom Tender"
+    ],
+    "oneOf": [],
+    "payoff": "mana",
+    "damage": 0,
+    "note": "Henzie first: then she makes three mana"
+   },
+   {
+    "cards": [
+     "Henzie \"Toolbox\" Torre",
+     "Will of the Abzan"
+    ],
+    "oneOf": [
+     "Archon of Cruelty",
+     "Inferno Titan",
+     "Kokusho, the Evening Star",
+     "Vaultborn Tyrant"
+    ],
+    "payoff": "board",
+    "damage": 0,
+    "note": "both halves: their best creature goes, a giant returns from the graveyard"
+   }
+  ],
+  "cards": [
+   {
+    "name": "Henzie \"Toolbox\" Torre",
+    "role": "engine",
+    "priority": 10
+   },
+   {
+    "name": "Meren of Clan Nel Toth",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Birthing Pod",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Terror of the Peaks",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Birthing Ritual",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Kethek, Crucible Goliath",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Skullclamp",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Riveteers Ascendancy",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Silverback Elder",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Oviya, Automech Artisan",
+    "role": "engine",
+    "priority": 5
+   },
+   {
+    "name": "Ilharg, the Raze-Boar",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Honest Rutstein",
+    "role": "engine",
+    "priority": 5
+   },
+   {
+    "name": "Sol Ring",
+    "role": "ramp",
+    "priority": 10
+   },
+   {
+    "name": "Bloom Tender",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Ignoble Hierarch",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Birds of Paradise",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Elves of Deep Shadow",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Fanatic of Rhonas",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Llanowar Elves",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Fyndhorn Elves",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Elvish Mystic",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Solemn Simulacrum",
+    "role": "ramp",
+    "priority": 6
+   },
+   {
+    "name": "Primeval Herald",
+    "role": "ramp",
+    "priority": 6
+   },
+   {
+    "name": "Overlord of the Hauntwoods",
+    "role": "ramp",
+    "priority": 6
+   },
+   {
+    "name": "Rampant Rejuvenator",
+    "role": "ramp",
+    "priority": 5
+   },
+   {
+    "name": "Roxanne, Starfall Savant",
+    "role": "ramp",
+    "priority": 5
+   },
+   {
+    "name": "Seedguide Ash",
+    "role": "ramp",
+    "priority": 4
+   },
+   {
+    "name": "Elvish Spirit Guide",
+    "role": "ramp",
+    "priority": 3
+   },
+   {
+    "name": "Guardian Project",
+    "role": "draw",
+    "priority": 6
+   },
+   {
+    "name": "Garruk's Uprising",
+    "role": "draw",
+    "priority": 6
+   },
+   {
+    "name": "Outcaster Trailblazer",
+    "role": "draw",
+    "priority": 6
+   },
+   {
+    "name": "Kokusho, the Evening Star",
+    "role": "payoff",
+    "priority": 9
+   },
+   {
+    "name": "Archon of Cruelty",
+    "role": "payoff",
+    "priority": 9
+   },
+   {
+    "name": "Vaultborn Tyrant",
+    "role": "payoff",
+    "priority": 8
+   },
+   {
+    "name": "Protean Hulk",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Etali, Primal Storm",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Treeshaker Chimera",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Junji, the Midnight Sky",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Evercoat Ursine",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Ojer Kaslem, Deepest Growth",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Colossal Grave-Reaver",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Archpriest of Shadows",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Living Death",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Victimize",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Phyrexian Delver",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Bringer of the Last Gift",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Inferno Titan",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Bladewing, Deathless Tyrant",
+    "role": "finisher",
+    "priority": 6
+   },
+   {
+    "name": "Incinerator of the Guilty",
+    "role": "finisher",
+    "priority": 5
+   },
+   {
+    "name": "Overlord of the Boilerbilges",
+    "role": "finisher",
+    "priority": 6
+   },
+   {
+    "name": "Noxious Gearhulk",
+    "role": "removal",
+    "priority": 8
+   },
+   {
+    "name": "Chaos Defiler",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Kogla, the Titan Ape",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Assassin's Trophy",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Deadly Rollick",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Chaos Warp",
+    "role": "removal",
+    "priority": 5
+   },
+   {
+    "name": "Will of the Abzan",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Hivespine Wolverine",
+    "role": "removal",
+    "priority": 5
+   },
+   {
+    "name": "Fell the Profane // Fell Mire",
+    "role": "removal",
+    "priority": 4
+   },
+   {
+    "name": "Toxic Deluge",
+    "role": "wipe",
+    "priority": 4
+   },
+   {
+    "name": "Deflecting Swat",
+    "role": "protection",
+    "priority": 6
+   }
+  ],
+  "rules": [
+   {
+    "kind": "cast_before",
+    "card": "Henzie \"Toolbox\" Torre",
+    "other": "Garruk's Uprising"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Henzie \"Toolbox\" Torre",
+    "other": "Kethek, Crucible Goliath"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Henzie \"Toolbox\" Torre",
+    "other": "Solemn Simulacrum"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Sol Ring",
+    "other": "Henzie \"Toolbox\" Torre"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Terror of the Peaks",
+    "other": "Evercoat Ursine"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Garruk's Uprising",
+    "other": "Evercoat Ursine"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Guardian Project",
+    "other": "Primeval Herald"
+   },
+   {
+    "kind": "only_with",
+    "card": "Will of the Abzan",
+    "other": "Henzie \"Toolbox\" Torre"
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Deflecting Swat",
+    "other": null
+   }
+  ],
+  "commander": "early",
+  "fetch": [
+   "Protean Hulk",
+   "Vaultborn Tyrant",
+   "Archon of Cruelty",
+   "Kokusho, the Evening Star",
+   "Inferno Titan",
+   "Terror of the Peaks",
+   "Noxious Gearhulk",
+   "Meren of Clan Nel Toth",
+   "Chaos Defiler"
+  ],
+  "deaths": {
+   "good": "listed",
+   "cards": [
+    "Kokusho, the Evening Star",
+    "Protean Hulk",
+    "Junji, the Midnight Sky",
+    "Treeshaker Chimera",
+    "Vaultborn Tyrant",
+    "Solemn Simulacrum",
+    "Chaos Defiler",
+    "Seedguide Ash",
+    "Rampant Rejuvenator",
+    "Daemogoth Woe-Eater",
+    "Ojer Kaslem, Deepest Growth"
+   ],
+   "needs": ""
+  },
+  "threats": [
+   {
+    "against": "any",
+    "cards": [
+     "Rest in Peace",
+     "Leyline of the Void",
+     "Grafdigger's Cage",
+     "Dauthi Voidwalker",
+     "Torpor Orb",
+     "Magus of the Moat",
+     "Ghostly Prison",
+     "Propaganda"
+    ],
+    "note": "what stops the graveyard, the entering abilities or the attacks"
+   },
+   {
+    "against": "creatures",
+    "cards": [
+     "Sephara, Sky's Blade",
+     "Kang the Conqueror",
+     "Errant and Giada",
+     "Goro-Goro and Satoru",
+     "Atla Palani, Nest Tender",
+     "Elesh Norn, Grand Cenobite"
+    ],
+    "note": "the big flyers and the commanders that win alone; ignore mana rocks"
+   },
+   {
+    "against": "combo",
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Altar of Dementia",
+     "Blasting Station"
+    ],
+    "note": "break the loop before it starts"
+   }
+  ],
+  "mulligan": {
+   "minLands": 2,
+   "maxLands": 5,
+   "wants": [
+    "Sol Ring",
+    "Bloom Tender",
+    "Ignoble Hierarch",
+    "Birds of Paradise"
+   ],
+   "needs": [
+    "ramp",
+    "engine",
+    "payoff",
+    "draw"
+   ]
+  },
+  "targets": [
+   "commander",
+   "creature",
+   "enchantment",
+   "planeswalker",
+   "artifact",
+   "land"
+  ],
+  "attack": "aggressive",
+  "ways": []
+ },
+ "Errant": {
+  "strategy": "The computer lands small flyers early, keeps mana open for creatures that answer a spell as they enter, and wins in the air over several attacks. Errant and Giada comes down on turn three and turns the top of the library into extra cards. Lords and draw engines go in before combat; sweepers, engines and finishers are what it saves its answers for.",
+  "role": "beatdown",
+  "combos": [
+   {
+    "cards": [
+     "Errant and Giada",
+     "Reconnaissance Mission"
+    ],
+    "oneOf": [],
+    "payoff": "cards",
+    "damage": 0,
+    "note": "flyers that connect draw, and the top of the library is played too"
+   },
+   {
+    "cards": [
+     "Errant and Giada",
+     "Enduring Curiosity"
+    ],
+    "oneOf": [],
+    "payoff": "cards",
+    "damage": 0,
+    "note": "the same, at instant speed"
+   },
+   {
+    "cards": [
+     "Donal, Herald of Wings"
+    ],
+    "oneOf": [
+     "Aerial Extortionist",
+     "Starfield Shepherd",
+     "Kitesail Larcenist"
+    ],
+    "payoff": "board",
+    "damage": 0,
+    "note": "the copy enters too: its ability twice"
+   }
+  ],
+  "cards": [
+   {
+    "name": "Errant and Giada",
+    "role": "engine",
+    "priority": 10
+   },
+   {
+    "name": "Reconnaissance Mission",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Enduring Curiosity",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Donal, Herald of Wings",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Vulture, Feathered Fiend",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Vega, the Watcher",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Faerie Mastermind",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Malcolm, Alluring Scoundrel",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "King T'Challa // Black Panther, Hope Enduring",
+    "role": "engine",
+    "priority": 5
+   },
+   {
+    "name": "Leyline of Anticipation",
+    "role": "engine",
+    "priority": 3
+   },
+   {
+    "name": "Heliod, the Radiant Dawn // Heliod, the Warped Eclipse",
+    "role": "engine",
+    "priority": 4
+   },
+   {
+    "name": "Smuggler's Copter",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Falcon and Redwing",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Sol Ring",
+    "role": "ramp",
+    "priority": 10
+   },
+   {
+    "name": "Arcane Signet",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Watcher of the Spheres",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Warden of Evos Isle",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Ornithopter of Paradise",
+    "role": "ramp",
+    "priority": 6
+   },
+   {
+    "name": "Misleading Signpost",
+    "role": "ramp",
+    "priority": 4
+   },
+   {
+    "name": "Empyrean Eagle",
+    "role": "payoff",
+    "priority": 8
+   },
+   {
+    "name": "Favorable Winds",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Air Nomad Legacy",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Sephara, Sky's Blade",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "The Lord of the Eagles",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Dream Trawler",
+    "role": "finisher",
+    "priority": 7
+   },
+   {
+    "name": "Kang the Conqueror",
+    "role": "finisher",
+    "priority": 6
+   },
+   {
+    "name": "Windreader Sphinx",
+    "role": "finisher",
+    "priority": 6
+   },
+   {
+    "name": "Swords to Plowshares",
+    "role": "removal",
+    "priority": 8
+   },
+   {
+    "name": "Aang's Iceberg",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Brazen Borrower // Petty Theft",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Aerial Extortionist",
+    "role": "removal",
+    "priority": 8
+   },
+   {
+    "name": "The Wandering Emperor",
+    "role": "removal",
+    "priority": 8
+   },
+   {
+    "name": "Kitesail Larcenist",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Volatile Stormdrake",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "The Wondrous Wasp",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Spell Queller",
+    "role": "removal",
+    "priority": 8
+   },
+   {
+    "name": "Aven Interrupter",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Fear of Impostors",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Tishana's Tidebinder",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Glen Elendra Guardian",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Aang, Swift Savior // Aang and La, Ocean's Fury",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Cathar Commando",
+    "role": "removal",
+    "priority": 5
+   },
+   {
+    "name": "Diversion Unit",
+    "role": "removal",
+    "priority": 5
+   },
+   {
+    "name": "Guardian of Faith",
+    "role": "protection",
+    "priority": 6
+   },
+   {
+    "name": "Spectacular Spider-Man",
+    "role": "protection",
+    "priority": 5
+   },
+   {
+    "name": "Linvala, Shield of Sea Gate",
+    "role": "protection",
+    "priority": 7
+   },
+   {
+    "name": "Duty Beyond Death",
+    "role": "protection",
+    "priority": 4
+   },
+   {
+    "name": "Jubilant Skybonder",
+    "role": "protection",
+    "priority": 5
+   },
+   {
+    "name": "Magus of the Moat",
+    "role": "protection",
+    "priority": 7
+   },
+   {
+    "name": "Blinding Angel",
+    "role": "protection",
+    "priority": 7
+   },
+   {
+    "name": "Reidane, God of the Worthy // Valkmira, Protector's Shield",
+    "role": "protection",
+    "priority": 5
+   },
+   {
+    "name": "Hydroelectric Specimen // Hydroelectric Laboratory",
+    "role": "protection",
+    "priority": 3
+   },
+   {
+    "name": "Rhys, the Evermore",
+    "role": "protection",
+    "priority": 4
+   },
+   {
+    "name": "Brainstorm",
+    "role": "draw",
+    "priority": 5
+   },
+   {
+    "name": "Overlord of the Floodpits",
+    "role": "draw",
+    "priority": 7
+   },
+   {
+    "name": "Wan Shi Tong, Librarian",
+    "role": "draw",
+    "priority": 6
+   },
+   {
+    "name": "Spectral Sailor",
+    "role": "draw",
+    "priority": 5
+   },
+   {
+    "name": "Starfield Shepherd",
+    "role": "tutor",
+    "priority": 5
+   },
+   {
+    "name": "Aven Mindcensor",
+    "role": "utility",
+    "priority": 5
+   },
+   {
+    "name": "Jackdaw Savior",
+    "role": "utility",
+    "priority": 6
+   },
+   {
+    "name": "Mockingbird",
+    "role": "utility",
+    "priority": 5
+   },
+   {
+    "name": "Dorothea, Vengeful Victim // Dorothea's Retribution",
+    "role": "utility",
+    "priority": 5
+   },
+   {
+    "name": "Invasion of Gobakhan // Lightshield Array",
+    "role": "utility",
+    "priority": 4
+   },
+   {
+    "name": "Otawara, Soaring City",
+    "role": "utility",
+    "priority": 3
+   }
+  ],
+  "rules": [
+   {
+    "kind": "cast_before",
+    "card": "Sol Ring",
+    "other": "Errant and Giada"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Arcane Signet",
+    "other": "Errant and Giada"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Watcher of the Spheres",
+    "other": "Errant and Giada"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Watcher of the Spheres",
+    "other": "Falcon and Redwing"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Watcher of the Spheres",
+    "other": "Empyrean Eagle"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Warden of Evos Isle",
+    "other": "Vulture, Feathered Fiend"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Warden of Evos Isle",
+    "other": "Aerial Extortionist"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Donal, Herald of Wings",
+    "other": "Aerial Extortionist"
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Spell Queller",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Aven Interrupter",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Fear of Impostors",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Tishana's Tidebinder",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Guardian of Faith",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Duty Beyond Death",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "The Wandering Emperor",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Swords to Plowshares",
+    "other": null
+   }
+  ],
+  "commander": "early",
+  "fetch": [
+   "Spectral Sailor",
+   "Plains"
+  ],
+  "deaths": {
+   "good": "none",
+   "cards": [],
+   "needs": ""
+  },
+  "threats": [
+   {
+    "against": "any",
+    "cards": [
+     "Toxic Deluge",
+     "Living Death",
+     "Crippling Fear",
+     "Wrath of God",
+     "Blasphemous Act",
+     "Cyclonic Rift"
+    ],
+    "note": "what sweeps small creatures; ignore ramp and mana creatures"
+   },
+   {
+    "against": "creatures",
+    "cards": [
+     "Terror of the Peaks",
+     "Craterhoof Behemoth",
+     "Poison-Tip Archer",
+     "Elvish Archdruid",
+     "Inferno Titan",
+     "Archon of Cruelty"
+    ],
+    "note": "what kills or stops flyers, or ends the game at once"
+   },
+   {
+    "against": "combo",
+    "cards": [
+     "Meren of Clan Nel Toth",
+     "Birthing Pod",
+     "Victimize",
+     "Staff of Domination",
+     "The Great Henge"
+    ],
+    "note": "engines that outgrow a tempo deck"
+   }
+  ],
+  "mulligan": {
+   "minLands": 2,
+   "maxLands": 5,
+   "wants": [
+    "Sol Ring",
+    "Arcane Signet",
+    "Watcher of the Spheres"
+   ],
+   "needs": [
+    "ramp",
+    "engine",
+    "removal"
+   ]
+  },
+  "targets": [
+   "commander",
+   "creature",
+   "planeswalker",
+   "enchantment",
+   "artifact",
+   "land"
+  ],
+  "attack": "aggressive",
+  "ways": []
+ },
+ "Tyvar": {
+  "strategy": "The computer fills the first turns with elves that make mana, then plays Tyvar, a lord or a card engine. From there it looks for one big turn: Craterhoof Behemoth, Ezuri's pump paid several times, Lathril's drain with ten elves, or Staff of Domination with an elf that makes five or more mana. Its mana elves stay home until the attack wins, and with a strong board it keeps Heroic Intervention ready for a sweeper.",
+  "role": "beatdown",
+  "combos": [
+   {
+    "cards": [
+     "Staff of Domination"
+    ],
+    "oneOf": [
+     "Elvish Archdruid",
+     "Priest of Titania",
+     "Circle of Dreams Druid",
+     "Wirewood Channeler",
+     "Marwyn, the Nurturer"
+    ],
+    "payoff": "mana",
+    "damage": 0,
+    "note": "an elf that makes five or more: untap it, untap the Staff, repeat; then draw the library"
+   },
+   {
+    "cards": [
+     "Ezuri, Renegade Leader"
+    ],
+    "oneOf": [
+     "Elvish Archdruid",
+     "Priest of Titania",
+     "Circle of Dreams Druid",
+     "Wirewood Channeler"
+    ],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "pump the team two or three times in one turn, then attack"
+   },
+   {
+    "cards": [
+     "Lathril, Blade of the Elves",
+     "Elvish Promenade"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 10,
+    "note": "ten other untapped elves, new ones count: ten life"
+   },
+   {
+    "cards": [
+     "Timberwatch Elf",
+     "Wirewood Lodge"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "pump an unblocked attacker twice"
+   },
+   {
+    "cards": [
+     "Quirion Ranger"
+    ],
+    "oneOf": [
+     "Priest of Titania",
+     "Elvish Archdruid",
+     "Circle of Dreams Druid"
+    ],
+    "payoff": "mana",
+    "damage": 0,
+    "note": "tap the big elf, return a tapped Forest, tap it again"
+   },
+   {
+    "cards": [
+     "Copperhorn Scout"
+    ],
+    "oneOf": [
+     "Elvish Archdruid",
+     "Priest of Titania",
+     "Circle of Dreams Druid"
+    ],
+    "payoff": "mana",
+    "damage": 0,
+    "note": "spend the mana, attack to untap, spend it again after combat"
+   }
+  ],
+  "cards": [
+   {
+    "name": "Tyvar the Bellicose",
+    "role": "engine",
+    "priority": 9
+   },
+   {
+    "name": "Beast Whisperer",
+    "role": "engine",
+    "priority": 9
+   },
+   {
+    "name": "Sol Ring",
+    "role": "ramp",
+    "priority": 10
+   },
+   {
+    "name": "Elvish Archdruid",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Priest of Titania",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Llanowar Elves",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Elvish Mystic",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Fyndhorn Elves",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Arbor Elf",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Circle of Dreams Druid",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Elves of Deep Shadow",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Boreal Druid",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Llanowar Tribe",
+    "role": "ramp",
+    "priority": 7
+   },
+   {
+    "name": "Llanowar Visionary",
+    "role": "ramp",
+    "priority": 7
+   },
+   {
+    "name": "Marwyn, the Nurturer",
+    "role": "ramp",
+    "priority": 7
+   },
+   {
+    "name": "Wirewood Channeler",
+    "role": "ramp",
+    "priority": 7
+   },
+   {
+    "name": "Arcane Signet",
+    "role": "ramp",
+    "priority": 7
+   },
+   {
+    "name": "Canopy Tactician",
+    "role": "ramp",
+    "priority": 7
+   },
+   {
+    "name": "Quirion Ranger",
+    "role": "ramp",
+    "priority": 5
+   },
+   {
+    "name": "Leyline of Abundance",
+    "role": "ramp",
+    "priority": 5
+   },
+   {
+    "name": "The Great Henge",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Leaf-Crowned Visionary",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Elvish Warmaster",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Staff of Domination",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Imperious Perfect",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Champions of the Perfect",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Wolverine Riders",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Realmwalker",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Elven Chorus",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Eladamri, Korvecdal",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Tyvar, Jubilant Brawler",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Tyvar Kell",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Copperhorn Scout",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Lathril, Blade of the Elves",
+    "role": "payoff",
+    "priority": 8
+   },
+   {
+    "name": "Dwynen, Gilt-Leaf Daen",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Morcant's Loyalist",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "High Perfect Morcant",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Eladamri, Lord of Leaves",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Elvish Promenade",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Abomination of Llanowar",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Elven Ambush",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Timberwatch Elf",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Patchwork Banner",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Elderfang Venom",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Craterhoof Behemoth",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Ezuri, Renegade Leader",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Finale of Devastation",
+    "role": "finisher",
+    "priority": 7
+   },
+   {
+    "name": "Green Sun's Zenith",
+    "role": "tutor",
+    "priority": 7
+   },
+   {
+    "name": "Fauna Shaman",
+    "role": "tutor",
+    "priority": 7
+   },
+   {
+    "name": "Elvish Harbinger",
+    "role": "tutor",
+    "priority": 6
+   },
+   {
+    "name": "Worldly Tutor",
+    "role": "tutor",
+    "priority": 6
+   },
+   {
+    "name": "Kindred Summons",
+    "role": "draw",
+    "priority": 5
+   },
+   {
+    "name": "Haunting Voyage",
+    "role": "draw",
+    "priority": 5
+   },
+   {
+    "name": "Heroic Intervention",
+    "role": "protection",
+    "priority": 7
+   },
+   {
+    "name": "Ruthless Winnower",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Crippling Fear",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Archdruid's Charm",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Poison-Tip Archer",
+    "role": "utility",
+    "priority": 4
+   },
+   {
+    "name": "Allosaurus Shepherd",
+    "role": "utility",
+    "priority": 4
+   },
+   {
+    "name": "Vitalize",
+    "role": "utility",
+    "priority": 2
+   }
+  ],
+  "rules": [
+   {
+    "kind": "cast_before",
+    "card": "Beast Whisperer",
+    "other": "Llanowar Elves"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Beast Whisperer",
+    "other": "Elvish Mystic"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Beast Whisperer",
+    "other": "Fyndhorn Elves"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Beast Whisperer",
+    "other": "Elvish Warmaster"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Beast Whisperer",
+    "other": "Imperious Perfect"
+   },
+   {
+    "kind": "cast_before",
+    "card": "The Great Henge",
+    "other": "Beast Whisperer"
+   },
+   {
+    "kind": "cast_before",
+    "card": "The Great Henge",
+    "other": "Llanowar Visionary"
+   },
+   {
+    "kind": "cast_before",
+    "card": "The Great Henge",
+    "other": "Elvish Warmaster"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Elvish Warmaster",
+    "other": "Imperious Perfect"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Elvish Warmaster",
+    "other": "Elvish Archdruid"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Llanowar Elves",
+    "other": "Elvish Promenade"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Elvish Mystic",
+    "other": "Elvish Promenade"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Fyndhorn Elves",
+    "other": "Elvish Promenade"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Elvish Warmaster",
+    "other": "Elvish Promenade"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Tyvar the Bellicose",
+    "other": "Llanowar Tribe"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Sol Ring",
+    "other": "Tyvar the Bellicose"
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Heroic Intervention",
+    "other": null
+   }
+  ],
+  "commander": "early",
+  "fetch": [
+   "Elvish Archdruid",
+   "Priest of Titania",
+   "Circle of Dreams Druid",
+   "Beast Whisperer",
+   "Craterhoof Behemoth",
+   "Ezuri, Renegade Leader",
+   "Lathril, Blade of the Elves"
+  ],
+  "deaths": {
+   "good": "none",
+   "cards": [],
+   "needs": ""
+  },
+  "threats": [
+   {
+    "against": "any",
+    "cards": [
+     "Magus of the Moat",
+     "Cursed Totem",
+     "Linvala, Keeper of Silence",
+     "Elesh Norn, Grand Cenobite",
+     "Massacre Girl"
+    ],
+    "note": "what stops the attack, turns off the mana elves or kills small creatures; ignore mana rocks"
+   },
+   {
+    "against": "creatures",
+    "cards": [
+     "Terror of the Peaks",
+     "Inferno Titan",
+     "Blinding Angel",
+     "Goblin Bombardment"
+    ],
+    "note": "repeated damage to small creatures, or no combat at all"
+   },
+   {
+    "against": "combo",
+    "cards": [
+     "Birthing Pod",
+     "Meren of Clan Nel Toth",
+     "Defense of the Heart"
+    ],
+    "note": "engines that outrun the big turn"
+   }
+  ],
+  "mulligan": {
+   "minLands": 2,
+   "maxLands": 4,
+   "wants": [
+    "Sol Ring",
+    "Priest of Titania",
+    "Elvish Archdruid"
+   ],
+   "needs": [
+    "ramp"
+   ]
+  },
+  "targets": [
+   "commander",
+   "creature",
+   "enchantment",
+   "artifact",
+   "planeswalker",
+   "land"
+  ],
+  "attack": "balanced",
+  "ways": []
  }
 }

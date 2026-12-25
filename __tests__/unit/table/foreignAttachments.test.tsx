@@ -92,7 +92,7 @@ it('a Curse on Ana shows on her badges, a tap opens it', () => {
   const { s, curse } = table();
   expect(aurasOnPlayers(s)).toEqual([{ iid: curse, seat: 1 }]);
   const b = playerBadges(s, 1).find((x) => x.key === `aura:${curse}`)!;
-  expect(b.line).toBe('Hex of Sighs enchants this player (Gabo)');
+  expect(b.line).toBe('Your Hex of Sighs enchants this player');
   expect(b.iid).toBe(curse);
   expect(playerBadges(s, 0).some((x) => x.key.startsWith('aura:'))).toBe(false);
 });

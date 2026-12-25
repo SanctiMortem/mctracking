@@ -49,7 +49,16 @@ export interface Ask {
 }
 
 /** What every question may carry besides its sentence. `optionAsks`: the same for each of `options`, in their order (null: as written). */
-export interface AskData { ask?: Ask; optionAsks?: (Ask | null)[] }
+export interface AskData {
+  /** A trigger's player, asked before it is on the stack: what it does, what set it off, and which it is of the ones like it waiting now (a board wipe under Blood Artist). */
+  trig?: { does: EffectsParam; about?: string; n: number; of: number };
+  ask?: Ask; optionAsks?: (Ask | null)[];
+  /** "Which applies first?" (616.1): the number each answer ends in (damage, counters), lowest and highest when more choices follow; beside `options`. */
+  optionResults?: [number, number][];
+  /** Cards a yes casts, with where they are: the engine says beside it which of them couldn't be cast now, and why (`noCast`). */
+  casts?: Record<string, string>;
+  noCast?: Record<string, string>;
+}
 
 export const askKey = (key: string, p?: Record<string, AskParam>, more?: Omit<Ask, 'key' | 'p'>): Ask => ({ key, ...(p ? { p } : {}), ...(more ?? {}) });
 export const word = (w: string): AskParam => ({ w });

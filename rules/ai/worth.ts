@@ -119,7 +119,32 @@ function dies(iid: string, n: number, cx: UsefulCtx, damage: boolean): boolean {
 
 /** How much these effects are worth to me now. */
 export function worthOf(effects: Effect[], cx: WorthCtx): number {
-  return effects.reduce((n, e) => n + worth1(e, cx), 0);
+  return effects.reduce((n, e) => n + worth1(e, cx), 0) + (massReturn(effects, cx) ?? 0);
+}
+
+/**
+ * The creatures these effects bring back from the graveyards all at once: mine less theirs ("return all creature cards …",
+ * or every graveyard exiled first and those cards put onto the battlefield after). Null: they do no such thing.
+ */
+export function massReturn(effects: Effect[], cx: UsefulCtx): number | null {
+  const back = effects.find((e): e is Extract<Effect, { kind: 'return_from_graveyard' }> => e.kind === 'return_from_graveyard' && e.to === 'battlefield' && isSpec(e.what) && ALL.has(e.what.quantifier));
+  const away = effects.findIndex((e) => e.kind === 'exile' && ALL.has(e.what.quantifier) && e.what.zone === 'graveyard');
+  const then = away >= 0 && effects.slice(away + 1).some((e) => e.kind === 'move' && e.from === 'exile' && e.to === 'battlefield' && !!e.what.exiledWith);
+  const spec = back?.what ?? (then ? (effects[away] as Extract<Effect, { kind: 'exile' }>).what : null);
+  if (!spec || spec.stat || spec.subtypes?.length) return null;
+  const whose = spec.controller ?? spec.owner;
+  let n = 0;
+  for (const p of cx.view.players) {
+    if (p.lost || (whose === 'you' && p.seat !== cx.seat) || (whose === 'opponent' && p.seat === cx.seat)) continue;
+    for (const i of p.zones.graveyard) {
+      const d = cx.view.defs[cx.view.cards[i]?.defId];
+      const line = (d?.typeLine ?? '').split(' // ')[0].toLowerCase();
+      if (!d || (spec.types ?? []).some((t) => !line.includes(String(t).toLowerCase()))) continue;
+      const worth = (d.manaValue ?? 0) + (Number(d.power) || 0) + (Number(d.toughness) || 0);
+      n += p.seat === cx.seat || back?.underControlOf === 'you' ? worth : -worth;
+    }
+  }
+  return n;
 }
 
 function worth1(e: Effect, cx: WorthCtx): number {
@@ -210,8 +235,9 @@ function worth1(e: Effect, cx: WorthCtx): number {
         return n + (s === cx.seat ? -lost : lost);
       }, 0);
     }
-    case 'return_from_graveyard': return 4;
-    case 'move': return e.from === 'hand' ? 0.5 : 1;
+    case 'return_from_graveyard': return e.to === 'battlefield' && ALL.has(e.what.quantifier) && massReturn([e], cx) !== null ? 0 : 4; // (all of them: counted in worthOf)
+    // ("Put a creature card from your hand onto the battlefield": anything at all, from a hand I don't see.)
+    case 'move': return e.from === 'hand' && e.to === 'battlefield' && (cx.view.players[cx.seat]?.zones.hand.length ?? 0) > 0 && !cx.view.players[cx.seat].zones.hand.some((i) => cx.view.defs[cx.view.cards[i]?.defId]) ? 6 : e.from === 'hand' ? 0.5 : 1;
     case 'keyword_action': {
       if (e.name === 'goad') {
         const what = isSpec(e.what) ? e.what : null;

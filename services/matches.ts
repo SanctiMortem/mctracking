@@ -910,7 +910,7 @@ export async function listMatches(
 
   // ── Step 1: Base match conditions ──
   // BR-MATCH-07: always exclude in_progress
-  // Pod scope: show all pod matches
+  // Pod scope: show all pod matches (the route has checked membership)
   // Personal scope: show matches where the user's account player participated
   //   OR matches the user created (covers guest-player-only matches)
   let personalMatchIds: string[] | null = null;

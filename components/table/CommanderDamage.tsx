@@ -10,6 +10,7 @@ import type { SeatId, TableEvent, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { tableStyles } from './Sheet';
+import { tw } from './words';
 
 export interface EnemyCommander {
   /** `${ownerSeat}:${defId}` */
@@ -24,14 +25,14 @@ export function enemyCommanders(state: TableState, seat: SeatId): EnemyCommander
   for (const c of Object.values(state.cards)) {
     if (!c.commander || c.owner === seat) continue;
     const key = `${c.owner}:${c.defId}`;
-    if (!seen.has(key)) seen.set(key, { key, name: state.defs[c.defId]?.name ?? 'Commander', owner: state.players[c.owner]?.name ?? '' });
+    if (!seen.has(key)) seen.set(key, { key, name: state.defs[c.defId]?.name ?? tw('bar.commander'), owner: state.players[c.owner]?.name ?? '' });
   }
   // Damage from a commander whose card isn't at the table any more still counts.
   for (const key of Object.keys(state.players[seat]?.commanderDamage ?? {})) {
     if (seen.has(key)) continue;
     const owner = Number(key.slice(0, key.indexOf(':')));
     const defId = key.slice(key.indexOf(':') + 1);
-    seen.set(key, { key, name: state.defs[defId]?.name ?? 'Commander', owner: state.players[owner]?.name ?? '' });
+    seen.set(key, { key, name: state.defs[defId]?.name ?? tw('bar.commander'), owner: state.players[owner]?.name ?? '' });
   }
   return [...seen.values()];
 }
@@ -42,14 +43,14 @@ export function commanderDamageLines(state: TableState, seat: SeatId): string[] 
   return Object.entries(taken)
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1])
-    .map(([key, n]) => `⚔ ${n} from ${state.defs[key.slice(key.indexOf(':') + 1)]?.name ?? 'a commander'}`);
+    .map(([key, n]) => `⚔ ${tw('opp.from', { n, name: state.defs[key.slice(key.indexOf(':') + 1)]?.name ?? tw('opp.aCommander') })}`);
 }
 
 /** ± steppers, one per enemy commander, for the commander damage `seat` took. */
 export function CommanderDamageSteppers({ state, seat, dispatch, actor }: { state: TableState; seat: SeatId; dispatch: (e: TableEvent) => unknown; actor: SeatId }) {
   const styles = useThemedStyles(createStyles);
   const enemies = enemyCommanders(state, seat);
-  if (!enemies.length) return <Text style={styles.empty}>No enemy commanders at this table</Text>;
+  if (!enemies.length) return <Text style={styles.empty}>{tw('opp.noEnemies')}</Text>;
   const taken = state.players[seat]?.commanderDamage ?? {};
   return (
     <View style={styles.list}>
@@ -62,17 +63,17 @@ export function CommanderDamageSteppers({ state, seat, dispatch, actor }: { stat
               <Text style={styles.name} numberOfLines={1}>{c.name}</Text>
               {c.owner ? <Text style={styles.owner} numberOfLines={1}>{c.owner}</Text> : null}
             </View>
-            <Pressable onPress={() => step(-1)} disabled={n <= 0} accessibilityRole="button" accessibilityLabel={`${c.name} commander damage minus 1`} style={({ pressed }) => [styles.btn, pressed && styles.pressed, n <= 0 && styles.disabled]}>
+            <Pressable onPress={() => step(-1)} disabled={n <= 0} accessibilityRole="button" accessibilityLabel={tw('opp.minus', { name: c.name })} style={({ pressed }) => [styles.btn, pressed && styles.pressed, n <= 0 && styles.disabled]}>
               <Text style={styles.btnText}>−</Text>
             </Pressable>
-            <Text style={[styles.value, n >= 21 && styles.lethal]} accessibilityLabel={`${n} commander damage from ${c.name}`}>{n}</Text>
-            <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel={`${c.name} commander damage plus 1`} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
+            <Text style={[styles.value, n >= 21 && styles.lethal]} accessibilityLabel={tw('opp.took', { n, name: c.name })}>{n}</Text>
+            <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel={tw('opp.plus', { name: c.name })} style={({ pressed }) => [styles.btn, pressed && styles.pressed]}>
               <Text style={styles.btnText}>+</Text>
             </Pressable>
           </View>
         );
       })}
-      <Text style={styles.hint}>21 from one commander and that player loses (704.6c).</Text>
+      <Text style={styles.hint}>{tw('opp.loses')}</Text>
     </View>
   );
 }

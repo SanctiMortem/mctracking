@@ -119,7 +119,7 @@ it('pay-01 phone: "I paid another way" is last, asks again, and takes nothing', 
   t.show();
   fireEvent.press(screen.getByText('I paid another way'));
   expect(t.hand()).toBe(before);
-  expect(screen.getByText('Say you already paid {G} yourself?')).toBeTruthy();
+  expect(screen.getByLabelText('Say you already paid {G} yourself?')).toBeTruthy();
   fireEvent.press(screen.getByText('Yes, I paid it'));
   expect([t.hand(), t.tapped(t.land)]).toEqual([before + 1, false]);
 });

@@ -10,6 +10,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { MANA_FONT, splitGlyph } from './cardIcons';
 import { LinkedCards, LinkHolderLine } from './LinkedCards';
+import { ManaText } from './ManaText';
 import { tableStyles } from './Sheet';
 
 const SEAT = 0;
@@ -24,7 +25,7 @@ export function PeekStatus({ state, iid, lines, onOpen, onHost }: { state: Table
         <View style={styles.box}>
           {lines.map((l, i) => {
             const { glyph, rest } = splitGlyph(l);
-            return <Text key={i} style={l.startsWith('=') ? styles.total : styles.line}>{glyph ? <Text style={{ fontFamily: MANA_FONT }}>{glyph}</Text> : null}{rest}</Text>;
+            return <Text key={i} style={l.startsWith('=') ? styles.total : styles.line}>{glyph ? <Text style={{ fontFamily: MANA_FONT }}>{glyph}</Text> : null}{rest.includes('{') ? <ManaText style={styles.line}>{rest}</ManaText> : rest}</Text>;
           })}
         </View>
       ) : null}

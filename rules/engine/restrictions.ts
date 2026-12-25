@@ -12,11 +12,11 @@ import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent, ZoneId } from '@/game/types';
 import type { Ability, ObjectSpec, StaticEffect, Who } from '../behaviour/types';
 import type { StackItem } from '../stack/stack';
-import { charsFor, printedKeywords } from './characteristics';
+import { cardPT, charsFor, printedKeywords } from './characteristics';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
-import { covers, liveReplacements, liveStatics, type ActiveStatic } from './statics';
+import { anyStatic, covers, liveReplacements, liveStatics, type ActiveStatic } from './statics';
 
 type Cant = Extract<StaticEffect, { kind: 'cant' }>;
 type CantAction = Cant['action'];
@@ -497,7 +497,9 @@ export function exiledWithGrant(view: EngineView, behaviourOf: BehaviourOf, seat
 /** A card to be cast from somewhere, with the keyword abilities printed on it ("spells with flying", 113.6); unknown with no record of it. */
 export function castInfo(view: EngineView, behaviourOf: BehaviourOf, iid: string): ObjInfo | null {
   const c = view.table.cards[iid];
-  return objInfo(view.table, iid, c && !c.faceDown && behaviourOf(defIdOf(c)) ? { keywords: printedKeywords(view.table, behaviourOf, iid) } : {});
+  const o = objInfo(view.table, iid, c && !c.faceDown && behaviourOf(defIdOf(c)) ? { keywords: printedKeywords(view.table, behaviourOf, iid) } : {});
+  // ("Creature spells with power 2 or less": 604.3, 208.)
+  return o && { ...o, ...cardPT(view, behaviourOf, c.controller, iid, c.faceIndex) };
 }
 
 function playFromFits(what: ObjectSpec, o: ObjInfo, s: ActiveStatic): boolean {
@@ -550,6 +552,7 @@ export function nextFreeCasts(view: EngineView, seat: SeatId, iid: string): numb
 
 /** "You may look at the top card of your library any time": the card that lets `seat` do so, or null. */
 export function looksAtTop(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): string | null {
+  if (!anyStatic(view, behaviourOf, 'look_at_top')) return null;
   const s = liveStatics(view, behaviourOf).find((x) => x.effect.kind === 'look_at_top' && x.certain && whoCoversSeat(x.effect.who, seat, x.controller));
   return s ? ruleSource(view, s) : null;
 }
@@ -560,6 +563,7 @@ export function looksAtTop(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
  * the seats besides its owner that see it now. game/view.ts sends those seats the hand's cards, nobody else.
  */
 export function handsShown(view: EngineView, behaviourOf: BehaviourOf, seats: SeatId[]): { seat: SeatId; to: SeatId[] }[] {
+  if (!anyStatic(view, behaviourOf, 'hand_revealed')) return [];
   const out = new Map<SeatId, Set<SeatId>>();
   for (const x of liveStatics(view, behaviourOf)) {
     if (x.effect.kind !== 'hand_revealed' || !x.certain) continue;

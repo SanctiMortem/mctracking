@@ -6,6 +6,7 @@
  */
 import type { Ask, AskParam, EffectsParam } from '@/rules/stack/ask';
 import { conditionEs, costsEs, effectsEs, specEs } from './askSpanish';
+import { whyWords } from './refusalWords';
 import { spanish, tw, twHas } from './words';
 
 export type { Ask, AskParam };
@@ -53,13 +54,13 @@ export function renderAsk(ask: Ask, half = HALF.has(ask.key)): string | null {
   const named = Object.values(ask.p ?? {}).some((v) => typeof v === 'string' && v && own.startsWith(v));
   let s = !ask.src ? own : tw('askq.from', { card: ask.src, ask: named ? own : own.replace(/^(¿?)(\p{Lu})(?!\p{Lu})/u, (_, q: string, l: string) => q + l.toLowerCase()) });
   if (ask.for) s = tw('askq.forPlayer', { ask: s, name: ask.for });
-  if (ask.told) s = `${withoutRules(ask.told)}. ${s}`;
-  if (ask.refused) s = `${tw('pick.refused', { why: withoutRules(ask.refused) })}. ${s}`;
+  if (ask.told) s = `${whyWords(withoutRules(ask.told))}. ${s}`;
+  if (ask.refused) s = `${tw('pick.refused', { why: whyWords(withoutRules(ask.refused)) })}. ${s}`;
   return ask.who ? `${ask.who}: ${s}` : s;
 }
 
 /** What effects do, in the app's language when it isn't the engine's; null: the engine's own words. */
-export const doingWords = (v: EffectsParam): string | null => (spanish() ? effectsEs(v) : null);
+export const doingWords = (v: Omit<EffectsParam, 'en' | 'actor'> & { actor?: string }): string | null => (spanish() ? effectsEs(v) : null);
 
 /** The question as the title of its sheet: its first letter a capital. */
 export const askTitle = (ask: Ask): string | null => { const s = renderAsk(ask); return s && upper(s); };
@@ -179,9 +180,25 @@ export function askOf(text: string): Ask | null {
 export function optionWords(label: string, ask?: Ask | null): string {
   const known = ask ?? read(label, OPTIONS);
   const words = known && renderAsk(known);
-  if (!words) return label;
+  if (!words) return changeWords(label);
   return /^[A-Z]/.test(label) ? upper(words) : words;
 }
+
+/** What each effect does in "which applies first?" ("Shield (prevent all)", "A (+1) then B (×2): 3 Treasure"), and the part of a card to cast: names stay, the rest is the app's. */
+const CHANGES: [RegExp, string][] = [
+  [/\(prevent all\)/g, 'prevAll'], [/\(prevent the next (\d+)\)/g, 'prevNext'], [/\(prevent (\d+)\)/g, 'prevN'],
+  [/\(prevent half, rounded up\)/g, 'halfUp'], [/\(prevent half, rounded down\)/g, 'halfDown'], [/\(at least (\d+)\)/g, 'atLeast'],
+  [/\(prevent it this once\)/g, 'once'], [/\(([^()]+) instead\)/g, 'instead'], [/\) then /g, 'then'], [/^a prevention effect$/g, 'anEffect'],
+  [/\(adventure\)$/g, 'adventure'], [/^Both \(fused\)/g, 'both'],
+];
+const changeWords = (label: string): string => (spanish() ? CHANGES.reduce((s, [re, key]) => s.replace(re, (_, n) => tw(`sa.order.${key}`, { n: typeof n === 'string' ? n : '' })), label) : label);
+
+/** What the button for choosing nothing says, when the engine names it ("Don't cast it"). */
+const NONE: Record<string, string> = {
+  'No one': 'noOne', "Don't bargain": 'bargain', 'No gift': 'gift', 'No conspire': 'conspire', 'No offering': 'offering', 'Pay with mana': 'mana', None: 'none', 'No blocks': 'blocks',
+  'Sacrifice nothing': 'sacrifice', 'No land': 'land', "Don't cast it": 'cast', 'Put it into your hand': 'hand', 'Keep the target': 'target', 'Leave it as it is': 'leave',
+};
+export const noneWords = (none: string): string => (NONE[none] ? tw(`sa.none.${NONE[none]}`) : none);
 
 /** What a cost asks besides mana, piece by piece ("2 life", "discard a card"), as the engine words it. */
 const COSTS: typeof SHAPES = [

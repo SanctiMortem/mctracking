@@ -11,6 +11,7 @@ import type { TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
+import { ManaText } from './ManaText';
 import { ninjutsuReady, type NinjutsuReady } from './ninjutsu';
 import { tw } from './words';
 
@@ -38,7 +39,7 @@ export function NinjutsuBar({ state, items, onOpen, atTop }: { state: TableState
       accessibilityLabel={`${title}. ${sub}`}
     >
       <Text style={styles.title} numberOfLines={1}>{title}</Text>
-      <Text style={styles.sub} numberOfLines={1}>{sub}</Text>
+      <ManaText style={styles.sub} numberOfLines={1}>{sub}</ManaText>
     </Pressable>
   );
 }

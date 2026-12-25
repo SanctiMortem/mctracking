@@ -10,12 +10,12 @@ import { grantedSpellKeywords, keywordCost } from './keywordAbilities';
 import { commanderTax } from '@/game/core';
 import type { CardDef, CastInfo, SeatId } from '@/game/types';
 import type { Cost } from '../behaviour/types';
-import { describeCost } from './altCosts';
+import { describeCost, prototypeOf } from './altCosts';
 import { evalAmount, evalCondition } from './conditions';
 import { costTotal, parseCost, type CostParts } from './mana';
 import { defIdOf, fitsObject, hasType, objInfo, type SpellTarget } from './objects';
 import { costColors, halfManaValue, halvesOf, layoutOf, ownManaCost } from './halves';
-import { charsFor, printedKeywords, type CharsOf } from './characteristics';
+import { cardPT, charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
 import { liveStatics } from './statics';
 
@@ -45,7 +45,7 @@ const deltaOf = (d: string): { sign: 1 | -1; mana: string } | null => {
 };
 
 /** A cost added as the spell is cast (kicker, escalate, a spree mode), or taken off it (offering: the sacrificed permanent's mana cost). */
-export interface ExtraCost { mana: string; label: string; reduce?: boolean }
+export interface ExtraCost { mana: string; label: string; reduce?: boolean; /** Chosen on a question asked while casting, after the mana sources were named (they paid for the total without it). */ asked?: boolean }
 
 /**
  * 601.2b: the optional additional costs a player announces as they cast this card, for the pay sheet: kicker
@@ -235,7 +235,11 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   // 601.2f, 113.6: a spell has the keyword abilities printed on the card being cast ("creature spells with flying
   // cost {1} less"); with no record of the card they stay unknown, and a change that needs them is said below.
   const real = objInfo(table, iid, !card.faceDown && behaviourOf(defIdOf(card)) ? { keywords: printedKeywords(table, behaviourOf, iid, as.spell?.face) } : {});
-  const seen = real && as.spell ? { ...real, ...(as.spell.face === undefined ? { keywords: undefined } : {}), name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, manaCost: as.spell.manaCost ?? '', hasXInCost: /\{X\}/.test(as.spell.manaCost ?? ''), ...(as.spell.colors ? { colors: as.spell.colors } : {}), power: undefined, toughness: undefined, tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, keywords: [], manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' } : real;
+  const seen = real && as.spell ? { ...real, ...(as.spell.face === undefined ? { keywords: undefined } : {}), name: as.spell.name, typeLine: as.spell.typeLine, manaValue: as.spell.manaValue, manaCost: as.spell.manaCost ?? '', hasXInCost: /\{X\}/.test(as.spell.manaCost ?? ''), ...(as.spell.colors ? { colors: as.spell.colors } : {}), power: undefined, toughness: undefined, ...(as.spell.face !== undefined && /\bCreature\b/.test(as.spell.typeLine) ? cardPT({ table, overlay }, behaviourOf, seat, iid, as.spell.face) : {}), tapped: undefined, counters: {} } : real && as.faceDown ? { ...real, name: '', typeLine: 'Creature', faceDown: true, keywords: [], manaValue: 0, colors: [], power: 2, toughness: 2, hasXInCost: false, manaCost: '' }
+    // 702.103b: cast bestowed, it is an Aura spell, not a creature spell.
+    : real && alt?.alt === 'bestow' ? { ...real, typeLine: `${real.typeLine.split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` }
+    // 604.3, 718.3b: its power and toughness as a spell: printed, worked out by its own ability, or the prototype's.
+    : real && !card.faceDown ? { ...real, ...cardPT({ table, overlay }, behaviourOf, seat, iid), ...(alt?.alt === 'prototype' ? (({ power, toughness }) => ({ power, toughness }))(prototypeOf(behaviourOf, defIdOf(card)) ?? { power: undefined, toughness: undefined }) : {}) } : real;
   // 601.2f: "spells cast from graveyards or from exile cost {2} more": it is being cast from the zone the card is in now.
   const fromZone = table.players.flatMap((p) => Object.entries(p.zones).filter(([, ids]) => (ids as string[]).includes(iid)).map(([z]) => z))[0];
   // 202.3e: on the stack {X} in its MANA cost is the number chosen (an alternative cost doesn't change its mana value).

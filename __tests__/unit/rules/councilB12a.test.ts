@@ -190,8 +190,8 @@ describe('701.17b: milling', () => {
   it('the log counts the cards the library held', () => {
     const g = table(CARDS, [[], []]);
     setup(g, { type: 'move', seat: 1, iids: g.t.players[1].zones.library.slice(2), to: 'exile' });
-    expect(logLine(g.t, { type: 'mill', seat: 1, count: 3 })).toBe('Milled 2 cards');
-    expect(logLine(g.t, { type: 'mill', seat: 0, count: 3 })).toBe('Milled 3 cards');
+    expect(logLine(g.t, { type: 'mill', seat: 1, count: 3 })).toMatch(/^Milled 2 cards \(.+\)$/);
+    expect(logLine(g.t, { type: 'mill', seat: 0, count: 3 })).toMatch(/^Milled 3 cards \(.+\)$/);
   });
 });
 

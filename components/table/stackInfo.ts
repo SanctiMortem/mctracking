@@ -3,7 +3,7 @@
  * 2026-12-22, A-02 / A-18 / A-10): how a spell was cast (X, kicked, the alternative cost, the zone it came
  * from, for free), the modes chosen (700.2, in the card's own words), the card that gave an ability to
  * its source (613.1f) with that ability's words, and why an item left the stack (who countered it, why
- * it fizzled). Pure: the stack card, the stack list and the card peek all read it.
+ * it fizzled). Pure: the line above the buttons, the stack list and the card peek all read it.
  *
  * Read defensively: the engine keeps `cast` and `modes` on the item; any of `x`, `kicked`, `alt`, `from`
  * found on the item itself is read too, so a later engine change that keeps them there shows up here.
@@ -18,7 +18,7 @@ import { liveStatics, covers } from '@/rules/engine/statics';
 import { effectWords } from '@/rules/stack/words';
 import type { StackItem } from '@/rules/stack/stack';
 import { MANA_GLYPHS } from './manaGlyphs';
-import { tw } from './words';
+import { spanish, tw } from './words';
 
 /** One fact about the item, as a small chip: a Mana-font glyph where the font has one, and its words. */
 export interface StackChip { key: string; glyph?: string; text: string }
@@ -150,32 +150,29 @@ export function stackInfoLine(info: StackInfo): string {
   return [...info.chips.map((c) => c.text), ...info.modes.map((m) => `• ${m}`), ...(info.grantedBy ? [tw('stackInfo.givenBy', { name: info.grantedBy })] : [])].join(' · ');
 }
 
-/**
- * The stack in order, top first, one line each with its place, what it is and whose (the stack card lists the
- * items under the top one, so two of your own activations show as two, numbered).
- */
-export function stackOrderLines(state: TableState, snap: Pick<RulesSnapshot, 'stack'>, viewer: SeatId = 0): string[] {
-  const items = [...snap.stack.items].reverse();
-  return items.map((it, k) => tw('stackOrder.line', {
-    n: k + 1,
-    name: it.source.name,
-    kind: tw(it.kind === 'spell' ? 'stackOrder.spell' : it.kind === 'triggered' ? 'stackOrder.trigger' : 'stackOrder.ability'),
-    who: it.controller === viewer ? tw('stackOrder.you') : state.players[it.controller]?.name ?? '',
-  }));
+
+/** The engine's own reasons, by how they start (a rule number may follow); in English they are said as the engine wrote them. */
+const REASONS: [string, string][] = [
+  ['removed by hand', 'byHand'], ['no legal targets', 'noTargets'], ['no legal target', 'noTarget'], ["the engine can't resolve it", 'cantResolve'],
+  ['its controller left the game', 'controllerLeft'], ['its owner left the game', 'ownerLeft'],
+];
+function reasonWords(reason: string): string {
+  const known = spanish() ? REASONS.find(([start]) => reason.startsWith(start)) : undefined;
+  return known ? tw(`stackSheet.why.${known[1]}`) : reason;
 }
 
 /** Why an item left the stack, for the history and the toast: "countered by Ana's Counterspell", "fizzled: no legal targets". */
 export function leftWords(state: TableState, h: RulesSnapshot['stack']['history'][number], viewer: SeatId = 0): string {
-  const who = h.by === 'engine' ? null : h.by === viewer ? tw('stackInfo.you') : state.players[h.by]?.name ?? null;
+  const who = h.by === 'engine' ? null : h.by === viewer ? tw('combat.you') : state.players[h.by]?.name ?? null;
   const w = (h as { with?: string }).with;
   switch (h.outcome) {
     case 'countered':
       return w && who ? tw('stackInfo.counteredWith', { who, name: w }) : who ? tw('stackInfo.counteredBy', { who }) : tw('stackInfo.countered');
     case 'fizzled':
-      return h.reason ? tw('stackInfo.fizzledWhy', { why: h.reason }) : tw('stackInfo.fizzled');
+      return h.reason ? tw('stackInfo.fizzledWhy', { why: reasonWords(h.reason) }) : tw('stackInfo.fizzled');
     case 'removed':
       if (h.reason === 'exiled') return w && who ? tw('stackInfo.exiledWith', { who, name: w }) : tw('stackInfo.exiled');
-      return who ? tw('stackInfo.removedBy', { who, why: h.reason ?? '' }) : h.reason ? tw('stackInfo.removedWhy', { why: h.reason }) : tw('stackInfo.removed');
+      return who ? tw('stackInfo.removedBy', { who, why: reasonWords(h.reason ?? '') }) : h.reason ? tw('stackInfo.removedWhy', { why: reasonWords(h.reason) }) : tw('stackInfo.removed');
     default:
       return tw('stackInfo.resolved');
   }

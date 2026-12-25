@@ -4,6 +4,7 @@
  */
 import { getAuth } from '@/services/auth';
 
+import { getMembership } from '@/services/groups';
 import { createMatch, listMatches } from '@/services/matches';
 import type { ListMatchesFilters, ParticipantInput } from '@/services/matches';
 import type { MatchLayout } from '@/db/schema';
@@ -32,7 +33,13 @@ export async function GET(req: Request) {
   const dateTo = searchParams.get('date_to');
 
   const groupId = searchParams.get('group_id');
-  if (groupId) filters.groupId = groupId;
+  if (groupId) {
+    // Pod scope returns every game in the pod, so only its members may ask for it.
+    if (!(await getMembership(groupId, userId))) {
+      return Response.json({ error: 'FORBIDDEN', message: 'Not a member of this group' }, { status: 403 });
+    }
+    filters.groupId = groupId;
+  }
   if (playerId) filters.playerId = playerId;
   if (deckId) filters.deckId = deckId;
   if (commanderId) filters.commanderId = commanderId;

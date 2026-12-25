@@ -5,7 +5,7 @@
  * engine's own (rules/engine/combat.ts damagePlan) run on this phone's copy of the state; while the
  * attacking player divides damage it shows the engine's division, and the dealt lines show theirs.
  */
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import type { SeatId, TableState } from '@/game';
@@ -18,8 +18,6 @@ import type { CombatState } from '@/rules/state/overlay';
 import { cardName, whomName } from './combatMarks';
 import { combatTable } from './combatTable';
 import { tableStyles } from './Sheet';
-import { stackCardWidth } from './tableLayout';
-import { turnMarks } from './turnMarks';
 import { tw } from './words';
 import { useCombatLook } from './combatLook';
 import { Z } from './layers';
@@ -49,45 +47,34 @@ export function combatPanelLines(state: TableState, behaviourOf: BehaviourOf, vi
   return { title: combat ? `Combat · ${done.attackingSeat === viewer ? 'you attack' : `${attacker} attacks`}` : 'Last combat', plan, dealt };
 }
 
-export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over, onOpen }: {
+export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over, onOpen, open = true, reread = false, onFold }: {
   state: TableState;
   behaviourOf: BehaviourOf;
   /** The game is over: the last combat as a card on top of the table, centred and scrollable. */
   over?: boolean;
   /** A row was tapped: show that card's details. */
   onOpen?: (iid: string) => void;
+  /** Closed, the line above the buttons says it in short and opens it (EventLine.tsx; UX-02: open, it covers most of a phone's table). */
+  open?: boolean;
+  /** An earlier turn's combat was opened: that one starts closed on every screen, it must not cover the turn being played. */
+  reread?: boolean;
+  onFold?: (earlier: boolean) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const calm = useCombatLook() === 'calm';
   const { width: winW } = useWindowDimensions();
   const table = useMemo(() => combatTable(state, behaviourOf), [state, behaviourOf]);
-  // On a phone it starts as one line: open, it covered most of the table during every combat (UX-02).
-  const [folded, setFolded] = useState(winW < 600);
-  const outside = useOutside('combat', !!table && !folded && !over, () => setFolded(true));
-  if (!table) return null;
-  if (folded && !over) {
-    const snap = snapshotOf(state);
-    const stackUp = winW < 600 && !!snap?.stack.items.length;
-    // Combat is over and something is on the stack: that is what matters now, and there is no room for both.
-    if (stackUp && !table.planned) return null;
-    // Under the turn pill, and under "Ana to act" when that one is there too.
-    const acting = state.players.length > 1 ? turnMarks(state).acting : null;
-    const top = acting !== null && acting !== 0 ? 70 : 40;
-    const hit = table.totals.find((t) => t.took > 0);
-    const words = hit ? tw(table.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }) : table.title;
-    return (
-      <Pressable style={[styles.chip, calm && styles.chipCalm, { top }, stackUp && { maxWidth: winW - stackCardWidth(winW) - 24 }]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={`${words}. ${tw('combat.show')}`} testID="combat-chip" hitSlop={6}>
-        <Text style={styles.chipText} numberOfLines={1}>{`⚔ ${words}`}</Text>
-      </Pressable>
-    );
-  }
+  const shown = table?.earlier ? reread : open;
+  const outside = useOutside('combat', !!table && shown && !over, () => onFold?.(!!table?.earlier));
+  if (!table || (!shown && !over)) return null;
+  const diedWord = tw(table.planned ? 'sq.diesCol' : 'combat.died');
   return (
     // Above the table's layers (the hand, the stack, the play feed), under a card's details (layers.ts).
     <View style={over ? styles.wrapOver : [styles.wrap, { width: Math.min(360, winW - 16) }]} pointerEvents="box-none" testID={over ? 'combat-over' : 'combat-panel'} {...outside}>
       <View style={[styles.card, calm && styles.cardCalm, over && styles.cardOver]}>
         <View style={styles.head}>
           <Text style={[styles.title, calm && styles.titleCalm]}>{`⚔ ${table.title}`}</Text>
-          {over ? null : <Pressable onPress={() => setFolded(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tw('combat.fold')}><Text style={styles.fold}>–</Text></Pressable>}
+          {over ? null : <Pressable onPress={() => onFold?.(!!table.earlier)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tw('combat.fold')}><Text style={styles.fold}>–</Text></Pressable>}
         </View>
         <Text style={styles.section}>{table.planned ? tw('combat.before') : tw('combat.dealt')}</Text>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator>
@@ -95,13 +82,13 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
             <Text style={[styles.cell, styles.colName, styles.headText]}>{tw('combat.attacker')}</Text>
             <Text style={[styles.cell, styles.colAgainst, styles.headText]}>{tw('combat.against')}</Text>
             <Text style={[styles.cell, styles.colDamage, styles.headText]}>{tw('combat.damage')}</Text>
-            {table.planned ? null : <Text style={[styles.cell, styles.colDied, styles.headText]}>{tw('combat.died')}</Text>}
+            <Text style={[styles.cell, styles.colDied, styles.headText]}>{diedWord}</Text>
           </View>
           {table.rows.map((r) => {
             const against = r.blockedBy.length ? `${r.against}\n${tw('combat.blockedBy', { names: r.blockedBy.map((b) => b.name).join(', ') })}` : `${r.against} · ${tw('combat.unblocked')}`;
-            const damage = [r.dealt ? tw(r.count > 1 ? 'combat.dealtEach' : 'combat.dealtShort', { n: r.dealt }) : null, r.taken ? tw('combat.takenShort', { n: r.taken }) : null].filter(Boolean).join('\n') || '0';
-            // Nobody has died before the damage: the column waits.
-            const died = table.planned ? '' : r.died.length ? r.died.join(', ') : '—';
+            const damage = [r.dealt ? tw(r.count > 1 ? 'combat.dealtEach' : 'combat.dealtShort', { n: r.dealt }) : null, r.taken ? tw('combat.takenShort', { n: r.taken }) : null, r.firstStrike ? tw('sp.firstStrike') : null].filter(Boolean).join('\n') || '0';
+            // Before the damage: what it will kill.
+            const died = r.died.length ? r.died.join(', ') : '—';
             const name = r.count > 1 ? `${r.name} ×${r.count}` : r.name;
             return (
               <Pressable
@@ -109,13 +96,13 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                 onPress={onOpen && state.cards[r.iids[0]] ? () => onOpen(r.iids[0]) : undefined}
                 accessibilityRole="button"
-                accessibilityLabel={`${name}. ${against.replace('\n', ', ')}. ${damage.replace('\n', ', ')}.${died ? ` ${tw('combat.died')}: ${died}` : ''}`}
+                accessibilityLabel={`${name}. ${against.replace('\n', ', ')}. ${damage.replace('\n', ', ')}.${table.planned && !r.died.length ? '' : ` ${diedWord}: ${died}`}`}
                 testID="combat-row"
               >
                 <Text style={[styles.cell, styles.colName, styles.nameText]}>{name}</Text>
                 <Text style={[styles.cell, styles.colAgainst]}>{against}</Text>
                 <Text style={[styles.cell, styles.colDamage, styles.num]}>{damage}</Text>
-                {table.planned ? null : <Text style={[styles.cell, styles.colDied, r.died.length ? styles.diedText : styles.mutedText]}>{died}</Text>}
+                <Text style={[styles.cell, styles.colDied, r.died.length ? styles.diedText : styles.mutedText]}>{died}</Text>
               </Pressable>
             );
           })}
@@ -124,8 +111,10 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
             <Text key={t.seat} style={styles.total} testID="combat-total">
               <Text style={styles.nameText}>{t.name}</Text>
               {` · ${tw(table.planned ? 'combat.willTake' : 'combat.took', { n: t.took })}`}
+              {t.poison ? ` · ${tw('sq.poison', { n: t.poison })}` : ''}
               {t.commander ? ` · ${tw('combat.commander', { n: t.commander })}` : ''}
               {` · ${table.planned ? tw('combat.life', { from: t.lifeBefore, to: t.life }) : tw('combat.lifeNow', { n: t.life })}`}
+              {t.lethal ? ` · ${tw('sp.lethal')}` : ''}
             </Text>
           ))}
           {onOpen ? <Text style={styles.hint}>{tw('combat.tapHint')}</Text> : null}
@@ -143,7 +132,6 @@ const createStyles = tableStyles((T) => ({
   card: { padding: 8, borderRadius: 10, backgroundColor: T.panel, borderWidth: 2, borderColor: T.danger, gap: 2, flexShrink: 1 },
   cardCalm: { borderWidth: 1, borderColor: T.accent },
   titleCalm: { color: T.accent },
-  chipCalm: { backgroundColor: T.panel, borderWidth: 1, borderColor: T.accent },
   cardOver: { width: '100%', maxWidth: 460, maxHeight: '100%', padding: 12 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   scrollBody: { gap: 0 },
@@ -169,6 +157,4 @@ const createStyles = tableStyles((T) => ({
   line: { fontFamily: T.font, color: T.text, fontSize: 13 },
   dealt: { color: T.muted },
   // Under the turn pill.
-  chip: { position: 'absolute', right: 8, top: 40, minHeight: 32, justifyContent: 'center', maxWidth: '75%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: T.danger, zIndex: Z.combat },
-  chipText: { fontFamily: T.fontMedium, color: T.text, fontSize: 12 },
 }));

@@ -9,6 +9,7 @@ import { altCosts } from '@/rules/engine/altCosts';
 import { exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { MayPlay } from '@/rules/state/overlay';
+import { twn } from './stateWords';
 import { tw } from './words';
 
 export interface Elsewhere {
@@ -29,9 +30,21 @@ export interface Elsewhere {
    * cast for its foretell cost from the turn after: `fromTurn`), or on an adventure (its owner may cast the
    * permanent from exile).
    */
-  kind?: 'foretold' | 'adventure' | 'plotted';
+  kind?: 'foretold' | 'adventure' | 'plotted' | 'warped';
   fromTurn?: number;
+  /** What the permission asks for or allows besides (see `MayPlay`): "{2}" more, any mana, one of these cards, life instead of mana. */
+  extra?: string;
+  cost?: string;
+  anyManaType?: boolean;
+  limit?: number;
+  lifeForCost?: boolean;
 }
+
+type Terms = Pick<MayPlay, 'extra' | 'anyManaType' | 'limit' | 'lifeForCost'>;
+/** "costs {2} more · with mana of any type · only one of these cards": the terms of a permission, '' when it has none. */
+export const termsText = (g: Terms): string => [
+  g.extra ? tw('sc.costsMore', { cost: g.extra }) : '', g.lifeForCost ? tw('sc.forLife') : '', g.anyManaType ? tw('sc.anyMana') : '', g.limit !== undefined ? twn('sc.limit', g.limit) : '',
+].filter(Boolean).join(' · ');
 
 /** "Foretold" / "On an adventure": the card's own permission to be cast from its owner's exile (public). */
 function ownWay(state: TableState, iid: string, at: { zone: ZoneId; holder: SeatId }): Elsewhere | null {
@@ -70,6 +83,9 @@ export function permissionsFor(state: TableState, iid: string, behaviourOf?: Beh
     iid, ...at, seat: g.seat, mode: g.mode, until: String(g.until), ...(g.free ? { free: true } : {}), ...(g.byHand ? { byHand: true } : {}), ...(g.source ? { source: g.source } : {}),
     // 702.170d: plotted (public: it lies face up in its owner's exile): cast free from the turn after.
     ...(g.plotted ? { kind: 'plotted' as const, fromTurn: (g.turn ?? 0) + 1 } : {}),
+    // 702.185a: exiled by its warp ability: castable once that turn has ended.
+    ...(g.warped ? { kind: 'warped' as const, fromTurn: (g.turn ?? 0) + 1 } : {}),
+    ...(g.extra ? { extra: g.extra } : {}), ...(g.cost ? { cost: g.cost } : {}), ...(g.anyManaType ? { anyManaType: true } : {}), ...(g.limit !== undefined ? { limit: g.limit } : {}), ...(g.lifeForCost ? { lifeForCost: true } : {}),
   }));
   const own = ownWay(state, iid, at);
   if (own && !out.some((e) => e.seat === own.seat)) out.push(own);
@@ -78,7 +94,7 @@ export function permissionsFor(state: TableState, iid: string, behaviourOf?: Beh
     for (const seat of seats ?? state.players.map((p) => p.seat)) {
       if (out.some((e) => e.seat === seat) || !overlay) continue;
       const g = exiledWithGrant({ table: state, overlay: overlay as never }, behaviourOf, seat, iid);
-      if (g) out.push({ iid, ...at, seat, mode: g.mode, until: 'permanent' });
+      if (g) out.push({ iid, ...at, seat, mode: g.mode, until: 'permanent', ...(g.lifeForCost ? { lifeForCost: true } : {}) });
     }
   }
   return out;
@@ -112,6 +128,7 @@ export function untilText(state: TableState, e: Pick<Elsewhere, 'until' | 'sourc
   if (e.kind === 'adventure') return tw('mayPlay.onAdventure');
   if (e.kind === 'foretold') return (e.fromTurn ?? 0) > state.turn ? tw('mayPlay.foretoldLater') : tw('mayPlay.foretold');
   if (e.kind === 'plotted') return (e.fromTurn ?? 0) > state.turn ? tw('mayPlay.plottedLater') : tw('mayPlay.plotted');
+  if (e.kind === 'warped' && (e.fromTurn ?? 0) > state.turn) return tw('sc.laterTurn');
   const src = e.source ? state.defs[state.cards[e.source]?.defId]?.name ?? tw('status.aCard') : tw('status.aCard');
   const own = `mayPlay.untilYou.${e.until}`;
   if (viewer !== undefined && e.seat === viewer) { const w = tw(own, { name: src }); if (w !== own) return w; }
@@ -129,7 +146,7 @@ export function whereText(state: TableState, e: Pick<Elsewhere, 'zone' | 'holder
 /** The label on the card where it lies: "Gabo may cast · this turn" (you: "You may cast"). */
 export function permissionLabel(state: TableState, e: Elsewhere, viewer: SeatId): string {
   const who = e.seat === viewer ? tw('mayPlay.you') : state.players[e.seat]?.name ?? tw('status.aPlayer');
-  return [tw(e.mode === 'play' ? 'mayPlay.whoPlays' : 'mayPlay.whoCasts', { who }), untilText(state, e, viewer), e.free ? tw('mayPlay.free') : '', e.byHand ? tw('mayPlay.byHand') : ''].filter(Boolean).join(' · ');
+  return [tw(e.mode === 'play' ? 'mayPlay.whoPlays' : 'mayPlay.whoCasts', { who }), untilText(state, e, viewer), e.free ? tw('mayPlay.free') : e.cost ? tw('st.forCost', { cost: e.cost }) : '', termsText(e), e.byHand ? tw('mayPlay.byHand') : ''].filter(Boolean).join(' · ');
 }
 
 /**
