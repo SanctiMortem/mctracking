@@ -142,3 +142,19 @@ describe('council records of the batch', () => {
     expect(JSON.stringify(recordOf(name))).not.toMatch(/"unparsed"/);
   });
 });
+
+describe('PC-60: "each opponent exiles a card from their graveyard": the card each one chose is the one exiled', () => {
+  it.each([1, 2])('S.S. Botany Bay (the council record), %i cards in the opponent\'s graveyard', (n) => {
+    const name = 'S.S. Botany Bay';
+    const g = scene({ [name]: ['Legendary Artifact — Spacecraft', '', undefined, 4, '{4}'] }, { [name]: rec(name, recordOf(name).faces[0].abilities as never) }, [], [name, 'Bear'], ['Elf', 'Ogre'].slice(0, n));
+    setup(g, { type: 'move', seat: 0, iids: g.field('Bear'), to: 'graveyard' });
+    for (const x of ['Elf', 'Ogre'].slice(0, n)) setup(g, { type: 'move', seat: 1, iids: g.field(x, 1), to: 'graveyard' });
+    g.act({ kind: 'activate', seat: 0, iid: g.field(name)[0], index: 0, face: 0 });
+    const asked: Q[] = [];
+    settle(g, (q) => { asked.push(q); return q.kind === 'choose_objects' ? q.among.slice(0, 1) : true; });
+    expect(asked.filter((q) => q.seat === 1)).toHaveLength(n - 1);
+    expect(names(g, 'exile', 1)).toHaveLength(1);
+    expect(names(g, 'graveyard', 1)).toHaveLength(n - 1);
+    expect(names(g, 'exile')).toEqual(['Bear']);
+  });
+});

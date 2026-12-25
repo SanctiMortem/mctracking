@@ -36,7 +36,8 @@
           {
            "kind": "exile",
            "what": {
-            "quantifier": "that"
+            "quantifier": "that",
+            "zone": "graveyard"
            }
           }
          ]
