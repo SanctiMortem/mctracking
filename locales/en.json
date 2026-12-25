@@ -1695,6 +1695,17 @@
       "you": "you",
       "more": "+{{n}} more below"
     },
+    "split": {
+      "handle": "Line between the boards",
+      "handleHint": "Drag it to give a board more room. Double tap: back to automatic",
+      "glance": "{{name}}: {{up}} of {{creatures}} creatures untapped, {{landsUp}} of {{lands}} lands untapped",
+      "attacked": "Attacked",
+      "toPick": "{{n}} you can pick here",
+      "showLarge": "Shows this board large",
+      "foot": "{{landsUp}}/{{lands}} lands",
+      "empty": "Nothing on the battlefield yet",
+      "zones": "{{name}}: library, graveyard, exile and commander"
+    },
     "board": {
       "fresh": "New",
       "freshA11y": "{{name}} entered the battlefield this turn",
@@ -1706,8 +1717,8 @@
       "toAct": ", to act",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "whole": "See the whole table",
-      "home": "Back to your board"
+      "home": "Back to your board",
+      "both": "Show both boards whole"
     },
     "ninjutsu": {
       "hint": "{{cost}} · return an unblocked attacker to your hand; this enters tapped and attacking",

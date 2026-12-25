@@ -77,16 +77,18 @@ export function usePlayFeed(state: TableState, on: boolean, skipStack = false): 
   return [shown, drop];
 }
 
-export function PlayFeed({ state, plays, onDone, onOpen, reveal, onReveal, onDismissReveal }: {
+export function PlayFeed({ state, plays, onDone, onOpen, reveal, onReveal, onDismissReveal, right = 8 }: {
   state: TableState; plays: Play[]; onDone: (id: string) => void; onOpen: (iid: string) => void;
   /** Cards another player revealed: one entry, first, kept until dismissed (reveals.tsx). */
   reveal?: Reveal | null; onReveal?: () => void; onDismissReveal?: () => void;
+  /** Clear of the small boards of a table of three or four. */
+  right?: number;
 }) {
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   if (!plays.length && !reveal) return null;
   return (
-    <View style={styles.feed} pointerEvents="box-none">
+    <View style={[styles.feed, { right }]} pointerEvents="box-none">
       {reveal && onReveal && onDismissReveal ? <RevealEntry reveal={reveal} onOpen={onReveal} onDismiss={onDismissReveal} /> : null}
       {plays.slice(0, width < 600 ? MAX_PHONE : MAX_SHOWN).map((p) => <PlayCard key={p.id} play={p} state={state} onDone={onDone} onOpen={onOpen} />)}
     </View>

@@ -248,7 +248,7 @@ describe('the table screen: one bar at the bottom', () => {
     fireEvent.press(screen.getByLabelText("Ana's graveyard, 1 cards. Look through it"));
     expect(screen.getAllByText(/Forest/).length).toBeGreaterThan(0);
     // Back to my board: the rail goes.
-    fireEvent.press(screen.getByLabelText('Back to your board'));
+    fireEvent.press(screen.getByLabelText('Show both boards whole'));
     expect(screen.queryByTestId('zone-rail-1')).toBeNull();
   });
 
@@ -268,7 +268,7 @@ describe('the table screen: one bar at the bottom', () => {
     const reachable = () => {
       // Portrait: the piles are behind the Zones button.
       if (screen.queryByTestId('zones-button') && !screen.queryByTestId('zone-pop')) fireEvent.press(screen.getByTestId('zones-button'));
-      for (const l of [/^Library, \d+ cards$/, /^Graveyard, \d+ cards$/, /^Exile, \d+ cards$/, /^More$/, /^End turn$/, /^Resolve$/, /^Undo$/, /^Zoom into your hand$/, /^Back to your board$/, /^See the whole table$/, /^Life 40, poison 0\. Change$/, /^Ana, 40 life/]) expect(screen.getAllByLabelText(l).length).toBeGreaterThan(0);
+      for (const l of [/^Library, \d+ cards$/, /^Graveyard, \d+ cards$/, /^Exile, \d+ cards$/, /^More$/, /^End turn$/, /^Resolve$/, /^Undo$/, /^Zoom into your hand$/, /^Show both boards whole$/, /^Life 40, poison 0\. Change$/, /^Ana, 40 life/]) expect(screen.getAllByLabelText(l).length).toBeGreaterThan(0);
       expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
       expect(screen.getByText('Mana')).toBeTruthy();
     };

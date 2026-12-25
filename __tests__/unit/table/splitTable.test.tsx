@@ -1,0 +1,153 @@
+/**
+ * The split table's line under a finger (SplitPanes, the real one; jest.setup.js stands in for it elsewhere), and the
+ * board with one, two and three opponents.
+ */
+type Handlers = Record<string, (e?: unknown, ok?: boolean) => void> & { kind: string; used: Record<string, unknown> };
+const mockGestures: Handlers[] = [];
+jest.mock('react-native-gesture-handler', () => {
+  const make = (kind: string) => {
+    const h = { kind, used: {} } as unknown as Handlers;
+    mockGestures.push(h);
+    const g: unknown = new Proxy({}, { get: (_t, k: string) => (a: unknown) => { h.used[k] = a; if (typeof a === 'function') h[k] = a as Handlers['x']; return g; } });
+    return g;
+  };
+  return {
+    Gesture: { Pan: () => make('Pan'), Tap: () => make('Tap'), Pinch: () => make('Pinch'), LongPress: () => make('LongPress'), Race: () => ({}), Exclusive: () => ({}), Simultaneous: () => ({}) },
+    GestureDetector: ({ children }: { children: unknown }) => children,
+  };
+});
+jest.mock('react-native-reanimated', () => {
+  const { View } = require('react-native');
+  const { useRef } = require('react');
+  return { __esModule: true, default: { View }, runOnJS: (f: unknown) => f, cancelAnimation: () => {}, withDecay: () => 0, withTiming: (v: unknown) => v, useAnimatedStyle: (f: () => unknown) => f(), useAnimatedReaction: () => {}, useSharedValue: (v: unknown) => useRef({ value: v }).current };
+});
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), SafeAreaView: ({ children }: { children: unknown }) => children }));
+jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@/components/table/DragLayer', () => ({
+  DragProvider: ({ children }: { children: unknown }) => children,
+  DraggableCard: ({ iid }: { iid: string }) => require('react').createElement(require('react-native').View, { testID: `card-${iid}` }),
+  useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
+}));
+jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
+jest.mock('@/components/table/HandFan', () => ({ HandFan: () => null }));
+jest.mock('@/services/auth', () => ({ getAuth: async () => ({ userId: 'u1' }) }));
+jest.unmock('@/components/table/SplitPanes');
+
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet, Text } from 'react-native';
+
+import { TableBoard } from '@/components/table/GoldfishTable';
+import { clampLine, MIN_MINE, MIN_THEIRS } from '@/components/table/splitLayout';
+import { SplitPanes } from '@/components/table/SplitPanes';
+import { apply, createTable, type CardDef, type TableState } from '@/game';
+
+const sv = (value: unknown) => ({ value });
+const camera = () => ({ tx: sv(0), ty: sv(0), scale: sv(1), vw: sv(0), vh: sv(0), intent: sv(null) }) as never;
+
+describe('the line under a finger', () => {
+  const setup = (axis: 'x' | 'y', share = 0.5) => {
+    mockGestures.length = 0;
+    const onHold = jest.fn(); const onAuto = jest.fn();
+    render(<SplitPanes axis={axis} size={{ width: 600, height: 500 }} share={share} onHold={onHold} onAuto={onAuto} cameras={{ theirs: camera(), mine: camera() }} theirs={<Text>theirs</Text>} mine={<Text>mine</Text>} />);
+    return { onHold, onAuto, pan: mockGestures.find((g) => g.kind === 'Pan')!, tap: mockGestures.find((g) => g.kind === 'Tap')! };
+  };
+  const drag = (pan: Handlers, by: { translationX: number; translationY: number }, ok = true) => { pan.onStart(); pan.onUpdate(by); if (ok) pan.onEnd({}, true); pan.onFinalize({}, ok); };
+
+  it('dragged down their board grows, and React hears once, when it is let go', () => {
+    const { onHold, pan } = setup('y');
+    pan.onStart(); pan.onUpdate({ translationX: 0, translationY: 20 }); pan.onUpdate({ translationX: 3, translationY: 50 });
+    expect(onHold).not.toHaveBeenCalled();
+    pan.onEnd({}, true); pan.onFinalize({}, true);
+    expect(onHold.mock.calls).toEqual([[300 / 500]]);
+  });
+
+  it('it stops where a board would become too small', () => {
+    const { onHold, pan } = setup('y');
+    drag(pan, { translationX: 0, translationY: 900 });
+    drag(pan, { translationX: 0, translationY: -900 });
+    expect(onHold.mock.calls.map(([s]) => Math.round(s * 500))).toEqual([500 - MIN_MINE, MIN_THEIRS]);
+  });
+
+  it('side by side (a phone on its side), theirs on the right: dragged left it grows', () => {
+    const { onHold, pan } = setup('x');
+    drag(pan, { translationX: -60, translationY: 0 });
+    expect(onHold).toHaveBeenCalledWith(360 / 600);
+  });
+
+  it('a drag taken away half-way holds nothing; a double tap goes back to automatic', () => {
+    const { onHold, onAuto, pan, tap } = setup('y');
+    drag(pan, { translationX: 0, translationY: 80 }, false);
+    expect(onHold).not.toHaveBeenCalled();
+    expect(tap.used.numberOfTaps).toBe(2);
+    tap.onEnd({}, true);
+    expect(onAuto).toHaveBeenCalledTimes(1);
+  });
+
+  it('no manualActivation (it leaves the app without taps on iOS), and the drag waits for a distance', () => {
+    const { pan } = setup('y');
+    for (const g of mockGestures) expect(Object.keys(g.used)).not.toContain('manualActivation');
+    expect(pan.used.minDistance).toBeGreaterThan(0);
+  });
+
+  it('with a screen reader: a swipe on the handle moves it, a double tap gives it back', () => {
+    const { onHold, onAuto } = setup('y');
+    const handle = screen.getByLabelText('Line between the boards');
+    fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(onHold.mock.calls[0][0]).toBeCloseTo(0.6);
+    fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    expect(onAuto).toHaveBeenCalled();
+  });
+
+  it('the drawn line keeps to the limits whatever it is asked for', () => {
+    setup('y', 0.99);
+    expect(StyleSheet.flatten(screen.getByTestId('pane-theirs').props.style).height).toBe(clampLine(495, 500));
+  });
+});
+
+describe('the board', () => {
+  const BEAR: CardDef = { id: 'Bear', name: 'Bear', typeLine: 'Creature — Bear', oracleText: '', imageNormal: null, imageSmall: null, faces: null, colors: [], power: '2', toughness: '2' } as CardDef;
+  const table = (n: number, active = 0): TableState => {
+    let t = createTable(['Gabo', 'Ana', 'Beto', 'Caro'].slice(0, n).map((name) => ({ name, deck: { deckId: name, name, commanders: [], library: [{ def: BEAR, quantity: 20 }] } })));
+    for (const p of t.players) { t = apply(t, { type: 'keep', seat: p.seat } as never); t = apply(t, { type: 'move', seat: p.seat, iids: [t.players[p.seat].zones.library[0]], to: 'battlefield' }); }
+    return { ...t, activeSeat: active };
+  };
+  const el = (t: TableState) => <TableBoard game={{ state: t, log: [], canUndo: false, dispatch: () => true, undo: () => {} }} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} />;
+
+  it('alone there is no line', () => {
+    render(el(table(1)));
+    expect(screen.queryByTestId('split-table')).toBeNull();
+    expect(screen.getByTestId('mat-0')).toBeTruthy();
+  });
+
+  it('two players: both boards, no small ones; their name opens and closes their zones', () => {
+    render(el(table(2)));
+    expect(screen.getByTestId('split-handle')).toBeTruthy();
+    expect(screen.getByTestId('mat-1')).toBeTruthy();
+    expect(screen.queryByTestId('glance')).toBeNull();
+    fireEvent.press(screen.getByTestId('their-name'));
+    expect(screen.getByTestId('zone-rail-1')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('their-name'));
+    expect(screen.queryByTestId('zone-rail-1')).toBeNull();
+  });
+
+  it('four players: one large, two small; a tap on a small one swaps them, and the next turn takes over', () => {
+    const t = table(4, 1);
+    const r = render(el(t));
+    expect(screen.getByTestId('mat-1')).toBeTruthy();
+    expect(screen.queryByTestId('glance-1')).toBeNull();
+    expect(screen.getByLabelText(/^Beto: 1 of 1 creatures untapped, 0 of 0 lands untapped/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('glance-3'));
+    expect(screen.getByTestId('mat-3')).toBeTruthy();
+    expect(screen.getByTestId('glance-1')).toBeTruthy();
+    r.rerender(el({ ...t, activeSeat: 2, turn: t.turn + 1 }));
+    expect(screen.getByTestId('mat-2')).toBeTruthy();
+    expect(screen.queryByTestId('mat-3')).toBeNull();
+  });
+
+  it('a player who lost leaves the table to the others', () => {
+    const t = table(4);
+    render(el({ ...t, players: t.players.map((p) => (p.seat === 2 ? { ...p, lost: true } : p)) } as TableState));
+    expect(screen.queryByTestId('glance-2')).toBeNull();
+    expect(screen.getByTestId('glance-3')).toBeTruthy();
+  });
+});

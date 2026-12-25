@@ -20,7 +20,7 @@ jest.mock('@/components/table/DragLayer', () => {
 const mockFit = jest.fn();
 jest.mock('react-native-reanimated', () => ({ runOnJS: (f: unknown) => f, useAnimatedReaction: () => {} }));
 jest.mock('@/components/table/TableCamera', () => ({
-  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, fit: mockFit }),
+  useCamera: () => ({ scale: { value: 1 }, x: { value: 0 }, y: { value: 0 }, follow: { value: true }, fit: mockFit }),
   TableViewport: ({ children, overlay }: { children: unknown; overlay: unknown }) => require('react').createElement(require('react-native').View, null, children, overlay),
 }));
 jest.mock('@/components/table/FocusPanel', () => ({ FocusPanel: () => null }));
@@ -93,35 +93,37 @@ describe('turn and priority highlights', () => {
     expect(style.borderColor).toBe('#b388ff');
   });
 
-  it("a tap on Ana's chip in the players row looks at her board; a second tap opens her details; the crosshair comes back to yours", () => {
+  it("a tap on Ana's chip in the players row opens her zones beside her board; a second tap opens her details; the crosshair puts both boards back whole", () => {
     const g = twoSeats();
     render(<TableBoard game={gameOf(g)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} seats={{ mySeat: 0, connected: [0, 1] }} />);
-    // The camera frames the cards on that battlefield (or the middle of an empty mat), inside that player's mat.
-    const mats = layoutTable([0, 1], 0).mats;
-    const inside = (seat: number) => {
-      const m = mats.find((x) => x.seat === seat)!;
-      const box = mockFit.mock.calls[mockFit.mock.calls.length - 1][0] as { x: number; y: number; width: number; height: number };
-      return box.y >= m.y && box.y + box.height <= m.y + m.height && box.width < m.width;
-    };
-    mockFit.mockClear();
+    // Both boards are on the screen already (the split table), each framed inside its own mat.
+    const m = layoutTable([0, 1], 0).mats[1];
+    expect(screen.getByTestId('mat-0')).toBeTruthy();
+    expect(screen.getByTestId('mat-1')).toBeTruthy();
+    const rail = () => screen.queryByTestId('zone-rail-1');
     const chip = () => screen.getByLabelText(/^Ana, 40 life, 1 cards in hand, to act\. Show their board$/);
+    mockFit.mockClear();
     fireEvent.press(chip());
-    expect(inside(1)).toBe(true);
-    expect(mockFit).toHaveBeenCalledTimes(1);
-    // Again: her details (the counts the wide strip used to show, and the commander damage steppers), not the camera.
+    expect(rail()).toBeTruthy();
+    // Her board makes room for the zones down its left edge.
+    const [box, , , stays] = mockFit.mock.calls[mockFit.mock.calls.length - 1] as [{ x: number; width: number }, boolean, unknown, boolean];
+    expect(box.x).toBeGreaterThanOrEqual(m.x);
+    expect(box.width).toBeLessThan(m.width);
+    expect(stays).toBe(true);
+    // Again: her details (the counts the wide strip used to show, and the commander damage steppers).
     fireEvent.press(chip());
-    expect(mockFit).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Look at their board')).toBeTruthy();
     expect(screen.getByText('Commander damage dealt to Ana')).toBeTruthy();
     expect(screen.getByLabelText("Ana's graveyard")).toBeTruthy();
     fireEvent.press(screen.getByText('Look at their board'));
     expect(screen.queryByText('Commander damage dealt to Ana')).toBeNull();
-    expect(mockFit).toHaveBeenCalledTimes(2);
-    // The crosshair: back to mine, and her chip looks at her board again on the next tap.
-    fireEvent.press(screen.getByLabelText('Back to your board'));
-    expect(inside(0)).toBe(true);
+    // The crosshair: both boards whole, her zones closed, and her chip opens them again on the next tap.
+    mockFit.mockClear();
+    fireEvent.press(screen.getByLabelText('Show both boards whole'));
+    expect(mockFit.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(rail()).toBeNull();
     fireEvent.press(chip());
-    expect(inside(1)).toBe(true);
+    expect(rail()).toBeTruthy();
     expect(screen.queryByText('Commander damage dealt to Ana')).toBeNull();
     void Pressable; void Text; void OpponentStrip;
   });

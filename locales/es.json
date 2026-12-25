@@ -1695,6 +1695,17 @@
       "you": "tú",
       "more": "+{{n}} más abajo"
     },
+    "split": {
+      "handle": "Línea entre los tableros",
+      "handleHint": "Arrástrala para dar más espacio a un tablero. Doble toque: vuelve a automático",
+      "glance": "{{name}}: {{up}} de {{creatures}} criaturas enderezadas, {{landsUp}} de {{lands}} tierras enderezadas",
+      "attacked": "Lo atacan",
+      "toPick": "{{n}} que puedes elegir aquí",
+      "showLarge": "Muestra este tablero en grande",
+      "foot": "{{landsUp}}/{{lands}} tierras",
+      "empty": "Todavía no tiene nada en el campo de batalla",
+      "zones": "{{name}}: biblioteca, cementerio, exilio y comandante"
+    },
     "board": {
       "fresh": "Nueva",
       "freshA11y": "{{name}} entró al campo de batalla este turno",
@@ -1706,8 +1717,8 @@
       "toAct": ", le toca actuar",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
-      "whole": "Ver toda la mesa",
-      "home": "Volver a tu mesa"
+      "home": "Volver a tu mesa",
+      "both": "Ver los dos tableros completos"
     },
     "ninjutsu": {
       "hint": "{{cost}} · devuelve a tu mano un atacante no bloqueado; esta entra girada y atacando",

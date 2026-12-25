@@ -49,13 +49,17 @@ export function combatPanelLines(state: TableState, behaviourOf: BehaviourOf, vi
   return { title: combat ? `Combat · ${done.attackingSeat === viewer ? 'you attack' : `${attacker} attacks`}` : 'Last combat', plan, dealt };
 }
 
-export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over, onOpen }: {
+export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over, onOpen, right = 8, underActing = true }: {
   state: TableState;
   behaviourOf: BehaviourOf;
   /** The game is over: the last combat as a card on top of the table, centred and scrollable. */
   over?: boolean;
   /** A row was tapped: show that card's details. */
   onOpen?: (iid: string) => void;
+  /** How far the one-line form keeps from the right edge (the small boards of a table of three or four are there). */
+  right?: number;
+  /** "Ana to act" is a pill of its own under the turn's (a split table says it on her board). */
+  underActing?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const calm = useCombatLook() === 'calm';
@@ -72,11 +76,11 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
     if (stackUp && !table.planned) return null;
     // Under the turn pill, and under "Ana to act" when that one is there too.
     const acting = state.players.length > 1 ? turnMarks(state).acting : null;
-    const top = acting !== null && acting !== 0 ? 70 : 40;
+    const top = underActing && acting !== null && acting !== 0 ? 70 : 40;
     const hit = table.totals.find((t) => t.took > 0);
     const words = hit ? tw(table.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }) : table.title;
     return (
-      <Pressable style={[styles.chip, calm && styles.chipCalm, { top }, stackUp && { maxWidth: winW - stackCardWidth(winW) - 24 }]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={`${words}. ${tw('combat.show')}`} testID="combat-chip" hitSlop={6}>
+      <Pressable style={[styles.chip, calm && styles.chipCalm, { top, right }, right > 8 && { maxWidth: winW - right - 8 }, stackUp && { right: 8, maxWidth: winW - stackCardWidth(winW) - 24 }]} onPress={() => setFolded(false)} accessibilityRole="button" accessibilityLabel={`${words}. ${tw('combat.show')}`} testID="combat-chip" hitSlop={6}>
         <Text style={styles.chipText} numberOfLines={1}>{`⚔ ${words}`}</Text>
       </Pressable>
     );
