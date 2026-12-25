@@ -1946,7 +1946,12 @@ export class AiPlayer implements Opponent {
           const apart = !!item && (JSON.stringify(item.effects).includes('"differentControllers":true')
             || item.effects.some((e) => e.kind === 'for_each' && (e.of === 'each_opponent' || e.of === 'each_player') && /"quantifier":"[a-z_]*target","count":1\b.*"controller":"that_player"/.test(JSON.stringify(e.effects))));
           const picks = apart ? sorted.filter((i, k) => sorted.findIndex((y) => ctl(y) === ctl(i)) === k) : sorted;
-          const pick = harmful && !theirs.length && q.min === 0 ? [] : picks.slice(0, n);
+          // "With total mana value 3 or less": the best that fit under it together.
+          const cap = q.text.match(/their (mana values|powers) must add up to at most (\d+)/);
+          let room = Number(cap?.[2] ?? 0);
+          const size = (i: string) => (cap?.[1] === 'powers' ? this.P(chars, i) : view.defs[view.cards[i]?.defId]?.manaValue ?? 0);
+          const under = cap ? picks.filter((i) => size(i) <= room && ((room -= size(i)), true)).slice(0, q.max) : null;
+          const pick = harmful && !theirs.length && q.min === 0 ? [] : under ?? picks.slice(0, n);
           set(`target ${pick.map((p) => `${this.nameOf(view, p)}${ctl(p) === this.seat ? ' (mine)' : ''}`).join(', ') || 'none'} — ${harmful ? 'removal' : 'help'}`);
           return pick;
         }

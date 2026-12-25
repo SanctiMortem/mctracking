@@ -1057,6 +1057,12 @@ describe('PC-65: spells that are certain to do nothing', () => {
     expect(casts(rite, [], [], ['Colossus']).cast).toBe(false);
     expect(casts(rite, [], [], ['Bully']).cast).toBe(true);
   });
+  it('"with total mana value 3 or less": those that fit together, not the best one alone', () => {
+    const back: Effect[] = [{ kind: 'return_from_graveyard', what: { quantifier: 'up_to_target', ...creatureCard, count: 2, totalManaValue: { op: '<=', value: 3 } } as never, to: 'battlefield' }];
+    const r = casts(back, [], [], ['Brute', 'Pup', 'Mouse']);
+    r.g.act({ kind: 'cast', seat: 0, iid: r.g.hand('Rite'), pay: { self: true } } as RulesAction);
+    expect(picks(r.g, r.p).map((i) => r.g.t.defs[r.g.t.cards[i].defId].name).sort()).toEqual(['Mouse', 'Pup']);
+  });
   it('creature cards of a chosen type: none in the graveyard; else the type that comes back is chosen', () => {
     const back = (quantifier: string): Effect => ({ kind: 'return_from_graveyard', what: { quantifier, ...creatureCard, ofChosen: 'creature_type' } as never, to: 'battlefield' });
     const rite: Effect[] = [{ kind: 'choose', who: 'you', choice: 'creature_type' }, { kind: 'if', condition: { kind: 'foretold' }, then: [back('each')], else: [back('up_to')] }];
