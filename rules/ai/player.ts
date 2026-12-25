@@ -780,7 +780,7 @@ export class AiPlayer implements Opponent {
     if (!main) return null;
 
     // 1. The land drop.
-    if (landsLeft(ev, this.behaviourOf, this.seat) > 0 && !playerCant(ev, this.behaviourOf, this.seat, ['play_lands'])) {
+    if (landsLeft(ev, this.behaviourOf, this.seat) > 0 && !playerCant(ev, this.behaviourOf, this.seat, ['play_lands']) && !this.landsBreed(view)) {
       const lands = me.zones.hand.flatMap((iid) => landFaces(view, iid).map((face) => ({ iid, face }))).filter((l) => !this.refused.has(`land:${l.iid}${l.face ? `:${l.face}` : ''}`));
       // A spell with a land on its back is played as a land only when it is short of lands and holds no other.
       const real = lands.filter((l) => landCard(view, l.iid));
@@ -1142,6 +1142,13 @@ export class AiPlayer implements Opponent {
     if (!lands.length) return [];
     const go = this.trial(view, chars, ready).go;
     return lands.filter((i) => go.includes(i));
+  }
+  /** With a table full of permanents, each land would make more of them for each of many triggers: enough (PLENTY). */
+  private landsBreed(view: TableState): boolean {
+    const mine = this.mineOf(view);
+    if (mine.length <= PLENTY) return false;
+    const breeds = (i: string) => (this.now(view, i)?.faces[view.cards[i]?.faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'triggered' && (a.event.on === 'landfall' || (a.event.on === 'enters' && !!a.event.what.types?.includes('land'))) && flat(a.effects).some((e) => e.kind === 'create_token'));
+    return mine.filter(breeds).length >= 5;
   }
   /** The permanents it made creatures to attack with (`turn|iid`). */
   private madeToAttack = new Set<string>();
@@ -2441,11 +2448,11 @@ export class AiPlayer implements Opponent {
       fights: (board) => (combat?.attackers ?? []).filter((a) => view.cards[a.iid]?.controller === me && a.defender === at).map((a) => ({ a: this.fighter(view, board, a.iid, at), bs: a.blockedBy.filter((b) => chars(b) && view.cards[b]).map((b) => this.fighter(view, chars, b, me)), blocked: a.blocked })),
       foe: { life: view.players[at ?? 0]?.life ?? 40, poison: view.players[at ?? 0]?.poison },
       attack: (board) => {
+        const was = { at: this.attackAt, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
         this.weighing = true;
-        const was = { at: this.attackAt, why: this.lastWhy, best: this.attackBest, stayed: this.stayed };
         const among = this.myCreatures(view, board).filter((i) => this.attackReady(view, board, i));
         try { this.attackers(view, { kind: 'choose_objects', seat: me, among, min: 0, max: among.length, text: '' }, board); return this.planWorth; }
-        finally { this.weighing = false; this.attackAt = was.at; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; }
+        finally { this.weighing = was.weighing; this.attackAt = was.at; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; }
       },
     };
   }
@@ -2476,6 +2483,8 @@ export class AiPlayer implements Opponent {
   }
 
   /** Those of these creatures whose own {T} ability is worth more than their attack would be. */
+  /** Set while an attack asks what its creatures would do at home: no attack is weighed inside that question. */
+  private probing = false;
   private busyAtHome(view: TableState, chars: CharsOf, list: string[]): Set<string> {
     const m = this.memoFor(view);
     const s = snapOf(view);
@@ -2483,7 +2492,14 @@ export class AiPlayer implements Opponent {
     const works = (i: string) => view.cards[i]?.controller === this.seat && !view.cards[i].tapped && (this.now(view, i)?.faces[view.cards[i].faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'activated' && !a.isManaAbility && a.costs.some((x) => x.kind === 'tap'));
     const who = list.filter((i) => !this.kw(chars, i, 'vigilance') && works(i));
     if (!who.length) return new Set();
-    m.busy ??= new Map(plays({ ...this.host(view, s, chars), early: false, ready: () => false, legal: () => true }).filter((p) => !p.up).map((p) => [p.iid, p.worth]));
+    if (!m.busy) {
+      // What the mana could buy instead is asked here, and that question must not come back to the attack: it would go round for ever.
+      const was = this.probing, cast = m.cast, notes = new Map(this.notes);
+      m.busy = new Map();
+      this.probing = true;
+      try { m.busy = new Map(plays({ ...this.host(view, s, chars), early: false, ready: () => false, legal: () => true }).filter((p) => !p.up).map((p) => [p.iid, p.worth])); }
+      finally { this.probing = was; if (!was) { m.cast = cast; this.notes = notes; } }
+    }
     return new Set(who.filter((i) => { const t = this.combatTriggers(view, chars, i); return (m.busy!.get(i) ?? 0) > 0.6 * this.P(chars, i) + (t.onAttack ?? 0) + 0.6 * (t.onHit ?? 0); }));
   }
 
@@ -3512,7 +3528,7 @@ export class AiPlayer implements Opponent {
    * The attack is weighed with the card already on the table; not asked when the numbers are far from it.
    */
   private winsNow(view: TableState, chars: CharsOf, iid: string): boolean {
-    if (view.step !== 'main1') return false;
+    if (this.probing || view.step !== 'main1') return false;
     const abilities = this.bOf(view, iid)?.faces[0]?.abilities ?? [];
     const hasty = abilities.some((a) => a.kind === 'keyword' && /^haste$/i.test(a.name));
     if (!hasty && !abilities.some((a) => (a.kind === 'triggered' || a.kind === 'static' || a.kind === 'replacement') && /"extra_combat"|"pump"|"grant"|"damage"/.test(JSON.stringify(a)))) return false;
@@ -3806,7 +3822,7 @@ export class AiPlayer implements Opponent {
   /** `iid` as a creature with haste of mine: would it be in the attack made this turn, and what would attacking bring? Null: it wouldn't. */
   private wouldAttack(view: TableState, chars: CharsOf, iid: string): number | null {
     const c = view.cards[iid], def = c && view.defs[c.defId];
-    if (!def || view.activeSeat !== this.seat || view.step !== 'main1' || this.attackTaxes(view, chars)) return null; // (a tax on attacking wants its mana)
+    if (this.probing || !def || view.activeSeat !== this.seat || view.step !== 'main1' || this.attackTaxes(view, chars)) return null; // (a tax on attacking wants its mana)
     const kws = (this.bOf(view, iid)?.faces[0]?.abilities ?? []).flatMap((x) => (x.kind === 'keyword' ? [x.name.toLowerCase()] : []));
     if (kws.includes('defender')) return null;
     const as = { ...(chars(iid) ?? {}), typeLine: def.typeLine ?? 'Creature', power: Number(def.power) || 0, toughness: Number(def.toughness) || 0, keywords: [...kws, 'haste'], controller: this.seat } as NonNullable<ReturnType<CharsOf>>;
@@ -3816,7 +3832,7 @@ export class AiPlayer implements Opponent {
     this.weighing = true;
     try {
       return this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, board).includes(iid) ? this.attackGain(view, board, iid) : null;
-    } finally { this.attackAt = was.at; this.attackBest = was.best; this.stayed = was.stayed; this.lastWhy = was.why; }
+    } finally { this.attackAt = was.at; this.attackBest = was.best; this.stayed = was.stayed; this.lastWhy = was.why; this.weighing = was.weighing; }
   }
 
   /** Would this creature card have haste as it enters: its own, or from "creatures you control have haste"? */

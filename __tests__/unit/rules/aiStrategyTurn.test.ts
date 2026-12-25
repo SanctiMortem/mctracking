@@ -235,6 +235,23 @@ describe('the merged player', () => {
     expect(why(at(['War Fury', 'Sky Terror'], field, [], 14))).toEqual(['War Fury', expect.stringMatching(/the attack kills with it/)]);
     expect(why(at(['War Fury', 'Sky Terror'], field, [], 14), plan([{ name: 'Sky Terror', role: 'payoff', priority: 10 }]))[0]).toBe('War Fury');
   });
+  it('weighing "would this win now" never asks itself again: a hand of four such cards took minutes', () => {
+    // {T}: draw a card. Its worth at home is asked when it could attack, and what an altar's mana buys is asked then.
+    const more = { ...recs, Boss: rec('Boss', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'draw', who: 'you', amount: 1 }], isManaAbility: false } as Ability]) };
+    const field = [...F(5), 'Blood Altar', 'Boss', 'Ogre', 'Elf'];
+    const g = table(cards, [[...field, 'War Fury', 'War Fury', 'War Fury', 'War Fury', 'Giant'], ['Ogre']], more);
+    g.put(0, ...field); g.put(1, 'Ogre');
+    g.act({ kind: 'start', flow: 'auto' });
+    g.t = { ...g.t, players: g.t.players.map((x) => (x.seat === 1 ? { ...x, life: 30 } : x)) };
+    const p = new AiPlayer(0, g.behaviourOf) as unknown as { winsNow: (...a: unknown[]) => boolean; decide: AiPlayer['decide']; weighing: boolean };
+    const own = p.winsNow.bind(p);
+    let depth = 0, deepest = 0, asked = 0;
+    p.winsNow = (...a) => { asked++; deepest = Math.max(deepest, ++depth); try { return own(...a); } finally { depth--; } };
+    expect(p.decide(viewFor(g.t, 0))).not.toBeNull();
+    expect(asked).toBeGreaterThan(0);
+    expect(deepest).toBeLessThanOrEqual(2);
+    expect(p.weighing).toBe(false);
+  });
   it('an enchantment whose condition is met already comes before a creature of the same cost; unmet, after it', () => {
     expect(why(at(['Heart Trap', 'Boss'], F(4), ['Elf', 'Elf', 'Elf'], 40))[0]).toBe('Heart Trap');
     expect(why(at(['Heart Trap', 'Boss'], F(4), [], 40))[0]).toBe('Boss');

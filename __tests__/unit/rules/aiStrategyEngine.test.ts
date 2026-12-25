@@ -151,6 +151,15 @@ describe('loops', () => {
     expect(did.iid).toBe(full.field('Pyre')[0]);
     expect(decide(life(many(false), 1, 3000))?.kind).toBe('pass');
   });
+  it('… nor plays a land that would make dozens more', () => {
+    const at = (n: number) => {
+      const g = table({ ...CARDS, Swarm: ['Creature — Insect', '', ['1', '1'], 3, '{2}{G}'] }, [[...Array<string>(n).fill('Swarm'), 'Forest'], []], { ...RECS, Swarm: rec('Swarm', [{ kind: 'triggered', event: { on: 'landfall', who: 'you' }, effects: [token('Bug', '1', '1')] } as never]) });
+      g.put(0, ...Array<string>(n).fill('Swarm'));
+      g.act({ kind: 'start', flow: 'auto' });
+      return decide(g)?.kind;
+    };
+    expect([at(6), at(61)]).toEqual(['play_land', 'pass']);
+  });
   it('life beyond what matters is no progress', () => {
     const g = scene([], ['Forest']);
     const cx = (n: number) => ({ view: life(g, 0, n).t, seat: 0, mine: [], mana: 0 }) as unknown as EngineCx;
