@@ -711,7 +711,7 @@ class Live {
     const overlayBefore = this.snap.overlay;
     if (this.snap.sbaUnchecked) this.unchecked = [...new Set([...this.unchecked, ...this.snap.sbaUnchecked])];
     if (!this.holdSba && this.snap.sbaHeld) { const { sbaHeld: _h, sbaUnchecked: _u, ...snap } = this.snap; void _h; void _u; this.snap = snap; }
-    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, choose: orders.size ? this.tokenOrder(orders) : this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(this.midResolution ? { midResolution: true } : {}), ...(this.holdSba ? { noSba: true } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) });
+    const s = settle(this.view, tableEvents, overlayEvents, this.behaviourOf, { extraEvents, rng: this.rng, choose: orders.size ? this.tokenOrder(orders) : this.choose, ...(copies ? { copies } : {}), ...(by ? { by } : {}), ...((this as { byHand?: boolean }).byHand ? { byHand: true } : {}), ...(this.midResolution ? { midResolution: true } : {}), ...(this.holdSba ? { noSba: true } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) });
     this.table = s.table;
     if (this.midResolution || this.holdSba) this.unchecked = [...new Set([...this.unchecked, ...commandersAway(this.table).filter((x) => !commandersAway(before).includes(x))])];
     else this.unchecked = [];
@@ -4090,7 +4090,7 @@ class Live {
     // "Can't attack its owner", "can't attack a player it already attacked this turn".
     if (this.table.step === 'beginning_of_combat' && combat.attackers?.length) { const bad = attackProblems(this.view, this.behaviourOf, combat.attackers); if (bad.length) throw new Error(bad.join('; ')); }
     const turnBefore = this.table.turn;
-    const r = startNextStep(this.view, this.stack, this.behaviourOf, { answers, again: this.snap.cleanupAgain, combat: { ...combat, choose: this.choose } });
+    const r = startNextStep(this.view, this.stack, this.behaviourOf, { answers, again: this.snap.cleanupAgain, combat: { ...combat, choose: this.choose }, rng: this.rng });
     if ('question' in r) { this.ask({ kind: 'step', seat: r.question.seat, answers, text: r.question.text }, r.question); return; }
     if ('problems' in r) throw new Error(r.problems.join('; '));
     this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));

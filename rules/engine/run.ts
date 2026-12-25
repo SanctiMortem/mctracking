@@ -10,6 +10,7 @@
  * to state-based actions see each other die. Every batch is added to the
  * turn's memory (once each turn, first time each turn, "this turn").
  */
+import { shuffleEvent, type Rng } from '@/game/actions';
 import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
@@ -431,7 +432,11 @@ export function applyTableEvents(
         happened.push({ kind: 'cast', seat, iid, obj: { ...o, controller: seat }, priorCasts: [...castsThisTurn(memory, table.turn, seat), ...happened.flatMap((h) => (h.kind === 'cast' && h.seat === seat ? [h.obj.typeLine] : []))], info: e.cast });
       }
       if (to === 'battlefield') {
-        const o = info(t, iid)!;
+        // 712.12, 603.6a: a card put onto the battlefield with its back face up (a land face played) enters as that face:
+        // the turn that comes with the move is part of it.
+        const next = events.slice(i + 1).findIndex((x) => x.type === 'move');
+        const turned = events.slice(i + 1, next < 0 ? undefined : i + 1 + next).find((x) => x.type === 'transform' && x.iid === iid);
+        const o = info(turned ? apply(t, turned) : t, iid)!; // (only looked at here: its own event still comes)
         happened.push({ kind: 'enters', obj: o, from });
         if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: o });
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });
@@ -639,6 +644,8 @@ export function settle(
     unchecked?: string[];
     /** A cost paid while a spell or ability is being cast or activated: no state-based actions yet (704.3, 117.5). */
     noSba?: boolean;
+    /** The random source for a library shuffled by a replacement effect. */
+    rng?: Rng;
   } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
@@ -663,7 +670,7 @@ export function settle(
     for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[] };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
     let fish = replaceEvents(events, rctx, origins);
@@ -858,6 +865,9 @@ export function settle(
     if (d.stopped) out.notes.push(...d.stopped);
     out.happened.push(...extra, ...happened);
     if (backNow.length) batch(backNow, []);
+    // "Shuffle it into its owner's library instead" (614.6): the card is there now; each library once.
+    const mix = [...new Set(rctx.shuffles)].map((seat) => shuffleEvent(out.table, seat, options.rng));
+    if (mix.length) batch(mix, []);
   };
 
   // 715.3c: as the active player's precombat main phase begins, a lore counter goes on each Saga they control

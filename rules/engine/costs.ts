@@ -195,6 +195,8 @@ export function reduceBy(parts: CostParts, mana: string): number {
 
 export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, x = 0, alt?: { mana: string; label: string; /** Which alternative cost (blitz, dash, …): for changes that apply only to it. */ alt?: string } | null, extras: ExtraCost[] = [], as: { /** Cast face down (702.37c): a 2/2 creature spell with no name, colour or abilities, for {3}. */ faceDown?: boolean; /** Only a part of the card is cast (a back face, a half, a prepare spell): what it is, for the cost changes that look at it. */ spell?: SpellPart; /** Its targets, chosen before the total is worked out (601.2c before 601.2f). Absent: not known. */ targets?: SpellTarget[] } = {}): SpellCost | null {
   const { table } = view;
+  // (What it counts is judged as it is now: a land that is a creature now is a creature on the battlefield.)
+  const chars = charsFor(view, behaviourOf);
   // 601.2a: the card is on the stack while its cost is worked out: not one of the cards in the zone it is cast from.
   const overlay = view.overlay.spells?.includes(iid) ? view.overlay : { ...view.overlay, spells: [...(view.overlay.spells ?? []), iid] };
   const card = table.cards[iid];
@@ -265,7 +267,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     if (fits !== true) return;
     // "… if it targets a spell or ability that targets …" (the spell's own words): judged by its targets once they are chosen.
     const own = e.condition as { kind?: string; what?: { quantifier?: string; targets?: unknown } } | undefined;
-    const holds = e.condition === undefined ? true : self && as.targets && own?.kind === 'that_is' && own.what?.quantifier === 'this' && own.what.targets ? fitsObject({ ...own.what, quantifier: 'a', noun: undefined } as never, me, { controller, sourceIid }) : evalCondition(e.condition as never, { table, overlay, controller, sourceIid, memory: overlay.memory });
+    const holds = e.condition === undefined ? true : self && as.targets && own?.kind === 'that_is' && own.what?.quantifier === 'this' && own.what.targets ? fitsObject({ ...own.what, quantifier: 'a', noun: undefined } as never, me, { controller, sourceIid }) : evalCondition(e.condition as never, { table, overlay, controller, sourceIid, memory: overlay.memory, infoOf: chars });
     // 601.2f: the card's own "costs less if …" the engine can't judge (it looks at this spell's targets, chosen
     // after the cost at this table): not applied, and said so — the player pays less by hand when it holds.
     if (holds === null && self && d) unsure.push(`${def.name}: it costs ${d.mana} ${d.sign < 0 ? 'less' : 'more'} if its own condition holds — the engine can't check that here${JSON.stringify(e.condition).includes('"targets"') ? ' (it depends on what the spell targets)' : ''}: if it does, pay ${d.mana} ${d.sign < 0 ? 'less' : 'more'} by hand (601.2f)`);
@@ -274,7 +276,7 @@ export function spellCost(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
     if (e.minimum && e.minimum > minimum) { minimum = e.minimum; minimumFrom = from; }
     for (const cost of more) otherCosts.push({ cost, from });
     if (d === null) return;
-    const per = e.per === undefined ? 1 : evalAmount(e.per as never, { table, overlay, controller, sourceIid, memory: overlay.memory, context: { iid, player: seat } });
+    const per = e.per === undefined ? 1 : evalAmount(e.per as never, { table, overlay, controller, sourceIid, memory: overlay.memory, infoOf: chars, context: { iid, player: seat } });
     if (per === null || per <= 0) return;
     changes.push({ ...d, times: per, from, ...(e.coloredOnly ? { coloredOnly: true } : {}) });
   };

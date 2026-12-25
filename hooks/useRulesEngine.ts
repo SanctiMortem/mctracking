@@ -750,7 +750,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The spell as cast: a half has only its own types (709.3b), so mana "only for creature spells" doesn't pay for an Adventure.
     const halfType = a.kind === 'cast' && (a.half === 0 || a.half === 1) ? halvesOf(def)?.[a.half]?.typeLine : undefined;
     const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid, ...(halfType ? { typeLine: halfType } : {}) };
-    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
+    // (With the ability of each that this cost needs: a land's coloured mana, when that is the one that may pay for it.)
+    const sources = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, parts, s.pool?.[String(SEAT)], { ...(a.kind === 'activate' ? { exclude: [a.iid] } : {}), payFor });
     const left = afterTied(parts, payFor, sources);
     parts = left.parts;
     lines = [...lines, ...left.lines];

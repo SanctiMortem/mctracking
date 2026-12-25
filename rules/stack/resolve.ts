@@ -1667,7 +1667,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // exiled, "exile this, then return it": none of the trigger's objects is there, so the words below decide.)
     // In a "when you do" trigger (603.12), "it" after one of its own targeted effects is that target, before
     // anything the first ability was about (the card discarded to get here is not "it").
-    if (spec.quantifier === 'that' && context.reflexive && i > 0 && zone === 'battlefield' && !spec.types && !spec.anyTypes) for (let j = i - 1; j >= 0; j--) {
+    if (spec.quantifier === 'that' && context.reflexive && (i > 0 || (i === 0 && afterOwnTarget)) && zone === 'battlefield' && !spec.types && !spec.anyTypes) for (let j = afterOwnTarget ? i : i - 1; j >= 0; j--) {
       const own = (legal[`t${j}`] ?? []).flatMap((t) => ('iid' in t ? [t.iid] : []));
       if (own.length) return own.filter((x) => inZone(x));
     }
@@ -2431,7 +2431,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let looping = 0; // inside "for each …": all its passes are one event (608.2f)
   /** What follows is a later instruction than what this resolution did before it (608.2c). */
   const nextStep = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, STEP, step++); };
+  /** Inside an "if …" part: an effect before this one in it had a target of its own (it is in this slot). */
+  let afterOwnTarget = false;
   const run = (effects: Effect[], top: boolean) => effects.forEach((e, i) => {
+    const savedOwn = afterOwnTarget;
+    afterOwnTarget = !top && effects.slice(0, i).some((x) => 'what' in x && !!x.what && typeof x.what === 'object' && 'quantifier' in x.what && TARGETED_OBJECT.has((x.what as ObjectSpec).quantifier));
     tick(`resolving ${item.text || 'an ability'}`);
     const saved = parent;
     if (top) parent = i;
@@ -2444,6 +2448,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     one(e, top ? i : parent);
     if (e.kind === 'for_each') looping--;
     parent = saved;
+    afterOwnTarget = savedOwn;
   });
 
   // The goldfish (a solo table's dummy opponent) only takes damage and loses life: it has no hand, library or permanents.

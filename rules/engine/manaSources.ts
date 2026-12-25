@@ -56,6 +56,13 @@ export function tapReluctance(view: EngineView, chars: CharsOf, iid: string, a: 
   return (c?.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + more;
 }
 
+/**
+ * A Gold token's kind of mana: "sacrifice this" and nothing else, on a permanent that isn't a creature (one that could
+ * still attack or block is its player's own choice to give up).
+ */
+export const onlySacrifice = (a: Activated, chars: CharsOf, iid: string) => a.costs.length === 1 && a.costs[0].kind === 'sacrifice' && a.costs[0].what.quantifier === 'this'
+  && !/\bCreature\b/i.test(chars(iid)?.typeLine ?? 'Creature');
+
 /** A mana ability the engine can use by itself: {T}, and at most "sacrifice this" besides. */
 const simple = (a: Activated) => a.isManaAbility && a.costs.some((x) => x.kind === 'tap')
   && a.costs.every((x) => x.kind === 'tap' || (x.kind === 'sacrifice' && x.what.quantifier === 'this'));
@@ -74,7 +81,7 @@ function allSources(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, pa
     // Its own mana abilities and granted ones (Goldspan's Treasures make two).
     const b = withGrantedAbilities(view, behaviourOf, iid, behaviourOf(c.copyOf ?? c.defId));
     (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
-      if (a.kind !== 'activated' || !simple(a)) return;
+      if (a.kind !== 'activated' || !(simple(a) || (a.isManaAbility && onlySacrifice(a, chars, iid)))) return;
       // 602.5b: "Activate only if you control five or more lands", "only once each turn": not a source while that doesn't hold.
       if (activationProblem(view, behaviourOf, seat, iid, c.faceIndex, index, a, b?.name)) return;
       // 106.6: mana that may only be spent on something else isn't a source for this cost.
@@ -173,7 +180,7 @@ export function otherManaPossible(view: EngineView, behaviourOf: BehaviourOf, se
     const found = abilities.some((a, index) => {
       if (a.kind !== 'activated' || !a.isManaAbility || (a.zone ?? 'battlefield') !== zone) return false;
       if (sick && a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap')) return false;
-      if (onField && simple(a) && strict.some((s) => s.iid === iid)) return false; // already counted
+      if (onField && (simple(a) || onlySacrifice(a, chars, iid)) && strict.some((s) => s.iid === iid)) return false; // already counted
       if (activationProblem(view, behaviourOf, seat, iid, face, index, a, b?.name)) return false;
       if (!manaUsableFor(view, behaviourOf, seat, iid, a.effects, payFor)) return false;
       const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
