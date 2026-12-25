@@ -25,7 +25,7 @@ import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/g
 import { applyOverlay, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
-  isPaidFact, type Answer, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
+  isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
   sourceName,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, strictSources, usableSource, withoutPhyrexian } from './manaSources';
@@ -730,6 +730,7 @@ class Live {
       if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
     }
     this.snap = { ...this.snap, overlay: s.overlay };
+    this.pruneAdventures();
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
@@ -763,6 +764,14 @@ class Live {
     this.pushTriggers([...s.triggered, ...alsoTriggered]);
     if (!this.midResolution) this.sacrificeFinishedSagas();
     this.runPendingThen();
+  }
+
+  /** 716.3d: a card is "on an adventure" only while it stays in exile; one that left (`gone`: it is a spell now) is a new object (400.7). */
+  private pruneAdventures(gone?: string) {
+    const away = this.snap.adventures;
+    if (!away?.length) return;
+    const left = away.filter((x) => x !== gone && this.zoneOf(x) === 'exile');
+    if (left.length !== away.length) this.snap = { ...this.snap, adventures: left };
   }
 
   /**
@@ -847,12 +856,41 @@ class Live {
     return null;
   }
 
+  /** The limits on a whole choice of targets that the question carries as data, so the phone can hold to them: a total, or all different. */
+  private groupLimits(spec: ObjectSpec | undefined, among: string[], item: StackItem): { total?: ChoiceTotal; distinct?: ChoiceDistinct } {
+    if (!spec) return {};
+    const info = this.infoNow();
+    const cards = among.filter((x) => this.table.cards[x]);
+    const each = <T>(f: (x: string) => T) => Object.fromEntries(cards.map((x) => [x, f(x)]));
+    const mv = spec.totalManaValue ? Live.totalLimit(spec, item) : null;
+    const pw = !spec.totalManaValue && typeof spec.totalPower?.value === 'number' ? spec.totalPower.value : null;
+    return {
+      ...(mv !== null ? { total: { stat: 'mana_value' as const, op: spec.totalManaValue!.op, value: mv, of: each((x) => info(x)?.manaValue ?? null) } } : pw !== null ? { total: { stat: 'power' as const, op: spec.totalPower!.op, value: pw, of: each((x) => info(x)?.power ?? null) } } : {}),
+      ...(spec.differentNames ? { distinct: { by: 'name' as const, of: each((x) => info(x)?.name || x) } } : spec.differentControllers ? { distinct: { by: 'player' as const, of: each((x) => String(this.table.cards[x].controller)) } } : {}),
+    };
+  }
+  /** "That share a creature type", with a number to choose: the first `n` that do, null when no such group exists (there is no legal choice then, 601.2c). */
+  private sharingGroup(among: string[], n: number): string[] | null {
+    const info = this.infoNow();
+    const kinds = new Map(among.map((x) => { const o = info(x); return [x, o ? creatureTypes(o) : []]; }));
+    const every = among.filter((x) => kinds.get(x)!.length);
+    for (const t of new Set(every.flatMap((x) => kinds.get(x)!))) {
+      const group = every.filter((x) => kinds.get(x)!.includes('*') || kinds.get(x)!.includes(t));
+      if (group.length >= n) return group.slice(0, n);
+    }
+    return null;
+  }
+  /** A card's characteristics where it is now: the layered ones on the battlefield, the card's own elsewhere. */
+  private infoNow() {
+    const chars = charsFor(this.view, this.behaviourOf);
+    return (x: string) => (this.zoneOf(x) === 'battlefield' ? chars(x) : null) ?? objInfo(this.table, x);
+  }
+
   /** Why these chosen objects break a limit on the whole choice (a shared creature type, a total mana value), or null. */
   private groupProblem(spec: ObjectSpec, ids: string[], item: StackItem): string | null {
     const cards = ids.filter((x) => this.table.cards[x]);
     if (cards.length < 1) return null;
-    const chars = charsFor(this.view, this.behaviourOf);
-    const info = (x: string) => (this.zoneOf(x) === 'battlefield' ? chars(x) : null) ?? objInfo(this.table, x);
+    const info = this.infoNow();
     if (spec.shareCreatureType && cards.length > 1) {
       const sets = cards.map((x) => { const o = info(x); return o ? creatureTypes(o) : []; });
       const named = sets.filter((s) => !s.includes('*'));
@@ -861,6 +899,12 @@ class Live {
     }
     // "For each opponent, up to one target permanent that player controls": no two with the same controller.
     if (spec.differentControllers && new Set(cards.map((x) => this.table.cards[x].controller)).size !== cards.length) return 'choose at most one for each player';
+    const { total: limits, distinct } = this.groupLimits(spec, cards, item);
+    if (distinct?.by === 'name' && sameTwice(cards, distinct)) return `they must all have different names, and two of those are ${sameTwice(cards, distinct)}`;
+    if (limits?.stat === 'power') {
+      const sum = cards.reduce((n, x) => n + (limits.of[x] ?? 0), 0);
+      if (!compareNumbers(sum, limits.op, limits.value)) return `their powers add up to ${sum}; it must be ${limits.op} ${limits.value}`;
+    }
     if (spec.totalManaValue) {
       const limit = Live.totalLimit(spec, item);
       const total = cards.reduce((n, x) => n + (info(x)?.manaValue ?? 0), 0);
@@ -1088,6 +1132,12 @@ class Live {
    * 601.2c / 603.3d: the next item on the stack with an object target slot nobody chose yet (unset,
    * not "chose none") gets asked. A required target with no legal choice removes a trigger.
    */
+  /** The targets still to be chosen are asked again, on the table as it is now (603.3d: a trigger with no legal target left is removed). */
+  reaskTargets() {
+    if (this.snap.pending?.kind === 'targets') delete this.snap.pending;
+    this.askNextTargets();
+  }
+
   askNextTargets() {
     // Bottom up (603.3b with 603.3d): a batch of triggers goes on the stack in APNAP order, each player's in the
     // order they chose, and each one's targets are chosen as it goes there: the active player chooses first.
@@ -1475,6 +1525,7 @@ class Live {
       }
       // 601.2c: every "target" needs its number of legal targets ("two target creatures" with one creature can't be cast).
       if (among.length < slot.min) throw new Error(among.length ? `${item.source.name}: it needs ${slot.min} legal targets and there ${among.length === 1 ? 'is' : 'are'} only ${among.length} (601.2c)` : `${item.source.name}: no legal target for it (601.2c)`);
+      if (slot.spec?.shareCreatureType && slot.min > 1 && !this.sharingGroup(among, slot.min)) throw new Error(`${item.source.name}: no ${slot.min} of its legal targets share a creature type (601.2c)`);
     }
   }
 
@@ -1588,7 +1639,9 @@ class Live {
     const item = this.stack.items.find((i) => i.id === itemId);
     if (!item) return;
     const slot = this.sized(item, given);
-    const among = slot.max === 0 ? [] : this.candidates(itemId, slot);
+    const offered = slot.max === 0 ? [] : this.candidates(itemId, slot);
+    const group = slot.spec?.shareCreatureType && slot.min > 1 ? this.sharingGroup(offered, slot.min) : undefined;
+    const among = group === null ? [] : offered;
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
       if (slot.min > 0 && item.kind === 'triggered') {
@@ -1613,7 +1666,7 @@ class Live {
     const text = `${this.table.players[item.controller]?.name}: choose a target for ${sourceName(this.table, item.source)}${aim.text}`;
     const ask = askKey('target', { card: sourceName(this.table, item.source), for: { said: aim.ask } });
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text, ask };
-    this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text, ask } };
+    this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, ...this.groupLimits(slot.spec, among, item), ...(group ? { plain: group } : {}), text, ask } };
   }
 
   private ask(p: Pending, q: Question) {
@@ -2623,6 +2676,8 @@ class Live {
     // in exile, in everyone's sight, until it resolves or is countered.
     if (zone === 'library') this.settleWith([{ type: 'move', seat: card.owner, iids: [iid], to: 'exile' }], []);
     if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
+    // 716.3d, 400.7: cast from there, it isn't "on an adventure" any more (nor if an effect exiles the spell again).
+    this.pruneAdventures(iid);
     if (lifeCost) { this.settleCosts([{ type: 'life', seat, delta: -lifeCost }]); this.note(`${def.name}: ${who} paid ${lifeCost} life rather than its mana cost`); }
     this.stack = applyStack(this.stack, { type: 'push', seat, item, ...(duringResolution ? { during: true, ...(this.duringAt !== null ? { at: this.duringAt++ } : {}) } : {}) });
     // 601.2c: every required target has a legal choice, judged before the costs are paid (601.2h comes later).
@@ -3033,7 +3088,8 @@ class Live {
     const pick = (spec: ObjectSpec, zone: ZoneId, n: number, verb: string, ask?: Ask): string[] => {
       const among = fitting(spec, zone);
       if (among.length <= n) return among;
-      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, text: `${who}: ${verb} for ${name}`, ask }) as string[];
+      const distinct = spec.differentNames ? { distinct: { by: 'name' as const, of: Object.fromEntries(among.map((y) => [y, chars(y)?.name || y])) } } : {};
+      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, ...distinct, text: `${who}: ${verb} for ${name}`, ask }) as string[];
       return a.filter((x) => among.includes(x)).slice(0, n);
     };
     const manual: string[] = [];
@@ -3255,7 +3311,7 @@ class Live {
           };
           const need = crewLike ? Number(c.param ?? 0) : 0;
           if (!can.length || can.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: ${crewLike ? `you need untapped creatures with total power ${need} or more to ${c.name} it (${c.name === 'crew' ? '702.122a' : '702.171a'})` : 'you need another untapped creature to tap (702.184a)'}`);
-          const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 1, max: crewLike ? can.length : 1, text: `${who}: ${crewLike ? `${c.name} ${need} — tap creatures with total power ${need} or more` : 'station — tap which creature? (charge counters equal to its power)'} for ${name}`, ask: askKey(crewLike ? 'crew' : 'station', { card: name, how: c.name, x: need }) }) as string[];
+          const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 1, max: crewLike ? can.length : 1, ...(crewLike ? { total: { stat: 'power' as const, op: '>=' as const, value: need, of: Object.fromEntries(can.map((x) => [x, power(x)])) } } : {}), text: `${who}: ${crewLike ? `${c.name} ${need} — tap creatures with total power ${need} or more` : 'station — tap which creature? (charge counters equal to its power)'} for ${name}`, ask: askKey(crewLike ? 'crew' : 'station', { card: name, how: c.name, x: need }) }) as string[];
           const ids = [...new Set(a.filter((x) => can.includes(x)))].slice(0, crewLike ? can.length : 1);
           if (!crewLike && !ids.length) throw new Error(`${name}: station — tap one other untapped creature you control (702.184a)`);
           if (!ids.length || ids.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: those creatures have total power ${ids.reduce((n, x) => n + power(x), 0)}, ${c.name} needs ${need} (${c.name === 'crew' ? '702.122a' : '702.171a'})`);
@@ -3925,7 +3981,7 @@ class Live {
     const warpedNow = top.kind !== 'spell' && /^delayed:.*:warp$/.test(top.source.oracleId ?? '') ? top.context?.iid : undefined;
     if (warpedNow && onFieldBefore.has(warpedNow) && this.zoneOf(warpedNow) === 'exile') {
       const owner = this.table.cards[warpedNow].owner;
-      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [warpedNow], seat: owner, mode: 'cast', until: 'permanent', by: owner, turn: this.table.turn, warped: true } }) };
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [warpedNow], seat: owner, mode: 'cast', until: 'permanent', by: owner, turn: this.table.turn, warped: true, zone: 'exile' } }) };
       this.note(`${nameOfCard(this.table, warpedNow)}: exiled by warp — ${this.table.players[owner]?.name} may cast it from exile for its mana cost once this turn has ended (702.185a)`);
     }
     if (rebound && src && this.zoneOf(src) === 'exile') {
@@ -3942,7 +3998,7 @@ class Live {
       const owner = this.table.cards[src].owner;
       this.snap = { ...this.snap, adventures: [...(this.snap.adventures ?? []).filter((x) => this.zoneOf(x) === 'exile'), src] };
       const asLand = /\bLand\b/.test((halvesOf(srcDef)?.[0].typeLine ?? '').split(' — ')[0]);
-      if (owner !== top.controller) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [src], seat: top.controller, mode: asLand ? 'play' : 'cast', until: 'permanent', by: top.controller, turn: this.table.turn } }) };
+      if (owner !== top.controller) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [src], seat: top.controller, mode: asLand ? 'play' : 'cast', until: 'permanent', by: top.controller, turn: this.table.turn, zone: 'exile' } }) };
       this.note(`${top.source.name}: ${srcDef?.name.split(' // ')[0]} is exiled on an adventure — ${this.table.players[top.controller]?.name} may ${asLand ? 'play it as a land' : 'cast it'} from exile later`);
     }
     // 508.4: tokens created attacking are put into combat (never declared: no attack triggers). Several
@@ -4199,6 +4255,7 @@ class Live {
     if ('problems' in r) throw new Error(r.problems.join('; '));
     this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.table = r.table;
+    this.pruneAdventures();
     this.sayUnsure(r.unsure);
     // 106.4: mana pools empty at the end of each step and phase …
     // … unless something says that player doesn't lose it ("if you would lose unspent mana, that mana becomes
@@ -4991,7 +5048,14 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   const current = snapshotOf(table);
   if (current?.stuck) {
     if (action.kind === 'resume' || action.kind === 'start') {
-      return resumeStep(table, current, action.kind === 'resume' ? action.seat : table.activeSeat);
+      const seat = action.kind === 'resume' ? action.seat : table.activeSeat;
+      const r = resumeStep(table, current, seat);
+      const after = r.events.reduce(apply, table);
+      const snap = snapshotOf(after);
+      // 603.3d: what is on the stack with a target still to choose (the engine stopped at that question) asks for it now, never resolves without.
+      if (!snap || snap.pending || !snap.stack.items.some((i) => targetSlots(i.effects).some((s) => s.kind !== 'player' && i.targets[s.slot] === undefined))) return r;
+      const more = runStep(after, { kind: 'cancel', seat }, behaviourOf, [], snap, rng);
+      return more.error ? r : { events: [...r.events, ...more.events] };
     }
     // Moves by hand happen as they are; the engine doesn't follow them while it's stuck.
     if (action.kind === 'manual') return { events: action.events };
@@ -5005,6 +5069,8 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   if (current && table.players.length && (table.players.every((p) => p.lost) || (table.players.length > 1 && table.players.filter((p) => !p.lost).length <= 1)) && action.kind !== 'manual' && action.kind !== 'start') return { events: [], error: 'The game is over' };
   if (action.kind === 'cancel') {
     const p = current?.pending;
+    // Whose choice it is: nobody drops another player's question for them (the host acts for one who is away with act_for).
+    if (p && p.seat !== action.seat) return { events: [], error: 'That question is for another player' };
     // A question asked while something resolves (or in combat) can't be dropped on its own: skipping
     // it pauses the engine, and the players carry on by hand.
     // 601.2, 730.1: a spell (or ability) abandoned while its targets are being chosen is taken back: it leaves
@@ -5013,6 +5079,18 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
       const words = `${current.stack.items.find((i) => i.id === p.back!.id)?.source.name ?? 'The spell'}: no target chosen, so it is taken back; what was paid for it is returned (601.2, 730.1)`;
       const snap: RulesSnapshot = { ...p.back.state, private: {}, notes: [...(current.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
       return { events: [...p.back.undo, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+    }
+    // 603.3d, 601.2c: the targets of a triggered ability (or of a spell whose costs can't be put back) have to be chosen:
+    // there is nothing to take back, and the ability is never lost. It is asked again, on the table as it is now.
+    if (current && p?.kind === 'targets') {
+      const q = current.private?.[String(p.seat)]?.question;
+      const r = runStep(table, action, behaviourOf, [], current, rng);
+      const next = r.events[r.events.length - 1];
+      const now = next?.type === 'rules' ? (next.state as unknown as RulesSnapshot | null) : null;
+      const again = now?.pending?.kind === 'targets' && now.pending.itemId === p.itemId ? now.private[String(p.seat)]?.question : undefined;
+      const item = current.stack.items.find((i) => i.id === p.itemId);
+      if (r.error || !q || !again || JSON.stringify(again) !== JSON.stringify(q)) return r;
+      return { events: [], error: `${item?.source.name ?? 'It'}: ${q.kind === 'choose_objects' && !q.min ? 'choose its targets, or none' : 'its target has to be chosen'}; ${item?.kind === 'triggered' ? "a triggered ability can't be taken back (603.3d)" : "what was paid for it can't be put back (601.2)"}` };
     }
     if (current && p && p.kind !== 'replay') return stuckStep(table, current, action, `the question "${p.text}"`);
     if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
@@ -5139,7 +5217,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
         case 'advance': live.advance(action.seat, action.until, { attackers: action.attackers, blockers: action.blockers }); break;
         case 'fix': live.fix(action.event); break;
         case 'play_land': live.playLand(action.seat, action.iid, action.face); break;
-        case 'cancel': live.reask(); break; // (a question on top of a resolution's was dropped: that one is asked again)
+        case 'cancel': live.reask(); live.reaskTargets(); break; // (a question on top of a resolution's was dropped: that one is asked again)
         case 'activate_many': {
           const go = () => { for (const iid of action.iids) { live.activate(action.seat, iid, action.index, action.face); live.settleHeldSba(); } };
           if (prior.pending?.kind === 'resolve') live.manaWhileAsked(go); else go();
@@ -5342,7 +5420,7 @@ export function asInstruction(note: string): string {
 export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEvents' | 'tableEvents'>, source: string): string[] {
   const facedown = new Set(r.tableEvents.flatMap((e) => (e.type === 'move' && (e as { faceDown?: boolean }).faceDown ? e.iids : [])));
   // The real duration of the permission (Dragonhawk: "until your next end step"); only one that never ends reads "for as long as it stays exiled".
-  const until = (u: string) => (u === 'end_of_turn' ? 'this turn' : u === 'until_end_of_your_next_turn' ? 'until the end of their next turn' : u === 'end_of_your_next_turn' ? 'until the end of their next turn' : u === 'until_your_next_end_step' ? 'until their next end step' : u === 'until_your_next_turn' ? 'until their next turn' : u === 'this_combat' ? 'this combat' : u === 'rest_of_game' ? 'for the rest of the game' : u === 'while_source_on_battlefield' || u === 'while_you_control_source' ? `for as long as they control ${source}` : 'for as long as it stays exiled');
+  const until = (u: string, zone?: string) => (u === 'rest_of_game' && zone === 'exile' ? 'for as long as it stays exiled' : u === 'end_of_turn' ? 'this turn' : u === 'until_end_of_your_next_turn' ? 'until the end of their next turn' : u === 'end_of_your_next_turn' ? 'until the end of their next turn' : u === 'until_your_next_end_step' ? 'until their next end step' : u === 'until_your_next_turn' ? 'until their next turn' : u === 'this_combat' ? 'this combat' : u === 'rest_of_game' ? 'for the rest of the game' : u === 'while_source_on_battlefield' || u === 'while_you_control_source' ? `for as long as they control ${source}` : 'for as long as it stays exiled');
   return r.overlayEvents.flatMap((e) => {
     if (e.type !== 'may_play' || e.grant.byHand) return [];
     const g = e.grant;
@@ -5354,7 +5432,7 @@ export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEven
     const owner = table.cards[g.iids[0]]?.owner;
     const from = owner !== undefined && owner !== g.seat && table.players[owner] ? ` (${table.players[owner].name}'s card)` : '';
     const one = g.limit !== undefined && g.iids.length > 1 ? `one of ${cards}` : cards;
-    return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until))}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}`];
+    return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until), g.zone)}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}`];
   });
 }
 
