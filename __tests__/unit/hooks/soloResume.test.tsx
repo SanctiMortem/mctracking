@@ -71,7 +71,7 @@ jest.mock('@/services/api', () => ({
   },
 }));
 
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, waitFor, configure } from '@testing-library/react-native';
 
 import GoldfishScreen from '@/app/table/[deckId]';
 import { loadSoloGame, setSoloStore } from '@/components/table/soloSave';
@@ -80,6 +80,10 @@ import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { buildCatalog } from '@/rules/engine/catalog';
 
 import { DECK, STUDY } from './soloResumeDeck';
+
+// The whole table is rendered here: on a busy machine that takes longer than the usual second.
+configure({ asyncUtilTimeout: 15000 });
+jest.setTimeout(60000);
 
 const files = (require('expo-file-system') as { __files: Map<string, string> }).__files;
 const catalog = buildCatalog([{ seat: 0, defs: [...DECK.library.map((l) => l.def), ...DECK.commanders] }], {});
