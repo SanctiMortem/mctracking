@@ -55,3 +55,11 @@ describe('what the whole attack does', () => {
     expect(attack(BASE, recs, ['Giant', 'Judge'], ['Titan', 'Titan'], 26, ['Titan'])).toEqual(['Giant', 'Judge']);
   });
 });
+
+describe('mana creatures', () => {
+  it('stay at home, but attack when that ends the game', () => {
+    const recs = { Pup: rec('Pup', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{G}'] }], isManaAbility: true } as Ability]) };
+    expect(attack(BASE, recs, ['Giant', 'Pup', 'Pup'], ['Wall'], 30, ['Wall'])).toEqual(['Giant']);
+    expect(attack(BASE, recs, ['Giant', 'Pup', 'Pup'], ['Wall'], 10, ['Wall'])).toEqual(['Giant', 'Pup', 'Pup']);
+  });
+});
