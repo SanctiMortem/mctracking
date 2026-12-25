@@ -1101,7 +1101,7 @@ export class AiPlayer implements Opponent {
   /** Why these effects would do nothing now (rules/ai/useful.ts), seen from `seat`; null when they may do something. */
   private uctx(view: TableState, sourceIid: string | null, costs?: Cost[], seat: SeatId = this.seat): UsefulCtx {
     const m = this.memoFor(view);
-    return { view, ev: m.ev, chars: this.charsOf(view), seat, sourceIid, ...(costs ? { costs } : {}) };
+    return { view, ev: m.ev, chars: this.charsOf(view), seat, sourceIid, ...(costs ? { costs } : {}), landPlay: () => landsLeft(m.ev, this.behaviourOf, seat) > 0 && !playerCant(m.ev, this.behaviourOf, seat, ['play_lands']) };
   }
 
   private sideProblem(view: TableState, effects: Effect[], sourceIid: string): string | null {
