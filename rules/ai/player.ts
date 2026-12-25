@@ -35,7 +35,7 @@ import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { choosePayment, type FilterSource } from './pay';
 import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
-import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
+import { abilityMana, manaUsableFor, manaYields, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
 import { afterTiedMana, autoPayment, strictSources, tapReluctance, usableSource } from '@/rules/engine/manaSources';
@@ -60,6 +60,12 @@ const HARMFUL = new Set(['destroy', 'exile', 'damage', 'bounce', 'counter_spell'
 /** The card types of the front face ("Artifact // Land" is an artifact until it is turned over). */
 const frontType = (tl: string | null | undefined) => (tl ?? '').split(' // ')[0].split(' — ')[0];
 const isLandLine = (tl: string | null | undefined) => /\bLand\b/.test(frontType(tl));
+/** The mana abilities of one permanent, best first, as the one source it is: the biggest, or one mana of any of their colours. */
+const asOneSource = (mine: ManaSource[]): ManaSource => {
+  if (mine.length === 1 || !mine.every((x) => poolTotal(x.makes) === 1)) return [...mine].sort((x, y) => poolTotal(y.makes) - poolTotal(x.makes) || x.rank - y.rank)[0];
+  const colours = [...new Set(mine.flatMap((x) => (x.options?.length ? x.options : (Object.keys(x.makes) as ManaKey[]).filter((k) => k !== 'any'))))];
+  return colours.length <= 1 ? mine[0] : { iid: mine[0].iid, index: mine[0].index, makes: { any: 1 }, options: colours, rank: mine[0].rank };
+};
 /**
  * What a question asks the player to do, in the engine's own words only: without the player's name in front, the
  * names of cards ("Exile the Weak — choose …" is not an exile), what follows from a yes or a no, or the notes in brackets.
@@ -294,7 +300,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter> } | null = null;
+  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -398,16 +404,35 @@ export class AiPlayer implements Opponent {
         const options = this.coloursOf(view, iid, a.effects);
         // (One that can make itself a creature is tapped after the mana rocks: untapped, it may attack once the spells are cast.)
         const mayFight = landCard(view, iid) && !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects));
+        if (/"(notS|s)pendOn/.test(JSON.stringify(a.effects))) (m.restricted ??= new Map()).set(`${iid}|${index}`, a.effects);
         mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: tapReluctance(ev, chars, iid, a, b!.faces[c.faceIndex].abilities) + (mayFight && !this.isCreature(chars, iid) ? 0.8 : 0) + fighter });
       });
       if (!mine.length) continue;
       mine.sort((x, y) => x.rank - y.rank || x.index - y.index);
       m.specific!.set(iid, mine);
-      if (mine.length === 1 || !mine.every((x) => poolTotal(x.makes) === 1)) { out.push([...mine].sort((x, y) => poolTotal(y.makes) - poolTotal(x.makes) || x.rank - y.rank)[0]); continue; }
-      const colours = [...new Set(mine.flatMap((x) => (x.options?.length ? x.options : (Object.keys(x.makes) as ManaKey[]).filter((k) => k !== 'any'))))];
-      out.push(colours.length <= 1 ? mine[0] : { iid, index: mine[0].index, makes: { any: 1 }, options: colours, rank: mine[0].rank });
+      out.push(asOneSource(mine));
     }
     return out;
+  }
+
+  /**
+   * 106.6: mana that may only be spent on certain things ("only to cast a creature spell of the chosen type") counts only
+   * for those: each such permanent is listed with the abilities that may pay for this, or not at all.
+   */
+  private spendable(view: TableState, sources: ManaSource[], fors: PayFor[]): ManaSource[] {
+    const m = this.memoFor(view);
+    if (!m.restricted) return sources;
+    return sources.flatMap((x) => {
+      const mine = m.specific?.get(x.iid);
+      if (!mine?.some((y) => m.restricted!.has(`${y.iid}|${y.index}`))) return [x];
+      const fit = mine.filter((y) => this.maySpend(view, y, fors));
+      return fit.length === mine.length ? [x] : fit.length ? [asOneSource(fit)] : [];
+    });
+  }
+
+  private maySpend(view: TableState, x: { iid: string; index: number }, fors: PayFor[]): boolean {
+    const effects = this.memoFor(view).restricted?.get(`${x.iid}|${x.index}`);
+    return !effects || fors.every((f) => manaUsableFor(this.ev(view), this.behaviourOf, this.seat, x.iid, effects, f));
   }
 
   /** The colours an undecided mana ability may make (one of several, or any combination of some); empty: any colour, or fixed mana. */
@@ -446,17 +471,17 @@ export class AiPlayer implements Opponent {
   }
 
   /** The sources to tap for these parts (rules/ai/pay.ts): null when they can't be paid. */
-  private pick(view: TableState, parts: CostParts, exclude?: string): { iid: string; index: number }[] | null {
+  private pick(view: TableState, parts: CostParts, fors: PayFor[], exclude?: string): { iid: string; index: number }[] | null {
     // More than everything it could tap for: no need to look for a way.
     if (costTotal(parts) > this.available(view)) return null;
     const pool = snapOf(view)!.pool?.[String(this.seat)];
-    const all = this.manaSources(view, exclude);
+    const all = this.spendable(view, this.manaSources(view, exclude), fors);
     const sources = this.keepBack.size ? all.filter((x) => !this.keepBack.has(x.iid)) : all;
     const filters = this.filterSources(view).filter((f) => f.iid !== exclude && !this.keepBack.has(f.iid));
     const got = choosePayment(pool, parts, sources, filters);
     if (!got) return null;
     // (Through a filter the colours were matched as listed; otherwise each permanent uses its most harmless ability that will do.)
-    return got.some((g) => filters.some((f) => f.iid === g.iid && f.index === g.index)) ? got.map((g) => ({ iid: g.iid, index: g.index })) : this.whichAbility(view, pool, parts, got);
+    return got.some((g) => filters.some((f) => f.iid === g.iid && f.index === g.index)) ? got.map((g) => ({ iid: g.iid, index: g.index })) : this.whichAbility(view, pool, parts, got, fors);
   }
   /** Permanents not to tap for mana in the decision being made (animated lands about to attack, attackers whose tax is counted). */
   private keepBack = new Set<string>();
@@ -465,11 +490,11 @@ export class AiPlayer implements Opponent {
    * For each permanent the payment taps, the mana ability to use: the first that still pays the cost with the others
    * (harmless before one that deals damage, as `manaSources` ordered them).
    */
-  private whichAbility(view: TableState, pool: ManaPool | undefined, parts: CostParts, got: ManaSource[]): { iid: string; index: number }[] {
+  private whichAbility(view: TableState, pool: ManaPool | undefined, parts: CostParts, got: ManaSource[], fors: PayFor[] = []): { iid: string; index: number }[] {
     const spec = this.memoFor(view).specific;
     const chosen = [...got];
     for (let i = 0; i < chosen.length; i++) {
-      const alts = spec?.get(chosen[i].iid);
+      const alts = spec?.get(chosen[i].iid)?.filter((a) => this.maySpend(view, a, fors));
       if (!alts || alts.length < 2) continue;
       const fit = alts.find((a) => sourcesCover(pool, parts, chosen.map((x, j) => (j === i ? a : x))));
       if (fit) chosen[i] = fit;
@@ -496,7 +521,7 @@ export class AiPlayer implements Opponent {
     const sc = tax ? spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null, [{ mana: tax, label: 'if it targets that' }]) : now;
     if (!sc || !costTotal(sc.parts)) return 'none';
     if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
-    const sources = this.pick(view, sc.parts);
+    const sources = this.pick(view, sc.parts, [{ kind: 'spell', iid }]);
     return sources ? { sources } : null;
   }
 
@@ -520,7 +545,9 @@ export class AiPlayer implements Opponent {
     const s = snapOf(view)!;
     const parts = parseCost(mana, x);
     if (!costTotal(parts) || payFromPool(s.pool?.[String(this.seat)], parts)) return 'none';
-    const sources = this.pick(view, parts, iid);
+    // (A card in hand: another way to cast it, or an ability like cycling; only mana that may pay for either.)
+    const fors: PayFor[] = view.players[this.seat].zones.battlefield.includes(iid) ? [{ kind: 'ability', iid }] : [{ kind: 'ability', iid }, { kind: 'spell', iid }];
+    const sources = this.pick(view, parts, fors, iid);
     return sources ? { sources } : null;
   }
 

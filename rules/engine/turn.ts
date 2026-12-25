@@ -15,6 +15,7 @@
  * The engine is on once `table.step` is set. Solo goldfish play leaves it unset
  * and keeps using the one-tap `next_turn`.
  */
+import type { Rng } from '@/game/actions';
 import { publicName } from '@/game/faceDown';
 import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
 import { endingCopies, type OverlayEvent, type RulesOverlay } from '../state/overlay';
@@ -323,12 +324,12 @@ export interface StepStarted extends Settled {
  */
 export function startNextStep(
   view: EngineView, stack: StackState, behaviourOf: BehaviourOf,
-  options: { answers?: Answer[]; again?: boolean; combat?: Omit<CombatInput, 'view' | 'behaviourOf'> } = {},
+  options: { answers?: Answer[]; again?: boolean; combat?: Omit<CombatInput, 'view' | 'behaviourOf'>; rng?: Rng } = {},
 ): StepStarted | { question: Question } | { problems: string[] } {
   const a = advance(view.table, options.answers ?? [], options.again, { ...(options.combat ?? {}), view, behaviourOf });
   if (a.question) return { question: a.question };
   if (a.problems.length) return { problems: a.problems };
-  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf, { ...(options.combat?.choose ? { choose: options.combat.choose } : {}), extraEvents: [{ kind: 'step', step: a.step, activeSeat: a.seat, ...(a.step === 'main1' ? { mainNth: 1 } : a.step === 'main2' ? { mainNth: 2 + (view.overlay.mainPhases ?? 0) } : {}) }, ...a.gameEvents] });
+  const settled = settle(view, a.tableEvents, a.overlayEvents, behaviourOf, { ...(options.rng ? { rng: options.rng } : {}), ...(options.combat?.choose ? { choose: options.combat.choose } : {}), extraEvents: [{ kind: 'step', step: a.step, activeSeat: a.seat, ...(a.step === 'main1' ? { mainNth: 1 } : a.step === 'main2' ? { mainNth: 2 + (view.overlay.mainPhases ?? 0) } : {}) }, ...a.gameEvents] });
   const seats = settled.table.players.filter((p) => !p.lost).map((p) => p.seat);
   const next = applyStack(stack, { type: 'new_step', activeSeat: a.seat, seats });
   return {

@@ -46,6 +46,8 @@ export interface ReplaceCtx {
   choose?: (q: Question) => Answer;
   /** What the engine assumed or left to the players. */
   notes: string[];
+  /** Libraries to shuffle once these events have happened ("shuffle it into its owner's library instead"). */
+  shuffles?: SeatId[];
   /** How the permanents entering now were cast (X for "enters with X +1/+1 counters"). */
   castOf?: Record<string, CastInfo>;
   /** Permanents entering now that weren't cast (returned from a graveyard, exile or a library): X is 0 for them (107.3m). */
@@ -685,9 +687,14 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
     ctx.notes.push(`${nameOf(table, iid)} has a finality counter: it's exiled instead (122.1h)`);
     return 'exile';
   }
-  /** "… instead" effects that apply to this card: one is applied, the others then have nothing to replace (616.1e-f). `rest`: what an "exile it instead" does besides; none for one the engine leaves by hand. */
-  const exiles: { r: ActiveReplacement; rest?: Effect[] }[] = [];
-  for (const r of reps) {
+  /** "… instead" effects that apply to this card: one is applied, the others then have nothing to replace (616.1e-f). `rest`: what an "exile it instead" does besides; none for one the engine leaves by hand. `library`: shuffled into its owner's library instead. */
+  const exiles: { r: ActiveReplacement; rest?: Effect[]; library?: true }[] = [];
+  // "If this would be put into a graveyard from anywhere": from a hand, a library or the stack too, where only the card's own
+  // text says so (113.6). On the battlefield it is among `reps`, unless it has lost its abilities or is face down.
+  const own: ActiveReplacement[] = fromBattlefield || card.isToken ? [] : (ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? [])
+    .flatMap((a) => (a.kind === 'replacement' && a.effect.kind === 'instead' && 'on' in a.effect.event && a.effect.event.on === 'put_into_graveyard' && (a.effect.event as { what: ObjectSpec }).what.quantifier === 'this'
+      ? [{ sourceIid: iid, controller: obj.controller, effect: a.effect, timestamp: 0 }] : []));
+  for (const r of [...reps, ...own]) {
     const x = r.effect;
     if (x.kind !== 'instead' || !('on' in x.event)) continue;
     const ev = x.event;
@@ -709,12 +716,18 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
       exiles.push({ r, rest: x.effects.slice(1) });
       continue;
     }
+    // "… reveal it and shuffle it into its owner's library instead" (Darksteel Colossus): it never gets to the graveyard, so it never died (614.6, 700.4).
+    const [main, ...others] = x.effects.filter((y) => y.kind !== 'reveal');
+    if (main?.kind === 'shuffle' && !others.length && !main.zones && main.what && (main.what.quantifier === 'that' || (main.what.quantifier === 'this' && r.sourceIid === iid))) {
+      exiles.push({ r, rest: [], library: true });
+      continue;
+    }
     exiles.push({ r });
   }
   if (!exiles.length) return to;
   // What each would do beyond the exile: with a counter, "exiled with" its source (who may play it later).
   const srcKeeps = (r: ActiveReplacement) => !!table.cards[r.sourceIid] && !card.isToken && JSON.stringify(ctx.behaviourOf(defIdOf(table.cards[r.sourceIid]))?.faces ?? '').includes('"exiledWith"');
-  const outcome = (x: (typeof exiles)[number]) => (!x.rest || x.rest.length || srcKeeps(x.r) ? x.r.sourceIid : '');
+  const outcome = (x: (typeof exiles)[number]) => (x.library ? 'library' : !x.rest || x.rest.length || srcKeeps(x.r) ? x.r.sourceIid : '');
   // When they'd do different things, the card's controller (its owner when it has none) chooses which one applies
   // (616.1, 616.1e); the plain choice is the first the engine can do itself.
   let pick = exiles.find((x) => x.rest) ?? exiles[0];
@@ -727,6 +740,12 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   if (!pick.rest) {
     ctx.notes.push(`${nameOf(table, pick.r.sourceIid)}: replaces ${nameOf(table, iid)} going to the graveyard; do it by hand`);
     return to;
+  }
+  if (pick.library) {
+    ctx.notes.push(`${nameOf(table, iid)} is revealed and shuffled into its owner's library instead of going to the graveyard (614.6)`);
+    // (The library is shuffled even when the owner puts a commander in the command zone.)
+    ctx.shuffles?.push(card.owner);
+    return destination(iid, 'library', ctx, reps, after);
   }
   // "Exile it instead … with a void counter on it" (Dauthi Voidwalker, 614.1a): the counter comes with it.
   for (const y of pick.rest) {

@@ -10,6 +10,7 @@
  * to state-based actions see each other die. Every batch is added to the
  * turn's memory (once each turn, first time each turn, "this turn").
  */
+import { shuffleEvent, type Rng } from '@/game/actions';
 import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
@@ -639,6 +640,8 @@ export function settle(
     unchecked?: string[];
     /** A cost paid while a spell or ability is being cast or activated: no state-based actions yet (704.3, 117.5). */
     noSba?: boolean;
+    /** The random source for a library shuffled by a replacement effect. */
+    rng?: Rng;
   } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
@@ -663,7 +666,7 @@ export function settle(
     for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[] };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
     let fish = replaceEvents(events, rctx, origins);
@@ -858,6 +861,9 @@ export function settle(
     if (d.stopped) out.notes.push(...d.stopped);
     out.happened.push(...extra, ...happened);
     if (backNow.length) batch(backNow, []);
+    // "Shuffle it into its owner's library instead" (614.6): the card is there now; each library once.
+    const mix = [...new Set(rctx.shuffles)].map((seat) => shuffleEvent(out.table, seat, options.rng));
+    if (mix.length) batch(mix, []);
   };
 
   // 715.3c: as the active player's precombat main phase begins, a lore counter goes on each Saga they control
