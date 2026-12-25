@@ -38,6 +38,7 @@ const CARDS: Record<string, CardSpec> = {
   Lurker: ['Creature — Bear', '', ['4', '4'], 3, '{1}{G}'],
   Workshop: ['Artifact', '', undefined, 2],
   Phoenix: ['Creature — Bird', '', ['2', '2'], 2],
+  Mourner: ['Creature — Cleric', '', ['2', '2'], 2],
   Dodger: ['Creature — Rogue', '', ['1', '1'], 1],
   'Big Aura': ['Enchantment — Aura', '', undefined, 2],
 };
@@ -58,6 +59,8 @@ const RECS: Record<string, CardBehaviour> = {
   'Mana Grinder': rec('Mana Grinder', [act([sacCreature], [{ kind: 'add_mana', produces: ['{C}'] } as Effect], true)]),
   Lurker: rec('Lurker', [kw('flash')]),
   Workshop: rec('Workshop', [act([{ kind: 'mana', mana: '{2}' }, { kind: 'tap' }], [{ kind: 'draw', who: 'you', amount: 1 }])]),
+  // Whenever another creature you control dies, draw a card.
+  Mourner: rec('Mourner', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'draw', who: 'you', amount: 1 }] } as never]),
   // When it dies, it returns to the battlefield.
   Phoenix: rec('Phoenix', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'battlefield' }] } as never]),
   Dodger: rec('Dodger', [act([{ kind: 'mana', mana: '{1}' }], [{ kind: 'grant', what: { quantifier: 'this' }, keywords: ['trample'], duration: 'end_of_turn' }])]),
@@ -178,6 +181,17 @@ describe('protecting, turning away, using what is lost', () => {
     const g = at('Banish', 'Titan', [], ['Grinder', 'Titan', 'Runt']);
     expect(letIt(g)[0]).toBe('activate Grinder');
     expect([g.field('Titan', 1).length, g.field('Runt', 1).length]).toEqual([0, 1]);
+  });
+  it('in a sweep, the one that makes deaths pay is not used up before the others die', () => {
+    const g = cast(game({ hand: ['Ruin'] }, { field: ['Grinder', 'Mourner', 'Runt', 'Runt'] }), 'Ruin');
+    g.act({ kind: 'pass', seat: 0 });
+    // (All are lost: each is fed for the life, the one that draws for the others last.)
+    const p = ai(g), left: number[][] = [];
+    for (let i = 0; i < 12 && (g.snap.pending?.seat ?? g.snap.stack.priority) === 1 && g.field('Runt', 1).length; i++) {
+      g.act(aiStep(g.t, 1, p, g.behaviourOf)!.action!);
+      left.push([g.field('Mourner', 1).length, g.field('Runt', 1).length]);
+    }
+    expect(left[left.length - 1]).toEqual([1, 0]);
   });
   it('one that comes back each time it dies is fed once, not for ever', () => {
     const g = cast(game({ hand: ['Ruin'] }, { field: ['Grinder', 'Phoenix'] }), 'Ruin');

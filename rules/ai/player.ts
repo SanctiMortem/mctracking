@@ -1500,11 +1500,11 @@ export class AiPlayer implements Opponent {
   /** Something is on the stack: the best answer to it; else what it is about to lose is used while it is still there. */
   private respond(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
     const b = this.board(view, s, chars);
-    const act = this.take(respondToStack(b)) ?? this.planResponse(view, s);
-    if (act) return act;
     const top = s.stack.items[s.stack.items.length - 1];
-    if (top.controller === this.seat) return null;
-    const lost = new Set(outlook(b, top).lost.filter((l) => l.how !== 'sacrifice').map((l) => l.iid));
+    const does = top.controller === this.seat ? undefined : outlook(b, top);
+    const act = this.take(respondToStack(b, does)) ?? this.planResponse(view, s);
+    if (act || !does) return act;
+    const lost = new Set(does.lost.filter((l) => l.how !== 'sacrifice').map((l) => l.iid));
     return lost.size ? this.activations(view, s, chars, false, undefined, false, lost) : null;
   }
 

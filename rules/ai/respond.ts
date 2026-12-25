@@ -342,7 +342,7 @@ export function outlook(b: Board, item: StackItem): Outlook {
     const iid = item.source.iid!;
     for (const a of b.behaviourOf(b.view.cards[iid].copyOf ?? b.view.cards[iid].defId)?.faces[0]?.abilities ?? []) if (a.kind === 'triggered' && a.event.on === 'enters' && a.event.what.quantifier === 'this') brings += Math.max(0, Math.min(25, sweeping(a.effects) ? worthOf(a.effects, cx) : bringsOf(a.effects, cx)));
   }
-  const all = [...lost.values()].filter((x) => x.v > 0 || x.how !== 'destroy');
+  const all = [...lost.values()]; // (those that are worth nothing dead too: `cashIn` counts what their death pays)
   const me = b.view.players[b.seat];
   if (life >= me.life) kills = true;
   // "You can't lose life", a fog on an attack that would finish them: what my own attack loses by it.
@@ -656,6 +656,8 @@ function cashIn(b: Board, item: StackItem | null, lost: Loss[]): Play[] {
       const dies = l.how === 'destroy' || l.how === 'damage' || l.how === 'shrink' || l.how === 'sacrifice';
       if (l.how === 'turn off') continue;
       gain = dies ? (swept && b.deathGain(iid) > 5 ? -9 : 0) : b.deathGain(iid) - (l.how === 'bounce' && !b.view.cards[iid].isToken ? 0.5 * b.value(iid) : 0) + (l.how === 'steal' ? 0.5 * b.value(iid) : 0);
+      // What makes the others' deaths pay isn't used before them.
+      gain -= lost.reduce((n, x) => n + (x.iid === iid ? 0 : b.deathGain(x.iid, [iid])), 0);
     } else {
       if (swept) continue;
       const pays = b.deathGain(iid, sources.filter((x) => x !== iid));
@@ -747,7 +749,7 @@ function inResponseToHelp(b: Board, item: StackItem, options: Option[]): Play[] 
 }
 
 /** The best answer to the opponent's spell or ability on top of the stack (under answers of mine), or null: let it resolve. */
-export function respondToStack(b: Board): Play | null {
+export function respondToStack(b: Board, /** What the item on top does, when it is worked out already. */ known?: Outlook): Play | null {
   const items = b.s.stack.items;
   let k = items.length - 1;
   while (k >= 0 && items[k].controller === b.seat) k--;
@@ -757,11 +759,14 @@ export function respondToStack(b: Board): Play | null {
   // Never against itself: an answer of mine to it is already on the way.
   if (above.some((x) => Object.values(x.targets).flat().some((t) => 'stackId' in t && t.stackId === item.id))) return null;
   if (above.some((x) => x.kind === 'spell')) return null;
-  const o = outlook(b, item);
+  const o = known && !above.length ? known : outlook(b, item);
   const done = (kind: string) => b.given.get(`${kind}:${item.id}`) ?? 0;
-  const options = above.length ? [] : answersOf(b);
+  const matters = o.threat > 3 || o.lost.length > 0;
+  // (What it could do is worked out only when there is something to answer.)
+  const helped = Object.values(item.targets).flat().some((t) => 'iid' in t && b.view.cards[t.iid]?.controller === item.controller);
+  const options = above.length || !(matters || helped) ? [] : answersOf(b);
   const plays: Play[] = [];
-  if (o.threat > 3 || o.lost.length) {
+  if (matters) {
     if (done('stopped') < 2) plays.push(...counters(b, item, o, options).filter((p) => p.gain >= 2), ...redirects(b, item, o, options).filter((p) => p.gain >= 2));
     if (done('saved') < 2) plays.push(...protections(b, item, o, options).filter((p) => p.gain >= 2));
     if (!done('saved') || above.length) plays.push(...cashIn(b, item, o.lost).filter((p) => p.gain >= 0.2));
