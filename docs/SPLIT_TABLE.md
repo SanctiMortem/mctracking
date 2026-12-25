@@ -42,19 +42,36 @@ Gabo, 2026-12-25 (option B): one line says what is happening, who did it and wha
 violet call bar, the red attack box, the stack card and the "Ana played…" notices.
 Code: `components/table/eventWords.ts` (what it says, pure), `EventLine.tsx`.
 
-**Where it lives.** At the foot of the table, in flow: your board, your hand, the line, the buttons. It belongs to the
-screen and not to a board, so it is the same width with one opponent or three, on either side of any split.
-The draggable line is inside the table area above it: dragging never moves the event line, and the two can't meet
-(your board keeps at least 150 points between them). Nothing floats over the boards any more except the turn's words,
-a reveal and the combat's rows once you open them.
+**Where it lives.** It slides up over the foot of the table, above the buttons, and takes no room of its own. It belongs
+to the screen and not to a board, so it is the same width with one opponent or three. The boards, the cameras and the
+draggable line don't move when it comes or goes (200 ms); your hand, the round buttons and a card's details ride up with
+it (`foot.tsx`). The cost: while it is up, your hand can stand over your bottom row of cards, most on a 320 point phone.
 
-**It keeps its place.** At a table of two or more on a screen at least 620 points tall it is always there, so the
-boards and the divider don't jump when something is cast. With nothing going on it says so in grey. On a shorter screen
-(a small phone, a phone on its side) it shows only when it has something to say. While you pick attackers or blockers,
-that bar has its place.
+**When it shows** (Gabo, 2026-12-25: "it shouldn't stay there forever even when you are already playing; you just lose
+more space of your screen"). Only with something to say:
+
+| | How long |
+|---|---|
+| A question for you, your priority in somebody's turn, an attack on you, the stack, a combat going on, "Ana is choosing" | As long as it is so |
+| A spell of yours alone on the stack | Only if it is still there after half a second (most resolve at once) |
+| Another player's play | 3.5 s each, 1.4 s when more wait |
+| What just resolved, stopped | 1.3 s, 3.5 s. Your own spell resolving as it should isn't said |
+| A combat's result | 5 s |
+| What the others did since your last turn | 9 s, 11 s when long; the clock stops while something covers it. It ends when a card leaves your hand or you go to combat |
+
+Then a breath of 0.7 s in grey, so it doesn't blink between two things, and it goes. In your own turn that leaves the
+screen to you: whose turn and step it is are on the turn label.
+
+**The recap** (`turnRecap.ts`). The last "Ana played Forest" used to stand for the rest of her turn. It read like a summary
+and was one item, usually a land, because spells never came through that list. Now, as your turn begins: "What Ana did ·
+Attacked you · your life 40 → 37 · cast Bear · land: Forest", what changed for you first; with several opponents "Since
+your last turn", each by name. A tap opens the log from that turn on; if you were attacked the button is that combat.
+It is written from the states this phone sees, so it can't name a hidden card. A turn this phone didn't see from its start
+has no recap at all, rather than half of one.
 
 **What it says**, the first of these: a question for you; the top of the stack; a spell that was stopped, and by whom;
-an attack on you; what just resolved; what another player just played; a combat; whose turn it is.
+an attack on you; what just resolved; the recap; what another player just played; a combat; your priority;
+who is choosing.
 Violet: the table waits for you. Red: you are attacked. Grey: nothing is asked of you.
 
 - A tap shows the card. During a combat with blocks known it opens the combat's rows.
@@ -73,7 +90,7 @@ Its additions met the line in several places. Which surface carries each one:
 | "Ana attacks you": damage and poison as the engine would deal them, "lethal" | The event line, red. Several attackers: the amount first, then each name as a button to its card. One attacker: the whole line opens it. |
 | What gets through once blocks are known, "lethal" | The event line; a tap opens the combat panel. |
 | The combat's rows: first strike, "dies", poison, "lethal" | The combat panel, opened from the line. "Dies" is also on the cards themselves. |
-| The last combat against you, readable until your own combat | The event line, grey. It opens the panel only when tapped, on every screen, and only for that turn. |
+| The last combat against you, readable until your own combat | The recap's button as your turn begins, and "The last combat" in the log. It opens the panel only when tapped. |
 | "Ana is choosing: …" | The event line. The pill on the turn label says it only where the small boards don't stand in its place. |
 | "Extra turn", whose turn it is while something is on the stack | The turn label (always its full words: nothing stands beside it now). |
 | What is on the stack | The event line for the top item, the stack sheet for all of it; "On the stack" stays on the card in the hand. |

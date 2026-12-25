@@ -266,7 +266,6 @@ describe('the table screen: one bar at the bottom', () => {
       // Portrait: the piles are behind the Zones button.
       if (screen.queryByTestId('zones-button') && !screen.queryByTestId('zone-pop')) fireEvent.press(screen.getByTestId('zones-button'));
       for (const l of [/^Library, \d+ cards$/, /^Graveyard, \d+ cards$/, /^Exile, \d+ cards$/, /^More$/, /^End turn$/, /^Resolve$/, /^Undo$/, /^Zoom into your hand$/, /^Show both boards whole$/, /^Life 40, poison 0\. Change$/, /^Ana, 40 life/]) expect(screen.getAllByLabelText(l).length).toBeGreaterThan(0);
-      expect(screen.getByTestId('event-line')).toBeTruthy();
       expect(screen.getByText('Mana')).toBeTruthy();
     };
     // Landscape: left rail holds the piles, the right column the players, the step and the buttons.

@@ -783,11 +783,11 @@ export function DiceSheet({ visible, last, onRoll, onClose }: { visible: boolean
 
 // ─── Log ──────────────────────────────────────────────────────────────────────
 
-export function LogSheet({ visible, log, onClose, copyState, revealLine, onRevealLine }: { visible: boolean; log: LogLine[]; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string;
+export function LogSheet({ visible, log, from, onAll, onCombat, onClose, copyState, revealLine, onRevealLine }: { visible: boolean; log: LogLine[]; /** Only the lines from this turn on, until `onAll`. */ from?: number; onAll?: () => void; /** The last combat's rows, while there are some. */ onCombat?: () => void; onClose: () => void; /** The game's exact position as text ("Copy game state"). */ copyState?: () => string;
   /** The line of the reveal that is still current (reveals.tsx): a tap shows its cards again. */
   revealLine?: (line: LogLine) => boolean; onRevealLine?: () => void }) {
   const styles = useThemedStyles(createStyles);
-  const lines = useMemo(() => [...log].reverse(), [log]);
+  const lines = useMemo(() => log.filter((l) => from === undefined || l.turn >= from).reverse(), [log, from]);
   const [copied, setCopied] = useState<string | null>(null);
   const onCopy = async () => {
     if (!copyState) return;
@@ -801,7 +801,9 @@ export function LogSheet({ visible, log, onClose, copyState, revealLine, onRevea
     }
   };
   return (
-    <Sheet visible={visible} title={tw('menu.log')} subtitle={tw('log.count', { n: log.length })} onClose={onClose} scroll={false}>
+    <Sheet visible={visible} title={tw('menu.log')} subtitle={tw('log.count', { n: lines.length })} onClose={onClose} scroll={false}>
+      {onCombat ? <SheetAction label={tw('recap.combat')} onPress={onCombat} /> : null}
+      {from !== undefined && onAll ? <SheetAction label={tw('recap.whole')} onPress={onAll} /> : null}
       {copyState ? <SheetAction label={tw('log.copy')} hint={copied ?? tw('log.copyHint')} onPress={onCopy} /> : null}
       <FlatList
         data={lines}

@@ -44,8 +44,10 @@ import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './c
 import { ptOf, type PtView } from './pt';
 import { causeChip, creatureNow } from './creatureNow';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
+import { Foot, type Lift, useFoot, useLift } from './foot';
 import { EventLine } from './EventLine';
 import { RevealNotice, usePlayFeed } from './PlayFeed';
+import { useTurnRecap } from './turnRecap';
 import { RevealSheet, useReveals } from './reveals';
 import { PlayerBadges, PlayerBadgeSheet } from './PlayerBadges';
 import { PlayerTurnRow } from './PlayerTurnRow';
@@ -57,7 +59,7 @@ import { layeredLines, sourcedText } from './layered';
 import { turnMarks } from './turnMarks';
 import { combatMarks, creatureTurnMarks, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
-import { combatDies } from './combatTable';
+import { combatDies, combatTable } from './combatTable';
 import { commanderDamageLines, CommanderDamageSteppers, enemyCommanders } from './CommanderDamage';
 import { FocusPanel } from './FocusPanel';
 import { HandFan } from './HandFan';
@@ -167,7 +169,7 @@ type SheetState =
   | { kind: 'counters'; iid: string }
   | { kind: 'tokens' }
   | { kind: 'dice' }
-  | { kind: 'log' }
+  | { kind: 'log'; /** Only from this turn on. */ from?: number }
   | { kind: 'shuffle-prompt' }
   | { kind: 'concede' } | { kind: 'new-game' }
   | { kind: 'stack' }
@@ -537,6 +539,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT).map((s) => `${s.name} · ${s.source}`), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
   // Table games: what the other players just did, for the line above the buttons.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
+  const recap = useTurnRecap(state);
+  // The event line comes up over the foot of the table: the hand, the round buttons and a card's details go up with it.
+  const [lineH, setLineH] = useState(0);
+  const lift = useLift(lineH);
   // The combat's rows: open by themselves only where there is room for them; the line opens them anywhere.
   const [combatOpen, setCombatOpen] = useState(Math.min(winW, winH) >= 600);
   // An earlier turn's combat stays closed until it is opened, and only during that turn.
@@ -545,7 +551,12 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const openCombat = useCallback((earlier: boolean) => (earlier ? setCombatReread(turnKey) : setCombatOpen(true)), [turnKey]);
   const foldCombat = useCallback((earlier: boolean) => (earlier ? setCombatReread('') : setCombatOpen(false)), []);
   const openStack = useCallback(() => setSheet({ kind: 'stack' }), []);
-  const openLog = useCallback(() => setSheet({ kind: 'log' }), []);
+  const openLog = useCallback((from?: number) => setSheet({ kind: 'log', from }), []);
+  /** The last combat's rows (this turn's, or the last one against you) stay readable from the log. */
+  const combatFromLog = () => {
+    const t = rules && combatTable(state, rules.catalog.behaviourOf, SEAT);
+    return t ? () => { setSheet({ kind: 'none' }); openCombat(!!t.earlier); } : undefined;
+  };
   const showPeek = rules?.showPeek;
   const readEvent = useCallback((iid: string) => (showPeek ? showPeek({ iid }) : setFocus(iid)), [showPeek]);
   // Cards another player revealed: one entry by the feed until dismissed, a sheet with all of them.
@@ -656,7 +667,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   }, []);
   const closeHand = useCallback(() => { setHandOpen(false); setHandSel(null); }, []);
   // The card shown large covers the bottom of the table: its own spot on the battlefield stays in sight above it.
-  const [panelH, setPanelH] = useState(0);
+  const [panelBox, setPanelH] = useState(0);
+  const panelH = panelBox && panelBox + lineH;
   const lifted0 = useRef(false);
   useEffect(() => {
     const host = focus ? state.cards[focus]?.attachedTo ?? focus : null;
@@ -785,6 +797,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // one line under the table that closes it (the cards themselves float over the table).
   const handStrip = (
     <Hand
+      lift={lift}
       state={state}
       picks={choosingBottom ? bottomPicks : null}
       draggable={!mulligan}
@@ -861,12 +874,13 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             <Text style={styles.waitingAction}>{tw('net.show')}</Text>
           </Pressable>
         ) : null}
+        <View style={styles.tableBox}>
         <View style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
           {board.list ? (
             <BoardList state={state} dying={dying} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} creatureFor={rules ? creatureFor : undefined} sick={sick}
-              onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={handOpen ? 0 : wide ? 72 : 92} covered={focus ? panelH : 0} />
+              onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={(handOpen ? 0 : wide ? 72 : 92) + lineH} covered={focus ? panelH : 0} />
           ) : (
-            <Table dying={dying} fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} home={myBox} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} forward={pick.active ? pick.forward : undefined} onHome={() => watch(SEAT)} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined}
+            <Table lift={lift} dying={dying} fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} home={myBox} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} forward={pick.active ? pick.forward : undefined} onHome={() => watch(SEAT)} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined}
               split={split && theirMat && theirBox ? {
                 axis, share: line.share, size: { width: handW, height: tableH || packedH.current }, onHold: line.hold, onAuto: line.release,
                 mat: theirMat, camera: theirCamera, home: theirBox, height: across ? packedH.current : theirSpan,
@@ -887,7 +901,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               iid={focus}
               mySeat={SEAT}
               locked={mulligan}
-              maxHeight={wide ? Math.max(180, tableH * 0.72) : Math.max(300, tableH * 0.64)}
+              lift={lift}
+              maxHeight={wide ? Math.max(180, (tableH - lineH) * 0.72) : Math.max(300, (tableH - lineH) * 0.64)}
               wide={wide}
               onHeight={setPanelH}
               dispatch={dispatch}
@@ -910,6 +925,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           {/* The open hand floats over the bottom of the table: the table keeps its size, so the camera doesn't move. */}
           {handOpen ? (
             <HandFan
+              lift={lift}
               state={state}
               seat={SEAT}
               selected={handSel}
@@ -928,10 +944,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             />
           ) : null}
         </View>
-        {/* The one line of what is happening, in flow above the buttons; choosing attackers or blocks, that bar has its place. */}
+        {/* The one line of what is happening, over the table's foot while it has something to say; choosing attackers or blocks, that bar says it. */}
         {onBoard || mulligan ? null : (
-          <EventLine state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} />
+          <EventLine onHeight={setLineH} recap={recap} state={state} rules={rules ?? undefined} passing={passTurn.passing} plays={plays} onPlayDone={dropPlay} onStack={openStack} onLog={openLog} onCard={readEvent} onCombat={openCombat} />
         )}
+        </View>
         <CombatPickBar pick={pick} state={state} ptFor={ptFor} onRead={focusCard} />
         {rules && (wide || tablet) ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} /> : null}
         {rules && (wide || tablet) ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} /> : null}
@@ -1042,7 +1059,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       <TokenArtSheet state={state} defId={sheet.kind === 'token-art' ? sheet.defId : null} dispatch={dispatch} find={findTokenArt} onPlain={tokenArt.keepPlain} onClose={close} />
       <DiceSheet visible={sheet.kind === 'dice'} last={game.lastRoll !== undefined ? game.lastRoll : lastRoll} onRoll={roll} onClose={close} />
       <RevealSheet reveal={reveals.reveal} visible={reveals.open && sheet.kind === 'none'} onClose={() => reveals.setOpen(false)} onDismiss={reveals.dismiss} />
-      <LogSheet visible={sheet.kind === 'log'} log={game.log} onClose={close} revealLine={revealLine} onRevealLine={() => { close(); setTimeout(() => reveals.setOpen(true), REVEAL_REOPEN_MS); }} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
+      <LogSheet visible={sheet.kind === 'log'} from={sheet.kind === 'log' ? sheet.from : undefined} onAll={openLog} onCombat={sheet.kind === 'log' && rules ? combatFromLog() : undefined} log={game.log} onClose={close} revealLine={revealLine} onRevealLine={() => { close(); setTimeout(() => reveals.setOpen(true), REVEAL_REOPEN_MS); }} copyState={rules && game.restart ? () => gameStateText(state, game.log, state.players.length > 1 ? 1 : null) : undefined} />
 
       <Sheet visible={sheet.kind === 'library'} title={tw('zone.library')} subtitle={tw(libSize === 1 ? 'sheets.cards_one' : 'sheets.cards', { n: libSize })} onClose={close}>
         {/* Your top card, when you may see it (revealed, or "look at the top card any time"): read it large. */}
@@ -1295,6 +1312,8 @@ interface TableProps {
   split: SplitProps | null;
   /** Keep the camera buttons this far up (the open hand floats over the bottom of the table). */
   buttonsBottom?: number;
+  /** How far the event line lifts what stands at the foot of the table. */
+  lift: Lift;
   onTap: (iid: string) => void;
   onLongPress: (iid: string) => void;
   /** Rules engine on: identical tokens show as one card with a count. */
@@ -1360,7 +1379,8 @@ function useFollow(camera: Camera, key: string, box: Box | null, insets: Insets)
 }
 
 /** The table: my board, and another player's beside it, each under its own camera. */
-function Table({ state, table, camera, home, fields, oneTap, onRead, focused, choices, onHome, buttonsBottom, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor, onTucked, onComingUp, picks, forward, split, dying }: TableProps) {
+function Table({ state, table, camera, home, fields, oneTap, onRead, focused, choices, onHome, buttonsBottom, onTap, onLongPress, stackTokens, ptFor, sick, kwFor, typesFor, onTucked, onComingUp, picks, forward, split, dying, lift }: TableProps) {
+  const foot = useFoot(lift, buttonsBottom ?? 8);
   const styles = useThemedStyles(createStyles);
   const marks = turnMarks(state);
   // Combat (engine on): attackers in red, blockers with what they block — the same on every phone.
@@ -1393,7 +1413,7 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
       {/* Whose turn and who must act, in words, sharp at any zoom (it replaced the glow on the mats). */}
       <TurnLabel state={state} noActing={!!split} onComingUp={onComingUp} />
       {/* (Nothing to look at yet while deciding on the opening hand.) */}
-      {state.phase !== 'mulligan' ? <View style={[styles.cameraButtons, buttonsBottom ? { bottom: buttonsBottom } : null, split?.axis === 'x' && { right: clampLine(split.share * split.size.width, split.size.width) + 22 }]} pointerEvents="box-none">
+      {state.phase !== 'mulligan' ? <Foot style={[styles.cameraButtons, split?.axis === 'x' && { right: clampLine(split.share * split.size.width, split.size.width) + 22 }, foot]} pointerEvents="box-none">
         {Platform.OS === 'web' ? (
           <>
             <CameraButton icon="plus" label={tw('board.zoomIn')} onPress={() => camera.zoomBy(1.4)} />
@@ -1401,7 +1421,7 @@ function Table({ state, table, camera, home, fields, oneTap, onRead, focused, ch
           </>
         ) : null}
         <CameraButton icon="crosshair" label={tw(split ? 'board.both' : 'board.home')} onPress={onHome} />
-      </View> : null}
+      </Foot> : null}
     </View>
   );
 }
@@ -1940,7 +1960,9 @@ function Hand({
   cardW: given,
   bottomInset = 0,
   barred,
+  lift,
 }: {
+  lift: Lift;
   state: TableState;
   picks: string[] | null;
   draggable: boolean;
@@ -1965,6 +1987,7 @@ function Hand({
   const styles = useThemedStyles(createStyles);
   const z = useZoneRef('hand');
   const ids = state.players[SEAT].zones.hand;
+  const foot = useFoot(lift);
   const casting = castFromHand(state, SEAT);
   const cardW = given ?? Math.min(110, Math.max(width < TINY_BAR_W ? 50 : 58, width * 0.15));
   const show = Math.round(cardW * (given ? HAND_PEEK_LOW : HAND_PEEK));
@@ -1982,7 +2005,7 @@ function Hand({
     );
   }
   return (
-    <View style={[styles.handOverlay, bottomInset ? { paddingBottom: bottomInset } : null]} testID="hand-row" pointerEvents="box-none">
+    <Foot style={[styles.handOverlay, bottomInset ? { paddingBottom: bottomInset } : null, foot]} testID="hand-row" pointerEvents="box-none">
       <CommandSlot state={state} width={cardW} show={show} onOpen={onCommander} />
       <View ref={z.ref} onLayout={z.onLayout} style={styles.handCards}>
         <Pressable onPress={onExpand} hitSlop={{ top: 12, bottom: 4, left: 8, right: 24 }} accessibilityRole="button" accessibilityLabel={tw('bar.openHand')} style={styles.handHeader}>
@@ -2000,7 +2023,7 @@ function Hand({
           ))}
         </View>
       </View>
-    </View>
+    </Foot>
   );
 }
 
@@ -2056,6 +2079,7 @@ const createStyles = tableStyles((T) => ({
   waiting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, marginHorizontal: 12, marginVertical: 4, paddingHorizontal: 14, borderRadius: 22, backgroundColor: T.priority },
   waitingText: { fontFamily: T.fontMedium, color: T.onPriority, fontSize: 14 },
   waitingAction: { fontFamily: T.fontMedium, color: T.onPriority, fontSize: 14, textDecorationLine: 'underline' },
+  tableBox: { flex: 1, overflow: 'hidden' },
   tableWrap: { flex: 1 },
   tableArea: { flex: 1, backgroundColor: T.mat },
   theirs: { flex: 1 },

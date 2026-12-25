@@ -56,6 +56,7 @@ describe('what the other players just did', () => {
     expect(open).toHaveBeenCalled();
     act(() => { jest.advanceTimersByTime(3200); });
     rerender(<Harness state={{ ...after, activeSeat: 0, turn: after.turn + 1 }} />);
+    for (const ms of [800, 300]) act(() => { jest.advanceTimersByTime(ms); });
     expect(screen.queryByText('Ana cast Bear')).toBeNull();
     jest.useRealTimers();
   });

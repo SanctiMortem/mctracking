@@ -120,7 +120,8 @@ it("after the first copy resolved, the second item still reads as Scion's abilit
   expect(t.r().snap.stack.items).toHaveLength(1);
   render(<Line state={state} rules={t.r()} />);
   expect(screen.queryByText(/Ember Wyrm gets \+1\/\+0/)).toBeNull();
-  expect(screen.getByText(/Dragon/i, { exact: false })).toBeTruthy();
+  // (Alone on the stack and yours, it comes up only if it is still there in a moment.)
+  expect(await screen.findByText(/Dragon/i, { exact: false })).toBeTruthy();
   // The menu itself offers the copied Dragon's ability now (707.2).
   expect(t.r().abilitiesOf(scion).filter((a) => a.kind === 'activated')[0].label).toMatch(/^\{R\}: Ember Wyrm/);
 });

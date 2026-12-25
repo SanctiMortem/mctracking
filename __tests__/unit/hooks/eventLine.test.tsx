@@ -159,7 +159,17 @@ describe('what just left the stack', () => {
     act(() => { jest.advanceTimersByTime(600); });
     screen.rerender(line(g, controls(g, { stack: { ...g.snap.stack, items: [...g.snap.stack.items], history: [...g.snap.stack.history] } })));
     expect(screen.getByText('Resolved')).toBeTruthy();
-    act(() => { jest.advanceTimersByTime(900); });
+    // Its 1.3 seconds, a breath, and the slide out.
+    for (const ms of [800, 800, 300]) act(() => { jest.advanceTimersByTime(ms); });
+    expect(screen.queryByText('Resolved')).toBeNull();
+  });
+
+  it('your own spell resolving is no news: the table shows it', () => {
+    const g = new LiveTable(CARDS, [['Heal'], ['Heal']]).act({ kind: 'start' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Heal'), pay: { self: true } });
+    render(line(g));
+    const top = g.snap.stack.items[0];
+    screen.rerender(line(g, controls(g, { pending: undefined, stack: { ...g.snap.stack, priority: 0, items: [], history: [{ item: top, outcome: 'resolved', by: 'engine' }] } as never })));
     expect(screen.queryByText('Resolved')).toBeNull();
   });
 
@@ -173,7 +183,7 @@ describe('what just left the stack', () => {
     expect(screen.getByLabelText(/^Bolt\. .*ountered/)).toBeTruthy();
   });
 
-  it("the others' plays one after the other; the last stays the news of that turn, and waits while something matters more", () => {
+  it("the others' plays one after the other, each for its moment: the last is not left standing; they wait while something matters more", () => {
     const g = new LiveTable(CARDS, [['Heal'], ['Forest']]);
     g.t = { ...g.t, activeSeat: 1 };
     g.act({ kind: 'start' });
@@ -185,10 +195,15 @@ describe('what just left the stack', () => {
     act(() => { jest.advanceTimersByTime(1500); });
     expect(f.onPlayDone).toHaveBeenLastCalledWith('a');
     screen.rerender(line(g, quiet, [two[1]], f));
-    act(() => { jest.advanceTimersByTime(2600); });
+    act(() => { jest.advanceTimersByTime(3600); });
     expect(f.onPlayDone).toHaveBeenLastCalledWith('b');
     screen.rerender(line(g, quiet, [], f));
+    // A breath, so it doesn't blink before the next thing; then nothing, still Ana's turn.
+    act(() => { jest.advanceTimersByTime(500); });
     expect(screen.getByText('Ana played a face-down card')).toBeTruthy();
+    act(() => { jest.advanceTimersByTime(300); });
+    act(() => { jest.advanceTimersByTime(300); });
+    expect(screen.queryByTestId('event-line')).toBeNull();
     // Behind an attack a play keeps its place in the queue.
     const { g: h, rules } = attack('Bear');
     const f2 = fns();
@@ -199,26 +214,101 @@ describe('what just left the stack', () => {
   });
 });
 
-it('nothing going on: a table keeps the line and its place; alone at the table there is none', () => {
+it('nothing going on: no line, on your turn or on theirs', () => {
   const g = new LiveTable(CARDS, [['Heal'], ['Heal']]).act({ kind: 'start' });
   const free = controls(g, { pending: undefined, stack: { ...g.snap.stack, items: [], priority: 0 } });
-  expect(tableEvent(g.t, free, { steady: true })).toMatchObject({ kind: 'turn', tone: 'calm', title: 'Your turn' });
   expect(tableEvent(g.t, free)).toBeNull();
-  // Ana has priority in it: the line says whom the table waits for.
-  const anas = { ...g.t, rules: { ...g.snap, pending: undefined, stack: { ...g.snap.stack, items: [], priority: 1 } } } as unknown as TableState;
-  expect(tableEvent(anas, controls(g, { pending: undefined, stack: { ...g.snap.stack, items: [], priority: 1 } }), { steady: true })!.detail).toBe('waiting for Ana');
-  const solo = new LiveTable(CARDS, [['Heal']]).act({ kind: 'start' });
-  expect(tableEvent(solo.t, controls(solo), { steady: true })).toBeNull();
+  const anas = { ...g.t, activeSeat: 1, rules: { ...g.snap, pending: undefined, stack: { ...g.snap.stack, items: [], priority: 1 } } } as unknown as TableState;
+  expect(tableEvent(anas, controls(g, { pending: undefined, stack: { ...g.snap.stack, items: [], priority: 1 } }))).toBeNull();
+  const { toJSON } = render(line({ ...g } as LiveTable, free));
+  expect(toJSON()).toBeNull();
+});
+
+describe('when it comes and goes', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const wait = (ms: number) => { for (let left = ms; left > 0; left -= 100) act(() => { jest.advanceTimersByTime(100); }); };
+  const recap = { from: 2, key: '2-2', title: 'What Ana did', detail: 'Cast Bolt · land: Forest', players: 1 };
+  const mine = (over: Partial<TableState> = {}, stack: object = {}) => {
+    const g = new LiveTable(CARDS, [['Heal'], ['Heal']]).act({ kind: 'start' });
+    const snap = { ...g.snap, pending: undefined, stack: { ...g.snap.stack, items: [], priority: 0, ...stack } };
+    const t = { ...g.t, step: 'main1', ...over, rules: snap } as unknown as TableState;
+    return { g, t, rules: controls(g, snap as never) };
+  };
+
+  it('what waits for you stays as long as it waits, and leaves no violet behind once answered', () => {
+    const g = bolt();
+    const rules = controls(g);
+    const v = render(line(g, rules));
+    const violet = border();
+    wait(60000);
+    expect(screen.getByText('Bolt')).toBeTruthy();
+    expect(border()).toBe(violet);
+    const empty = controls(g, { stack: { ...g.snap.stack, items: [], priority: 1 } });
+    v.rerender(line(g, empty));
+    wait(2300);
+    expect(screen.queryByTestId('event-line')).toBeNull();
+  });
+
+  it('your own spell with nobody to answer it brings no line, unless it is still there in a moment', () => {
+    const top = { ...bolt().snap.stack.items[0], controller: 0 };
+    const { t, rules } = mine({}, { items: [top] });
+    render(<EventLine state={t} rules={rules} plays={[]} {...fns()} />);
+    wait(400);
+    expect(screen.queryByTestId('event-line')).toBeNull();
+    wait(200);
+    expect(screen.getByTestId('event-stack-item')).toBeTruthy();
+  });
+
+  it('the recap is up as your turn begins, goes by itself and does not come back', () => {
+    const { t, rules } = mine();
+    const f = fns();
+    const heights = jest.fn();
+    render(<EventLine state={t} rules={rules} plays={[]} recap={recap} onHeight={heights} {...f} />);
+    fireEvent(screen.getByTestId('event-line').parent!, 'layout', { nativeEvent: { layout: { height: 58 } } });
+    fireEvent.press(screen.getByTestId('event-recap'));
+    expect(f.onLog).toHaveBeenCalledWith(2);
+    wait(8500);
+    expect(screen.getByText('What Ana did')).toBeTruthy();
+    wait(1800);
+    expect(screen.queryByTestId('event-line')).toBeNull();
+    // The table has its foot back.
+    expect(heights).toHaveBeenLastCalledWith(0);
+    screen.rerender(<EventLine state={{ ...t }} rules={rules} plays={[]} recap={{ ...recap }} onHeight={heights} {...f} />);
+    expect(screen.queryByTestId('event-line')).toBeNull();
+  });
+
+  it('something over the recap costs it none of its time; playing a card or going past the main phase ends it', () => {
+    const { g, t, rules } = mine();
+    const at = (state: TableState, r = rules) => <EventLine state={state} rules={r} plays={[]} recap={recap} {...fns()} />;
+    render(at(t));
+    wait(1000);
+    const over = mine({}, { items: [{ ...bolt().snap.stack.items[0], controller: 1 }] });
+    screen.rerender(at(over.t, over.rules));
+    expect(screen.queryByText('What Ana did')).toBeNull();
+    wait(30000);
+    screen.rerender(at(t));
+    wait(6000);
+    expect(screen.getByText('What Ana did')).toBeTruthy();
+    const played = { ...t, players: t.players.map((p, i) => (i ? p : { ...p, zones: { ...p.zones, hand: p.zones.hand.slice(1) } })) };
+    screen.rerender(at(played));
+    wait(1200);
+    expect(screen.queryByText('What Ana did')).toBeNull();
+    screen.unmount();
+    render(at({ ...t, step: 'main2' } as TableState));
+    wait(1200);
+    expect(screen.queryByText('What Ana did')).toBeNull();
+    void g;
+  });
 });
 
 it('while another player is asked something, the line says who is choosing and what', () => {
   const g = new LiveTable(CARDS, [['Heal'], ['Heal']]).act({ kind: 'start' });
   const asked = { ...g.snap, pending: { kind: 'resolve', seat: 1, text: 'Sacrifice a creature' }, stack: { ...g.snap.stack, items: [], priority: null } } as never;
   const t = { ...g.t, rules: asked } as TableState;
-  expect(tableEvent(t, controls(g, asked), { steady: true })!.detail).toBe('Ana is choosing: “Sacrifice a creature”');
-  expect(tableEvent(t, controls(g, asked), { steady: true, play: { id: 'a', iid: null, caption: 'Ana played Forest' } })!.detail).toContain('Ana is choosing');
-  // A short screen, where the line comes and goes, shows it for this; the turn label leaves it to the line.
-  expect(tableEvent(t, controls(g, asked))!.detail).toContain('Ana is choosing');
+  expect(tableEvent(t, controls(g, asked))!.detail).toBe('Ana is choosing: “Sacrifice a creature”');
+  expect(tableEvent(t, controls(g, asked), { play: { id: 'a', iid: null, caption: 'Ana played Forest' } })!.detail).toContain('Ana is choosing');
+  // (The turn label leaves it to the line.)
   const label = render(<TurnLabel state={t} noActing />);
   expect(screen.queryByText(/is choosing/)).toBeNull();
   label.unmount();

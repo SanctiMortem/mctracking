@@ -29,6 +29,7 @@ import { LinkedCards, LinkHolderLine } from './LinkedCards';
 import { faceDownTitle, lookUnder, seesFace, withoutName } from './linked';
 import type { SourcedLine } from './layered';
 import { SourcedLines } from './SourcedLines';
+import { Foot, type Lift, useFoot } from './foot';
 import { Z } from './layers';
 import { useOutside } from './outside';
 import { actionIcon, buttonLabel } from './focusActions';
@@ -36,6 +37,8 @@ import { actionIcon, buttonLabel } from './focusActions';
 type Dispatch = (e: TableEvent | TableEvent[] | null) => boolean;
 
 interface Props {
+  /** How far the event line lifts it (foot.ts). */
+  lift?: Lift;
   state: TableState;
   iid: string;
   mySeat: number;
@@ -101,7 +104,8 @@ export function copyEndsThisTurn(state: TableState, iid: string): boolean {
   return effects.some((e) => e.kind === 'copy' && e.iid === iid && e.until === 'end_of_turn');
 }
 
-export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, sourced, wide = false, onHeight }: Props) {
+export function FocusPanel({ lift, state, iid, mySeat, locked, maxHeight, dispatch, onFocus, onMore, onCounters, ptLines, iconLines, engineMain, onByHand, engineMore, onPeek, sourced, wide = false, onHeight }: Props) {
+  const foot = useFoot(lift);
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
   const { width: screenW } = useWindowDimensions();
@@ -276,7 +280,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
 
   return (
     // At the bottom of the table, above the bar: the card on top, its buttons by the thumb, the battlefield above it all.
-    <View style={[styles.panel, wide && styles.panelWide, { maxHeight }]} testID="focus-panel" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)} {...outside}>
+    <Foot style={[styles.panel, wide && styles.panelWide, { maxHeight }, foot]} testID="focus-panel" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)} {...outside}>
       <View style={[styles.top, wide && styles.topWide, { height: cardW * CARD_RATIO }]} testID="focus-top">
         <GestureDetector gesture={swipe}>
           <View style={{ width: cardW, height: cardW * CARD_RATIO }}>
@@ -351,7 +355,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
         </ScrollView>
       </View>
       {buttons}
-    </View>
+    </Foot>
   );
 }
 

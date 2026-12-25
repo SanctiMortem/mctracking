@@ -13,3 +13,9 @@ jest.mock('@/components/table/SplitPanes', () => ({
     return React.createElement(View, { testID: 'split-table' }, React.createElement(View, { testID: 'pane-theirs' }, theirs), React.createElement(View, { testID: 'pane-mine' }, mine));
   },
 }));
+
+// The table's foot is only animation (components/table/foot.tsx): many table tests stand in for reanimated themselves.
+jest.mock('@/components/table/foot', () => ({
+  Foot: require('react-native').View, LINE_MOVE_MS: 200,
+  useLift: (height) => ({ value: height }), useFoot: (lift, from = 0) => ({ bottom: from + (lift ? lift.value : 0) }), useSlide: () => ({}),
+}));

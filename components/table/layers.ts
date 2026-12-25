@@ -5,6 +5,7 @@
  *
  *   battlefield (the camera's world) · the split table's line and the small boards beside the large one
  *   rails and the turn label · a reveal's notice and the closed hand · the open hand
+ *   the event line, over the table's foot (the hand and the card's details go up with it)
  *   the combat notice · small pop-ups (zones, pass setting) · the game-over combat card
  *   card details (FocusPanel) — always the top layer on the table
  *   the dragged card's ghost (only while a finger holds it)
@@ -17,6 +18,7 @@ export const Z = {
   feed: 25,
   handStrip: 25,
   handFan: 30,
+  eventLine: 31,
   combat: 32,
   pop: 40,
   combatOver: 45,

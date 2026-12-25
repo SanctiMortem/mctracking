@@ -3,9 +3,10 @@
  * A small card, a title, a detail and one button. It took the place of four things that floated over the cards: the
  * violet call bar, the red attack box, the stack card and the "Ana played…" notices. The words are eventWords.ts.
  *
- * It is in flow at the foot of the table, between your hand and the buttons, never over the table: the split
- * table's draggable line can't reach it, and nothing sits on a card. On a phone held upright (and a tablet) it keeps
- * its place all game, so no board moves as things come and go; on a short screen it shows only with something to say.
+ * It takes no room of its own (Gabo, 2026-12-25: "it shouldn't stay there forever, you just lose space"): it slides up over
+ * the foot of the table when there is something to say and goes when there isn't. The table keeps its size, so no board
+ * moves; the hand and the round buttons ride up with it (`onHeight`), so it never covers your hand (while it is up, the hand can stand over your bottom row).
+ * What waits for you, or is going on, stays; news (a play, a result, what the others did since your last turn) goes by itself.
  *
  * A tap shows the card (the attack, once blocks are known: the combat). The button opens the log, or the whole stack
  * when more than one thing is on it.
@@ -21,22 +22,32 @@ import type { AppTheme } from '@/styles/themes/types';
 
 import { BoardCard } from './BoardCard';
 import { combatTable } from './combatTable';
-import { type Gone, itemName, tableEvent } from './eventWords';
+import { type Gone, itemName, tableEvent, type TableEvent } from './eventWords';
+import { Foot, LINE_MOVE_MS, useSlide } from './foot';
 import { ManaText } from './ManaText';
+import { Z } from './layers';
 import type { Play } from './PlayFeed';
 import { isCalled, stackPeek, targetWords } from './RulesPanel';
 import { leftWords } from './stackInfo';
+import type { Recap } from './turnRecap';
 import { tw } from './words';
 
 const SEAT = 0;
 /** Another player's play: how long it is the news, and how long when more wait behind it. */
-const PLAY_MS = 2500;
+const PLAY_MS = 3500;
 const PLAY_SOON_MS = 1400;
 const GONE_MS = 1300;
 /** Countered, fizzled, removed: long enough to read by whom and why (A-10). */
 const STOPPED_MS = 3500;
-/** Shorter than this, the line comes and goes: the table needs the room more than it needs to stand still. */
-const STEADY_H = 620;
+/** A combat's result, and what the others did since your last turn (two lines to read, or three). */
+const RESULT_MS = 5000;
+const RECAP_MS = 9000;
+const RECAP_MORE_MS = 2000;
+/** Between one thing and the next (a pass, a step) it waits this long before going, so it doesn't blink. */
+const LINGER_MS = 700;
+/** Your own spell with nobody to answer it is usually gone by now: no line for that. */
+const SOON_MS = 500;
+const BEFORE = new Set(['untap', 'upkeep', 'draw', 'main1']);
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -47,18 +58,18 @@ export function useGone(state: TableState, rules: RulesControls | undefined): Go
   const history = stack?.history;
   const top = items?.length ? items[items.length - 1] : undefined;
   const [gone, setGone] = useState<(Gone & { ms: number }) | null>(null);
-  const prevTop = useRef<{ id: string; text: string; iid: string | null } | null>(null);
+  const prevTop = useRef<{ id: string; text: string; iid: string | null; mine: boolean } | null>(null);
   const seen = useRef(history?.length ?? 0);
   useEffect(() => {
     const prev = prevTop.current;
-    prevTop.current = top ? { id: top.id, text: itemName(state, top), iid: top.source.iid } : null;
+    prevTop.current = top ? { id: top.id, text: itemName(state, top), iid: top.source.iid, mine: top.controller === SEAT } : null;
     if (!prev || !items || !history || prev.id === top?.id || items.some((i) => i.id === prev.id)) return;
     const h = [...history].reverse().find((x) => x.item.id === prev.id);
     const odd = !!h && h.outcome !== 'resolved';
     // What matters is whether something was stopped: a countered spell under the counterspell leaves with it (UX-09).
     const stopped = odd ? h : history.slice(seen.current).find((x) => x.outcome !== 'resolved' && x.item.id !== prev.id);
     if (stopped) setGone({ text: itemName(state, stopped.item), outcome: capital(leftWords(state, stopped, SEAT)), iid: stopped.item.source.iid, stopped: true, ms: STOPPED_MS });
-    else setGone({ text: prev.text, outcome: capital(h ? leftWords(state, h, SEAT) : tw('stackInfo.resolved')), iid: prev.iid, stopped: false, ms: GONE_MS });
+    else setGone({ text: prev.text, outcome: capital(h ? leftWords(state, h, SEAT) : tw('stackInfo.resolved')), iid: prev.iid, stopped: false, mine: prev.mine, ms: GONE_MS });
   }, [top, items, history]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { seen.current = history?.length ?? 0; }, [history]);
   // Its own timer (UX-10): any new state within the second must not keep the message for turns.
@@ -70,35 +81,89 @@ export function useGone(state: TableState, rules: RulesControls | undefined): Go
   return gone;
 }
 
-export const EventLine = memo(function EventLine({ state, rules, passing, plays, onPlayDone, onStack, onLog, onCard, onCombat }: {
+/**
+ * What the line shows now: what holds, as long as it does; news once, for its time (the clock runs only while it is the one
+ * on show, so an upkeep trigger over it costs it nothing); then a breath, and nothing.
+ */
+export function useLine(event: TableEvent | null): { event: TableEvent | null; /** On its way out: what it said no longer holds. */ going: boolean } {
+  const [read, setRead] = useState<ReadonlySet<string>>(() => new Set());
+  const key = event && !event.hold ? event.key ?? event.title : null;
+  const news = key !== null && !read.has(key);
+  const ms = event?.kind === 'recap' ? RECAP_MS + (event.detail.length > 90 ? RECAP_MORE_MS : 0) : RESULT_MS;
+  const spent = useRef<{ key: string; ms: number } | null>(null);
+  useEffect(() => {
+    if (!news || key === null) return;
+    const had = spent.current?.key === key ? spent.current.ms : 0;
+    const from = Date.now();
+    const t = setTimeout(() => setRead((r) => new Set([...[...r].slice(-8), key])), Math.max(0, ms - had));
+    return () => { clearTimeout(t); spent.current = { key, ms: had + Date.now() - from }; };
+  }, [news, key, ms]);
+
+  const live = event && (event.hold || news) ? event : null;
+  // Your own spell on its way: only if it is still there in a moment (or the line is up already).
+  const [waited, setWaited] = useState(false);
+  const soon = !!live?.soon;
+  useEffect(() => {
+    if (!soon) { setWaited(false); return; }
+    const t = setTimeout(() => setWaited(true), SOON_MS);
+    return () => clearTimeout(t);
+  }, [soon]);
+
+  const last = useRef<TableEvent | null>(null);
+  const [, drawAgain] = useState(0);
+  const now = live && (!soon || waited || last.current) ? live : null;
+  if (now) last.current = now;
+  const over = !now && !!last.current;
+  useEffect(() => {
+    if (!over) return;
+    const t = setTimeout(() => { last.current = null; drawAgain((n) => n + 1); }, LINGER_MS);
+    return () => clearTimeout(t);
+  }, [over]);
+  return now ? { event: now, going: false } : { event: last.current, going: true };
+}
+
+export const EventLine = memo(function EventLine({ state, rules, passing, plays, recap, onHeight, onPlayDone, onStack, onLog, onCard, onCombat }: {
   state: TableState;
   /** The rules engine's controls; without it the line only tells what the others play. */
   rules?: RulesControls;
   /** "Pass this turn" is on. */
   passing?: boolean;
   plays: Play[];
+  /** What the others did since your last turn (turnRecap.ts). */
+  recap?: Recap | null;
+  /** How much of the table's foot it covers now (0: nothing): the hand goes up by this much. */
+  onHeight?: (height: number) => void;
   onPlayDone: (id: string) => void;
   /** Open the whole stack (its Remove buttons, what the engine left to you, the history). */
   onStack: () => void;
-  onLog: () => void;
+  /** The log; `from`: only from that turn on. */
+  onLog: (from?: number) => void;
   /** Read a card large. */
   onCard: (iid: string) => void;
   /** Open the combat's rows (`earlier`: an earlier turn's, which starts closed on every screen). */
   onCombat: (earlier: boolean) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const gone = useGone(state, rules);
-  // The last play stays the news of that turn once its moment is over.
-  const [last, setLast] = useState<{ play: Play; turn: number; seat: number } | null>(null);
-  const play = plays[0] ?? (last && last.turn === state.turn && last.seat === state.activeSeat && state.activeSeat !== SEAT ? last.play : null);
-  const event = tableEvent(state, rules, { play, gone, steady: height >= STEADY_H, passing });
+  // You have begun: what came before your turn is old.
+  const [begunIn, setBegunIn] = useState('');
+  const turnKey = `${state.turn}|${state.activeSeat}`;
+  const hand = state.players[SEAT]?.zones.hand.length ?? 0;
+  const handWas = useRef({ turnKey, hand });
+  useEffect(() => {
+    const was = handWas.current;
+    handWas.current = { turnKey, hand };
+    // A card left your hand, or your turn is past its first main phase.
+    if (state.activeSeat === SEAT && ((was.turnKey === turnKey && hand < was.hand) || (state.step && !BEFORE.has(state.step)))) setBegunIn(turnKey);
+  }, [turnKey, hand, state.activeSeat, state.step]);
+  const said = tableEvent(state, rules, { play: plays[0] ?? null, gone, recap: begunIn === turnKey ? null : recap, passing });
+  const { event, going } = useLine(said);
   // A play waits its turn while something more important is on the line.
-  const now = event?.kind === 'play' && plays.length ? plays[0] : null;
+  const now = said?.kind === 'play' && plays.length ? plays[0] : null;
   const soon = plays.length > 1;
   useEffect(() => {
     if (!now) return;
-    setLast({ play: now, turn: state.turn, seat: state.activeSeat });
     const t = setTimeout(() => onPlayDone(now.id), soon ? PLAY_SOON_MS : PLAY_MS);
     return () => clearTimeout(t);
   }, [now?.id, soon, onPlayDone]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,14 +173,45 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
   useEffect(() => {
     if (called && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
   }, [called, callKey]);
-  if (!event) return null;
+  // Down it goes, then off the screen: nothing unseen stays over the table.
+  const [box, setBox] = useState(0);
+  const drawn = useRef<TableEvent | null>(null);
+  if (event) drawn.current = event;
+  const up = !!event;
+  const [, drawAgain] = useState(0);
+  useEffect(() => {
+    if (up || !drawn.current) return;
+    const t = setTimeout(() => { drawn.current = null; setBox(0); drawAgain((n) => n + 1); }, LINE_MOVE_MS);
+    return () => clearTimeout(t);
+  }, [up]);
+  const height = up ? box : 0;
+  useEffect(() => { onHeight?.(height); }, [height, onHeight]);
+  useEffect(() => () => onHeight?.(0), [onHeight]);
+  const move = useSlide(up, box || 80);
+  const shown = event ?? drawn.current;
+  if (!shown) return null;
+  return (
+    <Foot style={[styles.over, move]} pointerEvents={up ? 'box-none' : 'none'} onLayout={(e) => setBox(Math.round(e.nativeEvent.layout.height))}>
+      <Line event={shown} going={going || !up} state={state} rules={rules} width={width} recap={recap} onStack={onStack} onLog={onLog} onCard={onCard} onCombat={onCombat} />
+    </Foot>
+  );
+});
 
+/** The line itself: a card, a title, a detail and one button. */
+function Line({ event, going, state, rules, width, recap, onStack, onLog, onCard, onCombat }: {
+  event: TableEvent; going: boolean; state: TableState; rules?: RulesControls; width: number; recap?: Recap | null;
+  onStack: () => void; onLog: (from?: number) => void; onCard: (iid: string) => void; onCombat: (earlier: boolean) => void;
+}) {
+  const styles = useThemedStyles(createStyles);
   const n = rules?.snap.stack.items.length ?? 0;
   const top = n ? rules!.snap.stack.items[n - 1] : null;
   const rows = (event.kind === 'attack' || event.kind === 'combat') && rules ? combatTable(state, rules.catalog.behaviourOf, SEAT) : null;
   const { iid } = event;
+  // You were attacked in it: its rows are one tap away, for as long as the recap is up (and then from the log).
+  const fought = event.kind === 'recap' && rules ? combatTable(state, rules.catalog.behaviourOf, SEAT)?.earlier : false;
   const tap: (() => void) | undefined = event.kind === 'ask' ? rules!.reopenPrompt
-    : event.kind === 'stack' ? () => {
+    : event.kind === 'recap' ? () => onLog(recap?.from)
+    : event.kind === 'stack' ? !top || going ? undefined : () => {
       const who = top!.controller === SEAT ? tw('stackTop.you') : state.players[top!.controller]?.name ?? '';
       const aim = targetWords(state, top!.targets, top!.division);
       rules!.showPeek(stackPeek(state, rules!, top!, `${top!.text} (${who})${aim ? ` ${aim}` : ''}`));
@@ -123,10 +219,11 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
     : rows ? () => onCombat(!!rows.earlier)
     : iid ? () => onCard(iid)
     : undefined;
-  const does = event.kind === 'ask' ? '' : rows ? tw('event.showCombat') : tap ? tw('event.showCard') : '';
+  const does = event.kind === 'ask' ? '' : event.kind === 'recap' ? tw('recap.open') : rows ? tw('event.showCombat') : tap ? tw('event.showCard') : '';
   const card = iid ? state.cards[iid] : undefined;
-  const tone = event.tone === 'act' ? styles.act : event.tone === 'attack' ? styles.attack : null;
-  const toneText = event.tone === 'act' ? styles.actText : event.tone === 'attack' ? styles.attackText : null;
+  // (Going: it no longer waits for you.)
+  const tone = going ? null : event.tone === 'act' ? styles.act : event.tone === 'attack' ? styles.attack : null;
+  const toneText = going ? null : event.tone === 'act' ? styles.actText : event.tone === 'attack' ? styles.attackText : null;
   // Several attackers: each name opens its own card, so the line isn't one big button.
   const names = !rows && event.names ? event.names : null;
   const label = [event.title, event.detail, does].filter(Boolean).map((s) => (/[.?!]$/.test(s) ? s : `${s}.`)).join(' ');
@@ -161,23 +258,28 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
         {picture}
         <View style={styles.words}>
           <ManaText style={[styles.title, toneText]} numberOfLines={event.detail ? 1 : 2}>{event.title}</ManaText>
-          {event.detail ? <ManaText style={styles.detail} numberOfLines={2}>{event.detail}</ManaText> : null}
+          {event.detail ? <ManaText style={styles.detail} numberOfLines={event.kind === 'recap' ? 3 : 2}>{event.detail}</ManaText> : null}
         </View>
       </Pressable>}
       {n > 1 ? (
         <Pressable onPress={onStack} accessibilityRole="button" accessibilityLabel={tw('bar.stackOpen', { n })} testID="event-stack" style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
           <Text style={styles.buttonText} maxFontSizeMultiplier={1.3}>{tw('event.stack', { n })}</Text>
         </Pressable>
+      ) : fought ? (
+        <Pressable onPress={() => onCombat(true)} accessibilityRole="button" accessibilityLabel={tw('event.showCombat')} testID="event-fight" style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+          <Text style={styles.buttonText} maxFontSizeMultiplier={1.3}>{tw('recap.combatOpen')}</Text>
+        </Pressable>
       ) : width >= 340 || event.kind !== 'ask' ? (
-        <Pressable onPress={onLog} accessibilityRole="button" accessibilityLabel={tw('event.logOpen')} testID="event-log" style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+        <Pressable onPress={() => onLog(event.kind === 'recap' ? recap?.from : undefined)} accessibilityRole="button" accessibilityLabel={tw('event.logOpen')} testID="event-log" style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
           <Text style={styles.buttonText} maxFontSizeMultiplier={1.3}>{tw('event.log')}</Text>
         </Pressable>
       ) : null}
     </View>
   );
-});
+}
 
 const createStyles = (t: AppTheme) => ({
+  over: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, zIndex: Z.eventLine },
   line: { minHeight: 58, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: t.colors.background.surface, borderTopWidth: 2, borderTopColor: t.colors.border.subtle },
   act: { borderTopColor: t.colors.priority },
   attack: { borderTopColor: t.colors.status.error },

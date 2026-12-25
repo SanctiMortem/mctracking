@@ -22,6 +22,7 @@ import { HandTrack, useHandScroll } from './HandTrack';
 import { tableStyles } from './Sheet';
 import { fanCardWidth, liftScale, openingCardWidth } from './tableLayout';
 import { Z } from './layers';
+import { Foot, type Lift, useFoot } from './foot';
 import { useOutside } from './outside';
 import { tw } from './words';
 
@@ -36,6 +37,8 @@ const LIFT = 12;
 const MAX_ARC = 8;
 
 interface Props {
+  /** How far the event line lifts it (foot.ts). */
+  lift?: Lift;
   state: TableState;
   seat: number;
   selected: string | null;
@@ -68,7 +71,8 @@ interface Props {
 export { fanCardWidth };
 const HAND_RULE = { keepOnCard: true, tableOnly: true };
 
-export function HandFan({ state, seat, selected, picks, locked, onClose, onSelect, onPick, onMore, width, wide = false, bigIn, rest = false, others = [], barred }: Props) {
+export function HandFan({ state, seat, selected, picks, locked, onClose, onSelect, onPick, onMore, width, wide = false, bigIn, rest = false, others = [], barred, lift }: Props) {
+  const foot = useFoot(lift);
   const styles = useThemedStyles(createStyles);
   const { width: winW, height: screenH } = useWindowDimensions();
   const screenW = width ?? winW;
@@ -126,7 +130,7 @@ export function HandFan({ state, seat, selected, picks, locked, onClose, onSelec
   const casting = castFromHand(state, seat);
 
   return (
-    <View ref={zoneRef} onLayout={onLayout} style={styles.wrap} pointerEvents="box-none" testID="hand-fan" {...outside}>
+    <Foot ref={zoneRef as never} onLayout={onLayout} style={[styles.wrap, foot]} pointerEvents="box-none" testID="hand-fan" {...outside}>
       <HandTrack hand={hand} width={screenW} trackWidth={trackW} height={extra + LIFT + cardH + MAX_ARC + 6}>
         {ids.map((id, i) => {
           const off = i - mid;
@@ -158,7 +162,7 @@ export function HandFan({ state, seat, selected, picks, locked, onClose, onSelec
           );
         })}
       </HandTrack>
-    </View>
+    </Foot>
   );
 }
 

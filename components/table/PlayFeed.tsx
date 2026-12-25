@@ -65,6 +65,8 @@ export function usePlayFeed(state: TableState, on: boolean, skipStack = false): 
     const before = prev.current;
     prev.current = state;
     if (!on || before === state || state.players.length < 2) return;
+    // Their turn is over and it is yours: what they did is the recap's (turnRecap.ts), not a queue of old notices.
+    if (state.activeSeat === 0 && before.activeSeat !== 0) { setShown([]); return; }
     const fresh = playsBetween(before, state, { skipStack });
     if (fresh.length) setShown((s) => [...s, ...fresh].slice(-MAX_WAITING));
   }, [state, on, skipStack]);
