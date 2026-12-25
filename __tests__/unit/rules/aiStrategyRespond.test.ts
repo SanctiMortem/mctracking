@@ -37,6 +37,7 @@ const CARDS: Record<string, CardSpec> = {
   'Mana Grinder': ['Artifact', '', undefined, 2],
   Lurker: ['Creature — Bear', '', ['4', '4'], 3, '{1}{G}'],
   Workshop: ['Artifact', '', undefined, 2],
+  Dodger: ['Creature — Rogue', '', ['1', '1'], 1],
   'Big Aura': ['Enchantment — Aura', '', undefined, 2],
 };
 const RECS: Record<string, CardBehaviour> = {
@@ -56,6 +57,7 @@ const RECS: Record<string, CardBehaviour> = {
   'Mana Grinder': rec('Mana Grinder', [act([sacCreature], [{ kind: 'add_mana', produces: ['{C}'] } as Effect], true)]),
   Lurker: rec('Lurker', [kw('flash')]),
   Workshop: rec('Workshop', [act([{ kind: 'mana', mana: '{2}' }, { kind: 'tap' }], [{ kind: 'draw', who: 'you', amount: 1 }])]),
+  Dodger: rec('Dodger', [act([{ kind: 'mana', mana: '{1}' }], [{ kind: 'grant', what: { quantifier: 'this' }, keywords: ['trample'], duration: 'end_of_turn' }])]),
   'Big Aura': rec('Big Aura', [kw('enchant', 'creature'), { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'enchanted' }, power: 3, toughness: 3 } } as never]),
 };
 const F = (n: number) => Array.from({ length: n }, () => 'Forest');
@@ -206,6 +208,8 @@ describe('their combat and their end step', () => {
   it('mana left over goes to its abilities at their end step', () => {
     const g = goTo(game({}, { field: [...F(2), 'Workshop'] }));
     expect(letIt(g)[0]).toBe('activate Workshop');
+    // (Not to one whose effect ends with the turn.)
+    expect(letIt(goTo(game({}, { field: [...F(1), 'Dodger'] })))).toEqual(['pass']);
   });
 });
 

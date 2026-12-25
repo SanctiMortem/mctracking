@@ -1659,6 +1659,8 @@ export class AiPlayer implements Opponent {
         if (!plain && !/\{X\}/.test(mana)) { this.note(key, 'activate', iid, "can't pay"); continue; }
         // "Can't be blocked", a pump or a keyword for the turn: only while a creature it helps can still attack.
         if (!this.helpsAttack(view, a.effects, iid)) continue;
+        // In the end step nothing that only lasts the turn is worth anything.
+        if (view.step === 'end' && !s.stack.items.length && flat(a.effects).every((e) => (e as { duration?: string }).duration === 'end_of_turn')) continue;
         if (kindsA.includes('explore') && !creatures.length) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
         if (a.costs.some((x) => x.kind === 'loyalty' && typeof x.amount === 'number' && x.amount < 0 && (c.counters.loyalty ?? 0) + x.amount < 0)) continue;
