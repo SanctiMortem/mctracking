@@ -7,6 +7,7 @@
  */
 import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import type { Player } from '@/db/index';
 import { spacing } from '@/styles/tokens';
@@ -28,6 +29,7 @@ export function PlayerSelectorChip({ player, isSelected, onPress, badge }: Playe
   const { theme } = useTheme();
 
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
   const halo = useGoldHalo('faint', true); // Labs Gold shine, Feathered: a faint glow when chosen
 
   const initials = player.name
@@ -43,7 +45,7 @@ export function PlayerSelectorChip({ player, isSelected, onPress, badge }: Playe
       style={[styles.chip, isSelected && styles.chipSelected, isSelected && halo]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: isSelected }}
-      accessibilityLabel={`${isSelected ? 'Deselect' : 'Select'} ${player.name}`}
+      accessibilityLabel={t(isSelected ? 'match.deselectA11y' : 'match.selectA11y', { name: player.name })}
       android_ripple={{ color: theme.colors.accent.primary + '22', borderless: true }}
     >
       <View style={[styles.avatar, isSelected && styles.avatarSelected]}>

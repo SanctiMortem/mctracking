@@ -6,6 +6,9 @@
  * on a life total works as before (the pan needs 24 points of movement). While
  * dragging, an arrow follows the finger and the frame under it lights up;
  * letting go on a living opponent opens the number pad, anywhere else nothing.
+ *
+ * It also shows the pad that sets a life total by number (hold the total to
+ * open it, `useLifePad`), for the same reason: a frame is too small for it.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -16,11 +19,12 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { arrowPaths, targetAt, type HitPlayer, type Rect } from '@/services/hitDrag';
-import { hitTipSeen, markHitTipSeen } from '@/services/trackerDesign';
+import { hitTipSeen, loadHitDragEnabled, markHitTipSeen } from '@/services/trackerDesign';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
 import { HitPad } from './HitPad';
+import { LifePad } from './LifePad';
 
 type Point = { x: number; y: number };
 
@@ -34,7 +38,11 @@ interface CellHandlers {
 }
 
 const LayerContext = createContext<CellHandlers | null>(null);
+const LifePadContext = createContext<((id: string) => void) | null>(null);
 const CellContext = createContext<((blocked: boolean) => void) | null>(null);
+
+/** Opens the number pad for a player's life total; null where there is none. */
+export const useLifePad = () => useContext(LifePadContext);
 
 /** While `blocked`, no hit starts from this frame (an open overlay scrolls instead). */
 export function useBlockHitDrag(blocked: boolean) {
@@ -84,12 +92,14 @@ export interface HitDragLayerProps {
   deadIds: ReadonlySet<string>;
   /** `commanderId` null = ordinary damage. */
   onHit: (attackerId: string, victimId: string, amount: number, commanderId: string | null) => void;
+  /** A life total typed in. */
+  onSetLife: (id: string, life: number) => void;
   children: React.ReactNode;
 }
 
 type Drag = { from: string; start: Point; at: Point; over: string | null; overRect: Rect | null };
 
-export function HitDragLayer({ players, deadIds, onHit, children }: HitDragLayerProps) {
+export function HitDragLayer({ players, deadIds, onHit, onSetLife, children }: HitDragLayerProps) {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -102,8 +112,20 @@ export function HitDragLayer({ players, deadIds, onHit, children }: HitDragLayer
   const dragRef = useRef<Drag | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [pad, setPad] = useState<{ from: string; to: string } | null>(null);
+  const [lifePadFor, setLifePadFor] = useState<string | null>(null);
   const deadRef = useRef(deadIds);
   deadRef.current = deadIds;
+
+  const [dragOn, setDragOn] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    loadHitDragEnabled().then((on) => {
+      if (!cancelled) setDragOn(on);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const [tip, setTip] = useState(false);
   useEffect(() => {
@@ -177,7 +199,8 @@ export function HitDragLayer({ players, deadIds, onHit, children }: HitDragLayer
   const attacker = byId(pad?.from);
   const victim = byId(pad?.to);
   const paths = drag ? arrowPaths(drag.start, drag.at) : null;
-  const canHit = players.length > 1;
+  const canHit = dragOn && players.length > 1;
+  const lifePlayer = byId(lifePadFor ?? undefined);
 
   return (
     <LayerContext.Provider value={canHit ? handlers : null}>
@@ -191,7 +214,7 @@ export function HitDragLayer({ players, deadIds, onHit, children }: HitDragLayer
           measure();
         }}
       >
-        {children}
+        <LifePadContext.Provider value={setLifePadFor}>{children}</LifePadContext.Provider>
 
         {drag && paths && (
           <View style={styles.overlay} pointerEvents="none">
@@ -228,6 +251,19 @@ export function HitDragLayer({ players, deadIds, onHit, children }: HitDragLayer
               setPad(null);
               if (tip) dismissTip();
               onHit(attacker.id, victim.id, amount, commanderId);
+            }}
+          />
+        )}
+
+        {lifePlayer && !deadIds.has(lifePlayer.id) && (
+          <LifePad
+            key={lifePlayer.id}
+            player={lifePlayer}
+            bounds={size}
+            onCancel={() => setLifePadFor(null)}
+            onSet={(life) => {
+              setLifePadFor(null);
+              onSetLife(lifePlayer.id, life);
             }}
           />
         )}

@@ -17,6 +17,48 @@
 | 9. History | By night, with the thin edge line glowing gold for a win and silver for a loss | History |
 | 10. Readable text | Yes | `styles/themes/` |
 
+### Quick wins (Part 2) and bigger work (Part 3)
+
+| What | Built | Where |
+|---|---|---|
+| 6. Back from the dead | "Bring back" on a dead player. Within 10 seconds of the tap it is a slip and leaves no mark. Later it is logged as a comeback, with a ghost by the name | Both trackers, the log, the match story |
+| 7. Life by hand | Holding + or − moves by 1, and by 5 after 2 seconds. Holding the number itself opens a pad to type the new total; the app logs the difference | Both trackers |
+| 8, 10 to 16, 19 to 22, 24, 25 | As described in Part 2 | |
+| 14. Commander required, swipe switch | A deck saves without a commander. The switch turns the drag line on and off | Deck form, Settings |
+| 17, 18 | Not wanted; left as they were | |
+| Guest games survive closing | One game is kept on the phone, with a Resume card | Guest and casual matches |
+| Updates | Downloads with a progress bar on the five tabs; restarts when you tap Restart, or quietly in the first 3 seconds of a launch | `components/UpdateBar.tsx` |
+| Password reset | A code by email, sent by Clerk (no Resend needed). The broken magic link is gone; a sign-in code takes its place | Sign-in |
+| Readable errors | Yes | `services/errorText.ts` |
+| Claim your seat | The person who added a guest sends a code; the guest takes over their games. No database change | Behind Labs > Claim your seat (off) and the server's `SEAT_CLAIMS=on`. Then: guest's page; Settings > I have a seat code; `services/seatClaims.ts` |
+| One header, button and icon style | **To pick:** [16-one-style.png](app-improvements/16-one-style.png) | |
+| iPad layout | **To pick:** [17-ipad.png](app-improvements/17-ipad.png) | |
+| Screen reader, Play first and save later | Waiting for a yes or no | |
+
+Seat codes last 7 days and work once. Taking a seat cannot be undone in the app; the server log keeps the match ids. A code is refused while the guest is in an open match, and when both people sat in the same match. Decks stay with the person who made them.
+
+#### Claim your seat: open items
+
+Off twice over: the Labs switch on each phone, and `SEAT_CLAIMS=on` on the server (unset, both routes answer 503). To settle before it opens to everyone:
+
+What taking a seat **moves**: every match seat (`participations.player_id`) and the seat arrangement stored on those matches. Killed-by records, life events and table seats point at the match seat, not the player, so they follow along.
+
+What it does **not** move:
+
+- **Decks and commanders** the host made for the guest. They still belong to the host, who can edit or remove them. The claimer sees them in the matches but cannot start a personal match with them (in a pod match they can, while both are in that pod).
+- **Pod membership.** The claimer does not join the pod those games were played in, and needs an invite. They still see the games they played.
+- **Ownership of the matches.** The host stays the owner. If the host deletes their account, personal (non-pod) matches are deleted, and the claimer loses them too.
+- **Saved AI stats reports** about the guest (`stats_reports.subject_id`). The host's report stays under the closed guest and is no longer reachable.
+- **Names inside recaps and roasts.** They are plain text and keep the guest's old name. Speakers are matched to players by that name too, so if the claimer goes by another one, the speaker labels and corrections of an old recap no longer line up.
+- **Recap approvals.** The claimer now counts as an account player in those matches, so a recap still in draft also waits for their approval (or for 10 days after the match, when it publishes by itself). Published ones stay published.
+- **The guest's name.** A claimer who already has a player keeps their own.
+
+Codes:
+
+- **Rotating `CLERK_SECRET_KEY` voids every unused code**, because the signing key comes from it. The person sees "That code is not right", not "expired"; the host makes a new one. Seats already taken are not affected. A separate secret would avoid it.
+- One code cannot be withdrawn before its 7 days, except by removing the guest, taking the seat, or rotating the key.
+- Undoing a claim means a repair by hand from the server log line (`[seatClaims]`), which lasts only as long as the logs do.
+
 Good to know:
 
 - A single event can now carry its own id (`debounce_group_id` on `POST /api/match-events`), so a retry never counts twice. No database change. **The server goes out before the app update.**

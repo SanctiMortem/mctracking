@@ -202,6 +202,29 @@ export async function setNewSetupEnabled(enabled: boolean): Promise<void> {
   else await SecureStore.deleteItemAsync(NEW_SETUP);
 }
 
+const SEAT_CLAIMS = 'labs_seat_claims';
+const seatClaimsListeners = new Set<() => void>();
+
+/** "Claim your seat": both ends of it, sending a code and pasting one. Off by default. */
+export async function isSeatClaimsEnabled(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(SEAT_CLAIMS)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function setSeatClaimsEnabled(enabled: boolean): Promise<void> {
+  if (enabled) await SecureStore.setItemAsync(SEAT_CLAIMS, '1');
+  else await SecureStore.deleteItemAsync(SEAT_CLAIMS);
+  seatClaimsListeners.forEach((listener) => listener());
+}
+
+export function onSeatClaimsChange(listener: () => void): () => void {
+  seatClaimsListeners.add(listener);
+  return () => void seatClaimsListeners.delete(listener);
+}
+
 /** `code` lets a translated screen word the failure; `message` is the English text (Labs, logs). */
 export type KeyTestFailure = 'empty' | 'rejected' | 'rate_limited' | 'http' | 'timeout' | 'network';
 export type KeyTestResult = { ok: true } | { ok: false; code: KeyTestFailure; message: string; status?: number; reason?: string };

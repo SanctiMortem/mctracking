@@ -7,6 +7,7 @@
  */
 import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Image, Pressable, View, Text } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
 import type { Commander, Deck } from '@/db/index';
@@ -35,6 +36,7 @@ export function DeckRankRow({
   onPress,
 }: DeckRankRowProps) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
 
   const artCrop = commanders.find((c) => c.artCrop)?.artCrop ?? null;
   const allColors = Array.from(new Set(commanders.flatMap((c) => c.colorIdentity ?? [])));
@@ -78,7 +80,7 @@ export function DeckRankRow({
         <Text style={[styles.wr, isPodium && styles.wrPodium]}>
           {win_rate_pct !== null ? `${win_rate_pct}%` : '—'}
         </Text>
-        <Text style={styles.matches}>{matches} m</Text>
+        <Text style={styles.matches}>{t('stats.gamesShort', { n: matches })}</Text>
       </View>
     </Pressable>
   );

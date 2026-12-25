@@ -74,14 +74,3 @@ export async function runRoast(
   if (parsed) return { ok: true, roast: formatRoast(parsed, language) };
   return { ok: false, reason: 'bad_answer' };
 }
-
-export const ROAST_FAILURE_TEXT: Record<ReportFailure, string> = {
-  no_key: 'Connect a Claude key in Settings → Features to write a roast.',
-  no_consent: 'A roast is written by Claude. Turn on AI features first.',
-  key_rejected: 'Claude rejected the key saved in Settings → Features. Check it there.',
-  rate_limited: 'Claude is rate-limiting this key. Try again in a minute.',
-  declined: 'Claude declined to write this one.',
-  cut_off: 'The roast was cut off. Try the short one.',
-  network: 'Could not reach Claude. Check the connection and try again.',
-  bad_answer: 'Claude answered in a form the app could not read. Try again.',
-};

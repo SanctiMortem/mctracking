@@ -18,6 +18,7 @@ import { useGlobalStats } from '@/hooks/useGlobalStats';
 import { useNewStatsEnabled, useRankingsV2 } from '@/hooks/useStatsV2';
 import { orderByRanking } from '@/services/stats2/view';
 import { useGroups } from '@/hooks/useGroups';
+import { LoadError } from '@/components/ui/LoadError';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
@@ -37,7 +38,7 @@ export default function StatsAllCommandersScreen() {
   const [scopeBootstrapped, setScopeBootstrapped] = useState(initialGroupId !== null);
 
   const { groups } = useGroups();
-  const { data, loading, error } = useGlobalStats(scopeGroupId, { limit: 'all' });
+  const { data, loading, error, refresh } = useGlobalStats(scopeGroupId, { limit: 'all' });
 
   useEffect(() => {
     if (scopeBootstrapped) return;
@@ -66,14 +67,12 @@ export default function StatsAllCommandersScreen() {
       />
       <StatsScopePicker options={scopeOptions} value={scopeGroupId} onChange={setScopeGroupId} />
 
-      {loading ? (
+      {loading && !data ? (
         <View style={styles.center}>
           <ActivityIndicator color={theme.colors.accent.primary} />
         </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.error}>{error}</Text>
-        </View>
+      ) : error && !data ? (
+        <LoadError onRetry={refresh} />
       ) : commanders.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.empty}>{t('stats.noRankedCommanders')}</Text>
@@ -115,12 +114,6 @@ const createStyles = (t: AppTheme) => ({
     fontSize: t.typography.size['body-sm'],
     fontFamily: t.typography.fontFamily.bodyItalic,
     fontStyle: 'italic' as const,
-    textAlign: 'center' as const,
-  },
-  error: {
-    color: t.colors.status.error,
-    fontSize: t.typography.size['body-sm'],
-    fontFamily: t.typography.fontFamily.body,
     textAlign: 'center' as const,
   },
   list: {

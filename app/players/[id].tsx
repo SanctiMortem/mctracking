@@ -30,6 +30,7 @@ import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
 import { DeckStatRow } from '@/components/match/DeckStatRow';
 import { AnalyzeButton } from '@/components/labs/AnalyzeButton';
 import { NewStatsBoundary } from '@/components/labs/NewStatsBoundary';
+import { GiveSeat } from '@/components/players/GiveSeat';
 import { CareerBreakdown } from '@/components/stats/CareerBreakdown';
 import { PlayerExtrasBlock } from '@/components/stats/PlayerExtrasBlock';
 import { WinConditionBreakdown } from '@/components/stats/WinConditionBreakdown';
@@ -218,6 +219,10 @@ export default function PlayerProfileScreen() {
           )}
         </View>
 
+        {!!userId && data.player.createdBy === userId && !data.player.accountUserId && (
+          <GiveSeat playerId={data.player.id} name={data.player.name} />
+        )}
+
         {/* Labs: "Analyze my stats" is for your own profile only. */}
         {!!userId && data.player.accountUserId === userId && (
           <AnalyzeButton kind="player" id={data.player.id} />
@@ -305,7 +310,7 @@ export default function PlayerProfileScreen() {
                     <ManaIdentityRow colors={fc.commander.colorIdentity} size="xs" />
                   </View>
                   <View style={styles.commanderStats}>
-                    <Text style={styles.cmdMatchCount}>{fc.matches}p</Text>
+                    <Text style={styles.cmdMatchCount}>{t('stats.gamesShort', { n: fc.matches })}</Text>
                     <View style={[styles.wrBadge, fc.win_rate_pct !== null && styles.wrBadgeActive]}>
                       <Text style={[styles.wrText, fc.win_rate_pct !== null && styles.wrTextActive]}>
                         {fc.win_rate_pct !== null ? `${fc.win_rate_pct}%` : '—'}

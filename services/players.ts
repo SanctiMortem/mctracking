@@ -6,11 +6,11 @@
  *
  * hasActiveMatch implemented via isPlayerInActiveMatch (MATCH-002).
  */
-import { and, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 
 import { db } from '@/services/db';
 import { isPlayerInActiveMatch } from '@/services/matches';
-import { players } from '@/db/schema';
+import { matches, participations, players } from '@/db/schema';
 import type { Player } from '@/db/index';
 
 // ─────────────────────────────────────────────
@@ -21,14 +21,30 @@ export async function listPlayers(
   userId: string,
   opts?: { guestsOnly?: boolean },
 ): Promise<Player[]> {
-  const conditions = [eq(players.createdBy, userId), isNull(players.deletedAt)];
-  if (opts?.guestsOnly) {
-    conditions.push(isNull(players.accountUserId));
-  }
+  // A guest you added who took their seat (services/seatClaims.ts) is their own
+  // player now; you keep playing with them, so they stay in your list: anybody
+  // with an account in a match outside pods that you recorded.
+  const playedWithMe = and(
+    isNotNull(players.accountUserId),
+    inArray(
+      players.id,
+      db
+        .select({ id: participations.playerId })
+        .from(participations)
+        .innerJoin(matches, eq(participations.matchId, matches.id))
+        .where(and(eq(matches.createdBy, userId), isNull(matches.groupId), ne(matches.mode, 'table'))),
+    ),
+  );
+  const mine = eq(players.createdBy, userId);
   return await db
     .select()
     .from(players)
-    .where(and(...conditions))
+    .where(
+      and(
+        isNull(players.deletedAt),
+        opts?.guestsOnly ? and(mine, isNull(players.accountUserId)) : or(mine, playedWithMe),
+      ),
+    )
     .orderBy(players.name);
 }
 

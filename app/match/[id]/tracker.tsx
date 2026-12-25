@@ -51,6 +51,7 @@ import { deadBefore, killerOptionsForDeath, type KillerParticipant } from '@/ser
 import { isFrameExperimentEnabled, isKilledByEnabled } from '@/services/labs/aiKeys';
 import { loadMatchLayout, saveMatchLayout } from '@/services/matchLayout';
 import { loadTrackerDesign, saveTrackerDesign, type TrackerDesign } from '@/services/trackerDesign';
+import { cameBackIds, isComeback } from '@/services/comeback';
 import { undoLabel } from '@/services/undoLabel';
 import { clockwiseParticipationIds, nextAliveClockwise } from '@/services/clockwiseOrder';
 import { spacing } from '@/styles/tokens';
@@ -546,6 +547,7 @@ export default function MatchTrackerScreen() {
     applyLifeChange,
     applyPoisonChange,
     applyCommanderDamage,
+    revive,
     undoLastEvent,
     nextUndo,
     unsavedCount,
@@ -672,6 +674,20 @@ export default function MatchTrackerScreen() {
     router.push(`/match/${id}/close`);
   }, [id, router]);
 
+  const markDead = (pid: string) => {
+    setDeadPlayerIds((prev) => new Set(prev).add(pid));
+    const deathWrite = recordEvent({ participationId: pid, eventType: 'player_died' });
+    // A killer tapped before this save comes back waits for it.
+    killedBy.trackDeathWrite(pid, deathWrite);
+  };
+  const markDeadRef = useRef(markDead);
+  markDeadRef.current = markDead;
+
+  const handleRevive = (pid: string) => {
+    setDeadPlayerIds((prev) => new Set([...prev].filter((d) => d !== pid)));
+    revive(pid);
+  };
+
   const handleUndo = useCallback(() => {
     for (const e of undoLastEvent()) {
       if (e.eventType === 'player_died') {
@@ -680,6 +696,9 @@ export default function MatchTrackerScreen() {
           next.delete(e.participationId);
           return next;
         });
+      } else if (isComeback(e)) {
+        // Taking a comeback back: the player is out again.
+        markDeadRef.current(e.participationId);
       } else if (e.eventType === 'turn_passed') {
         giveTurnBack(e.participationId, e.turnDurationSeconds ?? null);
       }
@@ -716,6 +735,7 @@ export default function MatchTrackerScreen() {
         dead.add(e.participationId);
         continue;
       }
+      if (isComeback(e)) dead.delete(e.participationId);
       if (e.eventType !== 'turn_passed') continue;
 
       turnCounts[e.participationId] = (turnCounts[e.participationId] ?? 0) + 1;
@@ -852,6 +872,11 @@ export default function MatchTrackerScreen() {
     : [];
 
   const centre = design === 'centre';
+  // The poll knows about other phones too; this phone's log is ahead of it while a change is on its way.
+  const cameBack =
+    remoteSync?.cameBackParticipationIds && syncCovers('player_died')
+      ? new Set(remoteSync.cameBackParticipationIds)
+      : cameBackIds(events);
 
   // Build sections: Level 1 (Grid) gets Level 2 (Frame) wrapping Level 3 (Dashboard)
   const sections = sortedParticipations.map((p) => {
@@ -878,12 +903,9 @@ export default function MatchTrackerScreen() {
       playerName: p.player.name,
       artCrop: p.commander.artCrop ?? p.commander2?.artCrop ?? null,
       isDead,
-      onMarkDead: () => {
-        setDeadPlayerIds((prev) => new Set(prev).add(p.id));
-        const deathWrite = recordEvent({ participationId: p.id, eventType: 'player_died' });
-        // A killer tapped before this save comes back waits for it.
-        killedBy.trackDeathWrite(p.id, deathWrite);
-      },
+      cameBack: cameBack.has(p.id),
+      onMarkDead: () => markDead(p.id),
+      onRevive: () => handleRevive(p.id),
       killedByPanel:
         killedBy.available && isDead ? (
           <KilledByPanel
@@ -926,11 +948,13 @@ export default function MatchTrackerScreen() {
       cmdDamageTotal,
     };
     const isTurn = tracksTurns && turnTimers.turnId === p.id;
+    // Also what a phone that joins shows: it knows whose turn it is, not for how long.
+    const turnPaused = isTurn && !isDead && turnTimers.activeId === null;
 
     return {
       id: p.id,
       rotation: rotationMap[p.playerId] ?? 0,
-      isActive: centre ? isTurn && !isDead : tracksTurns && turnTimers.activeId === p.id,
+      isActive: centre ? isTurn && !isDead : turnPaused || (tracksTurns && turnTimers.activeId === p.id),
       content: centre ? (
         <CentreDashboard
           {...shared}
@@ -944,6 +968,7 @@ export default function MatchTrackerScreen() {
           tracksTurns={tracksTurns}
           timerSeconds={turnTimers.elapsed[p.id] ?? 0}
           timerActive={turnTimers.activeId === p.id}
+          turnPaused={turnPaused}
           turnCount={turnTimers.turnCounts[p.id] ?? 0}
           onToggleTimer={() => turnTimers.toggle(p.id)}
         />
@@ -971,6 +996,10 @@ export default function MatchTrackerScreen() {
     commanders: [p.commander, p.commander2].flatMap((c) => (c ? [{ id: c.id, name: c.name }] : [])),
     commanderDamage: p.commanderDamage,
   }));
+  const handleSetLife = (pid: string, life: number) => {
+    const now = partById.get(pid)?.lifeTotal;
+    if (now !== undefined) applyLifeChange(pid, life - now);
+  };
   const handleHit = (_attacker: string, victim: string, amount: number, commanderId: string | null) => {
     if (commanderId) applyCommanderDamage(victim, commanderId, amount);
     else applyLifeChange(victim, -amount);
@@ -1035,7 +1064,7 @@ export default function MatchTrackerScreen() {
         style={styles.layoutContainer}
         onLayout={(e) => setTableSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       >
-        <HitDragLayer players={hitPlayers} deadIds={deadPlayerIds} onHit={handleHit}>
+        <HitDragLayer players={hitPlayers} deadIds={deadPlayerIds} onHit={handleHit} onSetLife={handleSetLife}>
           <FrameExperimentProvider enabled={framesOn && !centre}>
             <FrameExperimentBoundary>
               <TrackerLayout sections={sections} layoutVariant={resolvedLayoutVariant} />
@@ -1175,9 +1204,9 @@ export default function MatchTrackerScreen() {
             {framesAvailable && !centre ? (
               <View style={styles.framesRow}>
                 <View style={styles.framesRowText}>
-                  <Text style={styles.framesRowTitle}>New frames</Text>
+                  <Text style={styles.framesRowTitle}>{t('tracker.newFrames')}</Text>
                   <Text style={styles.framesRowHint}>
-                    Applies right away, for this match only. Switch off if a frame looks wrong.
+                    {t('tracker.newFramesHint')}
                   </Text>
                 </View>
                 <Switch
@@ -1314,9 +1343,9 @@ const createStyles = (t: AppTheme) => ({
   floatingRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: spacing[3],
+    gap: spacing[2],
     paddingVertical: spacing[2],
-    paddingHorizontal: spacing[4],
+    paddingHorizontal: spacing[2],
     borderTopWidth: 1,
     borderTopColor: t.colors.border.subtle,
   },
@@ -1344,7 +1373,7 @@ const createStyles = (t: AppTheme) => ({
     alignItems: 'flex-end',
     paddingHorizontal: spacing[3],
   },
-  undoBtn: { flexShrink: 1, minWidth: 0 },
+  undoBtn: { flexShrink: 1, minWidth: 104 },
 
   // Design choice inside the Layout sheet.
   designBlock: {

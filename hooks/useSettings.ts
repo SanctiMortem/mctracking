@@ -4,8 +4,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { UserSettings } from '@/db/index';
 
 type SettingsResponse = { success: true; data: UserSettings };
@@ -38,7 +40,7 @@ export function useSettings() {
       const res = await apiFetch<SettingsResponse>('/api/settings', 'GET', undefined, token ?? undefined);
       setSettings(res.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load settings');
+      setError(errorText(e, i18n.t));
     } finally {
       setLoading(false);
     }

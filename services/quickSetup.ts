@@ -15,7 +15,6 @@ import { counterDeltas, type OrderedEvent } from '@/services/undoGroups';
 
 export const MIN_SEATS = 2;
 export const MAX_SEATS = 4; // BR-MATCH-01
-export const LIFE_OPTIONS = [25, 30, 40];
 
 // ─────────────────────────────────────────────
 // Shapes (the few fields these rules read)
@@ -298,11 +297,6 @@ export function prefillFromMatch(m: SetupMatch, players: { id: string }[], decks
 /** The pod a rematch belongs to; 'personal' when it had none or you are not in it. */
 export function contextForMatch(groupId: string | null, myGroupIds: string[]): string {
   return groupId && myGroupIds.includes(groupId) ? groupId : 'personal';
-}
-
-/** The life choices, plus the current value when it is not one of them. */
-export function lifeOptions(current: number): number[] {
-  return LIFE_OPTIONS.includes(current) ? LIFE_OPTIONS : [...LIFE_OPTIONS, current].sort((a, b) => a - b);
 }
 
 // ─────────────────────────────────────────────

@@ -8,9 +8,10 @@
  * MATCH-005 (EPIC-02)
  */
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, SafeAreaView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { MatchSetupForm } from '@/components/match/MatchSetupForm';
@@ -28,6 +29,7 @@ export default function MatchSetupScreen() {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
 
   const params = useLocalSearchParams<{ again?: string }>();
   const again = useAgainMatch(typeof params.again === 'string' && params.again ? params.again : undefined);
@@ -76,26 +78,23 @@ export default function MatchSetupScreen() {
 
   if (newSetup && ready) {
     return (
-      <>
-        {/* The new form has its own header. */}
-        <Stack.Screen options={{ headerShown: false }} />
-        <QuickSetupForm
-          again={againMatch}
-          onStarted={(m, consentedAt) => handleSubmit(m.matchId, m.rotations, m.playerOrder, m.layoutVariant, consentedAt)}
-          onCancel={handleCancel}
-        />
-      </>
+      <QuickSetupForm
+        again={againMatch}
+        onStarted={(m, consentedAt) => handleSubmit(m.matchId, m.rotations, m.playerOrder, m.layoutVariant, consentedAt)}
+        onCancel={handleCancel}
+      />
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Modal header */}
-      <View style={styles.header}>
+    // `top` is not reliable inside a fullScreenModal on iOS: the header pads itself.
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      {/* Modal header, the only one: the native header is off in app/_layout.tsx */}
+      <View style={[styles.header, { paddingTop: insets.top + spacing[2] }]}>
         <Pressable
           onPress={handleCancel}
           style={styles.closeBtn}
-          accessibilityLabel="Cancel match setup"
+          accessibilityLabel={t('quickSetup.closeA11y')}
           accessibilityRole="button"
         >
           <Text style={styles.closeBtnText}>✕</Text>
@@ -139,14 +138,14 @@ const createStyles = (t: AppTheme) => ({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
+    paddingBottom: spacing[2],
     borderBottomWidth: 1,
     borderBottomColor: t.colors.border.subtle,
   },
   closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: t.colors.background.surface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -163,7 +162,7 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.semibold,
   },
   headerEnd: {
-    width: 36,
+    width: 44,
   },
   centered: {
     flex: 1,

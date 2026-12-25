@@ -17,8 +17,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
+import { isComeback, QUIET_REVIVE_MS } from '@/services/comeback';
 import type { UndoPreviewEvent } from '@/services/undoLabel';
 import {
   isPermanentError,
@@ -97,7 +100,9 @@ type SendResult = { events: MatchEvent[] };
 function unsentEvents(item: OutboxWrite): LocalEvent[] {
   const createdAt = new Date(item.at ?? Date.now()).toISOString() as unknown as Date;
   const changes: { eventType: EventType; delta: number; commanderIdSource?: string }[] =
-    item.changes ?? [{ eventType: item.eventType ?? 'turn_passed', delta: 0 }];
+    item.changes ??
+    // A comeback reaches the log as a life change of 0 (services/comeback.ts).
+    [{ eventType: item.eventType === 'player_revived' ? 'life_change' : item.eventType ?? 'turn_passed', delta: 0 }];
   return changes.map((c, i) => ({
     id: `unsent-${item.id}-${i}`,
     participationId: item.participationId,
@@ -157,6 +162,11 @@ export type UseTrackerReturn = {
     eventType: OutboxKind;
     turnDurationSeconds?: number;
   }) => Promise<void>;
+  /**
+   * Bring a dead player back. Right after the death it is a slip of the finger
+   * and simply takes the death back; later the log keeps it as a comeback.
+   */
+  revive: (participationId: string) => void;
   /**
    * Apply a life delta to a participation. Immediately updates local state
    * (no visual lag) and debounces a batched POST /api/match-events for the
@@ -291,6 +301,17 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
     );
   }, [updateEvents]);
 
+  /** Deaths of this player in the log that still count. */
+  const liveDeaths = useCallback(
+    (pid: string) =>
+      eventsRef.current
+        .filter((e) => e.participationId === pid && e.eventType === 'player_died' && !e.isUndone)
+        .map((e) => e.id),
+    [],
+  );
+  /** When this phone marked each player dead (its own clock). */
+  const deathTapRef = useRef<Map<string, number>>(new Map());
+
   const shift = useCallback((evs: LocalEvent[], sign: 1 | -1) => {
     updateParticipations((parts) => parts.map((p) => shiftCounters(p, evs, sign)));
   }, [updateParticipations]);
@@ -354,6 +375,8 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
         // the answers come back in. The client's id is the group's id.
         if (item.kind === 'write') {
           updateEvents((prev) => mergeEvents(prev, result.events.map((e) => toLocalEvent(e, item.id))));
+          // The server took the death back with it; it may only just have entered this log.
+          if (item.eventType === 'player_revived') markUndone(new Set(liveDeaths(item.participationId)));
         }
         // An undo another phone got to first needs nothing: the next poll
         // brings the true counters.
@@ -361,10 +384,10 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
       onRejected: (_item, e) => {
         // The match ended: the poll moves this screen on by itself.
         if ((e as { code?: string }).code === 'MATCH_NOT_IN_PROGRESS') return;
-        setToastError((e as Error).message ?? 'Could not save the last change.');
+        setToastError(errorText(e, i18n.t, { fallback: i18n.t('errors.lastChange') }));
       },
     });
-  }, [matchId, updateEvents]);
+  }, [matchId, updateEvents, markUndone, liveDeaths]);
 
   useEffect(() => {
     let cancelled = false;
@@ -423,7 +446,10 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
         for (const item of box.all) {
           if (item.kind === 'write') {
             if (item.cancelled) cancelledWritesRef.current.add(item.id);
-            else shift(unsentEvents(item), 1);
+            else {
+              shift(unsentEvents(item), 1);
+              if (item.eventType === 'player_revived') markUndone(new Set(liveDeaths(item.participationId)));
+            }
           } else {
             const ids = new Set(item.eventIds);
             shift(eventsRef.current.filter((e) => ids.has(e.id) && !e.isUndone), -1);
@@ -433,7 +459,7 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
         setLoading(false);
       } catch (e) {
         if (cancelled) return;
-        setError((e as Error).message ?? 'Failed to load match.');
+        setError(errorText(e, i18n.t, { notFound: i18n.t('match.matchNotFound') }));
         setLoading(false);
         // No signal: keep trying, so the match opens by itself when it returns.
         if (!isPermanentError(e)) retry = setTimeout(load, SYNC_POLL_MS);
@@ -500,11 +526,35 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
   }): Promise<void> => {
     // Taps made just before belong before it in the log.
     flushAll();
+    if (input.eventType === 'player_died') deathTapRef.current.set(input.participationId, Date.now());
     const item: OutboxWrite = {
       kind: 'write', id: newGroupId(), at: Date.now(), ...input,
     };
     return box.add(item);
   }, [box, flushAll]);
+
+  const revive = useCallback((pid: string) => {
+    flushAll();
+    const slip = Date.now() - (deathTapRef.current.get(pid) ?? 0) < QUIET_REVIVE_MS;
+    const unsent = box.all.find(
+      (i): i is OutboxWrite =>
+        i.kind === 'write' && !i.cancelled && i.eventType === 'player_died' && i.participationId === pid,
+    );
+    const ids = liveDeaths(pid);
+    if (slip && unsent) {
+      cancelledWritesRef.current.add(unsent.id);
+      box.cancel(unsent.id);
+      return;
+    }
+    markUndone(new Set(ids));
+    if (slip && ids.length > 0) {
+      void box.add({ kind: 'undo', id: newGroupId(), eventIds: ids, participationIds: [pid], types: ['player_died'] });
+      return;
+    }
+    void box.add({
+      kind: 'write', id: newGroupId(), participationId: pid, eventType: 'player_revived', at: Date.now(),
+    });
+  }, [box, flushAll, liveDeaths, markUndone]);
 
   const scheduleCommit = useCallback(
     (pid: string) => {
@@ -774,6 +824,7 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
     applyLifeChange,
     applyPoisonChange,
     applyCommanderDamage,
+    revive,
     undoLastEvent,
     nextUndo,
   };

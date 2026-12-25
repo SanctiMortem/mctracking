@@ -38,6 +38,7 @@
  */
 import { Component, createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Text } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -148,20 +149,23 @@ export function FrameExperimentProvider({
  */
 export class FrameExperimentBoundary extends Component<
   { children: React.ReactNode },
-  { error: string | null }
+  { failed: boolean }
 > {
-  state = { error: null as string | null };
+  state = { failed: false };
 
-  static getDerivedStateFromError(error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { error: message.slice(0, 160) };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.warn('New frames failed:', error);
   }
 
   render() {
-    if (this.state.error === null) return this.props.children;
+    if (!this.state.failed) return this.props.children;
     return (
       <FrameExperimentContext.Provider value={OFF}>
-        <FrameErrorNote message={this.state.error} />
+        <FrameErrorNote />
         {this.props.children}
       </FrameExperimentContext.Provider>
     );
@@ -169,14 +173,15 @@ export class FrameExperimentBoundary extends Component<
 }
 
 /** The boundary is a class, so the themed text lives in its own component. */
-function FrameErrorNote({ message }: { message: string }) {
+function FrameErrorNote() {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   return (
     <Text
       numberOfLines={2}
       style={{ color: theme.colors.status.warning, fontSize: 11, textAlign: 'center', paddingVertical: 4, paddingHorizontal: 12 }}
     >
-      New frames hit an error and are off for this match: {message}
+      {t('tracker.newFramesFailed')}
     </Text>
   );
 }

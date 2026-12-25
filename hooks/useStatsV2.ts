@@ -6,7 +6,7 @@
  * on any error `data` stays null and the screen keeps showing the current
  * stats, so a broken v2 route can never take a stats screen down.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
@@ -34,6 +34,8 @@ export interface StatsV2State<T> {
   loading: boolean;
   /** The request failed; the caller shows the current stats instead. */
   failed: boolean;
+  /** Asks again after a failure. */
+  retry: () => void;
 }
 
 /**
@@ -53,6 +55,12 @@ export function useStatsV2<T>(path: string | null): StatsV2State<T> {
     failed: false,
   });
 
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setState({ path: null, data: null, failed: false });
+    setAttempt((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     if (!path) return;
     let cancelled = false;
@@ -70,11 +78,11 @@ export function useStatsV2<T>(path: string | null): StatsV2State<T> {
     return () => {
       cancelled = true;
     };
-  }, [path]);
+  }, [path, attempt]);
 
-  if (!path) return { data: null, loading: false, failed: false };
-  if (state.path !== path) return { data: null, loading: true, failed: false };
-  return { data: state.data, loading: false, failed: state.failed };
+  if (!path) return { data: null, loading: false, failed: false, retry };
+  if (state.path !== path) return { data: null, loading: true, failed: false, retry };
+  return { data: state.data, loading: false, failed: state.failed, retry };
 }
 
 // ─── One hook per route ──────────────────────────────────────────────────────

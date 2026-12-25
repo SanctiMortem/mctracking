@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, TouchableOpacity, View } from 'react-native';
 
 import { useAuth } from '@clerk/clerk-expo';
-import i18n from 'i18next';
+import i18n, { type TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { RulesDebates } from '@/components/labs/RulesDebates';
@@ -31,7 +31,6 @@ import type { Recording } from '@/services/labs/evidence';
 import { type TellProposal, proposalFixes, withFixes } from '@/services/labs/recapFixes';
 import { runDebateFix, runDerive, runRecapRewrite, runTell } from '@/services/labs/recapFixesRun';
 import {
-  ROAST_FAILURE_TEXT,
   ROAST_MODEL,
   type RoastIntensity,
   type RoastLogLine,
@@ -233,7 +232,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
       const match = await fetchInput().catch(() => null);
       const context = checkContext(match, current.plays ?? [], current.annotations);
       const outcome = await runRulesCheck(debates, context, language, () => getTokenRef.current());
-      if (!outcome.ok) return outcome.reason === 'rules_unavailable' ? i18n.t('rulesCheck.unavailable') : ROAST_FAILURE_TEXT[outcome.reason];
+      if (!outcome.ok) return outcome.reason === 'rules_unavailable' ? i18n.t('rulesCheck.unavailable') : failText(outcome.reason);
       await send('narration', 'POST', {
         action: 'rulings',
         rulings: debates.map((d, i) => ({ id: d.id, question: d.question, ruling: outcome.rulings[i] })),
@@ -398,9 +397,9 @@ export function useNarration(matchId: string | undefined): NarrationState {
         void run(async () => {
           const current = narrationRef.current;
           if (!current) return null;
-          if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
+          if (!(await ensureAiConsent())) return failText('no_consent');
           const outcome = await runRoast(current, log, length, language, seats, intensity);
-          if (!outcome.ok) return ROAST_FAILURE_TEXT[outcome.reason];
+          if (!outcome.ok) return outcome.reason === 'cut_off' ? i18n.t('recap.roastCutOff') : failText(outcome.reason);
           await send('roast', 'PUT', { length, content: outcome.roast, model: ROAST_MODEL });
           return null;
         }),
@@ -411,7 +410,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
             .filter((d) => (!d.ruling || d.ruling.verdict === 'unconfirmed') && (!one || d.id === one.id))
             .map((d) => (one && d.ruling ? { ...d, ruling: { ...d.ruling, told: one.told } } : d));
           if (!current || !debates.length) return null;
-          if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
+          if (!(await ensureAiConsent())) return failText('no_consent');
           return checkDebates(current, debates);
         }),
       deleteRoast: () => void run(async () => void (await send('roast', 'DELETE'))),
@@ -457,21 +456,27 @@ const DAMAGE_LABELS: Record<string, string> = {
   other: 'other',
 };
 
-/** "Faisan · Temple Garden · other" — also what the roast is told about a log entry. */
+/** "Faisan · Temple Garden · other", in English: what Claude is told about a log entry. On screen: causeText. */
 export function causeLabel(cause: NarrationAnnotation): string {
   return [cause.source_player, cause.source_card, DAMAGE_LABELS[cause.damage_type] ?? cause.damage_type]
     .filter(Boolean)
     .join(' · ');
 }
 
+/** The same cause, in the app's language. */
+function causeText(cause: NarrationAnnotation, t: TFunction): string {
+  const damage = DAMAGE_LABELS[cause.damage_type] ? t(`recap.damage.${cause.damage_type}`) : cause.damage_type;
+  return [cause.source_player, cause.source_card, damage].filter(Boolean).join(' · ');
+}
+
 export function confirmHide(onConfirm: () => void, onReport?: () => void) {
   Alert.alert(
-    'Hide this part?',
-    'It disappears from the recap for everyone, and any roast is deleted. You can bring back what you hid.',
+    i18n.t('recap.hideTitle'),
+    i18n.t('recap.hideBody'),
     [
-      { text: 'Cancel', style: 'cancel' },
+      { text: i18n.t('common.cancel'), style: 'cancel' },
       ...(onReport ? [{ text: i18n.t('recording.reportPart'), onPress: () => confirmReport(onReport) }] : []),
-      { text: 'Hide', style: 'destructive' as const, onPress: onConfirm },
+      { text: i18n.t('recap.hide'), style: 'destructive' as const, onPress: onConfirm },
     ],
   );
 }
@@ -521,7 +526,7 @@ export function NarrationRecap({
   return (
     <View style={styles.section}>
       <Text style={styles.title}>
-        AI recap{isDraft ? '  ·  draft' : ''}
+        {t('recap.title')}{isDraft ? `  ·  ${t('recap.draft')}` : ''}
       </Text>
       {/* M2 (R-A5): label AI-written content as such. */}
       <Text style={styles.meta}>{t('recording.recapAiLabel')}</Text>
@@ -543,7 +548,7 @@ export function NarrationRecap({
 
         {narration.moments.length > 0 && (
           <View style={styles.block}>
-            <Text style={styles.blockTitle}>Key moments</Text>
+            <Text style={styles.blockTitle}>{t('recap.keyMoments')}</Text>
             {narration.moments.map((m) => (
               <Pressable key={m.id} onPress={() => setSheet({ type: 'part', part: `moment:${m.id}` })} {...flaggable('moment', m.id)}>
                 <Text style={styles.body}>• {m.text}</Text>
@@ -567,7 +572,7 @@ export function NarrationRecap({
         />
 
         <Text style={styles.meta}>
-          {narration.annotations.length} log entries explained
+          {t('recap.explained', { count: narration.annotations.length })}
           {narration.model ? `  ·  ${narration.model}` : ''}
         </Text>
 
@@ -578,12 +583,12 @@ export function NarrationRecap({
         {narration.speakers.length > 0 && (
           <View style={styles.block}>
             <TouchableOpacity onPress={() => setShowSpeakers((v) => !v)} hitSlop={8}>
-              <Text style={styles.link}>{showSpeakers ? 'Hide' : 'Show'} who was heard</Text>
+              <Text style={styles.link}>{t(showSpeakers ? 'recap.hideHeard' : 'recap.showHeard')}</Text>
             </TouchableOpacity>
             {showSpeakers &&
               narration.speakers.map((s) => (
                 <Text key={s.label} style={styles.meta}>
-                  {s.label} → {s.player ?? 'unknown'} ({Math.round(s.confidence * 100)}%) — {s.evidence}
+                  {s.label} → {s.player ?? t('recap.unknownVoice')} ({Math.round(s.confidence * 100)}%) — {s.evidence}
                 </Text>
               ))}
           </View>
@@ -592,10 +597,10 @@ export function NarrationRecap({
         {/* ── Review: hide parts, approve the draft ── */}
         {(narration.can_review || narration.hidden_count > 0) && (
           <View style={[styles.block, styles.divided]}>
-            <Text style={styles.blockTitle}>Review</Text>
+            <Text style={styles.blockTitle}>{t('recap.review')}</Text>
             {narration.can_review && (
               <Text style={styles.meta}>
-                Press and hold a paragraph, a key moment, a rules debate or a log cause to hide it for everyone.
+                {t('recap.reviewHint')}
               </Text>
             )}
             {/* M2 (D1, D2): what goes when the review ends, and what stays. */}
@@ -603,11 +608,11 @@ export function NarrationRecap({
             {narration.hidden_count > 0 && (
               <View style={styles.row}>
                 <Text style={styles.meta}>
-                  {narration.hidden_count} {narration.hidden_count === 1 ? 'part' : 'parts'} hidden
+                  {t('recap.hidden', { count: narration.hidden_count })}
                 </Text>
                 {narration.my_flags.length > 0 && (
                   <TouchableOpacity onPress={review.unflagMine} disabled={review.busy} hitSlop={8}>
-                    <Text style={styles.link}>Bring back the {narration.my_flags.length} I hid</Text>
+                    <Text style={styles.link}>{t('recap.bringBack', { n: narration.my_flags.length })}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -625,11 +630,11 @@ export function NarrationRecap({
                   disabled={review.busy}
                 >
                   <Text style={[styles.buttonText, narration.i_approved && styles.buttonTextQuiet]}>
-                    {narration.i_approved ? 'Approved — tap to take it back' : 'Approve this recap'}
+                    {t(narration.i_approved ? 'recap.approved' : 'recap.approve')}
                   </Text>
                 </TouchableOpacity>
                 <Text style={styles.meta}>
-                  Only the players can see a draft. It is published to the pod when everyone has approved.
+                  {t('recap.draftNote')}
                 </Text>
               </>
             )}
@@ -649,7 +654,7 @@ export function NarrationRecap({
                 </TouchableOpacity>
               ) : (
                 <Text style={styles.meta}>
-                  {i18n.t('recording.publishFrom', { time: new Date(narration.publish_from).toLocaleString() })}
+                  {i18n.t('recording.publishFrom', { time: new Date(narration.publish_from).toLocaleString(i18n.language) })}
                 </Text>
               )
             )}
@@ -659,20 +664,19 @@ export function NarrationRecap({
         {/* ── Roast ── (the match page shows it on its own, above the recap) */}
         {showRoast && (
         <View style={[styles.block, styles.divided]}>
-          <Text style={styles.blockTitle}>Roast</Text>
+          <Text style={styles.blockTitle}>{t('story.roast.title')}</Text>
           {narration.roast ? (
             <>
               {narration.roast.content.split(/\n\s*\n/).map((p, i) => (
                 <Text key={i} style={styles.body}>{p.trim()}</Text>
               ))}
               <Text style={styles.meta}>
-                {narration.roast.length} roast{narration.roast.model ? `  ·  ${narration.roast.model}` : ''}
+                {t(`story.roast.made.${narration.roast.length}`)}{narration.roast.model ? `  ·  ${narration.roast.model}` : ''}
               </Text>
             </>
           ) : (
             <Text style={styles.meta}>
-              A roast of this match, written from the recap and the fixed lines with your Claude key. It goes after
-              plays, decks and decisions, never people.
+              {t('story.roast.about')}
             </Text>
           )}
           {narration.roast && narration.corrected_at && narration.corrected_at > narration.roast.created_at ? (
@@ -698,14 +702,14 @@ export function NarrationRecap({
           ) : (
             <View style={styles.row}>
               <TouchableOpacity style={styles.button} onPress={() => review.roast('short', log, seats, intensity)}>
-                <Text style={styles.buttonText}>{narration.roast ? 'New short roast' : 'Short roast'}</Text>
+                <Text style={styles.buttonText}>{t(narration.roast ? 'story.roast.again.short' : 'story.roast.make.short')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.button} onPress={() => review.roast('long', log, seats, intensity)}>
-                <Text style={styles.buttonText}>{narration.roast ? 'New long roast' : 'Long roast'}</Text>
+                <Text style={styles.buttonText}>{t(narration.roast ? 'story.roast.again.long' : 'story.roast.make.long')}</Text>
               </TouchableOpacity>
               {narration.roast && (
                 <TouchableOpacity onPress={review.deleteRoast} hitSlop={8}>
-                  <Text style={styles.link}>Delete</Text>
+                  <Text style={styles.link}>{t('story.roast.delete')}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -739,6 +743,7 @@ export function NarrationCause({
   onFix?: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
   if (!cause) return null;
 
   return (
@@ -749,7 +754,7 @@ export function NarrationCause({
       delayLongPress={450}
     >
       <Text style={styles.causeText}>
-        ↳ {causeLabel(cause)}
+        ↳ {causeText(cause, t)}
         <Text style={styles.causeConfidence}>{`  ${Math.round(cause.confidence * 100)}%`}</Text>
       </Text>
       {cause.evidence_quote ? <Text style={styles.causeQuote}>“{cause.evidence_quote}”</Text> : null}

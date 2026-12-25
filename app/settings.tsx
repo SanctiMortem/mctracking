@@ -19,22 +19,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@clerk/clerk-expo';
 import { useTranslation } from 'react-i18next';
+import { errorText } from '@/services/errorText';
 
 import { useSettings } from '@/hooks/useSettings';
 import { useResponsive } from '@/hooks/useResponsive';
 import { useAccountPlayer } from '@/contexts/AccountPlayerContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { DisplayFontId } from '@/contexts/ThemeContext';
+import { useSeatClaims } from '@/hooks/useSeatClaims';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { themeList } from '@/styles/themes';
 import type { ThemeId } from '@/styles/themes/types';
 import type { AppTheme } from '@/styles/themes/types';
 import { apiFetch } from '@/services/api';
+import { LoadError } from '@/components/ui/LoadError';
+import { saveHitDragEnabled } from '@/services/trackerDesign';
 import { spacing } from '@/styles/tokens';
 import i18n, { resolveLanguage } from '@/constants/i18n';
 import { AI_PROVIDERS, AiKeyCard } from '@/components/settings/AiKeyCard';
 import { ReviewSampleLink } from '@/components/legal/ReviewSampleLink';
 import { ensureAiConsent } from '@/services/aiConsent';
+import { LifePicker } from '@/components/match/LifePicker';
 import { FEATURE_SWITCHES, type FeatureId } from '@/services/featureSwitches';
 import { forgetAiOnThisPhone } from '@/services/labs/aiKeys';
 import { RecordingStorageRow } from '@/components/recording/RecordingStorageRow';
@@ -90,16 +95,6 @@ function SegmentedPicker<T extends string | number>({
 // ─────────────────────────────────────────────
 // Row primitives
 // ─────────────────────────────────────────────
-
-function SettingRow({ label, children }: { label: string; children: React.ReactNode }) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      {children}
-    </View>
-  );
-}
 
 function SettingRowStack({ label, children }: { label: string; children: React.ReactNode }) {
   const styles = useThemedStyles(createStyles);
@@ -169,12 +164,6 @@ const LANGUAGE_OPTIONS: { label: string; value: 'auto' | 'en' | 'es' }[] = [
   { label: 'Español', value: 'es' },
 ];
 
-const LIFE_TOTAL_OPTIONS: { label: string; value: number }[] = [
-  { label: '25', value: 25 },
-  { label: '30', value: 30 },
-  { label: '40', value: 40 },
-];
-
 export default function SettingsScreen() {
   const router = useRouter();
   const { signOut, getToken } = useAuth();
@@ -242,19 +231,20 @@ export default function SettingsScreen() {
       setAccountPlayer(res.data);
       setEditingName(false);
     } catch (e) {
-      Alert.alert(t('common.error'), (e as Error).message);
+      Alert.alert(t('common.error'), errorText(e, t));
     } finally {
       setSavingName(false);
     }
   }, [nameInput, savingName, getToken, setAccountPlayer, t]);
 
+  // The trackers read this from the phone: copy the account's value there when it loads and on every change.
+  const hitDrag = settings?.swipeGesturesEnabled;
+  useEffect(() => {
+    if (hitDrag !== undefined) void saveHitDragEnabled(hitDrag);
+  }, [hitDrag]);
+
   const handleSwipeGestures = useCallback(
     (v: boolean) => patchSetting({ swipe_gestures_enabled: v }),
-    [patchSetting],
-  );
-
-  const handleRequireCommander = useCallback(
-    (v: boolean) => patchSetting({ require_commander: v }),
     [patchSetting],
   );
 
@@ -285,7 +275,7 @@ export default function SettingsScreen() {
               );
               Alert.alert(t('settings.clearHistoryDone'));
             } catch (e) {
-              Alert.alert(t('settings.clearHistoryError'), (e as Error).message);
+              Alert.alert(t('settings.clearHistoryError'), errorText(e, t));
             } finally {
               setClearingHistory(false);
             }
@@ -324,7 +314,7 @@ export default function SettingsScreen() {
               router.replace('/auth');
             } catch (e) {
               setDeletingAccount(false);
-              Alert.alert(t('settings.deleteAccountError'), (e as Error).message);
+              Alert.alert(t('settings.deleteAccountError'), errorText(e, t));
             }
           },
         },
@@ -361,7 +351,6 @@ export default function SettingsScreen() {
 
   type SectionItem =
     | { key: 'swipe' }
-    | { key: 'require_commander' }
     | { key: 'life_total' }
     | { key: 'language' }
     | { key: 'theme' }
@@ -374,8 +363,11 @@ export default function SettingsScreen() {
     | { key: `feature_${FeatureId}` }
     | { key: 'ai_keys_intro' }
     | { key: `ai_key_${'anthropic' | 'deepgram'}` }
+    | { key: 'claim_seat' }
     | { key: 'signout' }
     | { key: 'delete_account' };
+
+  const seatClaims = useSeatClaims();
 
   type Section = { title: string; data: SectionItem[] };
 
@@ -386,7 +378,7 @@ export default function SettingsScreen() {
     },
     {
       title: t('settings.matchSetup'),
-      data: [{ key: 'require_commander' }, { key: 'life_total' }],
+      data: [{ key: 'life_total' }],
     },
     {
       title: t('settings.language'),
@@ -400,6 +392,7 @@ export default function SettingsScreen() {
       title: t('settings.account'),
       data: [
         { key: 'player_name' },
+        ...(seatClaims ? [{ key: 'claim_seat' as const }] : []),
         { key: 'signout' },
         { key: 'delete_account' },
       ],
@@ -453,38 +446,18 @@ export default function SettingsScreen() {
       switch (item.key) {
         case 'swipe':
           return (
-            <SettingRow label={t('settings.swipeGestures')}>
-              <Switch
-                value={settings.swipeGesturesEnabled}
-                onValueChange={handleSwipeGestures}
-                trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary }}
-                thumbColor={theme.colors.text.primary}
-                accessibilityLabel="Enable swipe gestures"
-              />
-            </SettingRow>
-          );
-
-        case 'require_commander':
-          return (
-            <SettingRow label={t('settings.commanderRequired')}>
-              <Switch
-                value={settings.requireCommander}
-                onValueChange={handleRequireCommander}
-                trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary }}
-                thumbColor={theme.colors.text.primary}
-                accessibilityLabel="Commander required when creating decks"
-              />
-            </SettingRow>
+            <FeatureRow
+              label={t('settings.swipeGestures')}
+              hint={t('quickFixes.swipeHint')}
+              value={settings.swipeGesturesEnabled}
+              onChange={handleSwipeGestures}
+            />
           );
 
         case 'life_total':
           return (
             <SettingRowStack label={t('settings.startingLifeTotal')}>
-              <SegmentedPicker
-                options={LIFE_TOTAL_OPTIONS}
-                selected={settings.defaultLifeTotal}
-                onSelect={handleLifeTotal}
-              />
+              <LifePicker value={settings.defaultLifeTotal} onChange={handleLifeTotal} />
             </SettingRowStack>
           );
 
@@ -492,7 +465,7 @@ export default function SettingsScreen() {
           return (
             <SettingRowStack label={t('settings.appLanguage')}>
               <SegmentedPicker
-                options={LANGUAGE_OPTIONS}
+                options={LANGUAGE_OPTIONS.map((o) => (o.value === 'auto' ? { ...o, label: t('settings.langAuto') } : o))}
                 selected={settings.language}
                 onSelect={handleLanguage}
               />
@@ -522,6 +495,14 @@ export default function SettingsScreen() {
                 onSelect={setDisplayFontId}
               />
             </SettingRowStack>
+          );
+
+        case 'claim_seat':
+          return (
+            <Pressable onPress={() => router.push('/claim' as never)} style={styles.rowStack} accessibilityRole="button">
+              <Text style={styles.rowLabel}>{t('seat.settingsRow')}</Text>
+              <Text style={styles.featureHint}>{t('seat.settingsHint')}</Text>
+            </Pressable>
           );
 
         case 'player_name':
@@ -626,7 +607,6 @@ export default function SettingsScreen() {
       handleEditName,
       handleSaveName,
       handleSwipeGestures,
-      handleRequireCommander,
       handleLifeTotal,
       handleLanguage,
       handleSignOut,
@@ -647,10 +627,7 @@ export default function SettingsScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('settings.title')}</Text>
-        </View>
+      <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
         <View style={styles.center}>
           <ActivityIndicator color={theme.colors.accent.primary} size="large" />
         </View>
@@ -660,27 +637,14 @@ export default function SettingsScreen() {
 
   if (error || !settings) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.header}>
-          <Text style={styles.title}>{t('settings.title')}</Text>
-        </View>
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error ?? 'Could not load settings'}</Text>
-          <Pressable style={styles.retryBtn} onPress={refresh}>
-            <Text style={styles.retryText}>Retry</Text>
-          </Pressable>
-        </View>
+      <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+        <LoadError onRetry={refresh} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{t('settings.title')}</Text>
-        {saving && <ActivityIndicator color={theme.colors.accent.primary} size="small" />}
-      </View>
-
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
       <SectionList<SectionItem, Section>
         sections={sections}
         keyExtractor={(item) => item.key}
@@ -695,6 +659,11 @@ export default function SettingsScreen() {
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         contentContainerStyle={[styles.listContent, contentMaxWidth ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as unknown as number } : undefined]}
       />
+      {saving && (
+        <View style={styles.saving} pointerEvents="none">
+          <ActivityIndicator color={theme.colors.accent.primary} size="small" />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -707,22 +676,6 @@ function createStyles(t: AppTheme) {
   return {
     safe: { flex: 1 as const, backgroundColor: t.colors.background.primary },
 
-    header: {
-      flexDirection: 'row' as const,
-      alignItems: 'center' as const,
-      justifyContent: 'space-between' as const,
-      paddingHorizontal: spacing[4],
-      paddingVertical: spacing[4],
-      borderBottomWidth: 1,
-      borderBottomColor: t.colors.border.subtle,
-    },
-    title: {
-      color: t.colors.text.primary,
-      fontSize: t.typography.size['heading-lg'],
-      fontFamily: t.typography.fontFamily.headline,
-      fontWeight: t.typography.weight.bold,
-    },
-
     center: {
       flex: 1 as const,
       alignItems: 'center' as const,
@@ -730,19 +683,7 @@ function createStyles(t: AppTheme) {
       gap: spacing[4],
       paddingHorizontal: spacing[6],
     },
-    errorText: {
-      color: t.colors.status.error,
-      fontSize: t.typography.size['body-lg'],
-      textAlign: 'center' as const,
-    },
-    retryBtn: {
-      paddingHorizontal: spacing[6],
-      paddingVertical: spacing[3],
-      borderRadius: t.radius.md,
-      borderWidth: 1,
-      borderColor: t.colors.border.default,
-    },
-    retryText: { color: t.colors.text.secondary, fontSize: t.typography.size['body-lg'] },
+    saving: { position: 'absolute' as const, top: spacing[3], right: spacing[4] },
 
     listContent: { paddingBottom: spacing[8] },
     sectionHeader: {

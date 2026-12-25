@@ -16,12 +16,14 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { errorText } from '@/services/errorText';
 
 import type { Player } from '@/db/index';
 import { PlayerForm } from '@/components/players/PlayerForm';
 import { PlayerList } from '@/components/players/PlayerList';
 import { usePlayers } from '@/hooks/usePlayers';
 import { useResponsive } from '@/hooks/useResponsive';
+import { LoadError } from '@/components/ui/LoadError';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
@@ -71,7 +73,7 @@ export default function PlayersScreen() {
         isActiveMatch ? t('player.playerInMatchTitle') : t('common.error'),
         isActiveMatch
           ? t('player.playerInMatchMessage')
-          : (e instanceof Error ? e.message : t('player.removeError')),
+          : errorText(e, t, { fallback: t('player.removeError') }),
       );
     }
   }
@@ -81,9 +83,9 @@ export default function PlayersScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingHorizontal: contentPadding }, contentMaxWidth ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as unknown as number } : undefined]}>
         <View style={styles.titleBlock}>
-          <Text style={styles.title}>{t('player.guestPlayers', { defaultValue: 'Guest Players' })}</Text>
+          <Text style={styles.title}>{t('player.guestPlayers')}</Text>
           <Text style={styles.subtitle}>
-            Where your guests rest. Gather more to join you in battle.
+            {t('player.guestsSubtitle')}
           </Text>
         </View>
         <Pressable style={styles.fab} onPress={openCreate} accessibilityLabel={t('player.addPlayerLabel')}>
@@ -92,17 +94,13 @@ export default function PlayersScreen() {
       </View>
 
       {/* Body */}
-      {loading ? (
+      {error && players.length > 0 && <LoadError banner onRetry={refresh} />}
+      {loading && players.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator color={theme.colors.accent.primary} size="large" />
         </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable style={styles.retryBtn} onPress={refresh}>
-            <Text style={styles.retryText}>{t('common.retry')}</Text>
-          </Pressable>
-        </View>
+      ) : error && players.length === 0 ? (
+        <LoadError onRetry={refresh} />
       ) : (
         <PlayerList
           players={players}
@@ -164,18 +162,4 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.semibold,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[4] },
-  errorText: {
-    color: t.colors.status.error,
-    fontSize: t.typography.size['body-lg'],
-    textAlign: 'center',
-    paddingHorizontal: spacing[6],
-  },
-  retryBtn: {
-    paddingHorizontal: spacing[6],
-    paddingVertical: spacing[3],
-    borderRadius: t.radius.md,
-    borderWidth: 1,
-    borderColor: t.colors.border.default,
-  },
-  retryText: { color: t.colors.text.secondary, fontSize: t.typography.size['body-lg'] },
 })

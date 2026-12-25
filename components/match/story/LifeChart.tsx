@@ -151,7 +151,7 @@ export function LifeChart({ story, winnerId }: { story: Story; winnerId: string 
                       </G>
                     ) : null,
                   )}
-                  {moment.kind === 'life' && (
+                  {moment.kind !== 'died' && (
                     <Circle cx={point.x} cy={point.y} r={5} fill={colorOf(moment.participationId)} stroke={background.surface} strokeWidth={2} />
                   )}
                 </Svg>

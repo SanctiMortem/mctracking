@@ -563,6 +563,8 @@ export type MatchSyncState = {
   /** When that turn began — lets an observing device show a live in-flight clock. */
   lastTurnPassedAt: string | null;
   deadParticipationIds: string[];
+  /** Players who died and came back into the game. Absent on an older server. */
+  cameBackParticipationIds?: string[];
   /** Drives the Undo button's enabled state across devices. */
   undoableEventCount: number;
   /**
@@ -641,13 +643,17 @@ export async function getMatchSyncState(
         ),
       )
       .orderBy(asc(matchEvents.createdAt)),
+    // Deaths, and comebacks (a life change of 0, see services/comeback.ts).
     db
-      .select({ participationId: matchEvents.participationId })
+      .select({ participationId: matchEvents.participationId, eventType: matchEvents.eventType })
       .from(matchEvents)
       .where(
         and(
           eq(matchEvents.matchId, matchId),
-          eq(matchEvents.eventType, 'player_died'),
+          or(
+            eq(matchEvents.eventType, 'player_died'),
+            and(eq(matchEvents.eventType, 'life_change'), eq(matchEvents.delta, 0)),
+          ),
           eq(matchEvents.isUndone, false),
         ),
       ),
@@ -675,6 +681,7 @@ export async function getMatchSyncState(
     prevTurnPassedBy = row.participationId;
   }
 
+  const idsOf = (rows: { participationId: string }[]) => Array.from(new Set(rows.map((r) => r.participationId)));
   const lastTurn = turnRows.length > 0 ? turnRows[turnRows.length - 1] : null;
 
   return {
@@ -685,7 +692,8 @@ export async function getMatchSyncState(
       elapsed,
       lastActorId: lastTurn?.participationId ?? null,
       lastTurnPassedAt: lastTurn ? new Date(lastTurn.createdAt).toISOString() : null,
-      deadParticipationIds: Array.from(new Set(deathRows.map((r) => r.participationId))),
+      deadParticipationIds: idsOf(deathRows.filter((r) => r.eventType !== 'life_change')),
+      cameBackParticipationIds: idsOf(deathRows.filter((r) => r.eventType === 'life_change')),
       undoableEventCount: undoableRows[0]?.count ?? 0,
       ...(undoTarget ? { undoTarget } : {}),
       ...(killers?.status === 'ok'

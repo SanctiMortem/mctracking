@@ -36,6 +36,8 @@ jest.mock('@/hooks/useResponsive', () => ({ useResponsive: () => ({ contentMaxWi
 jest.mock('@/contexts/AccountPlayerContext', () => ({ useAccountPlayer: () => ({ accountPlayer: null, setAccountPlayer: jest.fn() }) }));
 jest.mock('@/services/api', () => ({ apiFetch: jest.fn() }));
 jest.mock('@/constants/i18n', () => ({ __esModule: true, default: { changeLanguage: jest.fn() }, resolveLanguage: (l: string) => l }));
+const mockSaveHitDrag = jest.fn(async (_on: boolean) => {});
+jest.mock('@/services/trackerDesign', () => ({ saveHitDragEnabled: (on: boolean) => mockSaveHitDrag(on) }));
 const mockPurge = jest.fn(async () => {});
 jest.mock('@/services/recording/purge', () => ({ purgeRecordingData: () => mockPurge() }));
 jest.mock('@/services/recording/recorder', () => ({ stopRecording: jest.fn(async () => {}) }));
@@ -48,7 +50,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import SettingsScreen from '@/app/settings';
 import { AI_CONSENT_VERSION, answerAiConsent, ensureAiConsent } from '@/services/aiConsent';
-import { forgetAiOnThisPhone } from '@/services/labs/aiKeys';
+import { forgetAiOnThisPhone, setSeatClaimsEnabled } from '@/services/labs/aiKeys';
 import { FEATURE_SWITCHES } from '@/services/featureSwitches';
 
 // The keys each switch used in Labs before 1.1.0 (services/labs/aiKeys.ts).
@@ -166,6 +168,15 @@ describe('Settings screen', () => {
     expect(screen.queryByText('aiKeys.anthropicName')).toBeNull();
   });
 
+  it('copies the account’s swipe switch to the phone when it loads; "Commander required" is gone', async () => {
+    render(<SettingsScreen />);
+    await act(async () => {});
+    expect(switchOf('settings.swipeGestures').props.value).toBe(true);
+    expect(screen.getByText('quickFixes.swipeHint')).toBeTruthy();
+    expect(mockSaveHitDrag).toHaveBeenCalledWith(true);
+    expect(screen.queryByText('settings.commanderRequired')).toBeNull();
+  });
+
   it('turning AI features on asks for consent first, then shows the two key cards', async () => {
     consentScreenAnswers(true);
     render(<SettingsScreen />);
@@ -188,5 +199,17 @@ describe('Settings screen', () => {
     });
     expect(mockStore.has('labs_enabled')).toBe(false);
     expect(switchOf('settings.featureAi').props.value).toBe(false);
+  });
+});
+
+describe('"I have a seat code"', () => {
+  it('shows only while Labs > Claim your seat is on, also when it changes underneath', async () => {
+    render(<SettingsScreen />);
+    await act(async () => {});
+    expect(screen.queryByText('seat.settingsRow')).toBeNull();
+    await act(() => setSeatClaimsEnabled(true));
+    expect(screen.getByText('seat.settingsRow')).toBeTruthy();
+    await act(() => setSeatClaimsEnabled(false));
+    expect(screen.queryByText('seat.settingsRow')).toBeNull();
   });
 });

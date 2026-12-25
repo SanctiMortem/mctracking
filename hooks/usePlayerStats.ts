@@ -9,8 +9,10 @@
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { PlayerStats } from '@/services/stats';
 
 export type UsePlayerStatsReturn = {
@@ -47,7 +49,7 @@ export function usePlayerStats(playerId: string): UsePlayerStatsReturn {
         setData(res.data);
         setError(null);
       } catch (e) {
-        if (!cancelled) setError((e as Error).message ?? 'Failed to load player stats.');
+        if (!cancelled) setError(errorText(e, i18n.t, { notFound: i18n.t('player.playerNotFound') }));
       } finally {
         if (!cancelled) setLoading(false);
       }

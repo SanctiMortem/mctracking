@@ -161,10 +161,24 @@ it('players that cannot load are an error with a retry, not an empty form', asyn
     return (ok as any)(path, ...rest);
   });
   render(<QuickSetupForm again={null} onStarted={onStarted} onCancel={jest.fn()} />);
-  await waitFor(() => screen.getByText("Couldn't load, try again."));
+  await waitFor(() => screen.getByText("Couldn't load. Check your connection."));
   mockApi.mockImplementation(ok as any);
-  await press('Retry');
+  await press('Try again');
   await waitFor(() => screen.getByLabelText('Player in seat 1'));
+});
+
+it('the current form: a failed load is an error with a retry, and "again" still fills in after it', async () => {
+  const ok = mockApi.getMockImplementation()!;
+  mockApi.mockImplementation(async (path: string, ...rest: unknown[]) => {
+    if (path === '/api/decks') throw new Error('offline');
+    return (ok as any)(path, ...rest);
+  });
+  render(<MatchSetupForm onSubmit={jest.fn()} again={last as any} />);
+  await waitFor(() => screen.getByText("Couldn't load. Check your connection."));
+  mockApi.mockImplementation(ok as any);
+  await press('Try again');
+  await waitFor(() => screen.getByLabelText('Select deck... Luis'));
+  expect(screen.getByText('Atraxa')).toBeTruthy();
 });
 
 it('the current form: "no players yet" has a button to the Players tab', async () => {

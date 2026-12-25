@@ -15,8 +15,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { GlobalStats } from '@/services/stats';
 
 export type UseGlobalStatsReturn = {
@@ -43,14 +45,20 @@ export function useGlobalStats(
   const { getToken } = useAuth();
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
-  const [data, setData] = useState<GlobalStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const limitParam = options.limit;
 
+  // Kept with the scope it belongs to: a failed refresh keeps what is on
+  // screen, but one pod's numbers never stand in for another's.
+  const scopeKey = `${groupId ?? ''}|${limitParam ?? ''}`;
+  const [loaded, setLoaded] = useState<{ key: string; data: GlobalStats } | null>(null);
+  const data = loaded?.key === scopeKey ? loaded.data : null;
+  const requestRef = useRef(0);
+
   const load = useCallback(async () => {
-    let cancelled = false;
+    const request = ++requestRef.current;
     setLoading(true);
     setError(null);
 
@@ -62,22 +70,21 @@ export function useGlobalStats(
       const qs = params.toString();
       const path = qs ? `/api/stats/global?${qs}` : '/api/stats/global';
       const res = await apiFetch<ApiResponse>(path, 'GET', undefined, token ?? undefined);
-      if (!cancelled) {
-        setData(res.data);
+      if (request === requestRef.current) {
+        setLoaded({ key: scopeKey, data: res.data });
         setError(null);
       }
     } catch (e) {
-      if (!cancelled) setError((e as Error).message ?? 'Failed to load global stats.');
+      if (request === requestRef.current) setError(errorText(e, i18n.t));
     } finally {
-      if (!cancelled) setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
-
-    return () => { cancelled = true; };
-  }, [groupId, limitParam]);
+  }, [groupId, limitParam, scopeKey]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  return { data, loading, error, refresh: load };
+  // Right after a scope change the request has not started yet: still loading, not empty.
+  return { data, loading: loading || (!data && !error), error, refresh: load };
 }

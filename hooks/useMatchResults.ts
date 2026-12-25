@@ -12,27 +12,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { Match, MatchEvent, MatchResult } from '@/db/index';
 import type { ParticipationDetail } from '@/services/matches';
 import { effectiveDurationSeconds } from '@/services/matchDuration';
 
 // ─── Win condition display labels ────────────────────────────────────────────
 
-const WIN_CONDITION_LABELS: Record<string, string> = {
-  combat_damage:    'Combat Damage',
-  commander_damage: 'Commander Damage',
-  infect:           'Poison / Infect',
-  combo:            'Combo',
-  mill:             'Mill',
-  scoop:            'Concede',
-  concede:          'Concede',
-  other:            'Other',
-};
-
 export function winConditionLabel(value: string): string {
-  return WIN_CONDITION_LABELS[value] ?? value;
+  const key = `match.winCondition.${value}`;
+  return i18n.exists(key) ? i18n.t(key) : value;
 }
 
 // ─── Duration helper ─────────────────────────────────────────────────────────
@@ -171,7 +163,7 @@ export function useMatchResults(matchId: string): UseMatchResultsReturn {
         hasData.current = true;
         setData({ match, participations, result, outcome, winner, winConditionDisplay, duration, turnTimes });
       } catch (e) {
-        if (!cancelled) setError((e as Error).message ?? 'Failed to load results.');
+        if (!cancelled) setError(errorText(e, i18n.t, { notFound: i18n.t('match.matchNotFound') }));
       } finally {
         if (!cancelled) setLoading(false);
       }

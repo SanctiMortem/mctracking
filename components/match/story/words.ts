@@ -31,6 +31,8 @@ export function logLine(e: LogEntry, t: TFunction): string {
       return t('story.poisonLine', { name: e.name, delta: signed(e.delta) });
     case 'died':
       return t('story.diedLine', { name: e.name });
+    case 'back':
+      return t('story.backLine', { name: e.name });
     case 'turn':
       return t('story.turnLine', { name: e.name });
     case 'other':
@@ -40,5 +42,6 @@ export function logLine(e: LogEntry, t: TFunction): string {
 
 export function momentLine(m: StoryMoment, t: TFunction): string {
   if (m.kind === 'life') return change(m, t);
+  if (m.kind === 'back') return t('story.back', { name: m.name, life: lifeText(m.after) });
   return t(m.first ? 'story.firstOut' : 'story.out', { name: m.name, life: lifeText(m.after) });
 }

@@ -17,6 +17,7 @@ import type { ParticipationDetail } from '@/services/matches';
 import type { FormattedEvent } from '@/hooks/useEventLog';
 import type { MatchOutcome } from '@/hooks/useMatchResults';
 import { formatMatchDuration, winConditionLabel } from '@/hooks/useMatchResults';
+import { isComeback } from '@/services/comeback';
 import { effectiveDurationSeconds } from '@/services/matchDuration';
 import { type LogEntry, type MatchStory, buildStory, logEntries } from '@/services/matchStory';
 
@@ -82,6 +83,8 @@ function formatEventReadOnly(
   if (event.eventType === 'turn_passed') {
     return `↻ ${playerName} starts their turn`;
   }
+
+  if (isComeback(event)) return `${playerName} came back from the dead`;
 
   if (event.eventType === 'life_change') {
     const sign = event.delta > 0 ? '+' : '';

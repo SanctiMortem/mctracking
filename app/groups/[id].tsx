@@ -7,6 +7,7 @@ import { ActivityIndicator, Alert, BackHandler, Pressable, RefreshControl, Scrol
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { errorText } from '@/services/errorText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PodTableGames } from '@/components/groups/PodTableGames';
@@ -87,7 +88,7 @@ export default function PodDetailScreen() {
       if (router.canGoBack()) router.back();
       else router.replace('/groups');
     } catch (e: unknown) {
-      Alert.alert(t('common.error'), e instanceof Error ? e.message : failure);
+      Alert.alert(t('common.error'), errorText(e, t, { fallback: failure }));
     } finally {
       setBusy(false);
     }

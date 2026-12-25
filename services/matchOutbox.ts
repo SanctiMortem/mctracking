@@ -9,6 +9,7 @@
  * undo names its exact events. Only an answer that can never succeed (the match is over, the item is
  * refused) takes an unsent item out.
  */
+import { phoneFolder } from '@/services/phoneFiles';
 import type { FlushChange } from '@/services/undoGroups';
 
 export type OutboxWrite = {
@@ -19,7 +20,7 @@ export type OutboxWrite = {
   /** A flush of counters, or… */
   changes?: FlushChange[];
   /** …one marker event. */
-  eventType?: 'player_died' | 'turn_passed';
+  eventType?: OutboxKind | 'player_revived';
   turnDurationSeconds?: number;
   /** This phone's clock when it was made. */
   at?: number;
@@ -253,7 +254,7 @@ export class MatchOutbox<R = unknown> {
       id: `undo-${item.id}`,
       eventIds,
       participationIds: [item.participationId],
-      types: item.eventType ? [item.eventType] : [],
+      types: keysOf(item).slice(1),
       silent: true,
     };
   }
@@ -317,7 +318,9 @@ export class MatchOutbox<R = unknown> {
 
 function keysOf(item: OutboxItem): string[] {
   if (item.kind === 'undo') return [...item.participationIds, ...item.types];
-  return item.eventType ? [item.participationId, item.eventType] : [item.participationId];
+  if (!item.eventType) return [item.participationId];
+  // Coming back speaks about the same thing as dying: who is out.
+  return [item.participationId, item.eventType === 'player_revived' ? 'player_died' : item.eventType];
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -343,36 +346,8 @@ const outboxes = new Map<string, MatchOutbox<unknown>>();
 export function outboxFor<R>(matchId: string): MatchOutbox<R> {
   let box = outboxes.get(matchId);
   if (!box) {
-    box = new MatchOutbox<unknown>(matchId, deviceStore());
+    box = new MatchOutbox<unknown>(matchId, phoneFolder('match-outbox'));
     outboxes.set(matchId, box);
   }
   return box as MatchOutbox<R>;
-}
-
-function deviceStore(): OutboxStore | null {
-  try {
-    // Loaded lazily: a build or a test without the module still queues in memory.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Directory, File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
-    const dir = new Directory(Paths.document, 'match-outbox');
-    const file = (key: string) => new File(dir, `${key.replace(/[^a-zA-Z0-9-]/g, '')}.json`);
-    return {
-      async read(key) {
-        const f = file(key);
-        return f.exists ? f.text() : null;
-      },
-      write(key, text) {
-        if (!dir.exists) dir.create({ idempotent: true, intermediates: true });
-        const f = file(key);
-        if (!f.exists) f.create();
-        f.write(text);
-      },
-      remove(key) {
-        const f = file(key);
-        if (f.exists) f.delete();
-      },
-    };
-  } catch {
-    return null;
-  }
 }

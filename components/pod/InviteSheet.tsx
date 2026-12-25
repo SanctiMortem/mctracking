@@ -19,7 +19,7 @@ interface InviteSheetProps {
 }
 
 export function InviteSheet({ pod, getInvite, onClose }: InviteSheetProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [invite, setInvite] = useState<InviteData | null>(null);
@@ -69,7 +69,7 @@ export function InviteSheet({ pod, getInvite, onClose }: InviteSheetProps) {
               <Text style={styles.code} selectable>{invite.invite_code}</Text>
             </View>
             <Text style={styles.expiry}>
-              {t('groups.inviteExpires', { date: new Date(invite.invite_expires_at).toLocaleDateString() })}
+              {t('groups.inviteExpires', { date: new Date(invite.invite_expires_at).toLocaleDateString(i18n.language) })}
             </Text>
             <Pressable style={[styles.button, styles.primary]} onPress={share} accessibilityRole="button">
               <Text style={styles.primaryText}>{t('groups.shareInvite')}</Text>

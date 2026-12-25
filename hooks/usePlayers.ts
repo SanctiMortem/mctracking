@@ -4,8 +4,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { Player } from '@/db/index';
 
 export function usePlayers(opts?: { guestsOnly?: boolean }) {
@@ -27,7 +29,7 @@ export function usePlayers(opts?: { guestsOnly?: boolean }) {
       const data = await apiFetch<Player[]>(url, 'GET', undefined, token ?? undefined);
       setPlayers(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unknown error');
+      setError(errorText(e, i18n.t));
     } finally {
       setLoading(false);
     }

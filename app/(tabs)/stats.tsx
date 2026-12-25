@@ -36,6 +36,7 @@ import { fullGlobalStatsPath, useNewStatsEnabled, useRankingsV2, useStatsV2 } fr
 import { useResponsive } from '@/hooks/useResponsive';
 import type { GlobalStats } from '@/services/stats';
 import { mergePlayerRankings, orderByRanking } from '@/services/stats2/view';
+import { LoadError } from '@/components/ui/LoadError';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
@@ -67,7 +68,7 @@ export default function StatsScreen() {
   const [scopeGroupId, setScopeGroupId] = useState<string | null>(null);
   const [scopeAutoSet, setScopeAutoSet] = useState(false);
   const { groups } = useGroups();
-  const { data, loading, error } = useGlobalStats(scopeGroupId);
+  const { data, loading, error, refresh } = useGlobalStats(scopeGroupId);
   const { data: podHighlightsData, loading: podHighlightsLoading } = useStatsHighlights(scopeGroupId);
 
   // LABS — stats v2. v2 decides who is ranked and in what order; the rows
@@ -142,7 +143,7 @@ export default function StatsScreen() {
     <StatsScopePicker options={scopeOptions} value={scopeGroupId} onChange={setScopeGroupId} />
   );
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <SafeAreaView style={styles.screen}>
         {header}
@@ -154,14 +155,12 @@ export default function StatsScreen() {
     );
   }
 
-  if (error) {
+  if (error && !data) {
     return (
       <SafeAreaView style={styles.screen}>
         {header}
         {scopePicker}
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
+        <LoadError onRetry={refresh} />
       </SafeAreaView>
     );
   }
@@ -404,11 +403,4 @@ const createStyles = (t: AppTheme) => ({
     textAlign: 'center' as const,
   },
 
-  errorText: {
-    color: t.colors.status.error,
-    fontSize: t.typography.size['body-sm'],
-    fontFamily: t.typography.fontFamily.body,
-    textAlign: 'center' as const,
-    paddingHorizontal: spacing[4],
-  },
 });

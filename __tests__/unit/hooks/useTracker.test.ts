@@ -60,6 +60,10 @@ function server() {
       s.writes++;
       const have = s.events.filter((e) => e.debounceGroupId === body.debounce_group_id);
       if (have.length) return { success: true, data: body.changes ? have : have[0] };
+      if (body.event_type === 'player_revived') {
+        live().forEach((e) => { if (e.eventType === 'player_died' && e.participationId === body.participation_id) e.isUndone = true; });
+        Object.assign(body, { event_type: 'life_change', delta: 0 });
+      }
       const rows = (body.changes ?? [body]).map((c: any) => event({
         participationId: body.participation_id, eventType: c.event_type, delta: c.delta,
         commanderIdSource: c.commander_id_source ?? null, debounceGroupId: body.debounce_group_id,
@@ -231,4 +235,54 @@ it('lowering commander damage gives the life back, never past 0', async () => {
   expect(h.life(ANA)).toBe(40);
   expect(h.now.participations[0].commanderDamage).toEqual({ krenko: 0 });
   h.unmount();
+});
+
+describe('a dead player comes back', () => {
+  const deaths = (s: { events: Record<string, any>[] }) =>
+    s.events.filter((e) => e.eventType === 'player_died' && !e.isUndone).length;
+
+  it('right after the tap it was a mistake: the death is taken back and nothing else is logged', async () => {
+    const { s, live } = server();
+    const h = await open();
+    act(() => void h.now.recordEvent({ participationId: ANA, eventType: 'player_died' }));
+    await advance(2000);
+    act(() => h.now.revive(ANA));
+    await advance(1000);
+    expect(deaths(s)).toBe(0);
+    expect(live()).toHaveLength(0);
+  });
+
+  it('later it is a comeback: logged, the changes since stay, and Undo names it', async () => {
+    const { s, live } = server();
+    const h = await open();
+    act(() => void h.now.recordEvent({ participationId: ANA, eventType: 'player_died' }));
+    await advance(1000);
+    act(() => h.now.applyLifeChange(BEN, -7));
+    await advance(20_000);
+    act(() => h.now.revive(ANA));
+    await advance(1000);
+    expect(deaths(s)).toBe(0);
+    expect(s.life.ben).toBe(33);
+    expect(live().map((e) => [e.eventType, e.delta])).toEqual([['life_change', -7], ['life_change', 0]]);
+    expect(h.now.nextUndo).toEqual([expect.objectContaining({ participationId: ANA, eventType: 'life_change', delta: 0 })]);
+  });
+
+  it('without signal it waits its turn behind the death, and Undo never offers that death again', async () => {
+    const { s } = server();
+    const h = await open();
+    s.online = false;
+    act(() => void h.now.recordEvent({ participationId: ANA, eventType: 'player_died' }));
+    await advance(15_000);
+    act(() => h.now.revive(ANA));
+    await advance(1000);
+    s.online = true;
+    await advance(12_000);
+    expect(deaths(s)).toBe(0);
+    let undone: { eventType: string }[] = [];
+    act(() => { undone = h.now.undoLastEvent(); });
+    expect(undone).toEqual([expect.objectContaining({ eventType: 'life_change', delta: 0 })]);
+    await advance(1000);
+    act(() => { undone = h.now.undoLastEvent(); });
+    expect(undone).toEqual([]);
+  });
 });

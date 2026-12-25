@@ -21,6 +21,7 @@ import {
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { LoadError } from '@/components/ui/LoadError';
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
 import { useDecks } from '@/hooks/useDecks';
 import { usePlayers } from '@/hooks/usePlayers';
@@ -32,7 +33,8 @@ import { useGroupContext } from '@/contexts/GroupContext';
 import type { DeckWithCommanders } from '@/services/decks';
 import type { PodDeck } from '@/services/pods';
 import type { Player } from '@/db/index';
-import { lifeOptions, prefillFromMatch, type SetupMatch } from '@/services/quickSetup';
+import { LifePicker } from '@/components/match/LifePicker';
+import { prefillFromMatch, type SetupMatch } from '@/services/quickSetup';
 import { spacing } from '@/styles/tokens';
 
 import { DeckPickerModal } from './DeckPickerModal';
@@ -80,10 +82,11 @@ export function MatchSetupForm({ onSubmit, again }: MatchSetupFormProps) {
   const isPod = activeContext !== 'personal';
   const groupId = isPod ? activeContext : null;
 
-  const { players: personalPlayers, loading: loadingPlayers } = usePlayers();
-  const { decks: personalDecks, loading: loadingDecks } = useDecks();
-  const { members: podMemberData, loading: loadingPodMembers } = usePodMembers(groupId);
-  const { podDecks, loading: loadingPodDecks } = usePodDecks(groupId);
+  const { players: personalPlayers, loading: loadingPlayers, error: playersError, refresh: refreshPlayers } = usePlayers();
+  const { decks: personalDecks, loading: loadingDecks, error: decksError, refresh: refreshDecks } = useDecks();
+  const { members: podMemberData, loading: loadingPodMembers, error: podMembersError, refresh: refreshPodMembers } =
+    usePodMembers(groupId);
+  const { podDecks, loading: loadingPodDecks, error: podDecksError, refresh: refreshPodDecks } = usePodDecks(groupId);
   const { settings } = useSettings();
   const defaultStartingLife = settings?.defaultLifeTotal ?? 40;
 
@@ -111,6 +114,16 @@ export function MatchSetupForm({ onSubmit, again }: MatchSetupFormProps) {
   const isDataLoading = isPod
     ? loadingPlayers || loadingPodMembers || loadingPodDecks
     : loadingPlayers || loadingDecks;
+  const loadError = !!(playersError || (isPod ? podMembersError || podDecksError : decksError));
+  const reload = () => {
+    void refreshPlayers();
+    if (isPod) {
+      void refreshPodMembers();
+      void refreshPodDecks();
+    } else {
+      void refreshDecks();
+    }
+  };
 
   const {
     selectedPlayerIds,
@@ -137,10 +150,10 @@ export function MatchSetupForm({ onSubmit, again }: MatchSetupFormProps) {
   // Repeat an earlier match: fill the form once, when players and decks are here.
   const againDone = useRef(false);
   useEffect(() => {
-    if (!again || againDone.current || isDataLoading) return;
+    if (!again || againDone.current || isDataLoading || loadError) return;
     againDone.current = true;
     prefill(prefillFromMatch(again, allPlayers, allDecks));
-  }, [again, isDataLoading, allPlayers, allDecks, prefill]);
+  }, [again, isDataLoading, loadError, allPlayers, allDecks, prefill]);
 
   // M2: "Record for AI recap" (R-C4) — when the box in "Record this match?" was ticked.
   const [recordConsentedAt, setRecordConsentedAt] = useState<number | null>(null);
@@ -162,6 +175,9 @@ export function MatchSetupForm({ onSubmit, again }: MatchSetupFormProps) {
       </View>
     );
   }
+
+  // Lists that could not load are not "no players yet".
+  if (loadError) return <LoadError onRetry={reload} />;
 
   if (allPlayers.length === 0) {
     return (
@@ -344,24 +360,7 @@ export function MatchSetupForm({ onSubmit, again }: MatchSetupFormProps) {
           <>
             <View style={styles.divider} />
             <Text style={styles.sectionLabel}>{t('match.startingLifeSection')}</Text>
-            <View style={styles.lifePickerRow}>
-              {lifeOptions(startingLife).map((value) => {
-                const selected = startingLife === value;
-                return (
-                  <Pressable
-                    key={value}
-                    onPress={() => setStartingLife(value)}
-                    style={[styles.lifeChip, selected && styles.lifeChipSelected]}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                  >
-                    <Text style={[styles.lifeChipText, selected && styles.lifeChipTextSelected]}>
-                      {value}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <LifePicker value={startingLife} onChange={setStartingLife} />
             <Text style={styles.hintText}>{t('match.startingLifeHint')}</Text>
 
             <View style={styles.divider} />

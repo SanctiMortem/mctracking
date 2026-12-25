@@ -4,8 +4,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { Commander } from '@/db/index';
 
 type CreateInput = {
@@ -38,7 +40,7 @@ export function useCommanders() {
       const data = await apiFetch<Commander[]>('/api/commanders', 'GET', undefined, token ?? undefined);
       setCommanders(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unknown error');
+      setError(errorText(e, i18n.t));
     } finally {
       setLoading(false);
     }

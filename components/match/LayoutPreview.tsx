@@ -46,18 +46,6 @@ function flipWithinAxis(rotation: number): 0 | 90 | 180 | 270 {
   return 90; // 270 → 90, and any unexpected value snaps to an EW facing
 }
 
-/** Human-readable labels for layout variants */
-const VARIANT_LABELS: Record<string, string> = {
-  '1p-solo': 'Solo',
-  '2p-stack': 'Stacked',
-  '2p-side': 'Side by Side',
-  '3p-top1-bot2': '1 Top + 2 Bottom',
-  '3p-left1-right2': '1 Left + 2 Right',
-  '3p-top2-bot1': '2 Top + 1 Bottom',
-  '4p-grid': '2x2 Grid',
-  '4p-pod': 'Commander Pod',
-};
-
 interface Player {
   id: string;
   name: string;
@@ -79,6 +67,7 @@ function VariantThumb({ variant, isSelected, onPress }: {
   isSelected: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   const thumbStyles = useThemedStyles(createThumbStyles);
   const thumbH = THUMB_SIZE / THUMB_RATIO;
 
@@ -170,7 +159,7 @@ function VariantThumb({ variant, isSelected, onPress }: {
         {renderThumbSlots()}
       </View>
       <Text style={[thumbStyles.label, isSelected && thumbStyles.labelSelected]} numberOfLines={2}>
-        {VARIANT_LABELS[variant] ?? variant}
+        {t(`quickSetup.layouts.${variant}`)}
       </Text>
     </Pressable>
   );
@@ -286,7 +275,7 @@ export function LayoutPreview({
         onPress={() => handleTap(index)}
         style={[styles.slot, isSelected && styles.slotSelected]}
         accessibilityRole="button"
-        accessibilityLabel={`Position ${index + 1}: ${player.name}. Tap to select for swap.`}
+        accessibilityLabel={t('match.seatA11y', { number: index + 1, name: player.name })}
       >
         {/* Centre rotation arrow — tap to cycle the seat's facing */}
         <Pressable
@@ -294,7 +283,7 @@ export function LayoutPreview({
           style={styles.rotateBtn}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`Rotate ${player.name}'s text direction. Currently ${deg}deg`}
+          accessibilityLabel={t('match.rotateA11y', { name: player.name, degrees: deg })}
         >
           <Text style={styles.rotateArrow}>{arrow}</Text>
         </Pressable>
@@ -394,7 +383,7 @@ export function LayoutPreview({
       {/* Layout variant picker */}
       {variants.length > 1 && (
         <>
-          <Text style={styles.variantLabel}>{t('match.chooseLayout', { defaultValue: 'Choose layout' })}</Text>
+          <Text style={styles.variantLabel}>{t('match.chooseLayout')}</Text>
           <View style={styles.variantRow}>
             {variants.map((v) => (
               <VariantThumb

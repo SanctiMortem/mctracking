@@ -6,17 +6,20 @@
  *
  * HIST-011 (EPIC-04)
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { MatchupResult } from '@/services/stats';
 
 export type UseMatchupStatsReturn = {
   data: MatchupResult | null;
   loading: boolean;
   error: string | null;
+  refresh: () => void;
 };
 
 type ApiResponse = {
@@ -37,6 +40,8 @@ export function useMatchupStats(
   const [data, setData] = useState<MatchupResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const refresh = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     // Only fetch when both IDs are set and distinct
@@ -75,7 +80,11 @@ export function useMatchupStats(
           setError(null);
         }
       } catch (e) {
-        if (!cancelled) setError((e as Error).message ?? 'Failed to load matchup stats.');
+        if (!cancelled) {
+          // The earlier result was for another pair or scope.
+          setData(null);
+          setError(errorText(e, i18n.t));
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -83,7 +92,7 @@ export function useMatchupStats(
 
     load();
     return () => { cancelled = true; };
-  }, [entityType, entityAId, entityBId, scope, scopeGroupId]);
+  }, [entityType, entityAId, entityBId, scope, scopeGroupId, attempt]);
 
-  return { data, loading, error };
+  return { data, loading, error, refresh };
 }

@@ -11,6 +11,7 @@
  */
 import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Image, TouchableOpacity, View, Text } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import type { Commander, Deck } from '@/db/index';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -69,6 +70,7 @@ interface PodiumColumnProps {
 }
 
 function PodiumColumn({ entry, rank, onPress }: PodiumColumnProps) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   // Labs Gold shine, Feathered: the #1 plinth's gold edge glows faintly.
   const halo = useGoldHalo('soft', true);
@@ -126,7 +128,7 @@ function PodiumColumn({ entry, rank, onPress }: PodiumColumnProps) {
           </Text>
           <Text style={[styles.wrPct, rank === 1 && styles.wrPctTop]}>%</Text>
         </View>
-        <Text style={styles.matches}>{entry.total_matches} M</Text>
+        <Text style={styles.matches}>{t('stats.gamesShort', { n: entry.total_matches }).toUpperCase()}</Text>
       </TouchableOpacity>
     </View>
   );

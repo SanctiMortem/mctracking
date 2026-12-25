@@ -24,7 +24,7 @@ interface EntitySelectorProps {
   selected: string | null;
   onSelect: (id: string) => void;
   placeholder: string;
-  searchPlaceholder?: string;
+  searchPlaceholder: string;
 }
 
 export function EntitySelector({
@@ -32,7 +32,7 @@ export function EntitySelector({
   selected,
   onSelect,
   placeholder,
-  searchPlaceholder = 'Buscar…',
+  searchPlaceholder,
 }: EntitySelectorProps) {
   const { theme } = useTheme();
 

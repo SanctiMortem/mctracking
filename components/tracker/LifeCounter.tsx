@@ -9,7 +9,8 @@
  * The HP number sits centered and is "Transparent to Hits" — tapping on the
  * number registers +/− based on which side of the center-line is hit.
  *
- * Double-tap anywhere triggers direct entry (set exact HP).
+ * Holding a side repeats, and goes in fives after two seconds. Holding the
+ * middle of the number opens a pad to type the new total (LifePad).
  *
  * Delta badge shows accumulated change since the last server commit, fades
  * after 2s of tap inactivity.
@@ -23,7 +24,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   type LayoutChangeEvent,
   Text,
   View,
@@ -39,10 +39,17 @@ import Animated, {
 import { COUNTER_FOOTER_HEIGHT, MAX_LIFE_FONT_SIZE, useFrameExperiment } from '@/components/match/frameExperiment';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useLifePad } from '@/components/tracker/HitDragLayer';
 import { motion } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
+const HOLD_START_MS = 400;
 const HOLD_REPEAT_MS = 150;
+/** Held this long, it goes five at a time, slower, so it can still be stopped on a number. */
+const FIVES_AFTER_MS = 2000;
+const FIVES_REPEAT_MS = 400;
+/** Half the width of the middle that opens the number pad, as a share of the counter's width. */
+const MIDDLE_SHARE = 0.16;
 // Badge accumulator resets after this many ms of tap inactivity — matches
 // the parent's commit debounce so the badge visually corresponds to the
 // "burst" that gets logged as a single event.
@@ -54,8 +61,6 @@ interface LifeCounterProps {
   participationId: string;
   /** Called on every tap with +1 or −1. Parent updates lifeTotal synchronously. */
   onDelta: (participationId: string, delta: number) => void;
-  /** Called when the user sets HP directly via double-tap prompt. */
-  onSetAbsolute?: (participationId: string, nextLifeTotal: number) => void;
   /** The player is dead: the total is shown but taps and holds do nothing. */
   disabled?: boolean;
   /** Share of the width the number may use; the centre design keeps the sides for its − and + signs. */
@@ -84,10 +89,11 @@ function computeFontSize(text: string, w: number, h: number): number {
   return Math.floor(Math.min(byWidth, byHeight));
 }
 
-export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute, disabled = false, widthShare = 1 }: LifeCounterProps) {
+export function LifeCounter({ lifeTotal, participationId, onDelta, disabled = false, widthShare = 1 }: LifeCounterProps) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
-  const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const openLifePad = useLifePad();
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
 
   // Delta badge — purely visual. Tracks the accumulated delta since the
@@ -181,14 +187,22 @@ export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute
 
   const stopHold = useCallback(() => {
     if (holdTimerRef.current) {
-      clearInterval(holdTimerRef.current);
+      clearTimeout(holdTimerRef.current);
       holdTimerRef.current = null;
     }
   }, []);
 
   const startHold = useCallback((d: number) => {
-    holdTimerRef.current = setInterval(() => applyDelta(d), HOLD_REPEAT_MS);
-  }, [applyDelta]);
+    stopHold();
+    const heldSince = Date.now() - HOLD_START_MS;
+    const step = () => {
+      const fast = Date.now() - heldSince >= FIVES_AFTER_MS;
+      applyDelta(fast ? d * 5 : d);
+      holdTimerRef.current = setTimeout(step, fast ? FIVES_REPEAT_MS : HOLD_REPEAT_MS);
+    };
+    holdTimerRef.current = setTimeout(step, HOLD_REPEAT_MS);
+  }, [applyDelta, stopHold]);
+  useEffect(() => stopHold, [stopHold]);
 
   useEffect(() => () => {
     if (deltaTimerRef.current) clearTimeout(deltaTimerRef.current);
@@ -199,29 +213,6 @@ export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute
   useEffect(() => {
     if (disabled) stopHold();
   }, [disabled, stopHold]);
-
-  // ── Direct entry via Alert.prompt (double-tap) ──
-  const handleDirectEntry = useCallback(() => {
-    Alert.prompt(
-      'Set Life Total',
-      `Current: ${displayValue}`,
-      (text) => {
-        const parsed = parseInt(text, 10);
-        if (isNaN(parsed)) return;
-        const delta = parsed - lifeTotal;
-        if (delta === 0) return;
-        if (onSetAbsolute) {
-          onSetAbsolute(participationId, parsed);
-        } else {
-          onDelta(participationId, delta);
-        }
-        showDeltaBadge(delta);
-      },
-      'plain-text',
-      String(displayValue),
-      'number-pad',
-    );
-  }, [displayValue, lifeTotal, participationId, onDelta, onSetAbsolute, showDeltaBadge]);
 
   // ── Gesture handlers ──
   // We use the tap X coordinate to determine left (-1) vs right (+1)
@@ -236,9 +227,14 @@ export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute
   }, [applyDelta]);
 
   const handleLongPress = useCallback((x: number) => {
-    const mid = containerWidthRef.current / 2;
+    const width = containerWidthRef.current;
+    const mid = width / 2;
+    if (openLifePad && Math.abs(x - mid) <= width * MIDDLE_SHARE) {
+      openLifePad(participationId);
+      return;
+    }
     startHold(x < mid ? -1 : 1);
-  }, [startHold]);
+  }, [startHold, openLifePad, participationId]);
 
   const handlePressOut = useCallback(() => {
     stopHold();
@@ -252,18 +248,10 @@ export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute
       runOnJS(handleTap)(e.x);
     });
 
-  // Double tap — direct entry
-  const doubleTapGesture = Gesture.Tap()
-    .numberOfTaps(2)
-    .onEnd(() => {
-      'worklet';
-      runOnJS(handleDirectEntry)();
-    });
-
   // Long press — hold repeat
   const longPressGesture = Gesture.LongPress()
     .enabled(!disabled)
-    .minDuration(400)
+    .minDuration(HOLD_START_MS)
     .onStart((e) => {
       'worklet';
       runOnJS(handleLongPress)(e.x);
@@ -274,7 +262,6 @@ export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute
     });
 
   // Long press wins if held, otherwise single tap fires
-  // Direct entry (double-tap) disabled for now — only −/+ via split hit zones
   const composed = Gesture.Race(longPressGesture, tapGesture);
 
   const deltaAnimStyle = useAnimatedStyle(() => ({

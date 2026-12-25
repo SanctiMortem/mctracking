@@ -42,7 +42,7 @@ interface DecklistSectionProps {
   moxfieldUrl: string | null | undefined;
 }
 
-/** Display order for card-type groups (MTG terms stay in English). */
+/** Display order for card-type groups; shown as decklist.type.*. */
 const TYPE_ORDER = [
   'Creature', 'Planeswalker', 'Battle', 'Instant', 'Sorcery',
   'Artifact', 'Enchantment', 'Land', 'Other',
@@ -180,7 +180,7 @@ export function DecklistSection({ deckId, moxfieldUrl }: DecklistSectionProps) {
             {groups.commanders.length > 0 && (
               <View style={styles.group}>
                 <Text style={styles.groupTitle}>
-                  Commander ({groups.commanders.reduce((n, c) => n + c.quantity, 0)})
+                  {t('deck.commanderSection')} ({groups.commanders.reduce((n, c) => n + c.quantity, 0)})
                 </Text>
                 {groups.commanders.map(renderRow)}
               </View>
@@ -188,7 +188,7 @@ export function DecklistSection({ deckId, moxfieldUrl }: DecklistSectionProps) {
             {groups.typed.map((g) => (
               <View key={g.type} style={styles.group}>
                 <Text style={styles.groupTitle}>
-                  {g.type} ({g.cards.reduce((n, c) => n + c.quantity, 0)})
+                  {t(`decklist.type.${g.type}`)} ({g.cards.reduce((n, c) => n + c.quantity, 0)})
                 </Text>
                 {g.cards.map(renderRow)}
               </View>

@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoldFill, useGoldGlow } from '@/components/ui/GoldFinish';
+import { LoadError } from '@/components/ui/LoadError';
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useScryfallAutocomplete } from '@/hooks/useScryfallAutocomplete';
@@ -388,14 +389,7 @@ export function QuickSetupForm({ again, onStarted, onCancel }: QuickSetupFormPro
       </View>
     );
   } else if (form.loadError) {
-    body = (
-      <View style={styles.centered}>
-        <Text style={styles.centeredText}>{t('quickSetup.loadError')}</Text>
-        <Pressable onPress={form.reload} style={styles.seatBtn} accessibilityRole="button" accessibilityLabel={t('common.retry')}>
-          <Text style={styles.seatBtnText}>{t('common.retry')}</Text>
-        </Pressable>
-      </View>
-    );
+    body = <LoadError onRetry={form.reload} />;
   } else {
     body = (
       <>
@@ -671,11 +665,5 @@ const createStyles = (t: AppTheme) => ({
     justifyContent: 'center' as const,
     gap: spacing[4],
     padding: spacing[8],
-  },
-  centeredText: {
-    textAlign: 'center' as const,
-    color: t.colors.text.secondary,
-    fontFamily: t.typography.fontFamily.body,
-    fontSize: t.typography.size['body-md'],
   },
 });

@@ -2,7 +2,8 @@
  * SCR-001 — Auth / Login screen.
  *
  * Gate screen shown to unauthenticated, non-guest users.
- * Supports: Email/Password, Google OAuth, Apple Sign In (iOS only), Magic Link.
+ * Supports: Email/Password, Google OAuth, Apple Sign In (iOS only),
+ * a 6-digit code by email (when Clerk has it switched on), and "Forgot your password?".
  * Post-auth: bootstraps user_settings via GET /auth/session, then navigates to Home.
  *
  * Design: dark theme from the active skin — surface card, WUBRG accent.
@@ -12,9 +13,9 @@
  *
  * PLAT-003 (EPIC-05)
  */
-import { useOAuth, useSignIn, useSignUp } from '@clerk/clerk-expo';
+import { useClerk, useOAuth, useSignIn, useSignUp } from '@clerk/clerk-expo';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -28,53 +29,33 @@ import {
 } from 'react-native';
 
 import { AuthProviderButton } from '@/components/auth/AuthProviderButton';
+import { PasswordResetForm } from '@/components/auth/PasswordResetForm';
 import { useGuest } from '@/contexts/GuestContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useResendWait } from '@/hooks/useResendWait';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import {
+  clerkErrorCode,
+  clerkErrorMessage,
+  emailCodeEnabled,
+  requestEmailCode,
+  unavailableMessage,
+  type SignInResource,
+} from '@/services/clerkErrors';
 import { PRIVACY_URL, TERMS_URL } from '@/services/legal/terms';
 import type { AppTheme } from '@/styles/themes/types';
 import { spacing } from '@/styles/tokens';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type LoadingProvider = 'email' | 'google' | 'apple' | 'magic' | 'code' | 'resend' | null;
-type EmailMode = 'idle' | 'expanded';
-/** Waiting for the 6-digit code Clerk emailed: to verify a new account, or as a sign-in second step. */
-type CodeStep = 'signUp' | 'signIn' | null;
-type ClerkErr = { errors?: { code?: string; message?: string; longMessage?: string }[] };
-type Translate = (key: string) => string;
-
+type LoadingProvider = 'email' | 'google' | 'apple' | 'emailCode' | 'code' | 'resend' | 'reset' | null;
+type EmailMode = 'idle' | 'expanded' | 'reset';
+/** Waiting for the 6-digit code Clerk emailed: to verify a new account, as a sign-in second step, or instead of a password. */
+type CodeStep = 'signUp' | 'signIn' | 'emailCode' | null;
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const KNOWN_ERRORS: Record<string, string> = {
-  form_identifier_exists: 'auth.errors.otherProvider',
-  oauth_account_exists: 'auth.errors.otherProvider',
-  external_account_exists: 'auth.errors.otherProvider',
-  form_password_incorrect: 'auth.errors.wrongPassword',
-  form_password_pwned: 'auth.errors.passwordPwned',
-  form_password_length_too_short: 'auth.errors.passwordShort',
-  form_param_format_invalid: 'auth.errors.invalidEmail',
-  form_code_incorrect: 'auth.errors.wrongCode',
-  verification_expired: 'auth.errors.codeExpired',
-  verification_failed: 'auth.errors.codeExpired',
-  too_many_requests: 'auth.errors.tooMany',
-};
-
-/**
- * User-facing message for a Clerk error (BR-AUTH-05). Known codes are
- * translated; anything else shows Clerk's own message instead of a generic
- * "something went wrong", so a new failure is visible instead of hidden.
- */
-function clerkErrorMessage(e: unknown, t: Translate): string {
-  const first = (e as ClerkErr)?.errors?.[0];
-  if (first?.code && KNOWN_ERRORS[first.code]) return t(KNOWN_ERRORS[first.code]);
-  if (__DEV__) console.warn('[auth] Clerk error', JSON.stringify((e as ClerkErr)?.errors ?? e));
-  return first?.longMessage || first?.message || t('auth.errors.generic');
-}
-
-function clerkErrorCode(e: unknown): string | undefined {
-  return (e as ClerkErr)?.errors?.[0]?.code;
-}
+/** Clerk refuses this password at sign-in (leaked, or marked unsafe): only a new one gets in. */
+const PASSWORD_MUST_CHANGE = ['form_password_pwned', 'form_password_compromised', 'form_password_untrusted'];
 
 /** Calls GET /auth/session to bootstrap user_settings after successful auth (PLAT-002). */
 async function bootstrapSession() {
@@ -94,6 +75,7 @@ export default function AuthScreen() {
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
 
+  const clerk = useClerk();
   const { signIn, setActive: setSignInActive, isLoaded: signInLoaded } = useSignIn();
   const { signUp, setActive: setSignUpActive, isLoaded: signUpLoaded } = useSignUp();
   const { startOAuthFlow: startGoogleFlow } = useOAuth({ strategy: 'oauth_google' });
@@ -104,10 +86,12 @@ export default function AuthScreen() {
   const [emailMode, setEmailMode] = useState<EmailMode>('idle');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [magicSent, setMagicSent] = useState(false);
   const [codeStep, setCodeStep] = useState<CodeStep>(null);
   const [code, setCode] = useState('');
   const [codeSentTo, setCodeSentTo] = useState('');
+  const resendWait = useResendWait();
+  /** The sign-in an emailed code belongs to; null when that email has no account. */
+  const codeSignIn = useRef<SignInResource | null>(null);
 
   const anyLoading = loading !== null;
 
@@ -184,6 +168,10 @@ export default function AuthScreen() {
         } catch (e2: unknown) {
           setError(clerkErrorMessage(e2, t));
         }
+      } else if (PASSWORD_MUST_CHANGE.includes(clerkErrorCode(e) ?? '')) {
+        setError(t('auth.errors.passwordMustChange'));
+      } else if (clerkErrorCode(e) === 'strategy_for_user_invalid') {
+        setError(t('auth.errors.noPassword'));
       } else {
         setError(clerkErrorMessage(e, t));
       }
@@ -192,11 +180,10 @@ export default function AuthScreen() {
     }
   }
 
-  type SignInResult = Awaited<ReturnType<NonNullable<typeof signIn>['create']>>;
   type SignUpResult = Awaited<ReturnType<NonNullable<typeof signUp>['create']>>;
 
   /** Finishes a sign-in, or asks for the emailed code when Clerk wants a second step. */
-  async function continueSignIn(result: SignInResult) {
+  async function continueSignIn(result: SignInResource, unsupported = 'auth.errors.unsupportedStep') {
     if (result.status === 'complete') {
       await setSignInActive!({ session: result.createdSessionId });
       await onAuthSuccess();
@@ -209,11 +196,12 @@ export default function AuthScreen() {
         setCodeSentTo(factor.safeIdentifier || email.trim());
         setCode('');
         setCodeStep('signIn');
+        resendWait.start();
         return;
       }
     }
     if (__DEV__) console.warn('[auth] sign-in stopped at', result.status, result.supportedSecondFactors);
-    setError(t('auth.errors.unsupportedStep'));
+    setError(t(unsupported));
   }
 
   /**
@@ -234,6 +222,7 @@ export default function AuthScreen() {
       setCodeSentTo(email.trim());
       setCode('');
       setCodeStep('signUp');
+      resendWait.start();
       return;
     }
     if (__DEV__) console.warn('[auth] sign-up missing', result.missingFields, result.unverifiedFields);
@@ -259,6 +248,12 @@ export default function AuthScreen() {
           if (__DEV__) console.warn('[auth] sign-up after code', result.status, result.missingFields);
           setError(t('auth.errors.unsupportedStep'));
         }
+      } else if (codeStep === 'emailCode') {
+        if (!codeSignIn.current) {
+          setError(t('auth.errors.wrongCode'));
+          return;
+        }
+        await continueSignIn(await codeSignIn.current.attemptFirstFactor({ strategy: 'email_code', code: value }));
       } else {
         const result = await signIn!.attemptSecondFactor({ strategy: 'email_code', code: value });
         await continueSignIn(result);
@@ -277,9 +272,14 @@ export default function AuthScreen() {
     try {
       if (codeStep === 'signUp') {
         await signUp!.prepareEmailAddressVerification({ strategy: 'email_code' });
+      } else if (codeStep === 'emailCode') {
+        const request = await requestEmailCode(signIn!, codeSentTo, 'email_code');
+        codeSignIn.current = request.kind === 'sent' ? request.signIn : null;
       } else {
         await signIn!.prepareSecondFactor({ strategy: 'email_code' });
       }
+      setCode('');
+      resendWait.start();
     } catch (e: unknown) {
       setError(clerkErrorMessage(e, t));
     } finally {
@@ -293,29 +293,46 @@ export default function AuthScreen() {
     setError(null);
   }
 
-  // ─── Magic Link ─────────────────────────────────────────────────────────
+  // ─── Email me a code (no password) ──────────────────────────────────────
 
-  async function handleMagicLink() {
+  async function handleEmailCode() {
     if (!signInLoaded) return;
-    if (!email.trim()) {
-      setEmailMode('expanded');
-      setError(t('auth.enterEmailFirst'));
+    const address = email.trim();
+    if (!address) {
+      setError(t('auth.enterEmailForCode'));
       return;
     }
-    setLoading('magic');
+    setLoading('emailCode');
     setError(null);
     try {
-      await signIn!.create({
-        strategy: 'email_link',
-        identifier: email,
-        redirectUrl: 'mtgslivertracker://auth/callback',
-      });
-      setMagicSent(true);
+      const request = await requestEmailCode(signIn!, address, 'email_code');
+      if (request.kind === 'unavailable') {
+        setError(unavailableMessage(request.providers, t));
+        return;
+      }
+      codeSignIn.current = request.kind === 'sent' ? request.signIn : null;
+      setCodeSentTo(address);
+      setCode('');
+      setCodeStep('emailCode');
+      resendWait.start();
     } catch (e: unknown) {
       setError(clerkErrorMessage(e, t));
     } finally {
       setLoading(null);
     }
+  }
+
+  // ─── Forgot your password ───────────────────────────────────────────────
+
+  /** The new password is saved: sign in, or go on to the emailed second step. */
+  async function handlePasswordReset(result: SignInResource) {
+    setPassword('');
+    try {
+      await continueSignIn(result, 'auth.reset.secondStep');
+    } catch (e: unknown) {
+      setError(clerkErrorMessage(e, t));
+    }
+    setEmailMode('expanded');
   }
 
   // ─── Guest mode ─────────────────────────────────────────────────────────
@@ -350,15 +367,6 @@ export default function AuthScreen() {
           {error !== null && (
             <View style={styles.errorBanner}>
               <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-
-          {/* Magic link sent confirmation */}
-          {magicSent && (
-            <View style={styles.successBanner}>
-              <Text style={styles.successText}>
-                {t('auth.magicLinkSent')}
-              </Text>
             </View>
           )}
 
@@ -398,11 +406,12 @@ export default function AuthScreen() {
           {codeStep !== null ? (
             <View style={styles.emailForm}>
               <Text style={styles.codeHint}>
-                {t('auth.codeSent', { email: codeSentTo })}
+                {t(codeStep === 'emailCode' ? 'auth.codeSentMaybe' : 'auth.codeSent', { email: codeSentTo })}
               </Text>
               <TextInput
                 style={[styles.input, styles.codeInput]}
                 placeholder="123456"
+                accessibilityLabel={t('auth.codeLabel')}
                 placeholderTextColor={theme.colors.text.muted}
                 value={code}
                 onChangeText={(v) => { setCode(v.replace(/[^0-9]/g, '').slice(0, 6)); clearError(); }}
@@ -422,14 +431,34 @@ export default function AuthScreen() {
                 variant="primary"
               />
               <View style={styles.codeLinks}>
-                <TouchableOpacity onPress={handleResendCode} disabled={anyLoading} style={anyLoading && styles.dimmed}>
-                  <Text style={styles.magicLinkText}>{t('auth.resendCode')}</Text>
+                <TouchableOpacity
+                  onPress={handleResendCode}
+                  disabled={anyLoading || resendWait.left > 0}
+                  style={[styles.linkRow, (anyLoading || resendWait.left > 0) && styles.dimmed]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.linkText}>
+                    {resendWait.left > 0 ? t('auth.resendIn', { seconds: resendWait.left }) : t('auth.resendCode')}
+                  </Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={leaveCodeStep} disabled={anyLoading} style={anyLoading && styles.dimmed}>
-                  <Text style={styles.magicLinkText}>{t('auth.useDifferentEmail')}</Text>
+                <TouchableOpacity
+                  onPress={leaveCodeStep}
+                  disabled={anyLoading}
+                  style={[styles.linkRow, anyLoading && styles.dimmed]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.linkText}>{t('auth.useDifferentEmail')}</Text>
                 </TouchableOpacity>
               </View>
             </View>
+          ) : emailMode === 'reset' ? (
+            <PasswordResetForm
+              initialEmail={email}
+              disabled={anyLoading}
+              onBusy={(busy) => setLoading(busy ? 'reset' : null)}
+              onReset={handlePasswordReset}
+              onBack={(typed) => { setEmail(typed); setEmailMode('expanded'); clearError(); }}
+            />
           ) : emailMode === 'idle' ? (
             <AuthProviderButton
               label={t('auth.continueWithEmail')}
@@ -467,18 +496,25 @@ export default function AuthScreen() {
                 anyLoading={anyLoading}
                 variant="primary"
               />
+              <TouchableOpacity
+                onPress={() => { setEmailMode('reset'); clearError(); }}
+                disabled={anyLoading}
+                style={[styles.linkRow, anyLoading && styles.dimmed]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.linkText}>{t('auth.reset.link')}</Text>
+              </TouchableOpacity>
+              {emailCodeEnabled(clerk) && (
+                <TouchableOpacity
+                  onPress={handleEmailCode}
+                  disabled={anyLoading}
+                  style={[styles.linkRow, anyLoading && styles.dimmed]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.linkText}>{t('auth.emailMeCode')}</Text>
+                </TouchableOpacity>
+              )}
             </View>
-          )}
-
-          {/* Magic Link */}
-          {codeStep === null && (
-          <TouchableOpacity
-            onPress={handleMagicLink}
-            disabled={anyLoading}
-            style={[styles.magicLinkRow, anyLoading && styles.dimmed]}
-          >
-            <Text style={styles.magicLinkText}>{t('auth.sendMagicLink')}</Text>
-          </TouchableOpacity>
           )}
 
           {/* Divider */}
@@ -562,18 +598,6 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.medium,
     textAlign: 'center' as const,
   },
-  successBanner: {
-    backgroundColor: 'rgba(46,204,113,0.12)',
-    borderRadius: t.radius.sm,
-    padding: spacing[3],
-    borderWidth: 1,
-    borderColor: 'rgba(46,204,113,0.3)',
-  },
-  successText: {
-    color: '#66BB6A',
-    fontSize: t.typography.size['body-sm'],
-    textAlign: 'center' as const,
-  },
   emailForm: {
     gap: spacing[2],
   },
@@ -599,14 +623,15 @@ const createStyles = (t: AppTheme) => ({
   },
   codeLinks: {
     flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     justifyContent: 'space-between' as const,
-    paddingTop: spacing[1],
   },
-  magicLinkRow: {
+  linkRow: {
+    minHeight: 44,
     alignItems: 'center' as const,
-    paddingVertical: spacing[1],
+    justifyContent: 'center' as const,
   },
-  magicLinkText: {
+  linkText: {
     color: t.colors.text.link,
     fontSize: t.typography.size['body-sm'],
     fontWeight: t.typography.weight.medium,
