@@ -1,0 +1,260 @@
+{
+  "lines": [
+    {
+      "id": "n1",
+      "actor": "Rulo",
+      "action": "activate",
+      "card": "Yuriko, the Tiger's Shadow",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:0"
+    },
+    {
+      "id": "n2",
+      "actor": "Rulo",
+      "action": "trigger",
+      "card": "Yuriko, the Tiger's Shadow",
+      "target_card": "Force of Will",
+      "target_players": [
+        "Gabo",
+        "Faisan",
+        "Salomon"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:0"
+    },
+    {
+      "id": "n3",
+      "actor": "Salomon",
+      "action": "cast",
+      "card": "Teysa Karlov",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n4",
+      "actor": "Salomon",
+      "action": "cast",
+      "card": "Rhystic Study",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n5",
+      "actor": "Gabo",
+      "action": "cast",
+      "card": "Prossh, Skyraider of Kher",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n6",
+      "actor": "Gabo",
+      "action": "token",
+      "card": "Prossh, Skyraider of Kher",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": "Gabo",
+      "responds_to": "n5",
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n7",
+      "actor": "Salomon",
+      "action": "cast",
+      "card": "Path to Exile",
+      "target_card": "Prossh, Skyraider of Kher",
+      "target_players": [
+        "Gabo"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n8",
+      "actor": "Gabo",
+      "action": "cast",
+      "card": "Heroic Intervention",
+      "target_card": "Prossh, Skyraider of Kher",
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": "n7",
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n9",
+      "actor": "Faisan",
+      "action": "counter",
+      "card": "Swan Song",
+      "target_card": "Heroic Intervention",
+      "target_players": [
+        "Gabo"
+      ],
+      "result_owner": null,
+      "responds_to": "n8",
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n10",
+      "actor": "Faisan",
+      "action": "token",
+      "card": "Swan Song",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": "Salomon",
+      "responds_to": "n9",
+      "confidence": 0.5,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n11",
+      "actor": "Salomon",
+      "action": "resolve",
+      "card": "Path to Exile",
+      "target_card": "Prossh, Skyraider of Kher",
+      "target_players": [
+        "Gabo"
+      ],
+      "result_owner": null,
+      "responds_to": "n7",
+      "confidence": 0.8,
+      "part": "moment:2"
+    },
+    {
+      "id": "n12",
+      "actor": "Gabo",
+      "action": "cast",
+      "card": "Cyclonic Rift",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:2"
+    },
+    {
+      "id": "n13",
+      "actor": "Rulo",
+      "action": "attack",
+      "card": "Yuriko, the Tiger's Shadow",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:2"
+    },
+    {
+      "id": "n14",
+      "actor": "Rulo",
+      "action": "attack",
+      "card": "Ingenious Infiltrator",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:2"
+    },
+    {
+      "id": "n15",
+      "actor": "Rulo",
+      "action": "trigger",
+      "card": "Yuriko, the Tiger's Shadow",
+      "target_card": "Scourge of Fleets",
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:2"
+    },
+    {
+      "id": "n16",
+      "actor": "Gabo",
+      "action": "sacrifice",
+      "card": "Prossh, Skyraider of Kher",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:3"
+    },
+    {
+      "id": "n17",
+      "actor": "Salomon",
+      "action": "trigger",
+      "card": "Blood Artist",
+      "target_card": null,
+      "target_players": [
+        "Gabo"
+      ],
+      "result_owner": null,
+      "responds_to": "n16",
+      "confidence": 0.8,
+      "part": "paragraph:3"
+    },
+    {
+      "id": "n18",
+      "actor": "Rulo",
+      "action": "trigger",
+      "card": "Yuriko, the Tiger's Shadow",
+      "target_card": "Draco",
+      "target_players": [
+        "Gabo",
+        "Faisan",
+        "Salomon"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:3"
+    },
+    {
+      "id": "n19",
+      "actor": "Rulo",
+      "action": "trigger",
+      "card": "Yuriko, the Tiger's Shadow",
+      "target_card": "Mulldrifter",
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.6,
+      "part": "paragraph:3"
+    },
+    {
+      "id": "n20",
+      "actor": "Salomon",
+      "action": "concede",
+      "card": null,
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:3"
+    }
+  ]
+}

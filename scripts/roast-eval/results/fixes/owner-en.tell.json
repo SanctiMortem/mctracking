@@ -1,0 +1,84 @@
+{
+  "lines": [
+    {
+      "id": "n1",
+      "actor": "Salomon",
+      "action": "cast",
+      "card": "Path to Exile",
+      "target_card": "Beorn the Fierce",
+      "target_players": [
+        "Gabo"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "replaces": null
+    },
+    {
+      "id": "n2",
+      "actor": "Gabo",
+      "action": "cast",
+      "card": "a hexproof spell",
+      "target_card": "Beorn the Fierce",
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": "n1",
+      "replaces": null
+    },
+    {
+      "id": "n3",
+      "actor": "Faisan",
+      "action": "counter",
+      "card": "Swan Song",
+      "target_card": "a hexproof spell",
+      "target_players": [
+        "Gabo"
+      ],
+      "result_owner": null,
+      "responds_to": "n2",
+      "replaces": null
+    },
+    {
+      "id": "n4",
+      "actor": "Faisan",
+      "action": "token",
+      "card": "Swan Song",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": "Gabo",
+      "responds_to": "n3",
+      "replaces": null
+    },
+    {
+      "id": "n5",
+      "actor": "Salomon",
+      "action": "resolve",
+      "card": "Path to Exile",
+      "target_card": "Beorn the Fierce",
+      "target_players": [
+        "Gabo"
+      ],
+      "result_owner": null,
+      "responds_to": "n1",
+      "replaces": null
+    },
+    {
+      "id": "n6",
+      "actor": "Gabo",
+      "action": "tutor",
+      "card": "Path to Exile",
+      "target_card": "a basic",
+      "target_players": [],
+      "result_owner": "Gabo",
+      "responds_to": "n5",
+      "replaces": null
+    }
+  ],
+  "remove": [],
+  "causes": [
+    {
+      "event_id": "e1",
+      "source_player": "Gabo",
+      "source_card": "Swan Song"
+    }
+  ]
+}
