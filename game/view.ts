@@ -265,7 +265,7 @@ function withoutHidden<T>(x: T, shown: Record<string, unknown>): T {
  */
 function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unknown>): unknown {
   if (!pending || typeof pending !== 'object') return pending;
-  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown };
+  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown; pay?: unknown; unchecked?: unknown };
   const action = () => {
     const a = p.action!;
     if (viewer === null || a.seat !== viewer) {
@@ -279,6 +279,10 @@ function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unkn
     ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? withoutHidden(p.answers, shown) : [] } : {}),
     ...(p.action ? { action: action() } : {}),
     ...(p.held ? { held: withoutHidden(p.held, shown) } : {}),
+    // Mana asked for in the middle of a resolution is the payer's: for a card in a hand it would give away the cost.
+    // (One just turned over is still in the library on the table until the resolution is over.)
+    ...(p.pay ? { pay: viewer !== null && p.seat === viewer ? withoutHidden(p.pay, shown) : undefined } : {}),
+    ...(p.unchecked ? { unchecked: withoutHidden(p.unchecked, shown) } : {}),
     ...(p.under ? { under: pendingFor(p.under, viewer, shown) } : {}),
     // Taking the cast back is the engine's: the table as it was before it stays there. (Set: it can be taken back.)
     ...(p.back ? { back: { id: p.back.id, state: {}, undo: [] } } : {}),
