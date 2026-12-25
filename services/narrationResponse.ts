@@ -12,6 +12,13 @@ export function narrationWriteResponse(result: CorrectionResult): Response {
   if ('forbidden' in result) {
     return Response.json({ error: 'FORBIDDEN', message: 'Only players in this match can do that' }, { status: 403 });
   }
+  if ('needs_insist' in result) {
+    // Not stored: the recording, the log or the decks say otherwise. `checks` has one answer per fix sent.
+    return Response.json(
+      { error: 'CONTRADICTED', message: 'That is not what was recorded', details: { checks: result.needs_insist } },
+      { status: 409 },
+    );
+  }
   if ('invalid' in result) {
     return Response.json({ error: 'BAD_REQUEST', message: result.invalid }, { status: 400 });
   }

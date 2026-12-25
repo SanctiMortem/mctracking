@@ -147,6 +147,8 @@ export default function MatchDetailScreen() {
       </View>
 
       <FlatList
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         data={formattedEvents}
         keyExtractor={(e) => e.id}
         showsVerticalScrollIndicator={false}

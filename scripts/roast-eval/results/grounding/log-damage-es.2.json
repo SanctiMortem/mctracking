@@ -1,0 +1,16 @@
+{
+ "lines": [],
+ "remove": [],
+ "causes": [
+  {
+   "event_id": "e1",
+   "source_player": "Gabo",
+   "source_card": "Beorn the Fierce",
+   "check": {
+    "status": "contradicted",
+    "quote": "Rulo takes 5 commander damage from Raff Capashen, Ship's Mage",
+    "why": "El registro de la partida dice que esos 5 de daño de comandante a Rulo los hizo Raff Capashen, Ship's Mage."
+   }
+  }
+ ]
+}

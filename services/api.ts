@@ -48,6 +48,7 @@ export async function apiFetch<T = unknown>(
     throw Object.assign(new Error(error.message ?? error.error ?? `HTTP ${res.status}`), {
       status: res.status,
       code: error.error,
+      details: error.details,
     });
   }
 

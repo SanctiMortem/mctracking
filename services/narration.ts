@@ -34,24 +34,28 @@ import {
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
 import { db } from '@/services/db';
 import { canViewMatch } from '@/services/matches';
-import { deleteMatchTranscripts, hasMatchTranscript, purgeExpiredTranscripts } from '@/services/recordings';
+import { deleteMatchTranscripts, getRecapInput, hasMatchTranscript, purgeExpiredTranscripts, transcriptForCheck } from '@/services/recordings';
+import { type ShownDebate, showDebates, tapOf, touched, undoOf } from '@/services/recording/debates';
+import { type FixCheck, type SentFix, basisOf, groundFixes, parseCheck } from '@/services/recording/grounding';
 import {
+  type Correction,
   type ShownPlay,
   applyCorrections,
   parseCorrections,
   textEdits,
 } from '@/services/recording/plays';
 import {
+  deleteCorrections,
   deleteTextEdits,
   insertCorrections,
   loadPlays,
   rawPlays,
   saveDerivedPlays,
+  setCorrectionPatch,
   setRawPlays,
-  undoLastCorrection,
 } from '@/services/recording/playsStore';
 import { playQuotesForPublish, quotesForPublish } from '@/services/recording/publishQuotes';
-import { applyRulings } from '@/services/rulesCheck/types';
+import { matchRulings } from '@/services/rulesCheck/types';
 import { canPublishEarly, isReviewFinished, publishEarlyFrom } from '@/services/recording/transcriptRules';
 
 export type NarrationAnnotation = {
@@ -94,7 +98,7 @@ export type Narration = {
   // ── Review (RCP-003). Ids are the keys to flag a part with. ──
   paragraphs: RecapPart[];
   moments: RecapPart[];
-  debates: ({ id: string } & NarrationRulesDebate)[];
+  debates: ShownDebate[];
   /** Parts hidden by anyone. */
   hidden_count: number;
   /** Parts the caller hid, so they can bring them back. */
@@ -122,6 +126,8 @@ export type Narration = {
   corrections_count?: number;
   /** When the newest fix was made (the roast is older → "written before the fixes"). */
   corrected_at?: string | null;
+  /** What was taken out: a line or a debate that did not happen. `by` = '' for someone no longer there; `follows` = it went because of their fix. */
+  removed?: { id: string; kind: 'play' | 'debate'; play?: Pick<ShownPlay, 'actor' | 'action' | 'card'>; question?: string; by: string; follows?: boolean; can_undo: boolean }[];
   /** The caller has a fix they can undo. */
   can_undo_correction?: boolean;
   /** The newest change a player made to the recap text ("edited by Gabo"). Null = as the AI wrote it. */
@@ -154,7 +160,7 @@ type Flag = { kind: string; key: string; createdBy: string };
  * to flag it by. Pure, so it can be checked without a database.
  */
 export function visibleParts(
-  stored: { narrative: string; keyMoments: string[]; rulesDebates: NarrationRulesDebate[] },
+  stored: { narrative: string; keyMoments: string[]; rulesDebates: (NarrationRulesDebate & { id?: string })[] },
   flags: Pick<Flag, 'kind' | 'key'>[],
   edits: Map<string, { text: string; by: string | null }> = new Map(),
 ) {
@@ -174,7 +180,7 @@ export function visibleParts(
       .filter((m) => m.text && keep('moment', Number(m.id))),
     debates: stored.rulesDebates
       .map((d, i) => ({ id: String(i), ...d }))
-      .filter((d) => keep('debate', Number(d.id))),
+      .filter((d) => !hidden.has(`debate:${d.id}`)),
     isEventHidden: (eventId: string) => hidden.has(`event:${eventId}`),
   };
 }
@@ -353,7 +359,8 @@ async function buildNarration(
   const nameOf = new Map(access.seats.map((s) => [s.userId, s.name]));
   const named = stored.corrections.map((c) => ({ ...c, created_by: nameOf.get(c.created_by) ?? '' }));
   const edits = textEdits(named);
-  const parts = visibleParts(narration, flags, edits);
+  const { debates, removed: noDebate } = showDebates(narration.rulesDebates, named, stored.plays);
+  const parts = visibleParts({ ...narration, rulesDebates: debates }, flags, edits);
   const headline = edits.get('headline');
   const lastEdit = [...edits.values()].sort((a, b) => a.at.localeCompare(b.at)).at(-1);
   const original = rows.map((r) => ({
@@ -367,6 +374,9 @@ async function buildNarration(
   const overlay = applyCorrections({ plays: stored.plays, speakers: narration.speakers, annotations: original }, named);
   const hiddenPlay = new Set(flags.filter((f) => f.kind === 'play').map((f) => f.key));
   const lastFix = stored.corrections.at(-1)?.created_at ?? null;
+  const me = nameOf.get(userId) ?? null;
+  const undoable = (target: string) => access.canReview && mayUndo(tapOf(stored.corrections, target), userId, me, stored, narration, seatNames);
+  const gone = stored.corrections.filter((c) => c.kind === 'delete' && stored.plays.some((p) => p.id === c.target));
 
   return {
     status: narration.status === 'published' ? 'published' : 'draft',
@@ -381,7 +391,7 @@ async function buildNarration(
     annotations: overlay.annotations.filter((a) => !parts.isEventHidden(a.event_id)),
     paragraphs: parts.paragraphs,
     moments: parts.moments,
-    debates: parts.debates,
+    debates: (parts.debates as ShownDebate[]).map(({ fix_id, ...d }) => ({ ...d, ...(fix_id ? { can_undo: undoable(d.id) } : {}) })),
     hidden_count: flags.length,
     my_flags: flags
       .filter((f) => f.createdBy === userId)
@@ -398,15 +408,52 @@ async function buildNarration(
           created_at: roast.createdAt.toISOString(),
         }
       : null,
-    plays: overlay.plays.filter((p) => !hiddenPlay.has(p.id)),
+    plays: overlay.plays.filter((p) => !hiddenPlay.has(p.id)).map((p) => (p.corrected ? { ...p, can_undo: undoable(p.id) } : p)),
+    removed: [
+      ...gone
+        .filter((c) => !hiddenPlay.has(c.target))
+        .map((c) => {
+          const { actor, action, card } = stored.plays.find((p) => p.id === c.target)!;
+          return { id: c.target, kind: 'play' as const, play: { actor, action, card }, by: nameOf.get(c.created_by) ?? '', can_undo: undoable(c.target) };
+        }),
+      ...noDebate
+        .filter((d) => !flags.some((f) => f.kind === 'debate' && f.key === d.id))
+        .map((d) => ({ ...d, kind: 'debate' as const, can_undo: undoable(d.id) })),
+    ],
     corrections_available: stored.available,
     corrections_count: stored.corrections.length,
     corrected_at: lastFix,
     edited: lastEdit ? { by: lastEdit.by || null, at: lastEdit.at } : null,
     transcript_gone: !transcriptThere,
-    me: nameOf.get(userId) ?? null,
+    me,
     can_undo_correction: access.canReview && stored.corrections.some((c) => c.created_by === userId),
   };
+}
+
+/** A tap may be taken back by whoever made it, and by a player whose play or debate it changed. */
+function mayUndo(
+  tap: Correction[],
+  userId: string,
+  me: string | null,
+  stored: { plays: Parameters<typeof touched>[1]; corrections: Correction[] },
+  narration: Pick<typeof matchNarrations.$inferSelect, 'rulesDebates'>,
+  seatNames: string[],
+): boolean {
+  if (!tap.length) return false;
+  if (tap[0].created_by === userId) return true;
+  return !!me && playersTouched(tap, stored, narration, seatNames).includes(me);
+}
+
+function playersTouched(
+  tap: Correction[],
+  stored: { plays: Parameters<typeof touched>[1]; corrections: Correction[] },
+  narration: Pick<typeof matchNarrations.$inferSelect, 'rulesDebates'>,
+  seatNames: string[],
+): string[] {
+  const before = stored.corrections.filter((c) => !tap.includes(c));
+  const { plays } = applyCorrections({ plays: stored.plays, speakers: [], annotations: [] }, before);
+  const debates = showDebates(narration.rulesDebates, before, stored.plays).debates;
+  return touched(tap, plays, debates.map((d) => ({ id: d.id, text: `${d.question} ${d.argued ?? ''} ${d.outcome}` })), seatNames);
 }
 
 async function seatNamesOf(matchId: string): Promise<string[]> {
@@ -578,46 +625,114 @@ export async function reportNarrationPart(
 
 // ─── Fixes to "what happened" and the log causes (docs/ROAST_ACCURACY_DEC24.md) ──
 
-export type CorrectionResult = NarrationWriteResult | { unavailable: true };
+export type CorrectionResult = NarrationWriteResult | { unavailable: true } | { needs_insist: FixCheck[] };
 
-/**
- * A player of the match fixes a fact: a line's player or card, a deleted or added line, a voice,
- * a log cause, a part of the recap text. Stored as an overlay; nothing of the original is changed.
- * `body` may be one correction or a list (one tap: "this was Faisan" + "that voice is Faisan", or a
- * whole stack told in words + the recap parts it changes); one undo takes the whole tap back.
- *
- * Works on a published recap too, which stays published and says who edited it. On a draft, new
- * recap text starts the approvals again: they were for the old words.
- */
-export async function correctNarration(userId: string, matchId: string, body: unknown): Promise<CorrectionResult> {
+/** What a correction request says besides the fixes. */
+export interface CorrectOptions {
+  /** The player saw what contradicts it and wants it anyway. */
+  insist?: boolean;
+  /** This app version can show a contradiction and ask. Older ones cannot: theirs is stored and marked. */
+  asks?: boolean;
+}
+
+/** The fixes of a request, cleaned and held against what is known. */
+async function readFixes(userId: string, matchId: string, body: unknown) {
   const access = await loadAccess(userId, matchId);
-  if ('notFound' in access || !access.narration) return { notFound: true };
-  if (!access.canReview) return { forbidden: true };
+  if ('notFound' in access || !access.narration) return { stop: { notFound: true as const } };
+  if (!access.canReview) return { stop: { forbidden: true as const } };
+  const narration = access.narration;
 
   const seatNames = await seatNamesOf(matchId);
   const stored = await loadPlays(matchId, seatNames);
-  if (!stored.available) return { unavailable: true };
-  const shown = applyCorrections({ plays: stored.plays, speakers: access.narration.speakers, annotations: [] }, stored.corrections);
+  if (!stored.available) return { stop: { unavailable: true as const } };
+  const shown = applyCorrections({ plays: stored.plays, speakers: narration.speakers, annotations: [] }, stored.corrections);
   const logRows = (await db.execute(sql`select id from match_events where match_id = ${matchId}`)).rows as { id: string }[];
   const flags = await db
     .select({ kind: narrationFlags.kind, key: narrationFlags.key })
     .from(narrationFlags)
     .where(eq(narrationFlags.matchId, matchId));
-  const parts = visibleParts(access.narration, flags);
+  const { debates } = showDebates(narration.rulesDebates, stored.corrections, stored.plays);
+  const parts = visibleParts({ ...narration, rulesDebates: debates }, flags);
   const clean = parseCorrections(body, seatNames, {
     playIds: new Set(shown.plays.map((p) => p.id)),
     eventIds: new Set(logRows.map((e) => String(e.id))),
     partIds: new Set(['headline', ...parts.paragraphs.map((p) => `paragraph:${p.id}`), ...parts.moments.map((m) => `moment:${m.id}`)]),
+    debateIds: new Set(parts.debates.map((d) => d.id)),
   });
-  if (typeof clean === 'string') return { invalid: clean };
-  if (!(await insertCorrections(matchId, userId, clean))) return { unavailable: true };
-  await restartApprovals(access.narration, clean.map((c) => c.kind));
+  if (typeof clean === 'string') return { stop: { invalid: clean } };
+
+  const sent = Array.isArray(body) ? body : [body];
+  const fixes: SentFix[] = clean.map((c, i) => {
+    const check = parseCheck((sent[i] as { check?: unknown })?.check);
+    return { ...c, ...(check ? { check } : {}) };
+  });
+  const input = await getRecapInput(userId, matchId);
+  // Voices, recap text and debates written again after a fix say nothing new about the game.
+  const factual = fixes.filter((f) => f.kind !== 'speaker' && f.kind !== 'text' && !f.patch.follows);
+  const found =
+    'data' in input
+      ? groundFixes({
+          fixes: factual,
+          plays: shown.plays,
+          known: shown.plays.flatMap((p) => [p.card, p.target_card]).filter((c): c is string => !!c),
+          facts: input.data,
+          talk: narration.status === 'published' ? [] : await transcriptForCheck(matchId),
+        })
+      : factual.map(() => ({ status: 'unchecked' as const }));
+  const checks = new Map(factual.map((f, i) => [f, found[i]]));
+  return { narration, seats: access.seats, seatNames, stored, fixes, checks };
+}
+
+const publicCheck = ({ heard_at: _at, ...c }: FixCheck & { heard_at?: number }): FixCheck => c;
+
+/**
+ * The confirm step: what each fix rests on, before anything is stored. One answer per fix, in order;
+ * null for the ones that say nothing about the game (a voice, the recap text).
+ */
+export async function checkFixes(userId: string, matchId: string, body: unknown): Promise<{ checks: (FixCheck | null)[] } | CorrectionResult> {
+  const read = await readFixes(userId, matchId, body);
+  if ('stop' in read) return read.stop!;
+  return { checks: read.fixes.map((f) => (read.checks.has(f) ? publicCheck(read.checks.get(f)!) : null)) };
+}
+
+/**
+ * A player of the match fixes a fact: a line's player or card, a deleted or added line, a voice,
+ * a log cause, a rules debate, a part of the recap text. Stored as an overlay; nothing of the original
+ * is changed. `body` may be one correction or a list (one tap: "this was Faisan" + "that voice is
+ * Faisan", or a whole stack told in words + the recap parts it changes); one undo takes the whole tap back.
+ *
+ * Nothing that contradicts the recording, the log or the decks is stored without `insist`.
+ *
+ * Works on a published recap too, which stays published and says who edited it. On a draft, new
+ * recap text starts the approvals again, and a fix takes back the approval of the players it touches.
+ */
+export async function correctNarration(userId: string, matchId: string, body: unknown, { insist, asks }: CorrectOptions = {}): Promise<CorrectionResult> {
+  const read = await readFixes(userId, matchId, body);
+  if ('stop' in read) return read.stop!;
+  const { narration, seats, seatNames, stored, fixes, checks } = read;
+  const found = [...checks.values()];
+  const refused = found.find((c) => c.status === 'refused');
+  if (refused || (asks && !insist && found.some((c) => c.status === 'contradicted'))) {
+    return { needs_insist: fixes.map((f) => (checks.has(f) ? publicCheck(checks.get(f)!) : { status: 'unchecked' })) };
+  }
+
+  const rows = fixes.map((f) => ({ kind: f.kind, target: f.target, patch: { ...f.patch, ...(checks.has(f) ? basisOf(checks.get(f)!) : {}) } }));
+  if (!(await insertCorrections(matchId, userId, rows))) return { unavailable: true };
+  await restartApprovals(narration, rows.map((c) => c.kind));
+  if (narration.status !== 'published') {
+    const tap = rows.map((r, i): Correction => ({ ...r, id: String(i), created_by: userId, created_at: '' }));
+    const names = playersTouched(tap, stored, narration, seatNames);
+    const others = seats.filter((s) => s.userId !== userId && names.includes(s.name)).map((s) => s.userId);
+    if (others.length) {
+      await db.delete(narrationApprovals).where(and(eq(narrationApprovals.matchId, matchId), inArray(narrationApprovals.userId, others)));
+    }
+  }
   return fresh(userId, matchId);
 }
 
 /** New (or restored) recap text on a draft: everyone approves the words they now see. */
 async function restartApprovals(n: typeof matchNarrations.$inferSelect, kinds: string[]): Promise<void> {
-  if (n.status === 'published' || !kinds.includes('text')) return;
+  if (n.status === 'published' || !kinds.some((k) => k === 'text' || k.startsWith('debate'))) return;
   await db.delete(narrationApprovals).where(eq(narrationApprovals.matchId, n.matchId));
 }
 
@@ -645,23 +760,49 @@ export async function saveRulings(userId: string, matchId: string, body: unknown
   const access = await loadAccess(userId, matchId);
   if ('notFound' in access || !access.narration) return { notFound: true };
   if (!access.canReview) return { forbidden: true };
-  const rulesDebates = applyRulings(access.narration.rulesDebates, body);
-  if (!rulesDebates) return { invalid: 'no ruling matches a debate of this recap' };
-  if (access.narration.status !== 'published') {
+  const { narration } = access;
+  const stored = await loadPlays(matchId, await seatNamesOf(matchId));
+  const { debates } = showDebates(narration.rulesDebates, stored.corrections, stored.plays);
+  const rulings = matchRulings(debates, body, new Date().toISOString());
+  if (!rulings) return { invalid: 'no ruling matches a debate of this recap' };
+  if (narration.status !== 'published') {
     await db.delete(narrationApprovals).where(eq(narrationApprovals.matchId, matchId));
   }
   await db.delete(matchRoasts).where(eq(matchRoasts.matchId, matchId));
-  // updatedAt is left alone (it measures how long the draft was visible).
-  await db.update(matchNarrations).set({ rulesDebates }).where(eq(matchNarrations.matchId, matchId));
+  // A debate a player fixed keeps its ruling with the fix; the analysis' own keep theirs with the recap.
+  for (const d of debates) {
+    const fix = d.fix_id && rulings.has(d.id) ? stored.corrections.find((c) => c.id === d.fix_id) : undefined;
+    if (fix) await setCorrectionPatch(matchId, fix.id, { ...fix.patch, ruling: rulings.get(d.id) });
+  }
+  const fixed = new Set(debates.filter((d) => d.fix_id).map((d) => d.id));
+  if ([...rulings.keys()].some((id) => !fixed.has(id))) {
+    const rulesDebates = narration.rulesDebates.map((d, i) => {
+      const ruling = fixed.has(String(i)) ? undefined : rulings.get(String(i));
+      return ruling ? { ...d, ruling } : d;
+    });
+    // updatedAt is left alone (it measures how long the draft was visible).
+    await db.update(matchNarrations).set({ rulesDebates }).where(eq(matchNarrations.matchId, matchId));
+  }
   return fresh(userId, matchId);
 }
 
-/** "Undo my last fix". */
-export async function undoNarrationCorrection(userId: string, matchId: string): Promise<CorrectionResult> {
+/**
+ * "Undo my last fix", or with `target` the newest change of that line or debate: whoever made it may
+ * take it back, and so may a player whose own play or debate it changed. The whole tap goes, so the
+ * recap text it rewrote and the debates updated after it go back with it.
+ */
+export async function undoNarrationCorrection(userId: string, matchId: string, target?: string): Promise<CorrectionResult> {
   const access = await loadAccess(userId, matchId);
   if ('notFound' in access || !access.narration) return { notFound: true };
   if (!access.canReview) return { forbidden: true };
-  await restartApprovals(access.narration, await undoLastCorrection(matchId, userId));
+  const seatNames = await seatNamesOf(matchId);
+  const stored = await loadPlays(matchId, seatNames);
+  const tap = undoOf(stored.corrections, userId, target);
+  if (!tap.length) return fresh(userId, matchId);
+  const me = access.seats.find((s) => s.userId === userId)?.name ?? null;
+  if (!mayUndo(tap, userId, me, stored, access.narration, seatNames)) return { forbidden: true };
+  await deleteCorrections(matchId, tap.map((c) => c.id));
+  await restartApprovals(access.narration, tap.map((c) => c.kind));
   return fresh(userId, matchId);
 }
 

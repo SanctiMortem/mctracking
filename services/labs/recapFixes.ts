@@ -5,18 +5,21 @@
  *
  *  - "Tell it what really happened": a player writes it in their own words; Claude turns that into
  *    lines, each with its own player; the player confirms them; they are stored as fixes.
- *    What the player says wins. The decklists only fill blanks and raise a warning.
+ *    Each line is held against the recording while its text exists, and against the log and the decks
+ *    always (evidence.ts, services/recording/grounding.ts): what is contradicted needs "Apply anyway".
  *  - "Break the recap into lines": an older recap has only prose; Claude lists the plays the prose
  *    tells, marked as taken from the text. There the decklists do overrule (`checkPlays`): the prose
  *    is the AI's own earlier guess.
  *
  * Pure and unit-tested; recapFixesRun.ts makes the calls.
  */
+import { CHECK_SCHEMA, EVIDENCE_RULES, type Recording, readCheck, recordingText } from '@/services/labs/evidence';
 import { recapParts } from '@/services/labs/recapRewrite';
 import type { RoastLogLine } from '@/services/labs/roastPrompt';
+import type { ReportLanguage } from '@/services/labs/statsReportPrompt';
 import type { Narration, NarrationAnnotation } from '@/services/narration';
+import type { FixCheck, SentFix } from '@/services/recording/grounding';
 import {
-  type Correction,
   PLAY_ACTIONS,
   type Play,
   applyCorrections,
@@ -30,7 +33,7 @@ import {
 import type { RecapInput } from '@/services/recordings';
 
 export type Decks = Pick<RecapInput, 'players' | 'result'>;
-export type NewFix = Pick<Correction, 'kind' | 'target' | 'patch'>;
+export type NewFix = SentFix;
 
 const nullable = { type: ['string', 'null'] } as const;
 const LINE_FIELDS = {
@@ -56,7 +59,7 @@ const LINE_RULES = `How to write lines, in the order things happened:
 - A "tutor" line has as card the card that lets them search, and as target_card what they look for.
 - card and target_card: the English name as in the decklists. When only a description is known ("a hexproof spell", "a basic land", "ninjas"), that description in lower case; null when there is not even that.`;
 
-function decksText(input: Decks): string[] {
+export function decksText(input: Decks): string[] {
   const r = input.result;
   return [
     '# Players and decks',
@@ -78,21 +81,21 @@ function causesText(log: RoastLogLine[]): string[] {
 export const MAX_TELL_CHARS = 2000;
 
 export const TELL_SCHEMA = obj({
-  lines: { type: 'array', items: obj({ ...LINE_FIELDS, replaces: nullable }) },
-  remove: { type: 'array', items: { type: 'string' } },
-  causes: { type: 'array', items: obj({ event_id: { type: 'string' }, source_player: nullable, source_card: nullable }) },
+  lines: { type: 'array', items: obj({ ...LINE_FIELDS, replaces: nullable, check: CHECK_SCHEMA }) },
+  remove: { type: 'array', items: obj({ id: { type: 'string' }, check: CHECK_SCHEMA }) },
+  causes: { type: 'array', items: obj({ event_id: { type: 'string' }, source_player: nullable, source_card: nullable, check: CHECK_SCHEMA }) },
 });
 
-export const TELL_SYSTEM_PROMPT = `A player of a Magic: The Gathering Commander game corrects the AI-written recap of it, in their own words, in English or Spanish. Turn what they wrote into structured lines. They were there: what they say is the truth, also where the recap or the current lines say something else.
+export const TELL_SYSTEM_PROMPT = `A player of a Magic: The Gathering Commander game corrects the AI-written recap of it, in their own words, in English or Spanish. Turn what they wrote into structured lines, as they say it, also where the recap or the current lines say something else.
 
 ${LINE_RULES}
 
 Reading the player's words:
 - "I", "me", "yo", "mi" are the writer, whose name is given. Match nicknames and misspelled names to the players at the table.
 - Only lines for what they tell, plus what the rules make follow directly from it: a countered spell does nothing, so the spell it answered resolves; the resolved spell's own effect happens. Nothing else.
-- card: name it when they name it, or when their description ("a hexproof spell", "un counter") fits exactly one card that this player could have used, going by the recap, the current lines and that player's decklist together. Otherwise put their own short description in lower case, as they wrote it ("a hexproof spell", "a counterspell"), never a guess and never a card name used as a description. A player's name never goes in card.
+- card: name it when they name it, or when their description ("a hexproof spell", "un counter") fits exactly one card that this player could have used, going by the transcript, the recap, the current lines and that player's decklist together. Otherwise put their own short description in lower case, as they wrote it ("a hexproof spell", "a counterspell"), never a guess and never a card name used as a description. A player's name never goes in card.
 - If what they describe only works with one card (a counterspell that gave the other player a 2/2 Bird is Swan Song) and that card is in that player's decklist, name it.
-- actor null only when they do not say who and nothing else settles it.
+- actor null only when they do not say who and neither the transcript nor anything else settles it.
 - Wrong on one point does not mean wrong on all: if they only say who did NOT do something, fix that one point and leave the actor null unless the decklists settle it.
 
 Against the current lines (each has its id in brackets; there may be none):
@@ -102,9 +105,19 @@ Against the current lines (each has its id in brackets; there may be none):
 
 causes = log entries whose stated cause is wrong by what the player says, with the right player and card (null for what they do not say). Only entries listed in the input; usually none.
 
+${EVIDENCE_RULES}
+One "check" for each line, each removal (is it true that it did not happen?) and each cause. A line that only follows from another by the rules has that line's check.
+
 If the text tells nothing about the game that can be made into a line, return empty lists.`;
 
-export function buildTellMessage(narration: Narration, log: RoastLogLine[], input: Decks, words: string): string {
+export function buildTellMessage(
+  narration: Narration,
+  log: RoastLogLine[],
+  input: Decks & Pick<RecapInput, 'match' | 'events'>,
+  words: string,
+  rec: Recording,
+  language: ReportLanguage,
+): string {
   const plays = narration.plays ?? [];
   return [
     ...decksText(input),
@@ -114,6 +127,7 @@ export function buildTellMessage(narration: Narration, log: RoastLogLine[], inpu
     '# Current lines',
     ...(plays.length ? plays.map((p) => `[${p.id}] ${playLine(p)}`) : ['none']),
     ...causesText(log),
+    ...recordingText(input, rec, language),
     '',
     `# What ${narration.me ?? 'a player of the match'} says really happened${narration.me ? ` (the writer: "I" / "yo" is ${narration.me})` : ''}`,
     words.trim().slice(0, MAX_TELL_CHARS),
@@ -130,13 +144,15 @@ export type TellProposal = {
   lines: TellLine[];
   remove: string[];
   causes: { event_id: string; source_player: string | null; source_card: string | null }[];
+  /** What each fix rests on, by the line, removed line or log entry it is about. */
+  checks: Record<string, FixCheck>;
 };
 
 /**
  * The model's JSON → what the player is asked to confirm. Null = unreadable. Ids are final here: a
  * line that replaces one keeps its id, a new one gets `t<seed><n>`, and links follow.
  */
-export function parseTell(text: string, narration: Pick<Narration, 'plays' | 'annotations'>, log: RoastLogLine[], input: Decks, seed: string): TellProposal | null {
+export function parseTell(text: string, narration: Pick<Narration, 'plays' | 'annotations'>, log: RoastLogLine[], input: Decks, seed: string, rec: Recording = { talk: [], state: 'gone' }): TellProposal | null {
   let a: { lines?: unknown; remove?: unknown; causes?: unknown };
   try {
     a = JSON.parse(text);
@@ -182,9 +198,19 @@ export function parseTell(text: string, narration: Pick<Narration, 'plays' | 'an
     };
   });
   const events = new Set(log.map((l) => l.event_id).filter(Boolean));
+  const checks: Record<string, FixCheck> = {};
+  const note = (target: unknown, c: unknown) => {
+    const check = readCheck(c, rec);
+    if (check && typeof target === 'string') checks[target] = check;
+  };
+  lines.forEach((l, i) => note(l.id, raw[i].check));
+  const gone = (Array.isArray(a.remove) ? a.remove : []).map((r: any) => (typeof r === 'string' ? { id: r } : r)).filter((r: any) => current.has(r?.id) && !taken.has(r.id));
+  for (const r of gone) note(r.id, r.check);
+  for (const c of Array.isArray(a.causes) ? a.causes : []) if (events.has(c?.event_id)) note(c.event_id, c.check);
   return {
+    checks,
     lines,
-    remove: (Array.isArray(a.remove) ? a.remove : []).filter((r): r is string => typeof r === 'string' && current.has(r) && !taken.has(r)),
+    remove: [...new Set<string>(gone.map((r: any) => r.id))],
     causes: (Array.isArray(a.causes) ? a.causes : [])
       .filter((c: any) => c && events.has(c.event_id))
       .map((c: any) => ({ event_id: c.event_id as string, source_player: tablePlayer(c.source_player, names), source_card: typeof c.source_card === 'string' && c.source_card.trim() ? c.source_card.trim() : null }))
@@ -194,8 +220,10 @@ export function parseTell(text: string, narration: Pick<Narration, 'plays' | 'an
 
 export const isEmptyProposal = (p: TellProposal) => !p.lines.length && !p.remove.length && !p.causes.length;
 
-/** What "That's right" stores: one list, so one undo takes it all back. */
-export function proposalFixes(p: TellProposal, plays: Pick<Play, 'id'>[]): NewFix[] {
+/** What "That's right" stores: one list, so one undo takes it all back. A refused part is left out. */
+export function proposalFixes(all: TellProposal, plays: Pick<Play, 'id'>[]): NewFix[] {
+  const ok = (id: string) => all.checks[id]?.status !== 'refused';
+  const p = { lines: all.lines.filter((l) => ok(l.id)), remove: all.remove.filter(ok), causes: all.causes.filter((c) => ok(c.event_id)) };
   const out: NewFix[] = [];
   const order = plays.map((x) => x.id);
   // New lines told before the first replaced one go right before it.
@@ -220,6 +248,7 @@ export function proposalFixes(p: TellProposal, plays: Pick<Play, 'id'>[]): NewFi
       patch: { ...(c.source_player ? { source_player: c.source_player } : {}), ...(c.source_card ? { source_card: c.source_card } : {}) },
     });
   }
+  for (const f of out) if (all.checks[f.target]) f.check = all.checks[f.target];
   return out;
 }
 

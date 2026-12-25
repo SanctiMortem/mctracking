@@ -1,0 +1,11 @@
+{
+ "understood": true,
+ "question": "Salomon lanzó Fatal Push y Faisan quiso contrarrestarlo con Swan Song. ¿Fatal Push ya se había resuelto, o seguía en el stack y Swan Song todavía podía contrarrestarlo?",
+ "argued": "",
+ "outcome": "No se sabe qué decidió la mesa.",
+ "check": {
+  "status": "memory",
+  "quote": null,
+  "why": ""
+ }
+}

@@ -34,6 +34,8 @@ import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { ManaText } from './ManaText';
 import { useOutside } from './outside';
+import { draftKeyOf, drafts } from './questionDraft';
+import type { PassTurn } from './usePassTurn';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
@@ -45,6 +47,7 @@ import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
 import { seesFace } from './linked';
 import { attackOnMe } from './attackOnMe';
+import { optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
 import { nextStepSub, stepName } from './steps';
 
@@ -147,7 +150,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
  * chevron segment showing the pass setting (Auto, Targeted, Hold 1, Hold all): a tap pops the four
  * settings up above it, the way the zones button pops the piles (AUTO_PASS_DESIGN §9).
  */
-export function TurnButtons({ state, rules, small = true, compact, stacked, setting: withSetting = true }: { /** Room for the pass setting. */ setting?: boolean; /** The landscape column: the big button across, End turn and the pass setting side by side above it. */ stacked?: boolean; state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
+export function TurnButtons({ state, rules, small = true, compact, stacked, setting: withSetting = true, passTurn }: { /** "Pass this turn", in End turn's place on an opponent's turn (usePassTurn). */ passTurn?: PassTurn; /** Room for the pass setting. */ setting?: boolean; /** The landscape column: the big button across, End turn and the pass setting side by side above it. */ stacked?: boolean; state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // At a table, only the active player moves the turn on; the others pass priority.
@@ -174,7 +177,9 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
     if (late || !canAct({ table: state, overlay: snap.overlay }, rules.catalog.behaviourOf, SEAT)) rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
     else setConfirmEnd(true);
   };
-  const smallButton = !small ? null : oneByOne ? (
+  const smallButton = !small ? null : passTurn?.offered ? (
+        <TurnButton compact={compact} stacked={stacked} active={passTurn.on} label={tw(passTurn.on ? 'bar.passingTurn' : 'bar.passTurn')} a11y={tw(passTurn.on ? 'bar.passingTurnA11y' : 'bar.passTurnA11y')} onPress={passTurn.toggle} disabled={!passTurn.on && (!!asking || over)} />
+      ) : oneByOne ? (
         <TurnButton compact={compact} stacked={stacked} label={tw('bar.all', { n: items })} a11y={tw('bar.allA11y', { n: items })} onPress={pass} disabled={blocked} />
       ) : !table && items > 1 ? (
         // Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question.
@@ -1166,16 +1171,6 @@ export const PROMPT_SHOW_MS = 1000;
 
 const onBattlefield = (state: TableState, id: string) => state.players.some((p) => p.zones.battlefield.includes(id));
 
-/**
- * What the player picked in a question so far, kept while the question is set aside to look at the table (or its
- * sheet is mounted anew), and added to by tapping a choice on the table itself. One question at a time.
- */
-type Draft = { picked: string[]; away: string[]; num: string };
-const drafts = new Map<string, Draft>();
-export function draftKeyOf(snap: RulesControls['snap']): string | null {
-  const p = snap.pending;
-  return p && p.seat === SEAT ? `${p.kind}|${p.text}|${snap.stack.seq}` : null;
-}
 /** The cards on the table the pending question lets this phone pick (highlighted there), or null. */
 export function tableChoices(snap: RulesControls['snap']): Set<string> | null {
   const q = snap.pending?.seat === SEAT ? (snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
@@ -1193,12 +1188,12 @@ export function pickOnTable(snap: RulesControls['snap'], iid: string): boolean {
   return true;
 }
 
-export function QuestionPrompt({ state, rules, onTable, held }: { state: TableState; rules: RulesControls; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void; /** A board sheet (card menu, zone browser, stack list) is closing: wait for it (A-14, sheetSettle.ts). */ held?: boolean }) {
+export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state: TableState; rules: RulesControls; /** It is being answered on the table itself (useCombatPick): no sheet. */ onBoard?: boolean; /** Set the question aside and frame these cards on the table. */ onTable?: (iids: string[]) => void; /** A board sheet (card menu, zone browser, stack list) is closing: wait for it (A-14, sheetSettle.ts). */ held?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const pending = rules.snap.pending;
   const q = pending?.seat === SEAT ? (rules.snap.private[String(SEAT)]?.question as Question | undefined) : undefined;
   // Waits for every other engine sheet to be gone (rules.promptBlocked): iOS drops a Modal presented meanwhile.
-  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek && !held;
+  const visible = !!pending && pending.seat === SEAT && !rules.promptHidden && !rules.promptBlocked && !rules.peek && !held && !onBoard;
   const ctx = useMemo(() => (pending?.seat === SEAT ? promptContext(state, rules.snap, SEAT) : null), [state, rules.snap, pending]);
   // The plain list on the table is for a sheet that is NOT on screen, and the only sure sign of that is the
   // player pressing Answer (or the call bar) while the sheet counts as shown: a sheet on screen covers those.
@@ -1553,7 +1548,7 @@ export function OptionList({ options, state, answer }: { options: string[]; stat
         <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={`Search ${options.length} options`} placeholderTextColor={theme.colors.text.muted}
           autoCorrect={false} autoCapitalize="none" accessibilityLabel="Search the options" testID="option-search" />
       ) : null}
-      {shown.map((o) => <Row key={`${o.index}`} label={o.option} hint={long && o.mine ? 'in your deck' : undefined} onPress={() => answer(o.index)} />)}
+      {shown.map((o) => <Row key={`${o.index}`} label={optionWords(o.option)} hint={long && o.mine ? 'in your deck' : undefined} onPress={() => answer(o.index)} />)}
       {long && !list.length ? <Text style={styles.hint}>Nothing matches. Check the spelling.</Text> : null}
       {long && list.length > shown.length ? <Text style={styles.hint}>{`${list.length - shown.length} more: type to find one`}</Text> : null}
     </>

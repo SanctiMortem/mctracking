@@ -1,0 +1,24 @@
+{
+ "lines": [
+  {
+   "id": "n1",
+   "actor": "Salomon",
+   "action": "cast",
+   "card": "Fatal Push",
+   "target_card": "Raff Capashen, Ship's Mage",
+   "target_players": [
+    "Faisan"
+   ],
+   "result_owner": null,
+   "responds_to": null,
+   "replaces": "p1",
+   "check": {
+    "status": "memory",
+    "quote": null,
+    "why": ""
+   }
+  }
+ ],
+ "remove": [],
+ "causes": []
+}

@@ -6,7 +6,7 @@
  * 42P01 (undefined_table), which is caught, so no route 500s and the recap reads as before.
  * Logs ids only, never text (R-S3). Neon HTTP has no transactions: each write is one statement.
  */
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import { narrationCorrections, narrationPlays } from '@/db/schema';
 import { db } from '@/services/db';
@@ -121,18 +121,22 @@ export async function insertCorrections(
   }, false);
 }
 
-/** "Undo my last fix": everything the caller's newest tap stored. Returns the kinds it took back. */
-export async function undoLastCorrection(matchId: string, userId: string): Promise<string[]> {
-  return orOff(async () => {
-    const res = await db.execute(sql`
-      DELETE FROM narration_corrections
-      WHERE match_id = ${matchId} AND created_by = ${userId} AND created_at = (
-        SELECT max(created_at) FROM narration_corrections WHERE match_id = ${matchId} AND created_by = ${userId}
-      )
-      RETURNING kind
-    `);
-    return (res.rows as { kind: string }[]).map((r) => r.kind);
-  }, []);
+/** Take these fixes back; `undoOf` (debates.ts) says which ones one undo covers. */
+export async function deleteCorrections(matchId: string, ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  await orOff(async () => {
+    await db.delete(narrationCorrections).where(and(eq(narrationCorrections.matchId, matchId), inArray(narrationCorrections.id, ids)));
+  }, undefined);
+}
+
+/** What the rules say about a debate a player fixed: kept with that fix. */
+export async function setCorrectionPatch(matchId: string, id: string, patch: Correction['patch']): Promise<void> {
+  await orOff(async () => {
+    await db
+      .update(narrationCorrections)
+      .set({ patch: patch as Record<string, unknown> })
+      .where(and(eq(narrationCorrections.matchId, matchId), eq(narrationCorrections.id, id)));
+  }, undefined);
 }
 
 /** The stored plays as written (support deletion, publish scrub). */

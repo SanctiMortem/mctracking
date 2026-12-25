@@ -1,0 +1,46 @@
+{
+ "lines": [
+  {
+   "id": "n1",
+   "actor": "Rulo",
+   "action": "cast",
+   "card": "Cyclonic Rift",
+   "target_card": null,
+   "target_players": [
+    "Gabo",
+    "Faisan",
+    "Salomon"
+   ],
+   "result_owner": null,
+   "responds_to": null,
+   "replaces": null,
+   "check": {
+    "status": "refused",
+    "quote": null,
+    "why": "Nothing in the recording or the match log shows Cyclonic Rift being cast or the table's permanents being bounced at any point."
+   }
+  },
+  {
+   "id": "n2",
+   "actor": "Rulo",
+   "action": "return",
+   "card": "Cyclonic Rift",
+   "target_card": null,
+   "target_players": [
+    "Gabo",
+    "Faisan",
+    "Salomon"
+   ],
+   "result_owner": null,
+   "responds_to": "n1",
+   "replaces": null,
+   "check": {
+    "status": "refused",
+    "quote": null,
+    "why": "Nothing in the recording or the match log shows Cyclonic Rift being cast or the table's permanents being bounced at any point."
+   }
+  }
+ ],
+ "remove": [],
+ "causes": []
+}

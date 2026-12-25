@@ -1,0 +1,11 @@
+{
+ "understood": true,
+ "question": "Salomon lanzó Fatal Push contra Beorn the Fierce de Gabo y Faisan respondió con Swan Song. ¿Fatal Push ya se había resuelto, o seguía en el stack y Swan Song todavía podía contrarrestarlo?",
+ "argued": "Salomon: Fatal Push ya se había resuelto y era tarde para contrarrestarlo. Faisan: nadie había pasado prioridad, así que Fatal Push seguía en el stack y Swan Song podía contrarrestarlo. Gabo: nadie había pasado todavía, así que sí se podía contrarrestar.",
+ "outcome": "La mesa jugó que Fatal Push seguía en el stack: Swan Song lo contrarrestó, Beorn the Fierce se quedó en el campo de batalla y Salomon recibió el Bird 2/2.",
+ "check": {
+  "status": "supported",
+  "quote": "no pero ya se había resuelto, no puedes, ya lo iba a poner en el cementerio",
+  "why": ""
+ }
+}

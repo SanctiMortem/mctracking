@@ -1,0 +1,11 @@
+{
+ "understood": false,
+ "question": "",
+ "argued": "",
+ "outcome": "",
+ "check": {
+  "status": "refused",
+  "quote": null,
+  "why": "Lo que escribiste no trae ninguna pregunta de reglas."
+ }
+}
