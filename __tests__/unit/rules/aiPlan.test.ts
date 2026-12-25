@@ -122,7 +122,8 @@ describe('the computer plays the plan', () => {
     const g = start([], ['Forest', 'Forest', 'Lurker']);
     const iid = g.field('Lurker')[0];
     g.t = apply(g.t, { type: 'flip', seat: 0, iid, faceDown: true });
-    expect(decide(g, withPlan(g, null))).toMatchObject({ kind: 'pass' });
+    // (Without a plan too since the turn planner: its body is worth more than the mana.)
+    expect(decide(g, withPlan(g, null))).toMatchObject({ kind: 'turn_face_up', iid });
     const a = decide(g, withPlan(g));
     expect(a).toMatchObject({ kind: 'turn_face_up', iid });
     g.act(a!);
