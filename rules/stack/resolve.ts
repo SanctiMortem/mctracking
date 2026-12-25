@@ -2479,6 +2479,29 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     afterOwnTarget = savedOwn;
   });
 
+  /**
+   * 608.2d, 118.3: is this an instruction to act on something chosen in a public zone, or on "this" / "it", with not
+   * enough there that fits? (A hidden zone never says so: false.)
+   */
+  const nothingFor = (x: Effect, chooser: SeatId): boolean => {
+    if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce') return false;
+    const spec = x.what as ObjectSpec | undefined;
+    if (!spec?.quantifier) return false;
+    const zone = spec.zone ?? 'battlefield';
+    if (zone !== 'battlefield' && zone !== 'graveyard' && zone !== 'exile') return false;
+    // (Every counter it asks for: "remove two counters" isn't done with one. "All" and "any number" need one.)
+    const least = x.kind !== 'remove_counters' ? 0 : typeof x.amount === 'number' ? x.amount : x.amount === 'all' || x.amount === 'any_number' ? 1 : amount(x.amount) ?? 0;
+    const able = (iid: string) => x.kind !== 'remove_counters' || countersNow(iid, x.counter) >= least;
+    if (spec.quantifier === 'this' || spec.quantifier === 'that') {
+      const outer = effectKind;
+      effectKind = x.kind;
+      try { const it = objects(spec, -1, chooser); return !!it && !it.some(able); } finally { effectKind = outer; }
+    }
+    if (spec.quantifier !== 'a' && spec.quantifier !== 'chosen' && spec.quantifier !== 'another') return false;
+    const n = typeof spec.count === 'number' ? spec.count : 1;
+    const there = zone === 'battlefield' ? table.players.flatMap((p) => p.zones.battlefield).filter((c) => zoneNow(c) === 'battlefield') : table.players.flatMap((p) => cardsIn(p.seat, zone));
+    return there.filter((c) => !((spec.quantifier === 'another' || spec.notThis) && c === item.source.iid) && fits(c, { ...spec, quantifier: 'a', zone }, chooser) && able(c)).length < n;
+  };
   // The goldfish (a solo table's dummy opponent) only takes damage and loses life: it has no hand, library or permanents.
   let effectKind = '';
   const players = (w: Who, i: number): SeatId[] | null => {
@@ -3467,6 +3490,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
           if (!able) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         }
+        // The same of a card or permanent to move or to take counters from: with none that fits, there is no choice to offer.
+        if (first && nothingFor(first, who[0])) { tally.did = false; if (e.ifNot) run(e.ifNot, false); return; }
         // "Put it on the bottom?": "it" named when it is one card everyone may see (revealed by this item, or in a public
         // zone); every number the engine knows now said as a number ("mana value less than 5").
         const thatEff = e.effects.find((x) => objectOf(x)?.quantifier === 'that');
@@ -4297,6 +4322,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const spec = (e.what ?? (e as unknown as { from?: ObjectSpec }).from) as ObjectSpec | undefined;
         const iids = spec ? objects(spec, i) : null;
         if (iids === null) return manual(`remove ${e.amount === 'all' ? 'all' : e.amount === 'any_number' ? 'any number of' : amountWords(e.amount)} ${e.counter} counter(s)`);
+        // "If you do" (118.12): done when every counter it says came off as many objects as it says.
+        const took: number[] = [];
+        const done = (each: number) => { tally.did = took.filter((k) => k >= each).length >= (['a', 'chosen', 'another'].includes(spec!.quantifier) && typeof spec!.count === 'number' ? Math.max(1, spec!.count) : 1); };
         if (e.amount === 'any_number') {
           // "Remove any number of counters from …": how many of each kind is the controller's choice.
           for (const iid of iids) {
@@ -4306,9 +4334,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               const a = ask({ kind: 'number', seat: me, text: `${seatName(me)}: ${srcName} — remove how many ${k} counters from ${objInfo(table, iid)?.name || 'it'}? (it has ${have})`, ask: askKey('removeHowMany', { counter: k, card: objInfo(table, iid)?.name || word('it'), x: have }, { src: srcName }) });
               if (typeof a !== 'number') { manual(`remove any number of ${k} counters from ${objInfo(table, iid)?.name || 'it'}`); continue; }
               const take = Math.max(0, Math.min(have, Math.floor(a)));
-              if (take) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -take });
+              if (take) { took.push(take); out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -take }); }
             }
           }
+          done(1);
           return;
         }
         const n = e.amount === 'all' ? Infinity : amount(e.amount);
@@ -4320,14 +4349,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const a = ask({ kind: 'choose_option', seat: me, options: kinds, text: `${seatName(me)}: remove which counter from ${objInfo(table, iid)?.name || 'it'}?`, ask: askKey('counterFrom', { card: objInfo(table, iid)?.name || word('it') }) });
             if (a === undefined) { manual(`remove ${n} counter(s) of your choice`); continue; }
             const k = kinds[a as number] ?? kinds[0];
+            took.push(Math.min(n, countersNow(iid, k)));
             out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -Math.min(n, countersNow(iid, k)) });
             continue;
           }
+          let off = 0;
           for (const k of kinds) {
             const take = Math.min(n, countersNow(iid, k));
             if (take > 0) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -take });
+            off += take;
           }
+          took.push(off);
         }
+        done(n === Infinity ? 1 : n);
         return;
       }
       case 'move_counters': {

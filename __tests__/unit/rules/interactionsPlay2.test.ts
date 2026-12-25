@@ -98,3 +98,50 @@ describe('P2-01: "whenever … dies, exile it" (400.7e, 603.6c)', () => {
     expect(names(g, 0, 'graveyard')).toEqual([]);
   });
 });
+
+describe('P2-02: "you may … . If you do" (118.12, 608.2d)', () => {
+  const draw: Ability['kind'] = 'triggered';
+  const mayTake = (what: object, amount = 1): Ability[] => [{ kind: draw, event: { on: 'cast', what: { quantifier: 'a', noun: 'spell' }, who: 'you' }, effects: [{ kind: 'may', who: 'you', effects: [{ kind: 'remove_counters', what, counter: 'hit', amount }], ifDo: [{ kind: 'gain_life', who: 'you', amount: 5 }] }] } as Ability];
+  const CARDS = { ...BASE, Quill: ['Artifact', '', undefined, 1, '{1}'] as CardSpec, Tooth: ['Artifact', '', undefined, 1, '{1}'] as CardSpec };
+  const cast = (g: LiveTable) => settle(g.act({ kind: 'cast', seat: 0, iid: g.hand('Elf'), pay: { self: true } }));
+
+  it('no card with such a counter: not asked, nothing gained', () => {
+    const g = table(CARDS, [['Quill', 'Elf', 'Bear'], []], [], { Quill: mayTake({ quantifier: 'chosen', noun: 'card', zone: 'exile', owner: 'you', hasCounter: 'hit' }) }).put(0, 'Quill').act({ kind: 'start' });
+    cast(g);
+    expect(asked).toEqual([]);
+    expect(g.t.players[0].life).toBe(40);
+  });
+
+  it('with one: asked, the counter comes off, and what follows happens', () => {
+    const g = table(CARDS, [['Quill', 'Elf', 'Bear'], []], [], { Quill: mayTake({ quantifier: 'chosen', noun: 'card', zone: 'exile', owner: 'you', hasCounter: 'hit' }) }).put(0, 'Quill').act({ kind: 'start' });
+    const bear = g.hand('Bear');
+    by(g, 0, { type: 'move', seat: 0, iids: [bear], to: 'exile' }, { type: 'counter', seat: 0, iid: bear, kind: 'hit', delta: 1 });
+    cast(g);
+    expect(asked).toHaveLength(1);
+    expect(g.t.cards[bear].counters.hit ?? 0).toBe(0);
+    expect(g.t.players[0].life).toBe(45);
+  });
+
+  it('two counters asked for, one there: not done', () => {
+    const g = table(CARDS, [['Quill', 'Elf'], []], [], { Quill: mayTake({ quantifier: 'this' }, 2) }).put(0, 'Quill').act({ kind: 'start' });
+    by(g, 0, { type: 'counter', seat: 0, iid: g.field('Quill')[0], kind: 'hit', delta: 1 });
+    cast(g);
+    expect(asked).toEqual([]);
+    expect(g.t.players[0].life).toBe(40);
+    expect(g.t.cards[g.field('Quill')[0]].counters.hit).toBe(1);
+  });
+
+  it('"return another creature you control": with no other, not asked and no "if you do"', () => {
+    const bounce = [{ kind: 'triggered', event: { on: 'cast', what: { quantifier: 'a', noun: 'spell' }, who: 'you' }, effects: [{ kind: 'may', who: 'you', effects: [{ kind: 'bounce', what: { quantifier: 'another', controller: 'you', types: ['creature'] }, to: 'hand' }], ifDo: [{ kind: 'gain_life', who: 'you', amount: 5 }] }] }] as Ability[];
+    const g = table({ ...CARDS, Tooth: ['Creature — Cat', '', ['4', '3'], 4, '{2}{G}{G}'] }, [['Tooth', 'Elf'], ['Bear']], [], { Tooth: bounce }).put(0, 'Tooth').put(1, 'Bear').act({ kind: 'start' });
+    cast(g);
+    expect(asked).toEqual([]);
+    expect(g.t.players[0].life).toBe(40);
+  });
+
+  it('the question says where the card is and whose, in both languages', () => {
+    const what = { quantifier: 'chosen', noun: 'card', zone: 'exile', owner: 'that_player', hasCounter: 'hit' } as const;
+    expect(specWords(what)).toBe('a card that player owns in exile with a hit counter on it');
+    expect(effectsEs({ effects: [{ kind: 'remove_counters', what, counter: 'hit', amount: 1 }] })).toBe('quitar un contador hit de una carta del exilio propiedad de ese jugador con un contador hit');
+  });
+});

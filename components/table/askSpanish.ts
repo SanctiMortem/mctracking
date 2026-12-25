@@ -54,7 +54,7 @@ function place(s: ObjectSpec, zoned: string | null, env: Env): string {
   const holder = s.controller && s.controller !== 'any' ? s.controller : s.owner && s.owner !== 'any' ? s.owner : undefined;
   const yours = !!holder && reads(holder, env);
   if (zoned === 'library') return '';
-  if (zoned === 'exile') return ' del exilio';
+  if (zoned === 'exile') return ` del exilio${!s.owner || s.owner === 'any' ? '' : reads(s.owner, env) ? ' de tu propiedad' : ` propiedad de ${whose(s.owner, env)}`}`;
   if (zoned) return !ZONE_YOURS[zoned] ? no() : yours ? ` de tu ${ZONE_YOURS[zoned]}` : !holder ? (zoned === 'hand' ? '' : ' de un cementerio') : `${zoned === 'hand' ? ' de la mano' : ' del cementerio'} de ${whose(holder, env)}`;
   if (s.controller && s.controller !== 'any') return yours ? ' que controlas' : ` que controla ${whose(s.controller, env)}`;
   return s.owner && s.owner !== 'any' ? (yours ? ' de tu propiedad' : no()) : '';

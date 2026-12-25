@@ -92,7 +92,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const card = several ? 'cards' : 'card';
   const yours = holder === 'you';
   const theirs = holder === 'that_player' ? "that player's" : holder === 'target_player' ? "target player's" : 'a';
-  const where = s.zone === 'hand' && zoned ? ` ${card}${named} from ${yours ? 'your' : theirs === 'a' ? "a player's" : theirs} hand` : s.zone === 'graveyard' ? ` ${card}${named} from ${yours ? 'your' : theirs} graveyard` : s.zone === 'library' || s.zone === 'exile' ? ` ${card}${named}` : '';
+  const where = s.zone === 'hand' && zoned ? ` ${card}${named} from ${yours ? 'your' : theirs === 'a' ? "a player's" : theirs} hand` : s.zone === 'graveyard' ? ` ${card}${named} from ${yours ? 'your' : theirs} graveyard` : s.zone === 'exile' && s.owner && s.owner !== 'any' ? ` ${card}${named}${yours ? ' you own' : holder === 'that_player' ? ' that player owns' : holder === 'target_player' ? ' target player owns' : ''} in exile` : s.zone === 'library' || s.zone === 'exile' ? ` ${card}${named}` : '';
   const each = s.countAmount !== undefined && !many ? `, where X is ${amountWords(s.countAmount)}` : '';
   return `${q}${body}${where || named}${where ? '' : who}${stat}${each}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').replace(/\bcard cards\b/, 'cards').replace(/\bspell cards?\b/, several ? 'spells' : 'spell').trim();
 }
