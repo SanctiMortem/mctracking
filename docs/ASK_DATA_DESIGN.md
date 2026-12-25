@@ -13,7 +13,7 @@ One optional field beside `text`, plain JSON, in `components/table/askData.ts` (
 
 ```ts
 type AskParam = string | number | { w: string } | { all: AskParam[]; or?: boolean };
-interface Ask { key: string; p?: Record<string, AskParam>; who?: string }
+interface Ask { key: string; p?: Record<string, AskParam>; who?: string; src?: string }
 
 // text: "Gabo: Looting — discard 2"
 ask: { key: 'discardFor', p: { card: 'Looting', n: 2 } }
@@ -23,6 +23,7 @@ ask: { key: 'discardFor', p: { card: 'Looting', n: 2 } }
 - A string or number is shown as it is: card names, player names, mana such as `{2}{G}`. Card names are never translated.
 - `{ w }` is a word with a translation (`table.askq.w.<w>`): a zone, a colour, a door. `{ all }` is a list, joined with "and" or "or" in the language.
 - `who` only when the player asked is not the one the phone belongs to; the phone never writes "You:" in front.
+- `src` is the card that asks, written in front ("Lab Looter — discard a card"). As a spell or ability resolves, the engine puts it before every question that doesn't name its card already (`named` in `rules/stack/resolve.ts`), so `askOf` reads any sentence it knows with a card's name in front.
 
 Rules for the engine:
 

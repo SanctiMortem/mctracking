@@ -451,7 +451,7 @@ describe('pay-10: the words of the question', () => {
     const debt = onCreature('Lab Debt', [{ kind: 'may', who: 'you', effects: [{ kind: 'pay', who: 'you', costs: [{ kind: 'mana', mana: '{1}' }] }], ifNot: [{ kind: 'lose_game', who: 'you' }] }]);
     const d = scene([{ hand: ['Lab Elf'], battlefield: ['Lab Debt', 'Island'], library: lib }, { library: lib }], [debt.def], undefined, [], debt.behaviour);
     d.cast('Lab Elf');
-    expect(untilAsked(d)).toMatchObject({ text: 'You: Lab Debt — pay {1}? If not: lose the game', buys: { pay: false } });
+    expect(untilAsked(d)).toMatchObject({ text: 'You: Lab Debt — pay {1}? If not: you lose the game', buys: { pay: false } });
     const thirst = scene([{ hand: ['Thirst for Meaning', 'Lab Shrine', 'Island'], library: lib }, { library: lib }]);
     thirst.cast('Thirst for Meaning');
     expect(untilAsked(thirst)?.text).toMatch(/Thirst for Meaning — discard an enchantment card\? If not: /);

@@ -9,8 +9,9 @@ import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffec
 import { charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
-import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, offTheBattlefield, rememberedTable, rememberTable, type ObjInfo, type Perspective } from './objects';
 import type { BehaviourOf, EngineView } from './run';
+import { oncePerMoment } from './viewCache';
 
 export interface ActiveStatic {
   sourceIid: string;
@@ -58,6 +59,18 @@ export const effectTimestamp = (seq: number): number => seq * 100;
  * `includeUncertain` lists those too, marked `certain: false`, for telling the players about them.
  */
 export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain = false): ActiveStatic[] {
+  if (includeUncertain) return listStatics(view, behaviourOf, true);
+  // Asked for several times about the same moment (the layers, the trigger detector, costs, combat): worked out once.
+  return [...certainStatics(view, behaviourOf)];
+}
+const certainStatics = oncePerMoment((view, behaviourOf) => {
+  // The answer is kept: its conditions ("of the chosen type", "enchanted") read this table, not the one picked up last.
+  const last = rememberedTable();
+  rememberTable(view.table);
+  try { return listStatics(view, behaviourOf, false); } finally { if (last) rememberTable(last); }
+});
+
+function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain: boolean): ActiveStatic[] {
   const out: ActiveStatic[] = [];
   const { table, overlay } = view;
   for (const p of table.players) {
@@ -77,7 +90,7 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
           if (a.door !== undefined && zone === 'battlefield' && c.chosen?.[`door${a.door}`] !== '1') continue;
           let certain = true;
           if (a.condition !== undefined) {
-            const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, memory: overlay.memory });
+            const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, get memory() { return overlay.memory; } });
             if (ok === false) continue;
             if (ok === null) { if (!includeUncertain) continue; certain = false; }
           }
@@ -97,7 +110,7 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
     const ks = new Set(printedKeywords(table, behaviourOf, iid).map((k) => k.toLowerCase()));
     for (const [k, n] of Object.entries(c.counters)) if (n > 0) ks.add(k.toLowerCase());
     const plain = objInfo(table, iid);
-    for (const s of own) if (s.effect.kind === 'grant_all' && s.certain && s.effect.what.noun !== 'spell' && (s.effect.what.zone ?? 'battlefield') === 'battlefield' && plain && covers(s.effect.what, plain, s) === true) {
+    for (const s of own) if (s.effect.kind === 'grant_all' && s.certain && s.effect.what.noun !== 'spell' && !offTheBattlefield(s.effect.what) && plain && covers(s.effect.what, plain, s) === true) {
       if (s.effect.removeAll) ks.clear();
       for (const k of s.effect.remove ?? []) ks.delete(k.toLowerCase());
       for (const k of s.effect.keywords) ks.add(k.toLowerCase());
@@ -183,19 +196,15 @@ const lostAt = (chars: CharsOf) => (iid: string): number | undefined => {
  * which works out who lost what) uses this, never `activeStatics`.
  */
 export function liveStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain = false): ActiveStatic[] {
-  // Asked many times per table state (every counter, every draw, every menu row): worked out once.
-  const byOverlay = liveCache.get(view.table) ?? new WeakMap<object, Map<BehaviourOf, ActiveStatic[][]>>();
-  liveCache.set(view.table, byOverlay);
-  const byB = byOverlay.get(view.overlay) ?? new Map<BehaviourOf, ActiveStatic[][]>();
-  byOverlay.set(view.overlay, byB);
-  const slot = byB.get(behaviourOf) ?? [];
-  byB.set(behaviourOf, slot);
-  const k = includeUncertain ? 1 : 0;
-  if (slot[k]) return slot[k];
-  const lost = lostAt(charsFor(view, behaviourOf));
-  return (slot[k] = activeStatics(view, behaviourOf, includeUncertain).filter((s) => staticStands(s, lost)));
+  // Asked many times per table state (every counter, every draw, every menu row): worked out once per moment.
+  return includeUncertain ? liveWithDoubts(view, behaviourOf) : liveCertain(view, behaviourOf);
 }
-const liveCache = new WeakMap<object, WeakMap<object, Map<BehaviourOf, ActiveStatic[][]>>>();
+const standing = (includeUncertain: boolean) => oncePerMoment((view, behaviourOf) => {
+  const lost = lostAt(charsFor(view, behaviourOf));
+  return activeStatics(view, behaviourOf, includeUncertain).filter((s) => staticStands(s, lost));
+}, (view) => rememberTable(view.table)); // (as working out the cards does)
+const liveCertain = standing(false);
+const liveWithDoubts = standing(true);
 
 /** Replacement effects that count right now: none from a permanent that lost all its abilities (613.1f). */
 export function liveReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
@@ -221,15 +230,24 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
 }
 
 /** Does a static's object filter cover `obj`? `this` means its source. */
-export function covers(spec: ObjectSpec | undefined, obj: ObjInfo, s: { sourceIid: string; controller: SeatId; attachedTo?: string | null }): boolean | null {
+export function covers(spec: ObjectSpec | undefined, obj: ObjInfo, s: { sourceIid: string; controller: SeatId; attachedTo?: string | null }, amount?: Perspective['amount']): boolean | null {
   if (!spec) return true;
   // "equipped creature", "enchanted creature": the permanent the source is attached to.
   if (spec.quantifier === 'equipped' || spec.quantifier === 'enchanted') {
     if (!s.attachedTo || obj.iid !== s.attachedTo) return false;
-    return fitsObject({ ...spec, quantifier: 'a' }, obj, { controller: s.controller, sourceIid: s.sourceIid });
+    return fitsObject({ ...spec, quantifier: 'a' }, obj, { controller: s.controller, sourceIid: s.sourceIid, amount });
   }
-  const q = spec.quantifier === 'each' || spec.quantifier === 'a' || spec.quantifier === 'one_or_more' ? 'a' : spec.quantifier;
-  return fitsObject({ ...spec, quantifier: q }, obj, { controller: s.controller, sourceIid: s.sourceIid });
+  // `amount` works out a number the filter compares with ("power less than this creature's"): without it, unknown.
+  return fitsObject(perObject(spec), obj, { controller: s.controller, sourceIid: s.sourceIid, amount });
+}
+
+/** "Each creature …" as a description of one object, kept per description (asked for every permanent on every look). */
+const perObjectCache = new WeakMap<ObjectSpec, ObjectSpec>();
+function perObject(spec: ObjectSpec): ObjectSpec {
+  if (spec.quantifier !== 'each' && spec.quantifier !== 'one_or_more') return spec;
+  let one = perObjectCache.get(spec);
+  if (!one) { one = { ...spec, quantifier: 'a' }; perObjectCache.set(spec, one); }
+  return one;
 }
 
 /**
@@ -246,7 +264,7 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   const kept = (ts: number) => !chars.noAbilities || (chars.lostAbilitiesAt !== undefined && ts >= chars.lostAbilitiesAt);
   const extra: Ability[] = [];
   for (const s of liveStatics(view, behaviourOf)) {
-    if (s.effect.kind === 'grant_all' && (s.effect.what.zone ?? 'battlefield') === 'battlefield' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
+    if (s.effect.kind === 'grant_all' && !offTheBattlefield(s.effect.what) && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }

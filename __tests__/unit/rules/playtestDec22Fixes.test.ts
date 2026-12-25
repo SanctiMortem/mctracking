@@ -114,7 +114,7 @@ describe('questions name their subject', () => {
     setup(g, { type: 'move', seat: 0, iids: [g.hand('Shin')], to: 'battlefield' }, { type: 'move', seat: 1, iids: [g.hand('Ogre', 1)], to: 'battlefield' });
     g.act({ kind: 'start' });
     const asked = throughCombat(g, 'Shin', (q, seat) => (q.kind === 'choose_objects' ? (seat === 1 ? [] : q.among.slice(0, 1)) : true));
-    expect(asked.join('\n')).toMatch(/Shin — return target creature to its owner's hand \(target: Ogre\)\?/);
+    expect(asked.join('\n')).toMatch(/Shin — return target creature that player controls to its owner's hand \(target: Ogre\)\?/);
     expect(g.t.players[1].zones.hand.map((i) => g.t.defs[g.t.cards[i].defId].name)).toContain('Ogre');
   });
 
@@ -237,9 +237,18 @@ describe('the computer checks for a legal target first (601.2c, 602.2b)', () => 
     const haven = g.field('Haven')[0];
     const tries = (t: LiveTable) => { const p = new AiPlayer(0, t.behaviourOf); const out: unknown[] = []; for (let i = 0; i < 3; i++) { const a = p.decide(viewFor(t.t, 0)); out.push(a); if (!a || a.kind !== 'activate') break; p.noteRefusal(`act:${a.iid}:${a.index}`, t.t.turn); } return out; };
     expect(tries(g)).not.toContainEqual(expect.objectContaining({ kind: 'activate', iid: haven }));
-    const h = table(CARDS, [['Haven', 'Elf'], []], RECORDS, false);
-    h.put(0, 'Haven', 'Elf');
+    // With one: not in a main phase, where the boost does nothing, but once the 1/1 is blocked and it wins the fight.
+    const h = table(CARDS, [['Haven', 'Elf'], ['Bear']], RECORDS, false);
+    h.put(0, 'Haven', 'Elf'); h.put(1, 'Bear');
     h.act({ kind: 'start', flow: 'auto' } as never);
+    expect(tries(h)).not.toContainEqual(expect.objectContaining({ kind: 'activate' }));
+    const [elf] = h.field('Elf'), [bear] = h.field('Bear', 1);
+    for (let i = 0; i < 40 && !(h.t.step === 'declare_blockers' && h.snap.stack.priority === 0 && !h.snap.pending); i++) {
+      const q = h.snap.pending;
+      const seat = q?.seat ?? h.snap.stack.priority ?? 0;
+      h.act(q ? { kind: 'answer', seat, answer: seat ? (/block/i.test(q.text ?? '') ? [bear] : true) : [elf] } as never : { kind: 'pass', seat } as never);
+    }
+    expect(h.t.step).toBe('declare_blockers');
     expect(tries(h)).toContainEqual(expect.objectContaining({ kind: 'activate', iid: h.field('Haven')[0] }));
   });
 });

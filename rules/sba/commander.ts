@@ -121,9 +121,13 @@ function visible(state: TableState, card: CardInstance, def: CardDef): { name: s
   return { name: face?.name ?? def.name, typeLine: face?.typeLine ?? def.typeLine ?? '' };
 }
 
+/** A pattern per card type asked for (every permanent is asked about several of them at each check). */
+const typeWords = new Map<string, RegExp>();
 function isType(typeLine: string, type: string): boolean {
   // Only the part before the dash holds card types and supertypes.
-  return new RegExp(`\\b${type}\\b`).test(typeLine.split(/ — | - /)[0]);
+  let word = typeWords.get(type);
+  if (!word) { word = new RegExp(`\\b${type}\\b`); typeWords.set(type, word); }
+  return word.test(typeLine.split(/ — | - /)[0]);
 }
 
 /** Printed toughness plus +1/+1 and -1/-1 counters; null when unknown or not a plain number ("*", "1+*"). */

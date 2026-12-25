@@ -17,6 +17,8 @@ export interface SavedSolo {
   savedAt: string;
   state: TableState;
   log: LogLine[];
+  /** Against the computer: this game's debug log on this phone (soloLog.ts), to go on with it. */
+  logId?: string;
 }
 
 /** Where saves go: files by default; tests may swap in their own. */
@@ -81,12 +83,12 @@ export async function loadSoloGame(deckId: string): Promise<SavedSolo | null> {
   }
 }
 
-export function saveSoloGame(deckId: string, state: TableState, log: LogLine[]): void {
+export function saveSoloGame(deckId: string, state: TableState, log: LogLine[], logId?: string): void {
   try {
     const s = theStore();
     if (!s) return;
     if (soloFinished(state)) { s.remove(deckId); return; }
-    const saved: SavedSolo = { v: 1, deckId, savedAt: new Date().toISOString(), state, log: log.slice(-3000) };
+    const saved: SavedSolo = { v: 1, deckId, savedAt: new Date().toISOString(), state, log: log.slice(-3000), ...(logId ? { logId } : {}) };
     s.write(deckId, JSON.stringify(saved));
   } catch (e) {
     console.warn('[table] could not save the game', (e as Error).message);

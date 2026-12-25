@@ -6,6 +6,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 import { TurnButtons } from '@/components/table/RulesPanel';
 import { PASS_TURN_MS, passTurnStop, usePassTurn } from '@/components/table/usePassTurn';
 import type { RulesControls } from '@/hooks/useRulesEngine';
+import { BUDGET } from '@/rules/engine/budget';
 import { LiveTable, type CardSpec } from '../rules/liveTable';
 
 const CARDS: Record<string, CardSpec> = {
@@ -74,6 +75,27 @@ it('attacked: it waits; the block is asked, never answered; it is off once the t
   for (let i = 0; i < 30 && g.t.activeSeat === 1; i++) { const q = g.snap.pending; if (q) g.act({ kind: 'answer', seat: q.seat, answer: [] }); else if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 }); p.sync(); }
   expect(g.t.activeSeat).toBe(0);
   expect(p.now()).toMatchObject({ offered: false, on: false });
+});
+
+it('a long pile of her triggers that pauses between two ("more on the stack"): it goes on passing until the pile is gone', () => {
+  const g = new LiveTable({ ...CARDS, Healer: ['Creature — Cleric', 'Whenever another creature you control enters, you gain 1 life.', ['1', '1']] }, [['Oak', 'Heal'], ['Healer', 'Ash']])
+    .put(0, 'Oak').put(1, 'Healer').act({ kind: 'start', flow: 'auto' }).act({ kind: 'pass_level', seat: 0, level: 'respond' });
+  g.act({ kind: 'advance', seat: 0, until: 'next_turn' });
+  for (let i = 0; i < 20 && !(g.t.activeSeat === 1 && g.t.step === 'main1'); i++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+  const p = phone(g);
+  p.tap();
+  const was = BUDGET.pause;
+  BUDGET.pause = { active: 0, other: 0, answer: 0 };
+  try {
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'token_create', seat: 1, def: { ...g.t.defs.Ash, id: 'token:bear' }, count: 5 }] });
+    expect(g.snap.stack.items.length).toBeGreaterThan(1);
+    const before = p.sent.length;
+    for (let i = 0; i < 20 && g.snap.stack.items.length; i++) { if (g.snap.stack.priority === 1) g.act({ kind: 'pass', seat: 1 }); p.sync(); }
+    expect(p.sent.length).toBeGreaterThan(before);
+  } finally { BUDGET.pause = was; }
+  expect(g.snap.stack.items).toHaveLength(0);
+  expect(g.snap.stuck).toBeUndefined();
+  expect(g.t.players[1].life).toBe(45);
 });
 
 it('Hold every priority comes down with the tap; the button sits where End turn is and says it is passing', () => {

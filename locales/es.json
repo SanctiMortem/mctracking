@@ -1474,6 +1474,13 @@
       "readHint": "en su mano: te la muestra",
       "mark": "{{name}} te muestra su mano"
     },
+    "soloLog": {
+      "label": "Registro de la partida para depurar",
+      "hint": "Incluye las manos y los mazos de los dos jugadores, y solo sale de este teléfono cuando tú lo compartes.",
+      "failed": "No se pudo compartir el registro.",
+      "none": "No hay registro de esta partida en este teléfono.",
+      "tooLong": "Este registro es demasiado largo para compartirlo como texto."
+    },
     "libraryTop": {
       "read": "Mirar la carta de arriba: {{name}}",
       "mineHint": "solo tú la ves (una carta te deja mirarla en cualquier momento)",
@@ -1769,6 +1776,7 @@
       "targetPlayer": "{{name}}: ¿a qué jugador?",
       "chooseX": "¿Cuánto vale X en {{name}}?",
       "kick": "¿Pagar el estímulo (kicker) de {{name}}?",
+      "targetBeforeCost": "Elige un objetivo para {{name}} (antes de pagar su coste){{max}}",
       "targetFor": "Elige un objetivo para {{name}}",
       "orderTriggers": "Ordena tus habilidades disparadas",
       "subAttack": "Toca las que atacan",
@@ -2119,6 +2127,9 @@
       "discard_one": "Descarta {{n}} carta",
       "connive": "Connive: descarta {{n}} cartas",
       "connive_one": "Connive: descarta {{n}} carta",
+      "discardCard": "Descarta una carta",
+      "discardCards": "Descarta {{n}} cartas",
+      "from": "{{card}}: {{ask}}",
       "discardFor": "{{card}}: descarta {{n}} cartas",
       "discardFor_one": "{{card}}: descarta {{n}} carta",
       "scry": "Adivina (scry) {{n}}",
@@ -2188,6 +2199,7 @@
       "chipShort": "Criatura: {{cause}}",
       "sizeChip": "{{pt}}: {{cause}}",
       "also": "También criaturas",
+      "usedUp": "Se gastan al dar maná",
       "creatures": "Criaturas"
     },
     "manaSheet": {

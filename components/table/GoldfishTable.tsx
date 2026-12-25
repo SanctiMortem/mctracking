@@ -32,6 +32,7 @@ import type { GamePlan } from '@/rules/ai/plan';
 import { opponentOf, useGoldfish, type LogLine, type SoloOpponent, type SoloPersist } from '@/hooks/useGoldfish';
 import { useAiOpponent } from '@/hooks/useAiOpponent';
 import { gameStateText } from './gameStateText';
+import { SoloLogEntry } from './SoloLogEntry';
 import { useRulesEngine, type RulesControls } from '@/hooks/useRulesEngine';
 import type { TableCatalog } from '@/rules/engine/catalog';
 
@@ -198,6 +199,8 @@ export interface BoardGame {
   undo: () => void;
   /** Solo only: deal a new game. */
   restart?: () => void;
+  /** A solo game against the computer: its debug log on this phone (soloLog.ts). Never at a table game. */
+  soloLog?: import('./soloLog').SoloRecorder | null;
   /** Table games: ask the server to show library cards (top N, search), or stop. */
   peek?: (what: { top: number } | 'all' | null) => Promise<void>;
   /** Table games: the server's last roll for this seat. */
@@ -734,6 +737,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         {state.players.length > 1 && game.restart && (me.lost || state.players.every((p) => p.seat === SEAT || p.lost)) ? (
           <Banner text={me.lost ? tw('end.lost', { n: state.turn, why: lossWords(me.lost) }) : tw('end.won', { n: state.turn })} action={tw('end.newGame')} onAction={() => game.restart?.()} />
         ) : null}
+        <SoloLogEntry log={game.soloLog} over={state} />
         {/* Who goes first (103.1): the roll, on every phone, during the first turn or until read. */}
         {rules?.snap.firstRoll && state.turn === 1 && !rollRead ? (
           <Banner lines={3} text={firstRollWords(state, rules.snap.firstRoll, SEAT)} action={tw('firstRoll.ok')} onAction={() => setRollRead(true)} />
@@ -1002,6 +1006,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />
         <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />
+        <SoloLogEntry log={game.soloLog} />
         <SheetAction label={tw('menu.discardRandom')} disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />
         {game.restart ? (
           <SheetAction label={tw('menu.newGame')} hint={tw('menu.newGameHint')} danger onPress={() => { if (gameOver) { game.restart?.(); setBottomPicks([]); close(); } else setSheet({ kind: 'new-game' }); }} />

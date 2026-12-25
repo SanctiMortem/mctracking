@@ -10,6 +10,7 @@
 import type { CardDef, CardInstance, CastInfo, SeatId, TableState } from '@/game/types';
 import type { CopyExceptions, Duration, Effect, TriggerEvent } from '../behaviour/types';
 import type { TurnMemory } from '../stack/triggers';
+import { isSpent, lastLeft, type SourceLeft } from './delayed';
 
 export interface Pump {
   iid: string;
@@ -294,6 +295,8 @@ export interface Delayed {
    * misses a creature that was flickered meanwhile).
    */
   tracked?: string[];
+  /** Its source left the battlefield since (400.7): "this" no longer means that card, even if it came back. */
+  sourceLeft?: SourceLeft;
   /** Waiting for the tokens the same resolution created. */
   bindCreated?: boolean;
   /** When it was made, so "the next end step" isn't the current one. */
@@ -558,14 +561,17 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, exiledWith: Object.fromEntries([...kept, ...(e.iids ?? []).map((iid) => [iid, e.source] as const)]) };
     }
     case 'delayed_forget': {
-      if (!o.delayed?.some((d) => d.tracked?.some((x) => e.iids.includes(x)))) return o;
       const gone = new Set(e.iids);
+      const about = (d: Delayed) => !!d.tracked?.some((x) => gone.has(x)) || (!!d.source && gone.has(d.source));
+      if (!o.delayed?.some(about)) return o;
       const delayed = o.delayed.flatMap((d) => {
-        if (!d.tracked?.some((x) => gone.has(x))) return [d];
-        const lost = new Set(d.tracked.filter((x) => gone.has(x)));
+        if (!about(d)) return [d];
+        const lost = new Set((d.tracked ?? []).filter((x) => gone.has(x)));
         const objects = d.objects.filter((x) => !lost.has(x));
-        // With nothing left to be about, it would do nothing when it triggered: dropped.
-        return objects.length ? [{ ...d, objects, tracked: d.tracked.filter((x) => !lost.has(x)) }] : [];
+        const sourceLeft = d.sourceLeft ?? (d.source && gone.has(d.source) ? lastLeft(o.memory, d.source) : null);
+        // With nothing left to be about, or to wait for, it would do nothing: dropped. The rest still happens (603.7).
+        if (isSpent(d, { source: !!sourceLeft, objects: !!lost.size && !objects.length })) return [];
+        return [{ ...d, objects, ...(d.tracked ? { tracked: d.tracked.filter((x) => !lost.has(x)) } : {}), ...(sourceLeft ? { sourceLeft } : {}) }];
       });
       return { ...o, seq, delayed };
     }

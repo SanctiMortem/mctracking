@@ -10,11 +10,15 @@ import { permanentStatus } from '@/components/table/playerStatus';
 import { payGroups, tappedLands } from '@/components/table/RulesPanel';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import RECORDS from '@/rules/data/records.json';
+import { parseCost } from '@/rules/engine/mana';
+import { autoPayment, strictSources } from '@/rules/engine/manaSources';
 import { LiveTable, type CardSpec } from '../rules/liveTable';
 
 const LIMB = Object.values(RECORDS as unknown as Record<string, CardBehaviour>).find((r) => r.name === 'Life and Limb')!;
 const QUAKE = { oracleId: 'Quake', name: 'Quake', source: 'council', version: 1, schema: 1, faces: [{ name: 'Quake', abilities: [{ kind: 'spell', effects: [{ kind: 'keyword_action', name: 'earthbend', param: '4', rule: '701.66' }] }] }] } as unknown as CardBehaviour;
-const CARDS: Record<string, CardSpec> = { Forest: ['Basic Land — Forest', '({T}: Add {G}.)'], 'Life and Limb': ['Enchantment', ''], Quake: ['Sorcery', ''] };
+const CARDS: Record<string, CardSpec> = { Forest: ['Basic Land — Forest', '({T}: Add {G}.)'], 'Life and Limb': ['Enchantment', ''], Quake: ['Sorcery', ''], Hoard: ['Artifact — Treasure', ''] };
+// {T}, sacrifice this: add {G}.
+const HOARD = { oracleId: 'Hoard', name: 'Hoard', source: 'council', version: 1, schema: 1, faces: [{ name: 'Hoard', abilities: [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }, { kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'add_mana', produces: ['{G}'] }] }] }] } as unknown as CardBehaviour;
 
 function table(limb = false) {
   const g = new LiveTable(CARDS, [['Quake', 'Forest', 'Forest', 'Forest', 'Life and Limb'], ['Forest', 'Forest']], { Quake: QUAKE, 'Life and Limb': LIMB });
@@ -61,6 +65,20 @@ it('paying: plain lands first, the creature-land apart and last; tapped lands ar
   expect([...tappedLands(g.t, engineOf(g))]).toEqual([['Forest', 1]]);
   expect(stateWords(g.t, a, engineOf(g))).toBe('tapped');
   expect(stateWords(g.t, b, engineOf(g))).toBe('');
+});
+
+it('one order: the list goes as the mana is picked for you (plain, small creature-lands, a Treasure, the one worth keeping)', () => {
+  const g = new LiveTable(CARDS, [['Forest', 'Forest', 'Hoard', 'Life and Limb'], ['Forest']], { 'Life and Limb': LIMB, Hoard: HOARD });
+  g.put(0, 'Forest', 'Forest', 'Hoard', 'Life and Limb').act({ kind: 'start' });
+  const [dear, small] = g.field('Forest'), hoard = g.field('Hoard')[0];
+  g.t = apply(g.t, { type: 'counter', seat: 0, iid: dear, kind: '+1/+1', delta: 1 } as never);
+  const view = { table: g.t, overlay: g.snap.overlay };
+  const groups = payGroups(g.t, strictSources(view, g.behaviourOf, 0), engineOf(g));
+  expect(groups.map((x) => x.sources.map((s) => s.iid))).toEqual([[small], [hoard], [dear]]);
+  expect(groups.map((x) => [!!x.alive, !!x.gone])).toEqual([[true, false], [false, true], [true, false]]);
+  // What is suggested for a cost of 1, 2 and 3 is always the top of that list.
+  const listed = groups.flatMap((x) => x.sources.map((s) => s.iid));
+  for (const n of [1, 2, 3]) expect(autoPayment(view, g.behaviourOf, 0, parseCost('{G}'.repeat(n)), {})!.map((s) => s.iid).sort()).toEqual(listed.slice(0, n).sort());
 });
 
 it("Life and Limb names itself on the other player's Forests, and says whose it is", () => {

@@ -17,6 +17,8 @@ export interface Ask {
   p?: Record<string, AskParam>;
   /** The seat asked, when it isn't simply the seat the question is for. */
   who?: string;
+  /** The card that asks, in front ("Lab Looter — discard a card"). */
+  src?: string;
 }
 
 function valueWords(v: AskParam): string | null {
@@ -39,7 +41,9 @@ export function renderAsk(ask: Ask): string | null {
   const one = `askq.${ask.key}_one`;
   const key = Number(ask.p?.n) === 1 && twHas(one) ? one : `askq.${ask.key}`;
   if (!twHas(key)) return null;
-  const s = tw(key, vars);
+  const own = tw(key, vars);
+  // (After the card's name the sentence goes on in small letters, unless it begins with a name itself.)
+  const s = !ask.src ? own : tw('askq.from', { card: ask.src, ask: Object.values(vars).some((v) => v && own.startsWith(v)) ? own : own.replace(/^(¿?)(\p{Lu})/u, (_, q: string, l: string) => q + l.toLowerCase()) });
   return ask.who ? `${ask.who}: ${s}` : s;
 }
 
@@ -88,6 +92,8 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^put (.+) in the command zone instead\?$/, 'commandInstead', ['card']],
   [/^move (.+) from your (graveyard|exile) to the command zone\?$/, 'commandFrom', ['card', 'w:zone']],
   [/^discard (\d+)$/, 'discard', ['n']],
+  [/^discard a card$/, 'discardCard', []],
+  [/^discard (\d+) cards$/, 'discardCards', ['n']],
   [/^connive — discard (\d+)$/, 'connive', ['n']],
   [/^(.+?) — discard (\d+)$/, 'discardFor', ['card', 'n']],
   [/^scry (\d+)$/, 'scry', ['n']],
@@ -137,8 +143,14 @@ function read(text: string, shapes: typeof SHAPES): Ask | null {
   return null;
 }
 
-/** The key and values of a sentence of the engine's this phone recognises, or null. */
-export const askOf = (text: string): Ask | null => read(text, SHAPES);
+/** The key and values of a sentence of the engine's this phone recognises, or null. A question asked as something resolves may have its card's name in front (rules/stack/resolve.ts, `named`). */
+export function askOf(text: string): Ask | null {
+  const whole = read(text, SHAPES);
+  if (whole) return whole;
+  const from = /^(.+?) — (.+)$/.exec(text);
+  const rest = from && read(from[2], SHAPES);
+  return rest ? { ...rest, src: from[1] } : null;
+}
 
 /** An answer's words in the app's language: from its data, else recognised, else as the engine wrote it. */
 export function optionWords(label: string, ask?: Ask | null): string {

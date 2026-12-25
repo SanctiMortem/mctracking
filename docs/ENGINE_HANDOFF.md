@@ -33,6 +33,7 @@ Remote Commander games on a virtual table, plus a rules engine that runs them. B
 - Judge-sim: `npx tsx rules/scripts/judge-sim.ts --seed N` (add `--decks "A,B,C,D"`, `NODE_OPTIONS=--max-old-space-size=1536`). Probes in `rules/scripts/judge-sim/probes/`. Round 1: `docs/JUDGE_SIM_FINDINGS.md` (all 50 resolved). Round 2: `docs/JUDGE_SIM_ROUND2_FINDINGS.md`.
 - Solo sim / profiling: `npx tsx rules/scripts/solo-sim.ts`.
 - AI-vs-AI sim on the real app decks: `npx tsx rules/scripts/ai-sim.ts --games 62 --turns 40` (`--seed`, `--decks "A,B"`, `TRACE=1`). Needs `rules/data/generated` (app-decks.json + oracle bulk; gitignored, symlink it from the main checkout).
+- A game someone sent ("Game log for debugging"): `npx tsx rules/scripts/replay-solo-log.ts <file> --list` (see "Solo game logs" at the end).
 - Table smoke: `table-server/scripts/rules-smoke.cts` (see ship step 2).
 - Judge-sim and bench data exports are gitignored; borrow from `.claude/worktrees/judge-sim-6e496f/rules/data/generated` and `.claude/worktrees/relaxed-lewin-7e7ba5` if missing.
 
@@ -143,7 +144,7 @@ Goal: the 511 cards of the app's 12 new decks (list: `rules/data/generated/new-c
 2. Still by hand on new cards (each has a specific note; full list per deck in the session note `new-decks-not-clean.md`): piles, "end the turn", harness, the Ring tempts you, Cases, boast twice, suspend (runs since 019b8ff), battles, Roxanne's token and mana, "creature that saddled it this turn", a few one-off wordings.
 3. Underpaid casts are accepted with a note (deliberate, manual-first), including a commander recast with too few lands.
 4. A card in exile with no permission the engine sees can still be cast, with a note (not refused: the engine can't see every permission).
-5. ~~Tokens added by a doubler or "plus an additional token" are not seen by later instructions of the same resolution; token copies neither.~~ Fixed 2026-12-24 for "those tokens" (J-68). Still open: an amount counted later in the same resolution misses the added tokens.
+5. ~~Tokens added by a doubler, "plus an additional token" or "instead" are not seen by later instructions of the same resolution; token copies neither.~~ Fixed 2026-12-24: later instructions act on them (J-68) and count them ("+X/+0, where X is the number of artifacts you control"; an order to choose is asked once, before the count; play council).
 6. ~~Hearthhull's 8+ trigger rechecks its counters on resolution (should not); record is in `app-024.json`.~~ Fixed 2026-12-24 (J-26).
 7. A Vehicle that is not a creature still carries its printed P/T in its characteristics (station cards do not). Kept on purpose (J-75).
 8. The simulated games' `hidden-info` and `mana-unpaid` flags were read and judged referee false positives or bot payments, not proven so.
@@ -214,7 +215,7 @@ LABS, behind "Play against the computer". A **Smart AI** switch in the opponent 
 
 - **The plan** (`rules/ai/plan.ts`): strategy (shown as "How the computer will play this deck"), cards with role and priority 1–10, rules (`cast_before`, `only_with`, `hold_for_response`), mulligan land range and wanted cards, removal target order, attack posture, and "ways" (other ways to cast a card, with a card that must be out first). `validatePlan` checks it against the deck: unknown cards are dropped (and listed), a plan with nothing usable is rejected and the game uses the default opponent.
 - **Cache**: files in the app's documents folder (`deck-plans/`), keyed by `deckKey(deck)` (commanders + list + counts, hashed): a new deck version is studied again; "Study again" forces it. The running game's plan is kept as `game-<deckId>` so "Resume game" keeps it.
-- **What the computer does with it** (`player.ts`): priority shifts casting order; `only_with` and `hold_for_response` keep cards in hand; `cast_before` delays the later card; posture moves `tradeRatio`/`safetyLife`/`chumpLife`; target order adds to removal targets' worth; mulligan uses the plan's land range (one land either side with a wanted card). Held counterspells are cast at an opponent's spell on top of the stack.
+- **What the computer does with it** (`player.ts`): priority shifts casting order; `only_with` and `hold_for_response` keep cards in hand while something else can be cast (with nothing else, permanents and removal are let go: `letsGo`, PC-71); `cast_before` delays the later card; posture moves `tradeRatio`/`safetyLife`/`chumpLife`; target order adds to removal targets' worth; mulligan uses the plan's land range (one land either side with a wanted card). Held counterspells are cast at an opponent's spell on top of the stack.
 - **Ways today**: face down (morph, megamorph, disguise) cast for {3} when the plan says so (and its "needs" card is out), and **turned face up** when the cost is mana it can pay (new: the computer never did either before). Overload and dash where the plan says so. Flashback and escape were already used. Kicker: the engine asks and the computer pays when it can (unchanged). **Not yet**: foretell (the engine can, the computer never chooses it); anything filed as "other". These are listed in the plan screen as "It can't follow this part yet".
 - Tests: `__tests__/unit/rules/aiPlan.test.ts` (schema, validation, cache key, each behaviour through the engine with made-up cards), `__tests__/unit/services/labs/smartAi.test.ts` (request, failures, timeout, cancel, fallback beta, cache), `__tests__/unit/table/opponentPickerSmart.test.tsx`. Real decks: `npx tsx rules/scripts/smart-ai-sim.ts` with recorded plans in the gitignored `rules/data/generated/smart-ai-plans.json`.
 
@@ -271,3 +272,36 @@ Gabo: Scion should "stack two activated abilities and then resolve them while ho
 - **Computer** (`aiScion.test.ts`): keeps copy-search abilities for combat, activates after blocks, and the search picks lethal (life, poison, 21 commander damage) first, else the biggest hit. Sim: 24 games Dragons against 12 decks (`ai-sim.ts --vs`), all finished, 0 stalls / stuck / exceptions.
 - **Card lab** (Dragons, 88 distinct cards): 81 clean, 0 crashed; the rest are bare-board refusals (Counterspell and Dovin's Veto with no spell to target, Crucible of the Spirit Dragon asked to remove counters it hasn't) and information notes (restricted mana of Cavern of Souls, Haven of the Spirit Dragon, Path of Ancestry; Lathliss's pump). The deck has no split second.
 - **Open.** Your own triggers still resolve without a stop (raise a hand to answer one). In the trigger-order question a trigger is described in words only when two share a name. The active player's stop after blocks reads only public things (`canAct` publicOnly), so a ninjutsu card in hand gives no stop there (fixed the same day, 464d3c5). Not tried on real phones.
+
+## Solo game logs (2026-12-24)
+
+Gabo: "save a log of the solo matches to test out the bot". Every game against the computer keeps a debug log on the phone; he shares it when the computer does something odd, and we replay it.
+
+- **On the phone.** More, "Game log for debugging" (also under "You won / You lost"), then the system share sheet. Shown only in a game against the computer with its Labs switch on (`components/table/SoloLogEntry.tsx`). iOS shares the `.txt` file; Android can share only text, up to 400,000 characters.
+- **Where it stays.** `documents/solo-logs/`, the last 10 games, 2,000,000 characters each. No server, no database, nothing sent by itself. Real decks measured 145 to 600 KB (10 to 27 turns, computer in both seats); 77 to 95 KB of it is the two deck lists. Over the limit the older half goes and a `cut` line says so.
+- **What is in it** (`components/table/soloLogFormat.ts`, one JSON object per line): the decks as they sat down, the deal, then each step: who, the action, the seed of its shuffles and dice, milliseconds, the computer's `why`, `considered` and refused tries, the player's refused actions, what the engine said, engine stuck, watchdog notes. After each step a short fingerprint of the table, and at each turn (or 80 lines) the exact table as a difference from the one before. Undo, resume and new game are handled; a saved game from before the logs starts one from its table.
+- **Never at a table game.** The recorder is created only in `useGoldfish` with a computer opponent and travels as `BoardGame.soloLog`. It holds both hands: don't attach it to anything that leaves the phone.
+- **Cost.** During a move it only keeps references; the text is written 1.5 s later in one append. Any failure turns the log off for that game and the game goes on.
+- **Dice.** In these games each engine step gets its own seed (`SoloRecorder.dice`) instead of the phone's random source, so a replay rolls the same. If you add a call to `rulesStep` on the solo path, pass `dice.rng` and call `intent` before the dispatch, or the step is logged as plain events (which include the whole engine snapshot: big).
+- **Replay.** `npx tsx rules/scripts/replay-solo-log.ts game.txt` checks every step and says where it first differs. `--list` prints the game; `--turn 7 --step 3` (or `--line N`) stops before that line; with `TRACE=1` it prints the table, the computer's view, what it did then and what it decides there now; `--fixture out.json` writes the table for a test. Cards whose record changed since are named. After a difference the next exact table in the log puts the replay back on course, so a later turn can still be looked at.
+- **Limits of a replay.** The log names the app's update id, not a commit. A step a slow phone cut short by the clock (`rules/engine/budget.ts`) can come out longer on a computer: it shows as a difference. A crash loses at most the last 1.5 s.
+- **Tests.** `__tests__/unit/table/soloLog.test.ts`, `__tests__/unit/hooks/soloLogPhone.test.tsx`; a headless logged game: `rules/scripts/solo-log/play.ts`. Not tried on a real phone.
+
+## Play council (2026-12-24)
+
+Gabo: the computer tapped Oran-Rief for counters with no creature to put them on, "and does stuff like that". Findings
+PC-nn, numbers, and each deck's signature interactions: `docs/PLAY_COUNCIL_DEC24.md`.
+
+- **Measuring the computer**: `NODE_OPTIONS=--max-old-space-size=1536 npx tsx rules/scripts/ai-audit.ts --seed 1 --skip 0 --games 88 --turns 40 --out A.json`
+  counts silly plays by kind (`--players 4` for a pod; `--merge A.json,B.json` joins parts run at the same time). Run it before and
+  after any change to `rules/ai/`. It raises the engine's time and work limits.
+- **Would this do anything?** `rules/ai/useful.ts` asks the engine's own matcher, counts, conditions and target check. Skip only
+  what certainly does nothing. `worth.ts` weighs, `pay.ts` pays. Never a card name in any of them.
+- **"engine_stuck" in a script on a busy Mac is usually false**: the limit is 8 s of clock time (`rules/engine/budget.ts`). Replay the
+  seed alone with a higher `BUDGET.ms` before looking for a bug.
+- **Pauses**: automatic passing stops between two resolutions at a share of the time limit or of `BUDGET.work` (permanents read per
+  resolution, for a server whose clock stands still during a step) and says "N more on the stack: pass to go on resolving".
+- **`rules/engine/viewCache.ts`**: layers and statics are kept per table and per permanent. Anything new that `computeChars` or
+  `activeStatics` reads must be part of what invalidates it (`playCouncilCacheReview.test.ts`).
+- **When the engine is stuck**: the computer passes over the play that jammed it; Try again a second time takes the item off the
+  stack to be done by hand, or starts the next turn.

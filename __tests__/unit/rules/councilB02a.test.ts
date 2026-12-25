@@ -293,6 +293,7 @@ describe('115.7: changing targets and choosing new targets', () => {
     Mire: ['Basic Land — Swamp', '({T}: Add {B}.)'],
     Twinslay: ['Instant', '', undefined, 4, '{2}{B}{B}'],
     Tilt: ['Instant', '', undefined, 2, '{1}{G}'],
+    Oust: ['Instant', '', undefined, 2, '{1}{B}'],
     Bend: ['Instant', '', undefined, 4, '{3}{R}'],
     Swerve: ['Instant', '', undefined, 3, '{2}{R}'],
     Hoard: ['Creature — Drake', '', ['4', '4'], 5],
@@ -300,6 +301,8 @@ describe('115.7: changing targets and choosing new targets', () => {
   };
   const records: Record<string, CardBehaviour> = {
     Twinslay: spell('Twinslay', [{ kind: 'destroy', what: { quantifier: 'target', count: 2, types: ['creature'] } } as Effect]),
+    // Destroy target creature you don't control.
+    Oust: spell('Oust', [{ kind: 'destroy', what: { quantifier: 'target', types: ['creature'], controller: 'opponent' } } as Effect]),
     Tilt: spell('Tilt', [
       { kind: 'pump', what: { quantifier: 'target', types: ['creature'] }, power: 2, toughness: 2, duration: 'end_of_turn' } as Effect,
       { kind: 'pump', what: { quantifier: 'another_target', types: ['creature'] }, power: -1, toughness: -1, duration: 'end_of_turn' } as Effect,
@@ -323,6 +326,14 @@ describe('115.7: changing targets and choosing new targets', () => {
   const among = (g: G) => (g.question?.kind === 'choose_objects' ? g.question.among.map((i) => g.t.defs[g.t.cards[i]?.defId ?? '']?.name ?? i).sort() : []);
   const pick = (g: G, name: string | null) => answer(g, name === null ? [] : (g.question as Extract<Q, { kind: 'choose_objects' }>).among.filter((i) => g.t.defs[g.t.cards[i]?.defId ?? '']?.name === name).slice(0, 1));
 
+  it('S-10: "you don\'t control" stays its controller\'s when somebody else changes the target (109.5, 115.7d)', () => {
+    const g = table(CARDS, [['Oust', 'Hoard'], ['Swerve', 'Elf', 'Elf']], records);
+    g.put(0, 'Hoard'); g.put(1, 'Elf', 'Elf');
+    g.act({ kind: 'start' });
+    duel(g, 'Oust', [g.field('Elf', 1)[0]], 'Swerve');
+    if (g.question?.kind !== 'choose_objects') answer(g, true);
+    expect(among(g)).toEqual(['Elf']);
+  });
   it('a spell moved onto a permanent makes it "become the target": its trigger goes on the stack (603.2)', () => {
     const g = table(CARDS, [['Slay', 'Hoard'], ['Bend', 'Elf']], records);
     g.put(0, 'Hoard'); g.put(1, 'Elf');

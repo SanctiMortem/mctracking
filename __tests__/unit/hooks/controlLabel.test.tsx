@@ -135,7 +135,7 @@ describe("Yedora: who gets what", () => {
     expect(s.t.cards[bear]).toMatchObject({ faceDown: true, controller: 1 });
     // Its own, and again when it dies as a 1/1 Forest: one question each time, no loop.
     for (let k = 0; k < 2; k++) {
-      expect(die(s, elf)).toEqual([expect.stringMatching(/^0: .*make it a Forest land\?$/)]);
+      expect(die(s, elf)).toEqual([expect.stringMatching(/^0: .*it becomes a Forest land\?$/)]);
       expect(s.t.cards[elf]).toMatchObject({ faceDown: true, controller: 0 });
       expect(s.chars(elf)).toMatchObject({ power: 1, toughness: 1 });
     }

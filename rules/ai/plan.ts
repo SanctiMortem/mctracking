@@ -11,9 +11,14 @@
  */
 import type { CardDef, TableDeck } from '@/game/types';
 
-export const PLAN_VERSION = 1;
+/**
+ * 2 (December 2026): the deck's role, combos, what threatens it, what to search for, when to cast the commander, deaths
+ * it is glad of, what a keep needs. The version is in the phone's saved plan: an older one is studied again, and goes on
+ * being used if that study fails (services/labs/smartAi.ts). Everything new is optional here, so old plans still work.
+ */
+export const PLAN_VERSION = 2;
 
-export const ROLES = ['engine', 'payoff', 'ramp', 'draw', 'removal', 'wipe', 'protection', 'finisher', 'utility'] as const;
+export const ROLES = ['engine', 'payoff', 'ramp', 'draw', 'removal', 'wipe', 'protection', 'finisher', 'utility', 'outlet', 'tutor'] as const;
 export type Role = (typeof ROLES)[number];
 
 /** The other ways to cast a card a plan may rely on. */
@@ -26,6 +31,39 @@ export type RuleKind = (typeof RULE_KINDS)[number];
 export const TARGET_KINDS = ['commander', 'creature', 'planeswalker', 'artifact', 'enchantment', 'land'] as const;
 export type TargetKind = (typeof TARGET_KINDS)[number];
 
+export const DECK_ROLES = ['beatdown', 'control', 'combo', 'midrange'] as const;
+export type DeckRole = (typeof DECK_ROLES)[number];
+
+/** What a combo gives once its pieces are together. */
+export const PAYOFFS = ['win', 'damage', 'mana', 'cards', 'tokens', 'board'] as const;
+export type Payoff = (typeof PAYOFFS)[number];
+
+export const AGAINST = ['any', 'creatures', 'combo', 'control'] as const;
+export type Against = (typeof AGAINST)[number];
+
+export const COMMANDER_WHEN = ['early', 'protected', 'late'] as const;
+export type CommanderWhen = (typeof COMMANDER_WHEN)[number];
+
+export const DEATHS = ['none', 'listed', 'nontoken', 'any'] as const;
+export type Deaths = (typeof DEATHS)[number];
+
+export interface PlanCombo {
+  /** The cards it needs, in the order to put them into play. */
+  cards: string[];
+  /** …and one of these (whichever sacrifice outlet, say). */
+  oneOf?: string[];
+  payoff: Payoff;
+  /** The damage it deals at once, when that is a fixed number: a win from that life total down. */
+  damage?: number;
+  /** How it goes, in a few words. */
+  note?: string;
+}
+export interface PlanThreat {
+  against: Against;
+  /** Cards of OTHER decks to answer first when they turn up. */
+  cards: string[];
+  note?: string;
+}
 export interface PlanCard {
   name: string;
   role: Role;
@@ -51,25 +89,48 @@ export interface GamePlan {
   strategy: string;
   cards: PlanCard[];
   rules: PlanRule[];
-  mulligan: { minLands: number; maxLands: number; /** Keep a hand with any of these (a key card) even at the edges. */ wants: string[] };
+  mulligan: { minLands: number; maxLands: number; /** Keep a hand with any of these (a key card) even at the edges. */ wants: string[]; /** …and it holds a card with one of these roles (or one it wants). */ needs?: Role[] };
   /** What to remove first among the opponents' permanents. */
   targets: TargetKind[];
   attack: 'aggressive' | 'balanced' | 'defensive';
   ways: PlanWay[];
+  /** Who it is in the game: the one that must win early, or the one that wins late. */
+  role?: DeckRole;
+  combos?: PlanCombo[];
+  threats?: PlanThreat[];
+  /** What to search for first, best first. */
+  fetch?: string[];
+  commander?: CommanderWhen;
+  /** Creatures of its own better dead than alive, while `needs` (null: always) is in play. */
+  deaths?: { good: Deaths; cards: string[]; needs: string | null };
   /** What the deck asks that the computer can't do yet, found in the deck itself (not from Claude). */
   deckGaps?: string[];
 }
 
 const str = { type: 'string' } as const;
+const strs = { type: 'array', items: str } as const;
 const nullableStr = { type: ['string', 'null'] } as const;
 
-/** Structured output for Claude (strict JSON schema: every property required, no extras). */
+/**
+ * Structured output for Claude (strict JSON schema: every property required, no extras; the API allows few optional or
+ * nullable ones, so the newer fields say "none" with an empty list or string).
+ */
 export const PLAN_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['strategy', 'cards', 'rules', 'mulligan', 'targets', 'attack', 'ways'],
+  required: ['strategy', 'role', 'combos', 'cards', 'rules', 'commander', 'fetch', 'deaths', 'threats', 'mulligan', 'targets', 'attack', 'ways'],
   properties: {
     strategy: str,
+    role: { type: 'string', enum: [...DECK_ROLES] },
+    combos: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['cards', 'oneOf', 'payoff', 'damage', 'note'],
+        properties: { cards: strs, oneOf: strs, payoff: { type: 'string', enum: [...PAYOFFS] }, damage: { type: 'integer' }, note: str },
+      },
+    },
     cards: {
       type: 'array',
       items: {
@@ -88,11 +149,28 @@ export const PLAN_SCHEMA = {
         properties: { kind: { type: 'string', enum: [...RULE_KINDS] }, card: str, other: nullableStr },
       },
     },
+    commander: { type: 'string', enum: [...COMMANDER_WHEN] },
+    fetch: strs,
+    deaths: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['good', 'cards', 'needs'],
+      properties: { good: { type: 'string', enum: [...DEATHS] }, cards: strs, needs: str },
+    },
+    threats: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['against', 'cards', 'note'],
+        properties: { against: { type: 'string', enum: [...AGAINST] }, cards: strs, note: str },
+      },
+    },
     mulligan: {
       type: 'object',
       additionalProperties: false,
-      required: ['minLands', 'maxLands', 'wants'],
-      properties: { minLands: { type: 'integer' }, maxLands: { type: 'integer' }, wants: { type: 'array', items: str } },
+      required: ['minLands', 'maxLands', 'wants', 'needs'],
+      properties: { minLands: { type: 'integer' }, maxLands: { type: 'integer' }, wants: strs, needs: { type: 'array', items: { type: 'string', enum: [...ROLES] } } },
     },
     targets: { type: 'array', items: { type: 'string', enum: [...TARGET_KINDS] } },
     attack: { type: 'string', enum: ['aggressive', 'balanced', 'defensive'] },
@@ -169,6 +247,10 @@ export function deckKey(deck: TableDeck): string {
   return `${h(2166136261)}${h(84696351)}`;
 }
 
+/** One of a schema's values, whatever its capitals (the API doesn't promise them). */
+const oneOfThem = <T extends string>(x: unknown, all: readonly T[]): T | undefined => (typeof x === 'string' ? all.find((v) => v === x.trim().toLowerCase()) : undefined);
+const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
+const words = (x: unknown, n: number) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const clampInt = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : d);
 
@@ -193,9 +275,10 @@ export function validatePlan(raw: unknown, deck: TableDeck): Validated | null {
   for (const c of Array.isArray(raw.cards) ? raw.cards : []) {
     if (!isObj(c)) continue;
     const name = known(c.name);
-    if (!name || seen.has(name) || !ROLES.includes(c.role as Role)) continue;
+    const role = oneOfThem(c.role, ROLES);
+    if (!name || seen.has(name) || !role) continue;
     seen.add(name);
-    cards.push({ name, role: c.role as Role, priority: clampInt(c.priority, 1, 10, 5) });
+    cards.push({ name, role, priority: clampInt(c.priority, 1, 10, 5) });
   }
   const rules: PlanRule[] = [];
   for (const r of Array.isArray(raw.rules) ? raw.rules : []) {
@@ -226,9 +309,32 @@ export function validatePlan(raw: unknown, deck: TableDeck): Validated | null {
   const posture = raw.attack === 'aggressive' || raw.attack === 'defensive' ? raw.attack : 'balanced';
   const attack = facts.defendersAttack && posture === 'defensive' ? 'balanced' : posture;
   const deckGaps = facts.forATurn.length ? [`using ${facts.forATurn.join(', ')} first so a creature with defender may attack that turn: it attacks with defenders only while a permanent lets them (Arcades), and does not cast or activate that permission before combat yet`] : [];
+  const names1 = (x: unknown) => [...new Set(list(x).map(known).filter((n): n is string => !!n))];
+  // A combo with a card the deck hasn't got is no combo; of the interchangeable ones, those it has.
+  const combos = list(raw.combos).flatMap((c): PlanCombo[] => {
+    if (!isObj(c)) return [];
+    const asked = list(c.cards), all = names1(c.cards), oneOf = names1(c.oneOf).filter((n) => !all.includes(n));
+    const payoff = oneOfThem(c.payoff, PAYOFFS);
+    if (!payoff || all.length < asked.length || all.length + (oneOf.length ? 1 : 0) < 2 || (list(c.oneOf).length > 0 && !oneOf.length)) return [];
+    const damage = clampInt(c.damage, 0, 200, 0), note = words(c.note, 160);
+    return [{ cards: all, ...(oneOf.length ? { oneOf } : {}), payoff, ...(damage ? { damage } : {}), ...(note ? { note } : {}) }];
+  }).slice(0, 12);
+  // (Cards of other decks: nothing to check them against.)
+  const threats = list(raw.threats).flatMap((t): PlanThreat[] => {
+    if (!isObj(t)) return [];
+    const named = [...new Set(list(t.cards).map((n) => words(n, 60)).filter(Boolean))].slice(0, 12), note = words(t.note, 160);
+    return named.length ? [{ against: oneOfThem(t.against, AGAINST) ?? 'any', cards: named, ...(note ? { note } : {}) }] : [];
+  }).slice(0, 6);
+  const fetch = names1(raw.fetch).slice(0, 10);
+  const role = oneOfThem(raw.role, DECK_ROLES), commander = oneOfThem(raw.commander, COMMANDER_WHEN);
+  const d = isObj(raw.deaths) ? raw.deaths : {};
+  const good = oneOfThem(d.good, DEATHS), needs = d.needs ? known(d.needs) : null, dying = names1(d.cards);
+  // (What it needs isn't in the deck: never true.)
+  const deaths = good && good !== 'none' && (!d.needs || needs) && (good !== 'listed' || dying.length) ? { good, cards: dying, needs } : undefined;
+  const handNeeds = [...new Set(list(m.needs).flatMap((r) => oneOfThem(r, ROLES) ?? []))];
   const strategy = typeof raw.strategy === 'string' ? raw.strategy.trim().slice(0, 800) : '';
   if (!strategy || (!cards.length && !ways.length && !rules.length)) return null;
-  return { plan: { v: PLAN_VERSION, strategy, cards, rules, mulligan: { minLands, maxLands, wants }, targets, attack, ways, ...(deckGaps.length ? { deckGaps } : {}) }, unknown: [...unknown] };
+  return { plan: { v: PLAN_VERSION, strategy, cards, rules, mulligan: { minLands, maxLands, wants, ...(handNeeds.length ? { needs: handNeeds } : {}) }, targets, attack, ways, ...(role ? { role } : {}), ...(combos.length ? { combos } : {}), ...(threats.length ? { threats } : {}), ...(fetch.length ? { fetch } : {}), ...(commander ? { commander } : {}), ...(deaths ? { deaths } : {}), ...(deckGaps.length ? { deckGaps } : {}) }, unknown: [...unknown] };
 }
 
 /** The parts of a plan the computer can't follow yet, in words (shown with the strategy). */
@@ -238,7 +344,7 @@ export function planGaps(plan: GamePlan): string[] {
   for (const w of plan.ways) if (!WAY_SUPPORT[w.way].ai) byWay.set(w.way, [...(byWay.get(w.way) ?? []), w.card]);
   for (const [way, cards] of byWay) out.push(`${way.replace('_', ' ')} (${cards.join(', ')}): ${WAY_SUPPORT[way].note}`);
   const holds = plan.rules.filter((r) => r.kind === 'hold_for_response').map((r) => r.card);
-  if (holds.length) out.push(`holding ${holds.join(', ')} for a response: it keeps them, but answers only with counterspells today`);
+  if (holds.length) out.push(`holding ${holds.join(', ')} for a response: it keeps them, but answers only with counterspells today (removal is cast on its own turn when it has nothing else to cast)`);
   out.push(...(plan.deckGaps ?? []));
   return out;
 }

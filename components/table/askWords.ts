@@ -32,7 +32,9 @@ const SHAPES: [RegExp, string][] = [
   [/^(.+), target which player\?$/i, 'ask.targetPlayer'],
   [/^choose X for (.+)$/i, 'ask.chooseX'],
   [/^kick (.+)\?$/i, 'ask.kick'],
-  [/^choose a target for ([^(]+)$/i, 'ask.targetFor'],
+  // (What it is for may have brackets of its own: "Volley — any target (deal 4 damage divided as you choose …)".)
+  [/^choose a target for (.+?) \(before its cost is paid\)(.*)$/i, 'ask.targetBeforeCost'],
+  [/^choose a target for (.+)$/i, 'ask.targetFor'],
   [/^order your triggers\b.*$/i, 'ask.orderTriggers'],
   [/^discard (\d+) — your maximum hand size is (\d+)$/i, 'ask.handSize'],
 ];

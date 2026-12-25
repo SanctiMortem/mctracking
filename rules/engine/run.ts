@@ -10,6 +10,7 @@
  * to state-based actions see each other die. Every batch is added to the
  * turn's memory (once each turn, first time each turn, "this turn").
  */
+import { shuffleEvent, type Rng } from '@/game/actions';
 import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
@@ -25,6 +26,7 @@ import { aurasStayPut, entryEvents, replaceEvents } from './replace';
 import { eventsForMinted, mintedMap, withMinted } from './minted';
 import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
+import { withReturned } from '../stack/stack';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
@@ -161,6 +163,37 @@ function cantEnter(t: TableState, iid: string): string | null {
   const c = t.cards[iid];
   const front = c.isToken || c.copyOf ? '' : (t.defs[c.defId]?.faces?.[0]?.typeLine ?? t.defs[c.defId]?.typeLine ?? '').split(' — ')[0];
   return /\b(Instant|Sorcery)\b/.test(front) ? `${t.defs[c.defId]?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays in exile (400.4a)` : null;
+}
+
+/**
+ * A card told to enter that didn't (an Aura with nothing to enchant, 303.4g; an entry replaced by something else): the
+ * rest of its entry can't be done either and is ignored (101.3): no "tapped", no counters, no attaching. Without this
+ * the table refuses the tap of a card that isn't on the battlefield, and the whole resolution with it.
+ */
+export function withoutFollowUps(asked: TableEvent[], events: TableEvent[], table: TableState): TableEvent[] {
+  const entering = (list: TableEvent[]) => list.flatMap((e) => (e.type === 'move' && e.to === 'battlefield' ? e.iids : []));
+  const enters = new Set(entering(events));
+  const stopped = new Set(entering(asked).filter((iid) => !enters.has(iid)));
+  if (!stopped.size) return events;
+  const here = new Set(table.players.flatMap((p) => p.zones.battlefield).filter((iid) => stopped.has(iid)));
+  const out = (iid: string | null) => iid !== null && stopped.has(iid) && !here.has(iid);
+  return events.flatMap((e): TableEvent[] => {
+    switch (e.type) {
+      case 'move': for (const iid of e.iids) here.delete(iid); return [e];
+      case 'tap':
+      case 'goad': {
+        const iids = e.iids.filter((iid) => !out(iid));
+        return iids.length === e.iids.length ? [e] : iids.length ? [{ ...e, iids }] : [];
+      }
+      case 'attach': return out(e.iid) || out(e.to) ? [] : [e];
+      case 'counter':
+      case 'transform':
+      case 'monstrous':
+      case 'become_copy':
+      case 'control': return out(e.iid) ? [] : [e];
+      default: return [e];
+    }
+  });
 }
 
 function applyRecorded(t: TableState, e: TableEvent): TableState {
@@ -399,7 +432,11 @@ export function applyTableEvents(
         happened.push({ kind: 'cast', seat, iid, obj: { ...o, controller: seat }, priorCasts: [...castsThisTurn(memory, table.turn, seat), ...happened.flatMap((h) => (h.kind === 'cast' && h.seat === seat ? [h.obj.typeLine] : []))], info: e.cast });
       }
       if (to === 'battlefield') {
-        const o = info(t, iid)!;
+        // 712.12, 603.6a: a card put onto the battlefield with its back face up (a land face played) enters as that face:
+        // the turn that comes with the move is part of it.
+        const next = events.slice(i + 1).findIndex((x) => x.type === 'move');
+        const turned = events.slice(i + 1, next < 0 ? undefined : i + 1 + next).find((x) => x.type === 'transform' && x.iid === iid);
+        const o = info(turned ? apply(t, turned) : t, iid)!; // (only looked at here: its own event still comes)
         happened.push({ kind: 'enters', obj: o, from });
         if (e.type === 'move' && e.played) happened.push({ kind: 'land_played', seat: o.controller, obj: o });
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });
@@ -538,7 +575,8 @@ export function detectAndRemember(
     memory,
     spell,
     entered: (l) => l.entered ?? (l.zone === 'battlefield' ? overlay.entered?.[l.iid]?.seq : undefined) ?? 0,
-    condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context, memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
+    // (Back on the battlefield already as this triggers, exiled and returned at once: a new object, 400.7.)
+    condition: (c, l, context) => evalCondition(c, { table, overlay, controller: l.controller, sourceIid: l.iid, context: withReturned(table, context), memory, infoOf, ...(l.cast ? { cast: l.cast } : {}) }),
     amount: (a, l) => evalAmount(a, { table, overlay, controller: l.controller, sourceIid: l.iid, memory, infoOf }),
     // As it last was on the battlefield when the event is its own leaving (603.10a); else as it is now.
     doubles: (f, l, by, ev) => { const o = 'obj' in ev && ev.obj?.iid === l.iid && ev.obj.typeLine ? ev.obj : infoOf?.(l.iid); return o ? covers(f, o, { sourceIid: by.iid, controller: by.controller, attachedTo: by.attachedTo }) : null; },
@@ -574,12 +612,13 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
   // 400.7: a permanent that left the battlefield is a new object: delayed triggers about it as a permanent
-  // ("sacrifice it at the beginning of the next end step") no longer find it, even if it comes back.
+  // ("sacrifice it at the beginning of the next end step") no longer find it, even if it comes back. One that
+  // still does something else is kept (Fortune: "exile … up to one creature that saddled it").
   const leftNow = events.flatMap((e) => (e.kind === 'leaves' && e.obj.iid ? [e.obj.iid] : []));
   if (leftNow.length) next = applyOverlay(next, { type: 'delayed_forget', iids: leftNow });
   // The monarch, the initiative and dungeon rooms (724, 725, 309.4c): triggers no card carries.
@@ -605,6 +644,8 @@ export function settle(
     unchecked?: string[];
     /** A cost paid while a spell or ability is being cast or activated: no state-based actions yet (704.3, 117.5). */
     noSba?: boolean;
+    /** The random source for a library shuffled by a replacement effect. */
+    rng?: Rng;
   } = {},
 ): Settled {
   const out: Settled = { ...view, triggered: [], sba: [], pendingSba: [], unsure: [], lost: [], notes: [], happened: [] };
@@ -629,7 +670,7 @@ export function settle(
     for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut };
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[] };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
     let fish = replaceEvents(events, rctx, origins);
@@ -674,7 +715,7 @@ export function settle(
       return e.iids.map((iid, i) => ({ ...e, iids: [iid], ...(e.positions ? { positions: [e.positions[i] ?? null] } : {}), ...(keeps(iid) ? { keepCounters: true } : {}) }));
     });
     // 303.4g: an Aura with nothing to enchant doesn't enter.
-    const replaced = options.byHand ? replaced0 : aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes);
+    const replaced = options.byHand ? replaced0 : withoutFollowUps(events, aurasStayPut(replaced0, { table: out.table, overlay }, behaviourOf, out.notes), out.table);
     fillMarks(replaced);
     const fishLife: GameEvent[] = [];
     for (const e of fish) {
@@ -835,6 +876,9 @@ export function settle(
     if (d.stopped) out.notes.push(...d.stopped);
     out.happened.push(...extra, ...happened);
     if (backNow.length) batch(backNow, []);
+    // "Shuffle it into its owner's library instead" (614.6): the card is there now; each library once.
+    const mix = [...new Set(rctx.shuffles)].map((seat) => shuffleEvent(out.table, seat, options.rng));
+    if (mix.length) batch(mix, []);
   };
 
   // 715.3c: as the active player's precombat main phase begins, a lore counter goes on each Saga they control

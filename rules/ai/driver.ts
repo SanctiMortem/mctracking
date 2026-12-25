@@ -17,13 +17,13 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import { viewFor } from '@/game/view';
 import { publicName } from '@/game/faceDown';
 import { defaultAnswer } from '@/rules/engine/sandbox';
-import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
+import { passLevelOf, rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { Question } from '@/rules/stack/resolve';
 import type { GamePlan } from './plan';
 import { mulliganStep } from './mulligan';
 import { refusalKey } from './player';
-import type { Opponent, Rng } from './types';
+import type { Considered, Opponent, Rng, StayedHome } from './types';
 
 export interface AiStep {
   events: TableEvent[];
@@ -37,8 +37,15 @@ export interface AiStep {
   shown: boolean;
   /** Refused actions on the way to this one. */
   refused: number;
+  /** What the opponent weighed in the decision taken, the play done marked `chosen` (its own data: never public text). */
+  considered: readonly Considered[];
+  /** The creatures it left at home in that attack, or held until main 2, each with the reason (its own data too). */
+  stayedHome?: readonly StayedHome[];
+  /** The actions refused on the way, with the engine's words. */
+  refusals: { action: RulesAction; error: string }[];
 }
 
+const home = (ai: Opponent) => (ai.stayedHome?.length ? { stayedHome: ai.stayedHome } : {});
 const ended = (t: TableState) => t.players.length > 1 && t.players.filter((p) => !p.lost).length <= 1;
 
 /** Whose move the table waits on now (a seat), or null. */
@@ -89,40 +96,68 @@ function lineFor(before: TableState, seat: SeatId, action: RulesAction, q: Quest
   }
 }
 
-/** Run one rules action on the whole table; null when the engine refuses it or throws. */
-function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng?: Rng): TableEvent[] | null {
+/** Run one rules action on the whole table; null when the engine refuses it or throws (noted in `refusals`). */
+function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng?: Rng, refusals?: AiStep['refusals'], /** The first step that left the engine stuck, kept for when nothing else goes. */ jam?: { events?: TableEvent[]; action?: RulesAction }): TableEvent[] | null {
   try {
     const r = rulesStep(state, action, behaviourOf, rng);
-    if (r.error || !r.events.length) return null;
+    if (r.error || !r.events.length) { refusals?.push({ action, error: r.error || 'nothing happened' }); return null; }
     // Applied here once, so an event the table can't take is a refusal too, not a crash on the phone.
-    r.events.reduce(apply, state);
+    const after = r.events.reduce(apply, state);
+    // The engine gave up on it: nothing of it happens, and the game would stop there. Refused, while there is another choice.
+    const stuck = jam ? snapshotOf(after)?.stuck : undefined;
+    if (jam && stuck) { if (!jam.events) { jam.events = r.events; jam.action = action; } refusals?.push({ action, error: `the engine got stuck on ${stuck.what}` }); return null; }
     return r.events;
-  } catch {
+  } catch (e) {
+    refusals?.push({ action, error: e instanceof Error ? e.message : String(e) });
     return null;
   }
 }
+
+/** Decisions that threw (a bug in the computer: it then takes the plain choice). The scripts and tests look here. */
+export const faults = { count: 0, last: '' };
 
 /** The computer's next step at this table, or null when it isn't its move (or nothing it may do is accepted). */
 export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourOf: BehaviourOf, rng?: Rng): AiStep | null {
   if (!aiToMove(state, seat)) return null;
   if (state.phase === 'mulligan') {
-    const m = mulliganStep(state, seat, rng, (ai as { plan?: GamePlan | null }).plan);
-    return m ? { events: m.events, action: null, text: m.text, why: m.text, shown: true, refused: 0 } : null;
+    const m = mulliganStep(state, seat, rng, (ai as { plan?: GamePlan | null }).plan, behaviourOf);
+    return m ? { events: m.events, action: null, text: m.text, why: m.why, shown: true, refused: 0, considered: [], refusals: [] } : null;
   }
   const s = snapshotOf(state)!;
   const q = s.pending?.seat === seat ? s.private[String(seat)]?.question : undefined;
+  // The first time it has a move: from now on the engine stops for it wherever it could do something (its own pass level).
+  if (!s.pending && passLevelOf(s, seat) !== 'computer') {
+    const act: RulesAction = { kind: 'pass_level', seat, level: 'computer' };
+    const ev = tryRun(state, act, behaviourOf, rng);
+    if (ev) return { events: ev, action: act, text: null, why: 'stop for me when I could respond', shown: false, refused: 0, considered: [], refusals: [] };
+  }
   // Nobody holds priority on its turn: move the turn on.
   if (!s.pending && s.stack.priority === null) {
     const adv: RulesAction = { kind: 'advance', seat, until: 'next_turn' };
     const ev = tryRun(state, adv, behaviourOf, rng);
-    return ev ? { events: ev, action: adv, text: null, why: 'nobody has priority on my turn: next', shown: false, refused: 0 } : null;
+    return ev ? { events: ev, action: adv, text: null, why: 'nobody has priority on my turn: next', shown: false, refused: 0, considered: [], refusals: [] } : null;
   }
   let refused = 0;
+  const refusals: AiStep['refusals'] = [];
   let decided: RulesAction | null = null;
-  try {
-    decided = ai.decide(viewFor(state, seat));
-  } catch {
-    decided = null; // a bug in the opponent never stops the game: the plain choice below
+  const decide = () => { try { return ai.decide(viewFor(state, seat)); } catch (e) { faults.count++; faults.last = (e as Error).stack ?? String(e); return null; } }; // a bug in the opponent never stops the game: the plain choice below
+  decided = decide();
+  // A refused cast, activation or land play: noted (not tried again this turn) and the computer decides again,
+  // a few times, before falling back to a pass that would end its main phase. (The same action again: not retried.)
+  const triedOnce = new Set<string>();
+  const jam: { events?: TableEvent[]; action?: RulesAction } = {};
+  for (let again = 0; again < 5 && decided && !q && (decided.kind === 'cast' || decided.kind === 'activate' || decided.kind === 'play_land'); again++) {
+    const k = JSON.stringify(decided);
+    if (triedOnce.has(k)) { decided = null; break; }
+    triedOnce.add(k);
+    const ev = tryRun(state, decided, behaviourOf, rng, refusals, jam);
+    if (ev) return { events: ev, action: decided, text: lineFor(state, seat, decided, q), why: ai.why, shown: !!lineFor(state, seat, decided, q), refused, considered: ai.considered ?? [], ...home(ai), refusals };
+    refused++;
+    ai.noteRefusal(refusalKey(decided), state.turn);
+    // Getting stuck can take the engine seconds: no other idea after one, just the plain choice.
+    if (jam.events) { decided = null; break; }
+    decided = decide();
+    if (decided && triedOnce.has(JSON.stringify(decided))) decided = null;
   }
   const tries: { action: RulesAction; why: string }[] = [];
   if (decided) tries.push({ action: decided, why: ai.why });
@@ -139,16 +174,23 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
     const k = JSON.stringify(t.action);
     if (seen.has(k)) continue;
     seen.add(k);
-    const ev = tryRun(state, t.action, behaviourOf, rng);
+    const ev = tryRun(state, t.action, behaviourOf, rng, refusals, jam);
     if (ev) {
       // The question was dropped: the cast or activation that asked it doesn't happen; not tried again this turn.
+      // (A plain choice in place of the one decided on: that one isn't what was done.)
+      const weighed = ai.considered ?? [];
+      const considered = t.action === decided ? weighed : [{ what: t.action.kind.replace(/_/g, ' '), why: t.why, chosen: true }, ...weighed.map((x) => { const { chosen: was, ...rest } = x; return was && refusals.length ? { ...rest, why: `refused: ${refusals[refusals.length - 1].error}` } : rest; })].slice(0, 5);
       if (t.action.kind === 'cancel') ai.noteRefusal('cancelled', state.turn);
       const text = lineFor(state, seat, t.action, q);
-      return { events: ev, action: t.action, text, why: t.why, shown: !!text || t.action.kind === 'answer', refused };
+      return { events: ev, action: t.action, text, why: t.why, shown: !!text || t.action.kind === 'answer', refused, considered, ...(t.action === decided ? home(ai) : {}), refusals };
     }
     refused++;
     ai.noteRefusal(refusalKey(t.action), state.turn);
+    // Passing itself gets stuck: there is nothing else to do here (dropping no question changes nothing, for ever).
+    if (jam.events && t.action.kind === 'pass') break;
   }
+  // Everything it may do gets the engine stuck: that is what happens, and the table says so ("Try again").
+  if (jam.events) return { events: jam.events, action: jam.action!, text: null, why: 'the engine got stuck', shown: false, refused, considered: ai.considered ?? [], refusals };
   return null;
 }
 
@@ -160,8 +202,8 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
 export function aiFallback(state: TableState, seat: SeatId, behaviourOf: BehaviourOf, rng?: Rng): AiStep | null {
   if (ended(state) || state.players[seat]?.lost) return null;
   if (state.phase === 'mulligan') {
-    const m = mulliganStep(state, seat, rng);
-    return m ? { events: m.events, action: null, text: m.text, why: 'watchdog: mulligan', shown: false, refused: 0 } : null;
+    const m = mulliganStep(state, seat, rng, null, behaviourOf);
+    return m ? { events: m.events, action: null, text: m.text, why: 'watchdog: mulligan', shown: false, refused: 0, considered: [], refusals: [] } : null;
   }
   const s = snapshotOf(state);
   if (!s) return null;
@@ -170,9 +212,10 @@ export function aiFallback(state: TableState, seat: SeatId, behaviourOf: Behavio
     ? [{ kind: 'answer', seat, answer: defaultAnswer(q) }, { kind: 'cancel', seat }]
     : [{ kind: 'pass', seat }, { kind: 'cancel', seat }, { kind: 'advance', seat, until: 'next_turn' }];
   let refused = 0;
+  const refusals: AiStep['refusals'] = [];
   for (const action of tries) {
-    const ev = tryRun(state, action, behaviourOf, rng);
-    if (ev) return { events: ev, action, text: null, why: `watchdog: ${action.kind}`, shown: false, refused };
+    const ev = tryRun(state, action, behaviourOf, rng, refusals);
+    if (ev) return { events: ev, action, text: null, why: `watchdog: ${action.kind}`, shown: false, refused, considered: [], refusals };
     refused++;
   }
   return null;

@@ -99,7 +99,7 @@ describe('a loop of triggers (104.4b)', () => {
       if (notes(g).includes('This may be a loop')) said = g.snap.stack.history.length;
     }
     expect(said).toBeGreaterThanOrEqual(30);
-    expect(notes(g)).toContain('the game is a draw (104.4b)');
+    expect(notes(g)).toContain('The game is a draw only if the loop would never end by itself and nobody can stop it (104.4b)');
     // Not before 30 trigger resolutions, and the game goes on: nobody lost, the next trigger waits on the stack.
     expect(g.t.players.every((p) => !p.lost)).toBe(true);
     expect(g.snap.stack.items.length).toBeGreaterThan(0);

@@ -214,7 +214,25 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
       p.commanderCasts = Object.fromEntries(Object.entries(p.commanderCasts).filter(([k]) => defs[k]));
     }
   }
-  return { ...state, defs, cards, players, ...(state.rules ? { rules: rulesFor(state.rules, viewer) } : {}) };
+  return { ...state, defs, cards, players, ...(state.rules ? { rules: rulesFor(state.rules, viewer, cards, state.cards) } : {}) };
+}
+
+/**
+ * One viewer's table around one event, for its log line: the view before it, with the cards seen only after it too
+ * (a card played from a hand). `cards` and `defs` are put together when first read: most lines name one card or none.
+ */
+export function bothViews(before: TableState, after: TableState): TableState {
+  const out = { ...before };
+  for (const key of ['cards', 'defs'] as const) {
+    const put = (value: unknown) => Object.defineProperty(out, key, { value, writable: true, enumerable: true, configurable: true });
+    Object.defineProperty(out, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => { const both = { ...after[key], ...before[key] }; put(both); return both; },
+      set: put,
+    });
+  }
+  return out;
 }
 
 /** Card ids a question shows its seat (rules/stack/resolve.ts `Question`: the cards looked at, searched, ordered or chosen among). */
@@ -230,20 +248,106 @@ function questionCardIds(q: unknown): string[] {
   }
 }
 
-/**
- * The rules engine's state keeps anything only one seat may see (the cards of a search or a
- * "look at the top N" question) under `private`, by seat; everyone else gets none of it.
- */
-function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer): NonNullable<TableState['rules']> {
-  const priv = rules.private as Record<string, unknown> | undefined;
-  if (!priv) return rules;
-  const mine = viewer !== null ? priv[String(viewer)] : undefined;
-  return { ...rules, private: mine === undefined ? {} : { [String(viewer)]: mine } };
+/** Every id of a card in `x` this viewer's table doesn't show (another hand, a library) becomes `?`. Same shape. */
+function withoutHidden<T>(x: T, shown: Record<string, unknown>): T {
+  if (typeof x === 'string') return (/^c\d+$/.test(x) && !shown[x] ? '?' : x) as T;
+  if (Array.isArray(x)) return x.map((v) => withoutHidden(v, shown)) as T;
+  if (!x || typeof x !== 'object') return x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [/^c\d+$/.test(k) && !shown[k] ? '?' : k, withoutHidden(v, shown)])) as T;
 }
 
-/** An engine snapshot as `viewer` may see it (only its own question): for a phone that holds the whole game (solo against the computer). */
-export function snapshotFor<T extends object>(snap: T, viewer: Viewer): T {
-  return rulesFor(snap as unknown as NonNullable<TableState['rules']>, viewer) as unknown as T;
+/**
+ * What the engine is waiting for, as `viewer` may see it (rules/engine/live.ts `Pending`). The engine keeps the
+ * whole action and every answer so far, to run it again: a card just found in a library, those put on the bottom,
+ * the card in a hand being cast. Everyone sees that a question is open, whose, and its public words. Its answers go
+ * to the seat being asked, an answer or a move by hand to the seat that made it, and never the id of a card that
+ * seat's table doesn't show. The engine and the server read the whole state, never a view.
+ */
+function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unknown>): unknown {
+  if (!pending || typeof pending !== 'object') return pending;
+  const p = pending as { seat?: SeatId; answers?: unknown[]; action?: { kind?: string; seat?: SeatId }; under?: unknown; back?: { id?: string }; held?: unknown; pay?: unknown; unchecked?: unknown };
+  const action = () => {
+    const a = p.action!;
+    if (viewer === null || a.seat !== viewer) {
+      if (a.kind === 'answer') return { kind: a.kind, seat: a.seat, answer: null };
+      if (a.kind === 'manual' || a.kind === 'by_hand') return { kind: a.kind, seat: a.seat, events: [] };
+    }
+    return withoutHidden(a, shown);
+  };
+  return {
+    ...p,
+    ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? withoutHidden(p.answers, shown) : [] } : {}),
+    ...(p.action ? { action: action() } : {}),
+    ...(p.held ? { held: withoutHidden(p.held, shown) } : {}),
+    // Mana asked for in the middle of a resolution is the payer's: for a card in a hand it would give away the cost.
+    // (One just turned over is still in the library on the table until the resolution is over.)
+    ...(p.pay ? { pay: viewer !== null && p.seat === viewer ? withoutHidden(p.pay, shown) : undefined } : {}),
+    ...(p.unchecked ? { unchecked: withoutHidden(p.unchecked, shown) } : {}),
+    ...(p.under ? { under: pendingFor(p.under, viewer, shown) } : {}),
+    // Taking the cast back is the engine's: the table as it was before it stays there. (Set: it can be taken back.)
+    ...(p.back ? { back: { id: p.back.id, state: {}, undo: [] } } : {}),
+  };
+}
+
+type Told = { iid?: unknown; obj?: { iid?: unknown }; source?: { iid?: unknown }; castIid?: unknown };
+/**
+ * What the engine remembers of a card everyone saw that is hidden again without being a new card on the table: a spell
+ * waits in its owner's hand while it's on the stack, and one shuffled into the library or countered back to the hand
+ * keeps its id. That it was cast stays said; the id no longer points at the card. (Shallow, and the same list when
+ * there is nothing to hide: a view is made for every event and seat.)
+ */
+function forget<T extends object>(x: T, shown: Record<string, unknown>, owned: Record<string, unknown>): T {
+  const gone = (i: unknown) => typeof i === 'string' && !shown[i] && !!owned[i];
+  const t = x as Told;
+  if (!gone(t.iid) && !gone(t.castIid) && !gone(t.obj?.iid) && !gone(t.source?.iid)) return x;
+  return {
+    ...x, ...(gone(t.iid) ? { iid: '?' } : {}), ...(gone(t.castIid) ? { castIid: '?' } : {}),
+    ...(gone(t.obj?.iid) ? { obj: { ...t.obj, iid: '?' } } : {}), ...(gone(t.source?.iid) ? { source: { ...t.source, iid: '?' } } : {}),
+  };
+}
+function each<T>(list: T[], f: (x: T) => T): T[] {
+  let out: T[] | null = null;
+  list.forEach((x, k) => { const y = f(x); if (y !== x) (out ??= [...list])[k] = y; });
+  return out ?? list;
+}
+type Remembering = {
+  stack?: { items?: { context?: object }[]; history?: { item: object }[] };
+  overlay?: { memory?: { events?: object[]; last?: { events: object[] } } };
+};
+function rememberedFor(rules: object, shown: Record<string, unknown>, owned: Record<string, unknown>): object {
+  const { stack, overlay } = rules as Remembering;
+  const hide = <T extends object>(x: T) => forget(x, shown, owned);
+  const history = stack?.history && each(stack.history, (h) => { const item = hide(h.item); return item === h.item ? h : { ...h, item }; });
+  const items = stack?.items && each(stack.items, (i) => { const context = i.context && hide(i.context); return context === i.context ? i : { ...i, context }; });
+  const m = overlay?.memory;
+  const events = m?.events && each(m.events, hide);
+  const last = m?.last && each(m.last.events, hide);
+  return {
+    ...(stack && (history !== stack.history || items !== stack.items) ? { stack: { ...stack, history, items } } : {}),
+    ...(m && (events !== m.events || last !== m.last?.events) ? { overlay: { ...overlay, memory: { ...m, events, ...(m.last ? { last: { ...m.last, events: last } } : {}) } } } : {}),
+  };
+}
+
+/**
+ * The rules engine's state keeps anything only one seat may see (the cards of a search or a
+ * "look at the top N" question) under `private`, by seat; everyone else gets none of it. What it
+ * waits for (`pending`) goes without the hidden cards in it. `shown`: the cards of the viewer's table; `all`: every card.
+ */
+function rulesFor(rules: NonNullable<TableState['rules']>, viewer: Viewer, shown: Record<string, unknown>, all: Record<string, unknown>): NonNullable<TableState['rules']> {
+  const priv = rules.private as Record<string, unknown> | undefined;
+  const mine = viewer !== null ? (priv?.[String(viewer)] as { question?: unknown } | undefined) : undefined;
+  return {
+    ...rules,
+    ...rememberedFor(rules, shown, all),
+    // (The question waiting under it is the engine's to ask again: its cards aren't being shown now.)
+    ...(priv ? { private: mine?.question === undefined ? {} : { [String(viewer)]: { question: mine.question } } } : {}),
+    ...(rules.pending ? { pending: pendingFor(rules.pending, viewer, shown) } : {}),
+  };
+}
+
+/** An engine snapshot as `viewer` may see it, for a phone that holds the whole game (solo against the computer). `state`: the whole table; `view`: that viewer's (`viewFor`). */
+export function snapshotFor<T extends object>(snap: T, viewer: Viewer, state: Pick<TableState, 'cards'>, view: Pick<TableState, 'cards'>): T {
+  return rulesFor(snap as unknown as NonNullable<TableState['rules']>, viewer, view.cards, state.cards) as unknown as T;
 }
 
 // ─── Events ───────────────────────────────────────────────────────────────────

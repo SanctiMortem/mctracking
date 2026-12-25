@@ -257,7 +257,7 @@ describe('616.1: the affected player chooses which effect applies first when the
   it('tokens that become another kind, and a doubler for the kind they were: the player creating them chooses', () => {
     const { g, asked } = mustered('Drill');
     expect(asked).toHaveLength(1);
-    expect(options(asked[0])).toEqual(['Visit', 'Drill']);
+    expect(options(asked[0])).toEqual([expect.stringMatching(/^Drill .* then Visit .*: 2 Angel$/), expect.stringMatching(/^Visit .*: 1 Angel$/)]);
     // Doubled first (two Soldiers), then each becomes an Angel.
     expect(tokens(g)).toEqual(['Angel', 'Angel']);
   });

@@ -91,7 +91,7 @@ describe('PC-65: "look at the top card of your library. If it\'s a land card, yo
   });
 
   it('a land on top, not taken: then asked about the graveyard; yes puts it there', () => {
-    const { g, asked } = run('Forest', 'Cog', (t) => /graveyard/.test(t));
+    const { g, asked } = run('Forest', 'Cog', (t) => /graveyard\?/.test(t));
     expect(asked.map((q) => q.kind)).toEqual(['dig', 'may', 'may']);
     expect(asked[2].text).toMatch(/graveyard/);
     expect(asked[2].text).not.toMatch(/Forest/);
@@ -172,9 +172,9 @@ describe('PC-66: "you may search your library for a basic land card": the questi
     cast(g, 'Surveyor');
     settle(g, (q) => { asked.push(q); return picking(g)(q); });
     const may = asked.find((q) => q.kind === 'may')!;
-    expect(may.text).toBe('Gabo: Surveyor — search your library for a basic land card?');
+    expect(may.text).toBe('Gabo: Surveyor — search your library for a basic land card and put it onto the battlefield tapped?');
     const search = asked.find((q) => q.kind === 'search')!;
-    expect(search.text).toBe('Gabo: search for a basic land card');
+    expect(search.text).toBe('Gabo: Surveyor — search your library for a basic land card and put it onto the battlefield tapped');
     for (const q of asked) expect(q.text).not.toMatch(/you control/);
     expect(names(g, 'battlefield').sort()).toEqual(['Forest', 'Surveyor']);
   });

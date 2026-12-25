@@ -11,16 +11,64 @@
  */
 import type { SeatId, ZoneId } from '@/game/types';
 import type { Ability, Cost } from '../behaviour/types';
-import { charsFor, summoningSick } from './characteristics';
+import { charsFor, summoningSick, type CharsOf } from './characteristics';
 import { withAllGranted } from './keywordAbilities';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, tiedMayPay, yieldColours, type PayFor } from './manaBoost';
-import { costTotal, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
+import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
 import { activateVerdict, activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 import { withGrantedAbilities } from './statics';
 import { activationProblem } from './timing';
 
 type Activated = Extract<Ability, { kind: 'activated' }>;
+
+/** The steps of a turn before attackers are declared. */
+const BEFORE_ATTACK = new Set(['untap', 'upkeep', 'draw', 'main1', 'beginning_of_combat']);
+
+/**
+ * How little its player wants this permanent tapped for mana: the one order every automatic choice of mana follows (the
+ * pay sheet, the engine, the Mana sheet, the computer), lowest first.
+ *   0      a plain land; up to 1: one with a {T} ability besides mana, one that can become a creature, mana that costs something more
+ *   1      a creature or artifact that stays
+ *   2      a token that stays
+ * and, each used only for what nothing before it can pay (mana.ts, sparing):
+ *   5+     a land that is a creature now, types read as they are, that loses little: no counters, not attacking, and
+ *          summoning sick or with 1 power or less (a Forest with Life and Limb)
+ *   8      one used up for good (a Treasure: anything sacrificed or exiled for its mana)
+ *   10+    any other creature-land (an earthbent one). Last of them, one that attacks or could still attack this turn, and
+ *          one with counters; between equals, the smaller.
+ */
+export function tapReluctance(view: EngineView, chars: CharsOf, iid: string, a: Activated, abilities: readonly Ability[]): number {
+  const c = view.table.cards[iid];
+  const now = chars(iid);
+  const types = (now?.typeLine ?? view.table.defs[c?.defId]?.typeLine ?? '').split(' — ')[0];
+  const land = /\bLand\b/i.test(types);
+  const more = a.effects.every((e) => e.kind === 'add_mana') ? 0 : 0.25;
+  const gone = a.costs.some((x) => x.kind === 'sacrifice' || x.kind === 'exile');
+  if (land && /\bCreature\b/i.test(types)) {
+    const t = view.table;
+    const attacks = !!view.overlay.combat?.attackers.some((x) => x.iid === iid)
+      || (t.activeSeat === c.controller && BEFORE_ATTACK.has(t.step ?? '') && !now?.keywords.includes('defender') && !summoningSick(view, chars, iid));
+    const counters = Object.values(c.counters).some((n) => (n ?? 0) > 0);
+    const power = Math.min(Math.max(now?.power ?? 0, 0), 99);
+    if (!counters && !view.overlay.combat?.attackers.some((x) => x.iid === iid) && !gone && (power <= 1 || summoningSick(view, chars, iid))) return SMALL_CREATURE_LAND_RANK + more + power / 100;
+    return CREATURE_LAND_RANK + (attacks ? 4 : 0) + (counters ? 2 : 0) + more + power / 100;
+  }
+  if (gone) return USED_UP_RANK + more;
+  if (land) {
+    const busy = abilities.some((x) => x.kind === 'activated' && (x.zone ?? 'battlefield') === 'battlefield'
+      && ((!x.isManaAbility && x.costs.some((y) => y.kind === 'tap')) || x.effects.some((e) => e.kind === 'becomes' && e.what.quantifier === 'this')));
+    return (busy ? 0.5 : 0) + more;
+  }
+  return (c?.isToken ? 2 : 1) + more;
+}
+
+/**
+ * A Gold token's kind of mana: "sacrifice this" and nothing else, on a permanent that isn't a creature (one that could
+ * still attack or block is its player's own choice to give up).
+ */
+export const onlySacrifice = (a: Activated, chars: CharsOf, iid: string) => a.costs.length === 1 && a.costs[0].kind === 'sacrifice' && a.costs[0].what.quantifier === 'this'
+  && !/\bCreature\b/i.test(chars(iid)?.typeLine ?? 'Creature');
 
 /** A mana ability the engine can use by itself: {T}, and at most "sacrifice this" besides. */
 const simple = (a: Activated) => a.isManaAbility && a.costs.some((x) => x.kind === 'tap')
@@ -40,7 +88,7 @@ function allSources(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, pa
     // Its own mana abilities and granted ones (Goldspan's Treasures make two).
     const b = withGrantedAbilities(view, behaviourOf, iid, behaviourOf(c.copyOf ?? c.defId));
     (b?.faces[c.faceIndex]?.abilities ?? []).forEach((a, index) => {
-      if (a.kind !== 'activated' || !simple(a)) return;
+      if (a.kind !== 'activated' || !(simple(a) || (a.isManaAbility && onlySacrifice(a, chars, iid)))) return;
       // 602.5b: "Activate only if you control five or more lands", "only once each turn": not a source while that doesn't hold.
       if (activationProblem(view, behaviourOf, seat, iid, c.faceIndex, index, a, b?.name)) return;
       // 106.6: mana that may only be spent on something else isn't a source for this cost.
@@ -50,10 +98,9 @@ function allSources(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, pa
       if (!printed || !poolTotal(printed)) return;
       // What it really makes for this seat (Mirari's Wake +1 for a land, Nyxbloom ×3), so the sheet counts it.
       const makes = manaFromTapping(view, behaviourOf, seat, iid, printed).pools[String(seat)] ?? printed;
-      const tl = view.table.defs[c.defId]?.typeLine ?? '';
       // The colours it can be tapped for (a dual, any colour, the commander's identity, what an opponent's lands could make).
       const options = yieldColours(manaYields(view, behaviourOf, seat, iid, a.effects));
-      out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: /\bLand\b/.test(tl) ? 0 : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1 });
+      out.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: tapReluctance(view, chars, iid, a, b!.faces[c.faceIndex].abilities) });
     });
   }
   return out;
@@ -140,7 +187,7 @@ export function otherManaPossible(view: EngineView, behaviourOf: BehaviourOf, se
     const found = abilities.some((a, index) => {
       if (a.kind !== 'activated' || !a.isManaAbility || (a.zone ?? 'battlefield') !== zone) return false;
       if (sick && a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap')) return false;
-      if (onField && simple(a) && strict.some((s) => s.iid === iid)) return false; // already counted
+      if (onField && (simple(a) || onlySacrifice(a, chars, iid)) && strict.some((s) => s.iid === iid)) return false; // already counted
       if (activationProblem(view, behaviourOf, seat, iid, face, index, a, b?.name)) return false;
       if (!manaUsableFor(view, behaviourOf, seat, iid, a.effects, payFor)) return false;
       const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');

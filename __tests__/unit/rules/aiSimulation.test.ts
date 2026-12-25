@@ -6,6 +6,7 @@
  * exception. The same with the app's real decks is `npx tsx rules/scripts/ai-sim.ts` (local data).
  */
 import type { CardDef, TableDeck } from '@/game';
+import { faults } from '@/rules/ai/driver';
 import { simulateGame, type SimResult } from '@/rules/ai/simulate';
 import { behaviourFor } from '@/rules/engine/catalog';
 import { withTokens } from '@/rules/engine/tokens';
@@ -61,7 +62,8 @@ describe('computer vs computer, whole games', () => {
       let m = seed * 7919;
       Math.random = () => { m = (m * 16807) % 2147483647; return (m - 1) / 2147483646; };
       const decks = seed % 3 === 0 ? [GREEN_RED, GREEN_RED] : seed % 2 ? [GREEN_RED, BLUE_GREEN] : [BLUE_GREEN, GREEN_RED];
-      results.push(simulateGame(decks, behaviourOf, { seed, maxTurns: 60 }));
+      // (90, not 60: seed 9 is a slow mirror match, both hands kept for their lands and curve; it is won on turn 66.)
+      results.push(simulateGame(decks, behaviourOf, { seed, maxTurns: 90 }));
     }
     Math.random = real;
   }, 240_000);
@@ -69,6 +71,7 @@ describe('computer vs computer, whole games', () => {
   it(`${GAMES} games all end with a winner: no stall, no stuck engine, no exception`, () => {
     const bad = results.map((r, i) => ({ seed: i + 1, ...r })).filter((r) => r.end !== 'win');
     expect(bad).toEqual([]);
+    expect(faults).toEqual({ count: 0, last: '' }); // no decision threw
   });
 
   it('the games are real games: lands, spells and combat, decided by life or commander damage', () => {

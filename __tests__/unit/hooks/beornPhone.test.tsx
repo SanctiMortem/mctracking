@@ -40,7 +40,7 @@ for (const solo of [true, false]) {
     expect((view.rules as unknown as RulesSnapshot).stack.items.map((i) => i.source.name)).toEqual(['Beorn the Fierce']);
     const q = (view.rules as unknown as RulesSnapshot).private['0'].question;
     const answer = jest.fn();
-    render(<QuestionBody q={q} state={view} answer={answer} />);
+    render(<QuestionBody q={q!} state={view} answer={answer} />);
     fireEvent.press(screen.getByRole('button', { name: 'Elf' }));
     fireEvent.press(screen.getByText('Confirm (1)'));
     const elf = g.field(0, 'Elf');

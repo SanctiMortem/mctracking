@@ -117,16 +117,16 @@ describe('PC-12: a player who loses: their cards leave the game, nothing is put 
 describe('PC-13: a search is asked in plain words', () => {
   it('"a land card", not "one a land"', () => {
     const g = new LiveTable(CARDS, [['Land Map'], ['Ogre']]).act({ kind: 'start' });
-    expect(search(g, 'Land Map', 'Forest')).toBe('Gabo: search for a land card');
+    expect(search(g, 'Land Map', 'Forest')).toBe('Gabo: Land Map — search your library for a land card and put it into your hand');
     // What the other phones read while they wait.
-    expect(g.log.map((e) => (e.type === 'rules' ? (e.state as { pending?: { text?: string } } | null)?.pending?.text : undefined)).filter(Boolean)).toContain('Gabo: search for a land card');
+    expect(g.log.map((e) => (e.type === 'rules' ? (e.state as { pending?: { text?: string } } | null)?.pending?.text : undefined)).filter(Boolean)).toContain('Gabo: Land Map — search your library for a land card and put it into your hand');
   });
 
   it('"up to two basic land cards"; any card is "a card"', () => {
     const g = new LiveTable(CARDS, [['Twin Map', 'Quiet Map'], ['Ogre']]).act({ kind: 'start' });
-    expect(search(g, 'Twin Map', 'Forest', 'Forest')).toBe('Gabo: search for up to two basic land cards');
+    expect(search(g, 'Twin Map', 'Forest', 'Forest')).toBe('Gabo: Twin Map — search your library for up to two basic land cards and put them into your hand');
     settle(g);
-    expect(search(g, 'Quiet Map', 'Forest')).toBe('Gabo: search for a card');
+    expect(search(g, 'Quiet Map', 'Forest')).toBe('Gabo: Quiet Map — search your library for a card and put it into your hand');
     for (const text of g.snap.notes) expect(text).not.toMatch(/\b(one|two|\d) an? \b/);
   });
 });

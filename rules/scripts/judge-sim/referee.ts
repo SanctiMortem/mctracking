@@ -143,7 +143,8 @@ export class Referee {
       const wasPublic = new Set(before.players.flatMap((p) => [...p.zones.battlefield, ...p.zones.exile, ...p.zones.graveyard, ...p.zones.command]));
       for (const iid of e.iids) if (wasPublic.has(iid) && !before.cards[iid]?.faceDown) { this.revealed.add(iid); this.revealedNames.add(`${before.cards[iid].owner}:${this.nameOf(before, iid)}`); }
     }
-    if (e.type === 'search_library' && e.reveal) e.found.forEach((f) => this.revealed.add(f.iid));
+    // 701.20a: a card found and revealed is named to everyone; so its name says nothing about the other copies still hidden, in any library.
+    if (e.type === 'search_library' && e.reveal) e.found.forEach((f) => { this.revealed.add(f.iid); if (before.cards[f.iid]) { this.revealedNames.add(`${before.cards[f.iid].owner}:${this.nameOf(before, f.iid)}`); this.spokenThisTurn.add(this.nameOf(before, f.iid)); } });
     if (e.type === 'move' && e.played) {
       const n = (this.landsThisTurn.get(e.seat) ?? 0) + 1;
       this.landsThisTurn.set(e.seat, n);
@@ -344,11 +345,11 @@ const LAND = '(?:Plains|Island|Swamp|Mountain|Forest)';
 
 /**
  * The secret card names that what a phone shows really names. Not a card's name: a land type in
- * rules words ("reveal a Swamp or Mountain card"), or part of a longer card name the viewer can
- * see ("Island" in "Volcanic Island"); and only whole words.
+ * rules words ("reveal a Swamp or Mountain card", "search for a basic Plains
+ * land card"), the card a search asks for by name ("a card named X": printed words), or part of a longer card name the viewer can see ("Island" in "Volcanic Island"); and only whole words.
  */
 export function leakedNames(shown: string[], secret: Set<string>, visible: string[]): string[] {
-  const text = shown.join('\n').replace(new RegExp(`(?:an? )?(?:${LAND}(?:, or |, | or ))*${LAND} cards?`, 'g'), ' ');
+  const text = shown.join('\n').replace(new RegExp(`(?:an? )?(?:basic )?(?:${LAND}(?:, or |, | or ))*${LAND}(?: land)? cards?`, 'g'), ' ').replace(/\bcards? named [^:?(]*?(?= and | or |[,.:?()]|$)/gm, ' ');
   return [...secret].filter((name) => {
     if (name.length <= 3) return false;
     const blob = visible.filter((v) => v !== name && v.includes(name)).reduce((b, v) => b.split(v).join(' '), text);

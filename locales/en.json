@@ -1474,6 +1474,13 @@
       "readHint": "in their hand: shown to you",
       "mark": "{{name}} shows you their hand"
     },
+    "soloLog": {
+      "label": "Game log for debugging",
+      "hint": "It includes both players' hands and decks, and leaves this phone only when you share it.",
+      "failed": "The log couldn't be shared.",
+      "none": "There is no log of this game on this phone.",
+      "tooLong": "This log is too long to share as text."
+    },
     "libraryTop": {
       "read": "Look at the top card: {{name}}",
       "mineHint": "only you see it (a card lets you look any time)",
@@ -1769,6 +1776,7 @@
       "targetPlayer": "{{name}}: which player?",
       "chooseX": "How much is X for {{name}}?",
       "kick": "Pay the kicker of {{name}}?",
+      "targetBeforeCost": "Choose a target for {{name}} (before its cost is paid){{max}}",
       "targetFor": "Choose a target for {{name}}",
       "orderTriggers": "Which of your triggers resolves first?",
       "subAttack": "Tap the ones that attack",
@@ -2119,6 +2127,9 @@
       "discard_one": "Discard {{n}}",
       "connive": "Connive — discard {{n}}",
       "connive_one": "Connive — discard {{n}}",
+      "discardCard": "Discard a card",
+      "discardCards": "Discard {{n}} cards",
+      "from": "{{card}} — {{ask}}",
       "discardFor": "{{card}} — discard {{n}}",
       "discardFor_one": "{{card}} — discard {{n}}",
       "scry": "Scry {{n}}",
@@ -2188,6 +2199,7 @@
       "chipShort": "Creature: {{cause}}",
       "sizeChip": "{{pt}}: {{cause}}",
       "also": "Also creatures",
+      "usedUp": "Used up for mana",
       "creatures": "Creatures"
     },
     "manaSheet": {

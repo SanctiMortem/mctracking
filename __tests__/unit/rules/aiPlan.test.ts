@@ -47,7 +47,7 @@ const PLAN = validatePlan(RAW, DECK)!.plan;
 
 describe('the plan: schema and validation against the deck', () => {
   it('the schema asks for every part, strict', () => {
-    expect(PLAN_SCHEMA.required).toEqual(['strategy', 'cards', 'rules', 'mulligan', 'targets', 'attack', 'ways']);
+    expect(PLAN_SCHEMA.required).toEqual(['strategy', 'role', 'combos', 'cards', 'rules', 'commander', 'fetch', 'deaths', 'threats', 'mulligan', 'targets', 'attack', 'ways']);
     expect(PLAN_SCHEMA.additionalProperties).toBe(false);
   });
 
@@ -122,7 +122,8 @@ describe('the computer plays the plan', () => {
     const g = start([], ['Forest', 'Forest', 'Lurker']);
     const iid = g.field('Lurker')[0];
     g.t = apply(g.t, { type: 'flip', seat: 0, iid, faceDown: true });
-    expect(decide(g, withPlan(g, null))).toMatchObject({ kind: 'pass' });
+    // (Without a plan too, when the creature under it is worth more than its cost and the 2/2: rules/ai/workshop.ts.)
+    expect(decide(g, withPlan(g, null))).toMatchObject({ kind: 'turn_face_up', iid });
     const a = decide(g, withPlan(g));
     expect(a).toMatchObject({ kind: 'turn_face_up', iid });
     g.act(a!);
@@ -135,15 +136,30 @@ describe('the computer plays the plan', () => {
     expect(decide(g, withPlan(g, { ...PLAN, rules: [] }))).toMatchObject({ kind: 'cast', iid: g.hand('Field Mouse') });
   });
 
-  it('"only with": not cast while the other card is missing', () => {
-    const g = start(['Hill Brute'], ['Forest', 'Forest', 'Forest', 'Forest']);
+  it('"only with": not cast while the other card is missing and something else can be', () => {
+    const g = start(['Hill Brute', 'Field Mouse'], ['Forest', 'Forest', 'Forest', 'Forest']);
     expect(decide(g, withPlan(g, null))).toMatchObject({ kind: 'cast', iid: g.hand('Hill Brute') });
-    expect(decide(g, withPlan(g))).toMatchObject({ kind: 'pass' });
+    expect(decide(g, withPlan(g))).toMatchObject({ kind: 'cast', iid: g.hand('Field Mouse') });
   });
 
-  it('a card held for a response is not cast on its own turn', () => {
-    const g = start(['Grizzly Bears'], ['Forest', 'Forest']);
-    expect(decide(g, withPlan(g))).toMatchObject({ kind: 'pass' });
+  it('a card held for a response is not cast on its own turn while something else can be', () => {
+    const g = start(['Grizzly Bears', 'Field Mouse'], ['Forest', 'Forest']);
+    expect(decide(g, withPlan(g, { ...PLAN, cards: [] }))).toMatchObject({ kind: 'cast', iid: g.hand('Field Mouse') });
+  });
+
+  it('PC-71: with nothing else to cast, a permanent the plan holds is cast: a plan never leaves the board empty', () => {
+    const g = start(['Hill Brute'], ['Forest', 'Forest', 'Forest', 'Forest']);
+    const p = withPlan(g);
+    expect(decide(g, p)).toMatchObject({ kind: 'cast', iid: g.hand('Hill Brute') });
+    expect(p.why).toMatch(/the plan would hold it/);
+    const h = start(['Grizzly Bears'], ['Forest', 'Forest']);
+    expect(decide(h, withPlan(h))).toMatchObject({ kind: 'cast', iid: h.hand('Grizzly Bears') });
+  });
+
+  it('PC-71: a finisher held for another card still waits while the board has something', () => {
+    const plan: GamePlan = { ...PLAN, cards: [{ name: 'Hill Brute', role: 'finisher', priority: 8 }] };
+    const g = start(['Hill Brute'], ['Forest', 'Forest', 'Forest', 'Forest', 'Field Mouse']);
+    expect(decide(g, withPlan(g, plan))).toMatchObject({ kind: 'pass' });
   });
 
   it('attack posture moves the combat weights', () => {

@@ -247,6 +247,7 @@ describe('the driver never lets the computer stall', () => {
 
   it('an action the engine refuses: noted, and it passes instead', () => {
     const g = start([['Forest'], ['Big Wurm']]);
+    g.act({ kind: 'pass_level', seat: 0, level: 'computer' }); // (its first step sets this: not what is tested)
     const theirs = g.hand('Big Wurm', 1);
     const o = opp(() => ({ kind: 'cast', seat: 0, iid: theirs })); // not its card
     const step = aiStep(g.t, 0, o, g.behaviourOf)!;
@@ -257,6 +258,7 @@ describe('the driver never lets the computer stall', () => {
 
   it('an opponent that throws: the plain choice', () => {
     const g = start([['Forest'], []]);
+    g.act({ kind: 'pass_level', seat: 0, level: 'computer' }); // (its first step sets this: not what is tested)
     const o = opp(() => { throw new Error('bug'); });
     expect(aiStep(g.t, 0, o, g.behaviourOf)!.action).toMatchObject({ kind: 'pass' });
   });
@@ -285,6 +287,7 @@ describe('the driver never lets the computer stall', () => {
 
   it('never sees the other hand: it decides on its own view', () => {
     const g = start([['Forest'], ['Big Wurm', 'Cut Down']]);
+    g.act({ kind: 'pass_level', seat: 0, level: 'computer' }); // (its first step sets this: not what is tested)
     let seen: TableState | null = null;
     const o = opp(() => null);
     o.decide = (v: TableState) => { seen = v; return null; };

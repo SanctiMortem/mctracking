@@ -14,7 +14,7 @@ import { twinsAmong } from '@/game/tokenGroups';
 import { contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
 
-import { viewerName, shownDef } from '@/game/faceDown';
+import { faceDownLand, viewerName, shownDef } from '@/game/faceDown';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,7 +24,7 @@ import type { SeatId, Step, TableState } from '@/game';
 import { makesWords, type FloatSource, type RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { addPool, MANA_KEYS, payFromPool, poolText, poolTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
+import { addPool, MANA_KEYS, payFromPool, poolText, poolTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { passLevelOf } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
@@ -236,7 +236,8 @@ type PassMode = 'respond' | 'casts' | 'targeted' | 'next' | 'all';
 export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): PassMode {
   if ((snap.holdAll ?? []).includes(seat)) return 'all';
   if ((snap.holds ?? []).includes(seat)) return 'next';
-  return passLevelOf(snap, seat);
+  const level = passLevelOf(snap, seat);
+  return level === 'computer' ? 'respond' : level; // (the computer's own level is never a person's)
 }
 
 /**
@@ -535,22 +536,34 @@ const costWords = (cost: string) => cost.replace(/\{([^}]+)\}/g, ' $1').trim();
 /** Sources grouped by what they make: "3 × Forest-green", "2 × Swamp-black", "1 × B/G" (a dual). */
 const engineOf = (rules: RulesControls): PtEngine | undefined => (rules.catalog ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf } : undefined);
 
-export interface PayGroup { key: string; sources: ManaSource[]; makes: ManaPool; options?: ManaKey[]; names: string[]; /** Creatures (a land that is one too, a mana dork): after everything else, under their own heading. */ alive?: CreatureNow }
+export interface PayGroup { key: string; sources: ManaSource[]; makes: ManaPool; options?: ManaKey[]; names: string[]; /** Creatures (a land that is one too, a mana dork), under their own heading. */ alive?: CreatureNow; /** Used up for their mana (Treasures). */ gone?: true }
 
-/** Sources by what they make. Creatures never share a group with plain lands, so a tap on the usual group doesn't spend one. */
+/**
+ * Sources by what they make, in the one order mana is tapped in (`rank`, manaSources.ts tapReluctance), so the list and
+ * what is picked for you agree. Creatures never share a group with plain lands, nor Treasures with a rock that stays, so a
+ * tap on the usual group doesn't spend one.
+ */
 export function payGroups(state: TableState, sources: ManaSource[], engine?: PtEngine): PayGroup[] {
   const by = new Map<string, PayGroup>();
   for (const s of [...sources].sort((a, b) => a.rank - b.rank)) {
     const alive = creatureNow(state, s.iid, engine);
     const makes = s.options?.length ? `opt:${s.options.join('')}:${poolTotal(s.makes)}` : `fix:${MANA_KEYS.map((k) => `${k}${s.makes[k] ?? 0}`).join('')}`;
-    const key = alive ? `${makes}|${nameOf(state, s.iid)}|${alive.key}` : makes;
-    const g = by.get(key) ?? { key, sources: [], makes: s.makes, ...(s.options?.length ? { options: s.options } : {}), names: [], ...(alive ? { alive } : {}) };
+    const gone = !alive && s.rank >= USED_UP_RANK;
+    const key = alive ? `${makes}|${nameOf(state, s.iid)}|${alive.key}` : gone ? `${makes}|gone` : makes;
+    const g = by.get(key) ?? { key, sources: [], makes: s.makes, ...(s.options?.length ? { options: s.options } : {}), names: [], ...(alive ? { alive } : {}), ...(gone ? { gone: true as const } : {}) };
     g.sources.push(s);
     const n = nameOf(state, s.iid);
     if (!g.names.includes(n)) g.names.push(n);
     by.set(key, g);
   }
-  return [...by.values()].sort((a, b) => Number(!!a.alive) - Number(!!b.alive));
+  return [...by.values()].sort((a, b) => a.sources[0].rank - b.sources[0].rank || Number(!!a.alive) - Number(!!b.alive));
+}
+
+/** The heading over a group that isn't of the kind of the one before it (the first plain lands need none). */
+function groupHeading(g: PayGroup, before?: PayGroup): string | null {
+  const kind = (x: PayGroup) => (x.alive ? 'creatures' : x.gone ? 'gone' : 'plain');
+  if (before ? kind(g) === kind(before) : !g.alive) return null;
+  return g.alive ? tw(before ? 'creatureNow.also' : 'creatureNow.creatures') : tw(g.gone ? 'creatureNow.usedUp' : 'manaSheet.other');
 }
 
 /** Lands of yours that are tapped already, by name: what the lists of sources can't offer, said rather than missing. */
@@ -614,7 +627,7 @@ function SourceGroups({ state, engine, sources, picked, setPicked, setColors, ch
         const left = g.sources.length - used;
         return (
           <View key={g.key}>
-            {g.alive && !all[at - 1]?.alive ? <Text style={styles.manaSection}>{tw(at ? 'creatureNow.also' : 'creatureNow.creatures')}</Text> : null}
+            {groupHeading(g, all[at - 1]) ? <Text style={styles.manaSection}>{groupHeading(g, all[at - 1])}</Text> : null}
             <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${g.alive ? `, ${creatureWords(g.alive)}` : ''}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
               style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && !used && styles.disabled]}>
               <SourcePips makes={g.makes} options={g.options} size={24} />
@@ -1021,7 +1034,7 @@ export function ModifySheet({ state, rules, visible, onClose, dispatch }: { stat
   const [until, setUntil] = useState<'end_of_turn' | 'permanent'>('end_of_turn');
   useEffect(() => { if (visible) { setPicked([]); setKw([]); } }, [visible]);
   if (!visible) return null;
-  const isCreature = (iid: string) => /\bCreature\b/.test((state.cards[iid]?.faceDown ? 'Creature' : state.defs[state.cards[iid]?.defId]?.typeLine ?? '').split(' — ')[0]);
+  const isCreature = (iid: string) => /\bCreature\b/.test((state.cards[iid]?.faceDown ? (faceDownLand(state, iid) ? 'Land' : 'Creature') : state.defs[state.cards[iid]?.defId]?.typeLine ?? '').split(' — ')[0]);
   const all = state.players.flatMap((p) => p.zones.battlefield).filter(isCreature);
   const mine = all.filter((iid) => state.cards[iid].controller === SEAT);
   const targets = which === 'mine' ? mine : which === 'all' ? all : picked;

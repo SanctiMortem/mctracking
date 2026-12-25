@@ -41,7 +41,7 @@ const DRAGON = { oracleId: 'Forge Dragon', name: 'Forge Dragon', source: 'counci
   { kind: 'keyword', name: 'offering', param: 'artifact' }, { kind: 'keyword', name: 'flying' },
 ] }] } as unknown as CardBehaviour;
 
-const green = (g: LiveTable, ...cards: string[]) => { for (const n of cards) (g.t.defs[n] as { colors: string[] }).colors = ['G']; return g; };
+const green = (g: LiveTable, ...cards: string[]) => { for (const n of cards) g.t = { ...g.t, defs: { ...g.t.defs, [n]: { ...g.t.defs[n], colors: ['G'] } } }; return g; };
 /** Float this much mana of one colour (as tapping lands on the pay sheet does). */
 const float = (g: LiveTable, pool: Record<string, number>) => {
   const s = g.snap;

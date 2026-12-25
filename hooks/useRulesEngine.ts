@@ -17,6 +17,7 @@ import { shownDef } from '@/game/faceDown';
 import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { defaultAnswer } from '@/rules/engine/sandbox';
 import { activationProblem, activationTotal, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { creatureNow } from '@/components/table/creatureNow';
 import { groupOf } from '@/components/table/tokenGroups';
@@ -53,7 +54,7 @@ import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 import { activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost, faceUpWords } from '@/rules/engine/faceDown';
-import { sourcesFor, strictSources, withoutPhyrexian } from '@/rules/engine/manaSources';
+import { sourcesFor, strictSources, tapReluctance, withoutPhyrexian } from '@/rules/engine/manaSources';
 import type { Question } from '@/rules/stack/resolve';
 import type { ManaPool } from '@/rules/engine/mana';
 
@@ -319,7 +320,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   // moment the trigger's question opened, and iOS never showed the question (a Modal presented while another is
   // being dismissed is dropped, though React still counts it as shown). So the question waits until no other
   // engine sheet is open, and SHEET_SETTLE_MS more after the last one closed.
-  const otherSheet = !!(payAsk || manaSheet || tapPicker || abilityPicker || countAsk || peek);
+  // (A picker whose card is gone, a token that died meanwhile, draws nothing: it holds no question back.)
+  const there = (iid: string | null) => !!iid && !!state?.cards[iid];
+  const otherSheet = !!(payAsk || manaSheet || there(tapPicker) || there(abilityPicker) || countAsk || peek);
   const sheetWas = useRef(otherSheet);
   const sheetClosedAt = useRef(0);
   if (sheetWas.current && !otherSheet) sheetClosedAt.current = Date.now();
@@ -339,12 +342,31 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // A table game: the server runs the engine; refusals come back as the table's message.
     const remote = gameRef.current.rules;
     if (remote) return remote(action);
+    // A solo game against the computer keeps a debug log (components/table/soloLog.ts); no other game has one.
+    const { soloLog: log, state: before } = gameRef.current;
+    const from = Date.now();
     try {
-      const r = rulesStep(gameRef.current.state, action, catalog.behaviourOf);
-      if (r.error) { setError(r.error); return false; }
+      const dice = log?.dice();
+      const r = rulesStep(before, action, catalog.behaviourOf, dice?.rng);
+      if (r.error) {
+        setError(r.error);
+        log?.refused(before, 'you', action, r.error, Date.now() - from);
+        // The answer means it can't be done at all ("No" to "does a card let you cast it?", no legal target whatever the
+        // answer): it isn't done, and the question goes, instead of staying up over the words that say why.
+        const p = snapshotOf(before)?.pending;
+        const q = p?.seat === SEAT ? snapshotOf(before)?.private[String(SEAT)]?.question : undefined;
+        if (action.kind === 'answer' && p?.kind === 'replay' && q && (action.answer === false || rulesStep(before, { kind: 'answer', seat: SEAT, answer: defaultAnswer(q) }, catalog.behaviourOf).error)) {
+          const drop: RulesAction = { kind: 'cancel', seat: SEAT };
+          const out = rulesStep(before, drop, catalog.behaviourOf);
+          if (!out.error) { log?.intent({ by: 'you', action: drop, ms: 0 }); gameRef.current.dispatch(out.events); }
+        }
+        return false;
+      }
       setError(null);
+      log?.intent({ by: 'you', action, dice, ms: Date.now() - from });
       return gameRef.current.dispatch(r.events);
     } catch (e) {
+      log?.refused(before, 'you', action, `threw: ${(e as Error).message}`, Date.now() - from);
       // Never let a tap throw (a thrown error in a handler can close the app): say it instead.
       setError(`The rules engine failed: ${(e as Error).message}. Continue by hand, or undo.`);
       return false;
@@ -354,14 +376,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
   // Switch the engine on once the game is under way (after the mulligans).
   const started = useRef(false);
   useEffect(() => {
-    if (!catalog || started.current || state?.phase !== 'playing' || state.rules) return;
+    // Once, unless this is a game that hasn't begun its first turn: "New game", or undo to before the engine started
+    // (it stayed off for that whole game, and the computer never moved). Switched off by hand mid-game, it stays off.
+    const fresh = !game.rules && state?.turn !== undefined && state.turn <= 1 && state.step === undefined;
+    if (!catalog || (started.current && !fresh) || state?.phase !== 'playing' || state.rules) return;
     // At a table game only the host's phone switches it on, for everyone.
     if (game.rules && !game.rulesHost) return;
     started.current = true;
     // A table of two or more (a table game, or a game against the computer) gets the table's auto-pass
     // (docs/AUTO_PASS_DESIGN.md §9); solo stays as it was.
     act({ kind: 'start', ...(state.players.length > 1 ? { flow: 'auto' as const } : {}) });
-  }, [catalog, state?.phase, state?.rules, game.rules, game.rulesHost, act]);
+  }, [catalog, state?.phase, state?.rules, state?.turn, state?.step, game.rules, game.rulesHost, act]);
 
   // Against the computer (two or more seats, all on this phone): nobody can read the hand from how long the
   // table waits, so the default is "stop when I could respond" (Gabo, 2026-12-12: a bounce spell resolved past
@@ -384,13 +409,18 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (events.length === 1 && events[0].type === 'next_turn') return act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
     if (g.rules) return g.rules({ kind: 'manual', seat: SEAT, events });
     let r: ReturnType<typeof rulesStep>;
+    const action: RulesAction = { kind: 'manual', seat: SEAT, events };
+    const from = Date.now();
+    const dice = g.soloLog?.dice();
     try {
-      r = rulesStep(g.state, { kind: 'manual', seat: SEAT, events }, catalog.behaviourOf);
+      r = rulesStep(g.state, action, catalog.behaviourOf, dice?.rng);
     } catch (e) {
+      g.soloLog?.refused(g.state, 'you', action, `threw: ${(e as Error).message}`, Date.now() - from);
       setError(`The rules engine failed: ${(e as Error).message}. The move was made by hand.`);
       return g.dispatch(input);
     }
     if (r.error) {
+      g.soloLog?.refused(g.state, 'you', action, r.error, Date.now() - from);
       // An instant or sorcery dragged onto the battlefield is cast; when it can't be cast now, it doesn't land there.
       const e = events[0];
       const tl = e?.type === 'move' && e.to === 'battlefield' && e.iids.length === 1 ? (g.state.defs[g.state.cards[e.iids[0]]?.defId]?.typeLine ?? '') : '';
@@ -400,6 +430,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       }
       return g.dispatch(input); // the engine can't follow: the move still happens
     }
+    g.soloLog?.intent({ by: 'you', action, dice, ms: Date.now() - from });
     return g.dispatch(r.events);
   }, [catalog, act]);
 
@@ -462,6 +493,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const view = { table: g.state, overlay: s.overlay };
     const chars = charsFor(view, catalog.behaviourOf);
     const by = new Map<string, FloatSource>();
+    const reluctance = new Map<string, number>();
     // (And the player's own cards that make mana from their hand, Elvish Spirit Guide: only this phone sees them.)
     const inHand = new Set(g.state.players[SEAT]?.zones.hand ?? []);
     for (const iid of [...g.state.players.flatMap((p) => p.zones.battlefield), ...inHand]) {
@@ -498,12 +530,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const alive = section === 'Lands' ? creatureNow(g.state, iid, { overlay: s.overlay, behaviourOf: catalog.behaviourOf }) : null;
         const key = JSON.stringify([name, index, makes, options, perColor, disabled ?? '', c.isToken ? 't' : '', alive?.key ?? '']);
         const had = by.get(key);
-        if (had) { had.iids.push(iid); return; }
+        const dear = inHand.has(iid) ? 0 : tapReluctance(view, chars, iid, a, abilities);
+        reluctance.set(`${key}|${iid}`, dear);
+        // "Forest ×3": a tap takes the one its player misses least (one that is a creature now, last).
+        if (had) { const at = had.iids.findIndex((x) => (reluctance.get(`${key}|${x}`) ?? 0) > dear); had.iids.splice(at < 0 ? had.iids.length : at, 0, iid); return; }
         by.set(key, { key, iids: [iid], index, face, name, label: words.get(index) ?? 'Add mana', makes, ...(chosen ? { options: ['W', 'U', 'B', 'R', 'G'] as ManaKey[], perColor } : options.length ? { options } : {}), ...(cost ? { cost } : {}), ...(sacrifice ? { sacrifice } : {}), section, ...(alive ? { alive: true } : {}), ...(disabled ? { disabled } : {}) });
       });
     }
+    // (Inside a section, the order mana is tapped in for you: tapReluctance.)
+    const dearOf = (r: FloatSource) => reluctance.get(`${r.key}|${r.iids[0]}`) ?? 0;
     const order = ['Lands', 'Creatures', 'Artifacts', 'Other'];
-    return [...by.values()].sort((x, y) => order.indexOf(x.section) - order.indexOf(y.section) || Number(!!x.alive) - Number(!!y.alive) || (x.disabled ? 1 : 0) - (y.disabled ? 1 : 0));
+    return [...by.values()].sort((x, y) => order.indexOf(x.section) - order.indexOf(y.section) || Number(!!x.alive) - Number(!!y.alive) || (x.disabled ? 1 : 0) - (y.disabled ? 1 : 0) || dearOf(x) - dearOf(y));
   }, [catalog]);
 
   const castOrActivateRef = useRef<((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void) | null>(null);
@@ -720,7 +757,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // The spell as cast: a half has only its own types (709.3b), so mana "only for creature spells" doesn't pay for an Adventure.
     const halfType = a.kind === 'cast' && (a.half === 0 || a.half === 1) ? halvesOf(def)?.[a.half]?.typeLine : undefined;
     const payFor: PayFor = { kind: a.kind === 'cast' ? 'spell' : 'ability', iid: a.iid, ...(halfType ? { typeLine: halfType } : {}) };
-    const sources = manaSources(a.kind === 'activate' ? a.iid : undefined, payFor);
+    // (With the ability of each that this cost needs: a land's coloured mana, when that is the one that may pay for it.)
+    const sources = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, parts, s.pool?.[String(SEAT)], { ...(a.kind === 'activate' ? { exclude: [a.iid] } : {}), payFor });
     const left = afterTied(parts, payFor, sources);
     parts = left.parts;
     lines = [...lines, ...left.lines];

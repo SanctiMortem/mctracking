@@ -369,7 +369,7 @@ describe('what the player is shown: questions say what is chosen, with the numbe
     const sacrificed = run(true);
     expect(sacrificed.filter((q) => q.kind === 'dig')).toHaveLength(2);
     // (Only Forests in the library here: nothing fits, so the take is not described.)
-    expect(sacrificed[sacrificed.length - 1].text).toMatch(/look at the top 3, take up to/);
+    expect(sacrificed[sacrificed.length - 1].text).toMatch(/look at the top 3 \(none of them can be taken\)/);
   });
 
   it('a reveal that finds nothing says so', () => {
