@@ -92,6 +92,7 @@ describe('PC-20: a refused action leads to a new decision, not a lost main phase
   it('the driver asks again after the engine refuses a cast', () => {
     const g = game([['Forest', 'Forest', 'Green Cub'], []], [['Forest', 'Forest'], []]);
     const p = ai(g);
+    g.act({ kind: 'pass_level', seat: 0, level: 'computer' }); // (its first step sets this: not what is tested)
     let first = true;
     // A computer whose first idea is a card that isn't there: refused, then it decides again.
     const flaky = { seat: 0, get why() { return p.why; }, noteRefusal: (k: string, t: number) => p.noteRefusal(k, t), decide: (v: never) => { if (first) { first = false; return { kind: 'cast', seat: 0, iid: 'nope' } as RulesAction; } return p.decide(v); } };
@@ -1036,11 +1037,13 @@ describe('The decision log: what the computer weighed', () => {
   });
   it('aiStep carries it, with the refused actions and the engine\'s words', () => {
     const g = scene(['Pup', 'Colossus'], ['Forest', 'Forest'], []);
+    g.act({ kind: 'pass_level', seat: 0, level: 'computer' }); // (its first step sets this: not what is tested)
     const p = ai(g);
     const st = aiStep(g.t, 0, p, g.behaviourOf)!;
     expect(st.considered[0]).toMatchObject({ what: 'cast Pup', chosen: true });
     expect(st.refusals).toEqual([]);
     const h = scene(['Colossus'], ['Forest'], []);
+    h.act({ kind: 'pass_level', seat: 0, level: 'computer' });
     const bad = { kind: 'cast', seat: 0, iid: 'nothing' } as RulesAction;
     const stubborn = { seat: 0, why: 'try it', decide: () => bad, noteRefusal: () => undefined, considered: [{ what: 'cast Colossus', chosen: true }] };
     const r = aiStep(h.t, 0, stubborn, h.behaviourOf)!;
