@@ -226,7 +226,7 @@ it('entwine: both modes chosen on the sheet add the entwine cost', () => {
   const t = table(['Wastes', 'Wastes', 'Wastes'], ['Twin']);
   act(() => { t.r().castOrActivate({ kind: 'cast', iid: t.inHand[0] }); });
   render(<PaySheet state={t.g().state} rules={t.r()} />);
-  expect(screen.getByText('Choose 1 mode or all of them with entwine {2}')).toBeTruthy();
+  expect(screen.getAllByLabelText('Choose 1 mode or all of them with entwine {2}').length).toBeGreaterThan(0);
   screen.unmount();
   act(() => { t.r().togglePayMode(0); });
   act(() => { t.r().togglePayMode(1); });

@@ -9,19 +9,21 @@
 import type { SeatId, TableState } from '@/game';
 import { isLand } from '@/game/layout';
 import { groupOf, twinsAmong } from '@/game/tokenGroups';
-import { attackChoices, blockChoices, mustBlockAttacker } from '@/rules/engine/combat';
+import { attackChoices, attackWhyNot, blockChoices, mustBlockAttacker } from '@/rules/engine/combat';
 import type { RulesSnapshot } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { Answer, Question } from '@/rules/stack/resolve';
 
 import { askKind, plainWords } from './askWords';
 import { cardName } from './combatMarks';
+import { whyWords } from './refusalWords';
+import { tw } from './words';
 
 const SEAT: SeatId = 0;
 const GOLDFISH = -1;
 
 /** Something to attack: a player (`p1`) or a planeswalker (`p1:iid`). For blocks a target is an attacker's iid. */
-export interface PickTarget { key: string; defender: SeatId; planeswalker?: string; /** As the engine words it in its options. */ label: string; name: string }
+export interface PickTarget { key: string; defender: SeatId; planeswalker?: string; /** As the engine words it in its options. */ label: string; name: string; /** What attacking there costs (Propaganda): in words, with the card. */ tax?: string }
 
 export interface CombatAsk {
   kind: 'attack' | 'block';
@@ -35,6 +37,10 @@ export interface CombatAsk {
   forced: Record<string, string>;
   /** The declaration before was refused: why. */
   problem: string | null;
+  /** Creatures that can't attack or block at all, each with why. */
+  left: Record<string, string>;
+  /** Why a creature can't attack one of the targets, by creature and target. */
+  barred: Record<string, Record<string, string>>;
 }
 
 /** Who attacks or blocks what, in the order tapped. */
@@ -52,9 +58,12 @@ export function readCombat(state: TableState, snap: RulesSnapshot, behaviourOf: 
   const view = { table: state, overlay: snap.overlay };
   const targets: PickTarget[] = [];
   const options: Record<string, string[]> = {};
+  const barred: Record<string, Record<string, string>> = {};
+  const say = (why: string) => whyWords(plainWords(why));
   try {
     if (kind === 'attack') {
       const seat = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : state.players[s]?.name ?? `Seat ${s + 1}`);
+      const taxed = new Map<string, Map<string, number>>();
       for (const c of attackChoices(view, behaviourOf)) {
         if (!q.among.includes(c.iid)) continue;
         const fine = c.options.filter((o) => !(c.worse ?? []).some((w) => w.defender === o.defender && w.planeswalker === o.planeswalker));
@@ -64,8 +73,23 @@ export function readCombat(state: TableState, snap: RulesSnapshot, behaviourOf: 
             const name = o.planeswalker ? cardName(state, o.planeswalker) : seat(o.defender);
             targets.push({ key, defender: o.defender, ...(o.planeswalker ? { planeswalker: o.planeswalker } : {}), name, label: o.planeswalker ? `${name} (${seat(o.defender)}'s planeswalker)` : name });
           }
+          // 508.1h: what it costs to attack there, said before the attack is declared.
+          for (const t of o.taxes) {
+            const words = JSON.stringify([t.mana ?? tw('sp.aCost'), cardName(state, t.source), t.source]);
+            const at = taxed.get(key) ?? new Map<string, number>();
+            taxed.set(key, at.set(words, (at.get(words) ?? 0) + 1));
+          }
           return key;
         });
+      }
+      for (const t of targets) {
+        const able = q.among.filter((id) => options[id]?.includes(t.key)).length;
+        const costs = [...(taxed.get(t.key) ?? [])].map(([w, n]) => { const [cost, source] = JSON.parse(w) as string[]; return tw(n >= able ? 'sp.tax' : 'sp.taxSome', { cost, source }); });
+        if (costs.length) t.tax = costs.join(' + ');
+        for (const id of q.among) if (options[id] && !options[id].includes(t.key)) {
+          const why = attackWhyNot(view, behaviourOf, { iid: id, defender: t.defender, ...(t.planeswalker ? { planeswalker: t.planeswalker } : {}) }) ?? q.forced?.[id];
+          if (why) (barred[id] ??= {})[t.key] = say(why);
+        }
       }
       targets.sort((a, b) => Number(!!a.planeswalker) - Number(!!b.planeswalker));
     } else {
@@ -80,7 +104,7 @@ export function readCombat(state: TableState, snap: RulesSnapshot, behaviourOf: 
   } catch { return null; } // the engine's own sheet asks
   if (!targets.length || q.among.some((id) => !options[id]?.length)) return null;
   const refused = /^Not allowed: (.*?)\. [^.]*: (?:attack|block)\b/.exec(q.text);
-  return { kind, key: `${state.turn}|${kind}|${p.answers?.length ?? 0}|${q.text}`, among: q.among, targets, options, forced: q.forced ?? {}, problem: refused ? plainWords(refused[1]) : null };
+  return { kind, key: `${state.turn}|${kind}|${p.answers?.length ?? 0}|${q.text}`, among: q.among, targets, options, forced: q.forced ?? {}, problem: refused ? say(refused[1]) : null, left: Object.fromEntries(Object.entries(q.left ?? {}).map(([id, why]) => [id, say(why)])), barred };
 }
 
 /** What is picked as the question opens: what a rule requires; after a refusal, what the player had. */

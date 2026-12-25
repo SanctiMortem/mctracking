@@ -7,17 +7,19 @@
  * dismissed ("Ana revealed 7 cards": reveals.tsx). Seat 0 is this phone; solo shows nothing.
  */
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
 
 import type { TableState } from '@/game';
 import { shownDef } from '@/game/faceDown';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { snapshotOf } from '@/rules/engine/live';
 
+import { ManaText } from './ManaText';
 import { BoardCard } from './BoardCard';
 import { tableStyles } from './Sheet';
 import { tw } from './words';
 import { Z } from './layers';
+import { stackCardWidth } from './tableLayout';
 import { RevealEntry, type Reveal } from './reveals';
 
 export interface Play {
@@ -79,14 +81,15 @@ export function usePlayFeed(state: TableState, on: boolean, skipStack = false): 
 
 export function PlayFeed({ state, plays, onDone, onOpen, reveal, onReveal, onDismissReveal }: {
   state: TableState; plays: Play[]; onDone: (id: string) => void; onOpen: (iid: string) => void;
-  /** Cards another player revealed: one entry, first, kept until dismissed (reveals.tsx). */
+  /** Cards another player revealed: one entry, first (reveals.tsx). */
   reveal?: Reveal | null; onReveal?: () => void; onDismissReveal?: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   if (!plays.length && !reveal) return null;
   return (
-    <View style={styles.feed} pointerEvents="box-none">
+    // While the stack's card is up on a phone, the feed keeps to the room beside it.
+    <View style={[styles.feed, width < 600 && !!snapshotOf(state)?.stack?.items.length && { maxWidth: width - stackCardWidth(width) - 24 }]} pointerEvents="box-none">
       {reveal && onReveal && onDismissReveal ? <RevealEntry reveal={reveal} onOpen={onReveal} onDismiss={onDismissReveal} /> : null}
       {plays.slice(0, width < 600 ? MAX_PHONE : MAX_SHOWN).map((p) => <PlayCard key={p.id} play={p} state={state} onDone={onDone} onOpen={onOpen} />)}
     </View>
@@ -109,7 +112,7 @@ const PlayCard = memo(function PlayCard({ play, state, onDone, onOpen }: { play:
     <Animated.View style={[styles.item, { opacity: fade, transform: [{ translateX }] }]}>
       <Pressable onPress={() => play.iid && onOpen(play.iid)} disabled={!play.iid} accessibilityRole="button" accessibilityLabel={play.caption} style={styles.press}>
         {card ? <BoardCard def={shownDef(state, card)} card={card} width={36} /> : null}
-        <Text style={styles.caption} numberOfLines={2} maxFontSizeMultiplier={1.4}>{play.caption}</Text>
+        <ManaText style={styles.caption} numberOfLines={2} maxFontSizeMultiplier={1.4}>{play.caption}</ManaText>
       </Pressable>
     </Animated.View>
   );

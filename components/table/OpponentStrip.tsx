@@ -7,10 +7,11 @@
  * server's seat `mySeat` sits at index 0's old place (see `swapSeats`).
  */
 import { memo, useState } from 'react';
+import { ManaText } from './ManaText';
 import { BoardCard } from './BoardCard';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { TableEvent, TableState } from '@/game';
+import { commanderTax, type TableEvent, type TableState } from '@/game';
 import { isPlaceholder } from '@/game/view';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -18,9 +19,11 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { commanderDamageLines, CommanderDamageSteppers } from './CommanderDamage';
 import { Sheet, tableStyles, useTableColors } from './Sheet';
 import { snapshotOf } from '@/rules/engine/live';
+import type { BehaviourOf } from '@/rules/engine/run';
 import { turnMarks } from './turnMarks';
 import { combatLines } from './combatMarks';
 import { poolText, poolTotal } from '@/rules/engine/mana';
+import { PoolPips } from './ManaPips';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { tw } from './words';
 import { PlayerBadges } from './PlayerBadges';
@@ -38,6 +41,8 @@ interface Props {
   onWatch?: (seat: number) => void;
   /** Open that player's graveyard or exile (public, read-only). */
   onZone?: (seat: number, zone: 'graveyard' | 'exile') => void;
+  /** Rules engine on: what permanents in play do to them, among their badges. */
+  behaviourOf?: BehaviourOf;
   /** Only this player's card (their details, opened from the players row). */
   only?: number;
   /** Read a commander somewhere else (the details sheet shows it in place, not in a second sheet). */
@@ -57,7 +62,7 @@ export function commandersOf(state: TableState, seat: number): string[] {
   return Object.values(state.cards).filter((c) => c.commander && c.owner === seat && !c.isToken && !c.faceDown).map((c) => c.iid);
 }
 
-export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone, only, onRead }: Props) {
+export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connected, dispatch, onWatch, onZone, behaviourOf, only, onRead }: Props) {
   const styles = useThemedStyles(createStyles);
   const T = useTableColors();
   const marks = turnMarks(state);
@@ -73,31 +78,32 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
         const active = state.phase === 'playing' && state.activeSeat === p.seat;
         const cmdr = commanderDamageLines(state, p.seat);
         // Floating mana is public (106.4): what they have left this step.
-        const floating = poolTotal(snapshotOf(state)?.pool?.[String(p.seat)]);
+        const pool = snapshotOf(state)?.pool?.[String(p.seat)];
+        const floating = poolTotal(pool);
         // Mana kept apart from their pool (106.6: only for some things, or staying longer): public too.
         const tied = tiedOf(snapshotOf(state), p.seat);
         const tiedCount = tied.reduce((n, t) => n + poolTotal(t.mana), 0);
         // Combat (engine on): what they attack with, or block with, in red.
         const fight = combatLines(state, p.seat);
         return (
-          <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={[styles.chip, active && { borderColor: T.turn, borderWidth: 2 }, marks.acting === p.seat && { borderColor: T.priority, borderWidth: 2 }]} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${p.name}, ${p.life} life, ${p.zones.hand.length} cards in hand${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? ', their turn' : ''}${marks.acting === p.seat ? ', to act' : ''}. Show their board`}>
+          <Pressable key={p.seat} onPress={onWatch ? () => onWatch(p.seat) : undefined} disabled={!onWatch} style={[styles.chip, active && { borderColor: T.turn, borderWidth: 2 }, marks.acting === p.seat && { borderColor: T.priority, borderWidth: 2 }]} accessibilityRole={onWatch ? 'button' : undefined} accessibilityLabel={`${tw('players.label', { name: p.name, life: p.life, hand: p.zones.hand.length })}${cmdr.length ? `, ${cmdr.join(', ')}` : ''}${active ? tw('players.theirTurn') : ''}${marks.acting === p.seat ? tw('players.toActLabel') : ''}${tw('players.showBoard')}`}>
             <View style={styles.nameRow}>
               <View style={[styles.dot, online ? styles.online : styles.offline]} />
               <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
-              {active ? <Text style={styles.turn}>turn</Text> : null}
-              {marks.acting === p.seat ? <Text style={styles.toAct}>to act</Text> : null}
+              {active ? <Text style={styles.turn}>{tw('players.turn')}</Text> : null}
+              {marks.acting === p.seat ? <Text style={styles.toAct}>{tw('players.toAct')}</Text> : null}
               {dispatch ? (
-                <Pressable onPress={() => setOpen(p.seat)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${p.name}: commander damage`} style={styles.cmdrBtn}>
+                <Pressable onPress={() => setOpen(p.seat)} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('opp.cmdr', { name: p.name })} style={styles.cmdrBtn}>
                   <Text style={styles.cmdrBtnText}>⚔</Text>
                 </Pressable>
               ) : null}
-              {state.phase === 'mulligan' && p.kept ? <Text style={styles.turn}>kept</Text> : null}
+              {state.phase === 'mulligan' && p.kept ? <Text style={styles.turn}>{tw('players.kept')}</Text> : null}
             </View>
             <View style={styles.stats}>
-              <Stat value={p.life} label="life" big />
-              {p.poison > 0 ? <Stat value={p.poison} label="poison" /> : null}
-              <Stat value={p.zones.hand.length} label="hand" />
-              <Stat value={p.zones.library.length} label="library" />
+              <Stat value={p.life} label={tw('undo.life')} big />
+              {p.poison > 0 ? <Stat value={p.poison} label={tw('opp.poison')} /> : null}
+              <Stat value={p.zones.hand.length} label={tw('whyNot.zone.hand')} />
+              <Stat value={p.zones.library.length} label={tw('mayPlay.zone.library')} />
               {shownTop(state, p.seat) ? (() => {
                 // 401.5: they play with the top card revealed: drawn here for everyone; a tap reads it.
                 const t = shownTop(state, p.seat)!;
@@ -107,18 +113,20 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
                   </Pressable>
                 );
               })() : null}
-              <Stat value={p.zones.battlefield.length} label="in play" />
-              {p.zones.phased?.length ? <Stat value={p.zones.phased.length} label="phased" /> : null}
-              <Stat value={p.zones.graveyard.length} label="grave" onPress={onZone ? () => onZone(p.seat, 'graveyard') : undefined} a11y={`${p.name}'s graveyard`} />
-              <Stat value={p.zones.exile.length} label="exile" onPress={onZone ? () => onZone(p.seat, 'exile') : undefined} a11y={`${p.name}'s exile`} />
+              <Stat value={p.zones.battlefield.length} label={tw('opp.inPlay')} />
+              {p.zones.phased?.length ? <Stat value={p.zones.phased.length} label={tw('opp.phased')} /> : null}
+              <Stat value={p.zones.graveyard.length} label={tw('opp.grave')} onPress={onZone ? () => onZone(p.seat, 'graveyard') : undefined} a11y={tw('where.graveyardOf', { name: p.name })} />
+              <Stat value={p.zones.exile.length} label={tw('mayPlay.zone.exile')} onPress={onZone ? () => onZone(p.seat, 'exile') : undefined} a11y={tw('where.exileOf', { name: p.name })} />
             </View>
             {/* Their commanders, wherever they are: tap one to read it. */}
             {commandersOf(state, p.seat).length ? (
               <View style={styles.cmdrCards}>
-                {commandersOf(state, p.seat).map((iid) => (
-                  <Pressable key={iid} onPress={() => (onRead ? onRead(iid) : setRead(iid))} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${p.name}'s commander ${state.defs[state.cards[iid].defId]?.name ?? ''}: read the card`} style={styles.cmdrCard}>
+                {commandersOf(state, p.seat).map((iid) => ({ iid, tax: commanderTax(state, p.seat, state.cards[iid].defId) })).map(({ iid, tax }) => (
+                  <Pressable key={iid} onPress={() => (onRead ? onRead(iid) : setRead(iid))} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${tw('rail.commander', { name: p.name, card: state.defs[state.cards[iid].defId]?.name ?? '' })}${tax > 0 ? ` · ${tw('card.tax', { n: tax })}` : ''}`} style={styles.cmdrCard}>
                     <BoardCard def={state.defs[state.cards[iid].defId]} card={state.cards[iid]} width={40} />
-                    <Text style={styles.cmdrName} numberOfLines={2}>{state.defs[state.cards[iid].defId]?.name ?? 'Commander'}</Text>
+                    <Text style={styles.cmdrName} numberOfLines={2}>{state.defs[state.cards[iid].defId]?.name ?? tw('bar.commander')}</Text>
+                    {/* 903.8: what it costs more the next time they cast it from the command zone. */}
+                    {tax > 0 ? <Text style={styles.cmdrName}>{tw('card.tax', { n: tax })}</Text> : null}
                   </Pressable>
                 ))}
               </View>
@@ -136,8 +144,8 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
                 </View>
               </View>
             ) : null}
-            <PlayerBadges state={state} seat={p.seat} compact />
-            {floating ? <Text style={styles.floating} numberOfLines={1}>{`◇ ${floating} floating`}</Text> : null}
+            <PlayerBadges state={state} seat={p.seat} behaviourOf={behaviourOf} onCard={onRead} compact />
+            {floating ? <View style={styles.pool} accessible accessibilityLabel={`${p.name}: ${tw('opp.floating', { n: floating })}: ${poolText(pool)}`} testID={`floating-${p.seat}`}><PoolPips pool={pool} size={16} /></View> : null}
             {tiedCount ? <Text style={styles.floating} numberOfLines={2} accessibilityLabel={`${p.name}: ${tied.map((t) => `${poolText(t.mana)}, ${tiedLabel(t)}`).join('; ')}`}>{`◇ ${tw('mana.keptApartCount', { n: tiedCount })} · ${tiedLabel(tied[0])}${tied.length > 1 ? ' …' : ''}`}</Text> : null}
             {fight.attacking ? <Text style={styles.fight} numberOfLines={2}>{`⚔ ${fight.attacking}`}</Text> : null}
             {fight.blocking ? <Text style={styles.fight} numberOfLines={2}>{`🛡 ${fight.blocking}`}</Text> : null}
@@ -147,13 +155,13 @@ export const OpponentStrip = memo(function OpponentStrip({ state, mySeat, connec
       })}
     </ScrollView>
     {read && state.cards[read] ? (
-      <Sheet visible title={state.defs[state.cards[read].defId]?.name ?? 'Commander'} subtitle={state.cards[read].commander ? `${state.players[state.cards[read].owner]?.name ?? ''}'s commander` : state.players[state.cards[read].owner]?.zones.hand.includes(read) ? tw('handShown.readHint') : tw('libraryTop.revealedHint')} onClose={() => setRead(null)}>
+      <Sheet visible title={state.defs[state.cards[read].defId]?.name ?? tw('bar.commander')} subtitle={state.cards[read].commander ? tw('opp.cmdrOf', { name: state.players[state.cards[read].owner]?.name ?? '' }) : state.players[state.cards[read].owner]?.zones.hand.includes(read) ? tw('handShown.readHint') : tw('libraryTop.revealedHint')} onClose={() => setRead(null)}>
         <View style={styles.readCard}><BoardCard def={state.defs[state.cards[read].defId]} card={state.cards[read]} width={260} large /></View>
-        {state.defs[state.cards[read].defId]?.oracleText ? <Text style={styles.readText}>{state.defs[state.cards[read].defId]!.oracleText}</Text> : null}
+        {state.defs[state.cards[read].defId]?.oracleText ? <ManaText style={styles.readText}>{state.defs[state.cards[read].defId]!.oracleText!}</ManaText> : null}
       </Sheet>
     ) : null}
     {dispatch && who ? (
-      <Sheet visible title={`${who.name}: commander damage`} subtitle={`${who.life} life`} onClose={() => setOpen(null)}>
+      <Sheet visible title={tw('opp.cmdr', { name: who.name })} subtitle={tw('st.lifeLine', { n: who.life })} onClose={() => setOpen(null)}>
         <CommanderDamageSteppers state={state} seat={who.seat} actor={0} dispatch={dispatch} />
       </Sheet>
     ) : null}
@@ -201,6 +209,7 @@ const createStyles = tableStyles((T) => ({
   cmdr: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2 },
   fight: { fontFamily: T.fontMedium, color: T.danger, fontSize: 12, marginTop: 2, maxWidth: 260 },
   floating: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 2 },
+  pool: { flexDirection: 'row', marginTop: 3 },
   handLabel: { fontFamily: T.fontMedium, color: T.accent, fontSize: 12, marginTop: 4 },
   handCards: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2, maxWidth: 300 },
 }));

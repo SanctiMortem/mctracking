@@ -2,9 +2,9 @@
  * Virtual table — cards another player revealed (701.20: "reveal your hand", "reveal the top three cards").
  * The engine makes them public for one step only (RulesSnapshot `revealed`, game/view.ts); before, the play
  * feed showed them three at a time for 2.5 s and kept six, so a revealed hand of seven lost cards. Now one
- * reveal is one entry by the feed ("Ana revealed 7 cards"), kept until you dismiss it; a tap opens a sheet
+ * reveal is one entry by the feed ("Ana revealed 7 cards"), until you dismiss it or its step is over; a tap opens a sheet
  * with every card (tap one to read it). The phone keeps its own copy of what was shown (as a person would
- * remember it); the log line opens the sheet again while that reveal is still the current one.
+ * remember it); the log line opens the sheet again until the next reveal.
  */
 import { Feather } from '@expo/vector-icons';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
@@ -16,6 +16,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { snapshotOf } from '@/rules/engine/live';
 
 import { BoardCard } from './BoardCard';
+import { ManaText } from './ManaText';
 import { useOutside } from './outside';
 import { Sheet, tableStyles, useTableColors } from './Sheet';
 import { tw } from './words';
@@ -46,25 +47,38 @@ export function revealBetween(before: TableState, after: TableState): Reveal | n
   return { n: shown.n, seat: shown.seat, who: after.players[shown.seat]?.name ?? tw('status.aPlayer'), cards, seqFrom: before.seq, seqTo: after.seq };
 }
 
-/** Whether this reveal is still the engine's current one (its cards are still public right now). */
-export function revealCurrent(state: TableState, r: Reveal | null): boolean {
-  return !!r && snapshotOf(state)?.revealed?.n === r.n;
-}
+/** A reveal's notice stays at least this long, and longer for many cards. */
+export const REVEAL_MIN_MS = 8000;
+const REVEAL_CARD_MS = 2000;
 
-/** The latest reveal (by anyone, this phone's own too), kept until dismissed; the sheet's open state. */
+/** The latest reveal (by anyone, this phone's own too), kept for the log; its notice until dismissed or its step is over; the sheet's open state. */
 export function useReveals(state: TableState, on: boolean) {
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const [open, setOpen] = useState(false);
+  /** Its notice went by itself (or was dismissed); the cards stay a tap away in the game log. */
+  const [gone, setGone] = useState(false);
+  const shownAt = useRef({ at: 0, step: '' });
+  const step = `${state.turn}|${state.activeSeat}|${state.step ?? ''}`;
   const prev = useRef(state);
   useEffect(() => {
     const before = prev.current;
     prev.current = state;
     if (!on || before === state) return;
     const r = revealBetween(before, state);
-    if (r) { setReveal(r); setOpen(false); }
-  }, [state, on]);
-  const dismiss = useCallback(() => { setReveal(null); setOpen(false); }, []);
-  return { reveal, open, setOpen, dismiss };
+    if (r) { setReveal(r); setOpen(false); setGone(false); shownAt.current = { at: Date.now(), step }; }
+    // Undone: those cards were never shown now, and a later log line may take the same number.
+    else if (reveal && state.seq < reveal.seqTo) setReveal(null);
+  }, [state, on]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once the step it was made in is over it stops standing over the board, after time enough to read it.
+  const over = !!reveal && !gone && !open && shownAt.current.step !== step;
+  useEffect(() => {
+    if (!over || !reveal) return;
+    const read = Math.max(REVEAL_MIN_MS, reveal.cards.length * REVEAL_CARD_MS);
+    const t = setTimeout(() => setGone(true), Math.max(0, shownAt.current.at + read - Date.now()));
+    return () => clearTimeout(t);
+  }, [over, reveal]);
+  const dismiss = useCallback(() => { setGone(true); setOpen(false); }, []);
+  return { reveal, /** The notice by the feed: null once it went. */ notice: gone ? null : reveal, open, setOpen, dismiss };
 }
 
 function title(r: Reveal): string {
@@ -93,7 +107,7 @@ export const RevealEntry = memo(function RevealEntry({ reveal, onOpen, onDismiss
     <View style={styles.entry} testID="reveal-entry" {...outside}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${t}. ${tw('reveal.open')}`} style={styles.entryMain}>
         <Feather name="eye" size={16} color={T.accent} />
-        <Text style={styles.entryText} numberOfLines={2}>{t}</Text>
+        <Text style={styles.entryText} numberOfLines={3}>{t}</Text>
       </Pressable>
       <Pressable onPress={onDismiss} hitSlop={10} accessibilityRole="button" accessibilityLabel={tw('reveal.dismiss')} style={styles.entryClose} testID="reveal-dismiss">
         <Feather name="x" size={14} color={T.muted} />
@@ -114,7 +128,7 @@ export function RevealSheet({ reveal, visible, onClose, onDismiss }: { reveal: R
       {picked ? (
         <View style={styles.big}>
           <BoardCard def={picked.def} card={picked.card} width={220} large />
-          {picked.def?.oracleText ? <Text style={styles.oracle}>{picked.def.oracleText}</Text> : null}
+          {picked.def?.oracleText ? <ManaText style={styles.oracle}>{picked.def.oracleText}</ManaText> : null}
         </View>
       ) : null}
       <View style={styles.grid}>

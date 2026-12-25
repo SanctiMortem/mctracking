@@ -207,7 +207,7 @@ export type StackEvent =
   // ── Fixes: any seat may make them; each is logged with who and why ──
   | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
-  | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string }
+  | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string; /** The game chose them (casting, a trigger, a copy), nobody corrected it: not shown as edited. */ own?: true }
   /** 601.2d: the division of its damage or counters among its targets, as announced. */
   | { type: 'divide'; id: string; division: Record<string, number[]> }
   | { type: 'fix_effects'; seat: SeatId; id: string; effects: Effect[]; text?: string; reason: string }
@@ -417,7 +417,9 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       break;
     }
     case 'fix_targets': {
-      const item = edit(event.id, { targets: event.targets, division: keptDivision(s.items[find(s, event.id)].division, event.targets) });
+      const was = s.items[find(s, event.id)];
+      const item = edit(event.id, { targets: event.targets, division: keptDivision(was.division, event.targets) });
+      if (event.own) item.edited = was.edited;
       if (!item.division) delete item.division;
       fixed(s, event.seat, `changed targets of "${item.text}": ${event.reason}`);
       break;

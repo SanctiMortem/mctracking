@@ -5,11 +5,12 @@
  * of two-sided lands).
  */
 import { plainWords } from './askWords';
+import { refusalWords } from './refusalWords';
 import { tw } from './words';
 
 const EXACT: Record<string, string> = {
   Cast: 'card.cast', Play: 'card.play', 'Play land': 'card.playLand', Activate: 'card.activate', Mana: 'card.mana', 'Cast fused': 'card.castFused',
-  'Turn face up': 'card.faceUp', 'Use {T} ability': 'card.useTap', Tap: 'card.tap', Untap: 'card.untap', 'Just tap': 'card.justTap',
+  'Turn face up': 'card.faceUp', 'Use {T} ability': 'card.useTap', Tap: 'card.tap', Untap: 'card.untap', 'Just tap': 'card.justTap', 'Sacrifice some…': 'card.sacrificeSome', 'Put a trigger on the stack': 'card.putTrigger',
 };
 const SHAPES: [RegExp, string][] = [
   [/^Play as land: (.+)$/, 'cast.playAsLand'],
@@ -18,6 +19,8 @@ const SHAPES: [RegExp, string][] = [
   [/^Cast (.+)$/, 'cast.castFace'],
   [/^Turn face up · (.+)$/, 'card.faceUpFor'],
   [/^Unlock (.+)$/, 'card.unlock'],
+  [/^Tap all (\d+)$/, 'card.tapAll'],
+  [/^Untap all (\d+)$/, 'card.untapAll'],
 ];
 
 export function actionWords(label: string): string {
@@ -40,5 +43,5 @@ const HINTS: Record<string, string> = {
 export function hintWords(hint: string | undefined): string | undefined {
   if (!hint) return undefined;
   const plain = plainWords(hint);
-  return HINTS[plain] ? tw(HINTS[plain]) : plain;
+  return HINTS[plain] ? tw(HINTS[plain]) : refusalWords(plain) ?? plain;
 }

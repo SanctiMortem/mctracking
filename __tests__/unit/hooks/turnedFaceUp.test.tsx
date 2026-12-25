@@ -10,7 +10,7 @@ jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
 import { act } from '@testing-library/react-native';
 
 import { extraEngineActions } from '@/components/table/focusActions';
-import { notesToDo } from '@/components/table/askWords';
+import { notesChanged, notesToDo } from '@/components/table/askWords';
 import type { Answer } from '@/rules/stack/resolve';
 import { faceUpCost, faceUpWords } from '@/rules/engine/faceDown';
 import { Scene, eagerAnswer, type Placement } from '@/rules/scripts/judge-sim/scene';
@@ -79,7 +79,8 @@ describe.each(Object.keys(WAYS))('Ainok Survivalist %s', (way) => {
     s.act({ kind: 'turn_face_up', seat: 0, iid } as never);
     s.drain('o', (q) => (q.kind === 'choose_option' ? 0 : eagerAnswer(q)) as Answer);
     expect(s.snap!.stack.items).toHaveLength(0);
-    expect(notesToDo(s.notes).join()).toMatch(/Ainok Survivalist: no legal target, so the trigger is removed/);
+    expect(notesToDo(s.notes).join()).not.toMatch(/Ainok/);
+    expect(notesChanged(s.notes)).toContain('Ainok Survivalist: its trigger does nothing (no legal target)');
   });
 });
 

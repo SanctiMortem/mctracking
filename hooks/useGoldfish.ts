@@ -21,7 +21,10 @@ import {
 } from '@/game';
 import { SoloRecorder } from '@/components/table/soloLog';
 import { clearSoloGame, saveSoloGame, type SavedSolo } from '@/components/table/soloSave';
+import { withActor } from '@/game/describe';
 import { logTextFor } from '@/game/logText';
+import { waitingOn } from '@/rules/ai/driver';
+import { snapshotOf } from '@/rules/engine/live';
 
 const MAX_UNDO = 300;
 
@@ -95,6 +98,22 @@ export interface SoloPersist {
   saved?: SavedSolo | null;
 }
 
+/**
+ * A table Undo may stop on. Against the computer, one where the game would only go on by itself is not: the computer
+ * was about to pass or move, so it did the same thing again and the button seemed to do nothing. Undo goes on back to
+ * where this player had something to decide.
+ */
+export function undoStop(s: TableState, now: TableState): boolean {
+  if (s.players.length < 2) return true;
+  const on = waitingOn(s);
+  if (on !== null && on !== 0) return false;
+  if (s.phase !== 'playing') return true;
+  const snap = snapshotOf(s);
+  // The engine starts by itself on the first turn, and sets this phone's pass level (useRulesEngine).
+  if (!snap) return !(now.rules && s.turn <= 1 && s.step === undefined);
+  return !!snap.pending || !!snap.stuck || snap.flow !== 'auto' || !!snap.passLevel?.['0'];
+}
+
 /** How long after a move the game is written (moves come in bursts); leaving the app writes at once. */
 const SAVE_DELAY_MS = 600;
 
@@ -142,7 +161,7 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
           state = apply(state, e);
           let text = others ? logTextFor(before, state, e, 0) : describeEvent(before, e);
           const seat = (e as { seat?: number }).seat;
-          if (text && others && typeof seat === 'number' && seat !== 0 && before.players[seat] && !text.startsWith(before.players[seat].name)) text = `${before.players[seat].name}: ${text}`;
+          if (text && others && typeof seat === 'number' && seat !== 0 && before.players[seat]) text = withActor(text, before.players[seat].name, before.players.map((p) => p.name));
           if (text) lines.push({ seq: state.seq, turn: state.turn, text }); // engine bookkeeping has no text
         }
       } catch (err) {
@@ -164,11 +183,14 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
 
   const undo = useCallback(() => {
     const h = ref.current;
-    const prev = h.past[h.past.length - 1];
+    let at = h.past.length - 1;
+    while (at >= 0 && !undoStop(h.past[at], h.state)) at--;
+    const prev = h.past[at];
     if (!prev) return;
     // Undone actions leave the log.
-    setHistory({ state: prev, past: h.past.slice(0, -1), log: h.log.filter((l) => l.seq <= prev.seq) });
-    recorder.current?.undone(prev);
+    setHistory({ state: prev, past: h.past.slice(0, at), log: h.log.filter((l) => l.seq <= prev.seq) });
+    // (The log takes back one step at a time.)
+    for (let i = h.past.length - 1; i >= at; i--) recorder.current?.undone(h.past[i]);
   }, [setHistory]);
 
   // Abandoned for a new game: the old one's save goes (the new one saves itself as it's played).
@@ -215,7 +237,7 @@ export function useGoldfish(deck: TableDeck, playerName: string, persist?: SoloP
     () => ({
       state: history.state,
       log: history.log,
-      canUndo: history.past.length > 0,
+      canUndo: history.past.some((s) => undoStop(s, history.state)),
       dispatch,
       undo,
       restart,

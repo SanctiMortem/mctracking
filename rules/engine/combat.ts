@@ -323,6 +323,26 @@ export function attackChoices(view: EngineView, behaviourOf: BehaviourOf, chars?
   return out;
 }
 
+/** The untapped creatures of the active player that can attack nobody at all, each with why ("Wall has defender"): shown greyed out in the question. */
+export function attackersLeftOut(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Map<string, string> {
+  const ctx = ctxOf(view, behaviourOf, chars);
+  const targets = attackTargets(ctx);
+  const out = new Map<string, string>();
+  if (!targets.length) return out;
+  for (const iid of view.table.players.flatMap((p) => p.zones.battlefield)) {
+    const c = ctx.chars(iid);
+    if (!c || c.controller !== view.table.activeSeat || c.tapped || !isCreature(c)) continue;
+    const why = targets.map((t) => attackCheck(ctx, { iid, ...t }, []).problems);
+    if (why.every((p) => p.length)) out.set(iid, why[0][0]);
+  }
+  return out;
+}
+
+/** Why this creature can't attack this player or planeswalker, or null (508.1c). */
+export function attackWhyNot(view: EngineView, behaviourOf: BehaviourOf, a: AttackDecl, chars?: CharsOf): string | null {
+  return attackCheck(ctxOf(view, behaviourOf, chars), a, []).problems[0] ?? null;
+}
+
 /**
  * A requirement on a creature in combat, for its card on the board (508.1d, 509.1c): "attacks each
  * combat if able" (and whom), goaded by a static ability, "blocks each combat if able", "must be
@@ -1180,6 +1200,7 @@ export function combatDamage(
     combat: {
       ...combat, damageSteps: step,
       struckFirst: plan.firstStrike ? [...new Set([...dealt, ...inCombat.filter((iid) => strikesFirst(ctx.chars(iid)))])] : combat.struckFirst,
+      fought: [...(combat.fought ?? []), ...combat.attackers.filter((a) => !combat.fought?.some((f) => f.iid === a.iid))],
       // What was dealt, for every phone to read once it's done (names, in case a creature died of it).
       dealt: [...(combat.dealt ?? []), ...plan.lines.map((l) => ({ ...l, step, firstStrike: plan.firstStrike, sourceName: ctx.name(l.source), ...('iid' in l.to ? { toName: ctx.name(l.to.iid) } : {}) }))],
     },

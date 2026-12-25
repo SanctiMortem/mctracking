@@ -12,7 +12,8 @@ import { shownDef } from '@/game/faceDown';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
-import { playableElsewhere, untilText, whereText, type Elsewhere } from './mayPlay';
+import { ManaText } from './ManaText';
+import { playableElsewhere, termsText, untilText, whereText, type Elsewhere } from './mayPlay';
 import { Sheet, SheetAction } from './Sheet';
 import { tw } from './words';
 
@@ -29,7 +30,7 @@ export function MayPlayBar({ state, items, onOpen, onList, atTop }: { state: Tab
   const one = items.length === 1 ? items[0] : null;
   const name = one ? shownDef(state, state.cards[one.iid])?.name ?? tw('status.aCard') : '';
   const title = one ? tw(one.mode === 'play' ? 'mayPlay.one_play' : 'mayPlay.one_cast', { name }) : tw('mayPlay.many', { n: items.length });
-  const sub = one ? [whereText(state, one, SEAT), untilText(state, one, SEAT)].join(' · ') : [...new Set(items.map((e) => whereText(state, e, SEAT)))].join(' · ');
+  const sub = one ? [whereText(state, one, SEAT), untilText(state, one, SEAT), termsText(one)].filter(Boolean).join(' · ') : [...new Set(items.map((e) => whereText(state, e, SEAT)))].join(' · ');
   return (
     <Pressable
       style={({ pressed }) => [styles.bar, atTop && styles.barTop, pressed && styles.pressed]}
@@ -39,7 +40,7 @@ export function MayPlayBar({ state, items, onOpen, onList, atTop }: { state: Tab
       accessibilityLabel={`${title}. ${sub}`}
     >
       <Text style={styles.title} numberOfLines={1}>{title}</Text>
-      <Text style={styles.sub} numberOfLines={1}>{sub}</Text>
+      <ManaText style={styles.sub} numberOfLines={1}>{sub}</ManaText>
     </Pressable>
   );
 }

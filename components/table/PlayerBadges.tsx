@@ -9,9 +9,12 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { TableEvent, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import type { BehaviourOf } from '@/rules/engine/run';
 
+import { ManaText } from './ManaText';
 import { playerBadges } from './playerStatus';
 import { SectionLabel, Sheet, SheetAction, tableStyles } from './Sheet';
+import { tw } from './words';
 
 /** Counter kinds offered to add when the player has none of them yet. */
 const COMMON_COUNTERS = ['energy', 'experience', 'rad'];
@@ -19,6 +22,8 @@ const COMMON_COUNTERS = ['energy', 'experience', 'rad'];
 interface Props {
   state: TableState;
   seat: number;
+  /** Rules engine on: also what permanents in play do to this player (Grand Abolisher, Ghostly Prison). */
+  behaviourOf?: BehaviourOf;
   /** Your own seat: counters can be changed by hand. */
   dispatch?: (e: TableEvent) => unknown;
   /** Open a card (an emblem). */
@@ -27,15 +32,15 @@ interface Props {
   compact?: boolean;
 }
 
-export const PlayerBadges = memo(function PlayerBadges({ state, seat, dispatch, onCard, compact }: Props) {
+export const PlayerBadges = memo(function PlayerBadges({ state, seat, behaviourOf, dispatch, onCard, compact }: Props) {
   const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
-  const badges = playerBadges(state, seat);
+  const badges = playerBadges(state, seat, behaviourOf);
   const player = state.players[seat];
   if (!player || !badges.length) return null;
   const chips = badges.map((b) => (
     <View key={b.key} style={styles.chip}>
-      <Text style={styles.chipText} numberOfLines={1}>{b.chip}</Text>
+      <ManaText style={styles.chipText} numberOfLines={1}>{b.chip}</ManaText>
     </View>
   ));
   const label = `${player.name}: ${badges.map((b) => b.line).join('; ')}`;
@@ -44,40 +49,40 @@ export const PlayerBadges = memo(function PlayerBadges({ state, seat, dispatch, 
       <Pressable style={[styles.row, compact ? styles.inline : styles.bar]} hitSlop={compact ? 6 : 0} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={label} testID={`badges-${seat}`}>
         {chips}
       </Pressable>
-      <PlayerBadgeSheet visible={open} state={state} seat={seat} dispatch={dispatch} onCard={onCard} onClose={() => setOpen(false)} />
+      <PlayerBadgeSheet visible={open} state={state} seat={seat} behaviourOf={behaviourOf} dispatch={dispatch} onCard={onCard} onClose={() => setOpen(false)} />
     </>
   );
 });
 
 /** The words behind a player's badges; for your own seat, − / + on each counter and common ones to add. */
-export function PlayerBadgeSheet({ visible, state, seat, dispatch, onCard, onClose }: Omit<Props, 'compact'> & { visible: boolean; onClose: () => void }) {
+export function PlayerBadgeSheet({ visible, state, seat, behaviourOf, dispatch, onCard, onClose }: Omit<Props, 'compact'> & { visible: boolean; onClose: () => void }) {
   const styles = useThemedStyles(createStyles);
   const player = state.players[seat];
   if (!player) return null;
-  const badges = playerBadges(state, seat);
+  const badges = playerBadges(state, seat, behaviourOf);
   const bump = (kind: string, delta: number) => dispatch?.({ type: 'player_counter', seat, kind, delta });
   const missing = COMMON_COUNTERS.filter((k) => !player.counters?.[k]);
   return (
-    <Sheet visible={visible} title={seat === 0 ? 'Your counters and effects' : player.name} subtitle={`${player.life} life${player.poison ? ` · ${player.poison} poison` : ''}`} onClose={onClose}>
+    <Sheet visible={visible} title={seat === 0 ? tw('st.sheetMine') : player.name} subtitle={`${tw('st.lifeLine', { n: player.life })}${player.poison ? ` · ${tw('st.poisonLine', { n: player.poison })}` : ''}`} onClose={onClose}>
       {badges.map((b) => (
         <View key={b.key} style={styles.line} accessibilityLabel={b.line}>
-          <Text style={styles.lineChip}>{b.chip}</Text>
-          <Text style={styles.lineText}>{b.line}</Text>
+          <ManaText style={styles.lineChip}>{b.chip}</ManaText>
+          <ManaText style={styles.lineText}>{b.line}</ManaText>
           {b.counter && dispatch ? (
             <>
-              <Pressable onPress={() => bump(b.counter!, -1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${b.counter} minus 1`} style={styles.step}><Text style={styles.stepText}>−</Text></Pressable>
-              <Pressable onPress={() => bump(b.counter!, 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${b.counter} plus 1`} style={styles.step}><Text style={styles.stepText}>+</Text></Pressable>
+              <Pressable onPress={() => bump(b.counter!, -1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('st.minus', { kind: b.counter })} style={styles.step}><Text style={styles.stepText}>−</Text></Pressable>
+              <Pressable onPress={() => bump(b.counter!, 1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('st.plus', { kind: b.counter })} style={styles.step}><Text style={styles.stepText}>+</Text></Pressable>
             </>
           ) : null}
           {b.iid && onCard ? (
-            <Pressable onPress={() => { onClose(); onCard(b.iid!); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Show the emblem" style={styles.step}><Text style={styles.stepText}>›</Text></Pressable>
+            <Pressable onPress={() => { onClose(); onCard(b.iid!); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw(b.key.startsWith('e:') ? 'st.showEmblem' : 'sp.showCard')} style={styles.step}><Text style={styles.stepText}>›</Text></Pressable>
           ) : null}
         </View>
       ))}
-      {!badges.length ? <Text style={styles.lineText}>Nothing but life{seat === 0 ? ' yet' : ''}.</Text> : null}
+      {!badges.length ? <Text style={styles.lineText}>{tw(seat === 0 ? 'st.nothingYet' : 'st.nothing')}</Text> : null}
       {dispatch && missing.length ? (
         <>
-          <SectionLabel>Add a counter</SectionLabel>
+          <SectionLabel>{tw('st.addCounter')}</SectionLabel>
           {missing.map((k) => <SheetAction key={k} label={`+1 ${k}`} onPress={() => bump(k, 1)} />)}
         </>
       ) : null}

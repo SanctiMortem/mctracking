@@ -18,7 +18,7 @@ const SEAT = 0;
 /** At a table game the server answers: the button waits this long for it before it can be pressed again. */
 const SENT_MS = 4000;
 
-interface Local { key: string; pairs: Pairs; /** Attack: where the next creature goes. */ to: string; /** Block: your creature waiting for its attacker. */ blocker: string | null; /** The pile tapped last: its − n + shows. */ pile: string | null; list: boolean; sent: boolean }
+interface Local { key: string; pairs: Pairs; /** Attack: where the next creature goes. */ to: string; /** Block: your creature waiting for its attacker. */ blocker: string | null; /** The pile tapped last: its − n + shows. */ pile: string | null; /** The creature tapped last that can't (go there), and why. */ why?: { iid: string; text: string } | null; list: boolean; sent: boolean }
 
 export interface CombatPick {
   ask: CombatAsk | null;
@@ -30,6 +30,8 @@ export interface CombatPick {
   blocker: string | null;
   sent: boolean;
   pile: { iid: string; n: number; of: number } | null;
+  /** Why the creature just tapped can't attack or block (there). */
+  why: string | null;
   marks: Map<string, CombatMark>;
   /** Creatures that step forward. */
   forward: Set<string>;
@@ -108,13 +110,22 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
     if (!a || !l || l.list) return false;
     const st = stateRef.current;
     const mine = a.among.includes(iid);
+    // One that can't: say why (a second tap opens the card, as a tap always did).
+    const no = mine ? null : a.left[iid] ?? (st.cards[iid]?.tapped && st.cards[iid].controller === SEAT && /\bCreature\b/.test(st.defs[st.cards[iid].copyOf ?? st.cards[iid].defId]?.typeLine ?? '') && st.players.some((p) => p.zones.battlefield.includes(iid)) ? tw('sp.tapped', { name: cardName(st, iid) }) : null);
+    if (no) {
+      if (l.why?.iid === iid) return false;
+      put({ why: { iid, text: no } });
+      return true;
+    }
+    if (l.why) put({ why: null });
     const big = mine && pileAmong(st, a, iid).length > 1 ? iid : null;
     if (a.kind === 'attack') {
       // A planeswalker you could attack: the next ones go at it.
       const pw = a.targets.find((t) => t.planeswalker === iid);
       if (pw) { put({ to: pw.key }); return true; }
       if (!mine) return false;
-      put({ pairs: tapAttacker(st, a, l.pairs, iid, l.to), pile: big });
+      const barred = l.pairs.has(iid) ? undefined : a.barred[iid]?.[l.to];
+      put({ pairs: tapAttacker(st, a, l.pairs, iid, l.to), pile: big, ...(barred ? { why: { iid, text: tw('sp.cantGo', { why: barred }) } } : {}) });
       return true;
     }
     if (mine) {
@@ -164,6 +175,7 @@ export function useCombatPick(state: TableState, rules: RulesControls | null): C
   const ring = useMemo(() => new Set(!active || !ask ? [] : now?.blocker ? ask.options[now.blocker] : ask.among.filter((id) => !pairs.has(id))), [active, ask, now?.blocker, pairs]);
 
   return {
+    why: active ? now?.why?.text ?? null : null,
     ask, active, follows: !!next && refused !== n, pairs, to: now?.to ?? '', blocker: now?.blocker ?? null, sent, marks, forward, ring,
     pile: active && pileOf && pileOf.length > 1 ? { iid: now!.pile!, n: pileOf.filter((x) => pairs.has(x)).length, of: pileOf.length } : null,
     tap,

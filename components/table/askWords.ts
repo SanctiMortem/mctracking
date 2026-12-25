@@ -3,6 +3,7 @@
  * stays as it is in the state: the computer player reads it (rules/ai), and so do the logs.
  */
 import { type Ask, askOf, askTitle, plainWords, renderAsk } from './askData';
+import { changedWords, whyWords } from './refusalWords';
 import { tw } from './words';
 
 export { plainWords };
@@ -39,7 +40,7 @@ export function askWords(text: string, you?: string, ask?: Ask | null): string {
   let s = plainWords(text);
   // A declaration the rules refused is asked again with why in front: "Not allowed: … . You: attack with …".
   const again = you && s.startsWith('Not allowed: ') ? s.indexOf(`. ${you}: `) : -1;
-  if (again > 0) return `${tw('pick.refused', { why: s.slice(13, again) })}. ${askWords(s.slice(again + 2), you)}`;
+  if (again > 0) return `${tw('pick.refused', { why: whyWords(s.slice(13, again)) })}. ${askWords(s.slice(again + 2), you)}`;
   if (you && s.startsWith(`${you}: `)) s = s.slice(you.length + 2);
   for (const [re, key] of SHAPES) {
     const m = s.match(re);
@@ -60,8 +61,13 @@ export function askSub(text: string, kind: string | undefined, order: boolean): 
 /**
  * The engine's notes that ask the players to DO something. It words every one of those as "… by hand", "check …"
  * or "the engine can't / doesn't …" (rules/engine/live.ts asInstruction); the rest only report what it did.
- * One more is shown: a trigger with no legal target (603.3d), or it looks as if the card did nothing.
  */
 export function notesToDo(notes: string[]): string[] {
-  return notes.filter((n) => !/^By hand: /.test(n) && /by hand|no legal target, so the trigger is removed|\bcheck\b|the engine |keep it in mind|\bremember\b/i.test(n)).map(plainWords);
+  return notes.filter((n) => !/^By hand: /.test(n) && /by hand|\bcheck\b|the engine |keep it in mind|\bremember\b/i.test(n)).map(plainWords);
+}
+
+/** What the engine did by itself that a player must hear about: it changed a declaration, an unpaid attacker stayed home,
+ * a step was skipped, a trigger had nothing to do (603.3c-d: or it looks as if the card did nothing). */
+export function notesChanged(notes: string[]): string[] {
+  return [...new Set(notes.flatMap((n) => changedWords(plainWords(n)) ?? []))];
 }

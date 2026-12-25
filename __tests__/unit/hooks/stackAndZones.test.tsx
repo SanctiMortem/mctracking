@@ -45,7 +45,7 @@ it('the pay sheet shows the arithmetic and asks before paying short', () => {
   const ask = { kind: 'cast' as const, iid: g.hand('Heal'), cost: '{2}{R}', parts: parseCost('{1}{R}'), sources: [], suggested: null, total: 2, lines: ['{2}{R}', '− 1 (Electro Lite)', '= 2'] };
   const rules = { snap: { ...g.snap, pool: { '0': { any: 1 } } }, payAsk: ask, pay, closePay: jest.fn() } as unknown as RulesControls;
   render(<PaySheet state={g.t} rules={rules} />);
-  expect(screen.getByText('{2}{R} − 1 (Electro Lite) = 2')).toBeTruthy();
+  expect(screen.getByLabelText('How the cost adds up')).toBeTruthy();
   fireEvent.press(screen.getByText('Use the floating mana and cast'));
   expect(pay).not.toHaveBeenCalled();
   expect(screen.getByText('Paid 1 of 2. Continue anyway?')).toBeTruthy();
