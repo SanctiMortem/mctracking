@@ -146,7 +146,7 @@ Goal: the 511 cards of the app's 12 new decks (list: `rules/data/generated/new-c
 4. A card in exile with no permission the engine sees can still be cast, with a note (not refused: the engine can't see every permission).
 5. ~~Tokens added by a doubler, "plus an additional token" or "instead" are not seen by later instructions of the same resolution; token copies neither.~~ Fixed 2026-12-24: later instructions act on them (J-68) and count them ("+X/+0, where X is the number of artifacts you control"; an order to choose is asked once, before the count; play council).
 6. ~~Hearthhull's 8+ trigger rechecks its counters on resolution (should not); record is in `app-024.json`.~~ Fixed 2026-12-24 (J-26).
-7. A Vehicle that is not a creature still carries its printed P/T in its characteristics (station cards do not). Kept on purpose (J-75).
+7. (Done 2026-12-25, J-75.) A permanent that is not a creature has no P/T for the rules (`noPt`); the board reads its printed numbers from `Chars.box`.
 8. The simulated games' `hidden-info` and `mana-unpaid` flags were read and judged referee false positives or bot payments, not proven so.
 
 ## Rules council, 2026-12-10

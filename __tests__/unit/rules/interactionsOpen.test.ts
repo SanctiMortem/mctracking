@@ -3,6 +3,7 @@
  * Council records by card name, or made-up cards.
  */
 import { Scene, eagerAnswer } from '../../../rules/scripts/judge-sim/scene';
+import { ptOf } from '../../../components/table/pt';
 import type { Answer, Question } from '../../../rules/stack/resolve';
 
 jest.setTimeout(120000);
@@ -99,5 +100,113 @@ describe('J-22: instructions followed one after another are separate events for 
     toDamage(s, [bear], answer);
     expect([s.zoneOf(elf), s.zoneOf(forest)]).toEqual(['battlefield', 'battlefield']);
     expect(s.t.players[0].life).toBe(41);
+  });
+});
+
+describe('J-75: a permanent that is not a creature has no power or toughness (208.3)', () => {
+  const CART = made('Test Cart', 'Artifact — Vehicle', { power: '6', toughness: '5', manaValue: 3 });
+  const CART_REC = rec('Test Cart', [{ kind: 'keyword', name: 'crew', param: '3', rule: '702.122' }]);
+  const CREWED = { kind: 'becomes', what: { quantifier: 'each', named: ['Test Cart'] }, addTypes: ['artifact', 'creature'], duration: 'end_of_turn' };
+  const POWER = { stat: 'power', of: { quantifier: 'target', noun: 'permanent' } };
+  const play = (effects: unknown[], watcher?: unknown, crewFirst = false) => {
+    const s = new Scene([{ hand: ['Rite', 'Crew Up'], battlefield: ['Test Cart', 'Lab Bear', ...(watcher ? ['Watcher'] : [])], library: LIB }, { library: LIB }], {
+      extra: [CART, made('Rite', 'Sorcery'), made('Crew Up', 'Sorcery'), made('Watcher', 'Enchantment')], behaviours: { 'Test Cart': CART_REC, Rite: spell('Rite', effects), 'Crew Up': spell('Crew Up', [CREWED]), Watcher: watcher ? rec('Watcher', [watcher]) : null },
+    });
+    const cart = s.find('Test Cart', 0, 'battlefield');
+    s.start();
+    if (crewFirst) { s.cast('Crew Up'); s.drain('crew'); expect(s.chars(cart)?.power).toBe(6); }
+    s.cast('Rite');
+    s.drain('rite', (q) => (q.kind === 'choose_objects' && q.among.includes(cart) ? [cart] : eagerAnswer(q)));
+    expect(s.errors).toEqual([]);
+    return { s, cart, gained: s.t.players[0].life - 40 };
+  };
+  const greatest = { kind: 'gain_life', who: 'you', amount: { aggregate: 'greatest', stat: 'power', among: { quantifier: 'each', noun: 'permanent', controller: 'you' } } };
+  const total = { kind: 'gain_life', who: 'you', amount: { aggregate: 'total', stat: 'power', among: { quantifier: 'each', noun: 'permanent', controller: 'you' } } };
+
+  it('the greatest (total) power among permanents skips a Vehicle nobody crewed, and counts a crewed one', () => {
+    expect(play([greatest]).gained).toBe(2);
+    expect(play([total]).gained).toBe(2);
+    expect(play([CREWED, greatest]).gained).toBe(6);
+  });
+  it('"with power 4 or greater" and "with power 7 or less" do not fit it', () => {
+    for (const [op, value] of [['>=', 4], ['<=', 7]] as const) {
+      const { s, cart } = play([{ kind: 'destroy', what: { quantifier: 'each', noun: 'permanent', types: ['artifact'], stat: { stat: 'power', op, value } } }]);
+      expect(s.zoneOf(cart)).toBe('battlefield');
+    }
+    const { s, cart } = play([{ kind: 'destroy', what: { quantifier: 'each', noun: 'permanent', types: ['artifact'], stat: { stat: 'power', op: '>=', value: 4 } } }], undefined, true);
+    expect(s.zoneOf(cart)).toBe('graveyard');
+  });
+  it('its power as a number is 0 (107.2)', () => {
+    expect(play([{ kind: 'target', who: 'you', what: { quantifier: 'target', noun: 'permanent' } }, { kind: 'gain_life', who: 'you', amount: POWER }]).gained).toBe(0);
+  });
+  it('last-known information: sacrificed uncrewed 0, crewed 6 (608.2h)', () => {
+    const watcher = { kind: 'triggered', event: { on: 'sacrifices', who: 'you', what: { quantifier: 'a', noun: 'permanent' } }, effects: [{ kind: 'gain_life', who: 'you', amount: { stat: 'power', of: { quantifier: 'that' } } }] };
+    const sac = { kind: 'sacrifice', who: 'you', what: { quantifier: 'a', named: ['Test Cart'] } };
+    const { s, cart, gained } = play([sac], watcher);
+    expect(s.zoneOf(cart)).toBe('graveyard');
+    expect(gained).toBe(0);
+    expect(s.notes.filter((n) => /by hand/.test(n))).toEqual([]);
+    expect(play([CREWED, sac], watcher).gained).toBe(6);
+  });
+  it('the board still shows the numbers printed on it', () => {
+    const { s, cart } = play([{ kind: 'draw', who: 'you', amount: 1 }]);
+    expect(s.chars(cart)?.power).toBeUndefined();
+    expect(ptOf(s.t, cart, { overlay: s.snap!.overlay, behaviourOf: s.behaviourOf })).toMatchObject({ power: 6, toughness: 5, tone: 'same' });
+  });
+});
+
+describe('J-66: a player chooses the order of their own permanents that enter at once (613.7m)', () => {
+  const others = { quantifier: 'another_each', types: ['creature'] };
+  const size = (n: number, what: unknown = others) => [{ kind: 'static', effect: { kind: 'set_pt', what, power: n, toughness: n, layer: '7b' } }];
+  const ONE = 'Shrinker', FIVE = 'Grower';
+  /** Both come back from seat 0's graveyard at once (and `theirs` from seat 1's); which orders were asked, and the Bear's size after. */
+  const back = (one: unknown[], five: unknown[], pick?: string[], opts: { mine?: string[]; theirs?: string[]; field?: string[] } = {}) => {
+    const s = new Scene([{ hand: ['Rite'], battlefield: opts.field ?? ['Lab Bear'], graveyard: opts.mine ?? [ONE, FIVE], library: LIB }, { graveyard: opts.theirs ?? [], library: LIB }], {
+      extra: [made('Rite', 'Sorcery'), made(ONE, 'Enchantment'), made(FIVE, 'Enchantment')],
+      behaviours: { [ONE]: rec(ONE, one), [FIVE]: rec(FIVE, five), Rite: spell('Rite', [{ kind: 'move', what: { quantifier: 'each', noun: 'card', types: ['enchantment'], zone: 'graveyard' }, from: 'graveyard', to: 'battlefield', underControlOf: 'its_owner' }]) },
+    });
+    const asked: Question[] = [];
+    s.start();
+    s.cast('Rite');
+    s.drain('rite', (q) => {
+      if (q.kind !== 'order_items') return eagerAnswer(q);
+      asked.push(q);
+      return pick ? pick.map((n) => q.items.find((i) => i.label === n)!.id) : eagerAnswer(q);
+    });
+    expect(s.errors).toEqual([]);
+    expect([...s.all(ONE), ...s.all(FIVE), ...s.all(ONE, 1), ...s.all(FIVE, 1)].length).toBe(2);
+    const bear = (opts.field ?? ['Lab Bear']).includes('Lab Bear') ? s.chars(s.find('Lab Bear', 0, 'battlefield')) : null;
+    return { s, asked, bear: bear && `${bear.power}/${bear.toughness}` };
+  };
+
+  it('two that set the same creatures to different sizes: asked once, and the last one in the order wins', () => {
+    const a = back(size(1), size(5), [ONE, FIVE]);
+    expect(a.asked.length).toBe(1);
+    expect(a.asked[0]).toMatchObject({ kind: 'order_items', seat: 0, newest: true, ask: { key: 'enteredOrder', p: { cards: { all: [ONE, FIVE] } } } });
+    expect(a.bear).toBe('5/5');
+    expect(back(size(1), size(5), [FIVE, ONE]).bear).toBe('1/1');
+  });
+  it('one gives a keyword, the other takes all abilities: asked', () => {
+    const gives = [{ kind: 'static', effect: { kind: 'grant_all', what: others, keywords: ['flying'], layer: '6' } }];
+    const takes = [{ kind: 'static', effect: { kind: 'grant_all', removeAll: true, what: others, keywords: [], layer: '6' } }];
+    const a = back(gives, takes, [ONE, FIVE]), b = back(gives, takes, [FIVE, ONE]);
+    expect([a.asked.length, b.asked.length]).toEqual([1, 1]);
+    const flies = (x: typeof a) => x.s.chars(x.s.find('Lab Bear', 0, 'battlefield'))!.keywords.includes('flying');
+    expect([flies(a), flies(b)]).toEqual([false, true]);
+  });
+  it('nothing on the board yet, but they would disagree about the next creature: asked', () => {
+    expect(back(size(1), size(5), undefined, { field: [] }).asked.length).toBe(1);
+  });
+  it('not asked when the order can never show', () => {
+    const lord = [{ kind: 'static', effect: { kind: 'pump_all', what: others, power: 1, toughness: 1, layer: '7c' } }];
+    expect(back(lord, lord).asked).toEqual([]); // both add
+    expect(back(lord, size(5)).asked).toEqual([]); // different layers
+    expect(back(size(3), size(3)).asked).toEqual([]); // the same size
+    expect(back(size(1, { ...others, controller: 'you' }), size(5, { ...others, controller: 'opponent' })).asked).toEqual([]); // never the same creature
+  });
+  it('one each: turn order decides, nobody is asked', () => {
+    const r = back(size(1), size(5), undefined, { mine: [ONE], theirs: [FIVE] });
+    expect(r.asked).toEqual([]);
+    expect(r.bear).toBe('5/5');
   });
 });

@@ -1312,7 +1312,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     );
   }
   return (
-    <Panel key={rules.promptNonce} minimise visible={visible} title={questionTitle(q, q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top)} onClose={() => rules.showPrompt(false)}>
+    <Panel key={rules.promptNonce} minimise visible={visible} title={questionTitle(q, q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top && !q.newest)} onClose={() => rules.showPrompt(false)}>
       {about}
       {/* The cards linked to what is asking (the hideaway card its ability plays, the cards exiled with it): one tap shows each. */}
       {ctx?.sourceIid ? <LinkedCards state={state} host={ctx.sourceIid} viewer={SEAT} onOpen={(x) => rules.showPeek({ iid: x })} /> : null}
@@ -1476,10 +1476,10 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const left = q.items.filter((i) => !picked.includes(i.id));
       return (
         <>
-          <Text style={styles.hint}>{tw(q.top ? 'ask.orderTop' : 'ask.orderHint')}</Text>
+          <Text style={styles.hint}>{tw(q.top ? 'ask.orderTop' : q.newest ? 'ask.orderNewest' : 'ask.orderHint')}</Text>
           {q.items.map((i) => {
             const n = picked.indexOf(i.id);
-            return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? 'top card' : `#${n + 1} from the top`) : `#${n + 1} on the stack${n === q.items.length - 1 ? ' · resolves first' : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
+            return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.newest ? `#${n + 1}` : q.top ? (n === 0 ? 'top card' : `#${n + 1} from the top`) : `#${n + 1} on the stack${n === q.items.length - 1 ? ' · resolves first' : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
           })}
           <PanelFooter><Row primary label={left.length ? tw(picked.length ? 'ask.keepOrderRest' : 'ask.keepOrder') : tw('common.confirm')} onPress={() => answer([...picked, ...left.map((i) => i.id)])} /></PanelFooter>
         </>
