@@ -27,6 +27,7 @@ import { defIdOf, fitsObject, objInfo, offTheBattlefield, type ObjInfo, remember
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, staticStands, timestampOf, type ActiveStatic } from './statics';
 import { tick } from './budget';
+import { definesPT } from './copyExceptions';
 import { oncePerMoment } from './viewCache';
 import { manaCostValue } from './mana';
 import { publicName } from '@/game/faceDown';
@@ -262,8 +263,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (typeof ex.power === 'number') w.power = ex.power;
     if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
     if (ex.colors) w.colors = ex.colors.map((c) => COLOR_CODE[c] ?? c);
-    for (const k of ex.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: 'printed' }); }
-    if (ex.abilities?.some((a) => a.kind !== 'triggered' && a.kind !== 'activated')) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with an extra static ability — apply it by hand`);
+    for (const k of [...(ex.keywords ?? []), ...(ex.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [`${a.name}${a.param ? ` ${a.param}` : ''}`] : []))]) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: 'printed' }); }
+    if (ex.abilities?.some((a) => !['triggered', 'activated', 'static', 'keyword'].includes(a.kind))) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with an extra ability the engine doesn't apply — do it by hand`);
   }
 
   // Combat and "modified" (700.9: counters, or equipped / enchanted by its controller's permanent), for filters.
@@ -678,9 +679,10 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     apply(s, ['set_pt'], (w, iid) => {
       const e = s.effect;
       if (e.kind !== 'set_pt' || e.layer !== '7a') return;
-      // 707.9d: a copy "except it's 1/1" doesn't copy the original's own ability that defines its power and toughness.
+      // 707.9d: a copy "except it's 1/1" doesn't copy the original's own ability that defines its power and toughness
+      // (nor does one "except its power and toughness are each equal to the number of …").
       const ex = !s.fromEffect && s.sourceIid === iid ? overlay.copyExceptions?.[iid] : undefined;
-      if (ex && (typeof ex.power === 'number' || typeof ex.toughness === 'number')) return;
+      if (ex && !s.copyException && (typeof ex.power === 'number' || typeof ex.toughness === 'number' || definesPT(ex))) return;
       if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
       if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
       if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
