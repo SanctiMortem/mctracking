@@ -74,7 +74,7 @@ async function main() {
   const all = process.argv.length <= 2;
   if (all || has('--dump')) {
     for (const c of CASES) {
-      if (c.words) await step(c, 'tell', TELL_SYSTEM_PROMPT, buildTellMessage(c.narration, c.log, c.input, c.words), TELL_SCHEMA);
+      if (c.words) await step(c, 'tell', TELL_SYSTEM_PROMPT, buildTellMessage(c.narration, c.log, c.input, c.words, { talk: [], state: 'gone' }, c.language), TELL_SCHEMA);
       if (!c.words || c.id === 'owner-en') await step(c, 'derive', DERIVE_SYSTEM_PROMPT, buildDeriveMessage(c.narration, c.log, c.input), DERIVE_SCHEMA);
     }
   }
