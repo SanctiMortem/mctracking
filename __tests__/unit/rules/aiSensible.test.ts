@@ -1206,10 +1206,11 @@ describe('PC-66: double strike counts twice when it decides its blocks', () => {
     }
   });
   // (At 2 life three Walls don't save it: none is thrown away.)
+  // (At 2 life nothing saves it: it blocks all the same, with one. A player who is dead anyway loses nothing by it.)
   it('a lethal trampler: as many blockers as it takes together, when that saves it', () => {
     const extra: Record<string, CardSpec> = { Rex: ['Creature — Dinosaur', 'Trample', ['12', '12'], 8, '{7}{G}'] };
     const recs = { Rex: rec('Rex', [kw('trample')]) };
-    for (const [life, n] of [[4, 3], [2, 0]] as const) {
+    for (const [life, n] of [[4, 3], [2, 1]] as const) {
       const walls = ['Wall', 'Wall', 'Wall'];
       const g = withLife(game([['Rex'], walls], [['Rex'], walls], extra, recs), 1, life);
       toAttack(g);

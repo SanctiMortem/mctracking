@@ -199,7 +199,7 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
     const lands = fitting(untap.what, { ...h, sourceIid: iid }).filter((i) => h.view.cards[i].controller === h.seat && h.view.cards[i].tapped);
     // (All its lands untapped: one of them is tapped first, for mana that waits, when the two together buy something.)
     const idle = lands.length ? [] : fitting(untap.what, { ...h, sourceIid: iid }).filter((i) => h.view.cards[i].controller === h.seat);
-    const first = idle.flatMap((i) => { const m = h.landMana(i); return m ? [m] : []; }).sort((x, y) => sum(y) - sum(x))[0];
+    const first = idle.flatMap((i) => { const m = isCreature(h, i) && h.sick(i) ? null : h.landMana(i); return m ? [m] : []; }).sort((x, y) => sum(y) - sum(x))[0]; // (302.6)
     const later = first && h.pay(iid, manaCost(a)) !== null && h.legal(iid, index) ? h.unlocks([first]) : null;
     if (first && later) return { worth: later.gain, why: `tap ${h.name(first.iid)}, to untap it with ${name} for ${later.name}`, tap: { iid: first.iid, index: first.index } };
     const best = lands.flatMap((i) => { const m = h.landMana(i); return m ? [m] : []; }).sort((x, y) => sum(y) - sum(x))[0];

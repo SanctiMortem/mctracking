@@ -174,7 +174,6 @@ export function bestBlocks(attackers: Fighter[], blockers: Fighter[], defender: 
   // Dying: more blocks, the most damage kept off for the least given up, and swaps to a block that keeps off more.
   const taken = () => tally(attackers, on);
   let t = taken();
-  const calm = [...on];
   for (let n = 0; n < attackers.length + blockers.length && deadly(t, defender); n++) {
     // Trample goes through one blocker's toughness at a time: one more on the same attacker counts too.
     attackers.forEach((a, i) => { if (a.trample && on[i].length) for (const b of able[i]) if (free.has(b) && !options.some((o) => o.i === i && o.bs.length === on[i].length + 1 && o.bs.includes(b) && on[i].every((c) => o.bs.includes(c)))) add(i, [...on[i], b]); });
@@ -198,7 +197,6 @@ export function bestBlocks(attackers: Fighter[], blockers: Fighter[], defender: 
   // Still dying: from the start again, one blocker each (two for menace) on what kills most, those with the fewest
   // attackers they can block first. (The steps above never take a pair apart.)
   if (deadly(t, defender) && blockers.length) {
-    const kept = [...on];
     attackers.forEach((_, i) => { on[i] = []; });
     const left = new Set(blockers);
     const choice = new Map(blockers.map((b) => [b, able.filter((x) => x.includes(b)).length]));
@@ -212,11 +210,9 @@ export function bestBlocks(attackers: Fighter[], blockers: Fighter[], defender: 
       if (!deadly(taken(), defender)) break;
     }
     t = taken();
-    if (deadly(t, defender)) kept.forEach((bs, i) => { on[i] = bs; });
   }
   const lethal = deadly(t, defender);
-  // Nothing saves it: the blocks that are good on their own, not creatures thrown away.
-  if (lethal) calm.forEach((bs, i) => { on[i] = bs; });
+  // (Nothing saves it: they stay in front of what hits hardest. Nothing is lost by it, and the count above may be too high.)
   const xs = attackers.map((a, i) => exchange(a, on[i]));
   // Life at its real worth for the damage that did get through (the price above was a guess).
   const material = attackers.reduce((n, a, i) => n + gainOf(a, on[i], xs[i], 0, atkPrice, venom), 0);

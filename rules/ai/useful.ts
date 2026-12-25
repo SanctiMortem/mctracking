@@ -126,7 +126,9 @@ export function fittingCount(spec: ObjectSpec, cx: UsefulCtx): number | null {
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
   // (Not about one object: how many to choose, and the "or a player" part. "Target … or player" can always hit a player.)
   if (spec.orPlayer) return null;
-  const n = evalAmount({ countOf: { ...spec, quantifier, count: undefined, min: undefined, countAmount: undefined } as ObjectSpec }, condEnv(cx));
+  // (702.18a: nothing with shroud is a target, its own included.)
+  const seen = zone === 'battlefield' && /target/.test(spec.quantifier) && !spec.lacksKeyword ? { lacksKeyword: 'shroud' } : {};
+  const n = evalAmount({ countOf: { ...spec, ...seen, quantifier, count: undefined, min: undefined, countAmount: undefined } as ObjectSpec }, condEnv(cx));
   // "Of the chosen type", not chosen yet: none of any type is none.
   if (n === null && spec.ofChosen) return fittingCount({ ...spec, ofChosen: undefined }, cx) === 0 ? 0 : null;
   return n;
@@ -193,7 +195,12 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       if (fittingCount(e.what, cx) === 0) return 'nothing to remove counters from';
       return e.counter && e.counter !== 'any' && fittingCount({ ...e.what, hasCounter: e.counter }, cx) === 0 ? `no ${e.counter} counters to remove` : null;
     }
-    case 'move_counters': return none(e.from, 'nothing to move counters from');
+    case 'move_counters': {
+      if (fittingCount(e.from, cx) === 0) return 'nothing to move counters from';
+      if (/^(?:that|this)$/.test(e.from.quantifier)) return null;
+      const named = typeof e.counter === 'string' && e.counter !== 'any' ? { hasCounter: e.counter } : {};
+      return 'hasCounter' in named && fittingCount({ ...e.from, ...named }, cx) === 0 ? `no ${e.counter} counters to move` : null;
+    }
     case 'damage': {
       if (amountNow(e.amount, cx) === 0) return 'no damage';
       return isSpec(e.to) ? none(e.to, 'nothing to deal the damage to') : null;
@@ -312,7 +319,14 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
       // A card type for the turn and nothing else ("target permanent becomes an artifact"): nothing the computer makes use of.
       const only = !!e.addTypes?.length && e.duration === 'end_of_turn' && !e.addTypes.some((t) => /creature/i.test(t))
         && [e.power, e.toughness, e.setTypes, e.addSubtypes, e.setSubtypes, e.colors, e.addColors, e.keywords, e.abilities, e.copyOf, e.name].every((x) => x === undefined || (Array.isArray(x) && !x.length)) && !e.loseAbilities;
-      return only ? 'only a card type for the turn' : none(e.what, 'nothing fits (becomes)');
+      if (only) return 'only a card type for the turn';
+      // A copy of a card exiled with it ("… with mana value X"): none there, or none of that size.
+      if (isSpec(e.copyOf) && e.copyOf.zone === 'exile' && e.copyOf.exiledWith === 'this') {
+        const size = e.copyOf.stat?.stat === 'mana_value' && e.copyOf.stat.op === '==' && typeof e.copyOf.stat.value === 'number' ? e.copyOf.stat.value : null;
+        const held = exiledWith(cx);
+        if (held && !held.some((i) => isPlaceholder(i) || size === null || (cx.view.defs[cx.view.cards[i]?.defId]?.manaValue ?? size) === size)) return 'no such card is exiled with it';
+      }
+      return none(e.what, 'nothing fits (becomes)');
     }
     case 'rule': {
       if (e.rule.kind !== 'control') return null;
@@ -338,6 +352,16 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
   }
 }
 
+/** The cards in exile the engine links to the source; null when that can't be told. */
+export function exiledWith(cx: UsefulCtx): string[] | null {
+  const src = cx.sourceIid;
+  // (Asked in the middle of a resolution: what that resolution exiled isn't on the table yet.)
+  if (!src || (cx.view.rules as { pending?: unknown } | undefined)?.pending || !cx.view.players.some((p) => p.zones.battlefield.includes(src))) return null;
+  const o = cx.ev.overlay;
+  const linked = new Set([...(o.hidden?.[src] ? [o.hidden[src]] : []), ...Object.entries(o.exiledWith ?? {}).filter(([, s]) => s === src).map(([i]) => i)]);
+  return cx.view.players.flatMap((p) => p.zones.exile).filter((i) => linked.has(i) || cx.view.cards[i]?.chosen?.exiledWith === src || (o.delayed ?? []).some((d) => d.source === src && d.objects.includes(i)));
+}
+
 /**
  * "You may play the exiled card" of a permanent that exiled one (hideaway, 702.75a): nothing once that card has left
  * exile, nor with a land there and no land play left (305.2b). What the engine links to the permanent is what counts.
@@ -345,11 +369,8 @@ function nothingOf(e: Effect, cx: UsefulCtx): string | null {
 function hiddenNothing(e: Extract<Effect, { kind: 'cast_free' }>, cx: UsefulCtx): string | null {
   const src = cx.sourceIid;
   if (e.what.zone !== 'exile' || (e.what.quantifier !== 'that' && e.what.exiledWith !== 'this') || !src) return null;
-  // (Asked in the middle of a resolution: what that resolution exiled isn't on the table yet.)
-  if ((cx.view.rules as { pending?: unknown } | undefined)?.pending || !cx.view.players.some((p) => p.zones.battlefield.includes(src))) return null;
-  const o = cx.ev.overlay;
-  const linked = new Set([...(o.hidden?.[src] ? [o.hidden[src]] : []), ...Object.entries(o.exiledWith ?? {}).filter(([, s]) => s === src).map(([i]) => i)]);
-  const held = cx.view.players.flatMap((p) => p.zones.exile).filter((i) => linked.has(i));
+  const held = exiledWith(cx);
+  if (!held) return null;
   if (!held.length) return 'no card is exiled with it';
   const land = (i: string) => { const c = cx.view.cards[i], d = c && !isPlaceholder(i) ? cx.view.defs[c.defId] : undefined; return /\bLand\b/.test((d?.faces?.[0]?.typeLine ?? d?.typeLine ?? '').split(' // ')[0].split(' — ')[0]); };
   return held.every(land) && (e.mode !== 'play' || cx.landPlay?.() === false) ? 'the card exiled with it is a land it can\u2019t play now' : null;

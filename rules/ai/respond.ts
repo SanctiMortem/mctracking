@@ -14,7 +14,7 @@
  */
 import type { SeatId, TableState } from '@/game/types';
 import type { Ability, CardBehaviour, Cost, Effect, ObjectSpec, Who } from '@/rules/behaviour/types';
-import type { CharsOf } from '@/rules/engine/characteristics';
+import { summoningSick, type CharsOf } from '@/rules/engine/characteristics';
 import { costTotal, parseCost } from '@/rules/engine/mana';
 import type { RulesAction, RulesSnapshot } from '@/rules/engine/live';
 import { uncounterable } from '@/rules/engine/restrictions';
@@ -447,7 +447,7 @@ export function answersOf(b: Board): Option[] {
 function usable(b: Board, iid: string, a: Ability, index: number, face: number): Exclude<Pay, null> | null {
   if (a.kind !== 'activated' || a.timing === 'sorcery' || (a.zone ?? 'battlefield') !== 'battlefield' || b.spent(`act:${iid}:${index}`)) return null;
   if (a.costs.some((x) => !['mana', 'tap', 'sacrifice', 'pay_life'].includes(x.kind)) || JSON.stringify([a.costs, a.effects]).includes('"unparsed"')) return null;
-  if (a.costs.some((x) => x.kind === 'tap') && b.view.cards[iid].tapped) return null;
+  if (a.costs.some((x) => x.kind === 'tap') && (b.view.cards[iid].tapped || summoningSick(b.ev, b.chars, iid))) return null;
   if (a.costs.some((x) => x.kind === 'pay_life' && (typeof x.amount !== 'number' || x.amount >= b.view.players[b.seat].life - 5))) return null;
   const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
   if (/\{X\}/.test(mana) || costProblem(a.costs, b.cx(b.seat, iid)) || !b.timely(iid, { index, face })) return null;

@@ -271,6 +271,21 @@ describe('the merged player', () => {
     };
     expect(run(4)).toMatch(/Seed Snake|Card Beast/);
   });
+  it('a mana creature that came this turn is not tapped to be untapped by a land (302.6)', () => {
+    // {T}: add {G}{G}{G}{G}. The land: {T}: untap target creature.
+    const big = rec('Boss', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{G}', '{G}', '{G}', '{G}'] } as Effect], isManaAbility: true }]);
+    const lodge = rec('Lodge', [{ kind: 'activated', costs: [{ kind: 'tap' }], effects: [{ kind: 'untap', what: creature }], isManaAbility: false } as Ability]);
+    const first = (fresh: boolean) => {
+      const g = table({ ...cards, Lodge: ['Land', '', undefined, 0] }, [['Lodge', 'Boss', fresh ? 'Ogre' : 'Giant'], []], { ...recs, Boss: big, Lodge: lodge });
+      g.put(0, 'Lodge'); if (!fresh) g.put(0, 'Boss');
+      g.act({ kind: 'start', flow: 'auto' });
+      if (fresh) g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.hand('Boss', 0)], to: 'battlefield' }] });
+      const p = new AiPlayer(0, g.behaviourOf), a = p.decide(viewFor(g.t, 0));
+      return a?.kind === 'activate' ? g.t.defs[g.t.cards[a.iid].defId].name : null;
+    };
+    expect(first(false)).toBe('Boss');
+    expect(first(true)).toBeNull();
+  });
   it('a permanent that became an Equipment stays on the creature it is on', () => {
     // {3}: attach this to target creature you control, without the word equip.
     const flame = rec('Flame', [{ kind: 'activated', costs: [{ kind: 'mana', mana: '{3}' }], effects: [{ kind: 'attach', what: { quantifier: 'this' }, to: target({ types: ['creature'], controller: 'you' }) }], isManaAbility: false, timing: 'sorcery' } as Ability, { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'equipped' }, power: 3, toughness: 3, layer: '7c' } } as Ability]);

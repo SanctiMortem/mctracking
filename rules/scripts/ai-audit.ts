@@ -922,7 +922,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
       if (!step) { end = 'stall'; detail = `seat ${seat} had no accepted move at turn ${t.turn} ${t.step} (${s?.pending ? `asked: ${s.pending.text}` : `priority ${s?.stack.priority}`})`; break; }
       refusals += step.refused;
       trace(`T${t.turn} ${t.step ?? '-'} seat ${seat}: ${step.action?.kind ?? 'events'} — ${step.why}${step.text ? ` [${step.text}]` : ''}${step.refused ? ` (${step.refused} refused)` : ''} | life ${t.players.map((p) => p.life).join('/')}`);
-      if (TRACE) for (const x of step.refusals ?? []) trace(`   refused: ${x.action.kind} — ${x.error}`);
+      if (TRACE) for (const x of step.refusals ?? []) trace(`   refused: ${x.action.kind} — ${x.error} ${JSON.stringify(x.action).slice(0, 160)}`);
       // Why it left its other cards where they are (its own notes; only read for the trace).
       if (TRACE && ['pass', 'cast', 'activate'].includes(step.action?.kind ?? '') && t.activeSeat === seat && /^main/.test(t.step ?? '')) {
         const notes = (inner[seat] as unknown as { notes?: Map<string, { iid: string | null; value?: number; why?: string }> }).notes;

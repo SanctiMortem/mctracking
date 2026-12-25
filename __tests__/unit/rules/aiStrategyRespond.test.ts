@@ -39,6 +39,7 @@ const CARDS: Record<string, CardSpec> = {
   Workshop: ['Artifact', '', undefined, 2],
   Phoenix: ['Creature — Bird', '', ['2', '2'], 2],
   Mourner: ['Creature — Cleric', '', ['2', '2'], 2],
+  Medic: ['Creature — Cleric', '', ['1', '1'], 1],
   Dodger: ['Creature — Rogue', '', ['1', '1'], 1],
   'Big Aura': ['Enchantment — Aura', '', undefined, 2],
 };
@@ -63,6 +64,8 @@ const RECS: Record<string, CardBehaviour> = {
   Mourner: rec('Mourner', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'draw', who: 'you', amount: 1 }] } as never]),
   // When it dies, it returns to the battlefield.
   Phoenix: rec('Phoenix', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'this' } }, effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'this' }, to: 'battlefield' }] } as never]),
+  // {T}: target creature gets +9/+9 until end of turn.
+  Medic: rec('Medic', [act([{ kind: 'tap' }], [{ kind: 'pump', what: target(), power: 9, toughness: 9, duration: 'end_of_turn' }])]),
   Dodger: rec('Dodger', [act([{ kind: 'mana', mana: '{1}' }], [{ kind: 'grant', what: { quantifier: 'this' }, keywords: ['trample'], duration: 'end_of_turn' }])]),
   'Big Aura': rec('Big Aura', [kw('enchant', 'creature'), { kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'enchanted' }, power: 3, toughness: 3 } } as never]),
 };
@@ -272,6 +275,25 @@ describe('on its own turn', () => {
     };
     expect(run(['Raider'])).toEqual(['cast']);
     expect(run([])).toEqual([]);
+  });
+  it('a pump from a creature that came this turn is not even tried (302.6)', () => {
+    const run = (fresh: boolean) => {
+      const g = game({ hand: fresh ? ['Surge', 'Medic'] : ['Surge'], field: [...F(1), 'Stone Hide', ...(fresh ? [] : ['Medic'])] }, { field: ['Raider'] }, 'targeted');
+      if (fresh) g.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [g.hand('Medic', 0)], to: 'battlefield' }] });
+      g.act({ kind: 'pass_level', seat: 0, level: 'computer' });
+      const tried: string[] = [];
+      for (let i = 0; i < 20 && g.t.step !== 'main2' && g.t.turn === 1; i++) {
+        const q = g.snap.pending && g.question;
+        const who = g.snap.pending?.seat ?? g.snap.stack.priority ?? 0;
+        if (q) { g.act({ kind: 'answer', seat: who, answer: q.kind === 'choose_objects' ? (who ? q.among.slice(0, 1) : g.field('Stone Hide', 0)) : 0 } as RulesAction); continue; }
+        // (Surge in hand: it gets the priority there either way.)
+        if (who === 0 && g.t.step === 'declare_blockers') { const a = decide(g, ai(g, 0)); if (a) tried.push(a.kind); }
+        g.act({ kind: 'pass', seat: who });
+      }
+      return tried;
+    };
+    expect(run(false)).toContain('activate');
+    expect(run(true)).toEqual(['cast']);
   });
   it('instantAnswers lists what its instants are good for and cost', () => {
     const g = game({ hand: ['Denial', 'Shelter', 'Smite', 'Surge', 'Ruin', 'Mist'], field: F(2) }, {});

@@ -62,7 +62,7 @@ import { commanderToHand, entersPrice, entersTapped, handUse, landScore, landsNe
 import { searchedColours, handCard } from './hand';
 import { turnMeta } from '@/rules/state/overlay';
 import { evalAmount, evalCondition } from '@/rules/engine/conditions';
-import { actsOn, attachPolarity, condEnv, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
+import { exiledWith, actsOn, attachPolarity, condEnv, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost, ObjectSpec } from '@/rules/behaviour/types';
 import { COUNTERS_THAT_ACT, faceDamage, fitting, flat, readsCounter, targetPlayerLoss, targetPlayerSwing, withX, worthOf, type WorthCtx } from './worth';
 
@@ -2202,6 +2202,10 @@ export class AiPlayer implements Opponent {
         let x: number | undefined;
         if (/\{X\}/.test(mana)) {
           x = this.mostX(view, iid, mana);
+          // "A card exiled with it with mana value X": the biggest of them it can pay for.
+          if (a.effects.some((e) => e.kind === 'becomes' && e.copyOf?.zone === 'exile')) x = (exiledWith(this.uctx(view, iid)) ?? []).map((i) => view.defs[view.cards[i]?.defId]?.manaValue ?? 0).filter((n) => n <= x!).sort((p, q) => q - p)[0] ?? x;
+          const why = this.idle(view, withX(a.effects, x), iid, a.costs);
+          if (why) { this.note(key, 'activate', iid, `would do nothing good: ${why}`); continue; }
         }
         const pay = x === undefined ? plain : this.payForAbility(view, iid, mana, x);
         if (pay === null) continue;

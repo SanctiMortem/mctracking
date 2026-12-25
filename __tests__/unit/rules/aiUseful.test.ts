@@ -259,3 +259,38 @@ describe('changing who controls something, by the kind of effect', () => {
     expect(says(g, [give, { kind: 'draw', who: 'you', amount: 2 }])).toBe('');
   });
 });
+
+describe('useful.ts: what the ability can really act on', () => {
+  const oneOfMine: Effect = { kind: 'untap', what: { quantifier: 'target', types: ['creature'] } };
+  const tap = (g: LiveTable, name: string) => setup(g, { type: 'tap', seat: 0, iids: g.field(name), tapped: true });
+  it('a tapped creature with shroud is not one to untap (702.18a)', () => {
+    const at = (shroud: boolean) => {
+      const g = table({ ...CARDS, 'Veiled Elk': ['Creature — Elk', '', ['3', '3'], 3, '{2}{G}'] }, [['Veiled Elk', 'Green Cub'], []], { ...RECS, 'Veiled Elk': rec('Veiled Elk', shroud ? [{ kind: 'keyword', name: 'shroud' }] : []) }, false);
+      g.put(0, 'Veiled Elk', 'Green Cub');
+      g.act({ kind: 'start', flow: 'auto' });
+      tap(g, 'Veiled Elk');
+      return useful(g, [oneOfMine]);
+    };
+    expect(at(false)).toBe(true);
+    expect(at(true)).toBe(false);
+  });
+  it('no counters moved from a land that has none', () => {
+    const g = game([['Moss Hollow', 'Green Cub'], []], [['Moss Hollow', 'Green Cub'], []]);
+    const move: Effect = { kind: 'move_counters', from: { quantifier: 'target', types: ['land'], controller: 'you' }, to: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: 'all' } as Effect;
+    expect(useful(g, [move])).toBe(false);
+    setup(g, { type: 'counter', seat: 0, iid: iidOf(g, 'Moss Hollow'), kind: '+1/+1', delta: 2 });
+    expect(useful(g, [move])).toBe(true);
+  });
+  it('a copy of a card exiled with it, "with mana value X": only an X that finds one', () => {
+    const as = (x: number): Effect => ({ kind: 'becomes', what: { quantifier: 'this' }, copyOf: { quantifier: 'chosen', noun: 'card', types: ['creature'], zone: 'exile', exiledWith: 'this', stat: { stat: 'mana_value', op: '==', value: x } }, duration: 'permanent' });
+    const g = game([['Trinket', 'Green Cub'], []], [['Trinket'], []]);
+    const src = iidOf(g, 'Trinket');
+    expect(useful(g, [as(2)], 0, src)).toBe(false);
+    const cub = g.hand('Green Cub', 0);
+    setup(g, { type: 'move', seat: 0, iids: [cub], to: 'exile' });
+    expect(useful(g, [as(2)], 0, src)).toBe(false);
+    g.t = { ...g.t, cards: { ...g.t.cards, [cub]: { ...g.t.cards[cub], chosen: { ...g.t.cards[cub].chosen, exiledWith: src } } } };
+    expect(useful(g, [as(2)], 0, src)).toBe(true);
+    expect(useful(g, [as(3)], 0, src)).toBe(false);
+  });
+});
