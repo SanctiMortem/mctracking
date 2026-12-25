@@ -49,23 +49,34 @@ const sameField = (key: string, a: RulesOverlay, b: RulesOverlay): boolean => {
 interface Entry<T> { overlay: RulesOverlay; reads: Reads; value: T }
 /** How many different answers are kept for one table. */
 const KEPT = 4;
+/**
+ * For how many tables, the last ones used. The phone's undo holds hundreds of earlier tables: answers kept for as
+ * long as their table is there would be tens of megabytes on a big board, for tables nobody looks at.
+ */
+const TABLES = 16;
 
 /**
- * `work` for a view, kept as described above. `again`: done each time an answer is used for an overlay it wasn't
- * worked out for (what `work` does besides answering).
+ * `work` for a view, kept as described above. `again`: done each time an answer already there is used (what `work`
+ * does besides answering).
  */
 export function oncePerMoment<T>(work: (view: EngineView, behaviourOf: BehaviourOf) => T, again?: (view: EngineView) => void): (view: EngineView, behaviourOf: BehaviourOf) => T {
-  const kept = new WeakMap<TableState, Map<BehaviourOf, { by: WeakMap<RulesOverlay, Entry<T>>; last: Entry<T>[] }>>();
+  const kept = new Map<TableState, Map<BehaviourOf, { by: WeakMap<RulesOverlay, Entry<T>>; last: Entry<T>[] }>>();
   return (view, behaviourOf) => {
     // Called from other work of this kind: what is read here was read there too.
     const outer = wrapped.get(view.overlay);
     const real = outer?.real ?? view.overlay;
     let byB = kept.get(view.table);
-    if (!byB) { byB = new Map(); kept.set(view.table, byB); }
+    if (byB) kept.delete(view.table); // (put back as the last one used)
+    else {
+      byB = new Map();
+      for (const oldest of kept.keys()) { if (kept.size < TABLES) break; kept.delete(oldest); }
+    }
+    kept.set(view.table, byB);
     let here = byB.get(behaviourOf);
     if (!here) { here = { by: new WeakMap(), last: [] }; byB.set(behaviourOf, here); }
     let entry = here.by.get(real);
-    if (!entry) {
+    if (entry) again?.(view);
+    else {
       entry = here.last.find((e) => !e.reads.has(ALL) && [...e.reads].every((k) => sameField(k, e.overlay, real)));
       if (entry) again?.(view);
       else {

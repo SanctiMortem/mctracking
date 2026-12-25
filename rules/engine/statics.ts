@@ -9,7 +9,7 @@ import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffec
 import { charsFor } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
-import { defIdOf, fitsObject, objInfo, offTheBattlefield, type ObjInfo, type Perspective } from './objects';
+import { defIdOf, fitsObject, objInfo, offTheBattlefield, rememberedTable, rememberTable, type ObjInfo, type Perspective } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { oncePerMoment } from './viewCache';
 
@@ -57,7 +57,12 @@ export function activeStatics(view: EngineView, behaviourOf: BehaviourOf, includ
   // Asked for several times about the same moment (the layers, the trigger detector, costs, combat): worked out once.
   return [...certainStatics(view, behaviourOf)];
 }
-const certainStatics = oncePerMoment((view, behaviourOf) => listStatics(view, behaviourOf, false));
+const certainStatics = oncePerMoment((view, behaviourOf) => {
+  // The answer is kept: its conditions ("of the chosen type", "enchanted") read this table, not the one picked up last.
+  const last = rememberedTable();
+  rememberTable(view.table);
+  try { return listStatics(view, behaviourOf, false); } finally { if (last) rememberTable(last); }
+});
 
 function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain: boolean): ActiveStatic[] {
   const out: ActiveStatic[] = [];
