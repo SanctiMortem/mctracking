@@ -1164,6 +1164,24 @@ export class AiPlayer implements Opponent {
     return !r.useful ? r.why : seat === this.seat && this.pointlessCounters(view, effects) ? 'nothing uses those counters' : null;
   }
 
+  /** The "you may" questions answered yes this turn: the table each time, and which stack items asked. */
+  private yeses = { turn: -1, seen: new Map<string, Set<string>>() };
+  /**
+   * 733.3: a loop with a choice in it ends with somebody choosing differently. The same "you may" asked again by a new
+   * trigger, with nothing on the table changed but the stack, does no more than the last time: after three rounds, no.
+   * (Or a hundred times in one turn, whatever it brings: the table has to go on.) Null: say yes, and remember it.
+   */
+  private goingRound(view: TableState, s: RulesSnapshot, text: string): string | null {
+    const p = s.pending;
+    if (p?.kind !== 'resolve') return null;
+    if (this.yeses.turn !== view.turn) this.yeses = { turn: view.turn, seen: new Map() };
+    const table = JSON.stringify(view.players.map((x) => [x.life, x.poison ?? 0, x.zones.hand.length, x.zones.library.length, x.zones.graveyard.length, x.zones.exile.length,
+      x.zones.battlefield.map((i) => { const c = view.cards[i]; return `${c?.defId}|${c?.tapped ? 1 : 0}|${c?.faceDown ? 1 : 0}|${c?.controller}|${JSON.stringify(c?.counters ?? {})}`; }).sort()]));
+    const times = (key: string) => { const ids = this.yeses.seen.get(key) ?? new Set<string>(); this.yeses.seen.set(key, ids); const before = ids.has(p.itemId) ? 0 : ids.size; ids.add(p.itemId); return before; };
+    const same = times(`${text}|${table}`), all = times(text);
+    return same >= 3 ? 'it goes round for ever and changes nothing' : all >= 100 ? 'a hundred times this turn is enough' : null;
+  }
+
   /**
    * The resolving item's first effect, when it is a "you may …" or an "unless … pays" being asked now: the effects
    * that hang on the answer, judged before the resolution changed anything (only the first effect: what earlier
@@ -1929,6 +1947,8 @@ export class AiPlayer implements Opponent {
         // Its own creatures aren't tapped for an effect on an opponent's turn, while they may have to block.
         if (about && about.controller === this.seat && view.activeSeat !== this.seat && about.effects.some((e) => e.kind === 'tap' && e.what.controller === 'you' && e.what.quantifier !== 'this')) { set('no (my creatures may have to block)'); return false; }
         // "(You then do it by hand)": nobody does it for the computer, and what it would replace is lost.
+        const round = this.goingRound(view, s, q.text);
+        if (round) { set(`no (${round})`); return false; }
         if (/\bby hand\b/i.test(q.text)) { set('no (the engine can\u2019t do it for me)'); return false; }
         set('yes'); return true;
       }

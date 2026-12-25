@@ -78,3 +78,19 @@ describe('PC-73: a land that is a creature is worth a land', () => {
     expect(p.answer(viewFor(g.t, 0), { kind: 'choose_objects', seat: 0, among: [...g.field('Forest'), ...g.field('Pup')], min: 1, max: 1, text: 'sacrifice a creature' } as never, g.snap)).toEqual(g.field('Pup'));
   });
 });
+
+describe('PC-74: 733.3, a loop with a choice in it', () => {
+  it('"you may return it" that dies at once every time is declined after a few rounds, and the turn goes on', () => {
+    // Whenever another creature you control dies, you may return it face down, a Forest: a 1/1 here, and under −2/−2 it dies again.
+    const recs = { ...RECS, Gardener: rec('Gardener', [{ kind: 'triggered', event: { on: 'dies', what: { quantifier: 'another', types: ['creature'], controller: 'you' } }, optional: true, effects: [{ kind: 'return_from_graveyard', what: { quantifier: 'that' }, to: 'battlefield', faceDown: true, underControlOf: 'its_owner' }, { kind: 'becomes', what: { quantifier: 'that' }, setTypes: ['land', 'Forest'], duration: 'permanent' }] } as never]) };
+    const g = table(CARDS, [['Gardener', 'Awakening', 'Relic', 'Pup'], ['Gloom']], recs, false);
+    g.put(0, 'Gardener', 'Awakening', 'Relic').put(1, 'Gloom').act({ kind: 'start', flow: 'auto' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Pup') });
+    const at = g.t.turn, done = turn(g);
+    expect(g.t.turn).toBeGreaterThan(at);
+    const yes = done.filter((a) => a.kind === 'answer' && a.answer === true).length;
+    expect(yes).toBeGreaterThan(0);
+    expect(yes).toBeLessThanOrEqual(3);
+    expect(done.some((a) => a.kind === 'answer' && a.answer === false)).toBe(true);
+  });
+});
