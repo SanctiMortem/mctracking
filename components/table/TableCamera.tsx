@@ -79,6 +79,11 @@ export interface Camera {
   /** A point in the view (not the window) → world units. */
   toWorld: (x: number, y: number) => { x: number; y: number };
   zoomBy: (factor: number) => void;
+  /**
+   * Something covers the bottom `covered` points of the view: move up just enough to keep `spot` (world units) in
+   * sight above it; null puts the view back. What the camera was asked to show (`intent`) doesn't change.
+   */
+  keepAbove: (spot: Box | null, covered: number) => void;
 }
 
 /**
@@ -166,9 +171,20 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
     [scale, tx, ty, vw, vh, minScale, touched, intent, follow],
   );
 
+  const keepAbove = useCallback(
+    (spot: Box | null, covered: number) => {
+      const box = intent.value;
+      if (!box || vw.value <= 0 || vh.value <= 0) return;
+      const { scale: s, ty: y } = fitTo(box, vw.value, vh.value, MAX_SCALE, box.inset);
+      const over = spot ? Math.max(0, y + (spot.y + spot.height) * s - (vh.value - covered - 10)) : 0;
+      ty.value = withTiming(y - over, { duration: FLY_MS });
+    },
+    [ty, vw, vh, intent],
+  );
+
   return useMemo(
-    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, toWorld, zoomBy }),
-    [tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, toWorld, zoomBy],
+    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, toWorld, zoomBy, keepAbove }),
+    [tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, toWorld, zoomBy, keepAbove],
   );
 }
 

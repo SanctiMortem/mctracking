@@ -23,6 +23,7 @@ import { turnMarks } from './turnMarks';
 import { tw } from './words';
 import { useCombatLook } from './combatLook';
 import { Z } from './layers';
+import { useOutside } from './outside';
 
 const BEFORE_DAMAGE = new Set(['declare_blockers', 'combat_damage']);
 
@@ -62,6 +63,7 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
   const table = useMemo(() => combatTable(state, behaviourOf), [state, behaviourOf]);
   // On a phone it starts as one line: open, it covered most of the table during every combat (UX-02).
   const [folded, setFolded] = useState(winW < 600);
+  const outside = useOutside('combat', !!table && !folded && !over, () => setFolded(true));
   if (!table) return null;
   if (folded && !over) {
     const snap = snapshotOf(state);
@@ -81,7 +83,7 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
   }
   return (
     // Above the table's layers (the hand, the stack, the play feed), under a card's details (layers.ts).
-    <View style={over ? styles.wrapOver : [styles.wrap, { width: Math.min(360, winW - 16) }]} pointerEvents="box-none" testID={over ? 'combat-over' : 'combat-panel'}>
+    <View style={over ? styles.wrapOver : [styles.wrap, { width: Math.min(360, winW - 16) }]} pointerEvents="box-none" testID={over ? 'combat-over' : 'combat-panel'} {...outside}>
       <View style={[styles.card, calm && styles.cardCalm, over && styles.cardOver]}>
         <View style={styles.head}>
           <Text style={[styles.title, calm && styles.titleCalm]}>{`⚔ ${table.title}`}</Text>

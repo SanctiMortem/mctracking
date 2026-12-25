@@ -64,6 +64,7 @@ import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereTe
 import { AwaySeatBar } from './AwaySeatBar';
 import { useSheetSettle } from './sheetSettle';
 import { useUndoName } from './undoName';
+import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
 import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
@@ -430,9 +431,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     [dispatch],
   );
   const openCard = useCallback((iid: string) => setSheet({ kind: 'card', iid }), []);
-  // The card shown large at the top of the table (FocusPanel).
+  // The card shown large at the bottom of the table (FocusPanel).
   const [focus, setFocus] = useState<string | null>(null);
   const focusCard = useCallback((iid: string) => setFocus(iid), []);
+  const focusRef = useRef(focus);
+  focusRef.current = focus;
   // The cards a pending question lets this phone pick: ringed on the table, a tap picks one.
   const questionChoices = useMemo(() => (rules ? tableChoices(rules.snap) : null), [rules?.snap]); // eslint-disable-line react-hooks/exhaustive-deps
   // Power/toughness on the board: the engine's layer-7 result when it's on, else printed + counters.
@@ -508,7 +511,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     if (pickForQuestion(iid)) return;
     const c = stateRef.current.cards[iid];
     const r = rulesRef.current;
-    if (!c || !r || c.controller !== SEAT) { setFocus(iid); return; }
+    // (While a card is shown large, a tap on another only shows that one.)
+    if (!c || !r || c.controller !== SEAT || focusRef.current) { setFocus(iid); return; }
     const last = manaTaps.current[manaTaps.current.length - 1];
     if (c.tapped && last?.after === stateRef.current.seq && last.def === c.defId && gameRef.current.canUndo) {
       manaTaps.current.pop();
@@ -547,6 +551,16 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     setHandSel(iid);
     setHandOpen(true);
   }, []);
+  const closeHand = useCallback(() => { setHandOpen(false); setHandSel(null); }, []);
+  // The card shown large covers the bottom of the table: its own spot on the battlefield stays in sight above it.
+  const [panelH, setPanelH] = useState(0);
+  const lifted0 = useRef(false);
+  useEffect(() => {
+    const host = focus ? state.cards[focus]?.attachedTo ?? focus : null;
+    const at = host ? [...fields.values()].map((f) => f.spots.get(host)).find(Boolean) : undefined;
+    if (at && panelH) { camera.keepAbove({ x: at.x, y: at.y, width: CARD_W, height: CARD_H }, panelH); lifted0.current = true; }
+    else if (lifted0.current) { lifted0.current = false; camera.keepAbove(null, 0); }
+  }, [focus, panelH, fields, camera]); // eslint-disable-line react-hooks/exhaustive-deps
   const onHandTap = useCallback(
     (iid: string) => {
       if (choosingBottom) togglePick(iid);
@@ -597,6 +611,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     : rules && askedKey && !rules.promptHidden && !rules.promptBlocked && !questionHeld && rules.promptNonce - nonceBase.current.n < 2 ? 'question'
     : null;
   const net = useTouchNet(openKey);
+  const outside = useOutsideTaps();
   const shownAgain = useRef<SheetState | null>(null);
   const showWaiting = () => {
     net.clear();
@@ -651,7 +666,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       draggable={!mulligan}
       onTap={onHandTap}
       onExpand={() => openHand(null)}
-      onCollapse={() => { setHandOpen(false); setHandSel(null); }}
+      onCollapse={closeHand}
       open={handOpen}
       hint={choosingBottom ? tw('hand.pickBottom') : mulligan ? tw('hand.keepFirst') : handOpen && !lifted ? tw('hand.tapToLift') : null}
       onCommander={focusCard}
@@ -663,10 +678,11 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   );
 
   return (
+    <Outside.Provider value={outside.taps}>
     <CombatLook.Provider value={combatLook}>
     <DamageHits.Provider value={hits}>
     <DragProvider lookup={lookup} onDrop={onDrop}>
-      <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={net.onTouchStart} testID="board">
+      <View key={`board-${net.viewKey}`} style={[styles.screen, wide && styles.screenWide]} onTouchStart={(e) => { net.onTouchStart(); outside.onTouchStart(e); }} onTouchEnd={outside.onTouchEnd} onTouchCancel={outside.onTouchCancel} testID="board">
         {wide ? (
           <View style={[styles.leftRail, { width: LEFT_RAIL_W + insets.left, paddingLeft: insets.left, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]} testID="left-rail">
             {piles(true)}
@@ -713,7 +729,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
             <Text style={styles.waitingAction}>{tw('net.show')}</Text>
           </Pressable>
         ) : null}
-        <View style={styles.tableWrap} testID="table-wrap" onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
+        <View style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
           <Table fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} focused={focus} choices={questionChoices} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined} />
           {focus && tableH > 0 ? (
             <FocusPanel
@@ -721,7 +737,9 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               iid={focus}
               mySeat={SEAT}
               locked={mulligan}
-              maxHeight={Math.max(180, tableH * 0.62)}
+              maxHeight={wide ? Math.max(180, tableH * 0.72) : Math.max(300, tableH * 0.64)}
+              wide={wide}
+              onHeight={setPanelH}
               dispatch={dispatch}
               onFocus={setFocus}
               onMore={openCard}
@@ -748,6 +766,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               selected={handSel}
               picks={choosingBottom ? bottomPicks : null}
               locked={mulligan}
+              onClose={mulligan ? undefined : closeHand}
               onSelect={setHandSel}
               onPick={togglePick}
               onMore={openCard}
@@ -969,6 +988,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     </DragProvider>
     </DamageHits.Provider>
     </CombatLook.Provider>
+    </Outside.Provider>
   );
 }
 
@@ -1472,9 +1492,10 @@ function ZonePop({ state, onLibrary, onZone, compact, gyCastable = 0 }: { state:
   };
   const libTop = shownTop(state, SEAT);
   const shown = open || dragging;
+  const outside = useOutside('zones', open, () => setOpen(false));
   const pick = (f: () => void) => () => { setOpen(false); f(); };
   return (
-    <View>
+    <View {...outside}>
       {shown ? (
         <View style={styles.zonePop} testID="zone-pop">
           <Pile zone="exile" label={tw('bar.exile')} count={me.zones.exile.length} width={pileW} onPress={pick(() => onZone('exile'))} emptyIcon="slash">{top('exile')}</Pile>
