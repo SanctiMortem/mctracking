@@ -295,7 +295,7 @@ export default function GoldfishScreen() {
         <>
           <ActivityIndicator color={T.accent} />
           <Text style={styles.title}>Studying the deck…</Text>
-          <Text style={styles.muted}>Claude is reading {status.opponent.deck.name} to plan how the computer plays it. Up to 45 seconds.</Text>
+          <Text style={styles.muted}>Claude is reading {status.opponent.deck.name} to plan how the computer plays it. Up to 75 seconds.</Text>
           <Button
             label="Cancel: play the normal computer"
             onPress={() => {
