@@ -14,7 +14,7 @@ import type { Ability, Cost } from '../behaviour/types';
 import { charsFor, summoningSick, type CharsOf } from './characteristics';
 import { withAllGranted } from './keywordAbilities';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, tiedMayPay, yieldColours, type PayFor } from './manaBoost';
-import { CREATURE_LAND_RANK, costTotal, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
+import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
 import { activateVerdict, activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 import { withGrantedAbilities } from './statics';
@@ -30,10 +30,13 @@ const BEFORE_ATTACK = new Set(['untap', 'upkeep', 'draw', 'main1', 'beginning_of
  * pay sheet, the engine, the Mana sheet, the computer), lowest first.
  *   0      a plain land; up to 1: one with a {T} ability besides mana, one that can become a creature, mana that costs something more
  *   1      a creature or artifact that stays
- *   2      one that goes away (a Treasure), a token
- *   10+    a land that is a creature now, types read as they are (an earthbent land, a Forest with Life and Limb): used only
- *          for what nothing else can pay (mana.ts, sparingCreatureLands). Last of them, one that attacks or could still
- *          attack this turn, and one with counters; between equals, the smaller.
+ *   2      a token that stays
+ * and, each used only for what nothing before it can pay (mana.ts, sparing):
+ *   5+     a land that is a creature now, types read as they are, that loses little: no counters, not attacking, and
+ *          summoning sick or with 1 power or less (a Forest with Life and Limb)
+ *   8      one used up for good (a Treasure: anything sacrificed or exiled for its mana)
+ *   10+    any other creature-land (an earthbent one). Last of them, one that attacks or could still attack this turn, and
+ *          one with counters; between equals, the smaller.
  */
 export function tapReluctance(view: EngineView, chars: CharsOf, iid: string, a: Activated, abilities: readonly Ability[]): number {
   const c = view.table.cards[iid];
@@ -41,19 +44,23 @@ export function tapReluctance(view: EngineView, chars: CharsOf, iid: string, a: 
   const types = (now?.typeLine ?? view.table.defs[c?.defId]?.typeLine ?? '').split(' — ')[0];
   const land = /\bLand\b/i.test(types);
   const more = a.effects.every((e) => e.kind === 'add_mana') ? 0 : 0.25;
+  const gone = a.costs.some((x) => x.kind === 'sacrifice' || x.kind === 'exile');
   if (land && /\bCreature\b/i.test(types)) {
     const t = view.table;
     const attacks = !!view.overlay.combat?.attackers.some((x) => x.iid === iid)
       || (t.activeSeat === c.controller && BEFORE_ATTACK.has(t.step ?? '') && !now?.keywords.includes('defender') && !summoningSick(view, chars, iid));
     const counters = Object.values(c.counters).some((n) => (n ?? 0) > 0);
-    return CREATURE_LAND_RANK + (attacks ? 4 : 0) + (counters ? 2 : 0) + more + Math.min(Math.max(now?.power ?? 0, 0), 99) / 100;
+    const power = Math.min(Math.max(now?.power ?? 0, 0), 99);
+    if (!counters && !view.overlay.combat?.attackers.some((x) => x.iid === iid) && !gone && (power <= 1 || summoningSick(view, chars, iid))) return SMALL_CREATURE_LAND_RANK + more + power / 100;
+    return CREATURE_LAND_RANK + (attacks ? 4 : 0) + (counters ? 2 : 0) + more + power / 100;
   }
+  if (gone) return USED_UP_RANK + more;
   if (land) {
     const busy = abilities.some((x) => x.kind === 'activated' && (x.zone ?? 'battlefield') === 'battlefield'
       && ((!x.isManaAbility && x.costs.some((y) => y.kind === 'tap')) || x.effects.some((e) => e.kind === 'becomes' && e.what.quantifier === 'this')));
     return (busy ? 0.5 : 0) + more;
   }
-  return (c?.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + more;
+  return (c?.isToken ? 2 : 1) + more;
 }
 
 /** A mana ability the engine can use by itself: {T}, and at most "sacrifice this" besides. */
