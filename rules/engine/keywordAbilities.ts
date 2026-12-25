@@ -178,9 +178,9 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   decayed: () => [triggered({ on: 'attacks', what: THIS },
     [{ kind: 'delayed', event: { on: 'step', step: 'end_combat', whose: 'next' }, effects: [{ kind: 'sacrifice', who: 'you', what: THIS }] }])],
   // 702.124j: "partner with [name]". When it enters, target player may search their library for the
-  // named card, reveal it and put it into their hand, then shuffle.
+  // named card, reveal it and put it into their hand, then shuffle. (They are asked first: who declines neither looks nor shuffles.)
   'partner with': (k) => (k.param ? [triggered({ on: 'enters', what: THIS },
-    [{ kind: 'search_library', who: 'target_player', what: { quantifier: 'a', noun: 'card', named: [k.param] }, to: 'hand', reveal: true, optional: true, shuffle: true }])] : []),
+    [{ kind: 'may', who: 'target_player', effects: [{ kind: 'search_library', who: 'target_player', what: { quantifier: 'a', noun: 'card', named: [k.param] }, to: 'hand', reveal: true, optional: true, shuffle: true }] }])] : []),
   // 702.123a: "When this permanent enters, you may put N +1/+1 counters on it. If you don't, create N
   // 1/1 colorless Servo artifact creature tokens."
   fabricate: (k) => {
