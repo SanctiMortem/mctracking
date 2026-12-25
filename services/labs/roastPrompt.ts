@@ -100,7 +100,7 @@ export function roastSystemPrompt(intensity: RoastIntensity = DEFAULT_ROAST_INTE
 }
 
 /** One line per log entry that has a visible cause; `description` is the log line as the app shows it. */
-export type RoastLogLine = { description: string; cause: string };
+export type RoastLogLine = { description: string; cause: string; /** The log entry's id, for fixing its cause. */ event_id?: string };
 
 /** What the match screen knows about each seat, for material (turn times, place, deck). */
 export type RoastSeat = {

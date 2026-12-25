@@ -15,7 +15,8 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
 import { NarrationCause, NarrationRecap, causeLabel, useNarration } from '@/components/labs/MatchNarration';
-import { FixSheet, type FixTarget, WhatHappened } from '@/components/labs/WhatHappened';
+import { FixSheet, type FixTarget } from '@/components/labs/FixSheet';
+import { WhatHappened } from '@/components/labs/WhatHappened';
 import { RecapPipelineCard } from '@/components/recording/RecapPipelineCard';
 import { EventLogItem } from '@/components/tracker/EventLogItem';
 import { ParticipantResultRow } from '@/components/match/ParticipantResultRow';
@@ -110,7 +111,7 @@ export default function MatchDetailScreen() {
   // LABS: the log entries that have a visible cause, as the roast is told them.
   const roastLog = formattedEvents.flatMap((e) => {
     const cause = causes.get(e.id);
-    return cause && !e.isUndone ? [{ description: e.description, cause: causeLabel(cause) }] : [];
+    return cause && !e.isUndone ? [{ description: e.description, cause: causeLabel(cause), event_id: e.id }] : [];
   });
   // LABS: what the roast knows about each seat (deck, result, turn times).
   const roastSeats = participations.map((p) => ({
@@ -235,15 +236,22 @@ export default function MatchDetailScreen() {
             {/* M2: the recording phone turns its audio into a draft here (resumable). */}
             <RecapPipelineCard matchId={id} matchStatus={match.status} onDraftReady={reloadNarration} />
 
-            <NarrationRecap narration={narration} review={review} log={roastLog} seats={roastSeats} />
+            <NarrationRecap narration={narration} review={review} log={roastLog} seats={roastSeats} players={seatNames} />
 
-            <WhatHappened narration={narration} review={review} players={seatNames} log={roastLog} />
+            <WhatHappened
+              narration={narration}
+              review={review}
+              players={seatNames}
+              log={roastLog}
+              onRoast={() => review.roast('short', roastLog, roastSeats)}
+            />
             <FixSheet
               target={causeFix}
+              onTarget={setCauseFix}
+              narration={narration}
               players={seatNames}
-              plays={narration?.plays ?? []}
               review={review}
-              onClose={() => setCauseFix(null)}
+              log={roastLog}
             />
 
             {/* ── Event Log header ── */}
