@@ -485,7 +485,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   for (const iid of iids) if (work.get(iid)!.noAbilities) work.get(iid)!.keywords.clear();
   // 122.1b: a keyword counter (flying, deathtouch, lifelink, …) gives the permanent that keyword, with the
   // timestamp of when it was put on (613.7c; one the engine didn't see put on counts as the oldest).
-  const counterSteps: Step[] = [];
+  const counterSteps: (Step & { says: () => string })[] = [];
   for (const iid of iids) {
     const w = work.get(iid)!;
     // 701.60c: suspected (a designation, not an ability: it stays even without abilities).
@@ -494,19 +494,39 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       const k = kind.toLowerCase();
       if (!n || n < 1 || !KEYWORD_COUNTERS.has(k)) continue;
       const ts = overlay.stamps?.[iid]?.counters?.[kind] ?? 0;
-      counterSteps.push({ ts, run: () => { if (w.noAbilities && !(w.lostAt !== undefined && ts >= w.lostAt)) return; w.keywords.add(k); w.kw.set(k, { source: `a ${k} counter` }); } });
+      counterSteps.push({ ts, says: () => k, run: () => { if (w.noAbilities && !(w.lostAt !== undefined && ts >= w.lostAt)) return; w.keywords.add(k); w.kw.set(k, { source: `a ${k} counter` }); } });
     }
   }
   // 613.8a: in layer 6 an ability given only to permanents with (or without) a keyword ("other creatures you control
   // with flying have indestructible") waits for the effects that give or take that keyword, whatever the
   // timestamps; a loop goes by timestamps (613.8b). Checked again after each effect (613.8c).
-  type Step6 = Step & { s?: ActiveStatic };
-  const keyed = (s?: ActiveStatic) => !!s && s.certain && /Keyword/.test(JSON.stringify((s.effect as { what?: unknown }).what ?? ''));
+  type Step6 = Step & { s?: ActiveStatic; /** What it gives or takes, in words: a keyword it doesn't name can't change. */ says: () => string };
+  const spoken = new Map<unknown, string>();
+  const saying = (x: unknown) => () => spoken.get(x) ?? spoken.set(x, JSON.stringify(x).toLowerCase()).get(x)!;
+  /** The keywords an effect's own "with …" / "without …" names; null when it names none (no dependency here); '' for one the engine can't read. */
+  const keyedOf = new Map<ActiveStatic, string[] | null>();
+  const keyed = (s?: ActiveStatic): string[] | null => {
+    if (!s || !s.certain) return null;
+    const known = keyedOf.get(s);
+    if (known !== undefined) return known;
+    const words: string[] = [];
+    const walk = (v: unknown, named: boolean): void => {
+      if (typeof v === 'string') { if (named) words.push(v.toLowerCase()); return; }
+      if (named && v !== null && typeof v !== 'object') { words.push(''); return; }
+      if (v && typeof v === 'object') for (const [k, y] of Object.entries(v)) walk(y, named || /Keyword/.test(k));
+    };
+    walk((s.effect as { what?: unknown }).what, false);
+    keyedOf.set(s, words.length ? words : null);
+    return words.length ? words : null;
+  };
+  /** Could `b` give or take a keyword `a` asks about? ("Loses all abilities" and a chosen keyword: any of them.) */
+  const touches = (b: Step6, words: string[]) => /removeall":true|loseabilities":true|cho(ice|sen)/.test(b.says()) || words.some((w) => b.says().includes(w));
   const inOrder6 = (steps: Step6[]) => {
     const pending = steps.map((x, k) => ({ x, k })).sort((a, b) => a.x.ts - b.x.ts || a.k - b.k).map(({ x }) => x);
     if (!pending.some((x) => keyed(x.s))) { pending.forEach((x) => x.run()); return; }
     const dependsOn = (a: Step6, b: Step6): boolean => {
-      if (!keyed(a.s) || b.s === a.s) return false;
+      const words = keyed(a.s);
+      if (!words || b.s === a.s || !touches(b, words)) return false;
       const what = (a.s!.effect as { what?: ObjectSpec }).what;
       const fits = () => iids.map((iid) => (covers(what, info(iid), a.s!) === true ? 1 : 0)).join('');
       const pre = fits();
@@ -525,7 +545,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   };
   inOrder6([
     ...counterSteps,
-    ...late.map((s): Step6 => ({ ts: s.timestamp, s, run: () => apply(s, ['grant_all'], (w) => {
+    ...late.filter((s) => s.effect.kind === 'grant_all').map((s): Step6 => ({ ts: s.timestamp, s, says: saying(s.effect), run: () => apply(s, ['grant_all'], (w) => {
       if (s.effect.kind !== 'grant_all' || before(w, s.timestamp)) return;
       // "Spells you cast … have cascade" is about spells on the stack, never the permanents they become (113.6).
       if (s.effect.what.noun === 'spell') return;
@@ -538,11 +558,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       for (const a of s.effect.abilities ?? []) if (a.kind === 'keyword') { const k = keywordWithCost(a.name, a.param); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     }) })),
     // "… with flying" / the keyword abilities an animate static gives along with the new shape.
-    ...late.map((s): Step6 => ({ ts: s.timestamp, s, run: () => apply(s, ['animate'], (w) => {
+    ...late.filter((s) => s.effect.kind === 'animate').map((s): Step6 => ({ ts: s.timestamp, s, says: saying(s.effect), run: () => apply(s, ['animate'], (w) => {
       if (s.effect.kind !== 'animate' || before(w, s.timestamp)) return;
       for (const a of s.effect.abilities ?? []) if (a.kind === 'keyword') { const k = keywordWithQuality(a.name, a.param); w.keywords.add(k); w.kw.set(k, { source: nameOf(s.sourceIid) ?? 'a static ability' }); }
     }) })),
-    ...effects.flatMap((e): Step[] => (e.kind !== 'grant' && e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), run: () => {
+    ...effects.flatMap((e): Step6[] => (e.kind !== 'grant' && e.kind !== 'becomes' ? [] : [{ ts: stamp(e.seq), says: saying(e), run: () => {
       const w = work.get(e.iid)!;
       if (before(w, stamp(e.seq))) return;
       if (e.kind === 'grant') {

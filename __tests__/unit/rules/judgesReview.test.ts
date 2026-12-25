@@ -108,3 +108,12 @@ test('J-116: a land type in a public question stays, a hidden card\'s name does 
   expect(words('You: reveal a Swamp or Forest card from your hand?')).toBe('You: reveal a Swamp or Forest card from your hand?');
   expect(words('You: play Swamp or Rat?')).toBe('You: play a card or a card?');
 });
+
+test('J-117 (400.4a): a sorcery card told to return tapped with a counter stays, and the game goes on', () => {
+  const s = scene([{ hand: ['Raise'], graveyard: ['Rite'], library: lib }, { library: lib }], [made('Raise', 'Sorcery'), made('Rite', 'Sorcery')], beh('Raise', [{ kind: 'spell', effects: [
+    { kind: 'return_from_graveyard', what: { quantifier: 'a', noun: 'card', zone: 'graveyard', controller: 'you' }, to: 'battlefield', tapped: true, withCounters: { counter: '+1/+1', amount: 1 } }, { kind: 'gain_life', who: 'you', amount: 2 }] }]));
+  s.cast('Raise'); s.drain('r', (q) => (q.kind === 'choose_objects' ? [s.find('Rite', 0)] : eagerAnswer(q)) as never);
+  expect(s.zoneOf(s.find('Rite', 0))).toBe('graveyard');
+  expect(s.t.players[0].life).toBe(42);
+  expect(s.snap!.stack.items).toHaveLength(0);
+});

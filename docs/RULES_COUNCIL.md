@@ -535,6 +535,8 @@ One defect is one row. When two areas reported the same defect, both ids are on 
 | J-114 | review-05 | 601.2a | 3 | "Reveal from your hand or library" offered the hand when its only card was the spell itself. | fixed | judgesReview |
 | J-115 | sims-10 | 613.8, 722.2b | 1 | A Spacecraft charged enough to be a creature, beside an older effect that changes types, stopped the engine: nothing on the stack could resolve. Found by a computer game that stalled; older than this council. | fixed | liveNight2Station: 613.8 beside 722.2b |
 | J-116 | sims-11 | 205.3i | 5 | Other players read "a a card or a card card" for "a Swamp or Forest card", because hidden card names are blanked. Found by the referee; older than this council. | fixed | judgesReview: J-116 |
+| J-117 | sims-12 | 400.4a | 1 | An instant or sorcery card told to come back tapped stayed in the graveyard, as it should, but the engine then tried to tap it, refused the whole step and the game could not go on (an earthbended land that is the back of a sorcery card). Found by a computer game that stalled; older than this council. | fixed | judgesReview: J-117 |
+| J-118 | sims-13 | 613.8a | 1 | This council's own fix for keyword dependencies compared every pair of effects on a big board, so some steps ran about five times slower and hit the 8 second limit ("the engine got stuck"). Now only effects that name the same keyword are compared. | fixed | ai-sim seeds 122 and 138; judgesLayers |
 
 ### Counts
 
@@ -542,13 +544,13 @@ Counted from the table above by a script. A defect counts once, in the area of i
 
 | Severity | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|
-| 1 | 71 | 69 | 2 | 0 |
+| 1 | 73 | 71 | 2 | 0 |
 | 2 | 11 | 11 | 0 | 0 |
 | 3 | 6 | 6 | 0 | 0 |
 | 4 | 9 | 9 | 0 | 0 |
 | 5 | 13 | 12 | 1 | 0 |
 | – | 6 | 0 | 0 | 6 |
-| **All** | **116** | **107** | **3** | **6** |
+| **All** | **118** | **109** | **3** | **6** |
 
 | Area | Sev | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|---|
@@ -576,7 +578,7 @@ Counted from the table above by a script. A defect counts once, in the area of i
 | Earlier open findings | 4 | 3 | 3 | 0 | 0 |
 | Earlier open findings | 5 | 3 | 2 | 1 | 0 |
 | Earlier open findings | – | 1 | 0 | 0 | 1 |
-| Simulations | 1 | 4 | 4 | 0 | 0 |
+| Simulations | 1 | 6 | 6 | 0 | 0 |
 | Simulations | 4 | 2 | 2 | 0 | 0 |
 | Simulations | 5 | 4 | 4 | 0 | 0 |
 | Simulations | – | 4 | 0 | 0 | 4 |

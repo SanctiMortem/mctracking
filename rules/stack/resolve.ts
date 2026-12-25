@@ -1724,6 +1724,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
 
   const moveEach = (iids: string[], to: ZoneId, where?: 'top' | 'bottom', flags: { destroy?: boolean; noRegen?: boolean; sacrifice?: boolean; faceDown?: boolean } = {}) => {
     // One move per card, as its owner's action, so each lands in its owner's zone.
+    const went: string[] = [];
     for (const iid of iids) {
       // 400.4a: an instant or sorcery card can't enter the battlefield: it stays where it is.
       const front = to === 'battlefield' && !table.cards[iid].isToken && !table.cards[iid].copyOf && zoneNow(iid) !== 'battlefield' ? (table.defs[table.cards[iid].defId]?.faces?.[0]?.typeLine ?? table.defs[table.cards[iid].defId]?.typeLine ?? '').split(' — ')[0] : '';
@@ -1733,10 +1734,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       out.tableEvents.push({ type: 'move', seat: table.cards[iid].owner, iids: [iid], to, ...(where ? { where } : {}), ...(to === 'battlefield' ? { put: true } : {}), ...flags, ...(unseen ? { unseen: true } : {}) });
       // A token that leaves the battlefield stops existing (111.7); it can't come back.
       moved[iid] = table.cards[iid].isToken && to !== 'battlefield' ? 'gone' : to;
+      went.push(iid);
       // 607.2a: "the exiled card" / "cards exiled with this" are the ones this very source exiled.
       if (to === 'exile' && !table.cards[iid].isToken && !exiledNow.includes(iid)) exiledNow.push(iid);
     }
-    if (iids.length) lastAffected = iids;
+    if (iids.length) lastAffected = went;
+    return went;
   };
   let combatNow: NonNullable<RulesOverlay['combat']> | undefined;
   /**
@@ -1761,11 +1764,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   type EntersWith = { counter: string; amount: Amount; if?: ObjectSpec };
   const toBattlefield = (all: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: EntersWith | EntersWith[]; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
     // 712.11a: a card that isn't double-faced, told to enter transformed, stays where it is.
-    const iids = e.transformed ? all.filter((x) => (table.defs[table.cards[x]?.defId]?.faces?.length ?? 0) > 1) : all;
-    for (const x of all) if (!iids.includes(x)) manual(`${publicName(table, x)} isn't a double-faced card, so the engine left it where it is (712.11a)`);
+    const told = e.transformed ? all.filter((x) => (table.defs[table.cards[x]?.defId]?.faces?.length ?? 0) > 1) : all;
+    for (const x of all) if (!told.includes(x)) manual(`${publicName(table, x)} isn't a double-faced card, so the engine left it where it is (712.11a)`);
     // 708.2 / 701.40: put onto the battlefield face down, it enters face down (a 2/2 creature with no name or abilities).
     const eventsBefore = out.tableEvents.length;
-    moveEach(iids, 'battlefield', undefined, e.faceDown ? { faceDown: true } : {});
+    // (400.4a: a card that can't enter is not tapped, given counters or put into combat either.)
+    const iids = moveEach(told, 'battlefield', undefined, e.faceDown ? { faceDown: true } : {});
     if (!iids.length) return;
     // 712.14a: "put onto the battlefield transformed": it enters with its back face up (only a double-faced card can).
     if (e.transformed) for (const iid of iids) if ((table.defs[table.cards[iid].defId]?.faces?.length ?? 0) > 1) out.tableEvents.push({ type: 'transform', seat: table.cards[iid].owner, iid });
@@ -2740,9 +2744,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         tally.did = iids.length > 0;
-        if (e.kind === 'exile') { tally.exiled_this_way = (tally.exiled_this_way ?? 0) + iids.length; return moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {}); }
-        if (e.to === 'hand') return moveEach(iids, 'hand');
-        return moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
+        if (e.kind === 'exile') { tally.exiled_this_way = (tally.exiled_this_way ?? 0) + iids.length; moveEach(iids, 'exile', undefined, e.faceDown ? { faceDown: true } : {}); }
+        else if (e.to === 'hand') moveEach(iids, 'hand');
+        else moveEach(iids, 'library', e.to === 'library_top' ? 'top' : 'bottom');
+        return;
       }
       case 'turn_face_up': {
         // "Then turn it face up" (Yarus returning a dead face-down creature; "turn target face-down creature face up").
