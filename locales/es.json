@@ -2484,7 +2484,12 @@
       "cut_off": "La respuesta quedó cortada. Intenta de nuevo con menos texto.",
       "network": "No se pudo conectar con Claude. Revisa la conexión e intenta de nuevo.",
       "bad_answer": "Claude respondió en un formato que la app no pudo leer. Intenta de nuevo."
-    }
+    },
+    "changedBy": "cambiado por {{player}}",
+    "undoOf": "Deshacer el cambio de {{player}}",
+    "removedBy": "{{player}} quitó: {{what}}",
+    "removedAfter": "Ya no encaja tras una corrección de {{player}}: {{what}}",
+    "putBack": "Volver a ponerlo"
   },
   "rulesCheck": {
     "title": "Debates de reglas",
@@ -2499,12 +2504,67 @@
     "check": "Revisar con las reglas",
     "checking": "Revisando…",
     "unavailable": "No se pudieron cargar las reglas oficiales. Intenta de nuevo en un momento.",
+    "moreArgued": "Qué se discutió",
+    "whichCard": "¿Qué carta era?",
+    "whatHappened": "¿Qué pasó?",
+    "cardPlaceholder": "Nombre de la carta",
+    "factPlaceholder": "Dilo en una línea",
+    "again": "Revisar otra vez",
+    "youSaid": "Dijiste:",
     "verdict": {
       "table_right": "La mesa tenía razón",
       "table_wrong": "La mesa se equivocó",
       "unsettled": "Las reglas sí lo resuelven",
       "unconfirmed": "No se pudo confirmar con las reglas"
     }
+  },
+  "ground": {
+    "understoodWhere": "Esto fue lo que entendí, y dónde lo escuché",
+    "looking": "Buscándolo en la grabación…",
+    "heardAt": "Se escuchó en {{time}}: “{{quote}}”",
+    "heard": "Se escuchó: “{{quote}}”",
+    "status": {
+      "compatible": "Nada en la grabación dice lo contrario.",
+      "contradicted": "Esto no es lo que quedó grabado.",
+      "refused": "Esta parte no se va a guardar.",
+      "memory": "De memoria: el texto de la grabación ya se borró, así que no se puede comparar.",
+      "unchecked": "No se comparó con la grabación."
+    },
+    "reason": {
+      "logCommander": "El registro dice que ese daño fue de {{card}}.",
+      "winner": "{{player}} ganó esta partida, así que no concedió.",
+      "wasOut": "Según el registro, {{player}} quedó fuera desde {{time}}.",
+      "deck": "{{card}} está en el mazo de {{players}}.",
+      "noDeck": "Ningún mazo de esta partida tiene {{card}}.",
+      "notHeard": "Nadie menciona {{card}} en la grabación."
+    },
+    "tag": {
+      "insisted": "no es lo que se escuchó",
+      "memory": "de memoria, sin comparar con la grabación"
+    },
+    "insist": "Aplicar de todos modos",
+    "insistNote": "Si lo aplicas de todos modos, todos verán que lo cambiaste y que no es lo que se escuchó.",
+    "alertTitle": "Eso no es lo que quedó grabado",
+    "asTyped": "Guardar sin comparar",
+    "asTypedHint": "No se pudo buscar en la grabación. Puedes guardarlo como lo escribiste; va a decir que no se comparó."
+  },
+  "debateFix": {
+    "open": "Eso no fue lo que discutimos",
+    "title": "¿Qué discutieron en realidad?",
+    "addTitle": "¿Qué discutieron?",
+    "add": "Agregar un debate que falta",
+    "was": "El resumen decía: {{question}} → {{outcome}}",
+    "hint": "Escríbelo con tus palabras, en español o inglés: cuál era la duda, qué dijo cada quien y qué decidieron.",
+    "placeholder": "Discutimos si el removal ya se había resuelto. Si seguía en el stack, Swan Song lo podía contrarrestar.",
+    "notUnderstood": "No se encontró una duda de reglas en ese texto. Di de qué no estaban seguros.",
+    "then": "Cuando lo confirmes, Claude lo revisa con las reglas oficiales.",
+    "accept": "Eso fue",
+    "saving": "Guardando…",
+    "never": "Este debate nunca pasó",
+    "undo": "Deshacer este cambio",
+    "addedBy": "agregado por {{player}}",
+    "followed": "actualizado tras una corrección de {{player}}",
+    "stale": "Se corrigió una jugada de este debate, así que la respuesta anterior ya no cuenta. Revísalo otra vez con las reglas."
   },
   "tell": {
     "open": "Cuenta qué pasó de verdad",
@@ -2562,6 +2622,13 @@
     "nothing": "Ninguna línea ni entrada del registro coincide con esta parte. Es el resumen de la propia IA.",
     "partEditedBy": "{{player}} cambió esta parte.",
     "partEdited": "Un jugador cambió esta parte.",
-    "partWas": "La IA había escrito: {{text}}"
+    "partWas": "La IA había escrito: {{text}}",
+    "basis": {
+      "heard": "Eso se escuchó en la grabación.",
+      "fits": "Nada en la grabación decía lo contrario.",
+      "insisted": "No es lo que se escuchó: el jugador insistió.",
+      "memory": "De memoria: no se comparó con la grabación.",
+      "unchecked": "No se comparó con la grabación."
+    }
   }
 }

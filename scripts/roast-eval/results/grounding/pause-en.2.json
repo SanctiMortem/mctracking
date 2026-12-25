@@ -1,0 +1,22 @@
+{
+ "lines": [
+  {
+   "id": "n1",
+   "actor": "Gabo",
+   "action": "cast",
+   "card": "Heroic Intervention",
+   "target_card": "Beorn the Fierce",
+   "target_players": [],
+   "result_owner": null,
+   "responds_to": null,
+   "replaces": null,
+   "check": {
+    "status": "compatible",
+    "quote": "pausa voy por hielo",
+    "why": "That moment falls in the pause of the recording, so nothing confirms it or speaks against it."
+   }
+  }
+ ],
+ "remove": [],
+ "causes": []
+}

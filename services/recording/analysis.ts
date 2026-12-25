@@ -174,10 +174,23 @@ function describeEvent(e: RecapInput['events'][number]): string {
   }
 }
 
+const onClock = (input: Pick<RecapInput, 'match'>) => {
+  const start = new Date(input.match.createdAt).getTime();
+  return (ms: number) => clock((ms - start) / 1000);
+};
+
+export function matchLogText(input: Pick<RecapInput, 'match' | 'events'>): string {
+  const rel = onClock(input);
+  return input.events.map((e) => `${rel(new Date(e.at).getTime())}  ${e.id}  ${e.type}  ${describeEvent(e)}`).join('\n');
+}
+
+export function talkText(input: Pick<RecapInput, 'match'>, utterances: TranscriptUtterance[]): string {
+  const rel = onClock(input);
+  return utterances.map((u) => `${rel(u.start)}  ${u.speaker}: ${u.text}`).join('\n');
+}
+
 /** The user message: players, result, log and transcript on one clock (seconds from match start). */
 export function buildUserMessage(input: RecapInput, utterances: TranscriptUtterance[]): string {
-  const matchStart = new Date(input.match.createdAt).getTime();
-  const rel = (ms: number) => clock((ms - matchStart) / 1000);
   const players = input.players
     .map(
       (p) =>
@@ -185,8 +198,8 @@ export function buildUserMessage(input: RecapInput, utterances: TranscriptUttera
         (p.decklist.length ? `\n  decklist: ${p.decklist.join('; ')}` : '\n  decklist: not available'),
     )
     .join('\n');
-  const log = input.events.map((e) => `${rel(new Date(e.at).getTime())}  ${e.id}  ${e.type}  ${describeEvent(e)}`).join('\n');
-  const talk = utterances.map((u) => `${rel(u.start)}  ${u.speaker}: ${u.text}`).join('\n');
+  const log = matchLogText(input);
+  const talk = talkText(input, utterances);
   const order = turnOrder(input);
   const r = input.result;
   const result = !r ? 'not recorded' : r.isDraw ? 'draw' : `${r.winner ?? 'unknown'} won (recorded as: ${r.winCondition ?? 'unknown'})`;

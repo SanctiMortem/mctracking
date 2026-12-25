@@ -67,12 +67,18 @@ it('changing who played a first-person line also teaches the voice, and says how
   );
 });
 
-it('the card can be changed, a line deleted and a missing one added', () => {
-  const review = show();
+it('a typed card and a missing line are looked up in the recording first; a line is deleted at once', async () => {
+  const review: any = show();
+  review.understand = jest.fn(async () => ({ error: 'No key.' }));
   fireEvent.press(screen.getByText(/Mystery Card/));
   fireEvent.changeText(screen.getByDisplayValue('Mystery Card'), 'Rhystic Study');
   fireEvent.press(screen.getByText('Save'));
-  expect(review.correct).toHaveBeenLastCalledWith([{ kind: 'play', target: 'p1', patch: { card: 'Rhystic Study' } }], undefined);
+  // It could not be looked up: saving it as typed is a second, plain choice.
+  expect(await screen.findByText('No key.')).toBeTruthy();
+  expect(review.understand.mock.calls[0][0]).toMatch(/The line \[p1\] is wrong\. It should say: .*Rhystic Study/);
+  expect(review.correct).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText('Save it without checking'));
+  expect(review.correct).toHaveBeenLastCalledWith([{ kind: 'play', target: 'p1', patch: { card: 'Rhystic Study' } }]);
 
   fireEvent.press(screen.getByText(/Other Card/));
   fireEvent.press(screen.getByText('Delete this line'));
@@ -82,10 +88,9 @@ it('the card can be changed, a line deleted and a missing one added', () => {
   tapLast('Rulo');
   fireEvent.changeText(screen.getByPlaceholderText('Card name, in English'), 'Cyclonic Rift');
   fireEvent.press(screen.getByText('Save'));
-  expect(review.correct).toHaveBeenLastCalledWith(
-    [{ kind: 'add', target: '', patch: { action: 'cast', actor: 'Rulo', card: 'Cyclonic Rift' } }],
-    undefined,
-  );
+  fireEvent.press(await screen.findByText('Save it without checking'));
+  expect(review.understand.mock.calls[1][0]).toBe('This play is missing: Rulo casts Cyclonic Rift.');
+  expect(review.correct).toHaveBeenLastCalledWith([{ kind: 'add', target: '', patch: { action: 'cast', actor: 'Rulo', card: 'Cyclonic Rift' } }]);
 });
 
 it('someone who may not review, or a server without the table, sees lines but cannot fix them', () => {

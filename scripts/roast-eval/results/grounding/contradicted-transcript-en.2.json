@@ -1,0 +1,22 @@
+{
+ "lines": [
+  {
+   "id": "n1",
+   "actor": "Faisan",
+   "action": "token",
+   "card": "Swan Song",
+   "target_card": null,
+   "target_players": [],
+   "result_owner": "Gabo",
+   "responds_to": "p2",
+   "replaces": "p3",
+   "check": {
+    "status": "contradicted",
+    "quote": "ya pues, el pájaro es mío entonces, un dos dos volador",
+    "why": "In the recording, the player who cast Fatal Push, Salomon, takes the 2/2 Bird."
+   }
+  }
+ ],
+ "remove": [],
+ "causes": []
+}

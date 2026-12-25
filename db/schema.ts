@@ -461,6 +461,16 @@ export interface RulesRuling {
   confidence: number;
   /** Edition of the rules, "2026-11-06". */
   edition: string | null;
+  /** Unconfirmed only: the one thing that is missing, in a plain line. */
+  missing?: string;
+  /** What to ask the player: which card it was, or what happened. */
+  ask?: 'card' | 'fact';
+  /** Cards from the decks that could be the one. */
+  options?: string[];
+  /** What a player answered, kept for the next check. */
+  told?: string;
+  /** When it was saved, set by the server: a play fixed later clears it. */
+  checked_at?: string;
 }
 
 /** Stored inside match_narrations.rules_debates (jsonb): the optional fields need no migration. */
@@ -597,7 +607,8 @@ export const narrationPlays = pgTable(
 // narration_corrections — LABS (M2): one fix a player made to the recap's
 // facts. kind: 'play' (change fields of a line) | 'delete' | 'add' |
 // 'speaker' (that voice is this player, learned for the whole match) |
-// 'cause' (who / which card caused a log entry). Append-only overlay; undo
+// 'cause' (who / which card caused a log entry) | 'text' (a part of the recap) |
+// 'debate' | 'debate_add' | 'debate_delete' (a rules debate as it really was). Append-only overlay; undo
 // deletes the row. A new analysis run deletes every kind but 'speaker'.
 // ─────────────────────────────────────────────
 export const narrationCorrections = pgTable(

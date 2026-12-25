@@ -25,6 +25,7 @@ import type { AppTheme } from '@/styles/themes/types';
 
 import { FixSheet, type FixTarget, canFixRecap, describe } from './FixSheet';
 import { type NarrationReview, confirmHide } from './MatchNarration';
+import { Removed } from './Removed';
 
 export function WhatHappened({
   narration,
@@ -80,7 +81,12 @@ export function WhatHappened({
                 </Text>
                 <View style={styles.tags}>
                   {p.needs_review && canFix ? <Text style={styles.ask}>{t('fixes.whoDidThis')}</Text> : null}
-                  {p.corrected ? <Text style={styles.tag}>✓ {t('fixes.edited')}</Text> : null}
+                  {p.corrected ? (
+                    <Text style={styles.tag}>
+                      ✎ {p.fixed_by ? t('fixes.changedBy', { player: p.fixed_by }) : t('fixes.edited')}
+                      {p.basis === 'insisted' || p.basis === 'memory' ? `, ${t(`ground.tag.${p.basis}`)}` : ''}
+                    </Text>
+                  ) : null}
                   {p.learned ? <Text style={styles.tag}>✓ {t('fixes.learnedVoice')}</Text> : null}
                   {p.deck_fixed && !p.corrected ? <Text style={styles.tag}>{t('fixes.fromDeck')}</Text> : null}
                 </View>
@@ -94,6 +100,7 @@ export function WhatHappened({
           </View>
         ))}
 
+        <Removed narration={narration} kind="play" review={review} />
         {review.notice ? <Text style={styles.notice}>{review.notice}</Text> : null}
         {review.error ? <Text style={styles.warn}>{review.error}</Text> : null}
         {review.busy && mayFix ? <ActivityIndicator style={styles.spinner} /> : null}
@@ -112,7 +119,7 @@ export function WhatHappened({
                 <Text style={styles.buttonTextQuiet}>+ {t('fixes.addLine')}</Text>
               </TouchableOpacity>
               {narration.can_undo_correction && (
-                <TouchableOpacity onPress={review.undoCorrection} hitSlop={8}>
+                <TouchableOpacity onPress={() => review.undoCorrection()} hitSlop={8}>
                   <Text style={styles.link}>{t('fixes.undo')}</Text>
                 </TouchableOpacity>
               )}

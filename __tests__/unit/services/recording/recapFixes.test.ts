@@ -18,7 +18,7 @@ jest.mock('@/services/db', () => {
   };
 });
 jest.mock('@/services/matches', () => ({ canViewMatch: async () => true }));
-jest.mock('@/services/recordings', () => ({ hasMatchTranscript: async () => false, deleteMatchTranscripts: jest.fn(), purgeExpiredTranscripts: jest.fn() }));
+jest.mock('@/services/recordings', () => ({ hasMatchTranscript: async () => false, transcriptForCheck: async () => [], getRecapInput: async () => ({ data: require('./beornMatch').beornInput }), deleteMatchTranscripts: jest.fn(), purgeExpiredTranscripts: jest.fn() }));
 let stored: any = { available: true, plays: [], corrections: [] };
 const mockStore = {
   loadPlays: jest.fn(async () => stored),
@@ -27,12 +27,7 @@ const mockStore = {
     stored = { ...stored, corrections: [...stored.corrections, ...fixes.map((f, i) => ({ ...f, id: `c${String(stored.corrections.length + i).padStart(3, '0')}`, created_by: by, created_at: at }))] };
     return true;
   }),
-  undoLastCorrection: jest.fn(async (_m: string, by: string) => {
-    const last = stored.corrections.filter((c: any) => c.created_by === by).at(-1)?.created_at;
-    const gone = stored.corrections.filter((c: any) => c.created_by === by && c.created_at === last);
-    stored = { ...stored, corrections: stored.corrections.filter((c: any) => !gone.includes(c)) };
-    return gone.map((c: any) => c.kind);
-  }),
+  deleteCorrections: jest.fn(async (_m: string, ids: string[]) => { stored = { ...stored, corrections: stored.corrections.filter((c: any) => !ids.includes(c.id)) }; }),
   saveDerivedPlays: jest.fn(async (_m: string, plays: any[]): Promise<'saved' | 'exists' | 'off'> => {
     if (stored.plays.length) return 'exists';
     stored = { ...stored, plays };
@@ -61,9 +56,9 @@ const say = (plays: any[]) => plays.map((p) => playLine(p).replace(/ \[.*\]$/, '
 
 describe('tell it what really happened', () => {
   it('the prompt has the words, who "I" is, the recap with part ids, the log and every deck', () => {
-    const msg = buildTellMessage(beornNarration(), beornLog, beornInput, OWNER_WORDS);
+    const msg = buildTellMessage(beornNarration(), beornLog, beornInput, OWNER_WORDS, { talk: [], state: 'gone' }, 'en');
     for (const s of [OWNER_WORDS, '"yo" is Gabo', '[paragraph:1] Salomon answered', '[moment:1]', '[e1] Rulo −2', 'commander Beorn the Fierce', '# Current lines\nnone']) expect(msg).toContain(s);
-    expect(TELL_SYSTEM_PROMPT).toMatch(/what they say is the truth/);
+    expect(TELL_SYSTEM_PROMPT).toMatch(/as they say it/);
     expect(TELL_SCHEMA.properties.lines.items.required).toEqual(expect.arrayContaining(['replaces', 'result_owner', 'responds_to']));
   });
 
@@ -148,6 +143,12 @@ describe('only the parts that contradict the fix change', () => {
     expect(fixes).toEqual([
       { kind: 'text', target: 'paragraph:1', patch: { text: 'New text.' } },
       { kind: 'text', target: 'moment:1', patch: { text: '' } },
+    ]);
+    const argued = { ...next.narration, debates: [{ id: '0', question: 'Q', outcome: 'O' }, { id: '1', question: 'Q1', outcome: 'O1' }] };
+    expect(buildRewriteMessage(argued, [], 'en', 'debates')).toMatch(/\[0\] Question: Q The table agreed: O/);
+    const debate = (id: string, over = {}) => ({ id, happened: true, question: 'Q', argued: '', outcome: 'O', ...over });
+    expect(parseRewrite(JSON.stringify({ changes: [], debates: [debate('0'), debate('1', { happened: false }), debate('7', { question: 'x' })] }), argued)).toEqual([
+      { kind: 'debate_delete', target: '1', patch: { follows: true } },
     ]);
     expect(parseRewrite('{"headline":"old shape"}', next.narration)).toBeNull();
   });
@@ -277,10 +278,13 @@ describe('on the server, on a published recap and on a draft', () => {
     expect(back.data).toMatchObject({ edited: null, plays: [], narrative: PARAGRAPHS.join('\n\n'), key_moments: MOMENTS });
   });
 
-  it('draft: new text starts the approvals again, a line fix alone does not', async () => {
+  it('draft: new text starts the approvals again; a line fix takes back only the approval of the others it is about', async () => {
     open('draft');
-    await correctNarration('u-gabo', 'm1', proposalFixes(tell(), []));
+    await correctNarration('u-gabo', 'm1', { kind: 'add', target: 'tx9', patch: { actor: 'Gabo', card: 'Sol Ring', action: 'cast' } });
     expect(mockDeleted).not.toContain(narrationApprovals);
+    await correctNarration('u-gabo', 'm1', proposalFixes(tell(), [])); // Faisan countered it.
+    expect(mockDeleted).toContain(narrationApprovals);
+    mockDeleted.length = 0;
     await correctNarration('u-gabo', 'm1', { kind: 'text', target: 'headline', patch: { text: 'New' } });
     expect(mockDeleted).toContain(narrationApprovals);
     mockDeleted.length = 0;

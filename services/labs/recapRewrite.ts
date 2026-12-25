@@ -25,8 +25,17 @@ export const REWRITE_SCHEMA = {
         additionalProperties: false,
       },
     },
+    debates: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { id: { type: 'string' }, happened: { type: 'boolean' }, question: { type: 'string' }, argued: { type: 'string' }, outcome: { type: 'string' } },
+        required: ['id', 'happened', 'question', 'argued', 'outcome'],
+        additionalProperties: false,
+      },
+    },
   },
-  required: ['changes'],
+  required: ['changes', 'debates'],
   additionalProperties: false,
 } as const;
 
@@ -36,21 +45,27 @@ You get the current recap split into parts, each with its id in brackets, the li
 
 Return in "changes" only the parts that contradict the fixed lines, with their id and their full new text. A part that agrees, or that only says less than the lines do, is not a contradiction: leave it out. If nothing contradicts them, return an empty list.
 
+Return in "debates" only the rules debates that contradict the fixed lines or rest on something they changed (who cast or countered what, what was still on the stack, whose token it was), with their id. Write each one again from the fixed lines: "question" = the rules question with its situation, "argued" = what each side claimed (keep what still fits; empty when nothing does), "outcome" = what the table decided and played. Keep the question the table argued about; change the facts around it. Never say or hint whether the table was right, and never invent a new argument. "happened" = false, with empty texts, only when the fixed lines leave nothing that could have been argued about. A debate that still fits is left out; if there are none, return an empty list.
+
 Rules for a changed part:
 - Change as little as you can: keep every sentence that does not conflict, and the length, the order and the tone. Carry the fix through: a fixed line about what a card left behind also settles who used that card; and if the recap builds on the wrong claim later ("Salomon's Bird finished the job"), that part changes too. Never change who won.
 - Never add a play, card, number or outcome that is not in the input. When a fixed line gives a card only in words ("a hexproof spell"), use those words (translated if the recap is in the other language), do not name a card.
 - A key moment that did not happen at all gets the empty text "". Never empty a paragraph or the headline.
 - One part is one paragraph: no blank lines inside it.
-- Never quote anyone. No profanity, slurs or crude language. Game facts only: nothing about anyone's emotions or personal traits.
+- Never quote anyone, in the debates either. No profanity, slurs or crude language. Game facts only: nothing about anyone's emotions or personal traits.
 - Card names stay in English. Write in the same language as the current recap. Never mention that anything was corrected.`;
 
-export function buildRewriteMessage(narration: Narration, log: RoastLogLine[], language: ReportLanguage): string {
+/** `only: 'debates'` = after a tap on one line: the recap text waits for the player to ask. */
+export function buildRewriteMessage(narration: Narration, log: RoastLogLine[], language: ReportLanguage, only?: 'debates'): string {
   const lines = [
     `If the recap's language is unclear, write in ${language === 'es' ? 'Spanish (Mexico)' : 'English'}.`,
     '',
     '# Current recap',
-    ...recapParts(narration).map((p) => `[${p.part}] ${p.text}`),
+    ...(only ? ['(not part of this request)'] : recapParts(narration).map((p) => `[${p.part}] ${p.text}`)),
   ];
+  if (narration.debates?.length) {
+    lines.push('', '# Rules debates', ...narration.debates.map((d) => `[${d.id}] Question: ${d.question}${d.argued ? ` Argued: ${d.argued}` : ''} The table agreed: ${d.outcome}`));
+  }
   const plays = narration.plays ?? [];
   if (plays.length) lines.push('', '# What happened (the players fixed the marked lines)', ...plays.map((p) => `- ${playLine(p)}`));
   if (log.length) lines.push('', '# Annotated log', ...log.map((l) => `- ${l.description} — ${l.cause}`));
@@ -66,13 +81,15 @@ export function recapParts(narration: Pick<Narration, 'headline' | 'paragraphs' 
   ];
 }
 
+type Rewritten = Pick<Narration, 'headline' | 'paragraphs' | 'moments'> & Partial<Pick<Narration, 'debates'>>;
 export type TextFix = Pick<Correction, 'kind' | 'target' | 'patch'>;
 
 /** The model's JSON → the text fixes to store. Unknown parts and parts left as they were are dropped. Null = unreadable. */
-export function parseRewrite(text: string, narration: Pick<Narration, 'headline' | 'paragraphs' | 'moments'>): TextFix[] | null {
+export function parseRewrite(text: string, narration: Rewritten): TextFix[] | null {
   let changes: unknown;
+  let debates: unknown;
   try {
-    changes = (JSON.parse(text) as { changes?: unknown })?.changes;
+    ({ changes, debates } = JSON.parse(text) ?? {});
   } catch {
     return null;
   }
@@ -85,6 +102,19 @@ export function parseRewrite(text: string, narration: Pick<Narration, 'headline'
     const next = c.text.replace(/\s*\n\s*/g, ' ').trim();
     if (!now.has(part) || next === now.get(part) || (!next && !part.startsWith('moment'))) continue;
     out.set(part, { kind: 'text', target: part, patch: { text: next } });
+  }
+  // A debate the plays changed under: written again, or gone with them.
+  const argued = new Map((narration.debates ?? []).map((d) => [d.id, d]));
+  for (const d of (Array.isArray(debates) ? debates : []) as Record<string, unknown>[]) {
+    const id = typeof d?.id === 'string' ? d.id.replace(/^\[|\]$/g, '') : '';
+    const old = argued.get(id);
+    if (!old) continue;
+    const str = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+    const next = { question: str(d.question), argued: str(d.argued), outcome: str(d.outcome) };
+    if (d.happened === false) out.set(`debate:${id}`, { kind: 'debate_delete', target: id, patch: { follows: true } });
+    else if (next.question && next.outcome && (next.question !== old.question || next.argued !== (old.argued ?? '') || next.outcome !== old.outcome)) {
+      out.set(`debate:${id}`, { kind: 'debate', target: id, patch: { ...next, follows: true } });
+    }
   }
   return [...out.values()];
 }

@@ -2484,7 +2484,12 @@
       "cut_off": "The answer was cut off. Try again with less text.",
       "network": "Could not reach Claude. Check the connection and try again.",
       "bad_answer": "Claude answered in a form the app could not read. Try again."
-    }
+    },
+    "changedBy": "changed by {{player}}",
+    "undoOf": "Undo {{player}}'s change",
+    "removedBy": "{{player}} removed: {{what}}",
+    "removedAfter": "No longer fits after a fix by {{player}}: {{what}}",
+    "putBack": "Put it back"
   },
   "rulesCheck": {
     "title": "Rules debates",
@@ -2499,12 +2504,67 @@
     "check": "Check with the rules",
     "checking": "Checking…",
     "unavailable": "Could not load the official rules. Try again in a moment.",
+    "moreArgued": "What was argued",
+    "whichCard": "Which card was it?",
+    "whatHappened": "What happened?",
+    "cardPlaceholder": "Card name",
+    "factPlaceholder": "Say it in one line",
+    "again": "Check again",
+    "youSaid": "You said:",
     "verdict": {
       "table_right": "The table was right",
       "table_wrong": "The table was wrong",
       "unsettled": "The rules do settle it",
       "unconfirmed": "Could not confirm with the rules"
     }
+  },
+  "ground": {
+    "understoodWhere": "This is what I understood, and where I heard it",
+    "looking": "Looking for it in the recording…",
+    "heardAt": "Heard at {{time}}: “{{quote}}”",
+    "heard": "Heard: “{{quote}}”",
+    "status": {
+      "compatible": "Nothing in the recording says otherwise.",
+      "contradicted": "This is not what was recorded.",
+      "refused": "This part will not be saved.",
+      "memory": "From memory: the recording’s text is gone, so it can’t be checked against it.",
+      "unchecked": "Not checked against the recording."
+    },
+    "reason": {
+      "logCommander": "The log says that damage came from {{card}}.",
+      "winner": "{{player}} won this match, so they did not concede.",
+      "wasOut": "The log has {{player}} out of the game since {{time}}.",
+      "deck": "{{card}} is in the deck of {{players}}.",
+      "noDeck": "No deck in this match has {{card}}.",
+      "notHeard": "Nobody mentions {{card}} in the recording."
+    },
+    "tag": {
+      "insisted": "not what was heard",
+      "memory": "from memory, not checked against the recording"
+    },
+    "insist": "Apply anyway",
+    "insistNote": "If you apply it anyway, everyone sees that you changed it and that it is not what was heard.",
+    "alertTitle": "That is not what was recorded",
+    "asTyped": "Save it without checking",
+    "asTypedHint": "It could not be looked up in the recording. You can save it as you typed it; it will say that it was not checked."
+  },
+  "debateFix": {
+    "open": "This isn't what we argued",
+    "title": "What did you really argue about?",
+    "addTitle": "What did you argue about?",
+    "add": "Add a debate that is missing",
+    "was": "The recap said: {{question}} → {{outcome}}",
+    "hint": "Write it in your own words, in English or Spanish: what the question was, what each of you said and what you decided.",
+    "placeholder": "We argued whether the removal had already resolved. If it was still on the stack, Swan Song could counter it.",
+    "notUnderstood": "No rules question was found in that text. Say what you were not sure about.",
+    "then": "After you confirm it, Claude checks it against the official rules.",
+    "accept": "That was it",
+    "saving": "Saving…",
+    "never": "This debate never happened",
+    "undo": "Undo this change",
+    "addedBy": "added by {{player}}",
+    "followed": "updated after a fix by {{player}}",
+    "stale": "A play in this debate was fixed, so the old ruling no longer counts. Check it with the rules again."
   },
   "tell": {
     "open": "Tell it what really happened",
@@ -2562,6 +2622,13 @@
     "nothing": "No line or log entry matches this part. It is the AI's own summary.",
     "partEditedBy": "{{player}} changed this part.",
     "partEdited": "A player changed this part.",
-    "partWas": "The AI had written: {{text}}"
+    "partWas": "The AI had written: {{text}}",
+    "basis": {
+      "heard": "That was heard in the recording.",
+      "fits": "Nothing in the recording said otherwise.",
+      "insisted": "It is not what was heard: the player insisted.",
+      "memory": "From memory: it was not checked against the recording.",
+      "unchecked": "It was not checked against the recording."
+    }
   }
 }
