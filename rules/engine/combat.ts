@@ -29,6 +29,7 @@ import { evalAmount } from './conditions';
 import type { Amount } from '../behaviour/types';
 import { modifyDamage, numberedShields, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
+import { askKey, type Ask } from '../stack/ask';
 import { excessDamage, lifelinkGain } from './excess';
 import { permanentQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
@@ -1120,6 +1121,12 @@ export function damageWords(l: { source: string; to: DamageTo; amount: number; k
   }
 }
 
+/** The same line as data (rules/stack/ask.ts). */
+export function damageAsk(l: Pick<DamageLine, 'source' | 'to' | 'amount' | 'kind'>, name: (iid: string) => string, seatName: (seat: SeatId) => string): Ask {
+  const to = 'seat' in l.to ? seatName(l.to.seat) : name(l.to.iid);
+  return askKey(l.kind === 'unblocked' ? 'dealsUnblocked' : l.kind === 'trample' ? 'tramplesOver' : 'deals', { card: name(l.source), x: l.amount, to });
+}
+
 /**
  * Combat damage for this step (510.2: all at once), from `damagePlan`. `assign` holds the
  * divisions the players chose (510.1c-d); without one the preset applies.
@@ -1195,7 +1202,7 @@ function shieldSplits(view: EngineView, lines: DamageLine[], ctx: Ctx, replace: 
       const whom = 'seat' in to ? seatName(view, to.seat) : ctx.name(to.iid);
       const who = seatName(view, affected);
       const parts = g.lines.map((i) => ({ id: String(i), label: `${ctx.name(lines[i].source)} (${lines[i].amount} damage)` }));
-      const a = view.table.players[affected] && !view.table.players[affected].lost ? replace.choose?.({ kind: 'divide', seat: affected, total, parts, preset, split: true, text: `${who}: ${g.name} prevents the next ${total} damage to ${whom}, and ${sum} is dealt at once — how much of each source's damage does it prevent? (615.7)` }) : undefined;
+      const a = view.table.players[affected] && !view.table.players[affected].lost ? replace.choose?.({ kind: 'divide', seat: affected, total, parts, preset, split: true, text: `${who}: ${g.name} prevents the next ${total} damage to ${whom}, and ${sum} is dealt at once — how much of each source's damage does it prevent? (615.7)`, ask: askKey('preventSplit', { card: g.name, x: total, whom, sum }) }) : undefined;
       const ok = Array.isArray(a) && a.length === g.lines.length && a.every((n, j) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= lines[g.lines[j]].amount) && (a as number[]).reduce((x, n) => x + n, 0) === total;
       const split = ok ? (a as number[]) : preset;
       if (!ok) replace.notes.push(`${g.name}: ${total} of the damage to ${whom} prevented, from ${g.lines.map((i, j) => `${ctx.name(lines[i].source)} ${split[j]}`).join(', ')} — ${who} chooses which damage it prevents (615.7)`);

@@ -41,10 +41,10 @@ const SAID: [string, string][] = [
 ];
 const bare = (s: string) => plainWords(s).slice('You: '.length);
 
-it('every key has a sentence here, and each sentence is read as its own key', () => {
+it('each sentence is read as its own key, and each key has its words', () => {
   expect(SAID.map(([, s]) => askOf(bare(s))?.key)).toEqual(SAID.map(([k]) => k));
-  const keys = Object.keys(en.table.askq).filter((k) => !['and', 'or', 'opt', 'w', 'cost', 'from'].includes(k) && !k.endsWith('_one'));
-  expect(SAID.map(([k]) => k).sort()).toEqual(keys.sort());
+  // (The engine sends more of them as data only: askEngine.test.ts.)
+  expect(Object.keys(en.table.askq)).toEqual(expect.arrayContaining(SAID.map(([k]) => k)));
 });
 
 it('in English nothing changes: word for word the engine\'s sentence', () => {
@@ -138,7 +138,7 @@ it('costs: known pieces in the language, joined; anything unknown keeps the engi
   expect(costInWords('pay {2} and 2 life')).toEqual({ words: '{2} and 2 life', act: false });
   await inSpanish(() => {
     expect(costInWords('{2} and 2 life')).toEqual({ words: '{2} y 2 vidas', act: false });
-    expect(costInWords('sacrifice a land')).toEqual({ words: 'sacrificar un terreno', act: true });
+    expect(costInWords('sacrifice a land')).toEqual({ words: 'sacrificar una tierra', act: true });
     expect(costInWords('{1} and exile a red card')).toEqual({ words: '{1} and exile a red card', act: false });
   });
 });

@@ -27,6 +27,7 @@ import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
 import { customTokenDef } from '@/game/actions';
 import { publicName } from '@/game/faceDown';
+import { askKey, kindOf, word } from '../stack/ask';
 
 export type KeywordAbility = Extract<Ability, { kind: 'keyword' }>;
 
@@ -522,7 +523,7 @@ function devourEvents(
       return !!o && o.controller === me.controller && new RegExp(`\\b${quality}\\b`, 'i').test(o.typeLine);
     });
     if (!among.length) continue;
-    const a = ctx.choose({ kind: 'choose_objects', seat: me.controller, among, min: 0, max: among.length, none: 'Sacrifice nothing', text: `${table.players[me.controller]?.name}: devour ${param} — as ${name} enters, sacrifice which ${quality}s? It enters with ${n} +1/+1 counter${n === 1 ? '' : 's'} for each (702.82a)` });
+    const a = ctx.choose({ kind: 'choose_objects', seat: me.controller, among, min: 0, max: among.length, none: 'Sacrifice nothing', text: `${table.players[me.controller]?.name}: devour ${param} — as ${name} enters, sacrifice which ${quality}s? It enters with ${n} +1/+1 counter${n === 1 ? '' : 's'} for each (702.82a)`, ask: askKey('devour', { x: param, card: name, n, kind: kindOf(quality, true) }) });
     const picks = [...new Set((Array.isArray(a) ? (a as string[]) : []).filter((x) => among.includes(x)))];
     if (!picks.length) continue;
     for (const x of picks) { gone.add(x); out.push({ type: 'move', seat: table.cards[x].owner, iids: [x], to: 'graveyard', sacrifice: true }); }
@@ -553,7 +554,7 @@ export function keywordEntryEvents(
   if (!ctx.choose || !ctx.overlayOut) { ctx.notes.push(`${name}: riot${times > 1 ? ` (${times} times, 702.136b)` : ''} — it enters with your choice of a +1/+1 counter or haste${times > 1 ? ', chosen for each' : ''}: do it by hand (702.136a)`); return devoured; }
   let counters = 0, haste = false;
   for (let k = 1; k <= times; k++) {
-    const a = ctx.choose({ kind: 'choose_option', seat: me.controller, options: ['A +1/+1 counter', 'Haste'], text: `${table.players[me.controller]?.name}: riot${times > 1 ? ` (${k} of ${times})` : ''} — ${name} enters with a +1/+1 counter or with haste? (702.136a)` });
+    const a = ctx.choose({ kind: 'choose_option', seat: me.controller, options: ['A +1/+1 counter', 'Haste'], text: `${table.players[me.controller]?.name}: riot${times > 1 ? ` (${k} of ${times})` : ''} — ${name} enters with a +1/+1 counter or with haste? (702.136a)`, ask: askKey(times > 1 ? 'riotOf' : 'riot', { card: name, ...(times > 1 ? { k, of: times } : {}) }), optionAsks: [askKey('opt.plusCounter'), askKey('opt.haste')] });
     if (Number(a) === 1) haste = true; else counters++;
   }
   if (haste) ctx.overlayOut.push({ type: 'effect', effect: { kind: 'grant', iid, keywords: ['haste'], until: 'permanent', by: me.controller, turn: table.turn, source: iid } });
@@ -722,7 +723,7 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     if (!src || h.zoneNow(src) !== 'battlefield') return;
     if (!spec) return h.manual(`champion ${e.param}: sacrifice it unless you exile another ${e.param} you control (it returns when this leaves the battlefield)`);
     const among = h.table.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== src && h.zoneNow(x) === 'battlefield' && h.fits(x, { ...spec, controller: 'you' }, h.me));
-    const a = among.length ? h.ask({ kind: 'choose_objects', seat: h.me, among, min: 0, max: 1, none: `Sacrifice ${cardName(h, src)}`, text: `${seatName(h, h.me)}: champion ${e.param} — exile which one? (It returns when ${cardName(h, src)} leaves the battlefield.)` }) : [];
+    const a = among.length ? h.ask({ kind: 'choose_objects', seat: h.me, among, min: 0, max: 1, none: `Sacrifice ${cardName(h, src)}`, text: `${seatName(h, h.me)}: champion ${e.param} — exile which one? (It returns when ${cardName(h, src)} leaves the battlefield.)`, ask: askKey('champion', { x: e.param ?? '', card: cardName(h, src) }) }) : [];
     if (a === undefined) return h.manual(`champion ${e.param}: sacrifice it unless you exile another ${e.param} you control`);
     const pick = (a as string[]).find((x) => among.includes(x));
     if (!pick) { h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true }); h.moved[src] = 'graveyard'; return; }
@@ -744,7 +745,7 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     const adds = (e.param ?? '').trim().replace(/\.$/, '').match(/^add ((?:\{[WUBRGC]\})+)$/i);
     if (adds) {
       const made = Array.from({ length: n }, () => adds[1].toUpperCase().match(/\{[^}]+\}/g) ?? []).flat();
-      const yes = h.ask({ kind: 'pay', seat: h.me, costs: `add ${made.join('')}`, text: `${seatName(h, h.me)}: cumulative upkeep — add ${made.join('')} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)` });
+      const yes = h.ask({ kind: 'pay', seat: h.me, costs: `add ${made.join('')}`, text: `${seatName(h, h.me)}: cumulative upkeep — add ${made.join('')} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)`, ask: askKey('upkeepAdd', { mana: made.join(''), card: cardName(h, src), n }) });
       if (yes === undefined) return h.manual(`cumulative upkeep: add ${made.join('')} or sacrifice ${cardName(h, src)}`);
       if (yes === true) { (h.out.mana ??= []).push({ seat: h.me, effect: { kind: 'add_mana', produces: made } as never }); return; }
       h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [src], to: 'graveyard', sacrifice: true });
@@ -759,6 +760,7 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     const paid = h.payment(h.me, total, {
       costs: words, buys: { pay: false, words: `sacrifice ${cardName(h, src)}`, say: { do: 'sacrificed', name: cardName(h, src) } },
       text: `${seatName(h, h.me)}: cumulative upkeep — pay ${words} for ${cardName(h, src)} (${n} age counter${n === 1 ? '' : 's'}), or sacrifice it (702.24a)`,
+      ask: askKey('upkeepPay', { cost: { en: words, costs: total.every((c) => c.kind === 'mana') ? [{ kind: 'mana', mana: total.map((c) => (c as { mana: string }).mana).join('') }] : total }, card: cardName(h, src), n }),
     });
     if (paid === undefined) return h.manual(`cumulative upkeep: pay ${words} or sacrifice ${cardName(h, src)}`);
     if (paid) return;
@@ -770,7 +772,7 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
   madness(e, _i, h) {
     const src = h.item.source.iid;
     if (!src || h.zoneNow(src) !== 'graveyard') return;
-    const a = h.ask({ kind: 'pay', seat: h.me, costs: e.param ?? '', text: `${seatName(h, h.me)}: madness — cast ${cardName(h, src)} for ${e.param}? (702.35a)` });
+    const a = h.ask({ kind: 'pay', seat: h.me, costs: e.param ?? '', text: `${seatName(h, h.me)}: madness — cast ${cardName(h, src)} for ${e.param}? (702.35a)`, ask: askKey('madness', { card: cardName(h, src), cost: e.param ?? '' }) });
     if (a === undefined) return h.manual(`madness: you may cast ${cardName(h, src)} for ${e.param}`);
     if (a === true) (h.out.casts ??= []).push({ seat: h.me, iid: src, info: { alt: 'madness', from: 'graveyard' } });
   },
@@ -804,7 +806,7 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
     const n = Number(e.param ?? 1);
     const src = h.item.source.iid;
     const here = !!src && h.zoneNow(src) === 'battlefield';
-    const a = here ? h.ask({ kind: 'choose_option', seat: h.me, options: [`Put ${n} +1/+1 counter${n === 1 ? '' : 's'} on ${cardName(h, src!)}`, `Create ${n} 1/1 Servo${n === 1 ? '' : 's'}`], text: `${seatName(h, h.me)}: fabricate ${n} (702.123a)` }) : 1;
+    const a = here ? h.ask({ kind: 'choose_option', seat: h.me, options: [`Put ${n} +1/+1 counter${n === 1 ? '' : 's'} on ${cardName(h, src!)}`, `Create ${n} 1/1 Servo${n === 1 ? '' : 's'}`], text: `${seatName(h, h.me)}: fabricate ${n} (702.123a)`, ask: askKey('fabricate', { x: n }), optionAsks: [askKey('opt.countersOn', { n, card: cardName(h, src!) }), askKey('opt.servos', { n })] }) : 1;
     if (a === undefined) return h.manual(`fabricate ${n}: put ${n} +1/+1 counters on it, or create ${n} 1/1 colorless Servo artifact creature tokens`);
     if (a === 0 && here) h.out.tableEvents.push({ type: 'counter', seat: h.me, iid: src!, kind: '+1/+1', delta: n });
     else h.mintTokens(h.me, customTokenDef({ name: SERVO.name, power: '1', toughness: '1', colors: [], typeLine: 'Token Artifact Creature — Servo' }), n);
@@ -833,7 +835,7 @@ const ACTIONS: Record<string, (e: KeywordEffect, i: number, h: KeywordHelpers) =
       // "that player or a planeswalker they control": asked when they have one.
       const walkers = h.table.players.flatMap((p) => p.zones.battlefield).filter((x) => h.table.cards[x]?.controller === seat && /\bplaneswalker\b/i.test(h.ctx.charsOf?.(x)?.typeLine ?? h.table.defs[h.table.cards[x].defId]?.typeLine ?? ''));
       const options = [`A copy attacking ${seatName(h, seat)}`, ...walkers.map((x) => `A copy attacking ${cardName(h, x)}`), 'No copy'];
-      const a = h.ask({ kind: 'choose_option', seat: h.me, options, text: `${seatName(h, h.me)}: myriad — create a token copy of ${cardName(h, src)} attacking ${seatName(h, seat)}? (702.116a)` });
+      const a = h.ask({ kind: 'choose_option', seat: h.me, options, text: `${seatName(h, h.me)}: myriad — create a token copy of ${cardName(h, src)} attacking ${seatName(h, seat)}? (702.116a)`, ask: askKey('myriad', { card: cardName(h, src), whom: seatName(h, seat) }) });
       if (a === undefined) return h.manual('myriad: for each other opponent, you may create a token copy of it tapped and attacking them; exile the tokens at end of combat');
       const k = Number(a);
       if (k >= options.length - 1) continue;

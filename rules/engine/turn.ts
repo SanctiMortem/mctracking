@@ -26,6 +26,7 @@ import { combatDamage, declareAttackers, declareBlockers, needsSecondDamageStep,
 import { applyStack, type StackState } from '../stack/stack';
 import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
 import { liveStatics } from './statics';
+import { askKey } from '../stack/ask';
 import { untapDuring } from './restrictions';
 
 export const MAX_HAND_SIZE = 7; // 402.2
@@ -279,7 +280,7 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         } else {
           return {
             step, seat, newTurn, tableEvents: [], overlayEvents: [], manual, gameEvents: [], problems: [], warnings: [],
-            question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} — your maximum hand size is ${limit.max}${limit.why.length ? ` (${limit.why.join(', ')})` : ''} (514.1)` },
+            question: { kind: 'choose_objects', seat, among: hand, min: extra, max: extra, text: `${table.players[seat].name}: discard ${extra} — your maximum hand size is ${limit.max}${limit.why.length ? ` (${limit.why.join(', ')})` : ''} (514.1)`, ask: askKey(limit.why.length ? 'handSizeWhy' : 'handSize', { name: extra, max: limit.max ?? 0, ...(limit.why.length ? { why: limit.why.join(', ') } : {}) }) },
           };
         }
       }

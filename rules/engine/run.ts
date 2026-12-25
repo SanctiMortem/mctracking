@@ -31,6 +31,7 @@ import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
+import { askKey, word } from '../stack/ask';
 import { ageOf, carryMarks, fillMarks, sameMarks } from '../stack/parts';
 import { ascended, grantedListeners } from './keywordAbilities';
 import { enchantSpec } from './catalog';
@@ -227,7 +228,7 @@ function regenerate(events: TableEvent[], view: EngineView, notes: string[], beh
     const c = view.table.cards[iid];
     const who = view.table.players[c.controller]?.name;
     const options = [`Regenerate ${publicName(view.table, iid)} (tapped, out of combat)`, `${publicName(view.table, armors[0])} is destroyed instead (umbra armor)`];
-    const a = choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${publicName(view.table, iid)} would be destroyed — a regeneration shield and umbra armor both replace that; which applies? (616.1)` });
+    const a = choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${publicName(view.table, iid)} would be destroyed — a regeneration shield and umbra armor both replace that; which applies? (616.1)`, ask: askKey('regenerateOrArmor', { card: publicName(view.table, iid) }), optionAsks: [askKey('opt.regenerate', { card: publicName(view.table, iid) }), askKey('opt.umbra', { card: publicName(view.table, armors[0]) })] });
     if (a === undefined) notes.push(`${publicName(view.table, iid)}: its regeneration shield was used; ${who} could have had ${publicName(view.table, armors[0])} destroyed instead (umbra armor, 616.1)`);
     return a === 1;
   };
@@ -299,7 +300,7 @@ function enchantPlayers(out: Settled, behaviourOf: BehaviourOf, choose?: (q: Que
     let seat = among[0];
     if (among.length > 1) {
       if (!choose) continue;
-      const a = choose({ kind: 'choose_objects', seat: c.controller, among: among.map((x) => `p${x}`), min: 1, max: 1, text: `${out.table.players[c.controller]?.name}: ${publicName(out.table, iid)} — which ${kind} does it enchant? (303.4f)` }) as string[];
+      const a = choose({ kind: 'choose_objects', seat: c.controller, among: among.map((x) => `p${x}`), min: 1, max: 1, text: `${out.table.players[c.controller]?.name}: ${publicName(out.table, iid)} — which ${kind} does it enchant? (303.4f)`, ask: askKey(kind === 'player' ? 'enchantPlayer' : 'enchantOpponent', { card: publicName(out.table, iid) }) }) as string[];
       const n = Number((a?.[0] ?? '').slice(1));
       if (among.includes(n)) seat = n;
     }
@@ -962,7 +963,7 @@ export function settle(
       if (p.kind === 'player_loses' && playerCant({ table: out.table, overlay: out.overlay }, behaviourOf, p.seat, ['lose'])) continue;
       if (p.kind === 'legend_rule' && options.choose) {
         const who = out.table.players[p.controller]?.name;
-        const a = options.choose({ kind: 'choose_objects', seat: p.controller, among: p.iids, min: 1, max: 1, text: `${who}: the legend rule (704.5j). Keep which ${p.name}? The others go to the graveyard` }) as string[];
+        const a = options.choose({ kind: 'choose_objects', seat: p.controller, among: p.iids, min: 1, max: 1, text: `${who}: the legend rule (704.5j). Keep which ${p.name}? The others go to the graveyard`, ask: askKey('legend', { card: p.name }) }) as string[];
         const keep = (a ?? []).find((x) => p.iids.includes(x)) ?? p.iids[p.iids.length - 1];
         decided.push({ type: 'move', seat: p.controller, iids: p.iids.filter((x) => x !== keep), to: 'graveyard' });
         out.sba.push(p);
@@ -970,7 +971,7 @@ export function settle(
         if (declined.has(p.iid)) continue;
         const who = out.table.players[p.owner]?.name;
         const name = out.table.defs[out.table.cards[p.iid]?.defId]?.name ?? 'your commander';
-        const a = options.choose({ kind: 'may', seat: p.owner, text: `${who}: move ${name} from your ${p.from} to the command zone? (903.9a)` });
+        const a = options.choose({ kind: 'may', seat: p.owner, text: `${who}: move ${name} from your ${p.from} to the command zone? (903.9a)`, ask: askKey('commandFrom', { card: name, zone: word(p.from) }) });
         if (a === false) { declined.add(p.iid); continue; }
         decided.push(...(p.events ?? []));
         out.sba.push(p);

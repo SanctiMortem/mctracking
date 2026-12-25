@@ -174,7 +174,8 @@ describe('judge sim findings', () => {
     // A reveal land's prompt: before the reveal, nothing names the hand's cards to the others.
     g.act(0, { kind: 'play_land', seat: 0, iid: g.hand(0, 'Grove') });
     const ana = snapOf(g.view(1));
-    expect(JSON.stringify(ana)).not.toMatch(/"Swamp"|Murder/);
+    // (The question's data says what Grove itself asks for, as its sentence does: "a Forest or Swamp card", its public words.)
+    expect(JSON.stringify(ana, (k, v) => (k === 'subtypes' ? undefined : v))).not.toMatch(/"Swamp"|Murder/);
     expect(JSON.stringify(ana.pending ?? {})).not.toMatch(new RegExp(g.hand(0, 'Swamp')));
   });
 

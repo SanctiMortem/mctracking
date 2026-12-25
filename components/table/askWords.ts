@@ -2,17 +2,10 @@
  * What the rules engine says, in a player's words — changed only as it is DRAWN. The engine's own text
  * stays as it is in the state: the computer player reads it (rules/ai), and so do the logs.
  */
-import { type Ask, askOf, renderAsk } from './askData';
+import { type Ask, askOf, askTitle, plainWords, renderAsk } from './askData';
 import { tw } from './words';
 
-/** "(603.3b)", ", 508.1h)": rule numbers are for us, not for the player. Other words in the brackets stay. */
-export function plainWords(text: string): string {
-  const N = '\\d{3}(?:\\.\\d+[a-z]*)?';
-  return text
-    .replace(new RegExp(`\\s*\\((?:${N})(?:,\\s*${N})*\\)`, 'g'), '')
-    .replace(new RegExp(`,\\s*${N}(?=[,)])`, 'g'), '')
-    .trim();
-}
+export { plainWords };
 
 export type AskKind = 'attack' | 'block' | 'other';
 
@@ -41,7 +34,7 @@ const SHAPES: [RegExp, string][] = [
 
 /** "You: attack Computer with which creatures?" → "Which creatures attack Computer?". `you`: this phone's seat's name. `ask`: the question as data, when the engine sent it (askData.ts). */
 export function askWords(text: string, you?: string, ask?: Ask | null): string {
-  const sent = ask ? renderAsk(ask) : null;
+  const sent = ask ? askTitle(ask) : null;
   if (sent) return sent;
   let s = plainWords(text);
   // A declaration the rules refused is asked again with why in front: "Not allowed: … . You: attack with …".
