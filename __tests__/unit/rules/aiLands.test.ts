@@ -79,6 +79,23 @@ describe('PC-73: a land that is a creature is worth a land', () => {
   });
 });
 
+describe('PC-75: removal with only its own to hit', () => {
+  it('their one creature has shroud: not cast; without shroud, cast on it', () => {
+    const g = scene(['Slay'], ['Forest', 'Pup'], ['Ghost']);
+    expect(ai(g).decide(viewFor(g.t, 0))).toMatchObject({ kind: 'pass' });
+    const h = scene(['Slay'], ['Forest', 'Pup'], ['Bruiser']);
+    expect(ai(h).decide(viewFor(h.t, 0))).toMatchObject({ kind: 'cast', iid: h.hand('Slay') });
+  });
+  it('"you may destroy target creature" with only its own: no', () => {
+    const g = scene(['Slayer'], ['Forest', 'Pup'], []);
+    expect(ai(g).decide(viewFor(g.t, 0))).toMatchObject({ kind: 'pass' });
+    g.act({ kind: 'cast', seat: 0, iid: g.hand('Slayer') });
+    expect(turn(g).some((a) => a.kind === 'answer' && a.answer === false)).toBe(true);
+    expect(g.field('Slayer')).toHaveLength(1);
+    expect(g.field('Pup')).toHaveLength(1);
+  });
+});
+
 describe('PC-74: 733.3, a loop with a choice in it', () => {
   it('"you may return it" that dies at once every time is declined after a few rounds, and the turn goes on', () => {
     // Whenever another creature you control dies, you may return it face down, a Forest: a 1/1 here, and under −2/−2 it dies again.

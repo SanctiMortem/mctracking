@@ -121,6 +121,9 @@ export function refusalKey(a: RulesAction): string {
   return a.kind === 'cast' ? `cast:${a.iid}` : a.kind === 'activate' ? `act:${a.iid}:${a.index}` : a.kind === 'play_land' ? `land:${a.iid}${a.face ? `:${a.face}` : ''}` : a.kind;
 }
 
+/** What each target of a spell or ability may be now (targetCheck). */
+type LegalTargets = NonNullable<ReturnType<typeof targetCheck>['legal']>;
+
 /** Paying life for mana stops when it would leave less than this. */
 const SAFE_LIFE = 5;
 
@@ -391,9 +394,6 @@ export class AiPlayer implements Opponent {
     return b;
   }
 
-  /** How much a permanent matters (to kill theirs, or to keep ours). */
-  value(view: TableState, chars: CharsOf, iid: string): number {
-    const c = view.cards[iid];
   /** What a land that is a creature is worth to a player as a land, dying in combat or given up: more while they have few, or (its own) while its hand asks for more. */
   private landKeep(view: TableState, seat: SeatId): number {
     const m = this.memoFor(view);
@@ -406,6 +406,9 @@ export class AiPlayer implements Opponent {
     return worth;
   }
 
+  /** How much a permanent matters (to kill theirs, or to keep ours). */
+  value(view: TableState, chars: CharsOf, iid: string): number {
+    const c = view.cards[iid];
     if (!c) return 0;
     const ch = chars(iid);
     const def = view.defs[c.defId];
@@ -1159,9 +1162,32 @@ export class AiPlayer implements Opponent {
     try { return targetSideProblem(targetSlots(effects), effects, this.uctx(view, sourceIid)); } catch { return null; }
   }
 
+  /** The same, asked of what the engine lets it target now: a creature of theirs with shroud or hexproof is no target at all. */
+  private wrongSide(view: TableState, effects: Effect[], legal: LegalTargets): string | null {
+    const mine = (i: string) => (/^p\d+$/.test(i) ? i === `p${this.seat}` : view.cards[i]?.controller === this.seat);
+    for (const l of legal) {
+      if (l.min <= 0 || !l.among.length || !l.among.every((i) => /^p\d+$/.test(i) || view.players.some((p) => p.zones.battlefield.includes(i)))) continue;
+      const e = effects[l.effectIndex] as (Effect & { what?: ObjectSpec; to?: ObjectSpec }) | undefined;
+      const pol = e ? polarity(e) : null;
+      if (pol === 'harm' && e?.what?.controller !== 'you' && e?.to?.controller !== 'you' && l.among.every(mine)) return 'its only legal targets are mine (harmful)';
+      if (pol === 'help' && e?.what?.controller !== 'opponent' && !l.among.some(mine)) return 'its only legal targets are an opponent\u2019s (helpful)';
+    }
+    return null;
+  }
+
   private idle(view: TableState, effects: Effect[], sourceIid: string | null, costs?: Cost[], seat: SeatId = this.seat): string | null {
     const r = usefulNow(effects, this.uctx(view, sourceIid, costs, seat));
     return !r.useful ? r.why : seat === this.seat && this.pointlessCounters(view, effects) ? 'nothing uses those counters' : null;
+  }
+
+  /** The "you may" being asked as something resolves (a "may" effect or an optional trigger) is harmful, and every target it was given is one of its own permanents: their name, or null. */
+  private aimedAtOwn(view: TableState, s: RulesSnapshot): string | null {
+    const p = s.pending;
+    const item = p?.kind === 'resolve' ? s.stack.items.find((i) => i.id === p.itemId) : undefined;
+    if (!item || p?.kind !== 'resolve' || p.answers.length || item.controller !== this.seat || !item.effects[0] || polarity(item.effects[0].kind === 'may' ? item.effects[0].effects[0] : item.effects[0]) !== 'harm') return null;
+    const aims = Object.values(item.targets ?? {}).flat(), given = aims.flatMap((x) => ('iid' in x ? [x.iid] : []));
+    if (!given.length || given.length < aims.length || !given.every((i) => view.cards[i]?.controller === this.seat)) return null;
+    return given.map((i) => this.nameOf(view, i)).join(', ');
   }
 
   /** The "you may" questions answered yes this turn: the table each time, and which stack items asked. */
@@ -1368,7 +1394,10 @@ export class AiPlayer implements Opponent {
         // 601.2c: a required target with no legal choice now (Vendetta with no nonblack creature, Vandalblast with no
         // artifact of theirs): the engine would refuse the cast. (An alternative cost without targets is weighed below.)
         const spellIndex = this.bOf(view, iid)?.faces[0]?.abilities.findIndex((a) => a.kind === 'spell') ?? -1;
-        if (spellIndex >= 0 && !planAlt && targetCheck(ev.table, this.behaviourOf, this.seat, iid, 0, spellIndex).problem) { no('no legal target'); continue; }
+        const aims = spellIndex >= 0 && !planAlt ? targetCheck(ev.table, this.behaviourOf, this.seat, iid, 0, spellIndex) : null;
+        if (aims?.problem) { no('no legal target'); continue; }
+        const wrong = aims?.legal ? this.wrongSide(view, this.spellEffects(view, iid), aims.legal) : null;
+        if (wrong) { no(wrong); continue; }
         // Every effect has nothing to act on now ("put a counter on each creature you control" with none): not cast.
         const idle = this.idle(view, effects, iid);
         if (idle) { no(`would do nothing: ${idle}`); continue; }
@@ -1376,7 +1405,7 @@ export class AiPlayer implements Opponent {
         const side = planAlt ? null : this.sideProblem(view, effects, iid);
         if (side) { no(side); continue; }
         const finish = this.finishes(view, effects, iid);
-        const problem = finish === null ? this.badRemoval(view, chars, effects, iid, landCount) : null;
+        const problem = finish === null ? this.badRemoval(view, chars, effects, iid, landCount, aims?.legal) : null;
         // Worse than nothing for it all told (it gives up more than it gets).
         if (finish === null && worthOf(effects, this.wctx(view, iid)) < 0) { no('it costs more than it brings'); continue; }
         if (finish !== null) {
@@ -1484,7 +1513,7 @@ export class AiPlayer implements Opponent {
    * Why a removal spell isn't worth its card now: nothing of theirs it would really remove, or only something so small
    * that a better target can be expected (a full hand, a long game or low life takes what there is). Null: go ahead.
    */
-  private badRemoval(view: TableState, chars: CharsOf, effects: Effect[], iid: string, landCount: number): string | null {
+  private badRemoval(view: TableState, chars: CharsOf, effects: Effect[], iid: string, landCount: number, /** What its targets may be, as the engine sees it. */ legal?: LegalTargets): string | null {
     let slots: ReturnType<typeof targetSlots>;
     try { slots = targetSlots(effects).filter((sl) => sl.kind === 'object' && !!sl.spec && polarity(effects[sl.effectIndex]) === 'harm' && (!sl.spec.zone || sl.spec.zone === 'battlefield')); } catch { return null; }
     if (!slots.length) return null;
@@ -1497,7 +1526,7 @@ export class AiPlayer implements Opponent {
       const e = effects[sl.effectIndex];
       const cx = this.uctx(view, iid);
       for (const i of fitting(sl.spec!, cx)) {
-        if (view.cards[i]?.controller === this.seat || this.warded(view, chars, i, spare)) continue;
+        if (view.cards[i]?.controller === this.seat || this.warded(view, chars, i, spare) || (legal && !legal.some((l) => l.effectIndex === sl.effectIndex && l.among.includes(i)))) continue;
         // "… if its mana value is 2 or less": what it does to this one (nothing harmful: no target for it).
         const acts = actsOn(e, i, cx);
         if (!acts.some((y) => polarity(y) === 'harm')) continue;
@@ -1681,7 +1710,10 @@ export class AiPlayer implements Opponent {
         if (idle) { this.note(key, 'activate', iid, `would do nothing good: ${idle}`); continue; }
         // (After the cheaper checks.) Timing, and 602.2b: a required target with no legal choice (Pendelhaven with no 1/1): the engine would refuse it.
         const legal = (this.memoFor(view).legal ??= new Map());
-        if (!legal.has(key)) legal.set(key, !timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: c.faceIndex }) && !targetCheck(ev.table, this.behaviourOf, this.seat, iid, c.faceIndex, index).problem);
+        if (!legal.has(key)) {
+          const aims = timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: c.faceIndex }) ? null : targetCheck(ev.table, this.behaviourOf, this.seat, iid, c.faceIndex, index);
+          legal.set(key, !!aims && !aims.problem && !(aims.legal && this.wrongSide(view, a.effects, aims.legal)));
+        }
         if (!legal.get(key)) continue;
         // Before the spells, mana goes only to abilities that make mana, find a land or draw cards; the rest wait
         // until nothing is left to cast (step 5).
@@ -1947,6 +1979,8 @@ export class AiPlayer implements Opponent {
         // Its own creatures aren't tapped for an effect on an opponent's turn, while they may have to block.
         if (about && about.controller === this.seat && view.activeSeat !== this.seat && about.effects.some((e) => e.kind === 'tap' && e.what.controller === 'you' && e.what.quantifier !== 'this')) { set('no (my creatures may have to block)'); return false; }
         // "(You then do it by hand)": nobody does it for the computer, and what it would replace is lost.
+        const own = this.aimedAtOwn(view, s);
+        if (own) { set(`no (it would hit my own ${own})`); return false; }
         const round = this.goingRound(view, s, q.text);
         if (round) { set(`no (${round})`); return false; }
         if (/\bby hand\b/i.test(q.text)) { set('no (the engine can\u2019t do it for me)'); return false; }

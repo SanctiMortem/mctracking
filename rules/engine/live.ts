@@ -1855,7 +1855,7 @@ class Live {
    * put on the stack now (a required target with no legal choice; a modal one with fewer choosable modes than it
    * needs), or null. Also the modes that can't be chosen, each with why. For the computer and the pay sheet.
    */
-  targetCheck(seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string> } {
+  targetCheck(seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string>; legal?: { effectIndex: number; min: number; among: string[] }[] } {
     const card = this.table.cards[iid];
     const b = card ? this.behaviourOf(card.copyOf ?? card.defId) : null;
     const ab = b?.faces[face]?.abilities[index];
@@ -1868,12 +1868,14 @@ class Live {
       return { problem: free < Math.max(1, modal.min) ? this.noModesWhy(unavailable) : null, unavailable };
     }
     const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid: iid, controller: seat, targets: {} }), id: '__check' } as StackItem;
+    const legal: { effectIndex: number; min: number; among: string[] }[] = [];
     for (const slot of targetSlots(item.effects)) {
-      if (slot.kind === 'player' || slot.min <= 0) continue;
-      const n = this.candidatesOf(item, slot).length;
+      if (slot.kind === 'player') continue;
+      const among = this.candidatesOf(item, slot), n = among.length;
+      legal.push({ effectIndex: slot.effectIndex, min: slot.min, among });
       if (n < slot.min) return { problem: n ? `it needs ${slot.min} legal targets and there ${n === 1 ? 'is' : 'are'} only ${n} (601.2c)` : 'no legal target for it (601.2c)', unavailable: {} };
     }
-    return { problem: null, unavailable: {} };
+    return { problem: null, unavailable: {}, legal };
   }
 
   private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo): Record<string, string> {
@@ -4845,7 +4847,7 @@ function untouched(table: TableState): boolean {
  * legal choice now (601.2c, 602.2b), and which of its modes can't be chosen (700.2a). Pure; nothing is applied.
  * `face`/`index`: the ability (a spell's own `spell` ability for a card in hand). No engine running: nothing known.
  */
-export function targetCheck(table: TableState, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string> } {
+export function targetCheck(table: TableState, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face: number, index: number): { problem: string | null; unavailable: Record<string, string>; /** What each of its targets may legally be now, shroud, hexproof and protection counted (not worked out for modes). */ legal?: { effectIndex: number; min: number; among: string[] }[] } {
   const snap = snapshotOf(table);
   if (!snap) return { problem: null, unavailable: {} };
   try { return new Live(table, snap, behaviourOf).targetCheck(seat, iid, face, index); } catch { return { problem: null, unavailable: {} }; }
