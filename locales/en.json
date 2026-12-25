@@ -905,7 +905,6 @@
       "lifeNow": "life {{n}}",
       "tapHint": "Tap a row to see the card",
       "fold": "Fold the combat display",
-      "show": "Show combat",
       "chip": "{{n}} to {{name}} · {{from}} → {{to}}",
       "willTake": "will take {{n}}",
       "chipDone": "{{n}} to {{name}} · life {{to}}",
@@ -1172,7 +1171,6 @@
       "cards": "{{n}} cards",
       "zones": "Zones",
       "zonesLabel": "Your zones: library {{library}}, graveyard {{graveyard}}, exile {{exile}}. Show them",
-      "stackTab": "Stack · {{n}} ›",
       "stackOpen": "The stack, {{n}} on it: open the list",
       "stackMenu": "Stack and history",
       "stackMenuHint": "what is on it, what resolved, what the engine left to you",
@@ -1689,13 +1687,16 @@
       "requiredOff": "Required · tap to pick",
       "attackYou": "Must attack you"
     },
-    "stackOrder": {
-      "line": "{{n}}. {{name}} · {{kind}} · {{who}}",
-      "spell": "spell",
-      "ability": "ability",
-      "trigger": "trigger",
-      "you": "you",
-      "more": "+{{n}} more below"
+    "split": {
+      "handle": "Line between the boards",
+      "handleHint": "Drag it to give a board more room. Double tap: back to automatic",
+      "glance": "{{name}}: {{up}} of {{creatures}} creatures untapped, {{landsUp}} of {{lands}} lands untapped",
+      "attacked": "Attacked",
+      "toPick": "{{n}} you can pick here",
+      "showLarge": "Shows this board large",
+      "foot": "{{landsUp}}/{{lands}} lands",
+      "empty": "Nothing on the battlefield yet",
+      "zones": "{{name}}: library, graveyard, exile and commander"
     },
     "board": {
       "fresh": "New",
@@ -1708,8 +1709,8 @@
       "toAct": ", to act",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "whole": "See the whole table",
-      "home": "Back to your board"
+      "home": "Back to your board",
+      "both": "Show both boards whole"
     },
     "ninjutsu": {
       "hint": "{{cost}} · return an unblocked attacker to your hand; this enters tapped and attacking",
@@ -1763,11 +1764,8 @@
     },
     "stackTop": {
       "you": "you",
-      "triggered": "triggered ability",
-      "ability": "ability",
       "resolving": "Resolving…",
-      "waiting": "Waiting to resolve",
-      "fold": "Fold the stack display"
+      "waiting": "Waiting to resolve"
     },
     "ask": {
       "attackWho": "Which creatures attack {{name}}?",
@@ -1984,6 +1982,30 @@
       "title": "Life and poison",
       "life": "Life",
       "poison": "Poison"
+    },
+    "event": {
+      "answerOrPass": "answer or pass",
+      "waitingFor": "waiting for {{name}}",
+      "youCast": "You cast it",
+      "theyCast": "{{name}} casts it",
+      "died": "{{name}} died",
+      "entered": "{{name}} entered",
+      "attacked": "{{name}} attacked",
+      "cast": "{{name}} was cast",
+      "so": "{{cause}}, so {{what}}",
+      "loseLife": "you lose {{n}} life ({{from}} → {{to}})",
+      "gainLife": "you gain {{n}} life ({{from}} → {{to}})",
+      "getsThrough": "You take {{n}} ({{from}} → {{to}})",
+      "nothingThrough": "Nothing gets through",
+      "andMore": "{{names}} and {{n}} more",
+      "tapCombat": "Tap to see the combat",
+      "quiet": "Nothing for you to do yet",
+      "quietMine": "Nothing is waiting",
+      "log": "Log ›",
+      "logOpen": "Open the log",
+      "stack": "Stack {{n}} ›",
+      "showCard": "Show the card",
+      "showCombat": "Show the combat"
     },
     "feed": {
       "someone": "Someone",
@@ -2833,9 +2855,6 @@
         "controllerLeft": "its controller left the game",
         "ownerLeft": "its owner left the game"
       },
-      "folded": "Stack: {{name}}",
-      "onIt": "On the stack: {{what}}",
-      "onItShow": "On the stack: {{what}}. Show",
       "tap": "Tap {{name}}",
       "tapSub": "Just tap it, or use an ability that taps it",
       "noAbility": "no ability",

@@ -1,7 +1,7 @@
 /**
  * One rule for everything that floats on the table (Gabo, 2026-12-24: "allow to tap outside the card or popup menus
  * to close them, or collapse them"): a tap outside it closes it, or folds it where a small form is its natural
- * state (the stack card, the combat lines, a reveal). Sheets do the same with the dimmed layer behind them.
+ * state (the combat lines, a reveal). Sheets do the same with the dimmed layer behind them.
  *
  * On the table there is NO layer to catch the tap: one left mounted, unseen, would eat every touch (the stuck
  * taps of the same day). The board only listens as touches bubble through it: what floats marks a touch on itself,

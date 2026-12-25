@@ -1,10 +1,11 @@
 /**
- * Table games: the other players' plays slide in for ~2.5 s ("Ana cast", "Ana played", "Ana's
+ * Table games: the other players' plays come up on the line above the buttons ("Ana cast", "Ana played", "Ana's
  * trigger"), one card each (a spell resolving isn't shown twice), face-down cards by words only.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { PlayFeed, playsBetween, usePlayFeed } from '@/components/table/PlayFeed';
+import { EventLine } from '@/components/table/EventLine';
+import { playsBetween, usePlayFeed } from '@/components/table/PlayFeed';
 import type { TableState } from '@/game';
 import { apply } from '@/game';
 import { LiveTable } from '../rules/liveTable';
@@ -36,7 +37,7 @@ describe('what the other players just did', () => {
     expect(playsBetween(t3, g.t)).toEqual([{ id: expect.any(String), iid: null, caption: 'Ana played a face-down card' }]);
   });
 
-  it('the pop-up fades after ~2.5 s; tapping it opens the card', () => {
+  it('on the line above the buttons; tapping it opens the card; another turn and it is no longer the news', () => {
     jest.useFakeTimers();
     const g = new LiveTable(CARDS, [[], ['Bear']]);
     g.t = { ...g.t, activeSeat: 1 };
@@ -47,14 +48,15 @@ describe('what the other players just did', () => {
     const open = jest.fn();
     function Harness({ state }: { state: TableState }) {
       const [plays, drop] = usePlayFeed(state, true);
-      return <PlayFeed state={state} plays={plays} onDone={drop} onOpen={open} />;
+      return <EventLine state={state} plays={plays} onPlayDone={drop} onCard={open} onStack={() => {}} onLog={() => {}} onCombat={() => {}} />;
     }
     const { rerender } = render(<Harness state={before} />);
     rerender(<Harness state={after} />);
-    fireEvent.press(screen.getByLabelText('Ana cast Bear'));
+    fireEvent.press(screen.getByLabelText(/^Ana cast Bear\./));
     expect(open).toHaveBeenCalled();
     act(() => { jest.advanceTimersByTime(3200); });
-    expect(screen.queryByLabelText('Ana cast Bear')).toBeNull();
+    rerender(<Harness state={{ ...after, activeSeat: 0, turn: after.turn + 1 }} />);
+    expect(screen.queryByText('Ana cast Bear')).toBeNull();
     jest.useRealTimers();
   });
 });

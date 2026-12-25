@@ -905,7 +905,6 @@
       "lifeNow": "vida {{n}}",
       "tapHint": "Toca una fila para ver la carta",
       "fold": "Plegar el combate",
-      "show": "Ver el combate",
       "chip": "{{n}} a {{name}} · {{from}} → {{to}}",
       "willTake": "recibirá {{n}}",
       "chipDone": "{{n}} a {{name}} · vida {{to}}",
@@ -1172,7 +1171,6 @@
       "cards": "{{n}} cartas",
       "zones": "Zonas",
       "zonesLabel": "Tus zonas: biblioteca {{library}}, cementerio {{graveyard}}, exilio {{exile}}. Mostrarlas",
-      "stackTab": "Pila · {{n}} ›",
       "stackOpen": "La pila, {{n}} en ella: abrir la lista",
       "stackMenu": "Pila e historial",
       "stackMenuHint": "lo que hay, lo que se resolvió, lo que el motor te dejó",
@@ -1689,13 +1687,16 @@
       "requiredOff": "Obligatoria · tócala para elegirla",
       "attackYou": "Debe atacarte"
     },
-    "stackOrder": {
-      "line": "{{n}}. {{name}} · {{kind}} · {{who}}",
-      "spell": "hechizo",
-      "ability": "habilidad",
-      "trigger": "disparada",
-      "you": "tú",
-      "more": "+{{n}} más abajo"
+    "split": {
+      "handle": "Línea entre los tableros",
+      "handleHint": "Arrástrala para dar más espacio a un tablero. Doble toque: vuelve a automático",
+      "glance": "{{name}}: {{up}} de {{creatures}} criaturas enderezadas, {{landsUp}} de {{lands}} tierras enderezadas",
+      "attacked": "Lo atacan",
+      "toPick": "{{n}} que puedes elegir aquí",
+      "showLarge": "Muestra este tablero en grande",
+      "foot": "{{landsUp}}/{{lands}} tierras",
+      "empty": "Todavía no tiene nada en el campo de batalla",
+      "zones": "{{name}}: biblioteca, cementerio, exilio y comandante"
     },
     "board": {
       "fresh": "Nueva",
@@ -1708,8 +1709,8 @@
       "toAct": ", le toca actuar",
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
-      "whole": "Ver toda la mesa",
-      "home": "Volver a tu mesa"
+      "home": "Volver a tu mesa",
+      "both": "Ver los dos tableros completos"
     },
     "ninjutsu": {
       "hint": "{{cost}} · devuelve a tu mano un atacante no bloqueado; esta entra girada y atacando",
@@ -1763,11 +1764,8 @@
     },
     "stackTop": {
       "you": "tú",
-      "triggered": "habilidad disparada",
-      "ability": "habilidad",
       "resolving": "Resolviendo…",
-      "waiting": "Esperando a resolverse",
-      "fold": "Ocultar la pila"
+      "waiting": "Esperando a resolverse"
     },
     "ask": {
       "attackWho": "¿Qué criaturas atacan a {{name}}?",
@@ -1984,6 +1982,30 @@
       "title": "Vida y veneno",
       "life": "Vida",
       "poison": "Veneno"
+    },
+    "event": {
+      "answerOrPass": "responde o pasa",
+      "waitingFor": "esperando a {{name}}",
+      "youCast": "La lanzas tú",
+      "theyCast": "La lanza {{name}}",
+      "died": "{{name}} murió",
+      "entered": "{{name}} entró",
+      "attacked": "{{name}} atacó",
+      "cast": "Se lanzó {{name}}",
+      "so": "{{cause}}: {{what}}",
+      "loseLife": "pierdes {{n}} de vida ({{from}} → {{to}})",
+      "gainLife": "ganas {{n}} de vida ({{from}} → {{to}})",
+      "getsThrough": "Recibes {{n}} ({{from}} → {{to}})",
+      "nothingThrough": "No pasa nada de daño",
+      "andMore": "{{names}} y {{n}} más",
+      "tapCombat": "Toca para ver el combate",
+      "quiet": "Todavía no te toca nada",
+      "quietMine": "No hay nada pendiente",
+      "log": "Registro ›",
+      "logOpen": "Abrir el registro",
+      "stack": "Pila {{n}} ›",
+      "showCard": "Ver la carta",
+      "showCombat": "Ver el combate"
     },
     "feed": {
       "someone": "Alguien",
@@ -2833,9 +2855,6 @@
         "controllerLeft": "su controlador salió de la partida",
         "ownerLeft": "su propietario salió de la partida"
       },
-      "folded": "Pila: {{name}}",
-      "onIt": "En la pila: {{what}}",
-      "onItShow": "En la pila: {{what}}. Mostrar",
       "tap": "Girar {{name}}",
       "tapSub": "Solo gírala, o usa una habilidad que la gire",
       "noAbility": "sin habilidad",

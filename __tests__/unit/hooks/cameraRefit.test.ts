@@ -3,9 +3,7 @@
  * The camera keeps the part of the table the player chose and fits that same part on every resize:
  * shrink and grow back lands exactly where it was, however many times.
  */
-jest.mock('react-native-reanimated', () => ({}));
-jest.mock('react-native-gesture-handler', () => ({}));
-import { fitTo, viewBox } from '@/components/table/TableCamera';
+import { fitTo, viewBox } from '@/components/table/cameraMath';
 
 describe('the camera on a resize', () => {
   it('fitting the chosen part into a shorter view and back gives the same view', () => {

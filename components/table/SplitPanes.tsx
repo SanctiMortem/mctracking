@@ -1,0 +1,131 @@
+/**
+ * The split table's two panes and the line between them (splitLayout.ts has the rules). The finger moves the line on
+ * the UI thread: the panes and both cameras follow it there, and React hears only where it was left, so a drag draws
+ * no card again.
+ *
+ * The handle's gesture is a plain pan with a distance, like every other on this table: never `manualActivation`
+ * (DragLayer.tsx: it left every button in the app dead on iOS).
+ */
+import { type ReactNode, useEffect, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+
+import { Z } from './layers';
+import { tableStyles } from './Sheet';
+import { type Axis, clampLine } from './splitLayout';
+import { refit } from './cameraMath';
+import type { Camera } from './TableCamera';
+import { tw } from './words';
+
+const MOVE_MS = 260;
+/** A screen reader's swipe on the handle moves the line this much of the table. */
+const A11Y_STEP = 0.1;
+
+export function SplitPanes({ axis, size, share, theirs, mine, cameras, onHold, onAuto }: {
+  axis: Axis;
+  /** The table's size in points. */
+  size: { width: number; height: number };
+  /** Their part of it. */
+  share: number;
+  theirs: ReactNode;
+  mine: ReactNode;
+  cameras: { theirs: Camera; mine: Camera };
+  /** Dragged and let go: their part now. */
+  onHold: (share: number) => void;
+  /** Double tap: back to where the table would put it. */
+  onAuto: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const across = axis === 'x';
+  const span = across ? size.width : size.height;
+  const other = across ? size.height : size.width;
+  const at = clampLine(share * span, span);
+  const pos = useSharedValue(at);
+  const from = useSharedValue(at);
+  const held = useSharedValue(false);
+
+  // A new place from the rules glides there; a new size of the table (a banner, a rotation) is simply taken.
+  const last = useMemo(() => ({ span, other, axis }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const same = last.span === span && last.other === other && last.axis === axis;
+    Object.assign(last, { span, other, axis });
+    if (held.value) return;
+    pos.value = same ? withTiming(at, { duration: MOVE_MS }) : at;
+  }, [at, span, other, axis, last, pos, held]);
+
+  const { tx: ax, ty: ay, scale: as, vw: aw, vh: ah, intent: ai } = cameras.theirs;
+  const { tx: bx, ty: by, scale: bs, vw: bw, vh: bh, intent: bi } = cameras.mine;
+  useAnimatedReaction(
+    () => pos.value,
+    (now, before) => {
+      if (before === null || now === before || span <= 0) return;
+      refit({ tx: ax, ty: ay, scale: as, vw: aw, vh: ah, intent: ai }, across ? now : other, across ? other : now);
+      refit({ tx: bx, ty: by, scale: bs, vw: bw, vh: bh, intent: bi }, across ? span - now : other, across ? other : span - now);
+    },
+    [span, other, across],
+  );
+
+  const gesture = useMemo(() => {
+    const pan = Gesture.Pan()
+      .minDistance(4)
+      .maxPointers(1)
+      .onStart(() => { from.value = pos.value; held.value = true; })
+      .onUpdate((e) => { pos.value = clampLine(from.value + (across ? -e.translationX : e.translationY), span); })
+      .onEnd((_e, success) => { if (success && span > 0) runOnJS(onHold)(pos.value / span); })
+      // Taken away half-way (a call, a second finger): it goes back.
+      .onFinalize((_e, success) => { held.value = false; if (!success) pos.value = withTiming(at, { duration: MOVE_MS }); });
+    const twice = Gesture.Tap().numberOfTaps(2).onEnd((_e, success) => { if (success) runOnJS(onAuto)(); });
+    return Gesture.Race(pan, twice);
+  }, [across, span, at, pos, from, held, onHold, onAuto]);
+
+  const theirStyle = useAnimatedStyle(() => (across ? { width: pos.value } : { height: pos.value }));
+  const mineStyle = useAnimatedStyle(() => (across ? { right: pos.value } : { top: pos.value }));
+  const lineStyle = useAnimatedStyle(() => (across ? { right: pos.value - 1 } : { top: pos.value - 1 }));
+  const step = (d: number) => span > 0 && onHold(clampLine((share + d) * span, span) / span);
+  return (
+    <View style={StyleSheet.absoluteFill} testID="split-table">
+      <Animated.View style={[styles.pane, across ? styles.theirsX : styles.theirsY, theirStyle]} testID="pane-theirs">{theirs}</Animated.View>
+      <Animated.View style={[styles.pane, styles.mine, mineStyle]} testID="pane-mine">{mine}</Animated.View>
+      <Animated.View style={[styles.line, across ? styles.lineX : styles.lineY, lineStyle]} pointerEvents="box-none">
+        <GestureDetector gesture={gesture}>
+          <View
+            style={[styles.grab, across && styles.grabX]}
+            testID="split-handle"
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={tw('split.handle')}
+            accessibilityHint={tw('split.handleHint')}
+            accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
+            onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'activate' ? onAuto() : step(e.nativeEvent.actionName === 'increment' ? A11Y_STEP : -A11Y_STEP))}
+          >
+            <View style={[styles.handle, across && styles.handleX]}>
+              <View style={[styles.rib, across && styles.ribX]} />
+              <View style={[styles.rib, across && styles.ribX]} />
+            </View>
+          </View>
+        </GestureDetector>
+      </Animated.View>
+    </View>
+  );
+}
+
+const createStyles = tableStyles((T) => ({
+  pane: { position: 'absolute' as const, overflow: 'hidden' as const },
+  theirsY: { left: 0, right: 0, top: 0 },
+  theirsX: { right: 0, top: 0, bottom: 0 },
+  mine: { left: 0, right: 0, top: 0, bottom: 0 },
+  line: { position: 'absolute' as const, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, zIndex: Z.splitLine },
+  lineY: { left: 0, right: 0, height: 2 },
+  lineX: { top: 0, bottom: 0, width: 2 },
+  // The finger's room is larger than the handle, and stays in the middle: the cards beside it keep their taps.
+  grab: { width: 84, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const },
+  grabX: { width: 40, height: 84 },
+  handle: { width: 44, height: 18, borderRadius: 9, backgroundColor: T.accent, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
+  handleX: { width: 18, height: 44, flexDirection: 'row' as const },
+  rib: { width: 16, height: 2, borderRadius: 1, backgroundColor: T.onAccent },
+  ribX: { width: 2, height: 16 },
+}));
