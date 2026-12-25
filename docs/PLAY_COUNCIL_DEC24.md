@@ -101,6 +101,9 @@ Same deals before (`464d3c5`) and after (`2bb3ff7`: this branch with develop `a9
 | PC-72 | Counted its own tapped creatures as blockers for the next turn | fixed |
 | PC-70 | Paying for a hideaway card that was played already, or a land it can't play now | fixed; a condition that is false was skipped already |
 | PC-71 | Lands and nothing else: cards its plan holds, mana that costs a life never counted, +1/−1 Equipment never cast, Atla attacking instead of making an Egg, a kicker it can't pay | fixed; the audit's `no_development` counts it |
+| PC-73 (computer) | Lands that are creatures (Life and Limb) sent to attack and block as if worth nothing | fixed: weighed as lands (`landKeep`), risked only to win or stay alive |
+| PC-74 (computer) | Yes for ever to a "you may" that changes nothing (Yedora, Life and Limb, their Elesh Norn) | fixed: no after three rounds (733.3), or a hundred times in a turn |
+| PC-75 (computer) | Removal cast with only its own creature as a legal target (shroud on theirs) | fixed: asks the engine for the legal targets; modal spells not covered |
 
 **Ninjutsu, from the owner's game** ("the bot had the chance to do a ninjutsu to a 5/5 dragon that was unblocked and didn't").
 Rebuilt with the real cards, since his game wasn't saved. The computer most likely never weighed it properly: it compared power
