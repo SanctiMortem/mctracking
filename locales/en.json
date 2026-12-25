@@ -1917,6 +1917,7 @@
       "leaveHint": "come back later",
       "manaHint": "tap your sources for mana"
     },
+    "net": { "waiting": "Something is waiting", "show": "Show it" },
     "newGame": {
       "title": "Start a new game?",
       "sub": "This game (turn {{n}}) is lost.",

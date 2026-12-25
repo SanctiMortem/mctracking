@@ -91,7 +91,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const contentW = pad * 2 + fanW;
   const mid = (ids.length - 1) / 2;
 
-  // The hand scrolls by its own gestures, not a scroll view (HandTrack.tsx, dragIntent.ts handIntent).
+  // The hand scrolls by its own gestures, not a scroll view (HandTrack.tsx, dragIntent.ts handStart).
   const trackW = Math.max(contentW, screenW);
   const hand = useHandScroll(trackW, screenW);
   const handScroll = hand.scroll;

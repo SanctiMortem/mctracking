@@ -4,7 +4,7 @@
  * Why: react-native-gesture-handler's ScrollView never lets go once it starts (disallowInterruption),
  * and on iOS it starts on movement in any direction, so it raced every card's drag: a sideways swipe
  * sometimes became a drag, and a drag out of the hand was cancelled half-way (its drop targets popped
- * up and vanished). Now each card's own gesture decides scroll or drag (dragIntent.ts handIntent) and
+ * up and vanished). Now each card's own gesture decides scroll or drag (dragIntent.ts handStart) and
  * moves `offset`; this track's pan only takes swipes that start beside the cards, and waits for a card.
  */
 import { type ReactNode, useCallback, useEffect, useMemo } from 'react';

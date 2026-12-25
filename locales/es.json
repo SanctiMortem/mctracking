@@ -1917,6 +1917,7 @@
       "leaveHint": "puedes volver después",
       "manaHint": "gira tus fuentes de maná"
     },
+    "net": { "waiting": "Hay algo esperando", "show": "Mostrarlo" },
     "newGame": {
       "title": "¿Empezar otra partida?",
       "sub": "Esta partida (turno {{n}}) se pierde.",

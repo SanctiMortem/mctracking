@@ -166,3 +166,18 @@ Tests (`rules game table hooks i18n`): 3,057 passed, 4 failed. One was a test of
 and passing. Three are time limits on a machine that other sessions were loading: `rulesBoard`'s first test (passes with
 a longer limit), `soloResume` "offers Resume game" and `allWillBeOne`'s 120 triggers. All three also miss their limits on
 the code from before this branch. TypeScript: 23 errors, the known baseline, none in the files changed here.
+
+## Follow-up, same day: stuck taps, bigger cards, land piles
+
+- **Stuck taps** (cards drag, buttons don't answer). Most likely cause: every card's drag used the gesture library's
+  `manualActivation`. On iOS that adds a hidden recognizer; left unfinished, it blocks every button in the app while
+  gestures go on (react-native-gesture-handler #2885; replaced under a finger whenever a card redraws, #4520, fixed
+  after our 2.30.1). Not reproduced on a device. No table gesture uses it any more (`DragLayer.tsx`, `dragIntent.ts`),
+  and `touchNet.test.tsx` keeps it so.
+- **Safety net** (`touchWatch.ts`, `useTouchNet.ts`): dead buttons make the board be drawn anew; a sheet or question
+  that counts as open but is not on screen shows the pill "Something is waiting: Show it". Both leave a line in
+  "Copy the game state" (`touches`).
+- **Layout** (`fieldLayout.ts`): drawing only, saved positions are unchanged. Empty lines collapse, long ones wrap at the
+  length that makes the cards largest, the camera follows the board until the player moves it.
+- **Land piles** fan downward; tapped copies lie turned beside them (partly behind on short screens). One tap on a basic
+  or piled land taps it for mana, on a tapped one untaps it (taking the mana back if nothing happened since); hold to open.

@@ -8,6 +8,7 @@ import type { TableState } from '@/game';
 import type { LogLine } from '@/hooks/useGoldfish';
 import { aiStalls } from '@/hooks/useAiOpponent';
 import { stallReport } from '@/rules/ai/driver';
+import { touchReports } from './touchWatch';
 
 export function gameStateText(state: TableState, log: LogLine[], aiSeat: number | null): string {
   const head = {
@@ -15,6 +16,7 @@ export function gameStateText(state: TableState, log: LogLine[], aiSeat: number 
     copiedAt: new Date().toISOString(),
     waiting: stallReport(state, aiSeat ?? 1, null),
     stalls: aiStalls(),
+    touches: touchReports(),
     log: log.slice(-40).map((l) => `T${l.turn} ${l.text}`),
   };
   return JSON.stringify({ ...head, state });

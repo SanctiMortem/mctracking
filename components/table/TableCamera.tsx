@@ -12,6 +12,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler';
+import { noteCardTouch } from './touchWatch';
 import Animated, {
   type SharedValue,
   runOnJS,
@@ -71,8 +72,10 @@ export interface Camera {
    * again, so the view always comes back to it.
    */
   intent: SharedValue<Intent | null>;
+  /** The camera shows a player's whole board and stays with it as cards come and go; off once the player moves it. */
+  follow: SharedValue<boolean>;
   /** Move so `box` (world units) fills the view. */
-  fit: (box: Box, animated?: boolean, extra?: Insets) => void;
+  fit: (box: Box, animated?: boolean, extra?: Insets, follow?: boolean) => void;
   /** A point in the view (not the window) → world units. */
   toWorld: (x: number, y: number) => { x: number; y: number };
   zoomBy: (factor: number) => void;
@@ -114,15 +117,17 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
   const minScale = useSharedValue(0.05);
   const touched = useSharedValue(false);
   const intent = useSharedValue<Intent | null>(null);
+  const follow = useSharedValue(true);
   const insetsRef = useRef(insets);
   insetsRef.current = insets;
   const worldRef = useRef(world);
   worldRef.current = world;
 
   const fit = useCallback(
-    (box: Box, animated = true, extra?: Insets) => {
+    (box: Box, animated = true, extra?: Insets, stay = false) => {
       if (vw.value <= 0 || vh.value <= 0) return;
       if (animated) touched.value = true;
+      follow.value = stay;
       const inset = { ...insetsRef.current, ...extra };
       intent.value = { x: box.x, y: box.y, width: box.width, height: box.height, inset };
       const { scale: s, tx: x, ty: y } = fitTo(box, vw.value, vh.value, MAX_SCALE, inset);
@@ -136,7 +141,7 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
         ty.value = y;
       }
     },
-    [scale, tx, ty, vw, vh, touched, intent],
+    [scale, tx, ty, vw, vh, touched, intent, follow],
   );
 
   const toWorld = useCallback(
@@ -149,6 +154,7 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
       const cx = vw.value / 2;
       const cy = vh.value / 2;
       touched.value = true;
+      follow.value = false;
       const s0 = scale.value;
       const s = clampWorklet(s0 * factor, minScale.value, MAX_SCALE);
       // Instant: a second press mid-animation would read a half-way value.
@@ -157,12 +163,12 @@ export function useCamera(world: { width: number; height: number }, insets?: Ins
       ty.value = cy - ((cy - ty.value) * s) / s0;
       intent.value = viewBox(tx.value, ty.value, s, vw.value, vh.value);
     },
-    [scale, tx, ty, vw, vh, minScale, touched, intent],
+    [scale, tx, ty, vw, vh, minScale, touched, intent, follow],
   );
 
   return useMemo(
-    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, fit, toWorld, zoomBy }),
-    [tx, ty, scale, vw, vh, minScale, touched, intent, fit, toWorld, zoomBy],
+    () => ({ tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, toWorld, zoomBy }),
+    [tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit, toWorld, zoomBy],
   );
 }
 
@@ -179,7 +185,7 @@ interface ViewportProps {
 }
 
 export function TableViewport({ camera, world, home, viewRef, onLayout, children, overlay }: ViewportProps) {
-  const { tx, ty, scale, vw, vh, minScale, touched, intent, fit } = camera;
+  const { tx, ty, scale, vw, vh, minScale, touched, intent, follow, fit } = camera;
   const ww = world.width;
   const wh = world.height;
   const homeRef = useRef(home);
@@ -211,7 +217,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       if (!touched.value) {
         // Not moved by the player yet: always show their board, whatever
         // size the view settles at (first layouts can be transient).
-        fit(homeRef.current, false);
+        fit(homeRef.current, false, undefined, true);
       } else if (oldW > 0 && oldH > 0 && (oldW !== width || oldH !== height)) {
         // The view changed size (rotation, the hand opening or closing, a bar appearing): show the
         // part of the table the player chose again, so shrinking and growing back lands where it was.
@@ -243,6 +249,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       .maxPointers(1)
       .onStart(() => {
         touched.value = true;
+        follow.value = false;
         startX.value = tx.value;
         startY.value = ty.value;
       })
@@ -259,6 +266,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       .onTouchesDown((e) => {
         fingers.value = e.numberOfTouches;
         fingersAt.value = Date.now();
+        if (e.numberOfTouches === 1) runOnJS(noteCardTouch)();
       })
       .onTouchesMove((e) => {
         fingers.value = e.numberOfTouches;
@@ -275,6 +283,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       })
       .onStart((e) => {
         touched.value = true;
+        follow.value = false;
         startS.value = scale.value;
         // The world point under the fingers stays under the fingers.
         startWX.value = (e.focalX - tx.value) / scale.value;
@@ -299,10 +308,11 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
         const h = homeSV.value;
         const homeScale = Math.min(MAX_SCALE, vw.value / h.width, vh.value / h.height);
         if (scale.value > homeScale * 1.3) {
-          runOnJS(fit)(h);
+          runOnJS(fit)(h, true, undefined, true);
           return;
         }
         // Zoom in 2.5× on the tapped spot.
+        follow.value = false;
         const s0 = scale.value;
         const s = clampWorklet(s0 * 2.5, minScale.value, MAX_SCALE);
         const wx = (e.x - tx.value) / s0;
@@ -317,7 +327,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
       gesture: Gesture.Race(doubleTap, Gesture.Simultaneous(pan, pinch)),
       blockable: [pan, doubleTap] as GestureType[],
     };
-  }, [tx, ty, scale, vw, vh, minScale, clampPan, fit, homeSV, startX, startY, startS, startWX, startWY, intent, fingers, fingersAt]);
+  }, [tx, ty, scale, vw, vh, minScale, clampPan, fit, homeSV, startX, startY, startS, startWX, startWY, intent, follow, fingers, fingersAt]);
   const fingersValue = useMemo(() => ({ n: fingers, at: fingersAt }), [fingers, fingersAt]);
 
   // Mouse wheel / trackpad zoom on web, centred on the pointer.
@@ -329,6 +339,7 @@ export function TableViewport({ camera, world, home, viewRef, onLayout, children
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       touched.value = true;
+      follow.value = false;
       const r = node.getBoundingClientRect();
       const px = e.clientX - r.left;
       const py = e.clientY - r.top;
