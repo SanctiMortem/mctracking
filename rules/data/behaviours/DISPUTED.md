@@ -6,7 +6,7 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (234)
+## Blocked on vocabulary (222)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
@@ -14,7 +14,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Nicol Bolas, the Ravager // Nicol Bolas, the Arisen** — all but the bottom card of a library
 - **Seize the Spotlight** — all opponents choose first, then effects grouped by choice
 - **Lifestream's Blessing** — amount locked in as the spell was cast
-- **Kalain, Reclusive Painter** — amount of mana from a Treasure spent to cast a spell
 - **Priest of Forgotten Gods** — any number of target players
 - **Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel** — as this transforms (not a trigger)
 - **Invasion of Ikoria // Zilortha, Apex of Ikoria** — assign combat damage as though unblocked
@@ -28,8 +27,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Birgi, God of Storytelling // Harnfel, Horn of Bounty** — boast twice each turn
 - **Unable to Scream** — cant action: be turned face up
 - **Case of the Locked Hothouse** — Case solved state
-- **Chandra, Acolyte of Flame** — cast a card now paying its costs
-- **Conduit of Worlds** — cast a card now paying its costs
 - **Detective's Phoenix** — cast from graveyard only with a named keyword cost
 - **Exploration Broodship** — cast permission with added non-mana cost
 - **The Black Gate** — choose a player with the most life
@@ -43,7 +40,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Kroxa, Titan of Death's Hunger** — condition "it escaped"; players who did not discard a nonland card this way
 - **Spinerock Knoll** — condition on damage dealt to a player this turn
 - **Locke, Treasure Hunter** — condition on what was milled this way; cast only one spell from among those cards
-- **Elegy Acolyte** — condition: a spell was warped this turn
 - **Sting, the Glinting Dagger** — condition: blocking or blocked by a creature of a given subtype
 - **Kodama of the East Tree** — condition: not put onto the battlefield by this ability
 - **Tataru Taru** — condition: not the event player's own turn
@@ -79,7 +75,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Vraska, Betrayal's Sting** — counters up to a total (difference of amounts)
 - **Lethal Scheme** — creatures that convoked this spell
 - **Angel's Grace** — damage cannot reduce life total below 1
-- **Hawkeye, Young Avenger** — damage increased by a computed amount
 - **Myr Battlesphere** — damage to the player or planeswalker this is attacking
 - **Summon: Fenrir** — delayed 'next spell you cast this turn' trigger; that permanent enters with an extra counter
 - **Magus Lucea Kane** — delayed trigger that expires at end of turn
@@ -99,7 +94,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Uro, Titan of Nature's Wrath** — escaped condition
 - **Ram Through** — excess damage redirected to controller
 - **Tree of Perdition** — exchange life total with a stat
-- **Calix, Destiny's Hand** — exile until another target permanent leaves
 - **Twinning Staff** — extra copy when a spell is copied
 - **Lae'zel, Vlaakith's Champion** — extra counters on your permanents or yourself
 - **Cloud, Midgar Mercenary** — extra trigger for own and attached Equipment's abilities
@@ -168,7 +162,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Commander's Plate** — protection from colours outside commander's identity
 - **Devoted Druid** — put a counter on itself as a cost
 - **Mazemind Tome** — put a counter on the source as a cost; state trigger (603.8)
-- **Midnight Crusader Shuttle** — put a permanent already on the battlefield into the attack
 - **The Ozolith** — put the counters a departed object had onto another
 - **Ojer Axonil, Deepest Might // Temple of Power** — raise damage to a minimum amount; condition on damage dealt by your sources this turn
 - **Crystalline Giant** — random counter kind from a list
@@ -212,13 +205,11 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Twinflame** — strive: extra cost per target beyond the first
 - **Bolas's Citadel** — structured alternative cost on casting from a zone (life equal to mana value)
 - **Smuggler's Surprise** — take cards from among the milled cards
-- **Secret Invasion** — target other than the enchanted creature
 - **Great Train Heist** — targeted player must be an opponent (conditional target restriction)
 - **Run Away Together** — targets controlled by different players
 - **Agadeem's Awakening // Agadeem, the Undercrypt** — targets with different mana values
 - **Not Dead After All** — token created attached to an object
 - **Kutzil, Malamet Exemplar** — trigger filtered by power above base power
-- **Karmic Justice** — trigger on a permanent destroyed by an opponent's spell or ability
 - **Archivist of Oghma** — trigger on a player searching their library
 - **Kaya's Ghostform** — trigger on being put into exile
 - **Forsaken Monument** — trigger on tapping for colourless mana

@@ -245,6 +245,8 @@ export interface PlayerEffect {
   nextSpell?: string[];
   /** "Lands you control enter tapped this turn": permanents fitting this (seen from this player) enter tapped while the effect lasts. */
   entersTapped?: import('../behaviour/types').ObjectSpec;
+  /** "If a card would be put into your graveyard this turn, exile it instead": cards fitting this (seen from this player). */
+  exiledInstead?: import('../behaviour/types').ObjectSpec;
 }
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */
@@ -280,6 +282,8 @@ export interface MayPlay {
   byHand?: boolean;
   /** 702.170d: the card became plotted on turn `turn`: its owner may cast it free, at sorcery speed, on a later turn. */
   plotted?: boolean;
+  /** When it was given (the overlay's count): a card that changes zones after that is a new object and loses it (400.7, `newObjects`). */
+  seq?: number;
 }
 
 /** "At the beginning of the next end step, sacrifice it": made by a resolving effect, triggers once later (603.7). */
@@ -289,6 +293,8 @@ export interface Delayed {
   /** The card whose effect made it (for its name; "until this leaves" watches it). */
   source: string | null;
   sourceName: string;
+  /** With `atOnce`, when what it waits for isn't its own permanent ("until target enchantment you control leaves", Calix): the permanent that exiled the cards. `source` is the one watched. */
+  exiledBy?: string | null;
   /** What it is, for its name on the stack and in "order your triggers" ("blitz: sacrifice it"); "delayed" when unset. */
   label?: string;
   event: TriggerEvent;
@@ -565,7 +571,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'memory':
       return { ...o, seq, memory: e.memory };
     case 'may_play':
-      return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), { ...e.grant, ...tiedTo(o, e.grant) }] };
+      return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), { ...e.grant, ...tiedTo(o, e.grant), seq }] };
     case 'may_play_used':
       // "You may play one of those cards": a permission with a limit is used up with the card (the others stay exiled).
     {
@@ -744,6 +750,28 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // 611.2b: "for as long as you control this" ends when that permanent leaves or changes controller.
     ...(o.mayPlay ? { mayPlay: pruneMayPlay(o, o.mayPlay, table, inPlay) } : {}),
     ...(o.mayPlaySpent ? { mayPlaySpent: pruneMayPlay(o, o.mayPlaySpent, table, inPlay) } : {}),
+  };
+}
+
+/**
+ * 400.7, 406.7: `iids` moved on in the events just applied (to another zone, or were exiled again from exile), so what
+ * was tied to the card where it was ends, wherever it is now: a permission to play it (whatever kind: airbend, plot,
+ * warp, an impulse draw, one given by hand), "exiled with" this or that, "exile it until …" (610.3) and rebound. What
+ * the same events gave the new object stays: `before` is the overlay as it was before them. `left`: those of them that were in exile
+ * ("when it dies or is exiled, return it" is about the permanent: it goes on).
+ */
+export function newObjects(o: RulesOverlay, iids: Set<string>, left: Set<string>, before: RulesOverlay): RulesOverlay {
+  if (!iids.size) return o;
+  const grants = (list: MayPlay[]) => list.map((m) => ((m.seq ?? 0) <= before.seq && m.iids.some((x) => iids.has(x)) ? { ...m, iids: m.iids.filter((x) => !iids.has(x)) } : m)).filter((m) => m.iids.length);
+  const old = new Set((before.delayed ?? []).map((d) => d.id));
+  const inExile = (d: Delayed) => d.effects.some((e) => ('from' in e && e.from === 'exile') || ('what' in e && (e.what as { zone?: string } | undefined)?.zone === 'exile'));
+  const lost = (d: Delayed) => old.has(d.id) && d.objects.some((x) => left.has(x)) && inExile(d);
+  return {
+    ...o,
+    ...(o.mayPlay ? { mayPlay: grants(o.mayPlay) } : {}),
+    ...(o.mayPlaySpent ? { mayPlaySpent: grants(o.mayPlaySpent) } : {}),
+    ...(o.exiledWith ? { exiledWith: Object.fromEntries(Object.entries(o.exiledWith).filter(([x, by]) => !(iids.has(x) && before.exiledWith?.[x] === by))) } : {}),
+    ...(o.delayed?.some(lost) ? { delayed: o.delayed.flatMap((d) => { if (!lost(d)) return [d]; const objects = d.objects.filter((x) => !left.has(x)); return objects.length ? [{ ...d, objects }] : []; }) } : {}),
   };
 }
 

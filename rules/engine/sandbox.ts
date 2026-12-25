@@ -415,8 +415,8 @@ export class Sandbox {
  * for every such question (701.59a; a search may always find nothing, 701.19b).
  */
 export function pickWithinTotal(ids: string[], total: ChoiceTotal, max: number, worth: (iid: string) => number = (i) => 1 + (total.of[i] ?? 0)): string[] {
-  const cards = [...new Set(ids)].filter((i) => typeof total.of[i] === 'number' && total.of[i]! >= 0);
-  const mv = (i: string) => Math.floor(total.of[i] as number);
+  const cards = [...new Set(ids)].filter((i) => typeof total.of[i] === 'number');
+  const mv = (i: string) => Math.max(0, Math.floor(total.of[i] as number)); // (a negative power counts as 0: never over the limit)
   const limit = Math.max(0, Math.floor(max));
   if (!limit || !cards.length) return [];
   if (total.op === '>=' || total.op === '>') {
@@ -460,17 +460,26 @@ export function pickWithinTotal(ids: string[], total: ChoiceTotal, max: number, 
   return top?.pick ?? [];
 }
 
+/** Up to `n` of them (at least the question's minimum) that keep to every limit the question states: a plain answer is always a legal one (608.2d). */
+function legalPick(q: Extract<Question, { kind: 'choose_objects' | 'search' }>, n: number): string[] {
+  const key = (x: string) => q.distinct!.of[x] ?? x;
+  const ids = [...new Set(q.among)].filter((x, k, all) => !q.distinct || all.findIndex((y) => key(y) === key(x)) === k);
+  const within = q.total && n > 0 ? pickWithinTotal(ids, q.total, n) : ids.slice(0, n);
+  return within.length >= (q.min ?? 0) ? within : ids.slice(0, q.min ?? 0);
+}
+
 /** Default answers: decline "may", don't pay, choose the first options, scry everything to the bottom. */
 export function defaultAnswer(q: Question): Answer {
   switch (q.kind) {
     case 'may': return false;
     case 'pay': return false;
     // A limit on the whole choice: the least that keeps to it (none, when none is allowed).
+    // `keep`: what isn't chosen is lost, so as much as may be kept.
     // Creatures that must attack or block (508.1d, 509.1c) are the question's own pick.
-    case 'choose_objects': return q.preset?.length && q.preset.length <= q.max && q.preset.length >= q.min && q.preset.every((x) => q.among.includes(x)) ? [...q.preset] : q.total && q.min > 0 ? pickWithinTotal(q.among, q.total, q.max) : q.among.slice(0, q.min);
+    case 'choose_objects': return q.preset?.length && q.preset.length <= q.max && q.preset.length >= q.min && q.preset.every((x) => q.among.includes(x)) ? [...q.preset] : q.plain ? [...q.plain] : legalPick(q, q.keep || (q.total && q.min > 0) ? q.max : q.min);
     case 'order_library': return { top: [], away: q.cards };
     case 'choose_option': return 0;
-    case 'search': return q.total ? pickWithinTotal(q.among, q.total, q.max) : [...new Set(q.among)].slice(0, q.max);
+    case 'search': return legalPick(q, q.max);
     case 'number': return 0;
     case 'dig': { const top = q.fit.slice(0, q.min); return { top, away: q.cards.filter((c) => !top.includes(c)) }; }
     case 'roll': return 1 + Math.floor(Math.random() * q.sides);

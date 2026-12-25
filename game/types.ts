@@ -321,6 +321,8 @@ export type TableEvent =
       sacrifice?: boolean;
       /** Rules engine: these permanents are being destroyed (701.8): regeneration can replace it; `noRegen`: "can't be regenerated". */
       destroy?: boolean;
+      /** With `destroy`: whose spell or ability destroys them (Karmic Justice). */
+      destroyBy?: SeatId;
       noRegen?: boolean;
       /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
       played?: boolean;

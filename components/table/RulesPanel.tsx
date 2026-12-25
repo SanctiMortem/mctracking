@@ -606,7 +606,7 @@ export function payGroups(state: TableState, sources: ManaSource[], engine?: PtE
   const by = new Map<string, PayGroup>();
   for (const s of [...sources].sort((a, b) => a.rank - b.rank)) {
     const alive = creatureNow(state, s.iid, engine);
-    const makes = s.options?.length ? `opt:${s.options.join('')}:${poolTotal(s.makes)}` : `fix:${MANA_KEYS.map((k) => `${k}${s.makes[k] ?? 0}`).join('')}`;
+    const makes = s.options?.length ? `opt:${s.options.join('')}:${poolTotal(s.makes)}${poolTotal(s.makes) !== (s.makes.any ?? 0) ? `:${s.makes.any ?? 0}` : ''}` : `fix:${MANA_KEYS.map((k) => `${k}${s.makes[k] ?? 0}`).join('')}`;
     const gone = !alive && s.rank >= USED_UP_RANK;
     // Mana with strings attached ("only for artifact spells") never shares a group with plain mana of the same colour.
     const strings = stringsOf(state, s, engine);
@@ -1224,7 +1224,8 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
  */
 /** A choice's total against its limit ("6 or less", "4 or more"). */
 const totalOk = (n: number, op: string, v: number) => (op === '<=' ? n <= v : op === '<' ? n < v : op === '>=' ? n >= v : op === '>' ? n > v : op === '==' ? n === v : n !== v);
-const totalLimitWords = (op: string, v: number) => (op === '<=' ? tw('choice.orLess', { n: v }) : op === '<' ? tw('choice.lessThan', { n: v }) : op === '>=' ? tw('choice.orMore', { n: v }) : op === '>' ? tw('choice.moreThan', { n: v }) : `${op} ${v}`);
+const LIMIT_KEY: Record<string, string> = { '<=': 'most', '<': 'under', '>=': 'least', '>': 'above' };
+const totalLimitWords = (op: string, v: number) => tw(`ask.limit.${LIMIT_KEY[op] ?? 'exact'}`, { n: v });
 
 function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, engine }: {
   ids: string[];
@@ -1379,8 +1380,10 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
   // asks it again: no Cancel. (A move by hand may still go without them.) "Keep this order" is the way out.
   // The same for whatever is asked as the game moves on by itself (a commander that died, 903.9): only what a player chose to do can be dropped.
   const movedOn = pending.kind === 'replay' && ['pass', 'advance', 'answer', 'start', 'resume'].includes(pending.action.kind);
-  const mustOrder = movedOn || (q?.kind === 'order_items' && !q.top && !q.first && !(pending.kind === 'replay' && pending.action.kind === 'manual'));
-  if (visible && lost) return <PlainAnswers mustAnswer={mustOrder && pending.kind === 'replay'} state={state} q={q} text={questionTitle(q, pending.text, me, pending.ask)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
+  const mustOrder = movedOn || (q?.kind === 'order_items' && !q.top && !q.first && !q.newest && !(pending.kind === 'replay' && pending.action.kind === 'manual'));
+  // 603.3d: a trigger's target has to be chosen: nothing to take back.
+  const mustTarget = pending.kind === 'targets' && !pending.back;
+  if (visible && lost) return <PlainAnswers mustAnswer={mustTarget || (mustOrder && pending.kind === 'replay')} mustTarget={mustTarget} state={state} q={q} text={questionTitle(q, pending.text, me, pending.ask)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
   // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
   if (!q) {
     return (
@@ -1401,7 +1404,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     );
   }
   return (
-    <Panel key={rules.promptNonce} minimise visible={visible} title={questionTitle(q, q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top && !q.first)} onClose={() => rules.showPrompt(false)}>
+    <Panel key={rules.promptNonce} minimise visible={visible} title={questionTitle(q, q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top && !q.first && !q.newest)} onClose={() => rules.showPrompt(false)}>
       {about}
       {/* The cards linked to what is asking (the hideaway card its ability plays, the cards exiled with it): one tap shows each. */}
       {ctx?.sourceIid ? <LinkedCards state={state} host={ctx.sourceIid} viewer={SEAT} onOpen={(x) => rules.showPeek({ iid: x })} /> : null}
@@ -1413,8 +1416,10 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
         <>
           {/* Never trapped by a question: the engine picks, or leave it to the players. */}
           {autoWorthIt(q) ? <Row guard label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
-          {/* A spell still being cast: leaving its targets takes it back (601.2), with its mana. A trigger's can't be: that one is done by hand. */}
-          <Row guard label={tw(takenBack ? 'ask.cancelTargets' : 'ask.byHand')} hint={tw(takenBack ? 'ask.cancelTargetsHint' : 'ask.byHandHint')} onPress={cancel} />
+          {/* A spell still being cast: leaving its targets takes it back (601.2), with its mana. A trigger's target has to be chosen. */}
+          {mustTarget
+            ? <Text style={styles.hint} testID="must-target">{mustTargetWords(q)}</Text>
+            : <Row guard label={tw(takenBack ? 'ask.cancelTargets' : 'ask.byHand')} hint={tw(takenBack ? 'ask.cancelTargetsHint' : 'ask.byHandHint')} onPress={cancel} />}
         </>
       )}
     </Panel>
@@ -1479,7 +1484,9 @@ function PlainCardRow({ state, o, onPress, onSee, engine }: { state: TableState;
   );
 }
 
-function PlainAnswers({ mustAnswer, state, q, text, about, answer, cancel, replay, onSee, onAside, engine }: { /** It can't be cancelled: "Choose for me" instead. */ mustAnswer?: boolean; state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; onSee: (iid: string) => void; /** Set it aside to look at the table; Answer brings it back. */ onAside: () => void; engine?: PtEngine }) {
+/** Why a trigger's target question has no way out (603.3d). */
+const mustTargetWords = (q: Question) => tw(q.kind === 'choose_objects' && !q.min ? 'ask.mustTargetNone' : 'ask.mustTarget');
+function PlainAnswers({ mustAnswer, mustTarget, state, q, text, about, answer, cancel, replay, onSee, onAside, engine }: { /** It can't be cancelled: "Choose for me" instead. */ mustAnswer?: boolean; /** …as the target of a triggered ability (603.3d): that is said. */ mustTarget?: boolean; state: TableState; q: Question | undefined; text: string; about: React.ReactNode; answer: (a: Answer) => void; cancel: () => void; replay: boolean; onSee: (iid: string) => void; /** Set it aside to look at the table; Answer brings it back. */ onAside: () => void; engine?: PtEngine }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
@@ -1501,6 +1508,7 @@ function PlainAnswers({ mustAnswer, state, q, text, about, answer, cancel, repla
             ? <PlainCardRow key={i} state={state} o={o as PlainOption & { iid: string }} onPress={() => answer(o.answer)} onSee={() => onSee(o.iid!)} engine={engine} />
             : <Row key={i} label={o.label} onPress={() => answer(o.answer)} />))}
           {q && (!replay || mustAnswer) ? <Row label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null}
+          {mustTarget && q ? <Text style={styles.hint} testID="must-target">{mustTargetWords(q)}</Text> : null}
           {mustAnswer ? null : <Row label={replay ? tw('common.cancel') : tw('ask.byHand')} hint={replay ? undefined : tw('ask.byHandHint')} onPress={cancel} />}
         </ScrollView>
       </View>
@@ -1604,10 +1612,10 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const left = q.items.filter((i) => !picked.includes(i.id));
       return (
         <>
-          <Text style={styles.hint}>{tw(q.top ? 'ask.orderTop' : q.first ? 'sa.firstHint' : 'ask.orderHint')}</Text>
+          <Text style={styles.hint}>{tw(q.top ? 'ask.orderTop' : q.first ? 'sa.firstHint' : q.newest ? 'ask.orderNewest' : 'ask.orderHint')}</Text>
           {q.items.map((i) => {
             const n = picked.indexOf(i.id);
-            return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? tw('choice.topCard') : tw('choice.fromTop', { n: n + 1 })) : q.first ? tw('sa.nth', { n: n + 1 }) : `${tw('choice.nthOnStack', { n: n + 1 })}${n === q.items.length - 1 ? ` · ${tw('choice.resolvesFirst')}` : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
+            return <Row key={i.id} label={i.label} hint={n >= 0 ? (q.top ? (n === 0 ? tw('choice.topCard') : tw('choice.fromTop', { n: n + 1 })) : q.first || q.newest ? tw('sa.nth', { n: n + 1 }) : `${tw('choice.nthOnStack', { n: n + 1 })}${n === q.items.length - 1 ? ` · ${tw('choice.resolvesFirst')}` : ''}`) : undefined} selected={n >= 0} onPress={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id]))} />;
           })}
           <PanelFooter><Row primary label={left.length ? tw(picked.length ? 'ask.keepOrderRest' : 'ask.keepOrder') : tw('common.confirm')} onPress={() => answer([...picked, ...left.map((i) => i.id)])} /></PanelFooter>
         </>
@@ -1644,7 +1652,10 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const total = q.total;
       const sum = total ? picked.reduce((n, id) => n + (total.of[id] ?? 0), 0) : 0;
       const capped = total && (total.op === '<=' || total.op === '<');
-      const over = (id: string) => !!capped && !picked.includes(id) && !totalOk(sum + (total!.of[id] ?? 0), total!.op, total!.value);
+      const over = (id: string) => !!capped && !picked.includes(id) && (total!.of[id] ?? 0) > 0 && !totalOk(sum + (total!.of[id] ?? 0), total!.op, total!.value);
+      const power = total?.stat === 'power';
+      // "With different names", "at most one for each player": one like it is picked already.
+      const twin = (id: string) => !!q.distinct && !picked.includes(id) && picked.some((x) => q.distinct!.of[x] !== undefined && q.distinct!.of[x] === q.distinct!.of[id]);
       const totalBad = !!total && picked.length > 0 && !totalOk(sum, total.op, total.value);
       // Shown greyed out, with why they can't be chosen (creatures that can't block).
       const left = (q.kind === 'choose_objects' && q.left) || {};
@@ -1659,13 +1670,13 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
             </View>
           ) : null}
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? tw('choice.reveal') : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
-          {total ? <Text style={styles.hint} testID="choice-total">{tw(total.stat === 'power' ? 'st2.totalPower' : 'choice.totalMv', { n: sum, limit: totalLimitWords(total.op, total.value) })}</Text> : null}
+          {total ? <Text style={styles.hint} testID="choice-total">{tw(power ? 'ask.totalPower' : 'choice.totalMv', { n: sum, limit: totalLimitWords(total.op, total.value) })}</Text> : null}
           {total && totalBad ? <Text style={[styles.hint, styles.danger]} testID="choice-total-why">{tw(capped || (total.op === '==' && sum > total.value) ? 'st2.totalOver' : 'st2.totalShort')}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
-            {...(capped || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) } : {})}
-            hintOf={(id) => (left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : total && total.of[id] !== undefined ? `${tw(total.stat === 'power' ? 'st2.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
+            {...(capped || q.distinct || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) || twin(id) } : {})}
+            hintOf={(id) => (left[id] ? whyWords(plainWords(left[id])) : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : 'ask.samePlayer') : total && total.of[id] !== undefined ? `${tw(power ? 'ask.power' : 'choice.mv', { n: total.of[id] ?? '?' })}${over(id) ? ` · ${tw('choice.over')}` : ''}${q.kind === 'search' && q.unsure.includes(id) ? ` · ${tw('choice.unsure')}` : ''}` : q.kind === 'search' && q.unsure.includes(id) ? tw('choice.unsure') : undefined)} />
           <NoCast q={q} state={state} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.

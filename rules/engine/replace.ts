@@ -26,7 +26,8 @@ import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
-import type { BehaviourOf, EngineView } from './run';
+import { tableIf, type BehaviourOf, type EngineView } from './run';
+import { stepOf as instructionOf } from '../stack/parts';
 import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
@@ -337,13 +338,24 @@ export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
   const makes = (e: TableEvent) => e.type === 'token_create' || e.type === 'copy';
   if (!events.some(makes)) return { events, overlayEvents };
   const ctx: ReplaceCtx = { view, behaviourOf, notes: [], ...(choose ? { choose } : {}) };
+  // As `replaceEvents` does: each instruction meets the board the ones before it left (608.2c, 614.4). (The instruction
+  // being carried out now has no number yet.)
+  const before: TableEvent[] = [];
+  let step = events.length ? instructionOf(events[0]) : undefined, moved = false;
   const each = (e: TableEvent): TableEvent[] => (e.type === 'token_create' ? Array.from({ length: Math.max(1, e.count) }, () => ({ ...e, count: 1 })) : makes(e) ? [e] : []);
   let next = view.table.nextIid;
   const added: { e: TableEvent; of: string }[] = [];
   const first = events.flatMap((e) => {
-    if (!makes(e)) return [e];
+    if (instructionOf(e) !== step) {
+      step = instructionOf(e);
+      if (moved) ctx.view = { ...view, table: tableIf(view.table, before, view.overlay, view.overlay.memory, behaviourOf) };
+      moved = false;
+    }
+    if (!makes(e)) { moved ||= changesBoard(e, view.table); before.push(e); return [e]; }
     const ids = each(e).map(() => `c${next++}`);
     const made = replaceEvents([e], ctx).flatMap(each);
+    moved = true;
+    before.push(...made);
     // (As many as expected or more, nearly always; fewer leave the ids after them to be a little off.)
     made.slice(ids.length).forEach((x, k) => added.push({ e: x, of: ids[k % ids.length] }));
     return made.slice(0, ids.length);
@@ -357,13 +369,35 @@ export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
   return { events: [...first, ...added.map((x) => x.e), ...too], overlayEvents: overlayEvents.flatMap((e) => eventsForMinted(e, both)) };
 }
 
+/** Could this event change which permanents are on the battlefield, or who controls them? */
+const changesBoard = (e: TableEvent, t: TableState): boolean => e.type === 'token_create' || e.type === 'copy' || e.type === 'control' || e.type === 'transform'
+  || (e.type === 'move' && (e.to === 'battlefield' || e.iids.some((x) => t.players.some((p) => p.zones.battlefield.includes(x)))));
+
 /** Rewrite proposed table events through the replacement effects in play. `origins`: filled with, for each event returned, the number of the proposed event it came from. */
 export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: number[]): TableEvent[] {
   tick('replacement effects');
   const { table } = ctx.view;
-  const reps = liveReplacements(ctx.view, ctx.behaviourOf);
-  const chars = charsFor(ctx.view, ctx.behaviourOf);
+  let reps = liveReplacements(ctx.view, ctx.behaviourOf);
+  let chars = charsFor(ctx.view, ctx.behaviourOf);
   const out: TableEvent[] = [];
+  /**
+   * 608.2c, 614.4: a replacement effect has to be there when its event would happen. The instructions of one resolution
+   * happen in order, so the ones after "destroy all creatures" meet the board without those creatures ("Create a
+   * Treasure for each creature destroyed this way": a token doubler that died to it doubles nothing), and the ones
+   * after something entered meet it too. The events of ONE instruction happen together: they all see the board before it.
+   */
+  let now: EngineView = ctx.view;
+  let seen = 0, step = events.length ? instructionOf(events[0]) : undefined;
+  const nextInstruction = (e: TableEvent) => {
+    const n = instructionOf(e);
+    if (n === undefined || n === step) return;
+    step = n;
+    if (!out.slice(seen).some((x) => changesBoard(x, now.table))) return;
+    seen = out.length;
+    now = { ...ctx.view, table: tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf) };
+    reps = liveReplacements(now, ctx.behaviourOf);
+    chars = charsFor(now, ctx.behaviourOf);
+  };
   /** Cards each seat draws in this batch so far (for "can't draw more than one card each turn"). */
   const drawnHere = new Map<SeatId, number>();
   /** 122.1d: stun counters this batch already took off (a permanent untapped twice at once loses two). */
@@ -387,6 +421,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
   const doubled = ({ double: _, ...put }: Extract<TableEvent, { type: 'counter' }>): TableEvent =>
     ({ ...put, delta: out.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), table.cards[put.iid]?.counters[put.kind] ?? 0) });
   for (const [at, event] of events.entries()) {
+    nextInstruction(event);
     const e = event.type === 'counter' && event.double ? doubled(event) : event;
     switch (e.type) {
       case 'untap_all': {
@@ -426,7 +461,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         }
         for (const s of insteads) if (s.byHand && (!s.what || fitsObject({ ...s.what, quantifier: 'a', noun: undefined }, tokenInfo(e.def, e.seat), { controller: s.r.controller, sourceIid: s.r.sourceIid }))) ctx.notes.push(`${nameOf(table, s.r.sourceIid)}: replace the tokens by hand`);
         const rs = changers.filter((r) => !r.effect.filter || typeof r.effect.filter === 'string' || fitsObject({ ...r.effect.filter, quantifier: 'a', noun: undefined }, tokenInfo(e.def, e.seat), { controller: r.controller, sourceIid: r.sourceIid }) === true);
-        out.push({ ...e, count: ordered(e.count, rs.map((r) => stepOf(r, table)), e.seat, `${e.count} ${e.def.name} token(s)`, 'max', ctx) });
+        out.push({ ...e, count: ordered(e.count, rs.map((r) => stepOf(r, now.table)), e.seat, `${e.count} ${e.def.name} token(s)`, 'max', ctx) });
         break;
       }
       case 'copy': {
@@ -436,7 +471,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         const from = table.cards[e.iid];
         const fromDef = from ? (from.faceDown ? FACE_DOWN_COPY_DEF : table.defs[defIdOf(from)]) : undefined;
         if (!fromDef) { out.push(e); break; }
-        for (const m of replaceEvents([{ type: 'token_create', seat: e.seat, def: fromDef, count: 1 }], ctx)) {
+        for (const m of replaceEvents([{ type: 'token_create', seat: e.seat, def: fromDef, count: 1 }], { ...ctx, view: now })) {
           if (m.type === 'token_create' && m.def.id === fromDef.id && m.seat === e.seat) { for (let k = 0; k < m.count; k++) out.push(e); }
           else out.push(m);
         }
@@ -445,8 +480,8 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
       case 'counter': {
         if (e.delta <= 0) { out.push(e); break; }
         // "Can't have -1/-1 counters put on it": the counters aren't put (614.17).
-        const barred = countersBarred(ctx.view, ctx.behaviourOf, e.iid, e.kind);
-        if (barred) { ctx.notes.push(`${nameOf(table, e.iid)} can't have ${e.kind} counters put on it (${ruleSource(ctx.view, barred)})`); break; }
+        const barred = countersBarred(now, ctx.behaviourOf, e.iid, e.kind);
+        if (barred) { ctx.notes.push(`${nameOf(table, e.iid)} can't have ${e.kind} counters put on it (${ruleSource(now, barred)})`); break; }
         // 122.1c, 122.1j: counters with a rule of their own that the engine doesn't run: said, never silent.
         if (e.kind === 'shield') ctx.notes.push(`${nameOf(table, e.iid)} got a shield counter: the engine doesn't apply it — if an effect would destroy it or damage would be dealt to it, remove one shield counter instead, by hand (122.1c)`);
         if (e.kind === 'hone') ctx.notes.push(`${nameOf(table, e.iid)} got a hone counter: the creature it is attached to gets +1/+0 for each one — the engine doesn't count it, keep it in mind (122.1j)`);
@@ -464,7 +499,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
             // "If you / an opponent would put counters on a permanent or player": who puts them, whoever controls the permanent.
             return whoCovers(r.effect.who ?? 'you', e.seat, r.controller);
           })
-          .map((r) => stepOf(r, table));
+          .map((r) => stepOf(r, now.table));
         const owner = target?.controller ?? e.seat;
         // (Counters nobody wants more of: fewer is the plain choice.)
         out.push({ ...e, delta: ordered(e.delta, steps, owner, `${e.delta} ${e.kind} counter(s) on ${nameOf(table, e.iid)}`, e.kind === '-1/-1' || e.kind === 'stun' ? 'min' : 'max', ctx, `counters:${e.kind}`) });
@@ -484,7 +519,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
             if (to !== undefined) return typeof to === 'string' && whoCovers(to as 'you' | 'opponent' | 'any', e.seat, r.controller);
             return e.by !== undefined && whoCovers(r.effect.who ?? 'you', e.by, r.controller);
           })
-          .map((r) => stepOf(r, table));
+          .map((r) => stepOf(r, now.table));
         out.push({ ...e, delta: ordered(e.delta, steps, e.seat, `${e.delta} ${kind} counter(s)`, e.type === 'poison' ? 'min' : 'max', ctx, `player counters:${kind}`) });
         break;
       }
@@ -493,7 +528,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         const steps = multiplies(reps, what)
           .filter((r) => whoCovers(r.effect.who ?? 'you', e.seat, r.controller))
           .filter((r) => !r.effect.during || (r.effect.during === 'your_turn' ? table.activeSeat === r.controller : table.activeSeat !== r.controller))
-          .map((r) => stepOf(r, table));
+          .map((r) => stepOf(r, now.table));
         const n = ordered(Math.abs(e.delta), steps, e.seat, `${Math.abs(e.delta)} life`, e.delta > 0 ? 'max' : 'min', ctx);
         out.push({ ...e, delta: e.delta > 0 ? n : -n });
         break;
@@ -501,9 +536,9 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
       case 'move': {
         // "Can't be sacrificed": whatever told its controller to, it stays (a last check: costs and effects ask first).
         if (e.sacrifice) {
-          const stuck = e.iids.filter((iid) => permanentCant(ctx.view, ctx.behaviourOf, iid, ['be_sacrificed']));
+          const stuck = e.iids.filter((iid) => permanentCant(now, ctx.behaviourOf, iid, ['be_sacrificed']));
           if (stuck.length) {
-            ctx.notes.push(`${stuck.map((iid) => nameOf(table, iid)).join(', ')} can't be sacrificed (${ruleSource(ctx.view, permanentCant(ctx.view, ctx.behaviourOf, stuck[0], ['be_sacrificed'])!)})`);
+            ctx.notes.push(`${stuck.map((iid) => nameOf(table, iid)).join(', ')} can't be sacrificed (${ruleSource(now, permanentCant(now, ctx.behaviourOf, stuck[0], ['be_sacrificed'])!)})`);
             const rest = e.iids.filter((iid) => !stuck.includes(iid));
             if (rest.length) out.push(...replaceEvents([{ ...e, iids: rest, ...(e.positions ? { positions: rest.map((iid) => e.positions![e.iids.indexOf(iid)] ?? null) } : {}) }], ctx));
             break;
@@ -559,13 +594,13 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
           out.push(...parts);
         };
         // "Can't draw more than one card each turn" (101.2: the rest of the draw doesn't happen).
-        const cap = e.count > 0 ? drawCap(ctx.view, ctx.behaviourOf, e.seat) : null;
+        const cap = e.count > 0 ? drawCap(now, ctx.behaviourOf, e.seat) : null;
         if (cap) {
           const mem = ctx.view.overlay.memory?.turn === table.turn ? ctx.view.overlay.memory : undefined;
           const before = (mem?.events ?? []).filter((m) => m.kind === 'draws' && m.seat === e.seat).length + (drawnHere.get(e.seat) ?? 0);
           const allowed = Math.max(0, Math.min(e.count, 1 - before));
           drawnHere.set(e.seat, (drawnHere.get(e.seat) ?? 0) + allowed);
-          if (allowed < e.count) ctx.notes.push(`${table.players[e.seat]?.name} can't draw more than one card this turn (${ruleSource(ctx.view, cap)})`);
+          if (allowed < e.count) ctx.notes.push(`${table.players[e.seat]?.name} can't draw more than one card this turn (${ruleSource(now, cap)})`);
           if (allowed > 0) pushDraw({ ...e, count: allowed });
           break;
         }
@@ -914,6 +949,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           return true;
         });
         if (unsureCopy) ctx.notes.push(`${nameOf(table, iid)}: the engine doesn't know the number its text limits the copy by — choose only what it may copy`);
+        // Nothing it may copy: there is no choice to make (608.2d); it enters as itself.
+        if (!among.length) { ctx.notes.push(`${nameOf(table, iid)}: there is nothing it could copy, so it enters as itself`); continue; }
         const a = ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among, min: e.optional ? 0 : Math.min(1, among.length), max: 1, text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} enters as a copy of which permanent?${e.optional ? ` (choose none: it enters as ${nameOf(table, iid)})` : ''}`, ask: askKey(e.optional ? 'entersCopyMay' : 'entersCopy', { card: nameOf(table, iid) }) });
         if (a === undefined) { ctx.notes.push(`${nameOf(table, iid)}: choose what it enters as a copy of`); continue; }
         const pick = (a as string[]).find((x) => among.includes(x));

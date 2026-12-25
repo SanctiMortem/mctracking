@@ -52,16 +52,16 @@ function houndAsks(seat = 0) {
   return g;
 }
 
-it("a trigger's target: the last button says it goes to be done by hand, not that it is taken back; what it does is in Spanish", async () => {
+it("a trigger's target: it has to be chosen (603.3d), so nothing says it is taken back; what it does is in Spanish", async () => {
   const g = houndAsks();
   expect(g.snap.pending?.kind).toBe('targets');
   const v = render(<QuestionPrompt state={g.t} rules={controls(g)} />);
-  expect(screen.getByText("I'll do it by hand")).toBeTruthy();
+  expect(screen.getByTestId('must-target')).toHaveTextContent("Its target has to be chosen. It can't be taken back.");
   expect(screen.queryByText('Take it back')).toBeNull();
   v.unmount();
   await i18n.changeLanguage('es');
   render(<QuestionPrompt state={g.t} rules={controls(g, { abilitiesOf: () => [{ index: 0, face: 0, label: 'When Hound enters, Hound deals 1 damage to any target.' }] })} />);
-  expect(screen.getByText('Lo hago a mano')).toBeTruthy();
+  expect(screen.getByTestId('must-target')).toHaveTextContent('Hay que elegir su objetivo. No se puede cancelar.');
   expect(within(screen.getByTestId('prompt-context')).getByText(/hacer 1 de daño a cualquier objetivo/)).toBeTruthy();
   expect(screen.queryByText(/deals 1 damage/)).toBeNull();
 });

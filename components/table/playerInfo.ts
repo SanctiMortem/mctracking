@@ -45,6 +45,7 @@ export function effectWords(e: PlayerEffect): { chip: string; line: string } | n
     try { what = specWords(e.entersTapped, true); } catch { what = ''; }
     parts.push({ chip: tw('playerInfo.tappedChip'), line: tw('playerInfo.entersTapped', { what: what || tw('playerInfo.permanents') }) });
   }
+  if (e.exiledInstead) parts.push({ chip: tw('playerInfo.exiledChip'), line: tw('playerInfo.exiledInstead') });
   const r = e.rule as { kind?: string; what?: Parameters<typeof specWords>[0]; delta?: string } | undefined;
   if (r?.kind === 'cost_change') {
     let what = '';

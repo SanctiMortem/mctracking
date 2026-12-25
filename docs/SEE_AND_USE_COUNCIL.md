@@ -23,7 +23,7 @@ The ones a real game hits most, first.
 
 1. **The rules run past the moment you hold a trick for.** With automatic passing, nobody got priority after blocks. Now both sides of a combat stop there while they hold any card (only the number of cards is read, so nothing leaks). Against the computer, "Stop when I could respond" also stops in its end step.
 2. **Lit buttons that can't work.** A tapped creature, a new one, too little loyalty, nothing to sacrifice, no legal target: the button is off, keeps its name and says why under it. The reason comes from the engine's own cost and target checks (`cantDo`, `rules/engine/live.ts`), so the two can't disagree. It errs toward "it can" when a choice not made yet decides.
-3. **"Take it back" that wasn't.** On a trigger's target it paused the rules for the whole table. It now shows only when the cast can really be taken back.
+3. **"Take it back" that wasn't.** On a trigger's target it paused the rules for the whole table. It now shows only when the cast can really be taken back; otherwise the sheet says the target has to be chosen (603.3d).
 4. **On a guest's phone, "This turn" and "Coming up" were the host's.** Life lost, lands left, cost reductions and delayed triggers were read from the wrong seat (`swapOverlaySeats`).
 5. **State that never reached the card:** abilities another card gave it (with their button), a lost keyword, damage by toughness, extra blocks, "can't be blocked by…", summoning sickness (first line of the panel), what a Saga or a station does next, a double-faced card's other side.
 6. **State that never reached the player:** rules that permanents put on a player ("can't lose", "can't cast in your turn", what attacking them costs), who is choosing what, why somebody is out, the end of a shared game, which card gave an extra turn, an extra combat or a skipped step.
@@ -88,12 +88,12 @@ For the table's layout:
 - By-hand notes and the game log as data, in both languages and with the cause (left 1 and 2).
 - "Life your opponents lost this turn" is unknown with 3 or more players (`rules/engine/conditions.ts`), so Bloodsoaked Insight gets no discount there.
 - A test that draws one fixed scene in Spanish and fails on common English words would stop leftovers from coming back.
-- Look again at the rows marked "with their branch" or "not checked" in the list below once `claude/interactions-council-8d31de` is in `develop`.
+- Look on a screen at the rows marked "with their branch" or "not checked" in the list below.
 - `soloWayForward.test.ts` takes 3 to 4 minutes (two tests where the engine gives up on an endless loop). It was as slow on `develop`.
 
 ## The interactions council's "table must show" list
 
-Its document (`docs/INTERACTIONS_COUNCIL.md`, on its own branch) came out as this work ended. Its "to check or build" items:
+Its document (`docs/INTERACTIONS_COUNCIL.md`) came out as this work ended. Its "to check or build" items:
 
 | Item | Here |
 |---|---|
@@ -111,7 +111,7 @@ Its document (`docs/INTERACTIONS_COUNCIL.md`, on its own branch) came out as thi
 | The revealed top card, also when it can't be cast | fixed: on the closed zones button |
 | "Total mana value" and a kicker left short, in Spanish | the total is in both languages; the kicker's refusal comes from their branch and is still English |
 
-Both branches added the running total for "total power N" and changed the buttons of the trigger questions, so expect to choose one version when merging.
+Its work is merged here. Where both had built the same thing there is one now: totals and "all different" limits come from its `groupLimits`, with this council's translated lines; a trigger's target says it must be chosen; ordering knows first, newest and top.
 
 ## When shipping
 
@@ -215,7 +215,7 @@ Bold: not fine yet.
 | Optional triggers ("you may") | fine | fine |  |
 | Targets and what they are for | fine | fine |  |
 | Backing out of a **spell's** targets | fine | fine |  |
-| Backing out of a **trigger's** target | unclear | fine | the button says what it does: "I'll do it by hand: pauses the rules" |
+| Backing out of a **trigger's** target | unclear | fine | no button: the sheet says its target has to be chosen, or that you may choose none |
 | Backing out mid-cast or mid-activation, before costs | fine | fine |  |
 | Backing out while something resolves | fine | fine |  |
 | Replacement order | unclear | fine | options in Spanish where the engine sends them as data |

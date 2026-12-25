@@ -62,8 +62,9 @@ export function ptOf(state: TableState, iid: string, engine?: PtEngine): PtView 
   if (engine) {
     const c = computeChars({ table: state, overlay: engine.overlay }, engine.behaviourOf);
     const ch = c.of(iid);
-    power = ch?.power;
-    toughness = ch?.toughness;
+    // (A Vehicle nobody crewed has none for the rules, 208.3; the board still shows the numbers in its box.)
+    power = ch?.power ?? ch?.box?.power;
+    toughness = ch?.toughness ?? ch?.box?.toughness;
     steps = c.ptSteps(iid);
     damage = engine.overlay.damage[iid] ?? 0;
   } else {

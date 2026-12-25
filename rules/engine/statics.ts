@@ -33,6 +33,8 @@ export interface ActiveStatic {
    * if it was given before that (613.7).
    */
   grantedBy?: { iid: string; at: number };
+  /** Given by the copy effect that made its source a copy (707.9a). */
+  copyException?: true;
 }
 
 export interface ActiveReplacement {
@@ -97,6 +99,17 @@ function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertai
           out.push({ sourceIid: iid, controller: zone === 'battlefield' ? c.controller : c.owner, attachedTo: c.attachedTo, effect: a.effect, timestamp: timestampOf(overlay, iid), certain });
         }
       }
+    }
+  }
+  // 707.9a: a static ability a copy effect gave it ("except it has '…'"): part of what it copied, so its own (layer 1).
+  for (const [iid, ex] of Object.entries(overlay.copyExceptions ?? {})) {
+    const c = table.cards[iid];
+    if (!c || c.faceDown || !ex.abilities?.length || !table.players.some((p) => !p.lost && p.zones.battlefield.includes(iid))) continue;
+    for (const a of ex.abilities) {
+      if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== 'battlefield') continue;
+      const ok = a.condition === undefined ? true : evalCondition(a.condition, { table, overlay, controller: c.controller, sourceIid: iid, get memory() { return overlay.memory; } });
+      if (ok === false || (ok === null && !includeUncertain)) continue;
+      out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: timestampOf(overlay, iid), certain: ok === true, copyException: true });
     }
   }
   // 613.1f, 613.7a: a static ability another permanent gives ("enchanted creature has '…'") works as the
@@ -206,6 +219,16 @@ const standing = (includeUncertain: boolean) => oncePerMoment((view, behaviourOf
 const liveCertain = standing(false);
 const liveWithDoubts = standing(true);
 
+/**
+ * Is there a static ability of this kind anywhere? "No" without working out the cards: for what is asked after every
+ * step and hardly ever there (`liveStatics` can only leave some of these out).
+ */
+export function anyStatic(view: EngineView, behaviourOf: BehaviourOf, kind: StaticEffect['kind']): boolean {
+  if (certainStatics(view, behaviourOf).some((s) => s.effect.kind === kind)) return true;
+  rememberTable(view.table); // (as working out the cards does)
+  return false;
+}
+
 /** Replacement effects that count right now: none from a permanent that lost all its abilities (613.1f). */
 export function liveReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
   const chars = charsFor(view, behaviourOf);
@@ -226,6 +249,8 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
   }
   // 614.1c: "lands you control enter tapped this turn": a replacement effect a resolved spell or ability made, with no source permanent.
   for (const e of overlay.playerEffects ?? []) if (e.entersTapped) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'enters_tapped', what: e.entersTapped }, timestamp: effectTimestamp(e.seq) });
+  // 614.1a: "if a card would be put into your graveyard from anywhere this turn, exile it instead" (Forgotten Cellar).
+  for (const e of overlay.playerEffects ?? []) if (e.exiledInstead) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'instead', event: { on: 'put_into_graveyard', what: e.exiledInstead, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }] }, timestamp: effectTimestamp(e.seq) });
   return out;
 }
 
@@ -268,7 +293,7 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }
-  // 707.9a: abilities a copy effect gave it ("except it has '…'") are part of what it is (layer 1); statics are left to the players.
+  // 707.9a: abilities a copy effect gave it ("except it has '…'") are part of what it is (layer 1); its statics are in `activeStatics`.
   const copied = view.overlay.copyExceptions?.[iid]?.abilities;
   if (copied?.length && !chars.noAbilities && !c.faceDown) extra.push(...copied.filter((a) => a.kind === 'triggered' || a.kind === 'activated'));
   // … and the ones a resolved spell or ability gave it for a while.
