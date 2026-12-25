@@ -51,12 +51,13 @@ it('dropping the second question asks the first again, and it can be answered', 
   expect(r().solo.state.players[0].zones.battlefield).toContain(found);
 });
 
-it('the question underneath stays private to its player', () => {
+it('while the second question is up, no view has the cards of the first, nor the card just found', () => {
   const { r, first, found } = setup();
-  const mine = JSON.stringify(viewFor(r().solo.state, 0).rules);
-  const theirs = JSON.stringify(viewFor(r().solo.state, null).rules);
-  const hidden = (first!.cards ?? first!.among ?? []).find((i) => r().solo.state.players[0].zones.library.includes(i) && i !== found)!;
-  expect(hidden).toBeTruthy();
-  expect(mine).toContain(`"${hidden}"`);
-  expect(theirs).not.toContain(`"${hidden}"`);
+  const hidden = (first!.cards ?? first!.among ?? []).filter((i) => r().solo.state.players[0].zones.library.includes(i));
+  expect(hidden).toContain(found);
+  // (The engine keeps them, and asks the first again whole: the test above.)
+  for (const viewer of [0, null]) {
+    const rules = JSON.stringify(viewFor(r().solo.state, viewer).rules);
+    expect(hidden.filter((i) => rules.includes(`"${i}"`))).toEqual([]);
+  }
 });
