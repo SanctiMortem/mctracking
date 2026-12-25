@@ -45,7 +45,7 @@ const deltaOf = (d: string): { sign: 1 | -1; mana: string } | null => {
 };
 
 /** A cost added as the spell is cast (kicker, escalate, a spree mode), or taken off it (offering: the sacrificed permanent's mana cost). */
-export interface ExtraCost { mana: string; label: string; reduce?: boolean }
+export interface ExtraCost { mana: string; label: string; reduce?: boolean; /** Chosen on a question asked while casting, after the mana sources were named (they paid for the total without it). */ asked?: boolean }
 
 /**
  * 601.2b: the optional additional costs a player announces as they cast this card, for the pay sheet: kicker

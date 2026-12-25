@@ -95,3 +95,76 @@ describe('S1-1: a cost that looks at a spell\'s power (Goreclaw, 601.2f, 604.3)'
     expect(on('Lab Reed')).toEqual(['Lab Reed']);
   });
 });
+
+describe('S1-2: a modal spell with a kicker and not enough mana (Inscription of Abundance)', () => {
+  const NAME = 'Inscription of Abundance';
+  const FOE = made('Lab Brute', 'Creature — Ogre', { power: '2', toughness: '9', manaCost: '{4}', manaValue: 4 });
+  const inscription = (n: number) => scene([{ battlefield: ['Lab Bear', ...F(n)], hand: [NAME] }, { battlefield: ['Lab Brute'] }], [FOE]);
+  const cast = (s: Scene, n: number, info: object = {}, more: object = {}) => s.act({ kind: 'cast', seat: 0, iid: s.find(NAME), info, pay: { ...lands(s, n), ...more } });
+  const untouched = (s: Scene) => { expect([tappedLands(s), stack(s), s.zoneOf(s.find(NAME)), Object.values(s.snap!.pool?.['0'] ?? {}).reduce((x, y) => x + (y as number), 0)]).toEqual([0, [], 'hand', 0]); };
+
+  /** Answers what is asked until the engine refuses the cast; then gives it up, as the phone does. */
+  const reversed = (s: Scene) => {
+    for (let i = 0; i < 6 && s.question; i++) if (!answer(s, s.question.kind === 'pay' || s.question.kind === 'may' ? true : eagerAnswer(s.question))) return;
+  };
+
+  it('601.2h, 733.1: the kicker announced and only two lands sent: refused, no land tapped, the card still in hand', () => {
+    const s = inscription(5);
+    cast(s, 2, { kicked: 1 });
+    reversed(s);
+    expect(errorOf(s)).toMatch(/kicker.*isn't covered.*choose more sources/i);
+    untouched(s);
+  });
+  it('kicked with one mana floating and nothing named: refused, the mana still floats', () => {
+    const s = inscription(5);
+    const [land] = lands(s, 1).sources;
+    s.act({ kind: 'activate', seat: 0, iid: land.iid, index: land.index });
+    s.act({ kind: 'cast', seat: 0, iid: s.find(NAME), info: { kicked: 1 } });
+    reversed(s);
+    expect(errorOf(s)).toMatch(/isn't covered/);
+    expect([s.snap!.pool?.['0'], s.zoneOf(s.find(NAME)), stack(s)]).toEqual([{ G: 1 }, 'hand', []]);
+  });
+  it('not kicked and one land short: told in so many words, as recorded (PC-52: the pool helps, it is no gate)', () => {
+    const s = inscription(1);
+    cast(s, 1, { kicked: 0 });
+    answers(s);
+    expect(notes(s)).toMatch(/doesn't cover \{1\}\{G\}.*by hand/);
+  });
+  it('601.2g: the kicker chosen on the engine\'s question after two lands were sent: the rest is tapped, and told', () => {
+    const s = inscription(5);
+    cast(s, 2);
+    answers(s, (q) => (q.kind === 'choose_modes' ? ['0', '1'] : q.kind === 'pay' || q.kind === 'may' ? true : undefined));
+    expect([tappedLands(s), stack(s)]).toEqual([5, [NAME]]);
+    expect(notes(s)).toMatch(/also taps .* for its kicker/);
+    expect(notes(s)).not.toMatch(/doesn't cover/);
+  });
+  it('with no other land to pay the kicker chosen on that question, the cast is reversed', () => {
+    const s = inscription(2);
+    cast(s, 2);
+    reversed(s);
+    expect(errorOf(s)).toMatch(/isn't covered/);
+    expect([tappedLands(s), stack(s), s.zoneOf(s.find(NAME))]).toEqual([0, [], 'hand']);
+  });
+  it('"I paid it myself" and "cast it for less" stay the player\'s word', () => {
+    for (const more of [{ self: true }, { short: true }]) {
+      const s = inscription(5);
+      expect(cast(s, 2, { kicked: 1 }, more)).toBe(true);
+      answers(s);
+      expect(stack(s)).toEqual([NAME]);
+    }
+  });
+  it('700.2a, 702.33d: not kicked, one mode only', () => {
+    const s = inscription(5);
+    expect(s.act({ kind: 'cast', seat: 0, iid: s.find(NAME), info: { kicked: 0 }, modes: [0, 1, 2], pay: lands(s, 2) })).toBe(false);
+    untouched(s);
+  });
+  it('608.2c, 608.2h: kicked, all three modes in order: the counters count for the life gained and for the fight', () => {
+    const s = inscription(5);
+    const bear = s.find('Lab Bear'), brute = s.find('Lab Brute', 1);
+    expect(cast(s, 5, { kicked: 1 })).toBe(true);
+    answers(s, (q) => (q.kind === 'choose_modes' ? ['0', '1', '2'] : q.kind === 'choose_objects' ? [q.among.includes(bear) ? bear : q.among.includes('p0') ? 'p0' : brute] : undefined));
+    expect(tappedLands(s)).toBe(5);
+    pass(s); pass(s); answers(s);
+    expect([s.t.players[0].life, s.t.cards[bear].counters['+1/+1'], s.snap!.overlay.damage[brute], s.snap!.overlay.damage[bear]]).toEqual([44, 2, 4, 2]);
+  });
+});

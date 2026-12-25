@@ -493,7 +493,7 @@ export interface KeywordHelpers {
 /** How a payment is asked: the whole question, its cost in words, what it buys. `never`: it can't be paid whatever the player has. */
 export interface PaymentWords { ask?: Ask; text: string; costs: string; buys?: PayBuys; never?: boolean }
 /** Amounts that count cards somewhere, and the table events that change such a count (608.2c, 608.2h). */
-const COUNTS_CARDS = /"countOf"|"cards_in_hand"/;
+const COUNTS_CARDS = /"countOf"|"aggregate"|"cards_in_hand"/;
 const MOVES_CARDS = new Set<TableEvent['type']>(['token_create', 'copy', 'move', 'search_library', 'mill', 'draw']);
 /** Conditions about the players and the board as a whole: read as this resolution left them so far. */
 const ABOUT_THE_BOARD = new Set(['compare', 'this_turn', 'full_party']);
@@ -1238,12 +1238,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       return xValue;
     }
     if (typeof a !== 'object') return null;
+    // (608.2c, 608.2h: as this item's earlier parts leave them: counters put on a creature first count for its power.)
+    const theirs = ('countOf' in a && a.countOf.controller === 'target_player') || ('aggregate' in a && a.among.controller === 'target_player');
+    const then = theirs && (nowAt[0] || nowAt[1]) ? ctx.boardSoFar?.(out.tableEvents.slice(0, nowAt[0]), out.overlayEvents.slice(0, nowAt[1])) : undefined;
     // "The number of creatures those opponents control": every player this item targeted (still a legal target), added up.
     if ('countOf' in a && a.countOf.controller === 'target_player' && a.countOf.quantifier === 'each') {
       const seats = [...new Set(Object.entries(legal).filter(([slot]) => slot.startsWith('p')).flatMap(([, ts]) => ts.flatMap((t) => ('seat' in t ? [t.seat] : []))))];
       let n = 0;
       for (const seat of seats) {
-        const v = evalAmount({ countOf: { ...a.countOf, controller: 'that_player' } }, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
+        const v = evalAmount({ countOf: { ...a.countOf, controller: 'that_player' } }, { table: then?.table ?? table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(then ? { infoOf: then.charsOf } : ctx.charsOf ? { infoOf: ctx.charsOf } : {}) });
         if (v === null) return null;
         n += v;
       }
@@ -1252,7 +1255,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // "The greatest power among creatures they control": the same, over the targeted players' permanents together (608.2h).
     if ('aggregate' in a && a.among.controller === 'target_player' && a.among.quantifier === 'each') {
       const seats = [...new Set(Object.entries(legal).filter(([slot]) => slot.startsWith('p')).flatMap(([, ts]) => ts.flatMap((t) => ('seat' in t ? [t.seat] : []))))];
-      const vs = seats.map((seat) => evalAmount({ ...a, among: { ...a.among, controller: 'that_player' } }, { table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(ctx.charsOf ? { infoOf: ctx.charsOf } : {}) }));
+      const vs = seats.map((seat) => evalAmount({ ...a, among: { ...a.among, controller: 'that_player' } }, { table: then?.table ?? table, overlay: ctx.overlay, controller: me, sourceIid: item.source.iid, context: { ...context, player: seat }, memory: ctx.memory, ...(then ? { infoOf: then.charsOf } : ctx.charsOf ? { infoOf: ctx.charsOf } : {}) }));
       if (vs.some((v) => v === null)) return null;
       return a.aggregate === 'greatest' ? Math.max(0, ...(vs as number[])) : (vs as number[]).reduce((x, y) => x + y, 0);
     }
