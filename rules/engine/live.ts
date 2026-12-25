@@ -123,7 +123,7 @@ export interface RulesSnapshot {
   /** Plain-language steps the engine left to the players, newest last. */
   notes: string[];
   /** Per seat: the full question being asked of that seat. Only that seat sees it (game/view.ts). */
-  private: Record<string, { question: Question }>;
+  private: Record<string, { question?: Question; /** The question waiting under the one being asked (`pending.under`), asked again when that one is dropped or answered. */ under?: Question }>;
   /** Spells cast this turn per seat (type lines), for "first spell each turn". */
   casts: Record<string, string[]>;
   /** What this step left to the players (the newest of `notes`), shown on the board until dismissed. */
@@ -4268,7 +4268,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
     const { pending: _p, ...rest } = current;
     void _p;
-    const snap: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
+    const snap: RulesSnapshot = { ...rest, ...underneath(current, p) };
     const raw = p.action.kind === 'manual' ? p.action.events : [];
     return { events: [...raw, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
   }
@@ -4278,7 +4278,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     if (p.seat !== action.seat) return { events: [], error: 'That question is for another player' };
     const { pending: _asked, ...rest } = current;
     void _asked;
-    const under: RulesSnapshot = { ...rest, private: {}, ...(p.under ? { pending: p.under } : {}) };
+    const under: RulesSnapshot = { ...rest, ...underneath(current, p) };
     return runStep({ ...table, rules: under as unknown as NonNullable<TableState['rules']> }, p.action, behaviourOf, action.answer === WITHDRAWN ? [...p.answers] : [...p.answers, action.answer], current, rng);
   }
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
@@ -4486,10 +4486,13 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
       const pending: Pending = { kind: 'replay', seat: q.seat, text: publicWords(table, base, q.text, action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined), action: action.kind === 'start' && rolled ? { ...action, roll: rolled } : action, answers, ...(prior.pending ? { under: prior.pending } : {}) };
       const { revealed: _shown, ...kept } = base;
       void _shown;
-      const snap: RulesSnapshot = { ...kept, pending, private: { [String(q.seat)]: { question: q } } };
+      const below = prior.pending ? prior.private[String(prior.pending.seat)]?.question : undefined;
+      const asks: RulesSnapshot['private'] = { [String(q.seat)]: { question: q } };
+      if (prior.pending && below) asks[String(prior.pending.seat)] = { ...asks[String(prior.pending.seat)], under: below };
+      const snap: RulesSnapshot = { ...kept, pending, private: asks };
       return { events: [{ type: 'rules', seat: q.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
-    if (err instanceof EngineStuck) return stuckStep(table, prior, action, err.what);
+    if (err instanceof EngineStuck) return stuckStep(table, prior, action, err.what, topItem(live.stack)?.id);
     // Scripts: ENGINE_DEBUG=1 prints where a refusal came from (process is absent on the phone and the worker).
     if (typeof process !== 'undefined' && process.env?.ENGINE_DEBUG) console.error((err as Error).stack);
     return { events: [], error: (err as Error).message };
@@ -4614,6 +4617,13 @@ export const stuckWords = (what: string) => `The rules engine got stuck on ${wha
  * The table events that put back what these did (601.2 / 730.1: a cast taken back), newest first; null when
  * one of them can't be put back by the engine (a card moved, a counter, a reveal).
  */
+/** What waits under a question asked mid-action: that pending and its question (without the question there is nothing to choose: only skipping it, which stops the engine). */
+function underneath(snap: RulesSnapshot, p: Extract<Pending, { kind: 'replay' }>): Pick<RulesSnapshot, 'pending' | 'private'> {
+  if (!p.under) return { private: {} };
+  const question = snap.private[String(p.under.seat)]?.under;
+  return { pending: p.under, private: question ? { [String(p.under.seat)]: { question } } : {} };
+}
+
 function undoOf(events: TableEvent[], before: TableState): TableEvent[] | null {
   const out: TableEvent[] = [];
   const tapped = new Map<string, boolean>();
@@ -4680,10 +4690,11 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
   const sw = (s: SeatId) => swapSeat(s, a, b);
   const item = <T extends { controller: SeatId; targets: Record<string, Target[]> }>(i: T): T => ({ ...i, controller: sw(i.controller), targets: swapTargets(i.targets, a, b) });
   const stack = snap.stack;
-  const q = (x: { question: Question }) => {
-    const qq = { ...x.question, seat: sw(x.question.seat) } as Question;
-    return { question: qq.kind === 'choose_objects' ? { ...qq, among: swapPlayerIds(qq.among, a, b) as string[] } : qq };
+  const one = (x: Question): Question => {
+    const qq = { ...x, seat: sw(x.seat) } as Question;
+    return qq.kind === 'choose_objects' ? { ...qq, among: swapPlayerIds(qq.among, a, b) as string[] } : qq;
   };
+  const q = (x: { question?: Question; under?: Question }) => ({ ...(x.question ? { question: one(x.question) } : {}), ...(x.under ? { under: one(x.under) } : {}) });
   return {
     ...snap,
     stack: {
@@ -4693,7 +4704,7 @@ export function swapSnapshotSeats(snap: RulesSnapshot, a: SeatId, b: SeatId): Ru
       mustOrder: stack.mustOrder.map(sw), priority: stack.priority === null ? null : sw(stack.priority), ...(stack.actor !== undefined ? { actor: sw(stack.actor) } : {}),
       passed: stack.passed.map(sw), activeSeat: sw(stack.activeSeat), seats: stack.seats.map(sw),
     },
-    ...(snap.pending ? { pending: { ...snap.pending, seat: sw(snap.pending.seat) } } : {}),
+    ...(snap.pending ? { pending: { ...snap.pending, seat: sw(snap.pending.seat), ...(snap.pending.kind === 'replay' && snap.pending.under ? { under: { ...snap.pending.under, seat: sw(snap.pending.under.seat) } } : {}) } } : {}),
     private: Object.fromEntries(Object.entries(snap.private).map(([k, v]) => [String(sw(Number(k))), q(v)])),
     casts: Object.fromEntries(Object.entries(snap.casts).map(([k, v]) => [String(sw(Number(k))), v])),
     ...(snap.pool ? { pool: Object.fromEntries(Object.entries(snap.pool).map(([k, v]) => [String(sw(Number(k))), v])) } : {}),

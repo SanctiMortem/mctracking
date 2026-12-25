@@ -85,7 +85,7 @@ describe('the rules engine at a solo table', () => {
     const g = new Game().act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Opt') }).act({ kind: 'pass', seat: 0 });
     expect(g.snap.pending).toMatchObject({ kind: 'resolve', seat: 0 });
-    const q = g.snap.private['0'].question;
+    const q = g.snap.private['0'].question!;
     expect(q.kind).toBe('order_library');
     const hand = g.t.players[0].zones.hand.length;
     g.act({ kind: 'answer', seat: 0, answer: { top: [], away: (q as { cards: string[] }).cards } });
