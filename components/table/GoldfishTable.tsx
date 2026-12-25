@@ -63,6 +63,8 @@ import { NinjutsuBar, useNinjutsuReady } from './NinjutsuBar';
 import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AwaySeatBar } from './AwaySeatBar';
 import { useSheetSettle } from './sheetSettle';
+import { BoardList } from './BoardList';
+import { useBoardView } from './boardView';
 import { CombatPickBar, PickButtons } from './CombatPickBar';
 import { useCombatPick } from './useCombatPick';
 import { type PassTurn, usePassTurn } from './usePassTurn';
@@ -440,6 +442,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const focusRef = useRef(focus);
   focusRef.current = focus;
   // The cards a pending question lets this phone pick: ringed on the table, a tap picks one.
+  const board = useBoardView();
   const passTurn = usePassTurn(state, rules ?? null);
   const pick = useCombatPick(state, rules ?? null);
   const pickRef = useRef(pick);
@@ -757,7 +760,18 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           </Pressable>
         ) : null}
         <View style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
-          <Table fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} forward={pick.active ? pick.forward : undefined} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined} />
+          {board.list ? (
+            <BoardList state={state} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} sick={sick}
+              onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={handOpen ? 0 : wide ? 72 : 92} covered={focus ? panelH : 0} />
+          ) : (
+            <Table fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} forward={pick.active ? pick.forward : undefined} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined} />
+          )}
+          {/* A screen reader is on: the list, one tap away. */}
+          {board.reader && !board.list ? (
+            <Pressable onPress={() => board.setList(true)} accessibilityRole="button" testID="offer-list" style={({ pressed }) => [styles.offerList, pressed && styles.pressed]}>
+              <Text style={styles.offerListText}>{tw('list.show')}</Text>
+            </Pressable>
+          ) : null}
           {focus && tableH > 0 ? (
             <FocusPanel
               state={state}
@@ -981,6 +995,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('menu.token')} disabled={mulligan} onPress={() => setSheet({ kind: 'tokens' })} />
         {rules ? <SheetAction label={tw('menu.modify')} hint={tw('menu.modifyHint')} disabled={mulligan} onPress={() => setSheet({ kind: 'modify' })} /> : null}
         {rules ? <SheetAction label={tw('bar.stackMenu')} hint={tw('bar.stackMenuHint')} onPress={() => setSheet({ kind: 'stack' })} /> : null}
+        <SheetAction label={tw(board.list ? 'list.showTable' : 'list.show')} hint={tw(board.list ? 'list.showTableHint' : 'list.showHint')} onPress={() => { board.setList(!board.list); close(); }} />
         <SheetAction label={tw('menu.dice')} onPress={() => setSheet({ kind: 'dice' })} />
         <SheetAction label={tw('menu.log')} onPress={() => setSheet({ kind: 'log' })} />
         <SheetAction label={tw('menu.discardRandom')} disabled={me.zones.hand.length === 0 || mulligan} onPress={() => { dispatch(discardRandomEvent(state, SEAT)); close(); }} />
@@ -1887,6 +1902,8 @@ const createStyles = tableStyles((T) => ({
   attached: { position: 'absolute', left: 0 },
   tapped: { transform: [{ rotate: '90deg' }] },
   phased: { opacity: 0.3 },
+  offerListText: { fontFamily: T.fontMedium, color: T.accent, fontSize: 14 },
+  offerList: { position: 'absolute' as const, top: 8, left: 8, minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 14, borderRadius: 8, backgroundColor: T.panel, borderWidth: 1, borderColor: T.accent },
   peekTag: { position: 'absolute', left: 4, right: 4, bottom: 6, paddingHorizontal: 4, paddingVertical: 2, borderRadius: 6, backgroundColor: T.panel, borderWidth: 1, borderColor: T.accentDim },
   peekTagText: { fontFamily: T.fontMedium, fontSize: 10, color: T.accent },
   countBadge: { position: 'absolute' as const, top: -6, minWidth: 26, paddingHorizontal: 5, height: 22, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: T.accent, borderWidth: 1, borderColor: T.bg },

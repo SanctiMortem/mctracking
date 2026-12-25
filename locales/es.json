@@ -1919,6 +1919,7 @@
       "manaHint": "gira tus fuentes de maná"
     },
     "undo": {"of": "Deshacer: {{what}}", "more": "{{name}} +{{n}}", "turn": "turno {{n}}", "life": "vidas"},
+    "list": {"show": "Ver la mesa como lista", "showHint": "nombres en filas, más fácil de leer; se recuerda en este teléfono", "showTable": "Ver la mesa con cartas", "showTableHint": "la vista normal", "back": "Cartas", "tableA11y": "Volver a la mesa con cartas", "yours": "Tu mesa", "theirs": "Mesa de {{name}}", "creature": "Criaturas", "other": "Otros permanentes", "land": "Tierras", "tapped": "Girada", "sick": "Aún no puede atacar", "counters": "{{n}} {{kind}}", "on": "En {{name}}", "canPick": "puedes elegirla"},
     "pick": {"attacks": "Ataca", "blocks": "Bloquea a {{name}}", "whom": "¿A quién bloquea?", "list": "Lista", "listA11y": "Elegir de una lista", "hintAttack": "Toca tus criaturas; mantén una para leerla", "hintSeveral": "Toca a quién atacar y luego las criaturas que van ahí", "hintBlock": "Toca tu criatura y luego al atacante que bloquea", "hintBlockOne": "Toca las criaturas que bloquean", "hintAttacker": "Ahora toca al atacante", "refused": "No se puede: {{why}}", "more": "y {{n}} más", "targetA11y": "Atacar a {{name}}, van {{n}}", "ofPile": "{{n}} de {{of}}", "attackerA11y": "{{name}} te ataca, {{n}} lo bloquean", "blockedBy": "bloqueo · {{n}}", "tapAttack": "Toca tus atacantes", "tapBlock": "Toca tus bloqueadores"},
     "net": { "waiting": "Hay algo esperando", "show": "Mostrarlo" },
     "newGame": {
