@@ -3709,17 +3709,23 @@ class Live {
   /**
    * Hundreds of triggers resolving in one step (Scute Swarm): between two of them is a place to stop before the
    * step runs out of time and the engine gives up (rules/engine/budget.ts). The player with priority passes to go on.
+   * Once stopped, the step is over (said once). While an answer given to a question further on is still to be used
+   * (the step runs again from its start to get there), it stops only at the last moment: a pause would drop it.
    */
   pausesHere(share: number): boolean {
-    if (timeUsed() <= share) return false;
+    if (this.paused) return true;
+    if (timeUsed() <= (this.replay.length ? 0.9 : share)) return false;
+    this.paused = true;
     this.note(`${this.stack.items.length} more on the stack: pass to go on resolving`);
     return true;
   }
+  /** Automatic passing stopped for this step (`pausesHere`). */
+  private paused = false;
 
   skipIdle() {
     for (let guard = 0; guard < 600; guard++) {
       tick('passing priority');
-      if (this.over) return;
+      if (this.over || this.paused) return;
       if (this.snap.pending || this.stack.pendingTriggers.length) return;
       const seat = this.stack.priority;
       const step = this.table.step;
