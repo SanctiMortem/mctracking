@@ -2644,11 +2644,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     effectNow = e;
     createdOk = e.kind === 'grant' || e.kind === 'pump' || e.kind === 'add_counters';
     if (out.shuffles?.length && readsLibrary(e)) shuffleNow();
-    const sacrificedBefore = sacrificedNow.length;
+    const sacrificedBefore = sacrificedNow.length, itBefore = context.iid;
     const giveBack = aboutOwn(e);
     // "For each of them": inside the loop "it" is the one the loop is at.
     const outerOwn = ownThat; if (e.kind === 'for_each') ownThat = null;
-    try { oneEffect(e, i); } finally { giveBack(); if (e.kind === 'for_each') ownThat = outerOwn; else speaksOf(e, i, affectedBefore, sacrificedBefore); effectKind = outerKind; effectNow = outerEffect; if (Array.isArray(lastAffected) && lastAffected !== affectedBefore && lastAffected.length) { if (!('effects' in e) && !('then' in e)) thatIsNothing = false; const cards = lastAffected.filter((x) => moved[x] && moved[x] !== 'battlefield' && moved[x] !== 'gone' && !table.cards[x]?.isToken); if (cards.length) lastCards = cards; } if (keepAffected) { lastAffected = keepAffected; keepAffected = null; } }
+    try { oneEffect(e, i); } finally { giveBack(); if (e.kind === 'for_each') ownThat = outerOwn; else { speaksOf(e, i, affectedBefore, sacrificedBefore); if (context.iid !== itBefore && ownThat === outerOwn) ownThat = null; /* a card it revealed or chose stands there now */ } effectKind = outerKind; effectNow = outerEffect; if (Array.isArray(lastAffected) && lastAffected !== affectedBefore && lastAffected.length) { if (!('effects' in e) && !('then' in e)) thatIsNothing = false; const cards = lastAffected.filter((x) => moved[x] && moved[x] !== 'battlefield' && moved[x] !== 'gone' && !table.cards[x]?.isToken); if (cards.length) lastCards = cards; } if (keepAffected) { lastAffected = keepAffected; keepAffected = null; } }
   }
 
   function oneEffect(e: Effect, i: number): void {
@@ -3647,7 +3647,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (objs === null) return manual('for each object …');
           const saved = context.iid, savedParent = parent;
           parent = -1; // a target inside "for each …" is chosen per object: not held on the stack yet
-          for (const iid of objs) { context.iid = iid; run(e.effects, false); }
+          for (const iid of objs) { context.iid = iid; ownThat = null; run(e.effects, false); }
           context.iid = saved;
           parent = savedParent;
           return;
@@ -3665,6 +3665,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const loopSlot = slots.find((sl) => sl.effectIndex === i && sl.slot === `t${i}` && sl.spec?.differentControllers);
         for (const seat of who) {
           context.player = seat;
+          ownThat = null;
           if (shared) eachPlayerNow = seat;
           if (didBy[seat] !== undefined) tally.did = didBy[seat];
           else if (mayInside) tally.did = undefined;
