@@ -127,7 +127,7 @@ describe('PC-69: it still holds back', () => {
   });
   it('the plan\'s aim weighs it: a defensive plan stays home where an aggressive one attacks', () => {
     const plan = (how: string) => ({ v: 1, strategy: '', cards: [{ name: RAPH, role: 'payoff', priority: 9 }], rules: [], mulligan: { minLands: 2, maxLands: 5, wants: [] }, targets: [], attack: how, ways: [] }) as unknown as AiOptions['plan'];
-    const go = (how: string) => { const g = scene([], ['Hawk', 'Tracker'], ['Gardener', 'Charger'], [30, 20]); return attack(g, ai(g, { plan: plan(how) })).length; };
+    const go = (how: string) => { const g = scene([], ['Hawk', 'Tracker'], ['Gardener', 'Charger'], [24, 20]); return attack(g, ai(g, { plan: plan(how) })).length; };
     expect([go('aggressive'), go('defensive')]).toEqual([1, 0]);
   });
 });

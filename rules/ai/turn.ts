@@ -25,6 +25,8 @@ export interface Play {
   grows?: { ids: string[]; worth: number };
   /** It chooses the card the others draw: before them. */
   leads?: boolean;
+  /** It sweeps creatures away, mine too: before any creature is cast. */
+  clears?: boolean;
   creature?: boolean;
   spell?: boolean;
   /** Mana to keep, not to spend: the card stays in hand. */
@@ -43,7 +45,7 @@ export interface TurnAsk {
   mana: number;
   next: number;
   /** A land about to be played: the mana it gives now (0: it enters tapped). */
-  land?: { mana: number } | null;
+  land?: { mana: number; /** How many lands enter in all (two for a fetch land). */ enter?: number } | null;
   /** A spell was cast this turn already: holding the rest isn't an idle turn. */
   busy?: boolean;
 }
@@ -64,6 +66,9 @@ function best(plays: Play[], mana: number): number {
 /** Rank in the order of play: mana first, then what makes others cheaper, then what others feed, then the rest by worth. */
 const rank = (p: Play) => (p.leads ? -1 : (p.mana ?? 0) >= p.cost && p.mana ? 0 : p.mana ? 1 : p.cuts?.ids.length ? 2 : p.feeds ? 3 : p.hold ? 9 : p.grows ? 6 : 5);
 
+/** With a sweeper among them: what makes mana and stays, the sweeper, then the rest. */
+const swept = (xs: Play[]) => { const at = (p: Play) => (p.clears ? 1 : p.mana && !p.creature ? 0 : 2); return [...xs].sort((a, b) => at(a) - at(b)); };
+
 /** The set and the order: every set of plays that can be paid, best first (the caller checks colours). */
 export function turnPlans(q: TurnAsk): TurnPlan[] {
   const able = q.plays.filter((p) => !p.hold).sort((a, b) => b.worth - a.worth);
@@ -75,7 +80,13 @@ export function turnPlans(q: TurnAsk): TurnPlan[] {
   const out: TurnPlan[] = [];
   for (let set = 0; set < 1 << plays.length; set++) {
     const chosen = plays.filter((_, i) => set & (1 << i));
-    const got = run(chosen, q);
+    // One order for each set, and a second one where mana makers and what the others feed are both in it (a card for
+    // each elf that follows, or the elves' mana first).
+    let got = run(chosen.some((p) => p.clears) ? swept(chosen) : chosen, q);
+    if (chosen.some((p) => p.feeds && p.feeds.on !== 'land') && chosen.some((p) => p.mana)) {
+      const fed = run([...chosen].sort((a, b) => Number(!!b.feeds) - Number(!!a.feeds)), q);
+      if (fed && (!got || fed.worth > got.worth)) got = fed;
+    }
     if (!got) continue;
     const left = [...plays.filter((p, i) => !(set & (1 << i)) && !p.hold && p.later !== false), ...rest];
     const next = Math.max(0, Math.min(20, q.next + chosen.reduce((n, p) => n + (p.hold ? 0 : p.ramp ?? 0), 0)));
@@ -130,12 +141,12 @@ function run(chosen: Play[], q: TurnAsk): { order: string[]; worth: number } | n
     landed = true;
     order.push('land');
     mana += q.land!.mana;
-    for (const p of out) if (p.feeds?.on === 'land') { worth += p.feeds.worth; mana += p.feeds.mana; }
+    for (const p of out) if (p.feeds?.on === 'land') { worth += p.feeds.worth * (q.land!.enter ?? 1); mana += p.feeds.mana * (q.land!.enter ?? 1); }
   };
   const idle = !q.busy && q.plays.some((p) => !p.hold && !p.short) && !chosen.some((p) => !p.hold);
   const costOf = (p: Play) => Math.max(0, p.cost - out.reduce((n, c) => n + (c.cuts?.ids.includes(p.id) ? c.cuts.by : 0), 0));
   // Before the land: only what the land feeds (and the rocks that pay for it).
-  const first = q.land && chosen.some((p) => p.feeds?.on === 'land') ? chosen.filter((p) => p.feeds?.on === 'land' || (p.mana ?? 0) > 0) : [];
+  const first = q.land && chosen.some((p) => p.feeds?.on === 'land') ? chosen.filter((p) => p.feeds?.on === 'land' || (p.mana ?? 0) > 0).sort((a, b) => (b.feeds?.mana ?? 0) - (a.feeds?.mana ?? 0)) : [];
   const waits = chosen.filter((p) => !first.includes(p));
   const play = (p: Play): boolean => {
     const c = costOf(p);

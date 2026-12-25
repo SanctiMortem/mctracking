@@ -7,7 +7,8 @@
  * The scale is the player's `value` (mana value plus power and toughness; a card about 3), as in worth.ts.
  */
 import type { Ability, Cost, Effect, ObjectSpec } from '@/rules/behaviour/types';
-import { amountNow, type UsefulCtx } from './useful';
+import { evalCondition } from '@/rules/engine/conditions';
+import { amountNow, condEnv, type UsefulCtx } from './useful';
 import { boostOf } from './tricks';
 import { faceDamage, fitting, flat } from './worth';
 
@@ -65,7 +66,8 @@ export function lossOf(cx: EngineCx, iid: string): number {
   // (It is sacrificed at the end of the turn in any case: its own death brings the same then.)
   if (goes === 'gone') return swing + (cx.triggers(iid).onDeath ?? 0);
   if (goes === 'hand') return swing + Math.min(5, cx.threat(iid));
-  return swing + use + cx.threat(iid) - (c.commander ? 5 : 0);
+  const again = recast(cx, iid, cx.abilities(iid));
+  return swing + (again !== null ? Math.min(cx.threat(iid), 0.5 + 0.5 * again) : use + cx.threat(iid)) - (c.commander ? 5 : 0);
 }
 
 /** Does it come back as good as it was: turned up again for next to nothing, or a land that is a creature by itself? */
@@ -84,7 +86,7 @@ export function aboutIt(cx: UsefulCtx, spec: ObjectSpec | undefined, source: str
   if (!spec) return false;
   if (spec.quantifier === 'this') return source === iid;
   if (spec.quantifier === 'equipped' || spec.quantifier === 'enchanted') return cx.view.cards[source]?.attachedTo === iid;
-  if (/another/.test(spec.quantifier) && source === iid) return false;
+  if (/^another/.test(spec.quantifier) && source === iid) return false; // ("this or another": itself too)
   if (spec.is?.includes('nontoken' as never) && cx.view.cards[iid]?.isToken) return false;
   const s = { ...spec, quantifier: 'a', is: spec.is?.filter((x) => (x as string) !== 'nontoken') } as ObjectSpec;
   if (every) delete s.subtypes;
@@ -164,6 +166,52 @@ export function bestFood(cx: EngineCx, a: { costs: readonly Cost[]; effects: Eff
     const e = cx.worth(eff, source, i) + endgame(cx, eff);
     const w = net + e;
     if (!best || w > best.worth) best = { iid: i, effects: e, net, worth: w, loops };
+  }
+  return best;
+}
+
+/** Is it cast again from the graveyard, by its own words and with the table as it is without it? The mana value that takes; null: no. */
+export function recast(cx: UsefulCtx, iid: string, abilities: Ability[]): number | null {
+  if (cx.view.cards[iid]?.isToken) return null;
+  const from = abilities.find((a) => a.kind === 'static' && a.zone === 'graveyard' && a.effect.kind === 'play_from' && a.effect.zone === 'graveyard' && a.effect.what?.quantifier === 'this');
+  if (from?.kind !== 'static') return null;
+  if (from.condition) {
+    const players = cx.ev.table.players.map((p) => ({ ...p, zones: { ...p.zones, battlefield: p.zones.battlefield.filter((i) => i !== iid) } }));
+    try { if (!evalCondition(from.condition, condEnv({ ...cx, sourceIid: iid, ev: { ...cx.ev, table: { ...cx.ev.table, players } } }))) return null; } catch { return null; }
+  }
+  return cx.view.defs[cx.view.cards[iid].defId]?.manaValue ?? 0;
+}
+
+/**
+ * Its own creatures given up one after the other until an opponent's life is gone: what the ability that takes them does to
+ * that player and what each death does, those whose own words count the deaths last. The first step; null: it isn't enough.
+ */
+export function deathsThatKill(cx: EngineCx, usable: (iid: string, index: number, a: Activated) => boolean, /** With others left in the game: no more than this much given up. */ most: number): { iid: string; index: number; food: string; seat: number; times: number } | null {
+  const hits = (effects: Effect[], source: string) => faceDamage(effects, { ...cx, sourceIid: source });
+  const watch = cx.mine.flatMap((s) => cx.abilities(s).flatMap((a) => (a.kind === 'triggered' && !a.condition && !a.oncePerTurn && a.event.on === 'dies' && hits(a.effects, s) > 0 ? [{ s, a, what: (a.event as { what?: ObjectSpec }).what }] : [])));
+  const foes = cx.view.players.filter((p) => p.seat !== cx.seat && !p.lost).sort((a, b) => a.life - b.life);
+  if (!foes.length) return null;
+  let best: { iid: string; index: number; food: string; seat: number; times: number } | null = null;
+  for (const iid of cx.mine) for (const [index, a] of cx.abilities(iid).entries()) {
+    if (a.kind !== 'activated' || (a.zone ?? 'battlefield') !== 'battlefield') continue;
+    const cost = sacCost(a.costs);
+    if (!cost || !a.costs.every((c) => ['sacrifice', 'mana', 'tap'].includes(c.kind)) || (!watch.length && !faceDamage(a.effects, { ...cx, sourceIid: iid }) && !JSON.stringify(a.effects).includes('"damage"')) || !usable(iid, index, a)) continue;
+    const mana = manaOf(a.costs), rounds = a.oncePerTurn || a.costs.some((c) => c.kind === 'tap') ? 1 : mana ? Math.floor(cx.mana / mana) : 99;
+    const counts = (i: string) => watch.filter((w) => w.s === i).length;
+    // (The one that takes them goes last of all, when it may take itself.)
+    const food = fitting({ ...cost.what, controller: 'you' } as ObjectSpec, { ...cx, sourceIid: iid }).filter((i) => !cx.view.cards[i].commander || foes.length === 1)
+      .map((i) => ({ i, n: counts(i), loss: lossOf(cx, i) })).sort((x, y) => Number(x.i === iid) - Number(y.i === iid) || x.n - y.n || x.loss - y.loss);
+    const gone = new Set<string>();
+    let taken = 0, given = 0, times = 0;
+    for (const f of food) {
+      if (times >= rounds || taken >= foes[0].life) break;
+      taken += hits(forVictim(cx, a.effects, f.i), iid);
+      // (It sees its own death; those that went before it see nothing any more.)
+      for (const w of watch) if (!gone.has(w.s) && aboutIt(cx, w.what, w.s, f.i)) taken += hits(w.a.effects, w.s);
+      gone.add(f.i); given += f.loss; times++;
+    }
+    if (taken < foes[0].life || (foes.length > 1 && given > most)) continue;
+    if (!best || times < best.times) best = { iid, index, food: food[0].i, seat: foes[0].seat, times };
   }
   return best;
 }

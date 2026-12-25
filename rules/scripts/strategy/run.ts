@@ -29,7 +29,8 @@ async function main() {
   const deck = opt('deck');
   // A third of the positions are held out: the changes to the computer were made without looking at them, so they tell
   // whether it got better or only learnt the others. (Y-03, Y-06 … and every third hand.)
-  const held = (id: string) => Number(/\d+$/.exec(id)?.[0] ?? 1) % 3 === 0;
+  // (Round 2, ids with a digit before the dash, S2-01, C2-01…: written blind, scored once, then all used.)
+  const held = (id: string) => !/^[A-Z]\d-/.test(id) && Number(/\d+$/.exec(id)?.[0] ?? 1) % 3 === 0;
   const set = opt('set', 'all');
   const list = all.filter((p) => (!deck || p.deck === deck) && (!only.length || only.includes(p.id)) && (set === 'all' || held(p.id) === (set === 'held')));
   let bot: Bot = CURRENT;

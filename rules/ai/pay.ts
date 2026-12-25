@@ -39,6 +39,22 @@ function lighter(pool: ManaPool | undefined, parts: CostParts, sources: ManaSour
   return out;
 }
 
+/** The colours these sources can still make between them. */
+const colours = (xs: ManaSource[]) => new Set(xs.flatMap((s) => [...Object.entries(s.makes).filter(([k, n]) => k !== 'C' && (n ?? 0) > 0).map(([k]) => k), ...(s.options ?? [])]));
+
+/** The same payment, leaving as many colours as it can among what stays untapped: what is drawn or found next may need any of them. */
+function spread(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], got: ManaSource[] | null): ManaSource[] | null {
+  if (!got?.length || got.length === sources.length) return got;
+  let out = got;
+  for (let k = 0; k < got.length; k++) {
+    const left = sources.filter((x) => !out.includes(x)), now = colours(left).size, s = out[k];
+    if (left.length < 2) return out;
+    const to = left.find((x) => x.rank <= s.rank && poolTotal(x.makes) === poolTotal(s.makes) && colours([...left.filter((y) => y !== x), s]).size > now && sourcesCover(pool, parts, out.map((y) => (y === s ? x : y))));
+    if (to) out = out.map((y) => (y === s ? to : y));
+  }
+  return out;
+}
+
 /**
  * The sources to tap for this cost from plain sources only: the fewest mana wasted, then the fewest sources (the
  * creature that makes three pays the {3}, and three lands are left for the next spell), then the least to give up.
@@ -83,7 +99,7 @@ export function choosePayment(pool: ManaPool | undefined, parts: CostParts, sour
 }
 
 function payWith(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], filters: FilterSource[]): ManaSource[] | null {
-  const direct = plain(pool, parts, sources);
+  const direct = spread(pool, parts, sources, plain(pool, parts, sources));
   if (direct || !filters.length) return direct;
   // Not enough mana whatever the colours: nothing to try.
   const gain = filters.reduce((n, f) => n + Math.max(0, poolTotal(f.makes) - costTotal(parseCost(f.mana))), 0);

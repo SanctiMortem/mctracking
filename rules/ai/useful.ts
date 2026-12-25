@@ -59,10 +59,11 @@ export function condEnv(cx: UsefulCtx): CondEnv {
 
 /**
  * Does this condition hold with `iid` as "that creature" / "it" ("destroy target creature if its mana value is 2 or
- * less"), by the engine's own evaluation? Null: it isn't about the target, or the engine can't tell.
+ * less"), or about its own board, by the engine's own evaluation? Null: it is about something else, or the engine can't tell.
  */
 export function holdsFor(c: Condition, iid: string, cx: UsefulCtx): boolean | null {
-  if (!aboutThat(c)) return null;
+  // (What it controls itself, "if you control three or more artifacts", is the same whatever the target.)
+  if (!aboutThat(c) && !(typeof c !== 'string' && c.kind === 'controls' && c.who === 'you')) return null;
   try { return evalCondition(c, { ...condEnv(cx), context: { iid } }); } catch { return null; }
 }
 const aboutThat = (c: Condition) => JSON.stringify(c).includes('"quantifier":"that"');

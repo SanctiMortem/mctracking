@@ -21,7 +21,7 @@ import { objInfo } from '../../engine/objects';
 import { appDecks, defOf, oracleCards } from '../judge-sim/decks';
 import { eagerAnswer, Scene, type Placement } from '../judge-sim/scene';
 
-export const DECKS = ['Yedora', 'Atla', 'Goro-Goro', 'Henzie', 'Errant', 'Tyvar'] as const;
+export const DECKS = ['Yedora', 'Atla', 'Goro-Goro', 'Henzie', 'Errant', 'Tyvar', 'Kaalia', 'Tannuk', 'Kitt', 'Tuvasa', 'Voja', 'Beorn', 'Marisi', 'Skullbriar', 'Hearthhull', 'Fynn', 'Galadriel', 'Kambal', 'Arcades', 'Vihaan'] as const;
 export type DeckKey = (typeof DECKS)[number];
 export const TOPICS = ['mulligan', 'land', 'sequencing', 'hold', 'removal', 'attack', 'block', 'commander', 'combo', 'response', 'resources', 'politics'] as const;
 export type Topic = (typeof TOPICS)[number];
