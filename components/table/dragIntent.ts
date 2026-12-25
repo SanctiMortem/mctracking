@@ -1,38 +1,15 @@
 /**
- * When a touch on a card becomes a drag of that card (pure, runs on the UI thread as a worklet).
+ * When a touch on a card becomes a drag of that card (pure, runs on the UI thread as worklets).
  *
  * A pinch that starts with a finger on a card must zoom the table, not move the card (Gabo, 2026-12-12):
- *  - a second finger at any moment ends it: a drag waiting to start fails, a drag under way is cancelled
- *    (the card snaps back) and the table's pinch / pan takes over;
- *  - with one finger, the drag starts after a clear move (MOVE_PX), or after a short hold (HOLD_MS) and
- *    a small move (HOLD_MOVE_PX) — a tap stays a tap, a long press without moving stays the card's menu.
- *  - the open hand has its own rule (handIntent): one gesture per card decides between scrolling the hand
- *    and dragging the card, so no scroll view competes with the drag.
+ * a second finger at any moment ends the drag (DragLayer). With one finger the drag starts after MOVE_PX, a
+ * distance the gesture library itself watches; a tap stays a tap, a long press stays the card's menu.
+ * The distances are declared on the gesture, never decided by hand (`manualActivation`): see DragLayer.
  */
-export const HOLD_MS = 170;
-export const MOVE_PX = 14;
+/** Movement before a card on the table is dragged: past a tap's 12 pt. */
+export const MOVE_PX = 13;
+/** Movement that counts as the finger no longer being still. */
 export const HOLD_MOVE_PX = 4;
-
-export type DragIntent = 'wait' | 'activate' | 'fail';
-
-export interface Touch {
-  /** Fingers down now. */
-  pointers: number;
-  /** Since the first finger came down. */
-  elapsedMs: number;
-  /** The first finger's movement since it came down. */
-  dx: number;
-  dy: number;
-}
-
-export function dragIntent(t: Touch): DragIntent {
-  'worklet';
-  if (t.pointers > 1) return 'fail';
-  const d = Math.sqrt(t.dx * t.dx + t.dy * t.dy);
-  if (d >= MOVE_PX) return 'activate';
-  if (t.elapsedMs >= HOLD_MS && d >= HOLD_MOVE_PX) return 'activate';
-  return 'wait';
-}
 
 // ─── The open hand (HandFan) ─────────────────────────────────────────────────
 //
@@ -53,28 +30,21 @@ export const HAND_HOLD_MS = 260;
 /** Upward counts as a pull only when it beats sideways by this much (|dy| > |dx| * ratio). */
 export const PULL_RATIO = 1.25;
 
-export type HandIntent = 'wait' | 'scroll' | 'drag' | 'fail';
+/** This far down (and not sideways first) is neither a swipe through the hand nor a pull onto the table. */
+export const HAND_DOWN_PX = 16;
 
 export interface HandTouch {
-  pointers: number;
-  /** How long the finger stayed still (under HOLD_MOVE_PX) before it first moved; so far, if still now. */
+  /** How long the finger stayed still (under HOLD_MOVE_PX) before it first moved. */
   stillMs: number;
   dx: number;
   dy: number;
 }
 
-export function handIntent(t: HandTouch): HandIntent {
+/** The finger has moved past the slop, sideways or up: scroll the hand, or drag this card? */
+export function handStart(t: HandTouch): 'scroll' | 'drag' {
   'worklet';
-  if (t.pointers > 1) return 'fail';
-  const ax = Math.abs(t.dx);
-  const ay = Math.abs(t.dy);
-  const d = Math.sqrt(t.dx * t.dx + t.dy * t.dy);
-  if (t.stillMs >= HAND_HOLD_MS && d >= HOLD_MOVE_PX) return 'drag';
-  if (d < HAND_SLOP_PX) return 'wait';
-  if (t.dy < 0 && ay > ax * PULL_RATIO) return 'drag';
-  if (ax >= ay) return 'scroll';
-  // Mostly downward: not a swipe through the hand and not a pull onto the table.
-  return 'fail';
+  if (t.stillMs >= HAND_HOLD_MS) return 'drag';
+  return t.dy < 0 && Math.abs(t.dy) > Math.abs(t.dx) * PULL_RATIO ? 'drag' : 'scroll';
 }
 
 /** The hand's scroll position, kept inside the track. */

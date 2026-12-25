@@ -7,8 +7,8 @@ jest.mock('@/components/table/DragLayer', () => {
   const { Pressable } = require('react-native');
   return {
     DragProvider: ({ children }: { children: unknown }) => children,
-    DraggableCard: ({ children, iid, onTap }: { children: unknown; iid: string; onTap: (i: string) => void }) =>
-      require('react').createElement(Pressable, { testID: `card-${iid}`, onPress: () => onTap(iid) }, children),
+    DraggableCard: ({ children, iid, onTap, onLongPress }: { children: unknown; iid: string; onTap: (i: string) => void; onLongPress?: (i: string) => void }) =>
+      require('react').createElement(Pressable, { testID: `card-${iid}`, onPress: () => onTap(iid), onLongPress: () => onLongPress?.(iid) }, children),
     useDrag: () => ({ registerZone: () => {}, measureZone: () => {} }),
   };
 });
@@ -58,12 +58,12 @@ it("tapping Fabled Passage on the board offers its ability first: Activate → s
   expect(t.g().state.cards[island].tapped).toBe(false); // 3 Forests + it = 4 lands
 });
 
-it('a Forest leads with Mana (into the floating pool); Just tap is still there', async () => {
+it('a Forest held open leads with Mana (into the floating pool); Just tap is still there', async () => {
   const t = await game();
   const [forest] = t.onto('Forest');
   const ui = render(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
   fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } });
-  fireEvent.press(screen.getByTestId(`card-${forest}`));
+  fireEvent(screen.getByTestId(`card-${forest}`), 'longPress');
   ui.rerender(<TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />);
   expect(screen.getByText(/^Just tap/)).toBeTruthy();
   // The step line (under the table) has "Mana" too; the focus panel's comes before it.
@@ -71,4 +71,26 @@ it('a Forest leads with Mana (into the floating pool); Just tap is still there',
   expect(manas).toHaveLength(2);
   fireEvent.press(manas[0]);
   expect(t.r().manaSheet).toBe(forest);
+});
+
+it('a pile of Forests: one tap each for mana, the next untapped one always in front; a tap on a tapped one takes it back, mana too', async () => {
+  const t = await game();
+  const forests = t.onto('Forest', 'Forest', 'Forest');
+  const board = () => <TableBoard game={t.g()} deck={t.deck} onExit={() => {}} searchTokens={async () => []} rules={t.r()} />;
+  const ui = render(board());
+  fireEvent(screen.getByTestId('table-wrap'), 'layout', { nativeEvent: { layout: { width: 400, height: 800 } } });
+  const tapped = () => forests.filter((id) => t.g().state.cards[id].tapped);
+  const green = () => t.r().snap.pool?.['0']?.G ?? 0;
+  const press = (want: boolean) => {
+    // Drawn back to front: the last one of that kind is the one the finger meets.
+    const drawn = screen.getAllByTestId(/^card-/).map((e) => String(e.props.testID).slice(5)).filter((id) => forests.includes(id) && t.g().state.cards[id].tapped === want);
+    fireEvent.press(screen.getByTestId(`card-${drawn[drawn.length - 1]}`));
+    ui.rerender(board());
+  };
+  for (const n of [1, 2, 3]) { press(false); expect([tapped().length, green()]).toEqual([n, n]); }
+  press(true);
+  expect([tapped().length, green()]).toEqual([2, 2]);
+  press(true);
+  expect([tapped().length, green()]).toEqual([1, 1]);
+  expect(screen.queryByText(/^Just tap/)).toBeNull();
 });
