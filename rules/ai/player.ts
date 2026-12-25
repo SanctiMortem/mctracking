@@ -699,7 +699,7 @@ export class AiPlayer implements Opponent {
       const alt = sneak ? this.altsOf(view, iid).find((a) => a.alt === 'sneak') : undefined;
       if (sneak && !alt) continue;
       if (this.activated.has(key) || this.refused.has(key)) continue;
-      if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, sneak ? { kind: 'cast', info: { alt: 'sneak' } } as never : { kind: 'activate', index, face: 0 })) continue;
+      if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, sneak ? { kind: 'cast', typeLine: 'Instant' } : { kind: 'activate', index, face: 0 })) continue;
       const swaps = unblocked.filter((a) => !view.cards[a.iid].commander).map((a) => {
         const same = unblocked.filter((x) => x.defender === a.defender && !x.planeswalker).map((x) => x.iid);
         return { back: a.iid, gain: this.swapGain(view, chars, iid, a.iid, same, a.planeswalker ? null : a.defender) };

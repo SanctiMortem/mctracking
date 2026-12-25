@@ -95,7 +95,8 @@ export function plays(h: Host): Play[] {
       }
       if (a.kind !== 'activated') return;
       const p = use(h, iid, a, index, upCost, (s, x) => usable(s, x) && !h.spent(`act:${s}:${h.abilities(s).indexOf(x)}`));
-      if (p) add(p, p.food ? 0.1 : 0.5);
+      if (p?.tap) out.push({ key: `act:${p.tap.iid}:${p.tap.index}`, iid: p.tap.iid, index: p.tap.index, pay: 'none', mana: 0, worth: p.worth, why: p.why });
+      else if (p) add(p, p.food ? 0.1 : 0.5);
     });
   }
   return out.sort((a, b) => b.worth - a.worth);
@@ -122,7 +123,7 @@ function turnUp(h: Host, iid: string): Play | null {
   return worth > 0.5 ? { key, up: true, iid, index: -1, pay, mana, worth, why: `turn ${h.name(iid)} face up for ${cost}` } : null;
 }
 
-type Use = { worth: number; why: string; x?: number; food?: string; aim?: string };
+type Use = { /** This land's mana ability instead, for now. */ tap?: { iid: string; index: number }; worth: number; why: string; x?: number; food?: string; aim?: string };
 
 function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: string) => number | null, usable: (i: string, a: Activated) => boolean): Use | null {
   const name = h.name(iid);
@@ -186,6 +187,11 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
   const untap = a.effects.length === 1 && a.effects[0].kind === 'untap' ? a.effects[0] : null;
   if (untap && taps(a) && !a.isManaAbility) {
     const lands = fitting(untap.what, { ...h, sourceIid: iid }).filter((i) => h.view.cards[i].controller === h.seat && h.view.cards[i].tapped);
+    // (All its lands untapped: one of them is tapped first, for mana that waits, when the two together buy something.)
+    const idle = lands.length ? [] : fitting(untap.what, { ...h, sourceIid: iid }).filter((i) => h.view.cards[i].controller === h.seat);
+    const first = idle.flatMap((i) => { const m = h.landMana(i); return m ? [m] : []; }).sort((x, y) => sum(y) - sum(x))[0];
+    const later = first && h.pay(iid, manaCost(a)) !== null && h.legal(iid, index) ? h.unlocks([first]) : null;
+    if (first && later) return { worth: later.gain, why: `tap ${h.name(first.iid)}, to untap it with ${name} for ${later.name}`, tap: { iid: first.iid, index: first.index } };
     const best = lands.flatMap((i) => { const m = h.landMana(i); return m ? [m] : []; }).sort((x, y) => sum(y) - sum(x))[0];
     const buys = best && h.unlocks([best]);
     return buys ? { worth: buys.gain, why: `untap ${h.name(best.iid)} with ${name} for ${buys.name}`, aim: best.iid } : null;
