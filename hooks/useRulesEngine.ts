@@ -53,7 +53,7 @@ import { charsFor, summoningSick } from '@/rules/engine/characteristics';
 import { activatesAsThoughHaste, exiledWithGrant, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost } from '@/rules/engine/faceDown';
-import { sourcesFor, strictSources, withoutPhyrexian } from '@/rules/engine/manaSources';
+import { sourcesFor, strictSources, tapReluctance, withoutPhyrexian } from '@/rules/engine/manaSources';
 import type { Question } from '@/rules/stack/resolve';
 import type { ManaPool } from '@/rules/engine/mana';
 
@@ -490,6 +490,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const view = { table: g.state, overlay: s.overlay };
     const chars = charsFor(view, catalog.behaviourOf);
     const by = new Map<string, FloatSource>();
+    const reluctance = new Map<string, number>();
     // (And the player's own cards that make mana from their hand, Elvish Spirit Guide: only this phone sees them.)
     const inHand = new Set(g.state.players[SEAT]?.zones.hand ?? []);
     for (const iid of [...g.state.players.flatMap((p) => p.zones.battlefield), ...inHand]) {
@@ -524,7 +525,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const name = def?.name ?? 'A card';
         const key = JSON.stringify([name, index, makes, options, perColor, disabled ?? '', c.isToken ? 't' : '']);
         const had = by.get(key);
-        if (had) { had.iids.push(iid); return; }
+        const dear = inHand.has(iid) ? 0 : tapReluctance(view, chars, iid, a, abilities);
+        reluctance.set(`${key}|${iid}`, dear);
+        // "Forest ×3": a tap takes the one its player misses least (one that is a creature now, last).
+        if (had) { const at = had.iids.findIndex((x) => (reluctance.get(`${key}|${x}`) ?? 0) > dear); had.iids.splice(at < 0 ? had.iids.length : at, 0, iid); return; }
         by.set(key, { key, iids: [iid], index, face, name, label: words.get(index) ?? 'Add mana', makes, ...(chosen ? { options: ['W', 'U', 'B', 'R', 'G'] as ManaKey[], perColor } : options.length ? { options } : {}), ...(cost ? { cost } : {}), ...(sacrifice ? { sacrifice } : {}), section, ...(disabled ? { disabled } : {}) });
       });
     }

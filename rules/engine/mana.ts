@@ -188,7 +188,7 @@ export interface ManaSource {
   makes: ManaPool;
   /** For a source that makes one of several colours (a dual land, any colour): the colours it can make. */
   options?: ManaKey[];
-  /** Lands first, then creatures and artifacts that stay, then ones that go away (Treasures). */
+  /** The order to tap in (manaSources.ts, tapReluctance): lands, creatures and artifacts that stay, ones that go away (Treasures), lands that are creatures now. */
   rank: number;
 }
 
@@ -242,8 +242,38 @@ export function sourcesCover(pool: ManaPool | undefined, cost: CostParts, source
   return !!payFromPool(have, cost);
 }
 
+/** The rank of a land that is a creature now, and up: tapped only for what nothing else can pay. */
+export const CREATURE_LAND_RANK = 10;
+
+/**
+ * What `solve` finds with the fewest lands that are creatures: none when the other sources can pay (a dual pays the {G},
+ * not the Forest that could attack); else only those it can't do without, the ones that lose least first.
+ */
+export function sparingCreatureLands<S extends ManaSource>(sources: S[], solve: (from: S[]) => ManaSource[] | null): ManaSource[] | null {
+  const all = solve(sources);
+  if (!all?.some((s) => s.rank >= CREATURE_LAND_RANK)) return all;
+  const others = sources.filter((s) => s.rank < CREATURE_LAND_RANK);
+  let used: S[] = [];
+  let got = solve(others);
+  for (const s of sources.filter((x) => x.rank >= CREATURE_LAND_RANK).sort((a, b) => a.rank - b.rank)) {
+    if (got) break;
+    used.push(s);
+    got = solve([...others, ...used]);
+  }
+  if (!got) return all;
+  for (const s of [...used].reverse()) {
+    const without = solve([...others, ...used.filter((x) => x !== s)]);
+    if (without) { got = without; used = used.filter((x) => x !== s); }
+  }
+  return got;
+}
+
 /** Pick the simplest set of sources that, with the pool, covers the cost (null when they can't). */
 export function suggestSources(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
+  return sparingCreatureLands(sources, (from) => simplest(pool, cost, from));
+}
+
+function simplest(pool: ManaPool | undefined, cost: CostParts, sources: ManaSource[]): ManaSource[] | null {
   const ordered = [...sources].sort((a, b) => a.rank - b.rank || poolTotal(a.makes) - poolTotal(b.makes) || (a.makes.any ? 1 : 0) - (b.makes.any ? 1 : 0));
   const chosen: ManaSource[] = [];
   let have: ManaPool = { ...(pool ?? {}) };

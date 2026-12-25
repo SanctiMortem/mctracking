@@ -7,7 +7,7 @@
  *     alone don't pay the cost, each fed by the plain source that is worth least.
  * The list returned is in the order to tap: what feeds a filter comes before it.
  */
-import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, suggestSources, type CostParts, type ManaPool, type ManaSource } from '@/rules/engine/mana';
+import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, sparingCreatureLands, suggestSources, type CostParts, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 
 /** A mana ability with a mana cost of its own ("{1}, {T}: add {G}{W}"). */
 export interface FilterSource extends ManaSource {
@@ -60,8 +60,13 @@ function plain(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource
 /** Most payments tried through filters for one cost (a phone decides this many times a turn). */
 const MAX_TRIES = 24;
 
-/** The sources to tap, in order, or null when the cost can't be paid. */
+/** The sources to tap, in order, or null when the cost can't be paid. A land that is a creature only for what nothing else, a filter included, can pay. */
 export function choosePayment(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], filters: FilterSource[] = []): ManaSource[] | null {
+  const filter = new Set<ManaSource>(filters);
+  return sparingCreatureLands([...sources, ...filters], (from) => payWith(pool, parts, from.filter((s) => !filter.has(s)), from.filter((s): s is FilterSource => filter.has(s))));
+}
+
+function payWith(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], filters: FilterSource[]): ManaSource[] | null {
   const direct = plain(pool, parts, sources);
   if (direct || !filters.length) return direct;
   // Not enough mana whatever the colours: nothing to try.

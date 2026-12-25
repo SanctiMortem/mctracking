@@ -96,6 +96,7 @@ computer. Total, and per 100 games.
 | PC-65 | Reanimation with an empty graveyard, zero tokens, accepting "draw by hand" | fixed |
 | PC-66 | Blocks ignored double strike; several blockers against a trampler | fixed; trample with deathtouch open |
 | PC-67 | A tax on attacking agreed to and never paid | fixed: only attackers it can pay for together, never tapping an attacker for it; really paid |
+| PC-68 | Lands that are creatures (earthbent, Life and Limb) tapped for mana before others | fixed for everybody: one order (`tapReluctance`), used only for what nothing else can pay |
 
 **Ninjutsu, from the owner's game** ("the bot had the chance to do a ninjutsu to a 5/5 dragon that was unblocked and didn't").
 Rebuilt with the real cards, since his game wasn't saved. The computer most likely never weighed it properly: it compared power
