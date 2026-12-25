@@ -42,7 +42,7 @@ import { amountWords, conditionWords, cardWords, effectsWords, effectWords, opti
 import { askKey, colourAsk, costsParam, doing, type Ask, type AskData, type EffectsParam, thingsOf, verbAsk, word } from './ask';
 import { tick } from '../engine/budget';
 import { canPayRest as canPayParts, energyOf, isEnergy } from '../engine/payable';
-import { AGE, mark, PART, STEP, unmark } from './parts';
+import { AGE, mark, PART, startsEvent, STEP, unmark, verbOf, verbsIn } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 import { mergeCopyExceptions } from '../engine/copyExceptions';
@@ -303,9 +303,13 @@ export function stackItemFrom(input: {
   // (608.2c: the chosen modes are followed in the card's order, whatever order they were picked in.)
   const modal = !!input.modes && effects.some((e) => e.kind === 'choose_modes');
   const chosenModes = [...(input.modes ?? [])].sort((x, y) => x - y);
-  effects = effects.flatMap((e) =>
-    e.kind === 'choose_modes' ? chosenModes.flatMap((m) => e.modes[m] ?? []) : [e],
-  );
+  // Each chosen mode is an instruction of its own (608.2c, 603.2c): where the second and later ones begin.
+  const modeStarts: number[] = [];
+  let at = 0;
+  effects = effects.flatMap((e) => {
+    if (e.kind !== 'choose_modes') { at++; return [e]; }
+    return chosenModes.flatMap((m, k) => { const es = e.modes[m] ?? []; if (k && es.length) modeStarts.push(at); at += es.length; return es; });
+  });
   // An ability that works from another zone ("remove a time counter from this" on a suspended card): "this" in its
   // counter effects is the card where the ability works, for as long as it stays there (400.7).
   const fromZone = ability.kind === 'activated' && ability.zone && ability.zone !== 'battlefield' ? ability.zone : undefined;
@@ -326,6 +330,7 @@ export function stackItemFrom(input: {
     ...(input.context ? { context: input.context } : {}),
     ...(input.cast ? { cast: input.cast } : {}),
     ...(modal && chosenModes.length ? { modes: chosenModes } : {}),
+    ...(modeStarts.length ? { modeStarts } : {}),
     // Intervening "if": checked again on resolution (603.4).
     // ("Whenever this attacks while …" is checked only as it triggers: not carried along.)
     ...(ability.kind === 'triggered' && ability.condition !== undefined && !ability.conditionOnTrigger ? { condition: ability.condition } : {}),
@@ -1567,7 +1572,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** How many separate events (603.2c) and delayed triggers this resolution has made so far (see parts.ts). */
   let part = 0, age = 0, step = 0;
   /** What follows is a separate event from what this resolution did before it. */
-  const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); };
+  const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); verbs.clear(); };
+  /** What the event being made has done so far (the verbs of its effects, see `verbOf`). */
+  const verbs = new Set<string>();
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
     // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
     // (A spell it targeted — "counter target spell. At the beginning of … that spell's mana value / its controller": that spell's card.)
@@ -2347,6 +2354,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (r.x !== undefined) { xValue = r.x; context.x = r.x; }
       if (!q.never) sayPaid(seat, costs, r);
       if (r.paid && !r.self && manaOf(costs) === null) manual(`${seatName(seat)} pays ${costText(costs, amount)}`);
+      // What is sacrificed, discarded … to pay is an event of its own (118.12: paid first, then what it buys, 608.2c).
+      if (r.paid && !looping && !within && costs.some((c) => c.kind !== 'mana' && c.kind !== 'mana_amount')) { if (startsEvent('cost', verbs)) newEvent(); verbs.add('cost'); }
       if (r.paid) payRest(costs, seat);
       return r.paid;
     };
@@ -2445,6 +2454,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
   let looping = 0; // inside "for each …": all its passes are one event (608.2f)
+  let within = 0; // inside one instruction that is itself made of effects ("amass 2" creates, then puts counters)
   /** What follows is a later instruction than what this resolution did before it (608.2c). */
   const nextStep = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, STEP, step++); };
   /** Inside an "if …" part: an effect before this one in it had a target of its own (it is in this slot). */
@@ -2456,13 +2466,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const saved = parent;
     if (top) parent = i;
     nowAt = [out.tableEvents.length, out.overlayEvents.length];
-    const apart = 'newEvent' in e && !!e.newEvent;
-    if (apart) newEvent();
+    // 603.2c, 608.2c: another instruction is another event: the record says so, the next chosen mode begins (700.2), or
+    // it does something else than what this event did so far. ("For each …" is judged as a whole, 608.2f.)
+    const modeNext = top && !!item.modeStarts?.includes(i);
+    const apart = ('newEvent' in e && !!e.newEvent) || modeNext;
+    const own = verbOf(e);
+    const does = looping || within ? [] : own ? [own] : e.kind === 'for_each' ? verbsIn(e) : [];
+    if (apart || (does.length && does.every((v) => startsEvent(v, verbs)))) newEvent();
+    for (const v of does) verbs.add(v);
     // "Destroy target creature and target land" is one instruction written as two effects of one kind.
     if (apart || (!looping && effects[i - 1]?.kind !== e.kind)) nextStep();
     if (e.kind === 'for_each') looping++;
+    if (own) within++;
     one(e, top ? i : parent);
-    if (e.kind === 'for_each') looping--;
+    if (own) within--;
+    if (e.kind === 'for_each') { looping--; for (const v of does) verbs.add(v); }
     parent = saved;
     afterOwnTarget = savedOwn;
   });

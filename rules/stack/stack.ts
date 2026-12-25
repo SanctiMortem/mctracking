@@ -70,6 +70,8 @@ export interface StackItem {
   cast?: CastInfo;
   /** A modal spell or ability: the modes chosen as it was put on the stack (700.2a), by number, in the card's order. */
   modes?: number[];
+  /** Where in `effects` the second and later chosen modes (or the other half of a fused card) begin: each is an event of its own (603.2c, 608.2c). */
+  modeStarts?: number[];
   /**
    * A copy of a spell (707.10): it wasn't cast, it isn't the card. As it resolves the card stays put;
    * a copy of a permanent spell becomes a token (707.10f).

@@ -338,8 +338,9 @@ export interface CopyExceptions {
 /**
  * "Create a Soldier. Then create a Treasure": this instruction is an event of its own, separate from what the same
  * resolution did before it, so "whenever you create one or more tokens" triggers again (603.2c, 608.2c). Not for
- * "create an X and a Y" (one instruction). On a `for_each`, all its passes are that one event (608.2f) unless an
- * effect inside says `newEvent` too.
+ * "create an X and a Y" (one instruction). Only needed when both instructions have the same verb: another verb, and
+ * each chosen mode, is an event of its own without it (rules/stack/parts.ts `verbOf`). On a `for_each`, all its passes
+ * are that one event (608.2f) unless an effect inside says `newEvent` too.
  */
 export type NewEvent = true;
 
@@ -364,7 +365,7 @@ export type Effect =
   | { kind: 'tap' | 'untap'; what: ObjectSpec }
   | { kind: 'pump'; what: ObjectSpec; power: Amount; toughness: Amount; duration: Duration }
   | { kind: 'grant'; /** Loses all other abilities. */ removeAll?: boolean; /** A granted keyword's cost is the card's own mana cost. */ keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities gained. */ abilities?: Ability[]; /** Keywords lost. */ remove?: string[]; duration: Duration; /** "For as long as it has a … counter on it": the effect applies only while the object has a counter of this kind. */ whileCounter?: string }
-  | { kind: 'add_counters'; what: ObjectSpec | Who; counter: string; amount: Amount; /** "Distribute N counters among" the targets: `amount` is the total, each target gets at least one (601.2d). */ distribute?: boolean }
+  | { kind: 'add_counters'; what: ObjectSpec | Who; counter: string; amount: Amount; /** "Distribute N counters among" the targets: `amount` is the total, each target gets at least one (601.2d). */ distribute?: boolean; newEvent?: NewEvent }
   | { kind: 'remove_counters'; what: ObjectSpec; counter: string; amount: Amount | 'all' | /** "Remove any number of counters": the player says how many of each kind. */ 'any_number' }
   | { kind: 'move_counters'; from: ObjectSpec; to: ObjectSpec; counter: string; amount: Amount | 'all' | 'any_number' }
   | { kind: 'create_token'; who: Who; amount: Amount; token: TokenSpec; newEvent?: NewEvent }
@@ -470,7 +471,7 @@ export type Effect =
   | { kind: 'win_game' | 'lose_game'; who: Who }
   | { kind: 'set_life'; who: Who; amount: Amount }
   /** A keyword action with its own rule (701): proliferate, investigate, amass, goad, manifest, explore, connive… */
-  | { kind: 'keyword_action'; name: string; param?: string; /** The action's number when it is computed ("discover X"). */ amount?: Amount; /** How long its result lasts, when not the usual ("goaded for the rest of the game"). */ duration?: Duration; who?: Who; what?: ObjectSpec; rule?: string }
+  | { kind: 'keyword_action'; name: string; param?: string; /** The action's number when it is computed ("discover X"). */ amount?: Amount; /** How long its result lasts, when not the usual ("goaded for the rest of the game"). */ duration?: Duration; who?: Who; what?: ObjectSpec; rule?: string; newEvent?: NewEvent }
   /** One of several effects, chosen as this resolves (not a mode chosen on casting). */
   | { kind: 'choose_one'; who: Who; options: Effect[][] }
   | { kind: 'skip'; who: Who; step: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; next?: boolean }
