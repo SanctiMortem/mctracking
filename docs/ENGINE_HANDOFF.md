@@ -282,3 +282,22 @@ Gabo: "save a log of the solo matches to test out the bot". Every game against t
 - **Replay.** `npx tsx rules/scripts/replay-solo-log.ts game.txt` checks every step and says where it first differs. `--list` prints the game; `--turn 7 --step 3` (or `--line N`) stops before that line; with `TRACE=1` it prints the table, the computer's view, what it did then and what it decides there now; `--fixture out.json` writes the table for a test. Cards whose record changed since are named. After a difference the next exact table in the log puts the replay back on course, so a later turn can still be looked at.
 - **Limits of a replay.** The log names the app's update id, not a commit. A step a slow phone cut short by the clock (`rules/engine/budget.ts`) can come out longer on a computer: it shows as a difference. A crash loses at most the last 1.5 s.
 - **Tests.** `__tests__/unit/table/soloLog.test.ts`, `__tests__/unit/hooks/soloLogPhone.test.tsx`; a headless logged game: `rules/scripts/solo-log/play.ts`. Not tried on a real phone.
+
+## Play council (2026-12-24)
+
+Gabo: the computer tapped Oran-Rief for counters with no creature to put them on, "and does stuff like that". Findings
+PC-nn, numbers, and each deck's signature interactions: `docs/PLAY_COUNCIL_DEC24.md`.
+
+- **Measuring the computer**: `NODE_OPTIONS=--max-old-space-size=1536 npx tsx rules/scripts/ai-audit.ts --seed 1 --skip 0 --games 88 --turns 40 --out A.json`
+  counts silly plays by kind (`--players 4` for a pod; `--merge A.json,B.json` joins parts run at the same time). Run it before and
+  after any change to `rules/ai/`. It raises the engine's time and work limits.
+- **Would this do anything?** `rules/ai/useful.ts` asks the engine's own matcher, counts, conditions and target check. Skip only
+  what certainly does nothing. `worth.ts` weighs, `pay.ts` pays. Never a card name in any of them.
+- **"engine_stuck" in a script on a busy Mac is usually false**: the limit is 8 s of clock time (`rules/engine/budget.ts`). Replay the
+  seed alone with a higher `BUDGET.ms` before looking for a bug.
+- **Pauses**: automatic passing stops between two resolutions at a share of the time limit or of `BUDGET.work` (permanents read per
+  resolution, for a server whose clock stands still during a step) and says "N more on the stack: pass to go on resolving".
+- **`rules/engine/viewCache.ts`**: layers and statics are kept per table and per permanent. Anything new that `computeChars` or
+  `activeStatics` reads must be part of what invalidates it (`playCouncilCacheReview.test.ts`).
+- **When the engine is stuck**: the computer passes over the play that jammed it; Try again a second time takes the item off the
+  stack to be done by hand, or starts the next turn.
