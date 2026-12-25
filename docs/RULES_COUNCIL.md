@@ -542,7 +542,6 @@ One defect is one row. When two areas reported the same defect, both ids are on 
 | J-121 | owner-01 | 613.1b | 1 | "Each player gains control of all creatures they own" (Homeward Path) and "target opponent gains control of" (Zedruu, Humble Defector, Jon Irenicus, Iroh, Alexios, Wishclaw Talisman) changed nothing: they were kept as a nameless rule. The computer also used Homeward Path every turn for no reason. | fixed | controlLabel |
 | J-122 | owner-02 | 613.1b | 5 | That nameless rule was drawn on every creature as the word "Control", once more for each use; and "Controlled by Ana" was cut to "Control…" on a narrow card. Chips now start with whose it is ("Ana's for now"), and every rule kind has its own words. | fixed | controlLabel |
 | J-123 | owner-03 | 708.2, Yedora ruling | 1 | A Forest made by Yedora stayed a Forest land when it was turned face up. | fixed | controlLabel |
-| J-124 | owner-04 | 305.6 | 1 | A real Forest that came back face down with Yedora could not tap for mana. | fixed | controlLabel |
 
 ### Counts
 
@@ -550,13 +549,13 @@ Counted from the table above by a script. A defect counts once, in the area of i
 
 | Severity | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|
-| 1 | 77 | 75 | 2 | 0 |
+| 1 | 76 | 74 | 2 | 0 |
 | 2 | 11 | 11 | 0 | 0 |
 | 3 | 6 | 6 | 0 | 0 |
 | 4 | 9 | 9 | 0 | 0 |
 | 5 | 15 | 14 | 1 | 0 |
 | – | 6 | 0 | 0 | 6 |
-| **All** | **124** | **115** | **3** | **6** |
+| **All** | **123** | **114** | **3** | **6** |
 
 | Area | Sev | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|---|
@@ -595,7 +594,7 @@ Counted from the table above by a script. A defect counts once, in the area of i
 | Records | 1 | 5 | 5 | 0 | 0 |
 | Records | 4 | 1 | 1 | 0 | 0 |
 | Records | 5 | 1 | 1 | 0 | 0 |
-| Owner's report (Homeward Path, Yedora) | 1 | 3 | 3 | 0 | 0 |
+| Owner's report (Homeward Path, Yedora) | 1 | 2 | 2 | 0 | 0 |
 | Owner's report (Homeward Path, Yedora) | 5 | 1 | 1 | 0 | 0 |
 | Review of the merge | 1 | 3 | 3 | 0 | 0 |
 | Review of the merge | 2 | 1 | 1 | 0 | 0 |
