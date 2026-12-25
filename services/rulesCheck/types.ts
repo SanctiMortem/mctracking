@@ -140,15 +140,16 @@ export function mapDebateText(d: NarrationRulesDebate, f: (s: string) => string)
   };
 }
 
-/** Puts the rulings a phone sent on the debates they answer: same position AND same question. Null when none fits. */
-export function applyRulings(debates: NarrationRulesDebate[], sent: unknown): NarrationRulesDebate[] | null {
+/**
+ * The rulings a phone sent, by the debate they answer: same id AND same question, so one written for
+ * another version of the debate is ignored. Null when none fits. `checked_at` is stamped here.
+ */
+export function matchRulings(debates: ({ id: string } & NarrationRulesDebate)[], sent: unknown, now: string): Map<string, RulesRuling> | null {
   const list = (Array.isArray(sent) ? sent : []).slice(0, MAX_DEBATES) as { id?: unknown; question?: unknown; ruling?: unknown }[];
-  let saved = 0;
-  const out = debates.map((d, i) => {
-    const ruling = sanitizeRuling(list.find((r) => r && r.id === String(i) && r.question === d.question)?.ruling);
-    if (!ruling) return d;
-    saved++;
-    return { ...d, ruling };
-  });
-  return saved ? out : null;
+  const out = new Map<string, RulesRuling>();
+  for (const d of debates) {
+    const ruling = sanitizeRuling(list.find((r) => r && r.id === d.id && r.question === d.question)?.ruling);
+    if (ruling) out.set(d.id, { ...ruling, checked_at: now });
+  }
+  return out.size ? out : null;
 }

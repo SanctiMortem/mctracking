@@ -93,6 +93,11 @@ export const CONCEPTS = {
     rules: ['117.3*', '117.4', '117.7', '405.5', '601.2i', '602.2b', '608.2b'],
     glossary: ['stack', 'priority'],
   },
+  already_resolved: {
+    says: /(already|had|has|ya|habia|estaba) .{0,20}(resolv|resuel)|resolv\w* (ya|already|yet)|(after|once|despues de que|cuando ya) .{0,20}(resolv|resuel)|still .{0,20}\bstack\b|(en|seguia en) (la|el) (pila|stack)|too late|(muy|demasiado) tarde|ya no (podia|puede|se podia)|contrarrest|\bcounter(ed|spell)\b|\bcounters? (it|the|that|his|her|their|my)\b/,
+    rules: ['405.1', '405.5', '608.1', '608.2n', '117.3b', '117.3d', '117.4', '601.2a'],
+    glossary: ['counter', 'resolve'],
+  },
   paying_cost_timing: {
     says: /respond .{0,30}(cost|sacrific)|sacrific\w* .{0,30}(cost|respond)|respond\w* .{0,30}(cost[oe]|sacrific)|as a cost|como cost[oe]/,
     rules: ['602.2*', '601.2h', '118.3', '117.3c'],

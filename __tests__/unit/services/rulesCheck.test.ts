@@ -11,7 +11,7 @@ import { parseRecapPayload } from '@/services/recordings';
 import { CONCEPTS, CONCEPT_IDS, type Concept, conceptsIn } from '@/services/rulesCheck/concepts';
 import { buildRulesIndex, candidateCards, lookupRules, searchRules } from '@/services/rulesCheck/lookup';
 import { newestRulesUrl } from '@/services/rulesCheck/source';
-import { applyRulings, parseLookupItems, sanitizeRuling } from '@/services/rulesCheck/types';
+import { matchRulings, parseLookupItems, sanitizeRuling } from '@/services/rulesCheck/types';
 
 jest.mock('@/services/db', () => ({ db: {} }));
 
@@ -247,10 +247,11 @@ describe('storage', () => {
   });
 
   it('a ruling lands only on the debate it was written for, not on a newer draft', () => {
-    const now = [{ question: 'a', outcome: 'x' }, { question: 'b', outcome: 'y' }];
-    expect(applyRulings(now, [{ id: '1', question: 'b', ruling: good }])!.map((d) => d.ruling?.verdict)).toEqual([undefined, 'table_wrong']);
-    expect(applyRulings(now, [{ id: '1', question: 'old b', ruling: good }, null])).toBeNull();
-    expect(applyRulings(now, 'x')).toBeNull();
+    const now = [{ id: '0', question: 'a', outcome: 'x' }, { id: 'dx1', question: 'b', outcome: 'y' }];
+    const saved = matchRulings(now, [{ id: 'dx1', question: 'b', ruling: good }, { id: '0', question: 'b', ruling: good }], 'now')!;
+    expect([...saved]).toEqual([['dx1', expect.objectContaining({ verdict: 'table_wrong', checked_at: 'now' })]]);
+    expect(matchRulings(now, [{ id: 'dx1', question: 'old b', ruling: good }, null], 'now')).toBeNull();
+    expect(matchRulings(now, 'x', 'now')).toBeNull();
   });
 
   it('reads, publishing and account deletion keep the ruling and clean its text', () => {

@@ -20,7 +20,8 @@
  *
  * Pure: no database, no network, no device imports (unit-tested in __tests__/unit/services/recording/plays.test.ts).
  */
-import type { NarrationSpeaker } from '@/db/schema';
+import type { NarrationSpeaker, RulesRuling } from '@/db/schema';
+import type { FixBasis } from '@/services/recording/grounding';
 import { dropLongQuotes } from '@/services/recording/publishQuotes';
 
 export const PLAY_ACTIONS = [
@@ -54,6 +55,7 @@ export const MAX_FIXES_PER_REQUEST = 60;
 /** A part of the recap text a fix can change. */
 export const PART_ID = /^(headline|(paragraph|moment):\d{1,2})$/;
 const NEW_LINE_ID = /^t[a-z0-9]{2,40}$/;
+const NEW_DEBATE_ID = /^d[a-z0-9]{2,40}$/;
 
 export interface Play {
   /** Stable within one analysis run: "p1", "p2", … (added lines: "u<correction id>"). */
@@ -105,6 +107,10 @@ export interface ShownPlay extends Play {
   added: boolean;
   /** Who made the newest fix of this line, as given in `Correction.created_by` (the server puts the player's name). */
   fixed_by?: string;
+  /** What that fix rests on. Absent for fixes from before the app checked them. */
+  basis?: FixBasis;
+  /** The viewer may take that fix back: they made it, or it changed a play of theirs. */
+  can_undo?: boolean;
   /** What the line said before the first fix. */
   was?: Pick<Play, 'actor' | 'action' | 'card' | 'result_owner'>;
   /** Show it highlighted, with "Who did this?". */
@@ -334,7 +340,7 @@ export function checkPlays(plays: Play[], idx: DeckIndex): Play[] {
 
 // ─── Corrections overlay ─────────────────────────────────────────────────────
 
-export const CORRECTION_KINDS = ['play', 'delete', 'add', 'speaker', 'cause', 'text'] as const;
+export const CORRECTION_KINDS = ['play', 'delete', 'add', 'speaker', 'cause', 'text', 'debate', 'debate_add', 'debate_delete'] as const;
 export type CorrectionKind = (typeof CORRECTION_KINDS)[number];
 
 /** Fields a person may change on a play. */
@@ -352,6 +358,23 @@ export interface PlayPatch {
   after?: string | null;
 }
 
+/** A rules debate as a player says it was (services/recording/debates.ts). */
+export interface DebatePatch {
+  question?: string;
+  argued?: string;
+  outcome?: string;
+  /** Written again because the plays it was about changed, not because a player said so. */
+  follows?: boolean;
+  /** What the rules say about this version of the debate. Set by the server only. */
+  ruling?: RulesRuling;
+}
+
+/** What the fix rests on (services/recording/grounding.ts). Set by the server only. */
+export interface BasisPatch {
+  basis?: FixBasis;
+  heard_at?: number;
+}
+
 export interface CausePatch {
   source_player?: string | null;
   source_card?: string | null;
@@ -362,10 +385,11 @@ export interface Correction {
   kind: CorrectionKind;
   /**
    * play id (play, delete), new line id chosen by the phone or '' (add), speaker label (speaker),
-   * match event id (cause), recap part (text: "headline", "paragraph:0", "moment:2").
+   * match event id (cause), recap part (text: "headline", "paragraph:0", "moment:2"),
+   * debate id (debate, debate_delete), new debate id chosen by the phone (debate_add).
    */
   target: string;
-  patch: PlayPatch & CausePatch & { player?: string | null; text?: string };
+  patch: PlayPatch & CausePatch & DebatePatch & BasisPatch & { player?: string | null; text?: string };
   created_by: string;
   created_at: string;
 }
@@ -384,6 +408,8 @@ export interface KnownTargets {
   eventIds: Set<string>;
   /** Visible recap parts ("paragraph:0"). */
   partIds?: Set<string>;
+  /** Debates everyone sees now. */
+  debateIds?: Set<string>;
   /** Lines being added in the same request: they may be linked to. */
   newIds?: Set<string>;
 }
@@ -464,6 +490,18 @@ export function parseCorrection(
       if (!text && !target.startsWith('moment')) return 'text is required';
       return { kind, target, patch: { text } };
     }
+    case 'debate_delete':
+      if (!known.debateIds?.has(target)) return 'unknown debate';
+      return { kind, target, patch: raw.follows === true ? { follows: true } : {} };
+    case 'debate':
+    case 'debate_add': {
+      if (kind === 'debate' ? !known.debateIds?.has(target) : !NEW_DEBATE_ID.test(target) || known.debateIds?.has(target)) return 'unknown debate';
+      const text = (v: unknown, max: number) => (typeof v === 'string' ? dropLongQuotes(v.replace(/\s+/g, ' ').trim()).slice(0, max) : '');
+      const question = text(raw.question, 400);
+      const outcome = text(raw.outcome, 600);
+      if (!question || !outcome) return 'a debate needs a question and what the table decided';
+      return { kind, target, patch: { question, argued: text(raw.argued, 800), outcome, ...(raw.follows === true ? { follows: true } : {}) } };
+    }
     case 'delete':
       if (!known.playIds.has(target)) return 'unknown line';
       return { kind, target, patch: {} };
@@ -511,6 +549,11 @@ export interface Overlaid {
   annotations: CauseLike[];
 }
 
+/** The fields of a line only: what the fix rests on is about the fix. */
+function lineOf({ basis: _basis, heard_at: _at, ...patch }: Correction['patch']): PlayPatch {
+  return patch as PlayPatch;
+}
+
 /** The decks do not rule `player` out for this line. */
 export function canHold(p: Pick<Play, 'holders'>, player: string): boolean {
   return !p.holders?.length || p.holders.includes(player);
@@ -525,7 +568,7 @@ function needsReview(p: Play, corrected: boolean): boolean {
  * The order fixes were made. Those of one tap share their time and have random ids in the database,
  * so within a tap the new lines come first, each after the new line it follows (`after`).
  */
-function inOrder(corrections: Correction[]): Correction[] {
+export function inOrder(corrections: Correction[]): Correction[] {
   const sorted = [...corrections].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   const out: Correction[] = [];
   for (let i = 0; i < sorted.length; ) {
@@ -595,7 +638,8 @@ export function applyCorrections(
       if (!p) continue;
       byId.set(c.target, {
         ...p,
-        ...(c.patch as PlayPatch),
+        ...lineOf(c.patch),
+        basis: c.patch.basis,
         // The decks were checked for the old card.
         ...('card' in c.patch && c.patch.card !== p.card ? { holders: undefined, candidates: undefined, deck_fixed: false } : {}),
         was: p.was ?? (p.added ? undefined : { actor: p.actor, action: p.action, card: p.card, result_owner: p.result_owner }),
@@ -620,6 +664,7 @@ export function applyCorrections(
         speaker: null,
         actor_is_speaker: false,
         corrected: true,
+        basis: c.patch.basis,
         learned: false,
         added: true,
         fixed_by: c.created_by,
