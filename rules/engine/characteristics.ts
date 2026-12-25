@@ -796,11 +796,18 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   for (const s of late) apply(s, ['goaded'], (_w, iid) => { goaded.add(iid); });
   const out = new Map<string, Chars>();
   const since = { entered: overlay.entered, controlSince: overlay.controlSince, turnStarts: overlay.turnStarts } as RulesOverlay;
-  for (const iid of iids) {
-    const w = work.get(iid)!;
+  // (Nothing changes any more: each card's answer is put together the first time it is asked for. A step on a board of
+  // hundreds asks about a few of them.)
+  const charsOf = (iid: string): Chars | null => {
+    const known = out.get(iid);
+    if (known) return known;
+    const w = work.get(iid);
+    if (!w) return null;
     const tm = turnMeta(table, since, iid);
-    out.set(iid, { ...info(iid), iid, ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: Math.max(w.lostAt, -Number.MAX_SAFE_INTEGER) } : {}) } : {}) });
-  }
+    const made: Chars = { ...info(iid), iid, ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: Math.max(w.lostAt, -Number.MAX_SAFE_INTEGER) } : {}) } : {}) };
+    out.set(iid, made);
+    return made;
+  };
   const keywordSources = (iid: string) => {
     const w = work.get(iid);
     return w ? [...w.keywords].map((keyword) => ({ keyword, from: w.kw.get(keyword) ?? { source: 'an effect' } })) : [];
@@ -829,7 +836,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const face = behaviourOf(defIdOf(c))?.faces[c.faceIndex];
     if (face && faceKeywords(face).includes('changeling')) everyType.add(iid);
   }
-  const of: CharsOf = Object.assign((iid: string) => out.get(iid) ?? null, { everyType });
+  const of: CharsOf = Object.assign(charsOf, { everyType });
   return { of, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };
 }
 

@@ -2704,8 +2704,8 @@ class Live {
   }
 
   /**
-   * 601.2b, 601.2g-h: a kicker, a squad, a costed mode counts only when it is paid (702.33d): with the mana offered for
-   * the cast (sources named, or what floats) not covering the total, the cast goes back, nothing tapped or spent (733.1).
+   * 601.2b, 601.2g-h: a kicker, a squad, a costed mode that was declared (702.33d) has to be paid: with the mana offered for
+   * the cast (sources named, or what floats) not covering the total, the cast goes back, nothing tapped or spent (734.1).
    * What was chosen only after the sources were named (a kicker or a mode asked by the engine, a target that makes it
    * cost more) is paid from the player's other sources when what they named paid the price without it (`before`), and
    * told. With no mana offered at all, a payment the player says is theirs ("I paid it", "cast it for less"), or a
@@ -2735,7 +2735,7 @@ class Live {
     }
     if (o.unsure || !added.length) return;
     const how = added.map((x) => x.label).join(', ');
-    throw new Error(`${name}: ${partsText(parts)}${how ? ` with its ${how}` : ''} isn't covered by the mana paid (${poolText(pool ?? {}) || 'none'}): choose more sources${how ? ' or cast it without that' : ''} (601.2h, 733.1)`);
+    throw new Error(`${name}: ${partsText(parts)}${how ? ` with its ${how}` : ''} isn't covered by the mana paid (${poolText(pool ?? {}) || 'none'}): choose more sources${how ? ' or cast it without that' : ''} (601.2h, 734.1)`);
   }
 
   /**

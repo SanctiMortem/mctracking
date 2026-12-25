@@ -108,7 +108,7 @@ describe('S1-2: a modal spell with a kicker and not enough mana (Inscription of 
     for (let i = 0; i < 6 && s.question; i++) if (!answer(s, s.question.kind === 'pay' || s.question.kind === 'may' ? true : eagerAnswer(s.question))) return;
   };
 
-  it('601.2h, 733.1: the kicker announced and only two lands sent: refused, no land tapped, the card still in hand', () => {
+  it('601.2h, 734.1: the kicker announced and only two lands sent: refused, no land tapped, the card still in hand', () => {
     const s = inscription(5);
     cast(s, 2, { kicked: 1 });
     reversed(s);
@@ -273,5 +273,26 @@ describe('S1-3: the strategy council\'s questions for the judges', () => {
       t.act({ kind: 'hold', seat: 0, mode: 'all' });
       expect(stops(t)).toContain(0);
     });
+  });
+});
+
+describe('S1-4: many Scute Swarms (faster, the same results)', () => {
+  const swarm = (n: number) => scene([{ battlefield: [...F(n, 'Scute Swarm'), ...F(6)], hand: ['Forest'] }, { battlefield: ['Lab Bear'] }]);
+  it('a sixth land and forty Swarms: one copy each, every one with its own ability and entered this turn', () => {
+    const s = swarm(40);
+    const before = new Set(s.all('Scute Swarm'));
+    s.act({ kind: 'play_land', seat: 0, iid: s.find('Forest', 0, 'hand') });
+    expect(s.snap!.stack.items).toHaveLength(40);
+    for (let i = 0; i < 200 && s.snap!.stack.items.length; i++) { if (s.question) answers(s); else pass(s); }
+    const now = s.all('Scute Swarm');
+    expect(now).toHaveLength(80);
+    expect(now.map((i) => s.chars(i)).filter((c) => c!.power === 1 && c!.toughness === 1 && c!.enteredThisTurn === !before.has(c!.iid!))).toHaveLength(80);
+  });
+  it('forty of them attack, one blocked: 39 damage, the blocker and the blocked one deal theirs', () => {
+    const s = swarm(40);
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: s.all('Scute Swarm').map((iid) => ({ iid, defender: 1 })) } as never);
+    const bear = s.find('Lab Bear', 1);
+    for (let i = 0; i < 40 && s.t.step !== 'main2'; i++) { if (s.snap!.pending) { if (!s.act({ kind: 'answer', seat: s.snap!.pending.seat, answer: s.question ? eagerAnswer(s.question) : true } as never)) throw new Error(errorOf(s)); } else pass(s); }
+    expect([s.t.players[1].life, s.zoneOf(bear), s.all('Scute Swarm').length]).toEqual([1, 'battlefield', 39]);
   });
 });

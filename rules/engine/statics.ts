@@ -206,6 +206,16 @@ const standing = (includeUncertain: boolean) => oncePerMoment((view, behaviourOf
 const liveCertain = standing(false);
 const liveWithDoubts = standing(true);
 
+/**
+ * Is there a static ability of this kind anywhere? "No" without working out the cards: for what is asked after every
+ * step and hardly ever there (`liveStatics` can only leave some of these out).
+ */
+export function anyStatic(view: EngineView, behaviourOf: BehaviourOf, kind: StaticEffect['kind']): boolean {
+  if (certainStatics(view, behaviourOf).some((s) => s.effect.kind === kind)) return true;
+  rememberTable(view.table); // (as working out the cards does)
+  return false;
+}
+
 /** Replacement effects that count right now: none from a permanent that lost all its abilities (613.1f). */
 export function liveReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
   const chars = charsFor(view, behaviourOf);

@@ -147,6 +147,9 @@ export function knownToughness(card: CardInstance, def: CardDef): number | null 
  */
 export function deriveCommanderDefIds(state: TableState): Record<SeatId, string[]> {
   const out: Record<SeatId, string[]> = {};
+  // (Looked up once for all players: with hundreds of tokens this list is most of the check.)
+  const marked: TableState['cards'][string][] = [];
+  for (const iid in state.cards) { const c = state.cards[iid]; if (c.commander && !c.isToken) marked.push(c); }
   for (const p of state.players) {
     const ids = new Set(Object.keys(p.commanderCasts));
     for (const iid of p.zones.command) {
@@ -155,7 +158,7 @@ export function deriveCommanderDefIds(state: TableState): Record<SeatId, string[
     }
     // The cards the table marked as commanders when it was made, wherever they are now (a commander
     // spell that was countered never reached the battlefield and isn't in the command zone any more).
-    for (const c of Object.values(state.cards)) if (c.commander && c.owner === p.seat && !c.isToken) ids.add(c.defId);
+    for (const c of marked) if (c.owner === p.seat) ids.add(c.defId);
     out[p.seat] = [...ids];
   }
   return out;

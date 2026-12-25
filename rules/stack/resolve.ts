@@ -707,8 +707,9 @@ function fitsSpec(
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
   // What isn't about one object (how many, where, an "or player" part) is the caller's; every other part goes
   // to the matcher. A part nobody can check is said out loud, never dropped quietly.
-  const dropped = Object.entries(spec).filter(([k, v]) => v !== undefined && !FITS_KEYS.has(k) && !NOT_PER_OBJECT.has(k)).map(([k, v]) => (k === 'other' ? `"${String(v)}"` : `"${k.replace(/([A-Z])/g, ' $1').toLowerCase()}"`));
-  const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
+  const kept = perObjectParts(spec, quantifier);
+  const dropped = kept.dropped;
+  const checked: ObjectSpec = { ...kept.checked };
   if (checked.is) checked.is = checked.is.filter((x) => x !== 'attacking' && x !== 'blocking');
   // "… defending player controls" on an attack trigger: the player that attack is about.
   if (checked.controller === 'defending_player' && extra.context?.player !== undefined) checked.controller = 'that_player';
@@ -740,6 +741,18 @@ function fitsSpec(
   });
   if (extra.unsure) for (const why of [...dropped, ...(fit === null ? unsure : [])]) extra.unsure(why);
   return fit !== false;
+}
+
+/** A description split into what the matcher takes and what nobody can check, once per description (asked for every permanent on every look). */
+const partsCache = new WeakMap<ObjectSpec, { quantifier: 'a' | 'another'; dropped: readonly string[]; checked: ObjectSpec }>();
+function perObjectParts(spec: ObjectSpec, quantifier: 'a' | 'another') {
+  const known = partsCache.get(spec);
+  if (known && known.quantifier === quantifier) return known;
+  const dropped = Object.entries(spec).filter(([k, v]) => v !== undefined && !FITS_KEYS.has(k) && !NOT_PER_OBJECT.has(k)).map(([k, v]) => (k === 'other' ? `"${String(v)}"` : `"${k.replace(/([A-Z])/g, ' $1').toLowerCase()}"`));
+  const checked = Object.fromEntries(Object.entries({ ...spec, quantifier, zone: undefined, count: undefined, min: undefined }).filter(([k, v]) => v !== undefined && FITS_KEYS.has(k))) as unknown as ObjectSpec;
+  const parts = { quantifier, dropped, checked };
+  partsCache.set(spec, parts);
+  return parts;
 }
 
 /** The parts of a description fitsObject knows; the others are said out loud (never dropped quietly). */
@@ -2192,9 +2205,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       // Its own moves too (608.2c): a land it just put onto the battlefield counts, one it sacrificed doesn't.
       const field = zonesOf(who[0]).battlefield.filter((iid) => (zoneNow(iid) ?? 'battlefield') === 'battlefield')
         .concat(Object.entries(moved).filter(([iid, z]) => z === 'battlefield' && table.cards[iid]?.owner === who[0] && !zonesOf(who[0]).battlefield.includes(iid)).map(([iid]) => iid));
-      const n = field.filter((iid) => fitsSpec(table, iid, { ...c.what, controller: 'you' }, who[0], zoneNow, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length
+      const theirs: ObjectSpec = { ...c.what, controller: 'you' };
+      const n = field.filter((iid) => fitsSpec(table, iid, theirs, who[0], zoneNow, { overlay: now?.overlay ?? ctx.overlay, charsOf: now?.charsOf ?? ctx.charsOf, sourceIid: item.source.iid })).length
         // The tokens it just created too (608.2c).
-        + madeFitting({ ...c.what, controller: 'you' }, who[0]).length;
+        + madeFitting(theirs, who[0]).length;
       if (c.atLeast !== undefined) return n >= c.atLeast;
       if (c.exactly !== undefined) return n === c.exactly;
       if (c.fewerThan !== undefined) return n < c.fewerThan;
