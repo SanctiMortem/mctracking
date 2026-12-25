@@ -3171,6 +3171,7 @@
         "card_effect": "a card says so"
       },
       "changed": "The engine changed the declaration: {{what}}",
+      "noPopulate": "{{name}}: {{who}} has no creature token to copy, so populate does nothing",
       "unpaid": "{{name}} doesn't attack: the cost wasn't paid",
       "mustAttackNow": "{{name}} must attack if able: it attacks {{whom}}",
       "skipsThis": "{{name}} skips this {{what}}",

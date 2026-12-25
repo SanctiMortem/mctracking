@@ -3171,6 +3171,7 @@
         "card_effect": "lo dice una carta"
       },
       "changed": "El motor cambió la declaración: {{what}}",
+      "noPopulate": "{{name}}: {{who}} no tiene ninguna ficha de criatura que copiar, así que populate no hace nada",
       "unpaid": "{{name}} no ataca: no se pagó el costo",
       "mustAttackNow": "{{name}} debe atacar si puede: ataca a {{whom}}",
       "skipsThis": "{{name}} se salta {{what}}",

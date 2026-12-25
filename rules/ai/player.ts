@@ -179,6 +179,24 @@ export function copiesFound(effects: unknown): boolean {
 const PLENTY = 60;
 const FOR_ABILITY = 'its mana does more in an ability';
 
+/** When one of its own triggers should resolve among the others, highest first: 3 makes creature tokens, 2 populates, 0 uses the creatures it has, 1 neither. */
+function triggerTurn(effects: Effect[]): number {
+  let makes = false, copies = false, uses = false;
+  const walk = (x: unknown): void => {
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    if (!x || typeof x !== 'object') return;
+    const o = x as { kind?: string; name?: string; who?: unknown; token?: { name?: string; types?: string[] }; countOf?: ObjectSpec; quantifier?: string; types?: string[]; controller?: unknown };
+    if (o.kind === 'delayed') return; // (later, not as this resolves)
+    if (o.kind === 'create_token' && (o.who === undefined || o.who === 'you' || o.who === 'each_player') && (o.token?.name === 'copy' || o.token?.types?.some((t) => /^creature$/i.test(t)))) makes = true;
+    if (o.kind === 'keyword_action' && o.name === 'populate') copies = true;
+    const mine = o.countOf ?? (o.quantifier === 'each' ? o : null);
+    if (mine && (mine as { controller?: unknown }).controller === 'you' && (mine as { types?: string[] }).types?.includes('creature')) uses = true;
+    Object.values(o).forEach(walk);
+  };
+  walk(effects);
+  return copies ? 2 : uses ? 0 : makes ? 3 : 1;
+}
+
 export class AiPlayer implements Opponent {
   readonly weights: Weights;
   private readonly rng: Rng;
@@ -3476,8 +3494,13 @@ export class AiPlayer implements Opponent {
         // Its own triggers: one that takes a permanent of its own away ("sacrifice it", blitz) resolves last, so the others can still use it.
         const taking = (s.overlay.delayed ?? []).filter((d) => d.controller === this.seat && d.effects.some((e) => ['sacrifice', 'exile', 'bounce'].includes(e.kind) && (e as { what?: ObjectSpec }).what?.quantifier === 'that')).map((d) => `${d.sourceName} (${d.label})`);
         const last = q.items.filter((i) => taking.some((t) => i.label.startsWith(t))).map((i) => i.id);
-        set(last.length ? 'what takes my own away resolves last' : 'in the order offered');
-        return [...last, ...q.items.map((i) => i.id).filter((i) => !last.includes(i))];
+        // One that makes a creature token before one that uses what is there (populate, "each creature you control …"): the last put resolves first.
+        const rest = q.items.filter((i) => !last.includes(i.id));
+        const turn = new Map(rest.map((i) => [i.id, triggerTurn(i.effects ?? [])]));
+        const makes = [...turn.values()].some((n) => n >= 2) && [...turn.values()].some((n) => n === 0 || n === 2);
+        if (makes) rest.sort((a, b) => turn.get(a.id)! - turn.get(b.id)!);
+        set(makes ? 'tokens are made before what uses them' : last.length ? 'what takes my own away resolves last' : 'in the order offered');
+        return [...last, ...rest.map((i) => i.id)];
       }
       case 'divide': {
         // "Three Goblins block — how many block each attacker?": as the blocks were planned.
