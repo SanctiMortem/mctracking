@@ -196,7 +196,8 @@ export const POSITIONS: Position[] = [
       { deck: 'Errant', life: 30, at: { battlefield: [...f(3, 'Plains'), ...f(2, 'Island'), 'Watcher of the Spheres'] } },
     ],
     they: [{ attack: ['Rampaging Baloths'] }],
-    good: (r) => r.blocks.length === 0 && r.life(0) === 25,
+    // (Read as the blocks are declared: the engine stops after them, before the damage, 509.4.)
+    good: (r) => r.blocks.length === 0 && r.did.some((d) => /block with which creatures/i.test(d.question ?? '')),
   },
   // ── Sweeper or develop ──
   {
