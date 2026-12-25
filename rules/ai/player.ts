@@ -621,6 +621,7 @@ export class AiPlayer implements Opponent {
         const makes = abilityMana(m.ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
         const options = this.coloursOf(view, iid, a.effects);
+        if (/"(notS|s)pendOn/.test(JSON.stringify(a.effects))) (m.restricted ??= new Map()).set(`${iid}|${index}`, a.effects);
         out.push({ iid, index, makes, mana: cost.mana, ...(options.length ? { options } : {}), rank: Math.max(1, tapReluctance(m.ev, chars, iid, a, b!.faces[c.faceIndex].abilities)) });
       });
     }
@@ -634,8 +635,11 @@ export class AiPlayer implements Opponent {
     const pool = snapOf(view)!.pool?.[String(this.seat)];
     const all = this.spendable(view, this.manaSources(view, exclude), fors);
     const sources = this.keepBack.size ? all.filter((x) => !this.keepBack.has(x.iid)) : all;
-    const filters = this.filterSources(view).filter((f) => f.iid !== exclude && !this.keepBack.has(f.iid));
-    const got = choosePayment(pool, parts, sources, filters);
+    // (106.6: a filter whose own mana is only for certain things pays for nothing else either, and mana tied to a spell can't feed a filter.)
+    const filters = this.filterSources(view).filter((f) => f.iid !== exclude && !this.keepBack.has(f.iid) && this.maySpend(view, f, fors));
+    const m = this.memoFor(view);
+    const tied = new Set(!m.restricted || !filters.length ? [] : sources.filter((x) => m.specific?.get(x.iid)?.some((y) => m.restricted!.has(`${y.iid}|${y.index}`))).map((x) => x.iid));
+    const got = choosePayment(pool, parts, sources, filters, tied);
     if (!got) return null;
     // (Through a filter the colours were matched as listed; otherwise each permanent uses its most harmless ability that will do.)
     return got.some((g) => filters.some((f) => f.iid === g.iid && f.index === g.index)) ? got.map((g) => ({ iid: g.iid, index: g.index })) : this.whichAbility(view, pool, parts, got, fors);

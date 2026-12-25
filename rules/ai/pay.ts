@@ -61,12 +61,12 @@ function plain(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource
 const MAX_TRIES = 24;
 
 /** The sources to tap, in order, or null when the cost can't be paid. Creature-lands and Treasures only for what nothing else, a filter included, can pay. */
-export function choosePayment(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], filters: FilterSource[] = []): ManaSource[] | null {
+export function choosePayment(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], filters: FilterSource[] = [], /** Sources whose mana can't pay a filter's own cost (tied to what is being cast, 106.6). */ tied?: Set<string>): ManaSource[] | null {
   const filter = new Set<ManaSource>(filters);
-  return sparing([...sources, ...filters], (from) => payWith(pool, parts, from.filter((s) => !filter.has(s)), from.filter((s): s is FilterSource => filter.has(s))));
+  return sparing([...sources, ...filters], (from) => payWith(pool, parts, from.filter((s) => !filter.has(s)), from.filter((s): s is FilterSource => filter.has(s)), tied));
 }
 
-function payWith(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], filters: FilterSource[]): ManaSource[] | null {
+function payWith(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], filters: FilterSource[], tied?: Set<string>): ManaSource[] | null {
   const direct = plain(pool, parts, sources);
   if (direct || !filters.length) return direct;
   // Not enough mana whatever the colours: nothing to try.
@@ -82,7 +82,7 @@ function payWith(pool: ManaPool | undefined, parts: CostParts, sources: ManaSour
       const seen = new Set<string>();
       for (const s of rest) {
         const sort = `${JSON.stringify(s.makes)}${(s.options ?? []).join('')}`;
-        if (seen.has(sort) || poolTotal(s.makes) !== costTotal(cost) || !sourcesCover(undefined, cost, [s])) continue;
+        if (tied?.has(s.iid) || seen.has(sort) || poolTotal(s.makes) !== costTotal(cost) || !sourcesCover(undefined, cost, [s])) continue;
         seen.add(sort);
         if (++tries > MAX_TRIES) return null;
         const pair: ManaSource = { iid: f.iid, index: f.index, makes: f.makes, ...(f.options ? { options: f.options } : {}), rank: f.rank + s.rank };
