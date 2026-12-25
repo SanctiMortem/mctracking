@@ -39,7 +39,7 @@ import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost'
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
 import { targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
 import { afterTiedMana, autoPayment, strictSources, tapReluctance, usableSource } from '@/rules/engine/manaSources';
-import type { Considered, Opponent, Rng, Weights } from './types';
+import type { Considered, Opponent, Rng, StayedHome, Weights } from './types';
 import { NORMAL } from './weights';
 import { isModalDfc } from '@/rules/engine/halves';
 import { activeStatics, levelOf } from '@/rules/engine/statics';
@@ -267,6 +267,22 @@ export class AiPlayer implements Opponent {
       out.push({ what, ...(n.value !== undefined ? { value: round(n.value) } : {}), ...(n.why ? { why: n.why } : {}) });
     }
     return out;
+  }
+
+  /** Creatures that stayed out of the attack just declared, or were kept in hand past main 1 on purpose; copies counted together. */
+  get stayedHome(): readonly StayedHome[] {
+    const view = this.notedOn;
+    if (!view) return [];
+    const by = new Map<string, { n: number; what: string; why: string }>();
+    for (const [key, n] of this.notes) {
+      if (!n.iid || !n.why) continue;
+      const kept = key.startsWith('cast:') && /^(held for ninjutsu|waits for main 2)/.test(n.why);
+      if (!key.startsWith('home:') && !kept) continue;
+      const what = this.nameOf(view, n.iid), k = `${what}|${n.why}`;
+      const had = by.get(k);
+      if (had) had.n++; else by.set(k, { n: 1, what, why: n.why });
+    }
+    return [...by.values()].slice(0, 20).map((x) => ({ what: x.n > 1 ? `${x.what} ×${x.n}` : x.what, why: x.why }));
   }
 
   noteRefusal(key: string, turn: number) {
@@ -620,7 +636,7 @@ export class AiPlayer implements Opponent {
     // 3. The best spell it can pay for; 4. with none, Equipment, before combat.
     const cast = nj ? this.castBeside(view, s, chars, nj, animated) : this.bestCast(view, s, chars);
     // (With an attack to pay for, "creatures can't attack you unless …", a spell it can't afford besides waits for main 2.)
-    if (cast && view.step === 'main1' && this.keepManaToAttack(view, chars, cast)) return null;
+    if (cast && view.step === 'main1' && this.keepManaToAttack(view, chars, cast)) { if (cast.kind === 'cast') this.notes.set(`cast:${cast.iid}`, { verb: 'cast', iid: cast.iid, why: 'waits for main 2: mana kept to pay for the attack' }); return null; }
     if (cast) { if (!nj) this.lastWhy = this.memoFor(view).cast!.why; return cast; }
     const eq = this.activations(view, s, chars, true);
     if (eq) return eq;

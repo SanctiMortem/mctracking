@@ -23,7 +23,7 @@ import type { Question } from '@/rules/stack/resolve';
 import type { GamePlan } from './plan';
 import { mulliganStep } from './mulligan';
 import { refusalKey } from './player';
-import type { Considered, Opponent, Rng } from './types';
+import type { Considered, Opponent, Rng, StayedHome } from './types';
 
 export interface AiStep {
   events: TableEvent[];
@@ -39,10 +39,13 @@ export interface AiStep {
   refused: number;
   /** What the opponent weighed in the decision taken, the play done marked `chosen` (its own data: never public text). */
   considered: readonly Considered[];
+  /** The creatures it left at home in that attack, or held until main 2, each with the reason (its own data too). */
+  stayedHome?: readonly StayedHome[];
   /** The actions refused on the way, with the engine's words. */
   refusals: { action: RulesAction; error: string }[];
 }
 
+const home = (ai: Opponent) => (ai.stayedHome?.length ? { stayedHome: ai.stayedHome } : {});
 const ended = (t: TableState) => t.players.length > 1 && t.players.filter((p) => !p.lost).length <= 1;
 
 /** Whose move the table waits on now (a seat), or null. */
@@ -139,7 +142,7 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
     if (triedOnce.has(k)) { decided = null; break; }
     triedOnce.add(k);
     const ev = tryRun(state, decided, behaviourOf, rng, refusals, jam);
-    if (ev) return { events: ev, action: decided, text: lineFor(state, seat, decided, q), why: ai.why, shown: !!lineFor(state, seat, decided, q), refused, considered: ai.considered ?? [], refusals };
+    if (ev) return { events: ev, action: decided, text: lineFor(state, seat, decided, q), why: ai.why, shown: !!lineFor(state, seat, decided, q), refused, considered: ai.considered ?? [], ...home(ai), refusals };
     refused++;
     ai.noteRefusal(refusalKey(decided), state.turn);
     // Getting stuck can take the engine seconds: no other idea after one, just the plain choice.
@@ -170,7 +173,7 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
       const considered = t.action === decided ? weighed : [{ what: t.action.kind.replace(/_/g, ' '), why: t.why, chosen: true }, ...weighed.map((x) => { const { chosen: was, ...rest } = x; return was && refusals.length ? { ...rest, why: `refused: ${refusals[refusals.length - 1].error}` } : rest; })].slice(0, 5);
       if (t.action.kind === 'cancel') ai.noteRefusal('cancelled', state.turn);
       const text = lineFor(state, seat, t.action, q);
-      return { events: ev, action: t.action, text, why: t.why, shown: !!text || t.action.kind === 'answer', refused, considered, refusals };
+      return { events: ev, action: t.action, text, why: t.why, shown: !!text || t.action.kind === 'answer', refused, considered, ...(t.action === decided ? home(ai) : {}), refusals };
     }
     refused++;
     ai.noteRefusal(refusalKey(t.action), state.turn);

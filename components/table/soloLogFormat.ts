@@ -21,7 +21,7 @@
  */
 import { createTable } from '@/game/core';
 import type { CardDef, SeatId, TableDeck, TableEvent, TableState } from '@/game/types';
-import type { Considered } from '@/rules/ai/types';
+import type { Considered, StayedHome } from '@/rules/ai/types';
 import type { GamePlan } from '@/rules/ai/plan';
 import type { RulesAction } from '@/rules/engine/live';
 
@@ -68,6 +68,8 @@ export interface LogEntry {
   why?: string;
   /** What the computer weighed. */
   considered?: Considered[];
+  /** The creatures it left at home in an attack, or held until main 2, and why. */
+  stayedHome?: StayedHome[];
   /** Actions of the computer the engine refused on the way to this one. */
   refusals?: { action: RulesAction; error: string }[];
   /** no: the engine's words. */

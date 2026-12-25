@@ -72,6 +72,7 @@ function table(s: TableState, seen: string): void {
   if (snap?.pending) console.log(`  asked of ${s.players[snap.pending.seat]?.name}: ${snap.pending.text}`);
 }
 type Weighed = NonNullable<LogEntry['considered']>;
+const kept = (list: LogEntry['stayedHome'] | Readonly<NonNullable<LogEntry['stayedHome']>>) => { for (const c of list ?? []) console.log(`    not attacking: ${c.what} — ${c.why}`); };
 const weighed = (list: Readonly<Weighed> | undefined) => { for (const c of list ?? []) console.log(`    ${c.chosen ? '→' : ' '} ${c.what}${c.value !== undefined ? ` (${Math.round(c.value * 100) / 100})` : ''}${c.why ? ` — ${c.why}` : ''}`); };
 
 console.log(`${header.id}: ${header.seats.map((s) => s.deck.name).join(' vs ')}, begun ${header.startedAt}; app ${Object.entries(header.app).map(([k, v]) => `${k} ${v}`).join(', ') || 'unknown'}`);
@@ -103,10 +104,10 @@ if (!list && process.env.TRACE) {
   table(r.state, 'The table');
   table(viewFor(r.state, COMPUTER_SEAT), 'What the computer sees');
   const e = log.entries[r.at];
-  if (e) { console.log(`\nThen: ${lineWords(e, r.state)}`); weighed(e.considered); for (const x of e.refusals ?? []) console.log(`    refused: ${words(r.state, x.action)}: ${x.error}`); }
+  if (e) { console.log(`\nThen: ${lineWords(e, r.state)}`); weighed(e.considered); kept(e.stayedHome); for (const x of e.refusals ?? []) console.log(`    refused: ${words(r.state, x.action)}: ${x.error}`); }
   try {
     const now = aiStep(r.state, COMPUTER_SEAT, ai, catalog.behaviourOf);
-    if (now) { console.log(`\nNow the computer would: ${words(r.state, now.action)} — ${now.why}`); weighed(now.considered); for (const x of now.refusals ?? []) console.log(`    refused: ${words(r.state, x.action)}: ${x.error}`); }
+    if (now) { console.log(`\nNow the computer would: ${words(r.state, now.action)} — ${now.why}`); weighed(now.considered); kept(now.stayedHome); for (const x of now.refusals ?? []) console.log(`    refused: ${words(r.state, x.action)}: ${x.error}`); }
     else console.log('\nNow: it is not the computer\'s move here.');
   } catch (err) { console.log(`\nNow the computer throws: ${(err as Error).message}`); }
 }
