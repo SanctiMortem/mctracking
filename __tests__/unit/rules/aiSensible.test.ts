@@ -848,3 +848,21 @@ describe('PC-55: costs from the graveyard, ward, "target opponent" and then noth
     expect(decide(g, ai(g))?.kind).not.toBe('cast');
   });
 });
+
+describe('PC-56: removal that works only on some targets ("if its mana value is 2 or less")', () => {
+  const small = { kind: 'that_is', what: { quantifier: 'that', stat: { stat: 'mana_value', op: '<=', value: 2 } } };
+  const recs = { Shove: spell('Shove', [{ kind: 'if', condition: small, then: [{ kind: 'destroy', what: target({ types: ['creature'] }) }] } as never]) };
+  const extra: Record<string, CardSpec> = { Shove: SORC('{G}', 1) };
+  it('aimed at the one it destroys, not at the best one', () => {
+    const g = scene(['Shove'], ['Forest'], ['Colossus', 'Pup', 'Mouse'], extra, recs);
+    const p = ai(g);
+    const a = decide(g, p);
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Shove') });
+    g.act(a!);
+    expect(picks(g, p)).toEqual(g.field('Pup', 1));
+  });
+  it('not cast when it destroys none of theirs', () => {
+    const g = scene(['Shove'], ['Forest'], ['Colossus', 'Brute'], extra, recs);
+    expect(decide(g, ai(g))?.kind).not.toBe('cast');
+  });
+});

@@ -8,7 +8,7 @@
 import type { Amount, Effect, ObjectSpec, Who } from '@/rules/behaviour/types';
 import { evalAmount, evalCondition } from '@/rules/engine/conditions';
 import { fitsObject } from '@/rules/engine/objects';
-import { amountNow, condEnv, doesNothing, seatsOf, type UsefulCtx } from './useful';
+import { amountNow, condEnv, doesNothing, holdsFor, seatsOf, type UsefulCtx } from './useful';
 
 export interface WorthCtx extends UsefulCtx {
   /** What a permanent is worth (the player's own `value`). */
@@ -17,6 +17,8 @@ export interface WorthCtx extends UsefulCtx {
   canAttack?: (iid: string) => boolean;
   /** A creature that could attack this turn if it had haste. */
   wantsHaste?: (iid: string) => boolean;
+  /** Inside an "if" about the target: the permanents for which this part happens. */
+  happensTo?: (iid: string) => boolean;
 }
 
 const isSpec = (x: unknown): x is ObjectSpec => !!x && typeof x === 'object' && typeof (x as { quantifier?: unknown }).quantifier === 'string';
@@ -125,7 +127,7 @@ function worth1(e: Effect, cx: WorthCtx): number {
   const mineIs = (iid: string) => cx.view.cards[iid]?.controller === cx.seat;
   /** Harm: a sweep counts theirs less mine; one target counts the best of theirs (or my least, when only mine fit). */
   const harm = (spec: ObjectSpec, share: number, hits: (iid: string) => boolean = () => true): number => {
-    const all = fitting(spec, cx).filter(hits);
+    const all = fitting(spec, cx).filter((i) => hits(i) && (!cx.happensTo || cx.happensTo(i)));
     const v = (iid: string) => cx.value(iid) * share;
     if (ALL.has(spec.quantifier)) return all.reduce((n, i) => n + (mineIs(i) ? -v(i) : v(i)), 0);
     const theirs = all.filter((i) => !mineIs(i)).map(v).sort((a, b) => b - a);
@@ -136,7 +138,7 @@ function worth1(e: Effect, cx: WorthCtx): number {
   /** Help: per permanent of mine it reaches. */
   const help = (spec: ObjectSpec, each: number, fits: (iid: string) => boolean = () => true): number => {
     if (spec.quantifier === 'this' || spec.quantifier === 'that' || spec.quantifier === 'enchanted' || spec.quantifier === 'equipped') return each;
-    const all = fitting(spec, cx).filter(fits);
+    const all = fitting(spec, cx).filter((i) => fits(i) && (!cx.happensTo || cx.happensTo(i)));
     const mine = all.filter(mineIs).length;
     if (ALL.has(spec.quantifier)) return each * (mine - (all.length - mine));
     return Math.min(mine, typeof spec.count === 'number' ? spec.count : 1) * each;
@@ -146,6 +148,11 @@ function worth1(e: Effect, cx: WorthCtx): number {
     case 'if': {
       let holds: boolean | null = null;
       try { holds = evalCondition(e.condition, condEnv(cx)); } catch { /* not known: half */ }
+      // "If its mana value is 2 or less, destroy target creature": worth what it does to the targets it works on.
+      if (holds === null && cx.ev.table.players.some((p) => p.zones.battlefield.some((i) => holdsFor(e.condition, i, cx) !== null))) {
+        const when = (yes: boolean): WorthCtx => ({ ...cx, happensTo: (i) => holdsFor(e.condition, i, cx) === yes && (!cx.happensTo || cx.happensTo(i)) });
+        return Math.max(worthOf(e.then, when(true)), worthOf(e.else ?? [], when(false)));
+      }
       return holds === true ? worthOf(e.then, cx) : holds === false ? worthOf(e.else ?? [], cx) : worthOf(e.then, cx) / 2;
     }
     case 'may': return Math.max(0, worthOf([...e.effects.filter((x) => x.kind !== 'pay'), ...(e.ifDo ?? [])], cx));

@@ -55,6 +55,23 @@ export function condEnv(cx: UsefulCtx): CondEnv {
   return { table: cx.ev.table, overlay: cx.ev.overlay, controller: cx.seat, sourceIid: cx.sourceIid, ...(cx.ev.overlay.memory ? { memory: cx.ev.overlay.memory } : {}), infoOf: cx.chars };
 }
 
+/**
+ * Does this condition hold with `iid` as "that creature" / "it" ("destroy target creature if its mana value is 2 or
+ * less"), by the engine's own evaluation? Null: it isn't about the target, or the engine can't tell.
+ */
+export function holdsFor(c: Condition, iid: string, cx: UsefulCtx): boolean | null {
+  if (!aboutThat(c)) return null;
+  try { return evalCondition(c, { ...condEnv(cx), context: { iid } }); } catch { return null; }
+}
+const aboutThat = (c: Condition) => JSON.stringify(c).includes('"quantifier":"that"');
+
+/** What this effect does with `iid` as its target: an "if" about the target replaced by the part that would happen to it. */
+export function actsOn(e: Effect, iid: string, cx: UsefulCtx): Effect[] {
+  if (e.kind !== 'if') return [e];
+  const holds = holdsFor(e.condition as Condition, iid, cx);
+  return holds === null ? [e] : (holds ? e.then : e.else ?? []).flatMap((x) => actsOn(x, iid, cx));
+}
+
 function liveSeats(cx: UsefulCtx): SeatId[] {
   return cx.view.players.filter((p) => !p.lost).map((p) => p.seat);
 }

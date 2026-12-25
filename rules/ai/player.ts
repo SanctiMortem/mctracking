@@ -46,7 +46,7 @@ import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
 import { turnMeta } from '@/rules/state/overlay';
-import { attachPolarity, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
+import { actsOn, attachPolarity, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost, ObjectSpec } from '@/rules/behaviour/types';
 import { COUNTERS_THAT_ACT, faceDamage, fitting, flat, readsCounter, targetPlayerLoss, targetPlayerSwing, withX, worthOf, type WorthCtx } from './worth';
 
@@ -1143,11 +1143,15 @@ export class AiPlayer implements Opponent {
     const spare = this.available(view) - (view.cards[iid] && !view.players.some((p) => p.zones.battlefield.includes(iid)) ? def?.manaValue ?? 0 : 0);
     for (const sl of slots) {
       const e = effects[sl.effectIndex];
-      const inside = flat([e]);
-      const onlyDestroys = inside.some((y) => y.kind === 'destroy') && !inside.some((y) => ['exile', 'bounce', 'shuffle', 'sacrifice', 'gain_control'].includes(y.kind));
-      const n = this.damageAmount([e]);
-      for (const i of fitting(sl.spec!, this.uctx(view, iid))) {
+      const cx = this.uctx(view, iid);
+      for (const i of fitting(sl.spec!, cx)) {
         if (view.cards[i]?.controller === this.seat || this.warded(view, chars, i, spare)) continue;
+        // "… if its mana value is 2 or less": what it does to this one (nothing harmful: no target for it).
+        const acts = actsOn(e, i, cx);
+        if (!acts.some((y) => polarity(y) === 'harm')) continue;
+        const inside = flat(acts);
+        const onlyDestroys = inside.some((y) => y.kind === 'destroy') && !inside.some((y) => ['exile', 'bounce', 'shuffle', 'sacrifice', 'gain_control'].includes(y.kind));
+        const n = this.damageAmount(acts);
         if ((onlyDestroys || n !== null) && this.kw(chars, i, 'indestructible')) continue;
         if (n !== null && this.isCreature(chars, i) && this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0) > n) continue;
         best = Math.max(best, this.threat(view, chars, i) + this.targetBonus(view, chars, i));
@@ -1672,7 +1676,10 @@ export class AiPlayer implements Opponent {
           const killable = (i: string) => dmg !== null && view.cards[i] && this.T(chars, i) - (s.overlay.damage?.[i] ?? 0) <= dmg;
           // "Destroy" does nothing to an indestructible permanent (702.12b): the last choice.
           const destroys = !!item && JSON.stringify(item.effects).includes('"kind":"destroy"');
-          const futile = (i: string) => (destroys || dmg !== null) && !!view.cards[i] && this.kw(chars, i, 'indestructible');
+          // An "if" about the target ("… if its mana value is 2 or less"): the last choice when nothing would happen to it.
+          const about = harmful && item ? eff.filter((e) => e.kind === 'if' && polarity(e) === 'harm') : [];
+          const spared = (i: string) => about.length > 0 && !!view.cards[i] && !about.some((e) => actsOn(e, i, this.uctx(view, item!.iid)).some((y) => polarity(y) === 'harm'));
+          const futile = (i: string) => ((destroys || dmg !== null) && !!view.cards[i] && this.kw(chars, i, 'indestructible')) || spared(i);
           // Help that lasts the turn goes to a creature that can still attack.
           const forNow = !harmful && flat(eff).some((e) => (e.kind === 'rule' && (e.rule as { action?: string }).action === 'be_blocked') || ((e.kind === 'pump' || e.kind === 'grant') && e.duration === 'end_of_turn'));
           const untaps = !harmful && flat(eff).some((e) => e.kind === 'untap');
