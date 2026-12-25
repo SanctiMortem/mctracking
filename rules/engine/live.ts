@@ -28,7 +28,7 @@ import {
   isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
   sourceName,
 } from '../stack/resolve';
-import { afterTiedMana, autoPayment, manaCover, strictSources, usableSource, withoutPhyrexian } from './manaSources';
+import { afterTiedMana, autoPayment, manaCover, usableSource, withoutPhyrexian } from './manaSources';
 import { canPayRest as canPayParts } from './payable';
 import { applyStack, apnap, emptyStack, newTargets, topItem, type NewItem, type StackItem, type StackEvent, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, emptyMemory, listenersOf, memoryFor, spellInfo, type GameEvent, type Triggered } from '../stack/triggers';
@@ -1739,8 +1739,12 @@ class Live {
   /**
    * Put a mana ability's mana where it goes: what tapping for mana multiplies or adds on top
    * (106.12b, 605.1b), then plain mana into the pool and mana with strings attached beside it.
+   * Notes which permanents' mana is floating (for "mana from a Treasure was spent", "when that mana is spent to cast …"):
+   * what a triggered mana ability adds is its own source's (106.3, 113.7). Returns what the permanent itself produced.
    */
-  private produce(entry: Live['flex'][number]) {
+  private produce(entry: Live['flex'][number]): number {
+    const key = String(entry.seat);
+    const floating = poolTotal(this.snap.pool?.[key]);
     const total = entry.parts.reduce((p, x) => addPool(p, x.pool ?? {}), {} as ManaPool);
     const boosted = entry.taps ? manaFromTapping(entry.view, this.behaviourOf, entry.seat, entry.iid, total) : null;
     const k = boosted?.factor ?? 1;
@@ -1758,6 +1762,24 @@ class Live {
     });
     // Why the pool holds more than the land makes (106.12b, 605.1b): said ("Savannah: Vorinclex makes it twice as much").
     if (boosted?.why.length) this.note(`${entry.name}: ${boosted.why.join('; ')}`);
+    const grew = poolTotal(this.snap.pool?.[key]) - floating;
+    if (grew > 0) {
+      const added = (boosted?.from ?? []).filter((x) => x.seat === entry.seat);
+      const own = grew - added.reduce((n, x) => n + x.n, 0);
+      const chars = charsFor(entry.view, this.behaviourOf);
+      this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [
+        ...(floating > 0 ? this.snap.manaFrom?.[key] ?? [] : []),
+        ...(own > 0 ? [{ iid: entry.iid, typeLine: entry.typeLine ?? '', face: entry.face ?? 0, index: entry.index ?? 0, n: own }] : []),
+        ...added.map((x) => ({ iid: x.iid, typeLine: chars(x.iid)?.typeLine ?? '', face: x.face, index: x.index, n: x.n })),
+      ] } };
+    }
+    return poolTotal(total) * k;
+  }
+  /** 605.3: a mana ability of this permanent resolved; "the amount of mana this creature produced" is what it made itself, replacements included (106.12b), without what other sources' triggered abilities added (106.3). */
+  private heardMana(entry: Live['flex'][number], produced: number): GameEvent[] {
+    if (produced <= 0 || !this.hears('mana_ability_resolves')) return [];
+    const obj = charsFor(entry.view, this.behaviourOf)(entry.iid);
+    return obj ? [{ kind: 'mana_ability', seat: entry.seat, obj, amount: produced }] : [];
   }
 
   /** Settle what the sources tapped for this cost make (see `flex`), by what the cost still needs. */
@@ -1791,14 +1813,12 @@ class Live {
       for (const part of f.parts) if (!part.pool) part.pool = bestYield(part.made, this.snap.pool?.[String(f.seat)], parts);
       const key = String(f.seat);
       const floating = poolTotal(this.snap.pool?.[key]);
-      this.produce(f);
-      // Which permanent's mana is floating ("mana from a Treasure was spent"), as for a source settled at once.
+      const produced = this.produce(f);
       const grew = poolTotal(this.snap.pool?.[key]) - floating;
-      if (grew > 0) {
-        this.flexAdded[key] = (this.flexAdded[key] ?? 0) + grew;
-        const earlier = floating > 0 ? this.snap.manaFrom?.[key] ?? [] : [];
-        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [key]: [...earlier, { iid: f.iid, typeLine: f.typeLine ?? '', face: f.face ?? 0, index: f.index ?? 0, n: grew }] } };
-      }
+      if (grew > 0) this.flexAdded[key] = (this.flexAdded[key] ?? 0) + grew;
+      // (Settled while a cost is paid: what it triggers waits like the rest, 603.3b.)
+      const heard = this.heardMana(f, produced);
+      if (heard.length) { this.paying++; try { this.fire(heard); } finally { this.paying--; } }
     }
     // What those lands' triggers added with a type to choose (see `produce`).
     if (this.flex.some((f) => f.parts.some((x) => !x.pool) && (seat === undefined || f.seat === seat))) this.flushFlex(seat, parts);
@@ -3484,25 +3504,18 @@ class Live {
         if (open.length && (!auto || color)) entry.picked = open.map((c) => (color && c.among.includes(color) ? { [color]: c.n } as ManaPool : auto ? undefined : this.pickYield(c.seat, c.name, Live.oneOf(c), undefined))) as ManaPool[];
       }
       this.settleWith(costs.map((e) => (e.type === 'tap' ? { ...e, forMana: true } : e)), []);
-      const floating = poolTotal(this.snap.pool?.[String(seat)]);
+      let produced = 0;
       if (!entry) this.note(`${b.name}: add the mana by hand`);
-      else if (entry.parts.every((x) => x.pool)) this.produce(entry);
+      else if (entry.parts.every((x) => x.pool)) produced = this.produce(entry);
       else this.flex.push(entry);
       // The rest of the ability ("this land deals 1 damage to you"), at once (605.3b).
       const rest = restOfManaAbility(a.effects);
       if (rest.length) this.resolveNow(seat, iid, b, face, index, rest);
       // Mana for someone else ("target player adds …") isn't counted here.
       if (a.effects.some((e) => e.kind === 'add_mana' && e.who && e.who !== 'you')) this.note(`${b.name}: the mana another player gets is added by hand`);
-      // Which permanent's mana is floating (for "mana from a Treasure was spent", "when that mana is spent to cast …").
-      const produced = poolTotal(this.snap.pool?.[String(seat)]) - floating;
-      if (produced > 0) {
-        const earlier = floating > 0 ? this.snap.manaFrom?.[String(seat)] ?? [] : [];
-        this.snap = { ...this.snap, manaFrom: { ...(this.snap.manaFrom ?? {}), [String(seat)]: [...earlier, { iid, typeLine: selfInfo?.typeLine ?? '', face, index, n: produced }] } };
-      }
       const heard: GameEvent[] = [];
       if (selfInfo && this.hears('activates')) heard.push({ kind: 'activated', seat, obj: selfInfo, mana: true });
-      // 605.3: the mana ability resolved; "the amount of mana this creature produced" is what it added.
-      if (selfInfo && produced > 0 && this.hears('mana_ability_resolves')) heard.push({ kind: 'mana_ability', seat, obj: selfInfo, amount: produced });
+      if (entry) heard.push(...this.heardMana(entry, produced));
       this.fire(heard);
       return;
     }
@@ -3693,7 +3706,7 @@ class Live {
     }
     if (pay.spell) {
       // 601.2h: a spell's mana is taken as it is cast, once the resolution is done; here only that it is enough.
-      const tapped = strictSources(this.view, this.behaviourOf, seat, { payFor }).flatMap((s) => { const c = sources!.find((y) => y.iid === s.iid && y.index === s.index); return c ? [c.color && s.makes.any ? { ...s, options: [c.color] } : s] : []; });
+      const tapped = sources.flatMap((c) => { const s = usableSource(this.view, this.behaviourOf, seat, c.iid, c.index, payFor); return s ? [c.color && s.makes.any ? { ...s, options: [c.color] } : s] : []; });
       const pool = this.snap.pool?.[key];
       const left = afterTiedMana(this.view, this.behaviourOf, seat, this.snap.tied?.[key] ?? [], parts, payFor, [...poolUnits(pool), ...tapped.flatMap(unitsOf)]);
       if (!left.ask && !sourcesCover(pool, left.parts, tapped) && !sourcesCover(pool, withoutPhyrexian(left.parts, pay.life ?? 0), tapped)) throw new Error(`${pay.source}: that doesn't cover ${partsText(parts)} (601.2h)`);
@@ -3768,7 +3781,7 @@ class Live {
   private resolveCtx(answers: Answer[], shields: Pick<ReplaceCtx, 'overlayOut' | 'shieldUsed' | 'used'>) {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
-      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number) => modifyDamage(src, to, n, false, { view: this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
+      damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
       onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),

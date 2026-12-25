@@ -520,7 +520,9 @@ export type Effect =
   | { kind: 'next_spell'; who: Who; keywords: string[] }
   | { kind: 'unparsed'; text: string }
   /** "Lands you control enter tapped this turn": for a while, permanents fitting `what` (seen from this effect's controller) enter tapped (a replacement effect a resolving spell or ability makes, 614.1c). */
-  | { kind: 'enter_tapped'; what: ObjectSpec; duration: Duration };
+  | { kind: 'enter_tapped'; what: ObjectSpec; duration: Duration }
+  /** "If a card would be put into your graveyard from anywhere this turn, exile it instead" (614.1a): `what` says which cards (whose graveyard: `owner`). */
+  | { kind: 'exile_not_graveyard'; what: ObjectSpec; duration: Duration };
 
 /** Game events a triggered ability listens for. Mirrors what TableEvents (and later steps) can report. */
 export type TriggerEvent =

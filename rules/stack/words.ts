@@ -100,7 +100,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const card = several ? 'cards' : 'card';
   const yours = holder === 'you';
   const theirs = holder === 'that_player' ? "that player's" : holder === 'target_player' ? "target player's" : 'a';
-  const where = s.zone === 'hand' && zoned ? ` ${card}${named} from ${yours ? 'your' : theirs === 'a' ? "a player's" : theirs} hand` : s.zone === 'graveyard' ? ` ${card}${named} from ${yours ? 'your' : theirs} graveyard` : s.zone === 'library' || s.zone === 'exile' ? ` ${card}${named}` : '';
+  const where = s.zone === 'hand' && zoned ? ` ${card}${named} from ${yours ? 'your' : theirs === 'a' ? "a player's" : theirs} hand` : s.zone === 'graveyard' ? ` ${card}${named} from ${yours ? 'your' : theirs} graveyard` : s.zone === 'exile' && s.owner && s.owner !== 'any' ? ` ${card}${named}${yours ? ' you own' : holder === 'that_player' ? ' that player owns' : holder === 'target_player' ? ' target player owns' : ''} in exile` : s.zone === 'library' || s.zone === 'exile' ? ` ${card}${named}` : '';
   const each = s.countAmount !== undefined && !many ? `, where X is ${amountWords(s.countAmount)}` : '';
   return `${q}${body}${where || named}${where ? '' : who}${stat}${each}`.replace(/\s+/g, ' ').replace(/\bcard card\b/, 'card').replace(/\bcards? cards\b/, 'cards').replace(/\bspell cards?\b/, several ? 'spells' : 'spell').trim();
 }
@@ -203,6 +203,7 @@ export function conditionWords(c: Condition): string {
     // ("If it was attacking": nothing but the state asked.)
     case 'that_is': if (Object.keys(k.what as object).every((x) => x === 'quantifier' || x === 'is')) return `it is ${((k.what as ObjectSpec).is ?? []).join(' and ')}`; return `it is ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })}`;
     case 'turn': return k.whose === 'your' ? "it's your turn" : k.whose === 'opponent' ? "it's an opponent's turn" : "it isn't your turn";
+    case 'mana_spent_from': return `mana from ${specWords({ ...(k.what as ObjectSpec), quantifier: 'a' })} was spent to cast it`;
     case 'this_turn': return `${pastEventWords(k.event as Record<string, unknown> | undefined)} this turn`;
     default: return CONDITIONS[k.kind] ?? k.kind.replace(/_/g, ' ');
   }
@@ -674,6 +675,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'may_play': return `${mayDo(e.who)} ${e.mode} ${what}${e.free ? ' without paying its mana cost' : ''}${FOR_NOW[e.until] ?? ''}`;
       case 'cast_free': return `${e.optional ? mayDo(e.who) : (e.who ?? 'you') === addressed ? '' : mayDo(e.who)} ${e.mode ?? 'cast'} ${what} without paying its mana cost`.trim();
       case 'next_spell': return `the next spell ${(e.who ?? 'you') === 'you' ? 'you cast' : `${whoWords(e.who)} casts`} has ${e.keywords.join(', ')}`;
+      case 'exile_not_graveyard': return `exile ${specWords(e.what)} instead if it would be put into a graveyard${FOR_NOW[e.duration] ?? ''}`;
       case 'enter_tapped': return `${specWords(e.what)} enter tapped${FOR_NOW[e.duration] ?? ''}`;
       case 'roll_die': return `${by(e.who, 'roll')} a d${e.sides}`;
       // "This can't be blocked except by creatures with haste this turn" (Gingerbrute): the exception is part of the rule.

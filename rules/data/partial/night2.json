@@ -1751,10 +1751,7 @@
          },
          "duration": "end_of_turn"
         },
-        {
-         "kind": "unparsed",
-         "text": "graveyard-bound cards exiled instead, this turn"
-        }
+        { "kind": "exile_not_graveyard", "what": { "quantifier": "a", "noun": "card", "owner": "you" }, "duration": "end_of_turn" }
        ]
       }
      ]

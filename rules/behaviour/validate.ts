@@ -209,7 +209,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       delayed: { event: 'TriggerEvent', effects: 'Effect[]', repeatsUntil: 'Duration?' },
       choose_modes: { min: 'number', max: 'number', modes: 'Effect[][]', allIf: 'Condition?', notChosenThisTurn: 'boolean?', modeCosts: 'string[]?' },
       next_spell: { who: 'Who', keywords: 'string[]' },
-      enter_tapped: { what: 'ObjectSpec', duration: 'Duration' },
+      enter_tapped: { what: 'ObjectSpec', duration: 'Duration' }, exile_not_graveyard: { what: 'ObjectSpec', duration: 'Duration' },
       random_counter: { what: 'ObjectSpec', among: 'string[]' },
       unparsed: { text: 'string' },
     },

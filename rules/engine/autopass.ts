@@ -19,6 +19,7 @@ import { loyaltyAnyTime } from './timing';
 import type { SeatId } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import { hasFlash } from './timing';
+import { altCosts } from './altCosts';
 import { charsFor, summoningSick } from './characteristics';
 import { activatesAsThoughHaste, exiledWithGrant, playFrom } from './restrictions';
 import { faceUpCost } from './faceDown';
@@ -62,6 +63,8 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
     // Commanders in the command zone count only for instant speed (above).
   }
   for (const iid of me.zones.graveyard) {
+    // (Retrace a permanent or an emblem gives to instant cards there, 702.81a.)
+    if (/\bInstant\b/.test(front(iid)) && altCosts(view, behaviourOf, seat, iid).some((a) => a.alt === 'retrace')) return true;
     const abilities = abilitiesOf(bOf(iid), 0);
     if (abilities.some((a) => (a.kind === 'keyword' && FROM_GRAVEYARD.has(a.name.toLowerCase())) || (a.kind === 'activated' && a.zone === 'graveyard' && a.timing !== 'sorcery'))) return true;
   }
@@ -145,7 +148,7 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
     return abilitiesOf(bOf(iid), 0).some((a) => (a.kind === 'static' && a.zone === 'stack') || (a.kind === 'keyword' && CHEAPER.has(a.name.toLowerCase())));
   };
   for (const iid of [...me.zones.hand, ...me.zones.command]) if (table.cards[iid] && quick(iid) && payable(iid)) return true;
-  for (const iid of me.zones.graveyard) if (/\bInstant\b/.test(front(iid)) && abilitiesOf(bOf(iid), 0).some((a) => a.kind === 'keyword' && FROM_GRAVEYARD.has(a.name.toLowerCase()))) return true;
+  for (const iid of me.zones.graveyard) if (/\bInstant\b/.test(front(iid)) && (abilitiesOf(bOf(iid), 0).some((a) => a.kind === 'keyword' && FROM_GRAVEYARD.has(a.name.toLowerCase())) || altCosts(view, behaviourOf, seat, iid).some((a) => a.alt === 'retrace'))) return true;
   for (const p of table.players) for (const iid of p.zones.exile) if (table.cards[iid] && ((view.overlay.mayPlay ?? []).some((m) => m.seat === seat && m.iids.includes(iid)) || !!exiledWithGrant(view, behaviourOf, seat, iid)) && quick(iid)) return true;
   const top = me.zones.library[0];
   if (top && table.cards[top] && playFrom(view, behaviourOf, seat, top, 'cast') && quick(top)) return true;

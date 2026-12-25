@@ -580,7 +580,7 @@ export interface ResolveContext {
   /** Characteristics on the board as this resolution's own table and overlay events so far leave it (608.2c: counters put, pumps given by an earlier instruction). */
   boardSoFar?: (tableEvents: TableEvent[], overlayEvents: OverlayEvent[]) => { table: TableState; overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
-  damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number) => number;
+  damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number, /** The table as this resolution's earlier instructions left it, when they moved something (608.2c, 614.4). */ now?: TableState) => number;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
   rules?: import('../engine/restrictions').TableRules;
   /** "As this transforms into …, you get an emblem": what the face a permanent is about to turn to says happens as it does. */
@@ -1691,6 +1691,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (nowKey !== nowAt.join('/') || !nowChars) { nowChars = ctx.boardSoFar(out.tableEvents.slice(0, nowAt[0]), out.overlayEvents.slice(0, nowAt[1])).charsOf; nowKey = nowAt.join('/'); }
     return nowChars(iid) ?? was;
   };
+  let boardAt = -1, board: TableState | undefined;
+  /** The table this instruction finds: without what the ones before it destroyed, with what they put there. Undefined while nothing has moved. */
+  const boardBefore = (): TableState | undefined => {
+    if (!ctx.boardSoFar || !nowAt[0]) return undefined;
+    if (boardAt !== nowAt[0]) {
+      const done = out.tableEvents.slice(0, nowAt[0]);
+      board = done.some((ev) => MOVES_CARDS.has(ev.type) || ev.type === 'control') ? ctx.boardSoFar(done, out.overlayEvents.slice(0, nowAt[1])).table : undefined;
+      boardAt = nowAt[0];
+    }
+    return board;
+  };
   /** While "for each opponent, … target … that player controls" runs: the player whose turn in the loop it is. */
   let eachPlayerNow: SeatId | undefined;
   /** The effect being carried out. */
@@ -1762,6 +1773,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (own.length) return own.filter((x) => inZone(x));
     }
     if (spec.quantifier === 'that' && thatUnchosen(i)) return [];
+    // 400.7e, 603.6c: "whenever another creature dies, exile it" finds the card it became in the graveyard, as for "this"
+    // above: only the one it became then (one that left the graveyard since is a new object), never a token (it isn't there).
+    if (spec.quantifier === 'that' && !spec.zone && item.kind === 'triggered' && (effectKind === 'exile' || effectKind === 'bounce')) {
+      const died = context.iids?.length ? context.iids.filter((x) => context.lkis?.[x]) : context.iid && context.lki ? [context.iid] : [];
+      const there = died.filter((x) => zoneNow(x) === 'graveyard' && !isNewObject(x));
+      if (there.length) return there;
+    }
+    // "Exile it with a hit counter on it" (Mari, the Killing Quill): the counter goes on the card this item just exiled.
+    if (spec.quantifier === 'that' && !spec.zone && effectKind === 'add_counters') {
+      const put = (context.iids?.length ? context.iids : context.iid ? [context.iid] : []).filter((x) => moved[x] === 'exile');
+      if (put.length) return put;
+    }
     if (spec.quantifier === 'that' && context.iids?.length && (zone === 'battlefield' || context.iids.some((x) => inZone(x)))) return context.iids.filter((x) => inZone(x));
     if (spec.quantifier === 'that') {
       // "Tap up to two target creatures and put a stun counter on each of them": every target of the effect before.
@@ -2042,7 +2065,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const lastKw = !was && !from && src && item.kind !== 'spell' && (sourceReplaced || zoneNow(src) !== 'battlefield') ? context.srcLki?.keywords ?? (context.iid === src ? context.lki?.keywords : undefined) : undefined;
     const srcKw = was ? was.keywords ?? [] : lastKw ?? kw(src);
     const srcInfo = was || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
-    if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n);
+    if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n, boardBefore());
     if (n <= 0) return;
     // 120.4a / 120.10: how much of it is excess, from the state as it is dealt (damage and counters this resolution already dealt counted).
     let excess = 0;
@@ -2548,6 +2571,29 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     afterOwnTarget = savedOwn;
   });
 
+  /**
+   * 608.2d, 118.3: is this an instruction to act on something chosen in a public zone, or on "this" / "it", with not
+   * enough there that fits? (A hidden zone never says so: false.)
+   */
+  const nothingFor = (x: Effect, chooser: SeatId): boolean => {
+    if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce') return false;
+    const spec = x.what as ObjectSpec | undefined;
+    if (!spec?.quantifier) return false;
+    const zone = spec.zone ?? 'battlefield';
+    if (zone !== 'battlefield' && zone !== 'graveyard' && zone !== 'exile') return false;
+    // (Every counter it asks for: "remove two counters" isn't done with one. "All" and "any number" need one.)
+    const least = x.kind !== 'remove_counters' ? 0 : typeof x.amount === 'number' ? x.amount : x.amount === 'all' || x.amount === 'any_number' ? 1 : amount(x.amount) ?? 0;
+    const able = (iid: string) => x.kind !== 'remove_counters' || countersNow(iid, x.counter) >= least;
+    if (spec.quantifier === 'this' || spec.quantifier === 'that') {
+      const outer = effectKind;
+      effectKind = x.kind;
+      try { const it = objects(spec, -1, chooser); return !!it && !it.some(able); } finally { effectKind = outer; }
+    }
+    if (spec.quantifier !== 'a' && spec.quantifier !== 'chosen' && spec.quantifier !== 'another') return false;
+    const n = typeof spec.count === 'number' ? spec.count : 1;
+    const there = zone === 'battlefield' ? table.players.flatMap((p) => p.zones.battlefield).filter((c) => zoneNow(c) === 'battlefield') : table.players.flatMap((p) => cardsIn(p.seat, zone));
+    return there.filter((c) => !((spec.quantifier === 'another' || spec.notThis) && c === item.source.iid) && fits(c, { ...spec, quantifier: 'a', zone }, chooser) && able(c)).length < n;
+  };
   // The goldfish (a solo table's dummy opponent) only takes damage and loses life: it has no hand, library or permanents.
   let effectKind = '';
   const players = (w: Who, i: number): SeatId[] | null => {
@@ -3600,6 +3646,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             : first.kind !== 'sacrifice' || ['this', 'that', 'each', 'another_each'].includes(first.what.quantifier) || table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && (controlNow[x] ?? table.cards[x].controller) === doer[0] && !(first.what.quantifier === 'another' && x === item.source.iid) && !ctx.rules?.cantSacrifice(x) && fits(x, { ...first.what, quantifier: 'a', controller: 'you' }, doer[0]));
           if (!able) { tally.did = false; ifNot(e, i); return; }
         }
+        // The same of a card or permanent to move or to take counters from: with none that fits, there is no choice to offer.
+        if (first && nothingFor(first, who[0])) { tally.did = false; ifNot(e, i); return; }
         // "Put it on the bottom?": "it" named when it is one card everyone may see (revealed by this item, or in a public
         // zone); every number the engine knows now said as a number ("mana value less than 5").
         const thatEff = e.effects.find((x) => objectOf(x)?.quantifier === 'that');
@@ -4446,6 +4494,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const spec = (e.what ?? (e as unknown as { from?: ObjectSpec }).from) as ObjectSpec | undefined;
         const iids = spec ? objects(spec, i) : null;
         if (iids === null) return manual(`remove ${e.amount === 'all' ? 'all' : e.amount === 'any_number' ? 'any number of' : amountWords(e.amount)} ${e.counter} counter(s)`);
+        // "If you do" (118.12): done when every counter it says came off as many objects as it says.
+        const took: number[] = [];
+        const done = (each: number) => { tally.did = took.filter((k) => k >= each).length >= (['a', 'chosen', 'another'].includes(spec!.quantifier) && typeof spec!.count === 'number' ? Math.max(1, spec!.count) : 1); };
         if (e.amount === 'any_number') {
           // "Remove any number of counters from …": how many of each kind is the controller's choice.
           for (const iid of iids) {
@@ -4455,9 +4506,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
               const a = ask({ kind: 'number', seat: me, text: `${seatName(me)}: ${srcName} — remove how many ${k} counters from ${objInfo(table, iid)?.name || 'it'}? (it has ${have})`, ask: askKey('removeHowMany', { counter: k, card: objInfo(table, iid)?.name || word('it'), x: have }, { src: srcName }) });
               if (typeof a !== 'number') { manual(`remove any number of ${k} counters from ${objInfo(table, iid)?.name || 'it'}`); continue; }
               const take = Math.max(0, Math.min(have, Math.floor(a)));
-              if (take) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -take });
+              if (take) { took.push(take); out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -take }); }
             }
           }
+          done(1);
           return;
         }
         const n = e.amount === 'all' ? Infinity : amount(e.amount);
@@ -4469,14 +4521,19 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const a = ask({ kind: 'choose_option', seat: me, options: kinds, text: `${seatName(me)}: remove which counter from ${objInfo(table, iid)?.name || 'it'}?`, ask: askKey('counterFrom', { card: objInfo(table, iid)?.name || word('it') }) });
             if (a === undefined) { manual(`remove ${n} counter(s) of your choice`); continue; }
             const k = kinds[a as number] ?? kinds[0];
+            took.push(Math.min(n, countersNow(iid, k)));
             out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -Math.min(n, countersNow(iid, k)) });
             continue;
           }
+          let off = 0;
           for (const k of kinds) {
             const take = Math.min(n, countersNow(iid, k));
             if (take > 0) out.tableEvents.push({ type: 'counter', seat: me, iid, kind: k, delta: -take });
+            off += take;
           }
+          took.push(off);
         }
+        done(n === Infinity ? 1 : n);
         return;
       }
       case 'move_counters': {
@@ -4568,6 +4625,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who) return manual(`damage to ${e.who.replace(/_/g, ' ')} is multiplied by ${e.factor} ${e.duration.replace(/_/g, ' ')}`);
         for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, damageFactor: e.factor, ...(e.permanentsToo ? { damagePermanentsToo: true } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+        return;
+      }
+      case 'exile_not_graveyard': {
+        // 614.1a, 614.6: for a while, those cards are exiled instead of going to the graveyard.
+        out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, exiledInstead: e.what, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
         return;
       }
       case 'enter_tapped': {

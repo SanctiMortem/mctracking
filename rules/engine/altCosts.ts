@@ -240,12 +240,18 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
     const me = objInfo(view.table, iid);
     for (const s of liveStatics(view, behaviourOf)) {
       const e = s.effect;
-      if (e.kind !== 'grant_all' || e.what.zone !== 'graveyard' || e.keywordCost !== 'its_mana_cost' || s.controller !== seat || !me) continue;
+      if (e.kind !== 'grant_all' || e.what.zone !== 'graveyard' || s.controller !== seat || !me) continue;
+      // 702.81a: "permanent cards in your graveyard have retrace" (Six, an emblem of Wrenn and Six): as with printed retrace,
+      // for its mana cost and discarding a land card besides. (110.4a: a permanent card is no instant or sorcery.)
+      const retrace = e.keywords.some((k) => k.toLowerCase() === 'retrace');
+      if (e.keywordCost !== 'its_mana_cost' && !retrace) continue;
+      if (e.what.noun === 'permanent' && /\b(Instant|Sorcery)\b/.test(me.typeLine.split(' — ')[0])) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
       const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
       const rest = e.keywordExtraCosts ?? [];
       for (const k of e.keywords.map((x) => x.toLowerCase())) {
-        if ((k !== 'escape' && k !== 'flashback') || out.some((o) => o.alt === k)) continue;
+        if (k === 'retrace' && !out.some((o) => o.alt === k)) out.push({ alt: k, label: `Retrace (discard a land card) (${from})`, mana: def.manaCost, costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
+        if ((k !== 'escape' && k !== 'flashback') || e.keywordCost !== 'its_mana_cost' || out.some((o) => o.alt === k)) continue;
         out.push({ alt: k, label: `${k === 'escape' ? 'Escape' : 'Flashback'} ${def.manaCost}${rest.length ? `, ${rest.map(describeCost).join(', ')}` : ''} (${from})`, mana: def.manaCost, costs: rest });
       }
     }

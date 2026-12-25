@@ -489,6 +489,14 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     }
     // "if mana from a Treasure was spent to cast it": the spell the ability is about, else this (a permanent that was cast).
     case 'mana_spent_from': {
+      // "Whenever you cast a spell, if mana from … was spent to cast it" (603.4): that spell, as it was paid for (601.2h).
+      const cast = env.context?.castIid !== undefined && env.context.castIid !== env.sourceIid ? env.context.spell : undefined;
+      if (cast) {
+        if (!cast.manaFrom) return null; // (paid by hand: only the player knows)
+        const each = cast.manaFrom.map((typeLine) => fitsObject({ ...c.what, quantifier: 'a', controller: undefined, noun: undefined }, { controller: env.controller, typeLine }, { controller: env.controller }));
+        if (!each.some((x) => x === true)) return each.some((x) => x === null) ? null : false;
+        return cast.manaFromUnsure && !each.every((x) => x === true) ? null : true;
+      }
       const about = env.context?.iid && env.context.iid !== env.sourceIid ? env.context.iid : undefined;
       const fromMemory = about ? [...turnEvents(env)].reverse().find((e) => e.kind === 'cast' && e.iid === about) : undefined;
       const ci = about ? (fromMemory && fromMemory.kind === 'cast' ? fromMemory.info : env.overlay?.castOf?.[about]) : castInfo(env);
