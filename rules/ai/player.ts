@@ -601,7 +601,7 @@ export class AiPlayer implements Opponent {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat || !c.faceDown || this.refused.has(`up:${iid}`)) continue;
       const cost = faceUpCost(view, this.behaviourOf, iid, snapOf(view)?.overlay.castOf?.[iid]?.faceDown);
-      if (!cost || !/^(\{[^}]+\})+$/.test(cost.cost)) continue; // a mana cost only (not "reveal…", not "pay life")
+      if (!cost || cost.costs || !/^(\{[^}]+\})+$/.test(cost.cost)) continue; // a mana cost only (not "reveal…", not "pay life")
       const pay = this.payForAbility(view, iid, cost.cost);
       if (pay === null) continue;
       this.refused.add(`up:${iid}`); // once a turn
@@ -713,6 +713,10 @@ export class AiPlayer implements Opponent {
         // 602.2b: a required target with no legal choice (Pendelhaven with no 1/1): the engine would refuse it.
         if (targetCheck(view, this.behaviourOf, this.seat, iid, c.faceIndex, index).problem) continue;
         if (kindsA.some((k) => HARMFUL.has(k)) && !this.opponentsCreatures(view, chars).length && !kindsA.includes('damage')) continue;
+        // "Each player gains control of all creatures they own" (Homeward Path): only when somebody else has one of its own.
+        // Giving a permanent away for nothing: never.
+        const hands = a.effects.flatMap((y) => (y.kind === 'rule' && y.rule.kind === 'control' ? [y.rule.who] : []));
+        if (hands.length === a.effects.length && !(hands.includes('its_owner') && view.players.some((p) => p.zones.battlefield.some((i) => view.cards[i].owner === this.seat && view.cards[i].controller !== this.seat && this.isCreature(chars, i))))) continue;
         const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
         let x: number | undefined;
         if (/\{X\}/.test(mana)) {

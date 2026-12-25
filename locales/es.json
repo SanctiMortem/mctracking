@@ -1010,7 +1010,19 @@
       "shieldCounter": "el próximo daño o destrucción quita uno en su lugar",
       "finalityCounter": "se exilia si fuera a morir",
       "yoursForNow": "Tuya por ahora",
-      "theirsForNow": "De {{name}} por ahora"
+      "theirsForNow": "De {{name}} por ahora",
+      "faceDownLandMine": "una tierra {{type}} sin nombre; solo tú puedes mirarla",
+      "faceDownLandTheirs": "una tierra {{type}} sin nombre; solo su controlador puede mirarla",
+      "controlledBy": "Controlada por {{name}}",
+      "rule": {
+        "mustAttack": "Debe atacar",
+        "mustBeBlocked": "Debe ser bloqueada",
+        "addTypes": "Tipos extra por ahora",
+        "setPt": "Nueva fuerza/resistencia",
+        "damageByToughness": "Daña con su resistencia",
+        "attackDefender": "Puede atacar (defensor)",
+        "other": "Regla especial"
+      }
     },
     "copy": {
       "badge": "Copia",
@@ -1846,7 +1858,9 @@
       "phaseIn": "Volver a fase",
       "moveTo": "Mover a",
       "attacking": "atacando {{what}}",
-      "sick": "aún no puede atacar ni girarse"
+      "sick": "aún no puede atacar ni girarse",
+      "faceUpFree": "Poner boca arriba sin pagar",
+      "faceUpFreeHint": "sin coste ni contador de megamorph; sus habilidades «cuando se pone boca arriba» se disparan igual"
     },
     "zone": {
       "library": "Biblioteca",
@@ -2019,7 +2033,8 @@
       "selfHint": "El motor no toma maná. Todos lo verán.",
       "selfSure": "¿Decir que ya pagaste {{cost}} por tu cuenta?",
       "selfYes": "Sí, lo pagué",
-      "back": "Volver"
+      "back": "Volver",
+      "life": "{{n}} vidas"
     },
     "pick": {
       "attacks": "Ataca",

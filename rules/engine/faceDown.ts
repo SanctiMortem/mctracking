@@ -4,11 +4,14 @@
  * (701.40b, 701.58c). null when it can't be turned face up that way.
  */
 import type { TableState } from '@/game/types';
+import type { Cost } from '../behaviour/types';
+import { describeCost } from './altCosts';
+import { revealWords } from './replace';
 import type { BehaviourOf } from './run';
 
 export type FaceDownHow = 'morph' | 'megamorph' | 'disguise' | 'manifest' | 'cloak';
 
-export function faceUpCost(table: TableState, behaviourOf: BehaviourOf, iid: string, how?: FaceDownHow): { cost: string; how: FaceDownHow; /** 701.40c-d, 701.58c-d: the other way its controller may use instead (a manifested or cloaked card with morph or disguise: its mana cost). */ other?: { cost: string; how: FaceDownHow } } | null {
+export function faceUpCost(table: TableState, behaviourOf: BehaviourOf, iid: string, how?: FaceDownHow): { cost: string; how: FaceDownHow; /** What it costs besides (or instead of) mana. */ costs?: Cost[]; /** 701.40c-d, 701.58c-d: the other way its controller may use instead (a manifested or cloaked card with morph or disguise: its mana cost). */ other?: { cost: string; how: FaceDownHow } } | null {
   const c = table.cards[iid];
   if (!c) return null;
   const def = table.defs[c.defId];
@@ -19,6 +22,13 @@ export function faceUpCost(table: TableState, behaviourOf: BehaviourOf, iid: str
     if (a.kind !== 'keyword') continue;
     const k = a.name.toLowerCase();
     if ((k === 'morph' || k === 'megamorph' || k === 'disguise') && a.param && /^(\{[^}]+\})+$/.test(a.param.trim())) return { cost: a.param.trim(), how: k, ...(mana ? { other: mana } : {}) };
+    // "Morph—Reveal a green card in your hand" (Temur Charger): a cost that isn't mana (702.37a).
+    if ((k === 'morph' || k === 'megamorph' || k === 'disguise') && a.cost?.length) return { cost: '{0}', how: k, costs: a.cost, ...(mana ? { other: mana } : {}) };
   }
   return mana;
+}
+
+/** The cost of turning it face up, in words: "{1}{G}", "reveal a green card from your hand". */
+export function faceUpWords(up: { cost: string; costs?: Cost[] }): string {
+  return up.costs?.length ? up.costs.map((c) => (c.kind === 'mana' ? c.mana : c.kind === 'reveal' ? `reveal ${revealWords(c.what, true)} from your hand` : describeCost(c))).join(', ') : up.cost;
 }

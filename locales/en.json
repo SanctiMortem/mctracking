@@ -1010,7 +1010,19 @@
       "shieldCounter": "the next damage or destruction removes one instead",
       "finalityCounter": "exiled if it would die",
       "yoursForNow": "Yours for now",
-      "theirsForNow": "{{name}}'s for now"
+      "theirsForNow": "{{name}}'s for now",
+      "faceDownLandMine": "a {{type}} land with no name; only you may look at it",
+      "faceDownLandTheirs": "a {{type}} land with no name; only its controller may look at it",
+      "controlledBy": "Controlled by {{name}}",
+      "rule": {
+        "mustAttack": "Must attack",
+        "mustBeBlocked": "Must be blocked",
+        "addTypes": "Extra types for now",
+        "setPt": "New power/toughness",
+        "damageByToughness": "Hits with toughness",
+        "attackDefender": "Can attack (defender)",
+        "other": "Special rule"
+      }
     },
     "copy": {
       "badge": "Copy",
@@ -1846,7 +1858,9 @@
       "phaseIn": "Phase in",
       "moveTo": "Move to",
       "attacking": "attacking {{what}}",
-      "sick": "can't attack or tap yet"
+      "sick": "can't attack or tap yet",
+      "faceUpFree": "Turn face up without paying",
+      "faceUpFreeHint": "no cost, no megamorph counter; its “when turned face up” abilities still trigger"
     },
     "zone": {
       "library": "Library",
@@ -2019,7 +2033,8 @@
       "selfHint": "The engine takes no mana. Everyone will see this.",
       "selfSure": "Say you already paid {{cost}} yourself?",
       "selfYes": "Yes, I paid it",
-      "back": "Back"
+      "back": "Back",
+      "life": "{{n}} life"
     },
     "pick": {
       "attacks": "Attacking",

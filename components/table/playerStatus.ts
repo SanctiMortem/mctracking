@@ -71,8 +71,18 @@ export function ruleWords(rule: StaticEffect | undefined, about: 'player' | 'per
     }
     return `Can't ${String(a).replace(/_/g, ' ')}`;
   }
-  return title(String(rule.kind).replace(/_/g, ' '));
+  // Words of its own for every other rule: the bare name of a kind ("Control", "Set Pt") says nothing, or something wrong.
+  if (rule.kind === 'must') return tw(rule.action === 'be_blocked' ? 'status.rule.mustBeBlocked' : 'status.rule.mustAttack');
+  if (about === 'player') return title(String(rule.kind).replace(/_/g, ' '));
+  const key = RULE_KEYS[rule.kind];
+  return key ? tw(key) : tw('status.rule.other');
 }
+/** A one-shot rule on a permanent, by kind (`status.rule`). A test walks the records: each one an app card can make has its own words. */
+const RULE_KEYS: Partial<Record<StaticEffect['kind'], string>> = {
+  add_types: 'status.rule.addTypes', set_pt: 'status.rule.setPt', damage_by_toughness: 'status.rule.damageByToughness',
+  attack_despite_defender: 'status.rule.attackDefender',
+};
+export const ruleHasWords = (rule: StaticEffect): boolean => rule.kind === 'cant' || rule.kind === 'must' || rule.kind in RULE_KEYS;
 
 /** Everything about `seat` that isn't on a card: counters, designations, emblems, effects on them, what's coming. */
 export function playerBadges(state: TableState, seat: SeatId): PlayerBadge[] {
@@ -217,7 +227,12 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   });
   // 708.2: a face-down permanent is a 2/2 with no name; only its controller may look at it (708.5).
   // (Only with the rules engine on: without it the board is exactly as it was.)
-  if (state.rules && onField && card.faceDown) out.push({ name: tw('status.faceDown'), source: card.controller === viewer ? tw('status.faceDownMine') : tw('status.faceDownTheirs') });
+  // One an effect made something else (Yedora: "it's a Forest land") says that instead of "a 2/2".
+  if (state.rules && onField && card.faceDown) {
+    const now = ((o.effects ?? []) as Continuous[]).flatMap((e) => (e.iid === iid && e.kind === 'becomes' && e.setTypes?.some((x) => /^land$/i.test(x)) ? [e.setTypes.filter((x) => !/^land$/i.test(x)).join(' ')] : [])).pop();
+    const mine = card.controller === viewer;
+    out.push({ name: tw('status.faceDown'), source: now !== undefined ? tw(mine ? 'status.faceDownLandMine' : 'status.faceDownLandTheirs', { type: now }) : tw(mine ? 'status.faceDownMine' : 'status.faceDownTheirs') });
+  }
   // 607.2a / 610.3: a card exiled by a permanent's ability ("until this leaves", "the exiled card"), and what a permanent holds.
   // 702.75a: hideaway. The permanent says it hides a card (public: everyone sees a card is there), the card where it is hidden.
   const under = o.hidden?.[iid];
@@ -240,17 +255,23 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   for (const e of effects) {
     // 614: "if it would die this turn, exile it instead".
     if (e.kind === 'exile_instead' || e.kind === 'exile_if_dies') out.push({ name: tw('status.exileIfDies'), source: tw('status.exileIfDiesHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
-    // A control effect for a while (layer 2): who has it, and until when.
-    // Only while it is news: not on its owner's own side, nor one a later effect has overtaken. (On a small card
-    // "Controlled by Computer" was cut to "Control…", Gabo 2026-12-24.)
-    if (e.kind === 'control' && e.until !== 'permanent' && e.controller === card.controller && card.owner !== card.controller) out.push({
-      name: e.controller === viewer ? tw('status.yoursForNow') : tw('status.theirsForNow', { name: state.players[e.controller]?.name ?? tw('status.aPlayer') }),
-      source: e.source && state.cards[e.source] ? viewerName(state, e.source) : tw('status.controlHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
+    // A control effect for a while (layer 2): who has it, by what, and until when. Only while it is news: not on its
+    // owner's own side, nor one a later effect has overtaken. The chip on a narrow card is cut short, so its first
+    // words are the player ("Ana's for now"), never "Control…" (Gabo 2026-12-24).
+    if (e.kind === 'control' && e.until !== 'permanent' && e.controller === card.controller && card.owner !== card.controller) {
+      const mine = e.controller === viewer;
+      const who = state.players[e.controller]?.name ?? tw('status.aPlayer');
+      const by = e.source && state.cards[e.source] ? viewerName(state, e.source) : undefined;
+      out.push({ name: mine ? tw('status.yoursForNow') : tw('status.theirsForNow', { name: who }), source: [tw('status.controlledBy', { name: mine ? tw('status.you') : who }), by ? tw('status.from', { name: by }) : tw('status.controlHint')].join(' · '), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
+    }
     // 707.2: a copy of something for a while.
     if (e.kind === 'copy') out.push({ name: tw('status.copyForNow'), source: tw('status.copyHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
-    if (e.kind !== 'rule') continue;
+    // (A saved game may still hold Homeward Path's old marks, which changed nothing.)
+    if (e.kind !== 'rule' || e.rule.kind === 'control') continue;
     const src = (e.source && state.defs[state.cards[e.source]?.defId]?.name) || 'an effect';
-    out.push({ name: ruleWords(e.rule, 'permanent'), source: src, ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
+    const words = ruleWords(e.rule, 'permanent');
+    if (out.some((x) => x.name === words && x.source === src)) continue; // the same rule twice: said once
+    out.push({ name: words, source: src, ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
   }
   if (state.players.some((p) => p.zones.phased?.includes(iid))) out.push({ name: 'Phased out', source: "treated as though it doesn't exist", until: "until its controller's next untap step" });
   // 603.7: what is waiting to happen to it ("sacrificed at the next end step — blitz"), and unearth's exile instead.
