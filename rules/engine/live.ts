@@ -2559,7 +2559,7 @@ class Live {
         }
       }
       if (!duringResolution && parts && total) {
-        const costs = (list: ExtraCost[], as: typeof priced) => spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, list, as);
+        const costs = (list: ExtraCost[], as: Parameters<typeof spellCost>[7]) => spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, list, as);
         const targets = !!priced.targets && total.total > (costs(extras, { ...priced, targets: undefined })?.total ?? total.total);
         const later = targets || extras.some((x) => x.asked);
         this.offeredPays(seat, iid, def.name, parts, { extras, targets, before: later ? costs(extras.filter((x) => !x.asked), { ...priced, targets: undefined })?.parts : null, unsure: !!total.unsure?.length, helped, typeLine: spellTypeLine, pay });
