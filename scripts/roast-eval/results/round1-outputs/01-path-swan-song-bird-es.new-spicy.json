@@ -1,0 +1,58 @@
+{
+  "title": "La noche en que Gabo pagó la vida de Salomon",
+  "roast": [
+    "Esta partida tuvo cuatro jugadores y un mazo de Rulo jugando solo. Turno dos, Yuriko entra por ninjutsu, voltea un Force of Will y le quita cinco a cada rival. La carta que se supone que detiene cosas fue lo primero que nadie pudo detener.",
+    "Faisan llegó con un deck llamado Raff Flash: Rhystic Study, Intangible Virtue, Raff Capashen, Murmuring Mystic. Todo listo para el gran momento. Y el gran momento fue un Swan Song contra el Heroic Intervention de Gabo. Detalle: Swan Song le da el pájaro al que lanzó el hechizo. Faisan contrarrestó a Gabo y le pagó por las molestias con un 2/2 volador. Es la primera vez que veo un counterspell con programa de recompensas.",
+    "Gabo, con su pájaro de regalo, decidió vengarse de Salomon, que le había exiliado a Prossh con Path to Exile. Dos de daño. La venganza más tierna de la historia del Commander. Prossh, por cierto, se lanzó tres veces esta noche. Gabo pagó tanto impuesto de comandante que ya merece factura.",
+    "Rulo se aventó un Cyclonic Rift con overload y todos a recoger sus cosas. Mesa limpia, y Yuriko volteando Scourge of Fleets por siete a cada uno. Los ninjas no se esconden en las sombras, se esconden en la parte de arriba del mazo.",
+    "Y no olvidemos el Rhystic Study. Faisan lo bajó temprano, la mesa entera decidió no pagar, y aun así Faisan terminó eliminado en segundo lugar. Robó cartas toda la noche como quien junta boletos de rifa, y la rifa la ganó Rulo con cartas que ni siquiera tuvo que lanzar. Mientras tanto Gabo seguía relanzando a Prossh, Salomon seguía sumando vidas, y Yuriko seguía volteando la parte de arriba del mazo como si fuera la ruleta de la feria.",
+    "Y entonces el momento que vamos a contar en cada cumpleaños. Gabo sacrifica ocho kobolds para crecer a Prossh. Salomon tiene Blood Artist. Salomon tiene Teysa Karlov. Cada kobold, dos vidas menos para Gabo y dos más para Salomon. Dieciséis vidas transferidas. Hasta hubo debate de reglas para confirmar que sí, Teysa duplica aunque los kobolds sean ajenos. La mesa necesitó aclaración oficial para confirmar cómo Gabo se estaba eliminando solito. Luego le pegó trece a Salomon con Prossh, o sea, le cobró de regreso una parte del préstamo que Gabo mismo le hizo.",
+    "Salomon, gran administrador de vidas: Gray Merchant of Asphodel por nueve, Blood Artist por dieciséis más, un colchón precioso. Llega el Draco de Rulo por dieciséis y Salomon decide que mejor se rinde. Ahorró toda la noche para gastarlo en nada.",
+    "Rulo ganó. Felicidades. Siete minutos treinta y tres en sus turnos, el que más se tardó, para al final ganar volteando cartas al azar. Force of Will, Sol Ring, Brainstorm, Draco, Mulldrifter. Rulo no jugó el deck, el deck jugó a Rulo y le dejó el crédito."
+  ],
+  "verdicts": [
+    {
+      "player": "Gabo",
+      "verdict": "Sacrificó ocho kobolds para llenarle el tanque de vidas a Salomon; el primero en caer, con honores de donador."
+    },
+    {
+      "player": "Faisan",
+      "verdict": "Su mejor jugada fue un Swan Song que le regaló un pájaro al rival; el flash nunca llegó."
+    },
+    {
+      "player": "Salomon",
+      "verdict": "Juntó más vidas que nadie y se rindió con ellas en la bolsa."
+    },
+    {
+      "player": "Rulo",
+      "verdict": "Ganador oficial, aunque el MVP fue la carta de arriba de su mazo."
+    }
+  ],
+  "awards": [
+    {
+      "award": "Premio Banco de Sangre",
+      "player": "Gabo",
+      "reason": "Dieciséis vidas perdidas por sacrificar sus propios kobolds frente al Blood Artist de Salomon."
+    },
+    {
+      "award": "Premio Pájaro de Cortesía",
+      "player": "Faisan",
+      "reason": "Contrarrestó el Heroic Intervention de Gabo y le dejó un 2/2 volador de consolación."
+    },
+    {
+      "award": "Premio Alcancía Rota",
+      "player": "Salomon",
+      "reason": "Gray Merchant y Blood Artist le dieron un colchón enorme y aun así se rindió."
+    },
+    {
+      "award": "Premio Glaciar",
+      "player": "Rulo",
+      "reason": "Siete minutos treinta y tres en sus turnos y un turno de dos minutos cuarenta."
+    },
+    {
+      "award": "Premio Lotería Nacional",
+      "player": "Rulo",
+      "reason": "Ganó volteando un Draco por dieciséis a cada rival."
+    }
+  ]
+}

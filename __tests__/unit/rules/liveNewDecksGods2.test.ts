@@ -283,7 +283,7 @@ describe('a cost of exiled cards with a total mana value, and an emblem that set
     g.act({ kind: 'activate', seat: 0, iid: triad, index: 0 });
     expect(g.question).toMatchObject({ kind: 'choose_objects', seat: 0 });
     expect(g.question!.text).toMatch(/at least 30/);
-    expect(g.refusal({ kind: 'answer', seat: 0, answer: [...byName('Colossus'), ...byName('Relic')] })).toMatch(/add up to 24/);
+    expect(g.refusal({ kind: 'answer', seat: 0, answer: [...byName('Colossus'), ...byName('Relic')] })).toMatch(/must add up to at least 30/);
     g.act({ kind: 'answer', seat: 0, answer: [...byName('Colossus'), ...byName('Titan'), ...byName('Relic')] });
     settle(g);
     expect(names(g, 'exile').sort()).toEqual(['Colossus', 'Colossus', 'Relic', 'Titan']);
@@ -297,7 +297,7 @@ describe('"{T}, mill a card: target player adds one mana of any color" (not a ma
     const g = table([['Wartriad'], ['Forest']]).put(0, 'Wartriad');
     const [triad] = g.field('Wartriad');
     main1(g);
-    expect(chars(g, triad)?.typeLine).toBe('Legendary Artifact — God');
+    expect(chars(g, triad)?.typeLine).toBe('Legendary Artifact'); // 205.1a: not a creature, so no God (judges layers-06)
     g.act({ kind: 'activate', seat: 0, iid: triad, index: 1 });
     g.act({ kind: 'answer', seat: 0, answer: ['p1'] });
     expect(g.stackNames()).toEqual(['Wartriad']);

@@ -6,7 +6,7 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (245)
+## Blocked on vocabulary (234)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
@@ -27,18 +27,15 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Necromancy** — becomes an Aura attached to the returned creature; flash with sacrifice at cleanup
 - **Birgi, God of Storytelling // Harnfel, Horn of Bounty** — boast twice each turn
 - **Unable to Scream** — cant action: be turned face up
-- **Bringer of the Last Gift** — cards that were not put into the graveyard by this effect
 - **Case of the Locked Hothouse** — Case solved state
 - **Chandra, Acolyte of Flame** — cast a card now paying its costs
 - **Conduit of Worlds** — cast a card now paying its costs
 - **Detective's Phoenix** — cast from graveyard only with a named keyword cost
 - **Exploration Broodship** — cast permission with added non-mana cost
-- **Monstrous Emergence** — choose a permanent as a cost
 - **The Black Gate** — choose a player with the most life
 - **Sylvan Library** — choose among cards drawn this turn
 - **Flame of Anor** — choose more modes on a condition (not all)
 - **Sower of Discord** — choose two players as enters
-- **Thranduil, Sindarin Liege // Silvan Rally** — choose up to N cards from among the milled cards
 - **Eerie Ultimatum** — chosen cards must have different names
 - **Leyline of the Guildpact** — colour-setting static (is all colors, layer 5)
 - **Archpriest of Shadows** — combat damage to a battle
@@ -70,7 +67,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Soul Partition** — cost change by who casts
 - **Throne of Eldraine** — cost payable only with mana of the chosen colour
 - **Forensic Gadgeteer** — cost reduction for activated abilities of other permanents
-- **Henzie "Toolbox" Torre** — cost reduction for blitz costs only
 - **Training Grounds** — cost reduction with a minimum of one mana
 - **Braid of Fire** — cost that adds mana
 - **Thran Power Suit** — count of Auras and Equipment attached to a creature
@@ -85,10 +81,8 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Angel's Grace** — damage cannot reduce life total below 1
 - **Hawkeye, Young Avenger** — damage increased by a computed amount
 - **Myr Battlesphere** — damage to the player or planeswalker this is attacking
-- **Master of Barbs** — damage trigger once per batch
 - **Summon: Fenrir** — delayed 'next spell you cast this turn' trigger; that permanent enters with an extra counter
 - **Magus Lucea Kane** — delayed trigger that expires at end of turn
-- **Chaos Defiler** — destroy one of the chosen permanents at random
 - **Expressive Iteration** — dig split across three destinations
 - **Wandering Archaic // Explore the Vastlands** — dig taking one card of each of two kinds
 - **Planar Genesis** — dig with a fallback take when the optional one is declined
@@ -103,7 +97,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Woe Strider** — enters with counters only if it escaped
 - **Forge Anew** — equip abilities at instant timing; alternative cost for first equip each turn
 - **Uro, Titan of Nature's Wrath** — escaped condition
-- **Void Winnower** — even/odd mana value filter (parity of mana value)
 - **Ram Through** — excess damage redirected to controller
 - **Tree of Perdition** — exchange life total with a stat
 - **Calix, Destiny's Hand** — exile until another target permanent leaves
@@ -132,13 +125,11 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Darksteel Mutation** — loses other card types and creature types
 - **Kenrith's Transformation** — loses other card types and creature types
 - **Kinnan, Bonder Prodigy** — mana of a type the tapped permanent produced
-- **Roxanne, Starfall Savant** — mana of a type the tapped permanent produced
 - **Muraganda Raceway** — max speed
 - **Silent Hallcreeper** — mode chosen only once ever
 - **Averna, the Chaos Bloom** — modify how cascade resolves
 - **Battle Angels of Tyr** — more than each other player
 - **Worldsoul's Rage** — move choosing cards across two zones (hand and/or graveyard)
-- **Galactus, Devourer of Worlds** — must attack an opponent with the most life
 - **Bigger on the Inside** — next spell a player casts gains a keyword
 - **Archway of Innovation** — next spell you cast gains a keyword
 - **Mistrise Village** — next spell you cast this turn gets a property
@@ -151,7 +142,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Ripples of Potential** — objects that got a counter this way
 - **As Foretold** — once-per-turn alternative cost for spells you cast
 - **Muldrotha, the Gravetide** — one play per permanent type each turn
-- **Gemstone Caverns** — opening hand only if not the starting player, with a luck counter and exiling a card from hand
 - **Mangara, the Diplomat** — opponent attacks you with N or more creatures
 - **Trouble in Pairs** — opponent attacks you with N or more creatures; skip extra turns
 - **Fact or Fiction** — opponent splits cards into two piles
@@ -218,7 +208,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Witness Protection** — static animate that sets the name
 - **Reidane, God of the Worthy // Valkmira, Protector's Shield** — static prevention of a fixed amount; player becomes target trigger
 - **The Ur-Dragon** — static working from two zones (eminence)
-- **Elesh Norn, Mother of Machines** — stops triggers
 - **Call the Coppercoats** — strive (cost more per target) and any number of target players
 - **Twinflame** — strive: extra cost per target beyond the first
 - **Bolas's Citadel** — structured alternative cost on casting from a zone (life equal to mana value)
@@ -248,7 +237,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Scheming Symmetry** — two target players
 - **The Brothers' War** — two target players
 - **Ashling, Flame Dancer** — unspent mana of a colour persists
-- **Kozilek, the Broken Reality** — up to N target players; number of cards manifested this way
 - **Endurance** — up to one target player
 - **Archetype of Imagination** — which keyword a can't-have-keyword restriction names
 - **Arcane Lighthouse** — which keywords a can't-have-keyword rule names

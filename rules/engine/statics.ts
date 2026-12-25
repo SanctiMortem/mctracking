@@ -6,7 +6,7 @@
  */
 import type { SeatId } from '@/game/types';
 import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
-import { charsFor } from './characteristics';
+import { charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, offTheBattlefield, rememberedTable, rememberTable, type ObjInfo, type Perspective } from './objects';
@@ -27,6 +27,12 @@ export interface ActiveStatic {
   fromEffect?: boolean;
   /** The card that made a `fromEffect` rule, by name (for notes). */
   sourceName?: string;
+  /**
+   * A static ability another permanent gives this one ("enchanted creature has '…'", 613.1f): the giver, and the
+   * giver's timestamp. It goes when the giver loses its abilities; the receiver losing its abilities takes it only
+   * if it was given before that (613.7).
+   */
+  grantedBy?: { iid: string; at: number };
 }
 
 export interface ActiveReplacement {
@@ -95,13 +101,34 @@ function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertai
   }
   // 613.1f, 613.7a: a static ability another permanent gives ("enchanted creature has '…'") works as the
   // receiver's own, with the later of the two timestamps. (Who receives it is judged on printed values.)
-  for (const g of [...out]) {
+  // "Creatures you control with flying have '…'": the keywords printed on it, on its counters, given to it by an
+  // effect or by another permanent (not worked out with charsFor, which reads this list).
+  const own = [...out];
+  const keywordsSoFar = (iid: string): string[] => {
+    const c = table.cards[iid];
+    if (!c || c.faceDown) return [];
+    const ks = new Set(printedKeywords(table, behaviourOf, iid).map((k) => k.toLowerCase()));
+    for (const [k, n] of Object.entries(c.counters)) if (n > 0) ks.add(k.toLowerCase());
+    const plain = objInfo(table, iid);
+    for (const s of own) if (s.effect.kind === 'grant_all' && s.certain && s.effect.what.noun !== 'spell' && !offTheBattlefield(s.effect.what) && plain && covers(s.effect.what, plain, s) === true) {
+      if (s.effect.removeAll) ks.clear();
+      for (const k of s.effect.remove ?? []) ks.delete(k.toLowerCase());
+      for (const k of s.effect.keywords) ks.add(k.toLowerCase());
+    }
+    for (const e of overlay.effects ?? []) if (e.kind === 'grant' && e.iid === iid) {
+      if (e.removeAll) ks.clear();
+      for (const k of e.remove ?? []) ks.delete(k.toLowerCase());
+      for (const k of e.keywords) ks.add(k.toLowerCase());
+    }
+    return [...ks];
+  };
+  for (const g of own) {
     if (g.effect.kind !== 'grant_all' || !g.certain || !g.effect.abilities?.some((a) => a.kind === 'static')) continue;
     for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
       const c = table.cards[iid];
-      const o = c && objInfo(table, iid);
+      const o = c && objInfo(table, iid, g.effect.what.hasKeyword ? { keywords: keywordsSoFar(iid) } : {});
       if (!o || covers(g.effect.what, o, g) !== true) continue;
-      for (const a of g.effect.abilities) if (a.kind === 'static' && a.condition === undefined && (a.zone ?? 'battlefield') === 'battlefield') out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: Math.max(g.timestamp, timestampOf(overlay, iid)), certain: true });
+      for (const a of g.effect.abilities) if (a.kind === 'static' && a.condition === undefined && (a.zone ?? 'battlefield') === 'battlefield') out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: Math.max(g.timestamp, timestampOf(overlay, iid)), certain: true, grantedBy: { iid: g.sourceIid, at: g.timestamp } });
     }
   }
   // One-shot rules on a permanent ("can't block this turn"): as a static of that permanent, about itself.
@@ -142,6 +169,48 @@ export const choiceAllows = (a: { chosen?: string }, c: { chosen?: Record<string
 
 /** A Class's level (716): 1 until it levels up. */
 export const levelOf = (c: { chosen?: Record<string, string> } | undefined): number => Number(c?.chosen?.level ?? 1) || 1;
+
+/**
+ * 613.1f, 305.7: is this static ability still there, after layer 6? A permanent that lost all its abilities has
+ * none of its own; what other effects gave it stays (a rule a resolved spell made, an ability given after the
+ * loss). `lost(iid)`: when that permanent lost its abilities (undefined: it didn't).
+ */
+export function staticStands(s: ActiveStatic, lost: (iid: string) => number | undefined): boolean {
+  if (s.fromEffect || !s.sourceIid) return true;
+  if (s.grantedBy) {
+    if (lost(s.grantedBy.iid) !== undefined) return false;
+    const at = lost(s.sourceIid);
+    return at === undefined || s.grantedBy.at >= at;
+  }
+  return lost(s.sourceIid) === undefined;
+}
+
+const lostAt = (chars: CharsOf) => (iid: string): number | undefined => {
+  const c = chars(iid);
+  return c?.noAbilities ? c.lostAbilitiesAt ?? -Infinity : undefined;
+};
+
+/**
+ * The static abilities that count right now: `activeStatics` without the ones whose permanent lost all its
+ * abilities (613.1f; layers.md layers-07). Every reader outside the layer code itself (rules/engine/characteristics.ts,
+ * which works out who lost what) uses this, never `activeStatics`.
+ */
+export function liveStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain = false): ActiveStatic[] {
+  // Asked many times per table state (every counter, every draw, every menu row): worked out once per moment.
+  return includeUncertain ? liveWithDoubts(view, behaviourOf) : liveCertain(view, behaviourOf);
+}
+const standing = (includeUncertain: boolean) => oncePerMoment((view, behaviourOf) => {
+  const lost = lostAt(charsFor(view, behaviourOf));
+  return activeStatics(view, behaviourOf, includeUncertain).filter((s) => staticStands(s, lost));
+}, (view) => rememberTable(view.table)); // (as working out the cards does)
+const liveCertain = standing(false);
+const liveWithDoubts = standing(true);
+
+/** Replacement effects that count right now: none from a permanent that lost all its abilities (613.1f). */
+export function liveReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
+  const chars = charsFor(view, behaviourOf);
+  return activeReplacements(view, behaviourOf).filter((r) => !r.sourceIid || !chars(r.sourceIid)?.noAbilities);
+}
 
 /** Replacement effects of permanents on the battlefield. */
 export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
@@ -194,8 +263,8 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   // It lost all abilities (layer 6): what it was given before that is gone with its own; later gifts stay (613.7).
   const kept = (ts: number) => !chars.noAbilities || (chars.lostAbilitiesAt !== undefined && ts >= chars.lostAbilitiesAt);
   const extra: Ability[] = [];
-  for (const s of activeStatics(view, behaviourOf)) {
-    if (s.effect.kind === 'grant_all' && s.effect.abilities?.length && kept(s.timestamp) && !offTheBattlefield(s.effect.what) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
+  for (const s of liveStatics(view, behaviourOf)) {
+    if (s.effect.kind === 'grant_all' && !offTheBattlefield(s.effect.what) && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities);
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }

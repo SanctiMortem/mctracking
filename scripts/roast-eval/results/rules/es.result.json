@@ -1,0 +1,96 @@
+[
+ {
+  "id": "path-hexproof-es",
+  "expected": "table_wrong",
+  "known_answer": "Heroic Intervention resolves first and gives Prossh hexproof; Path to Exile's only target is illegal on resolution, so it does not resolve and Prossh stays. No land search.",
+  "ok": true,
+  "question": "Salomon lanza Path to Exile al Prossh de Gabo y Gabo responde con Heroic Intervention. ¿El hexproof salva a Prossh si el Path ya estaba en el stack?",
+  "outcome": "Quedaron en que el hexproof llega tarde: Prossh se fue al exilio y Gabo buscó una tierra básica.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Path to Exile no se resolvía: Prossh se quedaba en el campo de batalla y Gabo no buscaba ninguna tierra básica.",
+   "explanation": "Gabo tenía razón. Heroic Intervention se lanzó en respuesta, así que se resuelve primero y Prossh ya tiene hexproof cuando le toca al Path to Exile. Los objetivos se revisan otra vez al resolver, no solo al lanzar, y Prossh ya no era un objetivo legal para Salomon. Como era el único objetivo, el Path no hace nada, ni siquiera la búsqueda de la tierra.",
+   "rules": [
+    "608.2b",
+    "702.11b",
+    "117.7"
+   ],
+   "cards": [
+    "Path to Exile",
+    "Heroic Intervention"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "path-after-swan-song-es",
+  "expected": "table_right",
+  "known_answer": "Heroic Intervention was countered, so Prossh never got hexproof; Path resolves and exiles it.",
+  "ok": true,
+  "question": "Faisan contrarresta con Swan Song el Heroic Intervention con el que Gabo respondía al Path to Exile de Salomon. ¿El Path todavía exilia a Prossh?",
+  "outcome": "El Path se resolvió y Prossh se fue al exilio.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "Path to Exile se resolvía con normalidad y exiliaba a Prossh, tal como se jugó; Gabo podía buscar una tierra básica.",
+   "explanation": "Faisan tenía razón. Un hechizo contrarrestado sale del stack sin hacer nada, así que Prossh nunca ganó hexproof. Cuando el Path to Exile de Salomon se resolvió, Prossh seguía siendo un objetivo legal. Haber respondido no basta: la respuesta de Gabo tenía que resolverse para protegerlo.",
+   "rules": [
+    "701.6a",
+    "608.2b"
+   ],
+   "cards": [
+    "Swan Song",
+    "Heroic Intervention",
+    "Path to Exile"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "swan-song-bird-es",
+  "expected": "table_wrong",
+  "known_answer": "The controller of the countered spell (Gabo) creates the Bird, not Faisan and not Salomon.",
+  "ok": true,
+  "question": "Faisan contrarresta con Swan Song el Heroic Intervention de Gabo. ¿Quién crea el pájaro 2/2?",
+  "outcome": "El pájaro se lo quedó Faisan porque lanzó Swan Song.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debía crear el pájaro 2/2 azul con flying y quedárselo, porque él controlaba el Heroic Intervention contrarrestado.",
+   "explanation": "Gabo tenía razón. En Swan Song, el pájaro lo crea el controlador del hechizo contrarrestado, no quien lanzó Swan Song. Ese hechizo era el Heroic Intervention de Gabo, así que el token entra bajo su control. Faisan solo se lleva el haber contrarrestado el hechizo.",
+   "rules": [
+    "112.2",
+    "111.2",
+    "608.2h"
+   ],
+   "cards": [
+    "Swan Song"
+   ],
+   "confidence": 0.97,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "commander-bounce-es",
+  "expected": "table_wrong",
+  "known_answer": "If a commander would go to its owner's hand, its owner may put it into the command zone instead (903.9b).",
+  "ok": true,
+  "question": "Rulo regresa con Cyclonic Rift el comandante de Gabo. ¿Gabo lo puede mandar a la zona de comandante en lugar de a la mano?",
+  "outcome": "Tuvo que irse a la mano; la zona de comandante solo aplica cuando muere o se exilia.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo podía elegir entre regresar su comandante a la mano o mandarlo a la zona de comandante cuando se resolvió Cyclonic Rift.",
+   "explanation": "Gabo tenía razón. Cuando un comandante va a ir a la mano o a la biblioteca de su dueño, el dueño puede mandarlo a la zona de comandante en su lugar. Rulo solo mencionó los casos del cementerio y el exilio, que también existen pero no son los únicos. La decisión es del dueño, así que dejarlo ir a la mano era opcional.",
+   "rules": [
+    "903.9b",
+    "903.9a",
+    "614.1a"
+   ],
+   "cards": [
+    "Cyclonic Rift"
+   ],
+   "confidence": 0.99,
+   "edition": "2026-11-06"
+  }
+ }
+]

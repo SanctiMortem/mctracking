@@ -28,6 +28,8 @@ export interface CondEnv {
   infoOf?: (iid: string) => ObjInfo | null;
   /** How the spell being resolved was cast (for a permanent, the overlay's record is used). */
   cast?: CastInfo;
+  /** How the permanent another one's rule is about was cast as it enters (null: it wasn't cast), for `manaSpentFrom`. */
+  enteringCast?: CastInfo | null;
   /** The colour chosen as the ability resolves ("choose a color … your devotion to that color"): W U B R G. */
   chosenColor?: string;
 }
@@ -140,6 +142,7 @@ function offBattlefield(spec: ObjectSpec, env: CondEnv, pick?: SeatId): (ObjInfo
     if (whose === 'any_opponent' && p.seat !== pick) continue;
     if (whose === 'that_player' && p.seat !== env.context?.player) continue;
     for (const iid of p.zones[zone] ?? []) {
+      if (env.overlay?.spells?.includes(iid)) continue; // on the stack, not in the zone it was cast from (601.2a)
       const seen = objInfo(env.table, iid);
       if (!seen) continue; // a card this phone can't see
       // 603.7c, 607.2a: "those cards still exiled" in a delayed trigger: only the cards its effect was about.
@@ -204,6 +207,19 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if (a === 'X') return castInfo(env)?.x ?? null;
   if (typeof a !== 'object') return null;
   if ('countOf' in a) return count(a.countOf, env, pick);
+  // "for each mana from a Treasure spent to cast them": the mana the engine saw pay for it, by where it came from.
+  if ('manaSpentFrom' in a) {
+    const ci = env.enteringCast;
+    if (ci === undefined) return null;
+    if (ci === null) return 0; // not cast: no mana was spent on it
+    if (!ci.manaFrom) return ci.free || ci.manaSpent === 0 ? 0 : null;
+    const fit = ci.manaFrom.map((typeLine) => fitsObject({ ...a.manaSpentFrom, quantifier: 'a', controller: undefined, noun: undefined }, { controller: env.controller, typeLine }, { controller: env.controller }));
+    if (fit.every((x) => x === false)) return 0;
+    if (ci.manaFromSpent === undefined || !ci.manaFromCounts) return null;
+    if (fit.every((x) => x === true)) return ci.manaFromSpent;
+    // Mixed sources: known when all the mana they made went into it.
+    return !fit.includes(null) && ci.manaFromCounts.reduce((x, y) => x + y, 0) === ci.manaFromSpent ? ci.manaFromCounts.reduce((n, k, i) => n + (fit[i] ? k : 0), 0) : null;
+  }
   if ('devotion' in a) {
     const colors = a.devotion === 'chosen_color' ? (env.chosenColor ? [env.chosenColor] : null) : a.devotion;
     return colors ? devotion(env, env.controller, colors) : null;
@@ -247,7 +263,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'life_total': return one === null ? null : one < 0 ? env.overlay?.goldfish?.life ?? null : env.table.players[one]?.life ?? null;
       // 702.105a (dethrone): the most life any player still in the game has.
       case 'greatest_life_total': return Math.max(...live(env).map((s) => env.table.players[s].life), ...(env.overlay?.goldfish ? [env.overlay.goldfish.life] : []));
-      case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.length ?? 0;
+      case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.filter((x) => !env.overlay?.spells?.includes(x)).length ?? 0; // (601.2a: a spell on the stack isn't in the hand)
       // 903.4: how many colours are in the colour identity of that player's commanders (War Room).
       case 'commander_identity_colors': return one === null ? null : commanderColours(env.table, one).length;
       // 103.4 / 903.7: the life total players start with (this table plays Commander).
@@ -269,6 +285,12 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'sacrificed_this_way': return castInfo(env)?.sacrificed ?? null;
       case 'times_kicked': { const ci = castInfo(env); return ci ? ci.kicked ?? 0 : null; }
       case 'mana_spent_to_cast': {
+        // "If … no mana was spent to cast them": a trigger about several objects adds up what was spent on each.
+        const them = typeof a.of === 'object' && a.of.quantifier === 'that' && !env.context?.iid ? env.context?.iids : undefined;
+        if (them?.length) {
+          const each = them.map((iid) => evalAmount(a, { ...env, context: { ...env.context, iid, iids: undefined } }));
+          return each.some((n) => n === null) ? null : each.reduce<number>((n, x) => n + x!, 0);
+        }
         const of = typeof a.of === 'object' && a.of.quantifier === 'that' ? env.context?.iid : env.sourceIid;
         const ci = of === env.sourceIid ? castInfo(env) : of ? env.overlay?.castOf?.[of] : undefined;
         // A permanent that wasn't cast (put onto the battlefield) had no mana spent to cast it.
@@ -537,6 +559,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     // 702.138b: it escaped when the spell that became it was cast from a graveyard with an escape ability.
     case 'escaped': { const ci = castInfo(env); return ci ? ci.alt === 'escape' : notCast(env); }
     case 'that_is': {
+      // (Only the resolution that moved it knows: rules/stack/resolve.ts.)
+      if (c.justMoved) return null;
       // "If that spell is a …" on a cast trigger (608.2h): the spell that caused it to trigger, as it was cast, wherever it is now.
       if (c.what.quantifier === 'that' && c.what.noun === 'spell' && env.context?.spell) return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: undefined }, env.context.spell, { controller: env.controller, sourceIid: env.sourceIid, thatPlayer: env.context.player });
       const iid = c.what.quantifier === 'this' ? env.sourceIid : env.context?.iid;
@@ -559,7 +583,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       const evs = turnEvents(env);
       let unsure = false;
       for (const e of evs) {
-        const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller });
+        const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller, ...(env.context?.iid ? { thatIid: env.context.iid } : {}) });
         if (m) return true;
         if (m === null) unsure = true;
       }

@@ -1,0 +1,25 @@
+{
+  "title": "Beto pierde la discusión, luego la partida, luego la dignidad",
+  "roast": [
+    "Esta noche Lupita jugó seis turnos en dos minutos y medio. Dos minutos y medio. Memo tuvo un solo turno de cinco minutos veinte. Lupita le ganó a la mesa entera en menos de la mitad de lo que duró ese único turno de Memo. Mientras Memo pensaba, Lupita ya iba ganando.",
+    "Turno cuatro: Rafiq of the Many ataca solito a Beto, dos de exalted, doble daño, diez de comandante de un golpe. ¿Y qué hace Beto? Swords to Plowshares sobre Rafiq. Muy bien. Lupita gana tres vidas, Rafiq regresa a la zona de mando, Lupita lo vuelve a lanzar como si nada. Beto pagó un removal para regalarle tres vidas a quien le estaba pegando. No manches.",
+    "Y entonces Beto abre la gran tesis de la noche: el daño de comandante se resetea cuando el comandante cambia de zona. Varios minutos de discurso. Seguridad total. La mesa revisa el log de la app. Diez de Rafiq, ahí, intactos. Beto discutió contra una aplicación y perdió. Ni el teléfono le dio la razón. Qué oso.",
+    "Para cerrar el tema, Lupita pone Sublime Archangel y Rafiq pega dieciocho. Diez más dieciocho, veintiocho de comandante. Beto muere con seis de vida todavía en la hoja. Seis vidas que no sirvieron para nada, igual que el argumento. ¿Y el daño normal que sí recibió? Seis de Muldrotha, cortesía de Memo, que no cambiaron nada porque Beto murió por otro lado. Memo vio a Rafiq con doble daño haciendo diez de un golpe y decidió que el peligro de la mesa era Beto. Lectura de amenaza nivel horóscopo.",
+    "Memo, ya que estamos. Deck llamado Muldrotha Value. Sacrificó un Sakura-Tribe Elder, lanzó Satyr Wayfinder, armó todo el valor del mundo y se tardó cinco minutos veinte en un turno. ¿Resultado? Le pegó a la persona equivocada, recibió seis de un Balefire Dragon de Beto y dieciocho de Rafiq, y se rindió. Todo ese valor y ni para el pasaje.",
+    "Toño. Atla Palani, Nest Tender. Huevos. Los huevos nunca eclosionaron. Toño no le hizo daño a nadie en toda la partida. Cero. Recibió dos de Kaalia y tres de Aurelia y se rindió con treinta y cinco vidas. Treinta y cinco. Toño se levantó de la mesa con más vidas que cualquier otro jugador que perdió. El deck se llama Atla Palani Huevos y hasta el nombre prometía más que la partida.",
+    "Y Lupita, quien se llevó la noche: no hay mucho que decir porque Lupita casi no hizo nada. Birds of Paradise, Noble Hierarch, una criatura que ataca sola. Ganó con un solo bicho atacando y una mesa que se peleaba con un teléfono."
+  ],
+  "verdicts": [
+    {"player": "Beto", "verdict": "Exilió a Rafiq para regalarle vidas a Lupita, juró que el daño se reseteaba, y murió por daño de comandante con seis vidas de sobra."},
+    {"player": "Toño", "verdict": "Cero daño hecho, cero huevos eclosionados y se rindió con treinta y cinco vidas: vino de visita."},
+    {"player": "Memo", "verdict": "Un turno de cinco minutos para pegarle al jugador que no era la amenaza; todo el valor del cementerio y se rindió igual."},
+    {"player": "Lupita", "verdict": "Ganó en dos minutos y medio de turnos con un comandante que atacó solo mientras los demás discutían."}
+  ],
+  "awards": [
+    {"award": "Premio Abogado del Diablo", "player": "Beto", "reason": "Discutió varios minutos que el daño de comandante se resetea y el log de la app dijo que no."},
+    {"award": "Premio Turista", "player": "Toño", "reason": "Se rindió con treinta y cinco vidas sin haberle hecho un solo punto de daño a nadie."},
+    {"award": "Premio Glaciar", "player": "Memo", "reason": "Cinco minutos veinte en un solo turno, más que todos los turnos de Lupita juntos."},
+    {"award": "Premio Mira Hacia Otro Lado", "player": "Memo", "reason": "Le pegó seis a Beto con Muldrotha mientras Rafiq hacía diez de un golpe."},
+    {"award": "Premio Express", "player": "Lupita", "reason": "Ganó con turnos de máximo cuarenta segundos."}
+  ]
+}

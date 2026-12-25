@@ -241,7 +241,7 @@ describe('prevent 1 of each damage; "you or another permanent you control become
     { kind: 'triggered', event: { on: 'becomes_target', what: { ...yours, quantifier: 'another' }, by: 'spell_or_ability', of: 'opponent' },
       effects: [{ kind: 'unless_pays', who: 'that_player', costs: [{ kind: 'mana', mana: '{1}' }], effects: [{ kind: 'counter_spell', what: { quantifier: 'that', noun: 'spell_or_ability' } }] }] },
   ]) };
-  const start = () => { const g = live(CARDS, [['Zap', 'Zap'], ['Aegis', 'Ogre']], records); g.put(1, 'Aegis', 'Ogre').act({ kind: 'start' }); return g; };
+  const start = () => { const g = live(CARDS, [['Zap', 'Zap', 'Forest', 'Forest'], ['Aegis', 'Ogre']], records); g.put(0, 'Forest', 'Forest').put(1, 'Aegis', 'Ogre').act({ kind: 'start' }); return g; };
 
   it('targeting the player: its controller pays {1} or it is countered; paid, it deals 1 less', () => {
     const g = start();

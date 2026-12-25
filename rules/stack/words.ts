@@ -520,9 +520,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'destroy': return `destroy ${what}${e.random ? ' (one at random)' : ''}`;
       case 'exile': return `exile ${what}${e.faceDown ? ' face down' : ''}${e.until === 'source_leaves' ? ' until this leaves the battlefield' : e.until === 'next_end_step' ? ' until the next end step' : ''}`;
       case 'bounce': return `return ${what} to ${e.to === 'hand' ? "its owner's hand" : `the ${String(e.to).replace('library_', '')} of its owner's library`}`;
-      // (How many are tapped is said by the question that has them chosen.)
-      case 'tap': return `tap ${specWords({ ...e.what, ...(UNCHOSEN.has(e.what.quantifier) ? { count: undefined } : {}) })}`;
-      case 'untap': case 'regenerate': case 'transform': return `${e.kind} ${what}`;
+      case 'tap': case 'untap': case 'regenerate': case 'transform': return `${e.kind} ${what}`;
       case 'phase_out': return `${does('phase')} out`;
       case 'turn_face_up': return `turn ${what} face up`;
       case 'turn_face_down': return `turn ${what} face down`;
@@ -531,6 +529,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'change_targets': return e.to ? `change the target of ${what} to ${specWords(e.to)}` : `choose new targets for ${what}`;
       case 'reselect_attack_target': return `choose which player or planeswalker ${what} ${isMany(e.what) ? 'attack' : 'attacks'}`;
       case 'target': return `choose ${e.anyNumber ? `any number of ${whoWords(e.who)}s` : e.upTo ? `up to ${e.upTo} ${whoWords(e.who)}s` : whoWords(e.who)}`;
+      case 'cast_now': return `${by(e.who, 'cast')} ${what} now, paying its costs`;
       case 'gain_control': return `gain control of ${what}${FOR_NOW[e.duration] ?? ''}`;
       case 'exchange_control': return `exchange control of ${specWords(e.a)} and ${specWords(e.b)}`;
       case 'exchange_life': return `exchange ${(e.who ?? 'you') === addressed ? 'your' : whose(e.who)} life total with ${typeof e.with === 'object' ? `${specWords(e.with)}'s toughness` : whose(e.with)}`;

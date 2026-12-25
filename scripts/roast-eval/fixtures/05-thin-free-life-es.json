@@ -1,0 +1,516 @@
+{
+  "name": "La vida gratis de Mariana: resumen viejo, sin líneas (es-MX)",
+  "language": "es",
+  "thin": true,
+  "input": {
+    "match": {
+      "id": "9f3a7c10-2e4b-4d6a-8b1c-05c5c5c5c505",
+      "createdAt": "2026-12-13T02:00:00.000Z",
+      "endedAt": "2026-12-13T02:40:57.000Z",
+      "status": "completed"
+    },
+    "result": {
+      "winner": "Mariana",
+      "winCondition": "combat",
+      "isDraw": false
+    },
+    "players": [
+      {
+        "participationId": "7e9f0a1b-3c5d-4e6f-a0b1-05c5c5c5c501",
+        "player": "Nacho",
+        "deck": "Krenko Goblins",
+        "commanders": [
+          "Krenko, Mob Boss"
+        ],
+        "colors": [
+          "R"
+        ],
+        "decklist": [
+          "Krenko, Mob Boss",
+          "Goblin Matron",
+          "Impact Tremors",
+          "Skirk Prospector",
+          "Blasphemous Act",
+          "Sol Ring"
+        ]
+      },
+      {
+        "participationId": "7e9f0a1b-3c5d-4e6f-a0b1-05c5c5c5c502",
+        "player": "Regina",
+        "deck": "Talrand Pajaritos",
+        "commanders": [
+          "Talrand, Sky Summoner"
+        ],
+        "colors": [
+          "U"
+        ],
+        "decklist": [
+          "Talrand, Sky Summoner",
+          "Counterspell",
+          "Cyclonic Rift",
+          "Ponder",
+          "Propaganda",
+          "Sol Ring"
+        ]
+      },
+      {
+        "participationId": "7e9f0a1b-3c5d-4e6f-a0b1-05c5c5c5c503",
+        "player": "Chuy",
+        "deck": "Ghalta Grandote",
+        "commanders": [
+          "Ghalta, Primal Hunger"
+        ],
+        "colors": [
+          "G"
+        ],
+        "decklist": [
+          "Ghalta, Primal Hunger",
+          "Rampant Growth",
+          "Beast Within",
+          "Kodama's Reach",
+          "Rishkar's Expertise",
+          "Sol Ring"
+        ]
+      },
+      {
+        "participationId": "7e9f0a1b-3c5d-4e6f-a0b1-05c5c5c5c504",
+        "player": "Mariana",
+        "deck": "Oloro Paz y Tranquilidad",
+        "commanders": [
+          "Oloro, Ageless Ascetic"
+        ],
+        "colors": [
+          "W",
+          "U",
+          "B"
+        ],
+        "decklist": [
+          "Oloro, Ageless Ascetic",
+          "Wrath of God",
+          "Ghostly Prison",
+          "Aetherflux Reservoir",
+          "Swords to Plowshares",
+          "Soul Warden",
+          "Sol Ring"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "e1",
+        "at": "2026-12-13T02:00:00.000Z",
+        "type": "turn_passed",
+        "player": "Nacho",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e2",
+        "at": "2026-12-13T02:00:40.000Z",
+        "type": "turn_passed",
+        "player": "Regina",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e3",
+        "at": "2026-12-13T02:01:35.000Z",
+        "type": "turn_passed",
+        "player": "Chuy",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e4",
+        "at": "2026-12-13T02:02:10.000Z",
+        "type": "turn_passed",
+        "player": "Mariana",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e5",
+        "at": "2026-12-13T02:03:20.000Z",
+        "type": "turn_passed",
+        "player": "Nacho",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e6",
+        "at": "2026-12-13T02:04:10.000Z",
+        "type": "turn_passed",
+        "player": "Regina",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e7",
+        "at": "2026-12-13T02:05:30.000Z",
+        "type": "turn_passed",
+        "player": "Chuy",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e8",
+        "at": "2026-12-13T02:06:15.000Z",
+        "type": "turn_passed",
+        "player": "Mariana",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e9",
+        "at": "2026-12-13T02:08:15.000Z",
+        "type": "turn_passed",
+        "player": "Nacho",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e10",
+        "at": "2026-12-13T02:09:20.000Z",
+        "type": "turn_passed",
+        "player": "Regina",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e11",
+        "at": "2026-12-13T02:10:55.000Z",
+        "type": "turn_passed",
+        "player": "Chuy",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e12",
+        "at": "2026-12-13T02:11:45.000Z",
+        "type": "turn_passed",
+        "player": "Mariana",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e13",
+        "at": "2026-12-13T02:15:15.000Z",
+        "type": "turn_passed",
+        "player": "Nacho",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e14",
+        "at": "2026-12-13T02:16:45.000Z",
+        "type": "life_change",
+        "player": "Chuy",
+        "delta": -14,
+        "sourceCommander": null
+      },
+      {
+        "id": "e15",
+        "at": "2026-12-13T02:16:45.000Z",
+        "type": "turn_passed",
+        "player": "Regina",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e16",
+        "at": "2026-12-13T02:18:55.000Z",
+        "type": "turn_passed",
+        "player": "Chuy",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e17",
+        "at": "2026-12-13T02:25:47.000Z",
+        "type": "life_change",
+        "player": "Nacho",
+        "delta": -12,
+        "sourceCommander": null
+      },
+      {
+        "id": "e18",
+        "at": "2026-12-13T02:25:47.000Z",
+        "type": "turn_passed",
+        "player": "Mariana",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e19",
+        "at": "2026-12-13T02:28:52.000Z",
+        "type": "turn_passed",
+        "player": "Nacho",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e20",
+        "at": "2026-12-13T02:30:07.000Z",
+        "type": "player_died",
+        "player": "Chuy",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e21",
+        "at": "2026-12-13T02:30:07.000Z",
+        "type": "turn_passed",
+        "player": "Regina",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e22",
+        "at": "2026-12-13T02:31:57.000Z",
+        "type": "turn_passed",
+        "player": "Chuy",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e23",
+        "at": "2026-12-13T02:32:57.000Z",
+        "type": "turn_passed",
+        "player": "Mariana",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e24",
+        "at": "2026-12-13T02:36:57.000Z",
+        "type": "player_died",
+        "player": "Nacho",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e25",
+        "at": "2026-12-13T02:36:57.000Z",
+        "type": "turn_passed",
+        "player": "Regina",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e26",
+        "at": "2026-12-13T02:38:27.000Z",
+        "type": "turn_passed",
+        "player": "Mariana",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e27",
+        "at": "2026-12-13T02:40:57.000Z",
+        "type": "player_died",
+        "player": "Regina",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e28",
+        "at": "2026-12-13T02:40:57.000Z",
+        "type": "turn_passed",
+        "player": "Mariana",
+        "delta": 0,
+        "sourceCommander": null
+      }
+    ]
+  },
+  "utterances": [],
+  "narration": {
+    "status": "draft",
+    "headline": "Mariana gana con Aetherflux Reservoir",
+    "narrative": "La partida empezó con calma: Mariana jugó Soul Warden y ganó una de vida por cada criatura que entraba, casi todas de los demás. Nacho llenó la mesa de goblins con Krenko y le pegó a Chuy por catorce.\n\nChuy tomó el turno más largo de la noche, bajó Ghalta, Primal Hunger y atacó a Nacho por doce. En el turno siguiente, Mariana jugó Wrath of God y Regina no usó el Counterspell que había dejado preparado.\n\nNacho volvió a armar la mesa y Chuy murió por los disparos de Impact Tremors. Regina guardó Cyclonic Rift para después y nunca lo lanzó.\n\nMariana bajó Aetherflux Reservoir, eliminó a Nacho con cincuenta de daño y dos turnos después hizo lo mismo con Regina.",
+    "paragraphs": [
+      {
+        "id": "0",
+        "text": "La partida empezó con calma: Mariana jugó Soul Warden y ganó una de vida por cada criatura que entraba, casi todas de los demás. Nacho llenó la mesa de goblins con Krenko y le pegó a Chuy por catorce."
+      },
+      {
+        "id": "1",
+        "text": "Chuy tomó el turno más largo de la noche, bajó Ghalta, Primal Hunger y atacó a Nacho por doce. En el turno siguiente, Mariana jugó Wrath of God y Regina no usó el Counterspell que había dejado preparado."
+      },
+      {
+        "id": "2",
+        "text": "Nacho volvió a armar la mesa y Chuy murió por los disparos de Impact Tremors. Regina guardó Cyclonic Rift para después y nunca lo lanzó."
+      },
+      {
+        "id": "3",
+        "text": "Mariana bajó Aetherflux Reservoir, eliminó a Nacho con cincuenta de daño y dos turnos después hizo lo mismo con Regina."
+      }
+    ],
+    "moments": [
+      {
+        "id": "0",
+        "text": "Mariana gana vida con Soul Warden por cada goblin que entra en la mesa de Nacho."
+      },
+      {
+        "id": "1",
+        "text": "Chuy ataca a Nacho por doce con Ghalta."
+      },
+      {
+        "id": "2",
+        "text": "Mariana juega Wrath of God."
+      },
+      {
+        "id": "3",
+        "text": "Mariana elimina a Nacho y a Regina con Aetherflux Reservoir."
+      }
+    ],
+    "debates": [],
+    "key_moments": [],
+    "rules_debates": [],
+    "speakers": [],
+    "annotations": [],
+    "model": "claude-opus-5-5",
+    "created_at": "2026-12-13T02:40:57.000Z",
+    "hidden_count": 0,
+    "my_flags": [],
+    "can_review": true,
+    "approvals": [],
+    "i_approved": false,
+    "publish_from": null,
+    "can_publish": false,
+    "roast": null
+  },
+  "log": [
+    {
+      "description": "Chuy −14 life",
+      "cause": "Nacho · Krenko, Mob Boss · combat (goblin tokens)"
+    },
+    {
+      "description": "Nacho −12 life",
+      "cause": "Chuy · Ghalta, Primal Hunger · combat"
+    },
+    {
+      "description": "Chuy dies",
+      "cause": "Nacho · Impact Tremors · triggers from goblin tokens"
+    },
+    {
+      "description": "Nacho dies",
+      "cause": "Mariana · Aetherflux Reservoir · 50 damage"
+    },
+    {
+      "description": "Regina dies",
+      "cause": "Mariana · Aetherflux Reservoir · 50 damage"
+    }
+  ],
+  "truth": {
+    "plays": [
+      {
+        "actor": "Mariana",
+        "action": "trigger",
+        "card": "Soul Warden",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Mariana",
+        "note": ""
+      },
+      {
+        "actor": "Nacho",
+        "action": "cast",
+        "card": "Krenko, Mob Boss",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Nacho",
+        "note": ""
+      },
+      {
+        "actor": "Nacho",
+        "action": "attack",
+        "card": null,
+        "target_card": null,
+        "target_players": [
+          "Chuy"
+        ],
+        "result_owner": "Nacho",
+        "note": ""
+      },
+      {
+        "actor": "Chuy",
+        "action": "cast",
+        "card": "Ghalta, Primal Hunger",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Chuy",
+        "note": ""
+      },
+      {
+        "actor": "Chuy",
+        "action": "attack",
+        "card": "Ghalta, Primal Hunger",
+        "target_card": null,
+        "target_players": [
+          "Nacho"
+        ],
+        "result_owner": "Chuy",
+        "note": ""
+      },
+      {
+        "actor": "Mariana",
+        "action": "cast",
+        "card": "Wrath of God",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Mariana",
+        "note": ""
+      },
+      {
+        "actor": "Nacho",
+        "action": "trigger",
+        "card": "Impact Tremors",
+        "target_card": null,
+        "target_players": [
+          "Chuy"
+        ],
+        "result_owner": "Nacho",
+        "note": ""
+      },
+      {
+        "actor": "Mariana",
+        "action": "cast",
+        "card": "Aetherflux Reservoir",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Mariana",
+        "note": ""
+      },
+      {
+        "actor": "Mariana",
+        "action": "activate",
+        "card": "Aetherflux Reservoir",
+        "target_card": null,
+        "target_players": [
+          "Nacho"
+        ],
+        "result_owner": "Mariana",
+        "note": ""
+      },
+      {
+        "actor": "Mariana",
+        "action": "activate",
+        "card": "Aetherflux Reservoir",
+        "target_card": null,
+        "target_players": [
+          "Regina"
+        ],
+        "result_owner": "Mariana",
+        "note": ""
+      }
+    ],
+    "funny_facts": [
+      "Soul Warden gave Mariana one life for every creature that entered, and most of them were Nacho's own goblins: Nacho filled the tank that later shot Nacho for 50",
+      "Chuy took 412 seconds for one turn, cast Ghalta, and Wrath of God killed it on the very next turn",
+      "Regina held Counterspell ready and did not counter Wrath of God",
+      "Regina kept Cyclonic Rift for later and died with it in hand",
+      "Nacho's goblins killed Chuy, then Mariana shot Nacho for 50, and two turns later Regina for 50"
+    ]
+  },
+  "known_errors": []
+}

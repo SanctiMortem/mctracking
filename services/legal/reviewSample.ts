@@ -7,6 +7,7 @@
  * other account gets 404, and the app shows nothing. The sample is fixed text about made-up
  * players: no real person, no transcript, nothing from the database, no AI call.
  */
+import type { NarrationRulesDebate } from '@/db/schema';
 import type { Narration } from '@/services/narration';
 
 export function reviewUserIds(env: string | undefined = process.env.REVIEW_USER_IDS): Set<string> {
@@ -17,7 +18,9 @@ export function isReviewAccount(userId: string | null | undefined, env?: string)
   return !!userId && reviewUserIds(env).has(userId);
 }
 
-const TEXT = {
+type SampleText = { headline: string; paragraphs: string[]; moments: string[]; debate: NarrationRulesDebate };
+
+const TEXT: Record<'en' | 'es', SampleText> = {
   en: {
     headline: 'Sample recap: Ana’s Slivers outlast the table',
     paragraphs: [
@@ -29,7 +32,7 @@ const TEXT = {
       'Turn 7: Bo casts Wrath of God; every creature is destroyed.',
       'Turn 10: Ana attacks with five Slivers for lethal.',
     ],
-    debate: { question: 'Does Wrath of God destroy an indestructible creature?', outcome: 'No: indestructible creatures survive it. The table checked and played on.' },
+    debate: { question: 'Does Wrath of God destroy an indestructible creature?', outcome: 'No: indestructible creatures survive it. The table checked and played on.', ruling: { verdict: 'table_right', should: 'The indestructible creature stays on the battlefield.', explanation: 'Wrath of God destroys creatures, and a permanent with indestructible cannot be destroyed.', rules: ['702.12b'], cards: ['Wrath of God'], confidence: 0.98, edition: '2026-11-06' } },
   },
   es: {
     headline: 'Resumen de muestra: los Slivers de Ana aguantan a toda la mesa',
@@ -42,9 +45,9 @@ const TEXT = {
       'Turno 7: Bo lanza Wrath of God; se destruyen todas las criaturas.',
       'Turno 10: Ana ataca con cinco Slivers, daño letal.',
     ],
-    debate: { question: '¿Wrath of God destruye una criatura indestructible?', outcome: 'No: las criaturas indestructibles sobreviven. La mesa lo revisó y siguió jugando.' },
+    debate: { question: '¿Wrath of God destruye una criatura indestructible?', outcome: 'No: las criaturas indestructibles sobreviven. La mesa lo revisó y siguió jugando.', ruling: { verdict: 'table_right', should: 'La criatura indestructible se queda en el campo de batalla.', explanation: 'Wrath of God destruye criaturas, y un permanente con indestructible no puede ser destruido.', rules: ['702.12b'], cards: ['Wrath of God'], confidence: 0.98, edition: '2026-11-06' } },
   },
-} as const;
+};
 
 export function sampleNarration(lang: 'en' | 'es' = 'en'): Narration {
   const x = TEXT[lang];

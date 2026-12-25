@@ -20,9 +20,9 @@ import { parseCost, partsText } from './mana';
 import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics, covers } from './statics';
+import { liveStatics, covers } from './statics';
 import { splitSecondOnStack, withAllGranted } from './keywordAbilities';
-import { offeringChoices } from './costs';
+import { offeringChoices, reduceBy } from './costs';
 import { activateVerdict, castVerdict } from './restrictions';
 
 export type TimedAction =
@@ -55,7 +55,7 @@ export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   const real = objInfo(view.table, iid);
   if (!real) return false;
   const me = asType ? { ...real, typeLine: asType } : real;
-  return activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
+  return liveStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
     && (s.effect.who === 'you' || s.effect.who === 'each_player')
     && fitsObject({ ...s.effect.what, quantifier: 'a', zone: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== false);
 }
@@ -65,7 +65,7 @@ export function landsLeft(view: EngineView, behaviourOf: BehaviourOf, seat: Seat
   const { table, overlay } = view;
   const mem = overlay.memory?.turn === table.turn ? overlay.memory : undefined;
   const played = (mem?.events ?? []).filter((e) => e.kind === 'land_played' && e.seat === seat).length;
-  const extra = activeStatics(view, behaviourOf)
+  const extra = liveStatics(view, behaviourOf)
     .filter((s) => s.effect.kind === 'extra_land' && (s.effect.who === 'each_player' || (s.controller === seat && s.effect.who === 'you')))
     .reduce((n, s) => n + (s.effect.kind === 'extra_land' ? s.effect.amount : 0), 0);
   // "You may play an additional land this turn" from a resolved spell or ability.
@@ -93,86 +93,69 @@ export const powerUpKey = (face: number, index: number) => `powerup:${face}:${in
 export const exhaustKey = (face: number, index: number) => `exhaust:${face}:${index}`;
 
 /**
- * 702.193a-b: a power-up ability's mana cost during the turn its permanent entered: reduced by that
- * permanent's mana cost (generic from generic, each colour from that colour, the excess from generic, 118.7c).
- * Null when nothing changes.
+ * 702.193a: what a power-up ability's cost is reduced by during the turn its permanent entered: that permanent's
+ * mana cost ("{2}{G}"), or null when nothing comes off.
  */
-export function powerUpCost(view: EngineView, iid: string, ability: Extract<Ability, { kind: 'activated' }>): { mana: string; off: string } | null {
+export function powerUpOff(view: EngineView, iid: string, ability: Extract<Ability, { kind: 'activated' }>): string | null {
   if (ability.keyword !== 'power-up' || view.overlay.entered?.[iid]?.turn !== view.table.turn) return null;
   const card = view.table.cards[iid];
   const def = card ? view.table.defs[card.copyOf ?? card.defId] : undefined;
   const off = def?.faces?.[card!.faceIndex] && 'manaCost' in (def.faces[card!.faceIndex] as object) ? ((def.faces[card!.faceIndex] as { manaCost?: string }).manaCost ?? def.manaCost) : def?.manaCost;
   const full = ability.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
-  if (!off || !full || /\{X\}/.test(full + off)) return null;
-  const parts = parseCost(full);
-  const less = parseCost(off);
-  let generic = less.generic + less.hybrid.length;
-  for (const [k, n] of Object.entries(less.colored) as ['W', number][]) {
-    const take = Math.min(parts.colored[k] ?? 0, n);
-    if (take) parts.colored[k] = (parts.colored[k] ?? 0) - take;
-    if (!parts.colored[k]) delete parts.colored[k];
-    generic += n - take;
-  }
-  parts.generic = Math.max(0, parts.generic - generic);
-  return { mana: partsText(parts), off };
+  return !off || !full || /\{X\}/.test(full + off) ? null : off;
 }
 
 /**
- * What an activated ability's mana costs right now, when that differs from what is printed (602.2b, 601.2f):
- * power-up the turn its permanent entered, or "this ability costs {1} less to activate for each …"
- * (generic mana only, never below zero). Null when nothing changes.
+ * What an activated ability's mana costs right now, when that differs from what is printed (602.2b, 601.2f): its
+ * mana cost plus every increase, then minus every reduction, whoever makes them: "this ability costs {1} less to
+ * activate for each …" of its own, other permanents ("activated abilities of artifact tokens you control cost {1}
+ * less to activate": a `cost_change` whose `what` is an ability, judged by the ability's source) and power-up the
+ * turn its permanent entered. Never below zero. `x`: the X chosen. A change the engine can't apply is said, to be
+ * paid by hand. Null when nothing changes.
  */
-export function activationCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>): { mana: string; why: string } | null {
-  const power = powerUpCost(view, iid, ability);
-  if (power) return { mana: power.mana, why: `power-up — it entered this turn, so its cost is reduced by its mana cost ${power.off}` };
+export function activationTotal(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>, x = 0): { mana: string; why: string } | null {
+  const full = ability.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+  const parts = parseCost(full || '{0}', x);
+  const infoOf = charsFor(view, behaviourOf);
+  const changes: { sign: 1 | -1; n: number; words: (n: number) => string }[] = [];
+  const byHand: string[] = [];
+  // Its own words.
   const cc = ability.costChange;
   const m = cc?.delta.match(/^([+-])\{(\d+)\}$/);
-  const full = ability.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
-  if (!cc || !m || !full || /\{X\}/.test(full)) return null;
-  const env = { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: charsFor(view, behaviourOf) };
-  if (cc.condition !== undefined && evalCondition(cc.condition, env) !== true) return null;
-  const per = cc.per === undefined ? 1 : evalAmount(cc.per, env);
-  if (per === null || per <= 0) return null;
-  const parts = parseCost(full);
-  const n = Number(m[2]) * per;
-  if (m[1] === '+') { parts.generic += n; return { mana: partsText(parts), why: `it costs {${n}} more to activate` }; }
-  const off = Math.min(parts.generic, n);
-  if (!off) return null;
-  parts.generic -= off;
-  return { mana: partsText(parts), why: `it costs {${off}} less to activate` };
-}
-
-/**
- * 601.2f, 602.2b: what other permanents make this ability cost ("activated abilities of artifact tokens you
- * control cost {1} less to activate": a `cost_change` whose `what` is an ability, judged by the ability's
- * source). Applied to its mana cost (`mana` when its own text already changed it): generic mana only,
- * never below zero. A change the engine can't apply is said, to be paid by hand. Null when nothing changes.
- */
-export function activationCostFromOthers(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, ability: Extract<Ability, { kind: 'activated' }>, mana?: string, x = 0): { mana: string; why: string } | null {
-  const src = charsFor(view, behaviourOf)(iid) ?? objInfo(view.table, iid);
-  if (!src) return null;
+  if (cc && m && full) {
+    const env = { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf, cast: { x } };
+    const per = cc.condition !== undefined && evalCondition(cc.condition, env) !== true ? 0 : cc.per === undefined ? 1 : evalAmount(cc.per, env);
+    const plus = m[1] === '+';
+    if (per && per > 0) changes.push({ sign: plus ? 1 : -1, n: Number(m[2]) * per, words: (n) => `it costs {${n}} ${plus ? 'more' : 'less'} to activate` });
+  }
+  // Other permanents.
+  const src = infoOf(iid) ?? objInfo(view.table, iid);
   const onBattlefield = view.table.players.some((p) => p.zones.battlefield.includes(iid));
-  const parts = parseCost(mana ?? (ability.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}'), x);
-  const why: string[] = [];
-  for (const s of activeStatics(view, behaviourOf)) {
+  for (const s of src ? liveStatics(view, behaviourOf) : []) {
     const e = s.effect;
     if (e.kind !== 'cost_change' || e.what.noun !== 'ability' || (e.what.abilityKind && e.what.abilityKind !== 'activated')) continue;
     if (e.who === 'opponent' ? s.controller === seat : e.who !== 'any' && s.controller !== seat) continue;
     if ((e.what.zone ?? 'battlefield') === 'battlefield' && !onBattlefield) continue;
-    const env = { table: view.table, overlay: view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: view.overlay.memory, infoOf: charsFor(view, behaviourOf) };
-    if (fitsObject({ ...e.what, quantifier: e.what.quantifier === 'this' ? 'this' : 'a', noun: undefined, abilityKind: undefined, zone: undefined }, src, { controller: s.controller, sourceIid: s.sourceIid }) !== true) continue;
+    const env = { table: view.table, overlay: view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: view.overlay.memory, infoOf };
+    if (fitsObject({ ...e.what, quantifier: e.what.quantifier === 'this' ? 'this' : 'a', noun: undefined, abilityKind: undefined, zone: undefined }, src!, { controller: s.controller, sourceIid: s.sourceIid }) !== true) continue;
     if (e.condition !== undefined && evalCondition(e.condition, env) !== true) continue;
     const from = s.sourceName ?? view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
-    const m = e.delta.match(/^([+-])\{(\d+)\}$/);
+    const d = e.delta.match(/^([+-])\{(\d+)\}$/);
     const per = e.per === undefined ? 1 : evalAmount(e.per, { ...env, context: { iid, player: seat } });
-    if (!m || per === null || e.extraCosts?.length || e.minimum) { why.push(`${from} changes what it costs to activate — work that part out by hand`); continue; }
-    const n = Number(m[2]) * per;
-    if (n <= 0) continue;
-    if (m[1] === '+') { parts.generic += n; why.push(`+ ${n} (${from})`); continue; }
-    const off = Math.min(parts.generic, n);
-    if (off) { parts.generic -= off; why.push(`− ${off} (${from})`); }
+    if (!d || per === null || e.extraCosts?.length || e.minimum) { byHand.push(`${from} changes what it costs to activate — work that part out by hand`); continue; }
+    if (Number(d[2]) * per > 0) changes.push({ sign: d[1] === '+' ? 1 : -1, n: Number(d[2]) * per, words: (n) => `${d[1] === '+' ? '+' : '−'} ${n} (${from})` });
   }
-  return why.length ? { mana: partsText(parts), why: why.join(', ') } : null;
+  const why: string[] = [];
+  for (const c of changes) if (c.sign > 0) { parts.generic += c.n; why.push(c.words(c.n)); }
+  for (const c of changes) {
+    if (c.sign > 0) continue;
+    const off = Math.min(parts.generic, c.n);
+    if (off) { parts.generic -= off; why.push(c.words(off)); }
+  }
+  // (118.7c: generic from generic, each colour from that colour, the excess from generic.)
+  const power = powerUpOff(view, iid, ability);
+  if (power) { reduceBy(parts, power); why.push(`power-up — it entered this turn, so its cost is reduced by its mana cost ${power}`); }
+  return why.length || byHand.length ? { mana: partsText(parts), why: [...why, ...byHand].join(', ') } : null;
 }
 
 /**
@@ -257,7 +240,9 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
     const typeLine = what.typeLine ?? charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
     if (/\bInstant\b/.test(typeLine.split(' — ')[0])) return null; // 117.1a
     if (!what.half && hasFlash(view, behaviourOf, seat, iid, false, what.typeLine)) return null; // 702.8a
-    return sorcery(/\bSorcery\b/.test(typeLine) ? '307.1' : '301.1');
+    // (The rule of its own type: an artifact creature or an enchantment creature is a creature spell first.)
+    const kinds = typeLine.split(' — ')[0];
+    return sorcery(([['Sorcery', '307.1'], ['Creature', '302.1'], ['Planeswalker', '306.1'], ['Battle', '310.1'], ['Enchantment', '303.1']] as const).find(([t]) => new RegExp(`\\b${t}\\b`).test(kinds))?.[1] ?? '301.1');
   }
   // 702.49a: ninjutsu, once blockers are declared, with an unblocked attacker of yours.
   if (ability?.kind === 'activated' && ability.keyword === 'ninjutsu') {
@@ -283,7 +268,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
 /** "You may activate her loyalty abilities any time you could cast an instant": does a static say so for this planeswalker now? */
 export function loyaltyAnyTime(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string): boolean {
   const me = charsFor(view, behaviourOf)(iid);
-  return !!me && activeStatics(view, behaviourOf).some((s) => s.effect.kind === 'activate_loyalty_as_though_flash' && s.certain && s.controller === seat && covers(s.effect.what, me, s) === true);
+  return !!me && liveStatics(view, behaviourOf).some((s) => s.effect.kind === 'activate_loyalty_as_though_flash' && s.certain && s.controller === seat && covers(s.effect.what, me, s) === true);
 }
 
 /** How many loyalty abilities this planeswalker (this time on the battlefield) activated this turn (606.3). */

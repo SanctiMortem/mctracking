@@ -15,6 +15,7 @@
  * Everything but `runAnalysis` is pure and unit-tested.
  */
 import type { NarrationRulesDebate, NarrationSpeaker, TranscriptUtterance } from '@/db/schema';
+import { PLAYS_SCHEMA, type Play, cardOwners, checkPlays, deckIndex, sanitizePlays } from '@/services/recording/plays';
 import type { RecapInput, RecapPayload } from '@/services/recordings';
 
 export const ANALYSIS_MODEL = 'claude-opus-5-5';
@@ -27,8 +28,9 @@ const DAMAGE = ['combat', 'commander', 'spell', 'ability', 'lifegain', 'other', 
 export const ANALYSIS_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['speakers', 'events', 'headline', 'narrative', 'key_moments', 'rules_debates'],
+  required: ['speakers', 'events', 'plays', 'headline', 'narrative', 'key_moments', 'rules_debates'],
   properties: {
+    plays: PLAYS_SCHEMA,
     speakers: {
       type: 'array',
       items: {
@@ -68,8 +70,8 @@ export const ANALYSIS_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['question', 'outcome'],
-        properties: { question: { type: 'string' }, outcome: { type: 'string' } },
+        required: ['question', 'argued', 'outcome'],
+        properties: { question: { type: 'string' }, argued: { type: 'string' }, outcome: { type: 'string' } },
       },
     },
   },
@@ -86,6 +88,8 @@ export interface Analysis {
     confidence: number;
     evidence_quote: string;
   }[];
+  /** Raw from the model (match-clock `time`); cleaned and checked in analysisToRecap. Missing in older outputs. */
+  plays?: unknown[];
   headline: string;
   narrative: string;
   key_moments: string[];
@@ -112,6 +116,15 @@ In "speakers", give the player each label MOSTLY is, with lower confidence when 
 
 Step 2 — for every life_change, poison_change, commander_damage and player_died entry in the log, find the cause in the talk from roughly 60 seconds before to 15 seconds after the entry. Give the player who caused it, the card if one is named, and the kind of damage. Skip turn_passed entries.
 
+Step 3 — list the plays ("plays"): every card cast, countered, resolved, activated or triggered, every token made, every attack that mattered, every removal, steal, copy, tutor and concession that the talk supports, in time order, ids "p1", "p2", …. One play per action, each with its own actor:
+- actor = the player who USED the card: cast it, countered with it, attacked with it, controls the permanent whose ability it is. card = that card. target_card / target_players = what it was aimed at.
+- Keep the stack apart. If A casts a removal spell, B answers with a protection spell and C counters B's spell, that is three plays (cast by A; cast by B, responds_to the first; counter by C, responds_to the second), then one more for each token made (responds_to the play that made it) and one if the first spell resolves (responds_to that spell). Never merge them, never give one player's play to another because they are talked about together.
+- result_owner = the player who GETS what the play makes or returns, read from the card's text: tokens, stolen or copied cards, cards returned to hand. It is often not the actor: Swan Song, Beast Within, Generous Gift, Pongify and every "target player creates / draws / gains control" effect give the result to another player. For Swan Song the Bird goes to the controller of the countered spell.
+- Who said it is not who did it. "Rulo just cast Cyclonic Rift" said by Faisan is Rulo's play. Set actor_is_speaker = true only when the quote is the actor speaking about their own play ("I cast…", "bajo…", "le pego con…", "respondo con…"), and give the quote's speaker label in "speaker".
+- The decks decide: the actor of a cast, counter, activation, attack or token must be a player whose decklist or commanders hold the card, unless an earlier steal or copy gave it to them. If the talk names a card that only one deck holds, that deck's player is the actor, whatever the speaker label says.
+- If you cannot tell who did it, set actor = null and a low confidence. Never guess the subject from who was speaking or whose turn it was alone. A blank is better than a wrong name: the players fix blanks in one tap.
+- time = the match-clock time of the supporting line. quote = one short game sentence at most, repaired, never personal talk (null when none fits).
+
 Reading the transcript: it is machine speech-to-text and it mishears. Read it for meaning. Repair what the context makes obvious (a word that sounds like a game term next to a matching log entry is that game term; a garbled name that sounds like a card in the speaker's decklist is that card). Do not repair into something the log or the decks contradict.
 
 Rules:
@@ -123,13 +136,13 @@ Rules:
 - Ignore everything that is not about the game: do not summarise, quote or refer to it.
 - Quotes go only in evidence_quote and the speakers' evidence lines. The headline, narrative, key moments and rules debates never quote anyone: tell what happened in your own words.
 - No profanity, slurs or crude language anywhere, even if the table used it: leave it out or say it plainly.
-- If players argue about a rule, record the question and how it was settled. If the table's ruling disagrees with the log, the log wins.
+- If players argue or ask about a rule, add it to rules_debates: "question" = the rules question with the situation it came up in (the cards, who controls them, what was on the stack or in combat), "argued" = what each side claimed, by player when it is clear who, "outcome" = what the table agreed on and played, or that it was left open. Report the table's agreement as it was, even if you think it is wrong: never say or hint there whether it was correct, a separate step checks it against the rules. If what the table said it did disagrees with the log, the log wins.
 - The narrative is short: two or three paragraphs separated by a blank line, 150 words at most in total. Tell the arc of the game and the turning point. Key moments: six at most, one line each.
 - Write the headline, narrative, key moments, evidence lines and rules debates in ${lang}. Card names always stay in English, spelled as in the decklists.
 
 The <result> block is the recorded outcome and is final: the narrative must end with that winner.
 
-Return one entry in "events" for every non-turn log entry, using its event_id.`;
+Return one entry in "events" for every non-turn log entry, using its event_id. The narrative and key moments must agree with "plays": the same player did the same thing in both.`;
 }
 
 const clock = (seconds: number) => {
@@ -174,10 +187,11 @@ export function buildUserMessage(input: RecapInput, utterances: TranscriptUttera
     .join('\n');
   const log = input.events.map((e) => `${rel(new Date(e.at).getTime())}  ${e.id}  ${e.type}  ${describeEvent(e)}`).join('\n');
   const talk = utterances.map((u) => `${rel(u.start)}  ${u.speaker}: ${u.text}`).join('\n');
+  const order = turnOrder(input);
   const r = input.result;
   const result = !r ? 'not recorded' : r.isDraw ? 'draw' : `${r.winner ?? 'unknown'} won (recorded as: ${r.winCondition ?? 'unknown'})`;
   return `<players>\n${players}\n</players>
-
+${order.length ? `\n<turn_order>${order.join(' → ')} (from the turn passes in the log; the first player listed took the first turn)</turn_order>\n` : ''}
 <result>${result}</result>
 
 <match_log>
@@ -189,6 +203,13 @@ ${log}
 Same clock as the match log.
 ${talk}
 </transcript>`;
+}
+
+/** Seat order as the turn passes show it: each player once, in the order they first took a turn. */
+export function turnOrder(input: RecapInput): string[] {
+  const out: string[] = [];
+  for (const e of input.events) if (e.type === 'turn_passed' && !out.includes(e.player)) out.push(e.player);
+  return out;
 }
 
 const isStr = (v: unknown): v is string => typeof v === 'string';
@@ -213,6 +234,7 @@ export function parseAnalysis(text: string): Analysis | null {
     if (!e || !isStr(e.event_id) || typeof e.attributed !== 'boolean' || !strOrNull(e.source_player)) return null;
     if (!strOrNull(e.source_card) || !DAMAGE.includes(e.damage_type) || !isNum(e.confidence) || !isStr(e.evidence_quote)) return null;
   }
+  if (a.plays !== undefined && !Array.isArray(a.plays)) return null;
   if (!a.key_moments.every(isStr)) return null;
   if (!a.rules_debates.every((d: any) => d && isStr(d.question) && isStr(d.outcome))) return null;
   return a as Analysis;
@@ -225,8 +247,19 @@ export function parseAnalysis(text: string): Analysis | null {
 export function analysisToRecap(a: Analysis, input: RecapInput, model: string): RecapPayload {
   const events = new Set(input.events.filter((e) => e.type !== 'turn_passed').map((e) => e.id));
   const players = new Set(input.players.map((p) => p.player.toLowerCase()));
+  const names = input.players.map((p) => p.player);
+  const idx = deckIndex(input.players);
+  const plays: Play[] = checkPlays(sanitizePlays(a.plays ?? [], names, new Date(input.match.createdAt).getTime()), idx);
+  // Same deck rule for the log causes: a card only one deck holds was that player's.
+  const causePlayer = (e: Analysis['events'][number]) => {
+    const said = e.source_player && players.has(e.source_player.toLowerCase()) ? e.source_player : null;
+    if (e.damage_type === 'other') return said;
+    const owners = cardOwners(idx, e.source_card);
+    return owners.length === 1 ? owners[0] : said;
+  };
   return {
     model,
+    plays,
     headline: a.headline,
     narrative: a.narrative,
     key_moments: a.key_moments.slice(0, 6),
@@ -242,7 +275,7 @@ export function analysisToRecap(a: Analysis, input: RecapInput, model: string): 
       )
       .map((e) => ({
         event_id: e.event_id,
-        source_player: e.source_player && players.has(e.source_player.toLowerCase()) ? e.source_player : null,
+        source_player: causePlayer(e),
         source_card: e.source_card,
         damage_type: e.damage_type,
         confidence: e.confidence,

@@ -12,14 +12,19 @@ import { getAiKey } from '@/services/labs/aiKeys';
 import { type AnthropicMessage, type ReportFailure, callClaude } from '@/services/labs/statsReport';
 import { REPORT_MODEL, type ReportLanguage } from '@/services/labs/statsReportPrompt';
 import {
+  DEFAULT_ROAST_INTENSITY,
   ROAST_SCHEMA,
-  ROAST_SYSTEM_PROMPT,
+  type RoastIntensity,
   type RoastLogLine,
+  type RoastSeat,
   buildRoastUserMessage,
+  formatRoast,
+  parseRoast,
+  roastSystemPrompt,
 } from '@/services/labs/roastPrompt';
 import type { Narration, RoastLength } from '@/services/narration';
 
-export type { RoastLogLine };
+export type { RoastIntensity, RoastLogLine, RoastSeat };
 
 export const ROAST_MODEL = REPORT_MODEL;
 
@@ -30,6 +35,8 @@ export async function runRoast(
   log: RoastLogLine[],
   length: RoastLength,
   language: ReportLanguage,
+  seats: RoastSeat[] = [],
+  intensity: RoastIntensity = DEFAULT_ROAST_INTENSITY,
 ): Promise<RoastOutcome> {
   if (!(await hasAiConsent())) return { ok: false, reason: 'no_consent' };
   const key = await getAiKey('anthropic');
@@ -38,11 +45,12 @@ export async function runRoast(
   let res: Response;
   try {
     res = await callClaude(key, {
-      system: ROAST_SYSTEM_PROMPT,
-      user: buildRoastUserMessage(narration, log, length, language),
+      system: roastSystemPrompt(intensity),
+      user: buildRoastUserMessage(narration, log, length, language, seats, intensity),
       schema: ROAST_SCHEMA,
-      effort: 'low',
-      maxTokens: 6000,
+      // More room to plan the callbacks than 'low'. A judgement call: the Dec 24 eval did not compare efforts.
+      effort: 'medium',
+      maxTokens: 10000,
     });
   } catch {
     return { ok: false, reason: 'network' };
@@ -62,12 +70,8 @@ export async function runRoast(
   if (message.stop_reason === 'max_tokens') return { ok: false, reason: 'cut_off' };
 
   const text = message.content?.find((b) => b.type === 'text')?.text;
-  try {
-    const roast = text ? (JSON.parse(text) as { roast?: unknown }).roast : null;
-    if (typeof roast === 'string' && roast.trim()) return { ok: true, roast: roast.trim() };
-  } catch {
-    // fall through
-  }
+  const parsed = text ? parseRoast(text) : null;
+  if (parsed) return { ok: true, roast: formatRoast(parsed, language) };
   return { ok: false, reason: 'bad_answer' };
 }
 

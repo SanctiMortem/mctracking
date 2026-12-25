@@ -97,10 +97,14 @@ export interface RulesOverlay {
   goldfish?: { life: number; poison: number };
   /** Unspent mana each seat has floating now (pool and tied mana together), for "as long as you have six or more unspent mana". Kept by the live engine. */
   unspent?: Record<string, number>;
+  /** The cards of the spells on the stack: each waits at this table in the zone it was cast from, but isn't a card there any more (601.2a). Kept by the live engine with the stack. */
+  spells?: string[];
   /** Additional combat phases still to come this turn (500.8: Aurelia, Karlach). */
   extraCombats?: number;
   /** Additional combat phases that come after a main phase and are followed by another main phase (Aggravated Assault). */
   extraCombatsAfterMain?: number;
+  /** 500.8: the additional combat phases running now follow the second main phase itself, so no main phase comes after them. */
+  noMainAfterCombat?: boolean;
   /** Main phases after the first begun this turn (505.1b: "your second main phase" is the first of them only). */
   mainPhases?: number;
   /** Extra turns to be taken, in order: the seat that takes each (500.7, Final Fortune). */
@@ -167,7 +171,7 @@ export type OverlayEvent =
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
-  | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean }
+  | { type: 'extra_combat'; used?: boolean; /** After a main phase, followed by another main phase. */ afterMain?: boolean; /** With `used`: it starts right after the second main phase (500.8), with no main phase after it. */ noMain?: boolean }
   /** An extra turn for `seat` after this one (500.7); `used` when it starts. */
   | { type: 'extra_turn'; seat: SeatId; used?: boolean; /** With `used`: dropped, not taken (its player left the game). */ gone?: boolean; /** "During that turn, power-up abilities can't be activated." */ noPowerUp?: boolean }
   /** `seat` gets the city's blessing for the rest of the game (ascend, 702.131). */
@@ -264,6 +268,8 @@ export interface MayPlay {
   zone?: import('@/game/types').ZoneId;
   /** "For as long as you control this creature": the permanent the permission lasts with (611.2b). */
   source?: string;
+  /** Which time that permanent had been on the battlefield (`entered` seq): one that left and came back is another object (400.7). */
+  sourceSeq?: number;
   /** Given by hand at the table (the "Let me play it" tool), not by a card the engine read. */
   byHand?: boolean;
   /** 702.170d: the card became plotted on turn `turn`: its owner may cast it free, at sorcery speed, on a later turn. */
@@ -314,6 +320,8 @@ export type Continuous = {
   turn?: number;
   /** For "for as long as …" durations: the source that must stay. */
   source?: string | null;
+  /** … and which time it had been on the battlefield (`entered` seq): one that left and came back is another object (400.7). */
+  sourceSeq?: number;
   /** "For as long as it has a … counter on it": applies only while `iid` has a counter of this kind. */
   whileCounter?: string;
   /** 400.7a: made for a permanent spell on the stack: it waits for the permanent that spell becomes (the mark comes off as it enters). */
@@ -354,7 +362,7 @@ export type Continuous = {
       /** "… deals that much damage to that source's controller": the card that deals it back, by name. */
       reflect?: string }
   /** It became a copy of something for a while (707.2, layer 1): when this ends it is `was` again (null: itself). */
-  | { kind: 'copy'; was: string | null }
+  | { kind: 'copy'; was: string | null; /** The copy exceptions it had before (613.2a: the earlier copy effect, exceptions and all, applies again). */ wasExceptions?: import('../behaviour/types').CopyExceptions | null }
   /** "If it would die this turn, exile it instead" (614.6): a replacement on this one object. */
   | { kind: 'exile_if_dies' }
 );
@@ -405,13 +413,21 @@ function ends(p: { until: Duration; by?: SeatId; turn?: number }, at: { type: 'c
 }
 
 /** Copies made for a while that end at this moment (cleanup, a turn starting): each turns back into `was` (rules/engine/turn.ts). */
-export function endingCopies(o: RulesOverlay | undefined, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'turn_started'; seat?: SeatId }): { iid: string; was: string | null }[] {
-  return (o?.effects ?? []).flatMap((x) => (x.kind === 'copy' && ends(x, at) ? [{ iid: x.iid, was: x.was }] : []));
+export function endingCopies(o: RulesOverlay | undefined, at: { type: 'cleanup'; seat?: SeatId; turn?: number } | { type: 'turn_started'; seat?: SeatId }): { iid: string; was: string | null; wasExceptions: import('../behaviour/types').CopyExceptions | null }[] {
+  return (o?.effects ?? []).flatMap((x) => (x.kind === 'copy' && ends(x, at) ? [{ iid: x.iid, was: x.was, wasExceptions: x.wasExceptions ?? null }] : []));
 }
 
 export function emptyOverlay(): RulesOverlay {
   return { damage: {}, deathtouch: {}, pumps: [], seq: 0 };
 }
+
+type Lasting = { until: Duration; source?: string | null; sourceSeq?: number };
+/** 611.2b: a duration that lasts with its source ("for as long as this remains on the battlefield", "for as long as you control this"). */
+export const lastsWithSource = (x: Lasting): boolean => (x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && !!x.source;
+/** The object such an effect is made to last with: its source as it is on the battlefield now (400.7). */
+const tiedTo = (o: RulesOverlay, x: Lasting): { sourceSeq?: number } => (lastsWithSource(x) ? { sourceSeq: o.entered?.[x.source!]?.seq ?? 0 } : {});
+/** Is the source of such an effect no longer that object? (Effects saved before the engine kept this have no `sourceSeq`: by id only.) */
+const sourceChanged = (o: RulesOverlay, x: Lasting): boolean => x.sourceSeq !== undefined && lastsWithSource(x) && (o.entered?.[x.source!]?.seq ?? 0) !== x.sourceSeq;
 
 export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
   const seq = o.seq + 1;
@@ -444,6 +460,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
         ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}),
         ...(o.extraCombats ? { extraCombats: 0 } : {}),
         ...(o.extraCombatsAfterMain ? { extraCombatsAfterMain: 0 } : {}),
+        ...(o.noMainAfterCombat ? { noMainAfterCombat: false } : {}),
       };
     case 'player_effect':
       return { ...o, seq, playerEffects: [...(o.playerEffects ?? []), { ...e.effect, seq }] };
@@ -496,8 +513,8 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       } };
     }
     case 'extra_combat':
-      if (e.afterMain) return { ...o, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)) };
-      return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)) };
+      if (e.afterMain) return { ...o, seq, extraCombatsAfterMain: Math.max(0, (o.extraCombatsAfterMain ?? 0) + (e.used ? -1 : 1)), ...(e.used && o.noMainAfterCombat ? { noMainAfterCombat: false } : {}) };
+      return { ...o, seq, extraCombats: Math.max(0, (o.extraCombats ?? 0) + (e.used ? -1 : 1)), ...(e.noMain ? { noMainAfterCombat: true } : {}) };
     case 'extra_turn':
       // 500.7: the most recently created extra turn is taken first.
       // (A rule that comes with an extra turn is kept beside it, and holds for the turn once it starts.)
@@ -514,7 +531,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'turn_started':
       return { ...o, seq, ...(e.seat !== undefined && e.turn !== undefined ? { turnStarts: { ...(o.turnStarts ?? {}), [String(e.seat)]: e.turn } } : {}), pumps: o.pumps.filter((p) => !ends(p, e)), ...(o.effects ? { effects: o.effects.filter((x) => !ends(x, e)) } : {}), ...(o.playerEffects ? { playerEffects: o.playerEffects.filter((x) => !ends(x, e)) } : {}), ...(o.noPowerUpNext && e.turn !== undefined ? { noPowerUpNext: false, noPowerUpTurn: e.turn } : {}), ...(e.orderFrom !== undefined ? { orderFrom: e.orderFrom ?? undefined } : {}), ...(e.turn !== undefined && o.mainPhases ? { mainPhases: 0 } : {}) };
     case 'effect':
-      return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, seq } as Continuous] };
+      return { ...o, seq, effects: [...(o.effects ?? []), { ...e.effect, ...tiedTo(o, e.effect), seq } as Continuous] };
     case 'control_changed': {
       const cs = { ...(o.controlSince ?? {}) };
       for (const iid of e.iids) cs[iid] = e.turn;
@@ -523,7 +540,7 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
     case 'memory':
       return { ...o, seq, memory: e.memory };
     case 'may_play':
-      return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), e.grant] };
+      return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), { ...e.grant, ...tiedTo(o, e.grant) }] };
     case 'may_play_used':
       // "You may play one of those cards": a permission with a limit is used up with the card (the others stay exiled).
     {
@@ -620,8 +637,9 @@ export function turnMeta(table: TableState, o: RulesOverlay | undefined, iid: st
 /**
  * 400.7: these permanents left the battlefield and came back in one batch (a flicker keeps its id
  * at a solo table): they are new objects. Drop what was about the old ones — damage, P/T changes and
- * effects made before `since` (an overlay seq; ones made in this batch are for the new object), when
- * they entered or changed controller, their place in combat (506.4).
+ * effects made before `since` (an overlay seq; ones made in this batch are for the new object), effects
+ * and permissions that lasted with them (611.2b), when they entered or changed controller, how they were
+ * cast and what they copied (400.7d), their place in combat (506.4).
  */
 export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infinity): RulesOverlay {
   if (!iids.size) return o;
@@ -634,7 +652,11 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
   return {
     ...o,
     damage: keep(o.damage)!, deathtouch: keep(o.deathtouch)!, pumps: o.pumps.filter((p) => !iids.has(p.iid) || p.seq > since),
-    ...(o.effects ? { effects: o.effects.filter((x) => x.seq > since || (x.kind === 'prevent' ? !(x.toIid && iids.has(x.toIid)) : !iids.has(x.iid))) } : {}),
+    ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((m) => !(lastsWithSource(m) && iids.has(m.source!))) } : {}),
+    ...(o.mayPlaySpent ? { mayPlaySpent: o.mayPlaySpent.filter((m) => !(lastsWithSource(m) && iids.has(m.source!))) } : {}),
+    ...(o.castOf ? { castOf: keep(o.castOf) } : {}),
+    ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
+    ...(o.effects ? { effects: o.effects.filter((x) => !(lastsWithSource(x) && iids.has(x.source!))).filter((x) => x.seq > since || (x.kind === 'prevent' ? !(x.toIid && iids.has(x.toIid)) : !iids.has(x.iid))) } : {}),
     ...(o.entered ? { entered: keep(o.entered) } : {}),
     ...(o.stamps ? { stamps: keep(o.stamps) } : {}),
     ...(o.controlSince ? { controlSince: keep(o.controlSince) } : {}),
@@ -690,16 +712,16 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
     // 702.26f: it also ends, for good, when the permanent it tracks phases out (its source; for "as long as it has a
     // counter", the permanent itself): a phased-out permanent is treated as though it does not exist.
     // (400.7a: an effect on a permanent spell waits for the permanent it becomes, and is then an effect like any other.)
-    ...(o.effects ? { effects: o.effects.map((x) => (x.spell && here.has(x.iid) ? (({ spell: _s, ...rest }) => rest as Continuous)(x) : x)).filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid) || (!!x.spell && !!table.cards[x.iid])) &&!((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !inPlay.has(x.source)) && !(x.whileCounter && !inPlay.has(x.iid) && here.has(x.iid)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
+    ...(o.effects ? { effects: o.effects.map((x) => (x.spell && here.has(x.iid) ? (({ spell: _s, ...rest }) => rest as Continuous)(x) : x)).filter((x) => (x.kind === 'prevent' ? !x.toIid || here.has(x.toIid) : here.has(x.iid) || (!!x.spell && !!table.cards[x.iid])) &&!((x.until === 'while_source_on_battlefield' || x.until === 'while_you_control_source') && x.source && !inPlay.has(x.source)) && !sourceChanged(o, x) && !(x.whileCounter && !inPlay.has(x.iid) && here.has(x.iid)) && !(x.until === 'while_you_control_source' && x.source && x.by !== undefined && table.cards[x.source] && table.cards[x.source].controller !== x.by)) } : {}),
     ...(o.combat !== undefined ? { combat } : {}),
     // 400.7: a card that left the zone it was given in ("you may cast that card") is a new object: the permission is gone.
     // 611.2b: "for as long as you control this" ends when that permanent leaves or changes controller.
-    ...(o.mayPlay ? { mayPlay: pruneMayPlay(o.mayPlay, table, inPlay) } : {}),
-    ...(o.mayPlaySpent ? { mayPlaySpent: pruneMayPlay(o.mayPlaySpent, table, inPlay) } : {}),
+    ...(o.mayPlay ? { mayPlay: pruneMayPlay(o, o.mayPlay, table, inPlay) } : {}),
+    ...(o.mayPlaySpent ? { mayPlaySpent: pruneMayPlay(o, o.mayPlaySpent, table, inPlay) } : {}),
   };
 }
 
-function pruneMayPlay(grants: MayPlay[], table: TableState, inPlay: Set<string>): MayPlay[] {
+function pruneMayPlay(o: RulesOverlay, grants: MayPlay[], table: TableState, inPlay: Set<string>): MayPlay[] {
   const zoneSets = new Map<string, Set<string>>();
   const inZone = (z: string) => {
     let set = zoneSets.get(z);
@@ -709,7 +731,7 @@ function pruneMayPlay(grants: MayPlay[], table: TableState, inPlay: Set<string>)
   const out = grants.map((m) => (m.zone ? { ...m, iids: m.iids.filter((i) => inZone(m.zone!).has(i)) } : m)).filter((m) => {
     if (!m.iids.length) return false;
     if (!m.source || (m.until !== 'while_source_on_battlefield' && m.until !== 'while_you_control_source')) return true;
-    if (!inPlay.has(m.source)) return false;
+    if (!inPlay.has(m.source) || sourceChanged(o, m)) return false;
     return m.until !== 'while_you_control_source' || m.by === undefined || table.cards[m.source]?.controller === m.by;
   });
   return out.length === grants.length && out.every((m, i) => m === grants[i]) ? grants : out;

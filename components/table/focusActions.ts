@@ -9,6 +9,7 @@
 import type { Feather } from '@expo/vector-icons';
 
 import type { CardAction } from '@/hooks/useRulesEngine';
+import { actionWords } from './actionWords';
 import { tw } from './words';
 
 /** How many engine buttons besides the main one. */
@@ -34,7 +35,7 @@ export function mainEngineAction(actions: CardAction[]): CardAction | null {
 /** A button's words: an "Activate" row is named by what it does ("Equip {2}", "{2}{W}: Level 2"). */
 export function buttonLabel(a: CardAction): string {
   if (a.label === 'Activate' && a.hint && !a.disabled) return a.hint;
-  return a.label;
+  return actionWords(a.label);
 }
 
 /** The icon for a row. */

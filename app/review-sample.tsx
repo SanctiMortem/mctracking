@@ -24,8 +24,16 @@ const READ_ONLY: NarrationReview = {
   setApproved: noop,
   publish: noop,
   roast: noop,
+  checkRules: noop,
   deleteRoast: noop,
   report: noop,
+  correct: noop,
+  undoCorrection: noop,
+  rewrite: noop,
+  understand: async () => ({ error: '' }),
+  acceptTell: async () => ({ error: '' }),
+  derive: noop,
+  notice: null,
 };
 
 export default function ReviewSampleScreen() {

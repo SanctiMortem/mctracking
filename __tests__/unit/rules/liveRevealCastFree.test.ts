@@ -92,7 +92,7 @@ it('a card that does not fit is refused (the 6-drop under a 4)', () => {
   cast(g, 'Ogre');
   const q = toReveal(g);
   const giant = q.cards.find((i) => g.t.defs[g.t.cards[i].defId].name === 'Giant')!;
-  g.act({ kind: 'answer', seat: 0, answer: { top: [giant], away: [] } as never });
+  expect(g.refusal({ kind: 'answer', seat: 0, answer: { top: [giant], away: [] } as never })).toMatch(/doesn't fit/);
   settle(g, ANY);
   expect(names(g, 'battlefield')).not.toContain('Giant');
   expect(bottom(g, 4)).toContain('Giant');

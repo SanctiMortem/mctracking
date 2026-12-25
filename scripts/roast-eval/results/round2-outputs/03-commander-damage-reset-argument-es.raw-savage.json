@@ -1,0 +1,25 @@
+{
+  "title": "Beto contra el log de la app: el log ganó por veintiocho",
+  "roast": [
+    "Beto murió con seis vidas. Seis vidas en el contador y veintiocho de daño de comandante de Rafiq en el otro. Y minutos antes Beto estaba jurando que eso no podía pasar, que el daño de comandante se resetea cuando el comandante cambia de zona. Varios minutos de alegato. La mesa abrió el log de la app. Diez de Rafiq. Ahí seguían. Beto perdió la discusión contra un celular antes de perder la partida contra Lupita.",
+    "Y miren cómo llegamos ahí. Turno cuatro, Rafiq ataca solo a Beto con dos de exalted y doble daño. Diez de comandante en un golpe. Ahí cualquiera entiende quién es la amenaza. ¿A quién atacó Beto después? Kaalia a Toño. Aurelia a Toño. Kaalia a Memo. Balefire Dragon también de paseo. A Lupita, la que le estaba ganando, nunca. Beto repartió trece de daño entre todos menos la persona correcta. No manches, güey, eso no es política de mesa, es GPS descompuesto.",
+    "Luego llega el Swords to Plowshares sobre Rafiq. El recap dice que fue de Memo; el log se lo apunta a Beto. Nadie en esta mesa sabe quién exilió a Rafiq, pero sí sabemos dos cosas: Lupita ganó tres vidas por la molestia, y Rafiq regresó como si nada. Y de ese exilio, curiosamente, nació la teoría de Beto de que el contador se borraba. Qué casualidad que la regla inventada le convenía justo a Beto.",
+    "Toño. Atla Palani, Nest Tender. Un deck de huevos que nunca eclosionaron. Cinco turnos. Un minuto cincuenta en total. Treinta segundos el más largo. Toño no estaba jugando rápido, estaba jugando poco. Perdió cinco vidas en toda la partida y se rindió con treinta y cinco. La gallina sigue sentada, esperando.",
+    "Memo, con Muldrotha Value. El value fue pegarle seis a Beto con Muldrotha. Seis vidas que no importaron, porque a Beto no le ganó su vida, le ganó el comandante de otra persona. Memo estaba llenando la cubeta equivocada. Luego se comió dieciocho de Rafiq, quedó en catorce y se rindió. Mucho cementerio, poca partida.",
+    "Lupita, quien ganó. Cinco minutos veinte en un solo turno, el más largo de la mesa. Nueve minutos cuarenta en total, más que Toño y Beto juntos. Lupita no ganó por rapidez ni por ingenio: ganó porque Rafiq atacó solito, el exalted hizo cuentas y Beto se negó a voltear a ver a Lupita. Con Sublime Archangel, dieciocho más y adiós. Así cualquiera gana: con la mesa mirando para otro lado.",
+    "Y cerramos con Beto, porque se lo ganó. Diez de comandante, discusión perdida contra el log, dieciocho más, muerto con seis vidas. Beto, la próxima vez que quieras reclamar un reset, primero ataca a Lupita. Una sola vez. Aunque sea por educación."
+  ],
+  "verdicts": [
+    {"player": "Beto", "verdict": "Discutió una regla que no existe, perdió contra el log de la app, nunca atacó a Lupita y murió con seis vidas por daño de comandante."},
+    {"player": "Lupita", "verdict": "Ganó con el turno más lento de la noche porque nadie tuvo la decencia de atacar a Lupita."},
+    {"player": "Toño", "verdict": "Huevos que nunca eclosionaron, un minuto cincuenta de turnos y rendición con treinta y cinco vidas."},
+    {"player": "Memo", "verdict": "Le bajó seis vidas al jugador equivocado del contador equivocado y se rindió con catorce."}
+  ],
+  "awards": [
+    {"award": "Premio Abogado de Oficio", "player": "Beto", "reason": "Varios minutos defendiendo un reset de daño de comandante que el log de la app desmintió."},
+    {"award": "Premio Brújula Rota", "player": "Beto", "reason": "Trece de daño repartidos a Toño y Memo mientras Lupita le metía veintiocho."},
+    {"award": "Premio Incubadora Apagada", "player": "Toño", "reason": "Atla Palani en la mesa y ni un huevo eclosionado."},
+    {"award": "Premio Glaciar", "player": "Lupita", "reason": "Cinco minutos veinte en un turno y aun así la mesa nunca atacó a Lupita."},
+    {"award": "Premio Cubeta Equivocada", "player": "Memo", "reason": "Seis de daño a Beto que no tuvieron nada que ver con su muerte."}
+  ]
+}

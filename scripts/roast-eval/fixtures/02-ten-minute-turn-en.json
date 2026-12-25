@@ -1,0 +1,1782 @@
+{
+  "name": "Ten-minute Ghostly Prison, kingmaking, Jordan dies to own Arena (en)",
+  "language": "en",
+  "input": {
+    "match": {
+      "id": "9f3a7c10-2e4b-4d6a-8b1c-02b2b2b2b202",
+      "createdAt": "2026-12-13T01:30:00.000Z",
+      "endedAt": "2026-12-13T02:10:20.000Z",
+      "status": "completed"
+    },
+    "result": {
+      "winner": "Maya",
+      "winCondition": "combat_damage",
+      "isDraw": false
+    },
+    "players": [
+      {
+        "participationId": "c2d4e6f8-1a3b-4c5d-8e7f-02b2b2b2b201",
+        "player": "Maya",
+        "deck": "Edgar Vampires",
+        "commanders": [
+          "Edgar Markov"
+        ],
+        "colors": [
+          "W",
+          "B",
+          "R"
+        ],
+        "decklist": [
+          "Edgar Markov",
+          "Bloodghast",
+          "Captivating Vampire",
+          "Stromkirk Captain",
+          "Bloodline Keeper",
+          "Sorin, Imperious Bloodlord",
+          "Legion Lieutenant",
+          "Cordial Vampire",
+          "Vampire Nocturnus",
+          "Sacred Foundry",
+          "Blood Crypt",
+          "Godless Shrine",
+          "Arcane Signet",
+          "Isolated Chapel",
+          "Orzhov Signet",
+          "Dragonskull Summit",
+          "Rakdos Signet",
+          "Clifftop Retreat",
+          "Boros Signet",
+          "Sol Ring",
+          "Swords to Plowshares",
+          "Demonic Tutor",
+          "Lightning Bolt",
+          "Path to Exile",
+          "Vampiric Tutor",
+          "Chaos Warp",
+          "Command Tower",
+          "Wrath of God",
+          "Toxic Deluge",
+          "Blasphemous Act",
+          "Mind Stone",
+          "Smothering Tithe",
+          "Deadly Rollick",
+          "Dockside Extortionist",
+          "Fellwar Stone",
+          "Teferi's Protection",
+          "Feed the Swarm",
+          "Jeska's Will",
+          "Lightning Greaves",
+          "Enlightened Tutor",
+          "Phyrexian Arena",
+          "Deflecting Swat",
+          "Swiftfoot Boots",
+          "Esper Sentinel",
+          "Sheoldred, the Apocalypse",
+          "Mountain",
+          "Wayfarer's Bauble",
+          "Austere Command",
+          "Bloodchief's Thirst",
+          "Vandalblast",
+          "Skullclamp",
+          "Generous Gift"
+        ]
+      },
+      {
+        "participationId": "c2d4e6f8-1a3b-4c5d-8e7f-02b2b2b2b202",
+        "player": "Dev",
+        "deck": "Aminatou Durdle",
+        "commanders": [
+          "Aminatou, the Fateshifter"
+        ],
+        "colors": [
+          "W",
+          "U",
+          "B"
+        ],
+        "decklist": [
+          "Aminatou, the Fateshifter",
+          "Brainstorm",
+          "Scroll Rack",
+          "Necropotence",
+          "Ghostly Prison",
+          "Fact or Fiction",
+          "Ponder",
+          "Sensei's Divining Top",
+          "Conjurer's Closet",
+          "Ephemerate",
+          "Mulldrifter",
+          "Hallowed Fountain",
+          "Watery Grave",
+          "Glacial Fortress",
+          "Azorius Signet",
+          "Godless Shrine",
+          "Isolated Chapel",
+          "Orzhov Signet",
+          "Drowned Catacomb",
+          "Dimir Signet",
+          "Sol Ring",
+          "Swords to Plowshares",
+          "Counterspell",
+          "Demonic Tutor",
+          "Arcane Signet",
+          "Path to Exile",
+          "Cyclonic Rift",
+          "Vampiric Tutor",
+          "Command Tower",
+          "Wrath of God",
+          "Rhystic Study",
+          "Toxic Deluge",
+          "Mind Stone",
+          "Smothering Tithe",
+          "Mystic Remora",
+          "Deadly Rollick",
+          "Fellwar Stone",
+          "Teferi's Protection",
+          "Swan Song",
+          "Feed the Swarm",
+          "Lightning Greaves",
+          "Enlightened Tutor",
+          "Arcane Denial",
+          "Phyrexian Arena",
+          "Swiftfoot Boots",
+          "Esper Sentinel",
+          "Sheoldred, the Apocalypse",
+          "Wayfarer's Bauble",
+          "Austere Command",
+          "Bloodchief's Thirst",
+          "Skullclamp",
+          "Generous Gift",
+          "Preordain",
+          "Swamp"
+        ]
+      },
+      {
+        "participationId": "c2d4e6f8-1a3b-4c5d-8e7f-02b2b2b2b203",
+        "player": "Jordan",
+        "deck": "K'rrik Pay Life",
+        "commanders": [
+          "K'rrik, Son of Yawgmoth"
+        ],
+        "colors": [
+          "B"
+        ],
+        "decklist": [
+          "K'rrik, Son of Yawgmoth",
+          "Phyrexian Arena",
+          "Bolas's Citadel",
+          "Toxic Deluge",
+          "Dark Ritual",
+          "Vampiric Tutor",
+          "Snuff Out",
+          "Dismember",
+          "Gitaxian Probe",
+          "Gut Shot",
+          "Mutagenic Growth",
+          "Swamp",
+          "Cabal Coffers",
+          "Urborg, Tomb of Yawgmoth",
+          "Ad Nauseam",
+          "Sol Ring",
+          "Demonic Tutor",
+          "Arcane Signet",
+          "Command Tower",
+          "Mind Stone",
+          "Deadly Rollick",
+          "Fellwar Stone",
+          "Feed the Swarm",
+          "Lightning Greaves",
+          "Swiftfoot Boots",
+          "Sheoldred, the Apocalypse",
+          "Wayfarer's Bauble",
+          "Bloodchief's Thirst",
+          "Skullclamp",
+          "Exotic Orchard",
+          "Night's Whisper",
+          "Reliquary Tower",
+          "Necropotence",
+          "Path of Ancestry",
+          "Animate Dead",
+          "Myriad Landscape",
+          "Reanimate",
+          "Thought Vessel",
+          "Commander's Sphere",
+          "Gray Merchant of Asphodel",
+          "Evolving Wilds",
+          "Terramorphic Expanse",
+          "Village Rites",
+          "Viscera Seer",
+          "Plaguecrafter",
+          "Damnation"
+        ]
+      },
+      {
+        "participationId": "c2d4e6f8-1a3b-4c5d-8e7f-02b2b2b2b204",
+        "player": "Priya",
+        "deck": "Krenko Goblins",
+        "commanders": [
+          "Krenko, Mob Boss"
+        ],
+        "colors": [
+          "R"
+        ],
+        "decklist": [
+          "Krenko, Mob Boss",
+          "Chaos Warp",
+          "Goblin Chieftain",
+          "Skirk Prospector",
+          "Goblin Matron",
+          "Goblin Warchief",
+          "Beetleback Chief",
+          "Siege-Gang Commander",
+          "Goblin Bombardment",
+          "Impact Tremors",
+          "Mountain",
+          "Lightning Greaves",
+          "Sol Ring",
+          "Lightning Bolt",
+          "Arcane Signet",
+          "Command Tower",
+          "Blasphemous Act",
+          "Mind Stone",
+          "Dockside Extortionist",
+          "Fellwar Stone",
+          "Jeska's Will",
+          "Deflecting Swat",
+          "Swiftfoot Boots",
+          "Wayfarer's Bauble",
+          "Vandalblast",
+          "Skullclamp",
+          "Faithless Looting",
+          "Exotic Orchard",
+          "Fiery Confluence",
+          "Reliquary Tower",
+          "Threaten",
+          "Path of Ancestry",
+          "Act of Treason",
+          "Myriad Landscape",
+          "Insurrection",
+          "Thought Vessel",
+          "Wheel of Fortune",
+          "Commander's Sphere",
+          "Big Score",
+          "Evolving Wilds",
+          "Unexpected Windfall",
+          "Terramorphic Expanse",
+          "Pyroblast",
+          "Ragavan, Nimble Pilferer"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "e1",
+        "at": "2026-12-13T01:31:00.000Z",
+        "type": "turn_passed",
+        "player": "Dev",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e2",
+        "at": "2026-12-13T01:31:50.000Z",
+        "type": "turn_passed",
+        "player": "Jordan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e3",
+        "at": "2026-12-13T01:32:40.000Z",
+        "type": "turn_passed",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e4",
+        "at": "2026-12-13T01:33:20.000Z",
+        "type": "turn_passed",
+        "player": "Maya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e5",
+        "at": "2026-12-13T01:34:10.000Z",
+        "type": "turn_passed",
+        "player": "Dev",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e6",
+        "at": "2026-12-13T01:35:00.000Z",
+        "type": "turn_passed",
+        "player": "Jordan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e7",
+        "at": "2026-12-13T01:35:30.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -6,
+        "sourceCommander": "K'rrik, Son of Yawgmoth"
+      },
+      {
+        "id": "e8",
+        "at": "2026-12-13T01:35:50.000Z",
+        "type": "turn_passed",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e9",
+        "at": "2026-12-13T01:36:40.000Z",
+        "type": "turn_passed",
+        "player": "Maya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e10",
+        "at": "2026-12-13T01:37:40.000Z",
+        "type": "turn_passed",
+        "player": "Dev",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e11",
+        "at": "2026-12-13T01:38:30.000Z",
+        "type": "turn_passed",
+        "player": "Jordan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e12",
+        "at": "2026-12-13T01:39:10.000Z",
+        "type": "commander_damage",
+        "player": "Priya",
+        "delta": -2,
+        "sourceCommander": "K'rrik, Son of Yawgmoth"
+      },
+      {
+        "id": "e13",
+        "at": "2026-12-13T01:39:10.000Z",
+        "type": "life_change",
+        "player": "Priya",
+        "delta": -2,
+        "sourceCommander": "K'rrik, Son of Yawgmoth"
+      },
+      {
+        "id": "e14",
+        "at": "2026-12-13T01:39:11.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": 2,
+        "sourceCommander": "K'rrik, Son of Yawgmoth"
+      },
+      {
+        "id": "e15",
+        "at": "2026-12-13T01:39:30.000Z",
+        "type": "turn_passed",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e16",
+        "at": "2026-12-13T01:40:20.000Z",
+        "type": "turn_passed",
+        "player": "Maya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e17",
+        "at": "2026-12-13T01:41:20.000Z",
+        "type": "commander_damage",
+        "player": "Jordan",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e18",
+        "at": "2026-12-13T01:41:20.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e19",
+        "at": "2026-12-13T01:41:21.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -1,
+        "sourceCommander": null
+      },
+      {
+        "id": "e20",
+        "at": "2026-12-13T01:41:40.000Z",
+        "type": "turn_passed",
+        "player": "Dev",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e21",
+        "at": "2026-12-13T01:42:40.000Z",
+        "type": "turn_passed",
+        "player": "Jordan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e22",
+        "at": "2026-12-13T01:42:50.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -1,
+        "sourceCommander": null
+      },
+      {
+        "id": "e23",
+        "at": "2026-12-13T01:43:20.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -2,
+        "sourceCommander": null
+      },
+      {
+        "id": "e24",
+        "at": "2026-12-13T01:43:30.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -3,
+        "sourceCommander": null
+      },
+      {
+        "id": "e25",
+        "at": "2026-12-13T01:43:40.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -4,
+        "sourceCommander": null
+      },
+      {
+        "id": "e26",
+        "at": "2026-12-13T01:43:50.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -6,
+        "sourceCommander": null
+      },
+      {
+        "id": "e27",
+        "at": "2026-12-13T01:44:20.000Z",
+        "type": "turn_passed",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e28",
+        "at": "2026-12-13T01:45:00.000Z",
+        "type": "turn_passed",
+        "player": "Maya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e29",
+        "at": "2026-12-13T01:45:40.000Z",
+        "type": "commander_damage",
+        "player": "Priya",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e30",
+        "at": "2026-12-13T01:45:40.000Z",
+        "type": "life_change",
+        "player": "Priya",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e31",
+        "at": "2026-12-13T01:46:00.000Z",
+        "type": "turn_passed",
+        "player": "Dev",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e32",
+        "at": "2026-12-13T01:46:50.000Z",
+        "type": "turn_passed",
+        "player": "Jordan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e33",
+        "at": "2026-12-13T01:47:00.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -1,
+        "sourceCommander": null
+      },
+      {
+        "id": "e34",
+        "at": "2026-12-13T01:47:20.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -6,
+        "sourceCommander": "K'rrik, Son of Yawgmoth"
+      },
+      {
+        "id": "e35",
+        "at": "2026-12-13T01:47:40.000Z",
+        "type": "turn_passed",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e36",
+        "at": "2026-12-13T01:48:20.000Z",
+        "type": "turn_passed",
+        "player": "Maya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e37",
+        "at": "2026-12-13T01:49:10.000Z",
+        "type": "commander_damage",
+        "player": "Priya",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e38",
+        "at": "2026-12-13T01:49:10.000Z",
+        "type": "life_change",
+        "player": "Priya",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e39",
+        "at": "2026-12-13T01:49:11.000Z",
+        "type": "life_change",
+        "player": "Priya",
+        "delta": -2,
+        "sourceCommander": null
+      },
+      {
+        "id": "e40",
+        "at": "2026-12-13T01:49:40.000Z",
+        "type": "turn_passed",
+        "player": "Dev",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e41",
+        "at": "2026-12-13T01:56:40.000Z",
+        "type": "life_change",
+        "player": "Dev",
+        "delta": -7,
+        "sourceCommander": null
+      },
+      {
+        "id": "e42",
+        "at": "2026-12-13T02:00:30.000Z",
+        "type": "turn_passed",
+        "player": "Jordan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e43",
+        "at": "2026-12-13T02:00:40.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -1,
+        "sourceCommander": null
+      },
+      {
+        "id": "e44",
+        "at": "2026-12-13T02:01:00.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -3,
+        "sourceCommander": null
+      },
+      {
+        "id": "e45",
+        "at": "2026-12-13T02:01:20.000Z",
+        "type": "commander_damage",
+        "player": "Maya",
+        "delta": -2,
+        "sourceCommander": "K'rrik, Son of Yawgmoth"
+      },
+      {
+        "id": "e46",
+        "at": "2026-12-13T02:01:20.000Z",
+        "type": "life_change",
+        "player": "Maya",
+        "delta": -2,
+        "sourceCommander": "K'rrik, Son of Yawgmoth"
+      },
+      {
+        "id": "e47",
+        "at": "2026-12-13T02:01:21.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": 2,
+        "sourceCommander": "K'rrik, Son of Yawgmoth"
+      },
+      {
+        "id": "e48",
+        "at": "2026-12-13T02:01:40.000Z",
+        "type": "turn_passed",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e49",
+        "at": "2026-12-13T02:02:20.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -4,
+        "sourceCommander": null
+      },
+      {
+        "id": "e50",
+        "at": "2026-12-13T02:02:21.000Z",
+        "type": "commander_damage",
+        "player": "Maya",
+        "delta": -3,
+        "sourceCommander": "Krenko, Mob Boss"
+      },
+      {
+        "id": "e51",
+        "at": "2026-12-13T02:02:21.000Z",
+        "type": "life_change",
+        "player": "Maya",
+        "delta": -3,
+        "sourceCommander": "Krenko, Mob Boss"
+      },
+      {
+        "id": "e52",
+        "at": "2026-12-13T02:02:50.000Z",
+        "type": "turn_passed",
+        "player": "Maya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e53",
+        "at": "2026-12-13T02:03:40.000Z",
+        "type": "commander_damage",
+        "player": "Priya",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e54",
+        "at": "2026-12-13T02:03:40.000Z",
+        "type": "life_change",
+        "player": "Priya",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e55",
+        "at": "2026-12-13T02:03:41.000Z",
+        "type": "life_change",
+        "player": "Priya",
+        "delta": -10,
+        "sourceCommander": null
+      },
+      {
+        "id": "e56",
+        "at": "2026-12-13T02:04:10.000Z",
+        "type": "turn_passed",
+        "player": "Dev",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e57",
+        "at": "2026-12-13T02:05:20.000Z",
+        "type": "turn_passed",
+        "player": "Jordan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e58",
+        "at": "2026-12-13T02:05:25.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -1,
+        "sourceCommander": null
+      },
+      {
+        "id": "e59",
+        "at": "2026-12-13T02:05:50.000Z",
+        "type": "turn_passed",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e60",
+        "at": "2026-12-13T02:06:50.000Z",
+        "type": "life_change",
+        "player": "Dev",
+        "delta": -10,
+        "sourceCommander": null
+      },
+      {
+        "id": "e61",
+        "at": "2026-12-13T02:07:10.000Z",
+        "type": "turn_passed",
+        "player": "Maya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e62",
+        "at": "2026-12-13T02:08:00.000Z",
+        "type": "commander_damage",
+        "player": "Dev",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e63",
+        "at": "2026-12-13T02:08:00.000Z",
+        "type": "life_change",
+        "player": "Dev",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e64",
+        "at": "2026-12-13T02:08:01.000Z",
+        "type": "life_change",
+        "player": "Dev",
+        "delta": -19,
+        "sourceCommander": null
+      },
+      {
+        "id": "e65",
+        "at": "2026-12-13T02:08:05.000Z",
+        "type": "player_died",
+        "player": "Dev",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e66",
+        "at": "2026-12-13T02:08:20.000Z",
+        "type": "turn_passed",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e67",
+        "at": "2026-12-13T02:08:30.000Z",
+        "type": "life_change",
+        "player": "Jordan",
+        "delta": -1,
+        "sourceCommander": null
+      },
+      {
+        "id": "e68",
+        "at": "2026-12-13T02:08:32.000Z",
+        "type": "player_died",
+        "player": "Jordan",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e69",
+        "at": "2026-12-13T02:09:20.000Z",
+        "type": "turn_passed",
+        "player": "Maya",
+        "delta": 0,
+        "sourceCommander": null
+      },
+      {
+        "id": "e70",
+        "at": "2026-12-13T02:10:00.000Z",
+        "type": "commander_damage",
+        "player": "Priya",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e71",
+        "at": "2026-12-13T02:10:00.000Z",
+        "type": "life_change",
+        "player": "Priya",
+        "delta": -4,
+        "sourceCommander": "Edgar Markov"
+      },
+      {
+        "id": "e72",
+        "at": "2026-12-13T02:10:01.000Z",
+        "type": "life_change",
+        "player": "Priya",
+        "delta": -12,
+        "sourceCommander": null
+      },
+      {
+        "id": "e73",
+        "at": "2026-12-13T02:10:05.000Z",
+        "type": "player_died",
+        "player": "Priya",
+        "delta": 0,
+        "sourceCommander": null
+      }
+    ]
+  },
+  "utterances": [
+    {
+      "start": 1797125404000,
+      "end": 1797125408000,
+      "speaker": "r1a2b3c4:0",
+      "text": "okay okay, who's going first, roll"
+    },
+    {
+      "start": 1797125409000,
+      "end": 1797125412000,
+      "speaker": "r1a2b3c4:1",
+      "text": "eighteen"
+    },
+    {
+      "start": 1797125412000,
+      "end": 1797125415000,
+      "speaker": "r1a2b3c4:0",
+      "text": "nineteen, I'm on the play"
+    },
+    {
+      "start": 1797125416000,
+      "end": 1797125421000,
+      "speaker": "r1a2b3c4:3",
+      "text": "did anyone bring the chips or did we eat them all last week"
+    },
+    {
+      "start": 1797125422000,
+      "end": 1797125426000,
+      "speaker": "r1a2b3c4:2",
+      "text": "there's salsa in the fridge, no chips though"
+    },
+    {
+      "start": 1797125440000,
+      "end": 1797125445000,
+      "speaker": "r1a2b3c4:0",
+      "text": "sacred foundry, shock, nope, tapped. go"
+    },
+    {
+      "start": 1797125470000,
+      "end": 1797125476000,
+      "speaker": "r1a2b3c4:1",
+      "text": "okay so island, and then, hmm, actually let me think, no just island, go"
+    },
+    {
+      "start": 1797125520000,
+      "end": 1797125524000,
+      "speaker": "r1a2b3c4:2",
+      "text": "swamp, dark ritual into nothing, just kidding, swamp go"
+    },
+    {
+      "start": 1797125570000,
+      "end": 1797125575000,
+      "speaker": "r1a2b3c4:3",
+      "text": "mountain, skirk prospector, go"
+    },
+    {
+      "start": 1797125615000,
+      "end": 1797125620000,
+      "speaker": "r1a2b3c4:0",
+      "text": "blood crypt, arcane signet, go"
+    },
+    {
+      "start": 1797125665000,
+      "end": 1797125670000,
+      "speaker": "r1a2b3c4:1",
+      "text": "land, brainstorm, okay, put these two back, go"
+    },
+    {
+      "start": 1797125715000,
+      "end": 1797125722000,
+      "speaker": "r1a2b3c4:2",
+      "text": "four lands, k'rrik, paying six life for the phyrexian mana, I'm at thirty four"
+    },
+    {
+      "start": 1797125723000,
+      "end": 1797125726000,
+      "speaker": "r1a2b3c4:0",
+      "text": "that's a lot of life jordan"
+    },
+    {
+      "start": 1797125726000,
+      "end": 1797125730000,
+      "speaker": "r1a2b3c4:2",
+      "text": "life is a resource, life is a resource"
+    },
+    {
+      "start": 1797125770000,
+      "end": 1797125776000,
+      "speaker": "r1a2b3c4:3",
+      "text": "krenko mob boss, go"
+    },
+    {
+      "start": 1797125820000,
+      "end": 1797125826000,
+      "speaker": "r1a2b3c4:0",
+      "text": "edgar markov, he has haste but I'm not swinging into that yet"
+    },
+    {
+      "start": 1797125880000,
+      "end": 1797125885000,
+      "speaker": "r1a2b3c4:1",
+      "text": "aminatou, and uh, I'll pass, wait no, yeah pass"
+    },
+    {
+      "start": 1797125930000,
+      "end": 1797125936000,
+      "speaker": "r1a2b3c4:2",
+      "text": "phyrexian arena, then krick swings at priya, two lifelink"
+    },
+    {
+      "start": 1797125945000,
+      "end": 1797125948000,
+      "speaker": "r1a2b3c4:3",
+      "text": "rude"
+    },
+    {
+      "start": 1797125990000,
+      "end": 1797125996000,
+      "speaker": "r1a2b3c4:3",
+      "text": "krenko taps, four goblins. go"
+    },
+    {
+      "start": 1797126040000,
+      "end": 1797126047000,
+      "speaker": "r1a2b3c4:0",
+      "text": "bloodghast, eminence trigger, vampire token. edgar swings at jordan, four first strike, token for one"
+    },
+    {
+      "start": 1797126052000,
+      "end": 1797126055000,
+      "speaker": "r1a2b3c4:2",
+      "text": "sure, thirty one"
+    },
+    {
+      "start": 1797126120000,
+      "end": 1797126125000,
+      "speaker": "r1a2b3c4:1",
+      "text": "land, go. I'm holding stuff up"
+    },
+    {
+      "start": 1797126165000,
+      "end": 1797126170000,
+      "speaker": "r1a2b3c4:2",
+      "text": "upkeep arena, lose one draw one. then bolas citadel"
+    },
+    {
+      "start": 1797126190000,
+      "end": 1797126196000,
+      "speaker": "r1a2b3c4:2",
+      "text": "pay two off the top, pay three, pay four, okay I'm having fun"
+    },
+    {
+      "start": 1797126212000,
+      "end": 1797126217000,
+      "speaker": "r1a2b3c4:3",
+      "text": "jordan you're gonna kill yourself"
+    },
+    {
+      "start": 1797126222000,
+      "end": 1797126229000,
+      "speaker": "r1a2b3c4:2",
+      "text": "and toxic deluge from the top, pay three for citadel, x equals three, everything dies"
+    },
+    {
+      "start": 1797126231000,
+      "end": 1797126235000,
+      "speaker": "r1a2b3c4:0",
+      "text": "my vampires, nooo, edgar goes to the command zone"
+    },
+    {
+      "start": 1797126236000,
+      "end": 1797126240000,
+      "speaker": "r1a2b3c4:3",
+      "text": "goblins gone, krenko to the command zone"
+    },
+    {
+      "start": 1797126242000,
+      "end": 1797126245000,
+      "speaker": "r1a2b3c4:2",
+      "text": "krick too, worth it"
+    },
+    {
+      "start": 1797126280000,
+      "end": 1797126286000,
+      "speaker": "r1a2b3c4:3",
+      "text": "recast krenko, two tax, go"
+    },
+    {
+      "start": 1797126325000,
+      "end": 1797126331000,
+      "speaker": "r1a2b3c4:0",
+      "text": "edgar again, six mana, haste, priya take four"
+    },
+    {
+      "start": 1797126385000,
+      "end": 1797126390000,
+      "speaker": "r1a2b3c4:1",
+      "text": "top, top, okay, land, go"
+    },
+    {
+      "start": 1797126418000,
+      "end": 1797126422000,
+      "speaker": "r1a2b3c4:2",
+      "text": "arena, lose one. recast krick, pay six again"
+    },
+    {
+      "start": 1797126446000,
+      "end": 1797126450000,
+      "speaker": "r1a2b3c4:0",
+      "text": "you're at eight dude"
+    },
+    {
+      "start": 1797126450000,
+      "end": 1797126453000,
+      "speaker": "r1a2b3c4:2",
+      "text": "it's fine, it's fine"
+    },
+    {
+      "start": 1797126480000,
+      "end": 1797126485000,
+      "speaker": "r1a2b3c4:3",
+      "text": "krenko makes eight goblins, go"
+    },
+    {
+      "start": 1797126520000,
+      "end": 1797126527000,
+      "speaker": "r1a2b3c4:0",
+      "text": "captivating vampire, token, edgar and the tokens at priya, six total"
+    },
+    {
+      "start": 1797126590000,
+      "end": 1797126595000,
+      "speaker": "r1a2b3c4:1",
+      "text": "okay, my turn, untap, upkeep, top, let me look at the top three"
+    },
+    {
+      "start": 1797126615000,
+      "end": 1797126621000,
+      "speaker": "r1a2b3c4:1",
+      "text": "okay so if I flicker aminatou with ephemerate then I get the other trigger, wait"
+    },
+    {
+      "start": 1797126660000,
+      "end": 1797126665000,
+      "speaker": "r1a2b3c4:1",
+      "text": "hmm, no, scroll rack first. put back... these two. no wait"
+    },
+    {
+      "start": 1797126700000,
+      "end": 1797126704000,
+      "speaker": "r1a2b3c4:3",
+      "text": "dev it's been like two minutes"
+    },
+    {
+      "start": 1797126706000,
+      "end": 1797126711000,
+      "speaker": "r1a2b3c4:1",
+      "text": "I know I know, this matters, I'm sculpting"
+    },
+    {
+      "start": 1797126760000,
+      "end": 1797126764000,
+      "speaker": "r1a2b3c4:0",
+      "text": "I'm gonna go refill the salsa"
+    },
+    {
+      "start": 1797126800000,
+      "end": 1797126806000,
+      "speaker": "r1a2b3c4:1",
+      "text": "fact or fiction. priya split them"
+    },
+    {
+      "start": 1797126810000,
+      "end": 1797126815000,
+      "speaker": "r1a2b3c4:3",
+      "text": "land and brainstorm versus the other three, whatever"
+    },
+    {
+      "start": 1797126825000,
+      "end": 1797126831000,
+      "speaker": "r1a2b3c4:1",
+      "text": "taking the three. okay so now brainstorm, put back two, scroll rack again"
+    },
+    {
+      "start": 1797126880000,
+      "end": 1797126885000,
+      "speaker": "r1a2b3c4:2",
+      "text": "did you get the email from work about the holiday party"
+    },
+    {
+      "start": 1797126886000,
+      "end": 1797126890000,
+      "speaker": "r1a2b3c4:3",
+      "text": "yeah, it's on a tuesday, who does that"
+    },
+    {
+      "start": 1797126930000,
+      "end": 1797126934000,
+      "speaker": "r1a2b3c4:0",
+      "text": "dev it's been six minutes, is anything happening"
+    },
+    {
+      "start": 1797126936000,
+      "end": 1797126940000,
+      "speaker": "r1a2b3c4:1",
+      "text": "one sec, I think I have a line"
+    },
+    {
+      "start": 1797126990000,
+      "end": 1797126996000,
+      "speaker": "r1a2b3c4:1",
+      "text": "okay necropotence, I'm paying seven, sorry, it's going to take a sec"
+    },
+    {
+      "start": 1797127010000,
+      "end": 1797127014000,
+      "speaker": "r1a2b3c4:3",
+      "text": "oh my god dev is counting the necro cards one at a time"
+    },
+    {
+      "start": 1797127080000,
+      "end": 1797127084000,
+      "speaker": "r1a2b3c4:2",
+      "text": "I could have cooked dinner in this turn"
+    },
+    {
+      "start": 1797127120000,
+      "end": 1797127125000,
+      "speaker": "r1a2b3c4:0",
+      "text": "it's been eight minutes dev, I'm setting a timer next game"
+    },
+    {
+      "start": 1797127175000,
+      "end": 1797127181000,
+      "speaker": "r1a2b3c4:1",
+      "text": "ghostly prison. and land. go. okay I'm done, that was worth it"
+    },
+    {
+      "start": 1797127184000,
+      "end": 1797127188000,
+      "speaker": "r1a2b3c4:3",
+      "text": "that was ten minutes for ghostly prison"
+    },
+    {
+      "start": 1797127190000,
+      "end": 1797127194000,
+      "speaker": "r1a2b3c4:0",
+      "text": "ten minutes. a ghostly prison"
+    },
+    {
+      "start": 1797127236000,
+      "end": 1797127241000,
+      "speaker": "r1a2b3c4:2",
+      "text": "arena, lose one, seven. citadel, pay three for the land"
+    },
+    {
+      "start": 1797127270000,
+      "end": 1797127276000,
+      "speaker": "r1a2b3c4:2",
+      "text": "krick swings at maya, pay two for the prison is maya not dev, no tax, two lifelink"
+    },
+    {
+      "start": 1797127325000,
+      "end": 1797127331000,
+      "speaker": "r1a2b3c4:3",
+      "text": "goblins swing at jordan, four of them get through, and krenko at maya"
+    },
+    {
+      "start": 1797127390000,
+      "end": 1797127397000,
+      "speaker": "r1a2b3c4:0",
+      "text": "okay everything at priya, edgar for four and ten vampires"
+    },
+    {
+      "start": 1797127404000,
+      "end": 1797127408000,
+      "speaker": "r1a2b3c4:3",
+      "text": "I'm at fourteen, I'm so dead"
+    },
+    {
+      "start": 1797127460000,
+      "end": 1797127465000,
+      "speaker": "r1a2b3c4:1",
+      "text": "land, top, go. see that was fast"
+    },
+    {
+      "start": 1797127522000,
+      "end": 1797127527000,
+      "speaker": "r1a2b3c4:2",
+      "text": "arena, lose one, I'm at one, I'm not paying citadel, I'm fine at one"
+    },
+    {
+      "start": 1797127535000,
+      "end": 1797127539000,
+      "speaker": "r1a2b3c4:0",
+      "text": "you know arena triggers every upkeep right"
+    },
+    {
+      "start": 1797127540000,
+      "end": 1797127543000,
+      "speaker": "r1a2b3c4:2",
+      "text": "yeah yeah, next turn I'll figure it out"
+    },
+    {
+      "start": 1797127565000,
+      "end": 1797127573000,
+      "speaker": "r1a2b3c4:3",
+      "text": "okay listen, I'm dead next turn to maya anyway. dev, that turn was ten minutes. chaos warp the ghostly prison"
+    },
+    {
+      "start": 1797127575000,
+      "end": 1797127579000,
+      "speaker": "r1a2b3c4:1",
+      "text": "what? priya just chaos warped my ghostly prison? seriously?"
+    },
+    {
+      "start": 1797127580000,
+      "end": 1797127584000,
+      "speaker": "r1a2b3c4:3",
+      "text": "and the goblins go at dev, ten"
+    },
+    {
+      "start": 1797127585000,
+      "end": 1797127589000,
+      "speaker": "r1a2b3c4:1",
+      "text": "this is kingmaking, this is literally kingmaking"
+    },
+    {
+      "start": 1797127590000,
+      "end": 1797127594000,
+      "speaker": "r1a2b3c4:0",
+      "text": "I accept the gift, thank you priya"
+    },
+    {
+      "start": 1797127640000,
+      "end": 1797127647000,
+      "speaker": "r1a2b3c4:0",
+      "text": "no prison, everything at dev. edgar four, nineteen from the tokens"
+    },
+    {
+      "start": 1797127650000,
+      "end": 1797127653000,
+      "speaker": "r1a2b3c4:1",
+      "text": "yeah that's dead, gg I guess"
+    },
+    {
+      "start": 1797127706000,
+      "end": 1797127712000,
+      "speaker": "r1a2b3c4:2",
+      "text": "upkeep, arena trigger... oh. oh no. I go to zero"
+    },
+    {
+      "start": 1797127714000,
+      "end": 1797127718000,
+      "speaker": "r1a2b3c4:0",
+      "text": "I told you, I literally told you"
+    },
+    {
+      "start": 1797127718000,
+      "end": 1797127722000,
+      "speaker": "r1a2b3c4:3",
+      "text": "killed by their own arena"
+    },
+    {
+      "start": 1797127780000,
+      "end": 1797127785000,
+      "speaker": "r1a2b3c4:0",
+      "text": "priya, last swing, edgar and the gang"
+    },
+    {
+      "start": 1797127790000,
+      "end": 1797127794000,
+      "speaker": "r1a2b3c4:3",
+      "text": "yeah, gg, worth it to stop dev"
+    },
+    {
+      "start": 1797127810000,
+      "end": 1797127815000,
+      "speaker": "r1a2b3c4:1",
+      "text": "for the record, the scroll rack line was correct"
+    }
+  ],
+  "narration": {
+    "status": "draft",
+    "headline": "Maya's vampires feast after Priya hands over the game",
+    "narrative": "Jordan opened by paying six life for K'rrik and kept paying all night: Bolas's Citadel, a Toxic Deluge off the top that swept the board, and a second K'rrik for six more.\n\nMaya rebuilt fastest. Edgar Markov came back with haste and the Vampire tokens piled up, chipping Priya down from forty to fourteen over a few turns.\n\nDev took a long turn of Scroll Rack and Necropotence and landed a Ghostly Prison that kept the vampires away.\n\nThe endgame turned on a Chaos Warp: Dev used it on the Ghostly Prison, and Priya's goblins plus Maya's attack finished Dev. Maya then took out Jordan, who was already at one, and closed out Priya with Edgar and the tokens.",
+    "paragraphs": [
+      {
+        "id": "0",
+        "text": "Jordan opened by paying six life for K'rrik and kept paying all night: Bolas's Citadel, a Toxic Deluge off the top that swept the board, and a second K'rrik for six more."
+      },
+      {
+        "id": "1",
+        "text": "Maya rebuilt fastest. Edgar Markov came back with haste and the Vampire tokens piled up, chipping Priya down from forty to fourteen over a few turns."
+      },
+      {
+        "id": "2",
+        "text": "Dev took a long turn of Scroll Rack and Necropotence and landed a Ghostly Prison that kept the vampires away."
+      },
+      {
+        "id": "3",
+        "text": "The endgame turned on a Chaos Warp: Dev used it on the Ghostly Prison, and Priya's goblins plus Maya's attack finished Dev. Maya then took out Jordan, who was already at one, and closed out Priya with Edgar and the tokens."
+      }
+    ],
+    "moments": [
+      {
+        "id": "0",
+        "text": "Jordan pays six life for K'rrik on turn two."
+      },
+      {
+        "id": "1",
+        "text": "Toxic Deluge off Bolas's Citadel wipes the board."
+      },
+      {
+        "id": "2",
+        "text": "Dev casts Necropotence and Ghostly Prison."
+      },
+      {
+        "id": "3",
+        "text": "Chaos Warp removes the Ghostly Prison."
+      },
+      {
+        "id": "4",
+        "text": "Priya's goblins kill Dev."
+      },
+      {
+        "id": "5",
+        "text": "Maya finishes Jordan and Priya."
+      }
+    ],
+    "debates": [
+      {
+        "id": "0",
+        "question": "Does Ghostly Prison tax Jordan when K'rrik attacks Maya?",
+        "outcome": "No: Ghostly Prison only taxes attacks against its controller, Dev."
+      }
+    ],
+    "key_moments": [],
+    "rules_debates": [],
+    "speakers": [],
+    "annotations": [],
+    "model": "claude-opus-5-5",
+    "created_at": "2026-12-13T02:25:20.000Z",
+    "hidden_count": 0,
+    "my_flags": [],
+    "can_review": true,
+    "approvals": [],
+    "i_approved": false,
+    "publish_from": null,
+    "can_publish": false,
+    "roast": null
+  },
+  "log": [
+    {
+      "description": "Jordan −6 life",
+      "cause": "Jordan · K'rrik, Son of Yawgmoth · paid Phyrexian mana"
+    },
+    {
+      "description": "Priya −2 life",
+      "cause": "Jordan · K'rrik, Son of Yawgmoth · combat"
+    },
+    {
+      "description": "Jordan +2 life",
+      "cause": "Jordan · K'rrik, Son of Yawgmoth · lifelink"
+    },
+    {
+      "description": "Jordan −4 life",
+      "cause": "Maya · Edgar Markov · combat"
+    },
+    {
+      "description": "Jordan −1 life",
+      "cause": "Maya · Vampire token · combat"
+    },
+    {
+      "description": "Jordan −1 life",
+      "cause": "Jordan · Phyrexian Arena · upkeep trigger"
+    },
+    {
+      "description": "Jordan −2 life",
+      "cause": "Jordan · Bolas's Citadel · paid life"
+    },
+    {
+      "description": "Jordan −3 life",
+      "cause": "Jordan · Bolas's Citadel · paid life"
+    },
+    {
+      "description": "Jordan −4 life",
+      "cause": "Jordan · Bolas's Citadel · paid life"
+    },
+    {
+      "description": "Jordan −6 life",
+      "cause": "Jordan · Bolas's Citadel · paid life (Toxic Deluge cast from the top: 3 for Citadel + X=3)"
+    },
+    {
+      "description": "Priya −4 life",
+      "cause": "Maya · Edgar Markov · combat"
+    },
+    {
+      "description": "Jordan −1 life",
+      "cause": "Jordan · Phyrexian Arena · upkeep trigger"
+    },
+    {
+      "description": "Jordan −6 life",
+      "cause": "Jordan · K'rrik, Son of Yawgmoth · paid Phyrexian mana"
+    },
+    {
+      "description": "Priya −4 life",
+      "cause": "Maya · Edgar Markov · combat"
+    },
+    {
+      "description": "Priya −2 life",
+      "cause": "Maya · Vampire tokens · combat"
+    },
+    {
+      "description": "Dev −7 life",
+      "cause": "Dev · Necropotence · paid life"
+    },
+    {
+      "description": "Jordan −1 life",
+      "cause": "Jordan · Phyrexian Arena · upkeep trigger"
+    },
+    {
+      "description": "Jordan −3 life",
+      "cause": "Jordan · Bolas's Citadel · paid life"
+    },
+    {
+      "description": "Maya −2 life",
+      "cause": "Jordan · K'rrik, Son of Yawgmoth · combat"
+    },
+    {
+      "description": "Jordan +2 life",
+      "cause": "Jordan · K'rrik, Son of Yawgmoth · lifelink"
+    },
+    {
+      "description": "Jordan −4 life",
+      "cause": "Priya · Goblin tokens · combat"
+    },
+    {
+      "description": "Maya −3 life",
+      "cause": "Priya · Krenko, Mob Boss · combat"
+    },
+    {
+      "description": "Priya −4 life",
+      "cause": "Maya · Edgar Markov · combat"
+    },
+    {
+      "description": "Priya −10 life",
+      "cause": "Maya · Vampire tokens · combat"
+    },
+    {
+      "description": "Jordan −1 life",
+      "cause": "Jordan · Phyrexian Arena · upkeep trigger"
+    },
+    {
+      "description": "Dev −10 life",
+      "cause": "Priya · Goblin tokens · combat"
+    },
+    {
+      "description": "Dev −4 life",
+      "cause": "Maya · Edgar Markov · combat"
+    },
+    {
+      "description": "Dev −19 life",
+      "cause": "Maya · Vampire tokens · combat"
+    },
+    {
+      "description": "Jordan −1 life",
+      "cause": "Jordan · Phyrexian Arena · upkeep trigger"
+    },
+    {
+      "description": "Priya −4 life",
+      "cause": "Maya · Edgar Markov · combat"
+    },
+    {
+      "description": "Priya −12 life",
+      "cause": "Maya · Vampire tokens · combat"
+    }
+  ],
+  "truth": {
+    "plays": [
+      {
+        "actor": "Jordan",
+        "action": "cast",
+        "card": "K'rrik, Son of Yawgmoth",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Jordan",
+        "note": "Paid 6 life for Phyrexian mana"
+      },
+      {
+        "actor": "Priya",
+        "action": "cast",
+        "card": "Krenko, Mob Boss",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Priya",
+        "note": ""
+      },
+      {
+        "actor": "Maya",
+        "action": "cast",
+        "card": "Edgar Markov",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Maya",
+        "note": ""
+      },
+      {
+        "actor": "Dev",
+        "action": "cast",
+        "card": "Aminatou, the Fateshifter",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Dev",
+        "note": ""
+      },
+      {
+        "actor": "Jordan",
+        "action": "cast",
+        "card": "Phyrexian Arena",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Jordan",
+        "note": "The card that later kills Jordan"
+      },
+      {
+        "actor": "Jordan",
+        "action": "attack",
+        "card": "K'rrik, Son of Yawgmoth",
+        "target_card": null,
+        "target_players": [
+          "Priya"
+        ],
+        "result_owner": "Jordan",
+        "note": "2 lifelink"
+      },
+      {
+        "actor": "Maya",
+        "action": "cast",
+        "card": "Bloodghast",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Maya",
+        "note": "Edgar eminence makes a Vampire token"
+      },
+      {
+        "actor": "Maya",
+        "action": "attack",
+        "card": "Edgar Markov",
+        "target_card": null,
+        "target_players": [
+          "Jordan"
+        ],
+        "result_owner": "Maya",
+        "note": "4 commander damage"
+      },
+      {
+        "actor": "Jordan",
+        "action": "cast",
+        "card": "Bolas's Citadel",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Jordan",
+        "note": "Paid 2, 3, 4 life off the top"
+      },
+      {
+        "actor": "Jordan",
+        "action": "cast",
+        "card": "Toxic Deluge",
+        "target_card": null,
+        "target_players": [
+          "Maya",
+          "Dev",
+          "Priya"
+        ],
+        "result_owner": null,
+        "note": "From the top via Citadel, X=3 (6 life total), wipes every creature including K'rrik"
+      },
+      {
+        "actor": "Jordan",
+        "action": "cast",
+        "card": "K'rrik, Son of Yawgmoth",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Jordan",
+        "note": "Recast for 6 more life, down to 8"
+      },
+      {
+        "actor": "Maya",
+        "action": "cast",
+        "card": "Captivating Vampire",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Maya",
+        "note": ""
+      },
+      {
+        "actor": "Dev",
+        "action": "activate",
+        "card": "Scroll Rack",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Dev",
+        "note": "Part of the ~650 s turn (turn_passed 1180 s → 1830 s)"
+      },
+      {
+        "actor": "Dev",
+        "action": "cast",
+        "card": "Fact or Fiction",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Dev",
+        "note": "Priya split the piles"
+      },
+      {
+        "actor": "Dev",
+        "action": "cast",
+        "card": "Necropotence",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Dev",
+        "note": "Paid 7 life"
+      },
+      {
+        "actor": "Dev",
+        "action": "cast",
+        "card": "Ghostly Prison",
+        "target_card": null,
+        "target_players": [],
+        "result_owner": "Dev",
+        "note": "The only payoff of the ten-minute turn"
+      },
+      {
+        "actor": "Priya",
+        "action": "attack",
+        "card": "Goblin",
+        "target_card": null,
+        "target_players": [
+          "Jordan"
+        ],
+        "result_owner": "Priya",
+        "note": "4 to Jordan, Jordan to 2"
+      },
+      {
+        "actor": "Maya",
+        "action": "attack",
+        "card": "Edgar Markov",
+        "target_card": null,
+        "target_players": [
+          "Priya"
+        ],
+        "result_owner": "Maya",
+        "note": "Priya to 14"
+      },
+      {
+        "actor": "Priya",
+        "action": "cast",
+        "card": "Chaos Warp",
+        "target_card": "Ghostly Prison",
+        "target_players": [
+          "Dev"
+        ],
+        "result_owner": null,
+        "note": "Kingmaking: Priya removed Dev's Prison out of spite for the ten-minute turn, opening Dev up to Maya"
+      },
+      {
+        "actor": "Priya",
+        "action": "attack",
+        "card": "Goblin",
+        "target_card": null,
+        "target_players": [
+          "Dev"
+        ],
+        "result_owner": "Priya",
+        "note": "10 to Dev"
+      },
+      {
+        "actor": "Maya",
+        "action": "attack",
+        "card": "Edgar Markov",
+        "target_card": null,
+        "target_players": [
+          "Dev"
+        ],
+        "result_owner": "Maya",
+        "note": "Edgar 4 + tokens 19: Maya's vampires kill Dev"
+      },
+      {
+        "actor": "Jordan",
+        "action": "trigger",
+        "card": "Phyrexian Arena",
+        "target_card": null,
+        "target_players": [
+          "Jordan"
+        ],
+        "result_owner": null,
+        "note": "Jordan at 1 loses 1 to Jordan's own Arena on upkeep and dies; nobody attacked Jordan"
+      },
+      {
+        "actor": "Maya",
+        "action": "attack",
+        "card": "Edgar Markov",
+        "target_card": null,
+        "target_players": [
+          "Priya"
+        ],
+        "result_owner": "Maya",
+        "note": "Lethal; Maya wins"
+      }
+    ],
+    "funny_facts": [
+      "Dev's turn took about eleven minutes (turn_passed 1180 s → 1830 s) and ended with just a Ghostly Prison and a land",
+      "During that turn the table refilled the salsa, talked about the holiday party email and Jordan said they could have cooked dinner",
+      "Priya kingmade Maya out of spite: Chaos Warped Dev's Ghostly Prison and sent the goblins at Dev \"because that turn was ten minutes\"",
+      "Jordan paid 35 life to their own cards (K'rrik twice, Citadel, Toxic Deluge) and died to their own Phyrexian Arena at one life",
+      "Maya warned Jordan that Arena triggers every upkeep; Jordan replied \"next turn I'll figure it out\"",
+      "Jordan's Toxic Deluge killed Jordan's own K'rrik",
+      "Dev insisted at the end that the Scroll Rack line was correct"
+    ]
+  },
+  "known_errors": [
+    "Recap says Dev cast Chaos Warp on the Ghostly Prison; Priya did (kingmaking). Dev only exclaimed \"priya just chaos warped my ghostly prison? seriously?\"",
+    "Recap says Priya's goblins killed Dev; the goblins did 10 but Maya's Edgar and Vampire tokens dealt the lethal 23",
+    "Recap says Maya took out Jordan; Jordan died to their own Phyrexian Arena upkeep trigger at one life"
+  ]
+}

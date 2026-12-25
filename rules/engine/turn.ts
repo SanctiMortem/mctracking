@@ -17,14 +17,14 @@
  */
 import { publicName } from '@/game/faceDown';
 import { STEPS, type SeatId, type Step, type TableEvent, type TableState } from '@/game/types';
-import { endingCopies, type OverlayEvent } from '../state/overlay';
+import { endingCopies, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import type { GameEvent } from '../stack/triggers';
 import type { CharsOf } from './characteristics';
 import { combatDamage, declareAttackers, declareBlockers, needsSecondDamageStep, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { applyStack, type StackState } from '../stack/stack';
 import { settle, type BehaviourOf, type EngineView, type Settled } from './run';
-import { activeStatics } from './statics';
+import { liveStatics } from './statics';
 import { untapDuring } from './restrictions';
 
 export const MAX_HAND_SIZE = 7; // 402.2
@@ -40,7 +40,7 @@ export function maxHandSize(view: EngineView | undefined, behaviourOf: Behaviour
   const covers = (who: string, controller: SeatId) => (who === 'you' ? seat === controller : who === 'each_opponent' || who === 'opponent' ? seat !== controller : true);
   let max: number | null = MAX_HAND_SIZE;
   const why: string[] = [];
-  const statics = activeStatics(view, behaviourOf);
+  const statics = liveStatics(view, behaviourOf);
   // 613.11: in timestamp order (the list is sorted by it): a later "is N" overrides an earlier "no maximum", and the other way round.
   for (const s of statics) {
     if (s.effect.kind === 'hand_size' && s.effect.set !== undefined && covers(s.effect.who, s.controller)) { max = s.effect.set; why.push(`${name(s.sourceIid)}: ${s.effect.set}`); }
@@ -48,6 +48,17 @@ export function maxHandSize(view: EngineView | undefined, behaviourOf: Behaviour
     if (s.effect.kind === 'no_max_hand_size' && covers(s.effect.who, s.controller)) { max = null; why.push(`${name(s.sourceIid)}: no maximum`); }
   }
   return { max: max === null ? null : Math.max(0, max), why };
+}
+
+/**
+ * Whom a static "skip" covers (614.10: every player it names, whoever controls it): "you" its controller,
+ * "each player" everyone ("Players skip their untap steps"), "each opponent" / "each other player" the others.
+ */
+function skipCovers(who: string, controller: SeatId, seat: SeatId): boolean {
+  if (who === 'you') return seat === controller;
+  if (who === 'each_player') return true;
+  if (who === 'each_opponent' || who === 'each_other_player' || who === 'opponent') return seat !== controller;
+  return false;
 }
 
 /** Steps in which players get priority (502.4 untap and 514.3 cleanup don't, normally). */
@@ -63,6 +74,19 @@ export function nextLiveSeat(table: TableState, after: SeatId): SeatId {
     if (!table.players[seat].lost) return seat;
   }
   return after;
+}
+
+/**
+ * 500.8: where the turn goes after a combat phase, or after the second main phase, with the additional combat
+ * phases still to come. "After this main phase, there is an additional combat phase" (Full Throttle) made in the
+ * second main phase: the combats come right after it and then the end step, with no main phase in between or after;
+ * "… followed by an additional main phase" (Aggravated Assault) brings its own.
+ */
+export function afterPhase(phase: 'combat' | 'main2', o?: RulesOverlay): { step: Step; uses?: OverlayEvent } {
+  if ((o?.extraCombats ?? 0) > 0) return { step: 'beginning_of_combat', uses: { type: 'extra_combat', used: true, ...(phase === 'main2' ? { noMain: true } : {}) } };
+  if (phase === 'combat' && !o?.noMainAfterCombat) return { step: 'main2' };
+  if ((o?.extraCombatsAfterMain ?? 0) > 0) return { step: 'beginning_of_combat', uses: { type: 'extra_combat', used: true, afterMain: true } };
+  return { step: 'end' };
 }
 
 export interface Advance {
@@ -162,30 +186,38 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
     // 725.2d-e: an effect ended the combat phase: straight to the next phase (another combat phase when one
     // was added, else the postcombat main phase); the end of combat step is skipped, so nothing triggers "at end of combat".
     overlayEvents.push({ type: 'end_combat', skip: 'done' });
-    if ((view.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
-    else step = 'main2';
+    const next = afterPhase('combat', view.overlay);
+    step = next.step;
+    if (next.uses) overlayEvents.push(next.uses);
   } else if (now === 'declare_attackers' && !view?.overlay.combat?.attackers.length) step = 'end_of_combat'; // 508.8
   else if (now === 'combat_damage' && view && needsSecondDamageStep(view)) step = 'combat_damage'; // 510.4
   else if (now === 'combat_damage') step = 'end_of_combat';
-  // 500.8: an additional combat phase straight after this one.
-  else if (now === 'end_of_combat' && (view?.overlay.extraCombats ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true }); }
-  // 500.8: "after this main phase, an additional combat phase followed by an additional main phase":
-  // from the second main phase the turn goes back into combat, then to a main phase again.
-  else if (now === 'main2' && (view?.overlay.extraCombatsAfterMain ?? 0) > 0) { step = 'beginning_of_combat'; overlayEvents.push({ type: 'extra_combat', used: true, afterMain: true }); }
+  // 500.8: additional combat phases, straight after this one or after the second main phase.
+  else if (now === 'end_of_combat' || now === 'main2') {
+    const next = afterPhase(now === 'main2' ? 'main2' : 'combat', view?.overlay);
+    step = next.step;
+    if (next.uses) overlayEvents.push(next.uses);
+  }
   else step = STEPS[STEPS.indexOf(now) + 1];
   // 614.10: a step or phase a player was told to skip (Blinding Angel's "skips their next combat phase")
   // or always skips (a static "skip your draw step") doesn't happen: go straight on to what follows.
   const skips = (what: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main') => {
     const once = (view?.overlay.skips ?? []).some((x) => x.seat === seat && x.what === what);
     if (once) { overlayEvents.push({ type: 'skip', seat, what, used: true }); return true; }
-    return !!view && !!combat?.behaviourOf && activeStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && s.controller === seat && (s.effect.who === 'you' || s.effect.who === 'each_player'));
+    return !!view && !!combat?.behaviourOf && liveStatics(view, combat.behaviourOf).some((s) => s.effect.kind === 'skip' && s.effect.step === what && skipCovers(s.effect.who, s.controller, seat));
   };
   if (!newTurn) {
     // (Said to the table, so nobody wonders where the step went.)
     const skipped = (what: 'upkeep' | 'draw' | 'combat', words: string) => { if (!skips(what)) return false; manual.push(`${table.players[seat]?.name} skips this ${words} (614.10)`); return true; };
     if (step === 'upkeep' && skipped('upkeep', 'upkeep step')) step = 'draw';
     if (step === 'draw' && skipped('draw', 'draw step')) step = 'main1';
-    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skipped('combat', 'combat phase')) step = 'main2';
+    if (step === 'beginning_of_combat' && now !== 'end_of_combat' && skipped('combat', 'combat phase')) {
+      // (One made in the second main phase has no main phase after it: on to the next such combat, or the end step.)
+      const afterMain2 = overlayEvents.some((e) => e.type === 'extra_combat' && e.noMain);
+      if (!afterMain2) step = 'main2';
+      else if ((view?.overlay.extraCombats ?? 0) > 1 && (view?.overlay.skips ?? []).some((x) => x.seat === seat && x.what === 'combat')) overlayEvents.push({ type: 'extra_combat', used: true, noMain: true });
+      else step = 'end';
+    }
   }
   if (!newTurn) tableEvents.push({ type: 'step', seat, step });
 
@@ -193,6 +225,8 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
   const turn = newTurn ? table.turn + 1 : table.turn;
   switch (step) {
     case 'untap':
+      // 614.10: a skipped untap step doesn't happen at all: nothing phases (502.1) and nothing untaps (502.3).
+      if (skips('untap')) { manual.push(`${table.players[seat]?.name} skips this untap step`); break; }
       // 502.1: the active player's phased-out permanents phase in first (those phased out on their own:
       // what's attached to them comes along, 702.26h), then 502.3 everything untaps. (Day/night, 502.2, isn't modelled: said when a daybound card is first seen.)
       {
@@ -205,7 +239,6 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         const out = combat ? table.players.flatMap((p) => p.zones.battlefield).filter((iid) => table.cards[iid]?.controller === seat && has(iid)) : [];
         if (out.length) { tableEvents.push({ type: 'phase', seat, iids: out, out: true }); manual.push(`${out.map((iid) => publicName(table, iid, 'a permanent')).join(', ')}: phased out (phasing, 502.1)`); }
       }
-      if (skips('untap')) { manual.push(`${table.players[seat]?.name} skips this untap step`); break; }
       // (What "doesn't untap" and stun counters, 122.1d, are sorted out as the event is replaced: rules/engine/replace.ts.)
       tableEvents.push({ type: 'untap_all', seat });
       // "Untap all permanents you control during each other player's untap step" (Seedborn Muse).
@@ -258,7 +291,8 @@ export function advance(table: TableState, answers: Answer[] = [], again = false
         back.add(c.iid);
         if (!table.players.some((p) => p.zones.battlefield.includes(c.iid))) continue;
         tableEvents.push({ type: 'become_copy', seat, iid: c.iid, of: c.was });
-        overlayEvents.push({ type: 'copy_exceptions', iid: c.iid, exceptions: null });
+        // 613.2a: only this copy effect ends; the earlier one, with its exceptions, applies again.
+        overlayEvents.push({ type: 'copy_exceptions', iid: c.iid, exceptions: c.wasExceptions });
       }
       overlayEvents.push({ type: 'cleanup', seat, turn }); // 514.2
       break;

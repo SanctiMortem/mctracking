@@ -38,7 +38,10 @@ import {
 } from '@/db/schema';
 import { db } from '@/services/db';
 import { canViewMatch } from '@/services/matches';
+import { MAX_PLAYS } from '@/services/recording/plays';
+import { savePlays } from '@/services/recording/playsStore';
 import { mergeUtterances, transcriptDeleteAfter } from '@/services/recording/transcriptRules';
+import { sanitizeRuling } from '@/services/rulesCheck/types';
 
 export const RECORDING_STATUSES = ['recording', 'handed_off', 'transcribing', 'analyzing', 'draft', 'failed', 'cancelled'] as const;
 export type RecordingStatus = (typeof RECORDING_STATUSES)[number];
@@ -160,6 +163,20 @@ export async function deleteMatchTranscripts(matchId: string): Promise<void> {
   await db.delete(matchTranscripts).where(eq(matchTranscripts.matchId, matchId));
 }
 
+/** The recording's text is still on the server. False too on a server from before migration 0020. */
+export async function hasMatchTranscript(matchId: string): Promise<boolean> {
+  try {
+    const rows = await db
+      .select({ id: matchTranscripts.id })
+      .from(matchTranscripts)
+      .where(eq(matchTranscripts.matchId, matchId))
+      .limit(1);
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function saveTranscript(
   userId: string,
   matchId: string,
@@ -258,7 +275,8 @@ export async function getRecapInput(userId: string, matchId: string): Promise<{ 
     .from(matchRecordings)
     .where(and(eq(matchRecordings.matchId, matchId), eq(matchRecordings.userId, userId)))
     .limit(1);
-  if (mine.length === 0) return { forbidden: true };
+  // Any player of the match fixes its recap, and the fix is checked against the decks.
+  if (mine.length === 0 && !access.seated) return { forbidden: true };
 
   const m = access.match;
   const parts = (
@@ -355,6 +373,8 @@ export interface RecapPayload {
     confidence: number;
     evidence_quote: string | null;
   }[];
+  /** "What happened" (services/recording/plays.ts). Cleaned against the seats when saved. Absent from older phones. */
+  plays?: unknown[];
 }
 
 const DAMAGE_TYPES = new Set(['combat', 'commander', 'spell', 'ability', 'lifegain', 'other']);
@@ -374,7 +394,16 @@ export function parseRecapPayload(body: unknown): RecapPayload | string {
     narrative,
     key_moments: arr(b.key_moments).map((k) => str(k, 400)).filter(Boolean).slice(0, 12),
     rules_debates: arr(b.rules_debates)
-      .map((d: any) => ({ question: str(d?.question, 400), outcome: str(d?.outcome, 600) }))
+      .map((d: any): NarrationRulesDebate => {
+        const argued = str(d?.argued, 800).trim();
+        const ruling = sanitizeRuling(d?.ruling);
+        return {
+          question: str(d?.question, 400),
+          outcome: str(d?.outcome, 600),
+          ...(argued ? { argued } : {}),
+          ...(ruling ? { ruling } : {}),
+        };
+      })
       .filter((d) => d.question && d.outcome)
       .slice(0, 12),
     speakers: arr(b.speakers)
@@ -397,6 +426,7 @@ export function parseRecapPayload(body: unknown): RecapPayload | string {
       }))
       .filter((a) => a.event_id && DAMAGE_TYPES.has(a.damage_type))
       .slice(0, 2000),
+    plays: arr(b.plays).slice(0, MAX_PLAYS),
   };
 }
 
@@ -466,6 +496,8 @@ export async function saveRecapFromPhone(
     .insert(matchNarrations)
     .values({ matchId, ...values })
     .onConflictDoUpdate({ target: matchNarrations.matchId, set: values });
+  // "What happened": the original plays (never edited after this) and a fresh start for fixes.
+  await savePlays(matchId, payload.plays ?? [], seats.map((s) => s.name));
   await db
     .update(matchRecordings)
     .set({ status: 'draft', updatedAt: new Date() })

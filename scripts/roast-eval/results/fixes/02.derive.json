@@ -1,0 +1,194 @@
+{
+  "lines": [
+    {
+      "id": "n1",
+      "actor": "Jordan",
+      "action": "cast",
+      "card": "K'rrik, Son of Yawgmoth",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:0"
+    },
+    {
+      "id": "n2",
+      "actor": "Jordan",
+      "action": "cast",
+      "card": "Bolas's Citadel",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:0"
+    },
+    {
+      "id": "n3",
+      "actor": "Jordan",
+      "action": "cast",
+      "card": "Toxic Deluge",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:0"
+    },
+    {
+      "id": "n4",
+      "actor": "Jordan",
+      "action": "cast",
+      "card": "K'rrik, Son of Yawgmoth",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:0"
+    },
+    {
+      "id": "n5",
+      "actor": "Maya",
+      "action": "cast",
+      "card": "Edgar Markov",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.7,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n6",
+      "actor": "Maya",
+      "action": "token",
+      "card": "Edgar Markov",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": "Maya",
+      "responds_to": null,
+      "confidence": 0.5,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n7",
+      "actor": "Maya",
+      "action": "attack",
+      "card": null,
+      "target_card": null,
+      "target_players": [
+        "Priya"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.6,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n8",
+      "actor": "Dev",
+      "action": "activate",
+      "card": "Scroll Rack",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.7,
+      "part": "paragraph:2"
+    },
+    {
+      "id": "n9",
+      "actor": "Dev",
+      "action": "cast",
+      "card": "Necropotence",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:2"
+    },
+    {
+      "id": "n10",
+      "actor": "Dev",
+      "action": "cast",
+      "card": "Ghostly Prison",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:2"
+    },
+    {
+      "id": "n11",
+      "actor": "Dev",
+      "action": "cast",
+      "card": "Chaos Warp",
+      "target_card": "Ghostly Prison",
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:3"
+    },
+    {
+      "id": "n12",
+      "actor": "Priya",
+      "action": "attack",
+      "card": null,
+      "target_card": null,
+      "target_players": [
+        "Dev"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.5,
+      "part": "paragraph:3"
+    },
+    {
+      "id": "n13",
+      "actor": "Maya",
+      "action": "attack",
+      "card": null,
+      "target_card": null,
+      "target_players": [
+        "Dev"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.5,
+      "part": "paragraph:3"
+    },
+    {
+      "id": "n14",
+      "actor": "Maya",
+      "action": "attack",
+      "card": null,
+      "target_card": null,
+      "target_players": [
+        "Jordan"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.6,
+      "part": "paragraph:3"
+    },
+    {
+      "id": "n15",
+      "actor": "Maya",
+      "action": "attack",
+      "card": "Edgar Markov",
+      "target_card": null,
+      "target_players": [
+        "Priya"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:3"
+    }
+  ]
+}

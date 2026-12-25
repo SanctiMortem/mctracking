@@ -6,10 +6,11 @@
  */
 import { Feather } from '@expo/vector-icons';
 import { memo, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import type { TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { snapshotOf } from '@/rules/engine/live';
 
 import { BoardCard, CardBack, CARD_RATIO } from './BoardCard';
 import { commandersOf } from './OpponentStrip';
@@ -18,7 +19,10 @@ import { tableStyles, useTableColors } from './Sheet';
 import { tw } from './words';
 import { Z } from './layers';
 
-const W = 40;
+const CARD_FULL_W = 40;
+/** On a short phone (iPhone SE) the rail ran under your own commander: smaller cards, and higher up. */
+const CARD_SHORT_W = 26;
+const SHORT_H = 640;
 
 export const ZoneRail = memo(function ZoneRail({ state, seat, onZone, onCommander }: {
   state: TableState;
@@ -28,6 +32,10 @@ export const ZoneRail = memo(function ZoneRail({ state, seat, onZone, onCommande
   onCommander: (seat: number, iid: string) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const short = useWindowDimensions().height < SHORT_H;
+  const W = short ? CARD_SHORT_W : CARD_FULL_W;
+  // The stack card and its tab are above it on the left.
+  const stackUp = !!snapshotOf(state)?.stack.items.length;
   const p = state.players[seat];
   if (!p) return null;
   const topOf = (zone: 'graveyard' | 'exile') => {
@@ -38,7 +46,7 @@ export const ZoneRail = memo(function ZoneRail({ state, seat, onZone, onCommande
   const cmdrs = commandersOf(state, seat).slice(0, 2);
   const revealed = shownTop(state, seat);
   return (
-    <View style={styles.rail} testID={`zone-rail-${seat}`} accessibilityLabel={tw('rail.label', { name: p.name })}>
+    <View style={[styles.rail, short ? { top: stackUp ? 104 : 44, gap: 0 } : stackUp && { top: 184 }]} testID={`zone-rail-${seat}`} accessibilityLabel={tw('rail.label', { name: p.name })}>
       {revealed ? (
         // 401.5: they play with the top card revealed: everyone sees it; a tap reads it.
         <Item label={tw('bar.library')} count={p.zones.library.length} a11y={tw('libraryTop.theirs', { name: p.name, card: state.defs[state.cards[revealed.iid].defId]?.name ?? '' })} onPress={() => onCommander(seat, revealed.iid)}>
@@ -67,9 +75,10 @@ export const ZoneRail = memo(function ZoneRail({ state, seat, onZone, onCommande
 function Item({ label, count, icon, gold, a11y, onPress, children }: { label: string; count?: number; icon?: keyof typeof Feather.glyphMap; gold?: boolean; a11y: string; onPress?: () => void; children: ReactNode }) {
   const T = useTableColors();
   const styles = useThemedStyles(createStyles);
+  const W = useWindowDimensions().height < SHORT_H ? CARD_SHORT_W : CARD_FULL_W;
   const body = (
     <>
-      <View style={[styles.slot, gold && styles.gold]}>
+      <View style={[styles.slot, { width: W, height: Math.round(W * CARD_RATIO) }, gold && styles.gold]}>
         {children ?? (icon ? <Feather name={icon} size={16} color={T.muted} /> : null)}
         {count ? <View style={styles.count}><Text style={styles.countText}>{count}</Text></View> : null}
       </View>
@@ -85,7 +94,7 @@ const createStyles = tableStyles((T) => ({
   // Below the stack card's place (top left), above the combat list's (bottom left).
   rail: { position: 'absolute' as const, left: 0, top: 120, width: 60, paddingVertical: 6, gap: 4, alignItems: 'center' as const, backgroundColor: T.panel, borderWidth: 1, borderLeftWidth: 0, borderColor: T.line, borderTopRightRadius: 12, borderBottomRightRadius: 12, zIndex: Z.rail },
   item: { width: 58, minHeight: 44, alignItems: 'center' as const, gap: 1, paddingVertical: 2 },
-  slot: { width: W, height: Math.round(W * CARD_RATIO), borderRadius: 4, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'visible' as const },
+  slot: { borderRadius: 4, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: T.line, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'visible' as const },
   gold: { borderStyle: 'solid' as const, borderColor: T.accent },
   count: { position: 'absolute' as const, top: -6, right: -9, minWidth: 18, height: 16, paddingHorizontal: 3, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: T.raised, borderWidth: 1, borderColor: T.line },
   countText: { fontFamily: T.fontMedium, color: T.text, fontSize: 10 },

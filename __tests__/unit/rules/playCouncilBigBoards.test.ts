@@ -32,6 +32,7 @@ describe('automatic passing stops between resolutions before the time is up', ()
     const g = table();
     const life = g.t.players[0].life;
     g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    g.act({ kind: 'pass', seat: 0 }); // 116.3: they had priority after the land
     expect(g.t.players[0].life).toBe(life + SPRITES);
   });
 
@@ -42,6 +43,7 @@ describe('automatic passing stops between resolutions before the time is up', ()
     let now = real();
     Date.now = () => (now += 400);
     g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    g.act({ kind: 'pass', seat: 0 }); // 116.3: they had priority after the land
     const s = () => g.t.rules as unknown as { stuck?: unknown; pending?: unknown; stack: { items: unknown[]; priority: number }; notes: string[] };
     expect(s().stuck).toBeUndefined();
     const left = s().stack.items.length;

@@ -24,15 +24,15 @@ import { GOLDFISH, type CombatState, type OverlayEvent } from '../state/overlay'
 import { memoryFor, type GameEvent } from '../stack/triggers';
 import { basicChars, summoningSick, type Chars, type CharsOf } from './characteristics';
 import type { BehaviourOf, EngineView } from './run';
-import { activeStatics, covers, type ActiveStatic } from './statics';
+import { liveStatics, covers, type ActiveStatic } from './statics';
 import { evalAmount } from './conditions';
 import type { Amount } from '../behaviour/types';
-import { modifyDamage, type ReplaceCtx } from './replace';
+import { modifyDamage, numberedShields, type ReplaceCtx } from './replace';
 import { shieldEvents } from './shields';
 import { excessDamage, lifelinkGain } from './excess';
 import { permanentQualities, qualityHit, qualityWords, sourceOf } from './protection';
 
-export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string; /** Its cost to attack was paid or settled by the table driver (508.1h). */ paid?: boolean }
+export interface AttackDecl { iid: string; defender: SeatId; planeswalker?: string; /** Its cost to attack was paid or settled by the table driver (508.1h). */ paid?: boolean; /** Its controller exerts it as it attacks (701.43d, 508.1g). */ exert?: boolean }
 export interface BlockDecl { blocker: string; attacker: string }
 /** Damage assignment for one attacker (or a blocker blocking several): where its damage goes. */
 export type Assignment = { to: { seat: SeatId } | { iid: string }; amount: number }[];
@@ -61,7 +61,7 @@ function ctxOf(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Ctx
   return {
     view, behaviourOf,
     chars: chars ?? basicChars(view, behaviourOf),
-    statics: activeStatics(view, behaviourOf),
+    statics: liveStatics(view, behaviourOf),
     name: (iid) => publicName(view.table, iid, 'that card'),
   };
 }
@@ -341,7 +341,7 @@ export interface CombatDuty {
 /** Every creature on the battlefield bound by a combat requirement, with each requirement. Empty (and cheap) when nothing says so. */
 export function combatDuties(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Map<string, CombatDuty[]> {
   const out = new Map<string, CombatDuty[]>();
-  const statics = activeStatics(view, behaviourOf);
+  const statics = liveStatics(view, behaviourOf);
   if (!statics.some((s) => s.effect.kind === 'must' || s.effect.kind === 'goaded')) return out;
   const ctx: Ctx = { view, behaviourOf, chars: chars ?? basicChars(view, behaviourOf), statics, name: (iid) => publicName(view.table, iid, 'that card') };
   const warn: string[] = [];
@@ -493,6 +493,8 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
   // 508.1f: attacking creatures without vigilance become tapped.
   const tap = decl.filter((a) => !has(ctx.chars(a.iid), 'vigilance')).map((a) => a.iid);
   if (tap.length) out.tableEvents.push({ type: 'tap', seat, iids: tap, tapped: true });
+  // 508.1g, 701.43d: the creatures exerted as they attack; "when you do" triggers now, as attackers are declared.
+  for (const a of decl) if (a.exert) out.tableEvents.push({ type: 'choose', seat, iid: a.iid, key: 'exerted', value: String(table.turn) }, { type: 'choose', seat, iid: a.iid, key: 'exertedBy', value: String(seat) });
   const combat: CombatState = {
     attackingSeat: seat,
     attackers: decl.map((a) => ({ iid: a.iid, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}), blockedBy: [], blocked: false })),
@@ -503,6 +505,7 @@ export function declareAttackers(view: EngineView, behaviourOf: BehaviourOf, dec
     const defenders = [...new Set(decl.map((a) => a.defender))];
     out.gameEvents.push({ kind: 'attack_declared', seat, count: decl.length, defenders, attackers: decl.map((a) => a.iid), players: [...new Set(decl.filter((a) => !a.planeswalker).map((a) => a.defender))] });
     for (const a of decl) out.gameEvents.push({ kind: 'attacks', obj: ctx.chars(a.iid)!, defender: a.defender, ...(a.planeswalker ? { planeswalker: a.planeswalker } : {}), alone: decl.length === 1 });
+    for (const a of decl) if (a.exert) out.gameEvents.push({ kind: 'keyword_action', seat, name: 'exert', obj: ctx.chars(a.iid)! });
   }
   return out;
 }
@@ -806,6 +809,13 @@ function unmetBlockRequirements(ctx: Ctx, combat: CombatState, perBlocker: Map<s
   return { words: reqs.filter((r) => !r.ok(perBlocker) && r.ok(best.blocks)).map((r) => r.words), blocks: best.blocks };
 }
 
+/** The declared attackers their controller may exert as they attack (701.43d, 508.1g). */
+export function mayExert(view: EngineView, behaviourOf: BehaviourOf, decl: AttackDecl[], chars?: CharsOf): string[] {
+  const ctx = ctxOf(view, behaviourOf, chars);
+  if (!ctx.statics.some((s) => s.effect.kind === 'may_exert')) return [];
+  return decl.filter((a) => staticsOn(ctx, a.iid, (s) => s.effect.kind === 'may_exert', []).length).map((a) => a.iid);
+}
+
 /**
  * Declare blockers (509.1). `opts.defenders`: judge the requirements of these defending players
  * only (each player declares in turn; the others' blocks aren't in yet).
@@ -968,19 +978,41 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     if (firstStep) return strikesFirst(c);
     return !combat.struckFirst.includes(iid) || has(c, 'double strike');
   };
-  // Damage assigned to each permanent so far this step (702.19b counts it toward lethal).
-  const assigned: Record<string, number> = {};
-  const lethal = (target: string, source: Chars) => {
+  // Damage each attacker assigns to each permanent this step: 702.19b counts the OTHER creatures'
+  // assignments toward lethal, and 702.2c makes any nonzero amount from a deathtouch source lethal.
+  // The whole step is assigned at once (510.1), so the attackers are walked again with every other
+  // attacker's division from the walk before, until nothing changes: the order doesn't matter.
+  type Given = Record<string, Record<string, { amount: number; deathtouch: boolean }>>; // source → target → given
+  let given: Given = {};
+  let prior: Given | null = null;
+  const othersOn = (target: string, self: string) => {
+    let amount = 0;
+    let deathtouch = false;
+    for (const [src, to] of Object.entries(prior ?? given)) {
+      if (src === self || !to[target]) continue;
+      amount += to[target].amount;
+      deathtouch ||= to[target].deathtouch;
+    }
+    return { amount, deathtouch };
+  };
+  /** What `source` must still assign to `target` before any of its damage goes past (702.19b, 702.2c). */
+  const lethal = (target: string, self: string, source: Chars) => {
     const t = ctx.chars(target);
     if (!t || t.toughness === undefined) return 1;
-    if (has(source, 'deathtouch')) return Math.max(0, 1 - (assigned[target] ?? 0)); // 702.2c
-    return Math.max(0, t.toughness - (view.overlay.damage[target] ?? 0) - (assigned[target] ?? 0));
+    const o = othersOn(target, self);
+    const left = t.toughness - (view.overlay.damage[target] ?? 0) - o.amount;
+    if (o.deathtouch || left <= 0) return 0; // already lethal: marked, or assigned by others this step
+    return has(source, 'deathtouch') ? 1 : left; // 702.2c
   };
   const amountOf = (c: Chars) => damageAmount(ctx, c, plan.warnings);
   const push = (line: DamageLine) => {
     if (line.amount <= 0) return;
     plan.lines.push(line);
-    if ('iid' in line.to) assigned[line.to.iid] = (assigned[line.to.iid] ?? 0) + line.amount;
+    if ('iid' in line.to && line.kind !== 'blocker') {
+      const mine = (given[line.source] ??= {});
+      const was = mine[line.to.iid];
+      mine[line.to.iid] = { amount: (was?.amount ?? 0) + line.amount, deathtouch: !!was?.deathtouch || has(ctx.chars(line.source)!, 'deathtouch') };
+    }
   };
   /** Check a chosen division against its options; the problem in words, or null. */
   const check = (ch: DamageChoice, asg: Assignment, name: string): string | null => {
@@ -996,7 +1028,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
     return null;
   };
 
-  for (const a of combat.attackers) {
+  const attackerPass = () => { for (const a of combat.attackers) {
     const src = ctx.chars(a.iid);
     if (!src || !dealsNow(a.iid)) continue;
     const power = amountOf(src);
@@ -1015,7 +1047,7 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
       if ((trample || through) && defenderTarget) push({ source: a.iid, to: defenderTarget, amount: power, kind: 'trample' });
       continue;
     }
-    const need = blockers.map((b) => lethal(b, src));
+    const need = blockers.map((b) => lethal(b, a.iid, src));
     // Preset: lethal to each blocker in the order declared, the rest past them with trample, else on the last blocker.
     const preset: number[] = [];
     let left = power;
@@ -1037,6 +1069,16 @@ export function damagePlan(view: EngineView, behaviourOf: BehaviourOf, opts: { c
       if (p) plan.problems.push(p); else asg = chosen;
     }
     for (const x of asg) push({ source: a.iid, to: x.to, amount: x.amount, kind: 'iid' in x.to && blockers.includes(x.to.iid) ? 'blocked' : 'trample' });
+  } };
+  // First walk: in order, each attacker sees the ones before it. Then again with all the others.
+  const key = (g: Given) => JSON.stringify(g);
+  attackerPass();
+  for (let k = 0; k < 4; k++) {
+    if (prior && key(prior) === key(given)) break;
+    prior = given;
+    given = {};
+    plan.lines.length = 0; plan.choices.length = 0; plan.problems.length = 0; plan.warnings.length = 0;
+    attackerPass();
   }
   for (const [b, attackers] of Object.entries(combat.blockers)) {
     const src = ctx.chars(b);
@@ -1089,14 +1131,20 @@ export function combatDamage(
   if (plan.problems.length) { out.problems.push(...plan.problems); return out; }
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
   const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], used: [], ...(opts.choose ? { choose: opts.choose } : {}) };
-  for (const h of plan.lines) dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
-  // Prevention shields used up, and what a prevention effect does next (615.5, 615.7).
-  out.overlayEvents.push(...(replace.overlayOut ?? []));
-  // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say.
+  const caps = shieldSplits(view, plan.lines, ctx, replace);
+  plan.lines.forEach((h, i) => {
+    replace.shieldCap = caps[i];
+    dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
+  });
+  delete replace.shieldCap;
+  // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say;
+  // that damage uses up shields too (615.7), counted with this step's, and its player orders the effects (616.1).
   if (replace.used?.length) {
-    const s = shieldEvents(view, replace.used, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, { view, behaviourOf, notes: out.warnings }));
+    const s = shieldEvents(view, replace.used, (src, toSeat, n) => modifyDamage(src, { seat: toSeat }, n, false, replace));
     out.tableEvents.push(...s.tableEvents); out.overlayEvents.push(...s.overlayEvents); out.gameEvents.push(...s.gameEvents); out.warnings.push(...s.notes);
   }
+  // Prevention shields used up, and what a prevention effect does next (615.5, 615.7).
+  out.overlayEvents.push(...(replace.overlayOut ?? []));
   const dealt = [...new Set(plan.lines.map((h) => h.source))];
   const step = combat.damageSteps + 1;
   out.overlayEvents.push({
@@ -1111,6 +1159,45 @@ export function combatDamage(
     },
   });
   return out;
+}
+
+/**
+ * 615.7: a shield with a number ("prevent the next 2 damage") that two or more sources would deal damage to at the
+ * same time: the shielded player (the permanent's controller) chooses how much of each it prevents. Returns, per
+ * damage line, what each such shield may prevent of it (by the shield's `seq`); lines without a split get none.
+ */
+function shieldSplits(view: EngineView, lines: DamageLine[], ctx: Ctx, replace: ReplaceCtx): (Record<number, number> | undefined)[] {
+  const caps: (Record<number, number> | undefined)[] = lines.map(() => undefined);
+  const key = (to: DamageTo) => ('seat' in to ? `p${to.seat}` : to.iid);
+  for (const k of [...new Set(lines.map((l) => key(l.to)))]) {
+    const idx = lines.flatMap((l, i) => (key(l.to) === k && l.amount > 0 ? [i] : []));
+    if (new Set(idx.map((i) => lines[i].source)).size < 2) continue;
+    const to = lines[idx[0]].to;
+    const affected = 'seat' in to ? to.seat : ctx.chars(to.iid)?.controller ?? view.table.cards[to.iid]?.controller ?? 0;
+    const byShield = new Map<number, { left: number; name: string; lines: number[] }>();
+    for (const i of idx) for (const sh of numberedShields(view, ctx.chars(lines[i].source)!, to, true, affected)) {
+      const g = byShield.get(sh.seq) ?? { left: sh.left, name: sh.name, lines: [] };
+      g.lines.push(i);
+      byShield.set(sh.seq, g);
+    }
+    for (const [seq, g] of byShield) {
+      const sum = g.lines.reduce((n, i) => n + lines[i].amount, 0);
+      if (g.lines.length < 2 || g.left <= 0 || g.left >= sum) continue;
+      const total = g.left;
+      // The plain answer: in the order of the plan (what the engine did before asking).
+      let rest = total;
+      const preset = g.lines.map((i) => { const n = Math.min(rest, lines[i].amount); rest -= n; return n; });
+      const whom = 'seat' in to ? seatName(view, to.seat) : ctx.name(to.iid);
+      const who = seatName(view, affected);
+      const parts = g.lines.map((i) => ({ id: String(i), label: `${ctx.name(lines[i].source)} (${lines[i].amount} damage)` }));
+      const a = view.table.players[affected] && !view.table.players[affected].lost ? replace.choose?.({ kind: 'divide', seat: affected, total, parts, preset, split: true, text: `${who}: ${g.name} prevents the next ${total} damage to ${whom}, and ${sum} is dealt at once — how much of each source's damage does it prevent? (615.7)` }) : undefined;
+      const ok = Array.isArray(a) && a.length === g.lines.length && a.every((n, j) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= lines[g.lines[j]].amount) && (a as number[]).reduce((x, n) => x + n, 0) === total;
+      const split = ok ? (a as number[]) : preset;
+      if (!ok) replace.notes.push(`${g.name}: ${total} of the damage to ${whom} prevented, from ${g.lines.map((i, j) => `${ctx.name(lines[i].source)} ${split[j]}`).join(', ')} — ${who} chooses which damage it prevents (615.7)`);
+      g.lines.forEach((i, j) => { caps[i] = { ...(caps[i] ?? {}), [seq]: split[j] }; });
+    }
+  }
+  return caps;
 }
 
 /** Deal damage from `source` (combat or not): the events for life, loyalty, marked damage, counters, lifelink, commander damage. */

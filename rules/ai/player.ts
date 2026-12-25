@@ -37,7 +37,8 @@ import { choosePayment, type FilterSource } from './pay';
 import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaYields, yieldColours } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
-import { targetSlots, type Answer, type Question } from '@/rules/stack/resolve';
+import { targetSlots, type Answer, type ManaAsk, type Question } from '@/rules/stack/resolve';
+import { afterTiedMana, autoPayment, strictSources, usableSource } from '@/rules/engine/manaSources';
 import type { Considered, Opponent, Rng, Weights } from './types';
 import { NORMAL } from './weights';
 import { isModalDfc } from '@/rules/engine/halves';
@@ -491,11 +492,20 @@ export class AiPlayer implements Opponent {
 
   private payNow(view: TableState, iid: string, x: number, alt?: { mana: string; label: string; alt?: string }): { sources: { iid: string; index: number }[] } | 'none' | null {
     const s = snapOf(view)!;
-    const sc = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null);
+    const now = spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null);
+    // "Spells that target this cost {2} more": its targets come after this (601.2c), so it keeps enough for the dearest one.
+    const tax = this.aims(view, iid) ? (now?.ifTargets ?? []).map((t) => t.mana).filter(Boolean).sort((a, b) => costTotal(parseCost(b)) - costTotal(parseCost(a)))[0] : undefined;
+    const sc = tax ? spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null, [{ mana: tax, label: 'if it targets that' }]) : now;
     if (!sc || !costTotal(sc.parts)) return 'none';
     if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
     const sources = this.pick(view, sc.parts);
     return sources ? { sources } : null;
+  }
+
+  /** Does casting this card choose a target? */
+  private aims(view: TableState, iid: string): boolean {
+    const c = view.cards[iid];
+    return !!c && !!this.behaviourOf(c.copyOf ?? c.defId)?.faces[0]?.abilities.some((a) => (a.kind === 'spell' && targetSlots(a.effects).length > 0) || (a.kind === 'keyword' && a.name.toLowerCase() === 'enchant'));
   }
 
   payForAbility(view: TableState, iid: string, mana: string, x = 0): { sources: { iid: string; index: number }[] } | 'none' | null {
@@ -1755,29 +1765,66 @@ export class AiPlayer implements Opponent {
 
   // ── Answering ──
 
-  private slotHarmful(s: RulesSnapshot, view?: TableState): boolean | null {
+  /** `aim`: a target chosen before the spell or ability is on the stack says which effect it is for (601.2c). */
+  private slotHarmful(s: RulesSnapshot, view: TableState, aim?: { effect: Effect; slot: string }): boolean | null {
     const p = s.pending;
-    const item = view ? this.announced(view, s) : null;
-    if (!p || !item) return null;
-    const slots = targetSlots(item.effects);
-    // Asked before the cost is paid (601.2c): the slots in order, one answer each so far.
-    const objects = slots.filter((x) => x.kind !== 'player');
-    const slot = p.kind === 'targets' ? slots.find((x) => x.slot === p.slot)
-      : p.kind === 'replay' && /choose a target for/.test(p.text) ? objects[Math.min(p.answers.filter((a) => Array.isArray(a)).length, objects.length - 1)] : undefined;
-    const e = slot ? item.effects[slot.effectIndex] : undefined;
+    const item = this.announced(view, s);
+    if (!p || (!item && !aim)) return null;
+    const slot = aim ?? (p.kind === 'targets' ? targetSlots(item!.effects).find((x) => x.slot === p.slot) : undefined);
+    const e = aim ? aim.effect : slot && 'effectIndex' in slot ? item!.effects[slot.effectIndex] : undefined;
     if (!e) return null;
     if (e.kind === 'fight') return slot!.slot.endsWith('b') || (JSON.stringify(e.b).includes('target') && !JSON.stringify(e.a).includes('target'));
     // One reading of help and harm (rules/ai/useful.ts polarity), inside "if", "may", modes and the like.
     const pol = polarity(e);
     if (pol) return pol === 'harm';
     // An Aura or Equipment: what its statics do to the object it is put on ("enchanted creature can't attack").
-    if (e.kind === 'attach') return view && item.iid ? attachPolarity(this.bOf(view, item.iid)?.faces[0]?.abilities as never) === 'harm' : false;
+    if (e.kind === 'attach') return item?.iid ? attachPolarity(this.bOf(view, item.iid)?.faces[0]?.abilities as never) === 'harm' : false;
     return HARMFUL.has(e.kind);
+  }
+
+  /**
+   * A mana cost asked for while something resolves (118.12): paid for real, from sources that are really there, or not
+   * at all. {X}: as much as it has. On its own turn before its main phases are over, mana it needs for a card in its hand isn't
+   * spent just to stop another player from getting a card or a token.
+   */
+  private payAsked(view: TableState, q: Extract<Question, { kind: 'pay' }>, ask: ManaAsk, s: RulesSnapshot, set: (w: string) => void): Answer {
+    const me = view.players[this.seat];
+    const key = String(this.seat);
+    const o = { payFor: { kind: ask.spell ? 'spell' as const : 'resolution' as const, iid: ask.iid ?? '' }, exclude: ask.exclude, life: me.life > 14 ? ask.life : 0 };
+    const have = { pool: s.pool?.[key], tied: s.tied?.[key] };
+    const ev = this.ev(view);
+    // Its own way of paying (rules/ai/pay.ts), from what the engine can tap for this one; else the engine's (life for Phyrexian mana).
+    const usable = (g: { iid: string; index: number }) => !ask.exclude?.includes(g.iid) && !!usableSource(ev, this.behaviourOf, this.seat, g.iid, g.index, o.payFor);
+    const pays = (x: number): { iid: string; index: number }[] | null => {
+      try {
+        const parts = parseCost(ask.cost, x);
+        const left = afterTiedMana(ev, this.behaviourOf, this.seat, have.tied ?? [], parts, o.payFor).parts;
+        const mine = choosePayment(have.pool, left, this.manaSources(view).filter(usable));
+        const which = mine && this.whichAbility(view, have.pool, left, mine);
+        return which && which.every(usable) ? which : autoPayment(ev, this.behaviourOf, this.seat, parts, have, o);
+      } catch { return null; }
+    };
+    const no = (why: string) => { set(`don't pay ${q.costs}: ${why}`); return false; };
+    if (/\blife\b/i.test(ask.also ?? '') && me.life <= 14) return no('it needs the life');
+    let x = 0;
+    let got = pays(0);
+    if (!got) return no("it can't");
+    if (/\{X\}/i.test(ask.cost)) {
+      for (let next = pays(1); next && x < 40; next = pays(x + 1)) { x++; got = next; }
+      if (!x) return no('X would be 0');
+    }
+    if (q.buys && !q.buys.pay && ['draw', 'token'].includes(q.buys.say?.do ?? '') && view.activeSeat === this.seat && !['main2', 'end', 'cleanup'].includes(view.step ?? '')) {
+      const left = strictSources(ev, this.behaviourOf, this.seat).length - got.length;
+      const wants = me.zones.hand.map((iid) => view.defs[view.cards[iid]?.defId]).filter((d) => d && !isLandLine(d.typeLine)).map((d) => d!.manaValue ?? 0);
+      const could = Math.max(0, ...wants.filter((v) => v <= left + got!.length));
+      if (could > left) return no('the mana is for a card in its hand');
+    }
+    set(`pay ${q.costs}${x ? ` with X ${x}` : ''}`);
+    return { sources: got.map((g) => ({ iid: g.iid, index: g.index })), ...(/\{X\}/i.test(ask.cost) ? { x } : {}) };
   }
 
   answer(view: TableState, q: Question, s: RulesSnapshot): Answer {
     const ask = 'text' in q ? instruction(view, this.seat, q.text) : '';
-    const ev = this.ev(view);
     const chars = this.charsOf(view);
     const me = view.players[this.seat];
     const val = (iid: string) => this.value(view, chars, iid);
@@ -1801,6 +1848,11 @@ export class AiPlayer implements Opponent {
         const unless = this.askedAbout(s, 'unless_pays');
         const idle = unless && unless.effects.length ? this.idle(view, unless.effects, unless.source, undefined, unless.controller) : null;
         if (idle) { set(`don't pay ${q.costs} (${idle})`); return false; }
+        // "You may pay …. If you do, …" where what it buys would do nothing now.
+        const buys = this.askedAbout(s, 'may');
+        const none = buys && buys.controller === this.seat && buys.effects.length ? this.idle(view, buys.effects, buys.source) : null;
+        if (none) { set(`don't pay ${q.costs} (${none})`); return false; }
+        if (q.mana) return this.payAsked(view, q, q.mana, s, set);
         const life = /life/i.test(q.costs);
         // "Pay {X}" with nothing to pay X from is a "no" (X = 0 would do nothing); otherwise X is what it has.
         if (/\{X\}/.test(q.costs)) {
@@ -1836,8 +1888,16 @@ export class AiPlayer implements Opponent {
           set('the blocks as planned');
           return q.parts.map((x) => mine.filter(([, a]) => a === x.id).length);
         }
-        set("the engine's division");
-        return q.preset;
+        // Its own damage divided among targets (601.2d): enough for each of theirs it can kill, cheapest first, the rest to the last one.
+        if (!/ damage among its targets/.test(q.text)) { set("the engine's division"); return q.preset; }
+        const out = q.parts.map(() => 1);
+        let left = q.total - out.length;
+        const need = q.parts.map((x, k) => { const c = ctl(x.id) !== this.seat && !/^p-?\d+$/.test(x.id) ? chars(x.id) : null; return { k, n: c?.toughness !== undefined ? Math.max(0, c.toughness - (s.overlay.damage?.[x.id] ?? 0) - 1) : null }; });
+        for (const x of need.filter((y): y is { k: number; n: number } => y.n !== null).sort((a, b) => a.n - b.n)) if (x.n <= left) { out[x.k] += x.n; left -= x.n; }
+        const rest = q.parts.findIndex((x) => /^p-?\d+$/.test(x.id) && ctl(x.id) !== this.seat);
+        out[rest >= 0 ? rest : Math.max(0, q.parts.findIndex((x) => ctl(x.id) !== this.seat))] += left;
+        set(`divide ${out.join(' + ')}`);
+        return out;
       }
       case 'order_library': {
         const lands = me.zones.battlefield.filter((i) => landCard(view, i)).length;
@@ -1912,7 +1972,7 @@ export class AiPlayer implements Opponent {
         // The ninjutsu it chose: return the attacker it planned to.
         if (/ninjutsu for .* return which unblocked attacker/i.test(ask) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
         if (/block with which creatures/i.test(ask)) return forced(this.blockers(view, q, s, chars));
-        const harmful = this.slotHarmful(s, view);
+        const harmful = this.slotHarmful(s, view, q.aim);
         if (harmful !== null) {
           const theirs = q.among.filter((i) => ctl(i) !== this.seat);
           const ours = q.among.filter((i) => ctl(i) === this.seat);
@@ -2004,6 +2064,15 @@ export class AiPlayer implements Opponent {
         };
         const worth = discarding ? keepWorth : val;
         const sorted = [...q.among].sort((a, b) => (losing ? worth(a) - worth(b) : worth(b) - worth(a)));
+        // Cards whose mana values must add up to at least a number (a cost paid from the graveyard): the biggest first, as few as do.
+        if (losing && q.min > 0 && q.total && (q.total.op === '>=' || q.total.op === '>')) {
+          const { of, op, value } = q.total;
+          const pick: string[] = [];
+          let sum = 0;
+          for (const i of [...q.among].sort((x, y) => (of[y] ?? 0) - (of[x] ?? 0))) { if (op === '>=' ? sum >= value : sum > value) break; pick.push(i); sum += of[i] ?? 0; }
+          set(`give up ${pick.map((x) => this.nameOf(view, x)).join(', ')}`);
+          return pick;
+        }
         // "Sacrifice any number of creatures" as a cost: those worth less than what each of them brings (a copy of the spell).
         if (losing && s.pending?.kind === 'replay' && q.max > 1 && q.min <= 1 && /\b(?:any number of|one or more)\b/i.test(ask)) {
           const brings = this.perSacrifice(view, s.pending.action);
@@ -2088,6 +2157,12 @@ export class AiPlayer implements Opponent {
       const k = Math.max(0, q.options.findIndex((o) => wantName && o.startsWith(wantName)));
       if (blocker) this.plannedBlocks.delete(blocker);
       this.lastWhy = `block ${q.options[k]}`;
+      return k;
+    }
+    // 601.2b: "discard a card or pay {5}": the mana it planned covers the spell alone, so the way that costs no mana.
+    if (/ — pay which\?$/.test(text)) {
+      const k = Math.max(0, q.options.findIndex((o) => !/^pay \{/.test(o)));
+      this.lastWhy = `pays "${q.options[k]}"`;
       return k;
     }
     // A creature type for the creature cards coming back of it: the one its graveyard has most of.

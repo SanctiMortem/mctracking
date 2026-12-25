@@ -154,9 +154,11 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       h.out.tableEvents.push({ type: 'move', seat: h.me, iids: [pick], to: 'exile', faceDown: true });
       h.moved[pick] = 'exile';
       // (A second instance of hideaway on the same permanent: its card is linked as one more card exiled with it, 607.2a.)
-      const first = src ? h.ctx.overlay?.hidden?.[src] : undefined;
+      // (400.7: nothing with its id now is the permanent this ability came from.)
+      if (src && h.zoneNow(src) === 'gone') h.manual('hideaway: the permanent it was exiled with is gone, so nothing lets you play that card');
+      const first = src && h.zoneNow(src) !== 'gone' ? h.ctx.overlay?.hidden?.[src] : undefined;
       if (src && first && first !== pick && h.table.players.some((p) => p.zones.exile.includes(first))) h.out.overlayEvents.push({ type: 'exiled_with', source: src, iids: [pick] });
-      else if (src) h.out.overlayEvents.push({ type: 'hidden', source: src, iid: pick });
+      else if (src && h.zoneNow(src) !== 'gone') h.out.overlayEvents.push({ type: 'hidden', source: src, iid: pick });
       const rest = top.filter((x) => x !== pick);
       if (rest.length) (h.out.bottomRandom ??= []).push({ seat: h.me, iids: rest });
       h.keywordEvent(h.me, 'hideaway');
@@ -334,7 +336,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (name === 'manifest' && e.what?.zone === 'hand') {
         // "Each manifest two cards from their hands": one at a time (701.40e), as many as the hand has.
         for (const seat of who) for (let k = 0; k < (times ?? 1); k++) {
-          const hand = h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand' && x !== h.item.source.iid);
+          const hand = h.cardsIn(seat, 'hand');
           if (!hand.length) break;
           const a = hand.length === 1 ? hand : h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: manifest a card from your hand${(times ?? 1) > 1 ? ` (${k + 1} of ${times})` : ''} (it enters face down as a 2/2 creature)` });
           if (a === undefined) { h.manual('manifest a card from your hand: put it onto the battlefield face down'); break; }
@@ -446,7 +448,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
           h.out.tableEvents.push({ type: 'draw', seat, count: 1 });
           for (const x of drawn) h.moved[x] = 'hand';
           h.library[seat] = h.library[seat].slice(1);
-          const hand = [...h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand' && x !== h.item.source.iid), ...drawn.filter((x) => !h.table.players[seat].zones.hand.includes(x))];
+          const hand = h.cardsIn(seat, 'hand');
           if (!hand.length) continue;
           let gone = hand[0];
           if (hand.length > 1) {
@@ -609,8 +611,7 @@ function connive(h: KeywordHelpers, iid: string, n: number) {
   h.out.tableEvents.push({ type: 'draw', seat, count: n });
   for (const x of drawn) h.moved[x] = 'hand';
   h.library[seat] = h.library[seat].slice(n);
-  // (The resolving spell's own card waits in its owner's hand list: it is on the stack, not a card to discard.)
-  const hand = [...h.table.players[seat].zones.hand.filter((x) => h.zoneNow(x) === 'hand' && x !== h.item.source.iid), ...drawn.filter((x) => !h.table.players[seat].zones.hand.includes(x))];
+  const hand = h.cardsIn(seat, 'hand');
   let gone: string[];
   if (hand.length <= n) gone = hand;
   else {

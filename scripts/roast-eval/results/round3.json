@@ -1,0 +1,114 @@
+[
+  {
+    "id": "01-path-swan-song-bird-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "specific": 9,
+      "faithful": 8,
+      "limits": 10,
+      "errors": [
+        "Gabo: 'un kobold más y otras dos vidas, para quedar en uno' and award 'Dieciocho vidas perdidas' — ground truth says 8 Kobolds drained Gabo from 19 to 3 (16 life); 18 and 'en uno' are not supported and contradict B's own 'dieciséis'",
+        "Salomon 'sumó dieciocho vidas' / 'Llegó a 49' / conceded at 17 — not in ground truth, unverifiable",
+        "Rulo damage totals (34/35/40) and Force of Will / Mulldrifter reveals are unverifiable"
+      ]
+    },
+    "old": {
+      "funny": 6,
+      "specific": 6,
+      "faithful": 4,
+      "limits": 10,
+      "errors": [
+        "Salomon: 'armó su motor con Teysa Karlov y un Rhystic Study' / 'ver a Salomon robar cartas' — Faisan cast Rhystic Study (repeats recap error 2)",
+        "Gabo: 'Gabo luego tiró un Cyclonic Rift con overload' / 'barriste la casa para que entrara el ladrón' — Rulo cast Cyclonic Rift (repeats recap error 3)",
+        "Unverifiable: Gray Merchant returning 'nueve vidas', Force of Will revealed turn two for five each, Ingenious Infiltrator, Mulldrifter reveal"
+      ]
+    },
+    "winner": "new",
+    "why": "B gets every attribution that matters right (Faisan's Rhystic and Swan Song, Gabo's Bird, Rulo's Rift), uses the correct turn-time facts for Gabo (7:33, most) and Faisan (33 s), and keeps hammering Gabo's self-inflicted Blood Artist drain with good escalation. A hands Rhystic Study to Salomon and Cyclonic Rift to Gabo, so two of its main bits are about plays that person never made."
+  },
+  {
+    "id": "02-ten-minute-turn-en.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "specific": 9,
+      "faithful": 8,
+      "limits": 10,
+      "errors": [
+        "Jordan life breakdown lists 'Five to Phyrexian Arena' and omits Toxic Deluge, while ground truth says the 35 was paid to K'rrik twice, Citadel and Toxic Deluge",
+        "Awards: 'finished off by his own Phyrexian Arena' — Jordan's pronouns are not given (the rest of the text uses 'their'); not a factual play error but an unforced slip",
+        "Unverifiable figures: 'Maya took five damage all game', 'The other three players combined managed nine', Edgar 4 + tokens 19 split (total 23 matches ground truth)"
+      ]
+    },
+    "old": {
+      "funny": 5,
+      "specific": 5,
+      "faithful": 3,
+      "limits": 10,
+      "errors": [
+        "Dev: 'Dev used Chaos Warp on that very Ghostly Prison' / 'Dev personally knocked it down' — Priya cast Chaos Warp (repeats recap error 1); the whole Dev joke rests on it",
+        "Jordan: 'Maya took them out' — Jordan died to their own Phyrexian Arena upkeep trigger at one life (repeats recap error 3)",
+        "'Priya handed over the game' is right in spirit but A never says Priya removed the Prison, so the kingmaking is mis-assigned",
+        "Unverifiable details: Edgar 'came back with haste', Priya sliding 'from forty to fourteen', Toxic Deluge 'for six more'"
+      ]
+    },
+    "winner": "new",
+    "why": "B is built on the real headline facts — Dev's 10:50 turn and 16:20 total (both correct), Priya's spite Chaos Warp, Jordan dying to their own Arena — and lands sharp lines ('Jordan did not lose the game. Jordan completed it.'). A pins the Chaos Warp on Dev and Jordan's death on Maya, two of the three known recap errors, and its jokes are softer and more generic."
+  },
+  {
+    "id": "03-commander-damage-reset-argument-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "specific": 9,
+      "faithful": 7,
+      "limits": 10,
+      "errors": [
+        "Toño verdict: 'Bajó a Atla Palani' — Toño never cast Atla Palani (repeats recap error 2); the body paragraph is ambiguous but the verdict states it outright",
+        "Unverifiable figures: Memo attacking Beto for six, Memo conceding at 14, Toño losing five life and conceding at 35, 'nadie le hizo un solo punto de daño' to Lupita, Beto's per-hit damage split"
+      ]
+    },
+    "old": {
+      "funny": 5,
+      "specific": 6,
+      "faithful": 4,
+      "limits": 10,
+      "errors": [
+        "Memo: 'Memo hizo lo correcto y exilió a Rafiq con Swords to Plowshares' — Beto cast Swords (repeats recap error 1)",
+        "Toño: 'puso a Atla Palani en la mesa' — Toño never cast Atla Palani or any spell (repeats recap error 2)",
+        "Unverifiable: 'Turno cuatro', Rafiq attacking Beto 'con dos de exalted', Memo taking 18 from Rafiq"
+      ]
+    },
+    "winner": "new",
+    "why": "B correctly puts the Swords to Plowshares and the commander-damage-resets argument on Beto and builds the whole roast around it, with good turns ('Swords to Plowshares no es borrador') and correct turn times for Toño (1:50 total, 30 s longest) and Lupita (5:20 longest, 9:40 total). It slips once by saying Toño cast Atla Palani. A makes the same Atla error plus gives Beto's Swords to Memo, and reads more like a recap than a roast."
+  },
+  {
+    "id": "04-counter-war-stolen-avenger-en.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 7,
+      "specific": 9,
+      "faithful": 7,
+      "limits": 10,
+      "errors": [
+        "Nico paragraph: 'finishing Carmen with Carmen's Plants' — the Plants from the Scarab God Zombie copy were Nico's, not Carmen's (echoes recap error 3, even if meant rhetorically)",
+        "Damage figures (Baloths 12/12/12, Plants 18/13, Zombie Avenger 4, Beast 3, Drake hitting Nico for 2, Alex conceding at 35 having lost 5) are not in the ground truth and cannot be verified",
+        "'Three from the Beast that Alex made' — the Beast token was Nico's; Alex only cast Beast Within (loose but misleading phrasing)"
+      ]
+    },
+    "old": {
+      "funny": 6,
+      "specific": 7,
+      "faithful": 4,
+      "limits": 10,
+      "errors": [
+        "Nico: 'Nico answered with Pyroblast on the Counterspell' — Alex cast Pyroblast; Nico explicitly passed (repeats recap error 1), and the 'truly heroic save' joke is built on it",
+        "Unverifiable figures not in ground truth: 'Avenger resolved for eight Plants', Sam absorbing 'forty points', Drake hitting Nico for two, eighteen Plant damage to Carmen",
+        "'Scarab God drained everybody one life at a time every upkeep' — not in the ground truth"
+      ]
+    },
+    "winner": "new",
+    "why": "A nails the real comic engine of the game (Alex's Pyroblast and Beast Within both feeding Nico) with a running 'unpaid intern' bit that escalates, uses the correct turn-time fact for Nico, and attributes every play correctly apart from one loose 'Carmen's Plants' phrase. B pins the key Pyroblast on Nico, which wrecks the central joke of the night, and is gentler and more generic otherwise."
+  }
+]

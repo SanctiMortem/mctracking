@@ -24,7 +24,8 @@
  */
 import { sql } from 'drizzle-orm';
 import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
-import { narrationChanged, replaceName, scrubNarration } from '@/services/recording/formerPlayer';
+import { narrationChanged, replaceName, scrubNarration, scrubPatch, scrubPlays } from '@/services/recording/formerPlayer';
+import { isMissingPlaysTable } from '@/services/recording/playsStore';
 import { deleteRecordingRows } from '@/services/recordings';
 import { deleteDevicesOfUser } from '@/services/pushDevices';
 import { db } from './db';
@@ -39,6 +40,8 @@ export const PERSONAL_MATCH_CHILDREN = [
   'match_transcripts', // -> match_recordings
   'match_recordings', // recording_segments are emptied first by deleteRecordingRows
   'match_event_annotations', // -> match_events, participations
+  'narration_corrections', // migration 0022 (skipped while the table does not exist)
+  'narration_plays', // migration 0022
   'narration_flags',
   'narration_approvals',
   'match_roasts',
@@ -49,6 +52,17 @@ export const PERSONAL_MATCH_CHILDREN = [
   'match_events', // -> participations
   'participations',
 ] as const;
+
+/** Tables of migration 0022: until it is applied they do not exist, and that is fine. */
+const OPTIONAL_TABLES: ReadonlySet<string> = new Set(['narration_corrections', 'narration_plays']);
+
+async function optional(run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run();
+  } catch (e) {
+    if (!isMissingPlaysTable(e)) throw e;
+  }
+}
 
 /** Rows of a raw query (Neon HTTP returns `{ rows }`). */
 async function rows(q: ReturnType<typeof sql>): Promise<Record<string, any>[]> {
@@ -99,6 +113,42 @@ export async function scrubPodRecaps(userId: string): Promise<void> {
         WHERE id = ${n.id}
       `);
     }
+    // "What happened" lines and the fixes (migration 0022): name → "Former player", their voice's quotes out.
+    const voicesByMatch = new Map<string, Set<string>>();
+    for (const n of narrations) {
+      const labels = ((n.speakers ?? []) as NarrationSpeaker[])
+        .filter((sp) => sp.player && sp.player.trim().toLowerCase() === name.trim().toLowerCase())
+        .map((sp) => sp.label);
+      voicesByMatch.set(String(n.id), new Set(labels));
+    }
+    await optional(async () => {
+      const playRows = await rows(sql`
+        SELECT p.id, p.plays, n.id AS narration_id FROM narration_plays p
+        LEFT JOIN match_narrations n ON n.match_id = p.match_id
+        WHERE p.match_id IN (SELECT match_id FROM participations WHERE player_id = ${player.id})
+      `);
+      for (const r of playRows) {
+        const before = (r.plays ?? []) as unknown[];
+        const after = scrubPlays(before, name, voicesByMatch.get(String(r.narration_id)) ?? new Set());
+        if (after !== before) {
+          await db.execute(sql`UPDATE narration_plays SET plays = ${JSON.stringify(after)}::jsonb WHERE id = ${r.id}`);
+        }
+      }
+      const fixes = await rows(sql`
+        SELECT id, patch, created_by FROM narration_corrections
+        WHERE match_id IN (SELECT match_id FROM participations WHERE player_id = ${player.id})
+      `);
+      for (const f of fixes) {
+        const patch = (f.patch ?? {}) as Record<string, unknown>;
+        const next = scrubPatch(patch, name);
+        const author = f.created_by === userId ? 'deleted-user' : String(f.created_by);
+        if (JSON.stringify(next) !== JSON.stringify(patch) || author !== f.created_by) {
+          await db.execute(
+            sql`UPDATE narration_corrections SET patch = ${JSON.stringify(next)}::jsonb, created_by = ${author} WHERE id = ${f.id}`,
+          );
+        }
+      }
+    });
     const roasts = await rows(sql`
       SELECT id, content FROM match_roasts
       WHERE match_id IN (SELECT match_id FROM participations WHERE player_id = ${player.id})
@@ -136,12 +186,15 @@ export async function deleteAccount(userId: string): Promise<void> {
   //    participations), so they must go before match_events, participations
   //    and matches, or the match delete fails on a foreign key.
   for (const table of PERSONAL_MATCH_CHILDREN) {
-    await db.execute(sql`
-      DELETE FROM ${sql.raw(table)}
-      WHERE match_id IN (
-        SELECT id FROM matches WHERE created_by = ${userId} AND group_id IS NULL
-      )
-    `);
+    const run = () =>
+      db.execute(sql`
+        DELETE FROM ${sql.raw(table)}
+        WHERE match_id IN (
+          SELECT id FROM matches WHERE created_by = ${userId} AND group_id IS NULL
+        )
+      `);
+    if (OPTIONAL_TABLES.has(table)) await optional(run);
+    else await run();
   }
   await db.execute(sql`
     DELETE FROM matches WHERE created_by = ${userId} AND group_id IS NULL

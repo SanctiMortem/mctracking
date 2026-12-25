@@ -19,8 +19,9 @@ import { BoardCard, CARD_RATIO } from './BoardCard';
 import { DraggableCard, useDrag } from './DragLayer';
 import { HandTrack, useHandScroll } from './HandTrack';
 import { tableStyles } from './Sheet';
-import { fanCardWidth, liftScale } from './tableLayout';
+import { fanCardWidth, liftScale, openingCardWidth } from './tableLayout';
 import { Z } from './layers';
+import { useOutside } from './outside';
 
 /** How much of each covered card shows. */
 const SHOW = 0.46;
@@ -40,6 +41,8 @@ interface Props {
   picks: string[] | null;
   /** Nothing can be played (mulligan). */
   locked: boolean;
+  /** A tap on the table beside it closes it (not while the opening hand is being decided). */
+  onClose?: () => void;
   onSelect: (iid: string | null) => void;
   onPick: (iid: string) => void;
   onMore: (iid: string) => void;
@@ -47,6 +50,8 @@ interface Props {
   width?: number;
   /** Landscape: the cards follow the screen's height a little more. */
   wide?: boolean;
+  /** Deciding to keep: the table behind is empty, so the cards come as big as this height allows, to be read. */
+  bigIn?: number;
   /** A question or sheet is up: the lifted card goes back to the size of the others (it would cover them). */
   rest?: boolean;
   /**
@@ -59,11 +64,13 @@ interface Props {
 }
 
 export { fanCardWidth };
+const HAND_RULE = { keepOnCard: true, tableOnly: true };
 
-export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false, rest = false, others = [], barred }: Props) {
+export function HandFan({ state, seat, selected, picks, locked, onClose, onSelect, onPick, onMore, width, wide = false, bigIn, rest = false, others = [], barred }: Props) {
   const styles = useThemedStyles(createStyles);
   const { width: winW, height: screenH } = useWindowDimensions();
   const screenW = width ?? winW;
+  const outside = useOutside('hand', !!onClose, () => onClose?.(), HAND_RULE);
   const { registerZone, measureZone } = useDrag();
   const zoneRef = useCallback((v: View | null) => registerZone('hand', v), [registerZone]);
   const onLayout = useCallback(() => measureZone('hand'), [measureZone]);
@@ -74,11 +81,12 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const ids = [...handIds, ...extra0.map((o) => o.iid)];
   const tags = new Map(extra0.map((o) => [o.iid, o.tag]));
   const tablet = Math.min(winW, screenH) >= 600;
-  const cardW = fanCardWidth(screenW, screenH, wide, tablet);
+  const usual = fanCardWidth(screenW, screenH, wide, tablet);
+  const cardW = bigIn ? openingCardWidth(usual, screenW, bigIn) : usual;
   const cardH = cardW * CARD_RATIO;
   // The lifted card is drawn bigger on a tablet, growing upward from where it sits; the fan makes room above.
   const sel0 = selected && ids.includes(selected) ? selected : null;
-  const scale = sel0 && !rest ? liftScale(tablet) : 1;
+  const scale = sel0 && !rest && !bigIn ? liftScale(tablet) : 1;
   const bigW = Math.round(cardW * scale);
   const extra = Math.round(cardW * CARD_RATIO * (scale - 1));
   const step = Math.round(cardW * SHOW);
@@ -91,7 +99,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const contentW = pad * 2 + fanW;
   const mid = (ids.length - 1) / 2;
 
-  // The hand scrolls by its own gestures, not a scroll view (HandTrack.tsx, dragIntent.ts handIntent).
+  // The hand scrolls by its own gestures, not a scroll view (HandTrack.tsx, dragIntent.ts handStart).
   const trackW = Math.max(contentW, screenW);
   const hand = useHandScroll(trackW, screenW);
   const handScroll = hand.scroll;
@@ -115,7 +123,7 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const sel = selected && ids.includes(selected) ? selected : null;
 
   return (
-    <View ref={zoneRef} onLayout={onLayout} style={styles.wrap} pointerEvents="box-none" testID="hand-fan">
+    <View ref={zoneRef} onLayout={onLayout} style={styles.wrap} pointerEvents="box-none" testID="hand-fan" {...outside}>
       <HandTrack hand={hand} width={screenW} trackWidth={trackW} height={extra + LIFT + cardH + MAX_ARC + 6}>
         {ids.map((id, i) => {
           const off = i - mid;

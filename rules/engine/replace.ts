@@ -25,13 +25,15 @@ import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
-import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
+import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
 import type { BehaviourOf, EngineView } from './run';
-import { activeReplacements, activeStatics, covers, type ActiveReplacement } from './statics';
+import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 import { predefinedTokenDef, tokenTypeLine } from './tokens';
+import { eventsForMinted } from './minted';
+import { mergeCopyExceptions } from './copyExceptions';
 import { customTokenDef } from '@/game/actions';
 import { cantPayLife, countersBarred, drawCap, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
 
@@ -57,6 +59,11 @@ export interface ReplaceCtx {
    * choice would deal damage to you, prevent it"): the caller ends each (`effect_used`) and deals what it reflects.
    */
   used?: UsedShield[];
+  /**
+   * 615.7: what each numbered shield may prevent of the damage worked out now, by `seq`, when the shielded player
+   * split the shield between sources dealing damage at the same time (combat damage).
+   */
+  shieldCap?: Record<number, number>;
   /** Orders chosen earlier in this same batch of events (the overlay hears them only afterwards). */
   remembered?: Record<string, { set: string; order: string[] }>;
 }
@@ -234,7 +241,7 @@ function insteadSteps(reps: ActiveReplacement[], seat: SeatId): InsteadStep[] {
  * (616.1f), so an effect about artifact tokens sees a Food another one added, and a Food another one added is
  * replaced by an effect about Food. When the order changes the result the player creating the tokens chooses
  * it (616.1). The extra tokens are their own events right after the original ones (created with them; the
- * first tokens keep their ids). `insteads`: none for a token copy (the table makes it as a copy).
+ * first tokens keep their ids).
  */
 function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: TokenChange[], ctx: ReplaceCtx, insteads: InsteadStep[] = []): Extract<TableEvent, { type: 'token_create' }>[] {
   const { table } = ctx.view;
@@ -313,22 +320,43 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
 }
 
 /**
- * 608.2c, 608.2h: the tokens a resolution made so far as the replacement effects in play would make them
- * (doublers, "plus an additional token", "instead"), for its later instructions that count ("+X/+0, where X is
+ * 608.2c, 608.2h: a resolution's events so far with the tokens in them as the replacement effects in play would make
+ * them (doublers, "plus an additional token", "instead"), for its later instructions that count ("+X/+0, where X is
  * the number of artifacts you control"). An order that is the player's to choose (616.1) is asked with `choose`:
  * the caller gives the same answer when the events happen, so the count and the tokens agree.
+ *
+ * The resolution knows its tokens by the ids it expects (minted.ts), so those stay: what a replacement adds is
+ * created after everything else, and what was done to a token is done to the ones added for it too.
  */
-export function tokensAsReplaced(events: TableEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): TableEvent[] {
-  if (!events.some((e) => e.type === 'token_create' || e.type === 'copy')) return events;
+export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+  const makes = (e: TableEvent) => e.type === 'token_create' || e.type === 'copy';
+  if (!events.some(makes)) return { events, overlayEvents };
   const ctx: ReplaceCtx = { view, behaviourOf, notes: [], ...(choose ? { choose } : {}) };
-  return events.flatMap((e) => (e.type === 'token_create' || e.type === 'copy' ? replaceEvents([e], ctx) : [e]));
+  const each = (e: TableEvent): TableEvent[] => (e.type === 'token_create' ? Array.from({ length: Math.max(1, e.count) }, () => ({ ...e, count: 1 })) : makes(e) ? [e] : []);
+  let next = view.table.nextIid;
+  const added: { e: TableEvent; of: string }[] = [];
+  const first = events.flatMap((e) => {
+    if (!makes(e)) return [e];
+    const ids = each(e).map(() => `c${next++}`);
+    const made = replaceEvents([e], ctx).flatMap(each);
+    // (As many as expected or more, nearly always; fewer leave the ids after them to be a little off.)
+    made.slice(ids.length).forEach((x, k) => added.push({ e: x, of: ids[k % ids.length] }));
+    return made.slice(0, ids.length);
+  });
+  if (!added.length) return { events: first, overlayEvents };
+  const more = new Map<string, string[]>();
+  for (const x of added) more.set(x.of, [...(more.get(x.of) ?? []), `c${next++}`]);
+  const too = events.filter((e) => !makes(e)).flatMap((e) => (('iid' in e && typeof e.iid === 'string' && more.has(e.iid)) ? eventsForMinted(e, more)
+    : 'iids' in e && e.iids?.some((x) => more.has(x)) ? [{ ...e, iids: e.iids.flatMap((x) => more.get(x) ?? []) } as TableEvent] : []));
+  const both = new Map([...more].map(([id, xs]) => [id, [id, ...xs]]));
+  return { events: [...first, ...added.map((x) => x.e), ...too], overlayEvents: overlayEvents.flatMap((e) => eventsForMinted(e, both)) };
 }
 
-/** Rewrite proposed table events through the replacement effects in play. */
-export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent[] {
+/** Rewrite proposed table events through the replacement effects in play. `origins`: filled with, for each event returned, the number of the proposed event it came from. */
+export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: number[]): TableEvent[] {
   tick('replacement effects');
   const { table } = ctx.view;
-  const reps = activeReplacements(ctx.view, ctx.behaviourOf);
+  const reps = liveReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
   const out: TableEvent[] = [];
   /** Cards each seat draws in this batch so far (for "can't draw more than one card each turn"). */
@@ -353,7 +381,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
    */
   const doubled = ({ double: _, ...put }: Extract<TableEvent, { type: 'counter' }>): TableEvent =>
     ({ ...put, delta: out.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), table.cards[put.iid]?.counters[put.kind] ?? 0) });
-  for (const event of events) {
+  for (const [at, event] of events.entries()) {
     const e = event.type === 'counter' && event.double ? doubled(event) : event;
     switch (e.type) {
       case 'untap_all': {
@@ -398,13 +426,15 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       }
       case 'copy': {
         // A token copy made as the table's own copy (707.8, a transformed permanent) is a token being created too (614.1a, "plus an additional token").
+        // Populate (701.36a) makes one this way too. So doublers, "plus an additional token" and "instead" effects
+        // apply as to any created token: worked out as that creation, each copy of the original then being the table's copy.
         const from = table.cards[e.iid];
         const fromDef = from ? (from.faceDown ? FACE_DOWN_COPY_DEF : table.defs[defIdOf(from)]) : undefined;
-        const changers = fromDef ? multiplies(reps, 'tokens').filter((r) => whoCovers(r.effect.who, e.seat, r.controller)) : [];
-        if (!fromDef || !changers.some((r) => r.effect.also)) { out.push(e); break; }
-        const made = plusTokens({ type: 'token_create', seat: e.seat, def: fromDef, count: 1 }, changers, ctx);
-        for (let k = 0; k < Math.max(1, made[0].count); k++) out.push(e);
-        out.push(...made.slice(1));
+        if (!fromDef) { out.push(e); break; }
+        for (const m of replaceEvents([{ type: 'token_create', seat: e.seat, def: fromDef, count: 1 }], ctx)) {
+          if (m.type === 'token_create' && m.def.id === fromDef.id && m.seat === e.seat) { for (let k = 0; k < m.count; k++) out.push(e); }
+          else out.push(m);
+        }
         break;
       }
       case 'counter': {
@@ -476,20 +506,34 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
         }
         const moved: TableEvent[] = [];
         const after: TableEvent[] = [];
+        const first: TableEvent[] = [];
         for (const iid of e.iids) {
-          const to = destination(iid, e.to, ctx, reps, after);
+          const to = destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after);
           moved.push({ ...e, iids: [iid], to, ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
         }
         // Keep one event when nothing changed, so the log reads the same.
+        out.push(...first);
         if (moved.every((m) => m.type === 'move' && m.to === e.to)) out.push(e);
         else out.push(...moved);
         out.push(...after);
         break;
       }
       case 'mill': {
-        const lib = (table.players[e.seat]?.zones.library ?? []).slice(0, Math.max(0, e.count));
+        // "If an opponent would mill one or more cards, they mill that many plus four instead" (614.1a): each once (614.5).
+        let count = e.count;
+        for (const r of reps) {
+          const x = r.effect;
+          if (count <= 0 || x.kind !== 'instead' || !('on' in x.event) || x.event.on !== 'mills' || !whoCovers((x.event as { who?: string }).who, e.seat, r.controller)) continue;
+          const m = x.effects.length === 1 && x.effects[0].kind === 'mill' && ['that_player', 'you'].includes(String(x.effects[0].who)) ? x.effects[0] : null;
+          const terms = m ? (typeof m.amount === 'number' ? [m.amount] : (m.amount as { sum?: unknown[] }).sum ?? [m.amount]) : [];
+          const n = terms.reduce<number | null>((t, a) => (t === null ? null : typeof a === 'number' ? t + a : (a as { ref?: string })?.ref === 'that_much' ? t + count : null), 0);
+          if (!m || n === null || (m.who === 'you' && r.controller !== e.seat)) { ctx.notes.push(`${nameOf(table, r.sourceIid)}: replaces ${table.players[e.seat]?.name}'s milling of ${count} — do it by hand`); continue; }
+          ctx.notes.push(`${nameOf(table, r.sourceIid)}: ${table.players[e.seat]?.name} mills ${n} instead of ${count} (614.1a)`);
+          count = n;
+        }
+        const lib = (table.players[e.seat]?.zones.library ?? []).slice(0, Math.max(0, count));
         const dest = lib.map((iid) => destination(iid, 'graveyard', ctx, reps));
-        if (dest.every((d) => d === 'graveyard')) { out.push(e); break; }
+        if (dest.every((d) => d === 'graveyard')) { out.push(count === e.count ? e : { ...e, count }); break; }
         lib.forEach((iid, k) => out.push({ type: 'move', seat: e.seat, iids: [iid], to: dest[k] }));
         break;
       }
@@ -564,8 +608,46 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx): TableEvent
       default:
         out.push(e);
     }
+    if (origins) while (origins.length < out.length) origins.push(at);
   }
   return out;
+}
+
+/**
+ * 614.1a, 614.12: a card's own "if this would enter the battlefield, you may discard a land card instead; if you do,
+ * put it onto the battlefield; if you don't, put it into its owner's graveyard" (Mox Diamond's shape). Its controller is
+ * asked as it would enter; the discard goes in `first`. Where it goes: 'battlefield' or 'graveyard'.
+ */
+function entersInstead(iid: string, ctx: ReplaceCtx, first: TableEvent[]): 'battlefield' | 'graveyard' {
+  const { table } = ctx.view;
+  const card = table.cards[iid];
+  if (!card || table.players.some((p) => p.zones.battlefield.includes(iid))) return 'battlefield';
+  const abilities = ctx.behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? [];
+  for (const a of abilities) {
+    if (a.kind !== 'replacement' || a.effect.kind !== 'instead' || !('on' in a.effect.event) || a.effect.event.on !== 'enters' || a.effect.event.what?.quantifier !== 'this') continue;
+    const name = nameOf(table, iid);
+    const seat = card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.controller;
+    const who = table.players[seat]?.name;
+    const may = a.effect.effects.length === 1 && a.effect.effects[0].kind === 'may' ? a.effect.effects[0] : null;
+    const pay = may?.effects.length === 1 && may.effects[0].kind === 'pay' && may.effects[0].costs.length === 1 ? may.effects[0].costs[0] : null;
+    const goes = (xs: Effect[] | undefined) => (xs?.length === 1 && xs[0].kind === 'move' && (xs[0].what as ObjectSpec).quantifier === 'this' ? xs[0].to : null);
+    if (!may || !pay || pay.kind !== 'discard' || pay.amount !== 1 || goes(may.ifDo) !== 'battlefield' || goes(may.ifNot) !== 'graveyard') {
+      ctx.notes.push(`${name}: what it says happens instead of entering the battlefield is not done by the engine — do it by hand (614.1a)`);
+      return 'battlefield';
+    }
+    const spec = (pay.what ?? { quantifier: 'a', noun: 'card' }) as ObjectSpec;
+    const among = (table.players[seat]?.zones.hand ?? []).filter((x) => {
+      const o = x !== iid ? objInfo(table, x) : null;
+      return !!o && fitsObject({ ...spec, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined }, o, { controller: seat, sourceIid: iid }) === true;
+    });
+    const a2 = among.length ? ctx.choose?.({ kind: 'choose_objects', seat, among, min: 0, max: 1, none: `Don't discard (${name} goes to the graveyard)`, text: `${who}: ${name} would enter the battlefield — discard ${revealWords(spec, true)} so it does? If you don't, it goes to the graveyard instead (614.1a)` }) : [];
+    if (a2 === undefined) { ctx.notes.push(`${name}: it entered; ${who} must discard ${revealWords(spec, true)} for it, or put it into the graveyard instead — do that by hand (614.1a)`); return 'battlefield'; }
+    const pick = (a2 as string[]).find((x) => among.includes(x));
+    if (pick) { first.push({ type: 'move', seat, iids: [pick], to: 'graveyard' }); return 'battlefield'; }
+    ctx.notes.push(`${name}: no ${revealWords(spec)} was discarded, so it is put into the graveyard instead of entering (614.1a)`);
+    return 'graveyard';
+  }
+  return 'battlefield';
 }
 
 /** Where a card that would move to `to` actually goes (graveyard "exile instead", the commander's choice). */
@@ -665,7 +747,7 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
  */
 export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
   const { table, overlay } = ctx.view;
-  const reps = activeReplacements(ctx.view, ctx.behaviourOf);
+  const reps = liveReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
   // The table as it was just before these permanents entered (worked out only when a rule needs it).
   let before: ReturnType<typeof charsFor> | null = null;
@@ -709,6 +791,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       if ((e.kind === 'enters_tapped' || e.kind === 'enters_untapped' || e.kind === 'enters_with_counters') && e.what && e.what.quantifier !== 'this' && entered.includes(r.sourceIid)) continue;
       if (e.kind === 'enters_tapped') {
         if (e.what ? covers(e.what, me, r) !== true : r.sourceIid !== iid) continue;
+        // (Already made to enter untapped by another permanent: nothing to pay or reveal for.)
+        if (untappedBy) continue;
         if (e.unless !== undefined) {
           const ok = evalCondition(e.unless, { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars });
           if (ok === true) continue;
@@ -739,7 +823,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       }
       // 723.3a: "enters prepared": the designation (its controller may cast a copy of its prepare spell, 723.3c).
       if (e.kind === 'enters_prepared' && r.sourceIid === iid) out.push({ type: 'choose', seat: c.controller, iid, key: 'prepared', value: '1' });
-      if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; untappedBy = r.sourceIid; break; }
+      // 616.1f: the other entry effects that still apply are applied too ("enters with counters" from another permanent).
+      if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; untappedBy ??= r.sourceIid; continue; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
         // 614.12: "… if you cast it from your hand", "if you do": judged as it enters, from the spell it was
         // (a permanent that wasn't cast — put onto the battlefield, a token — gets nothing).
@@ -755,9 +840,9 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         // 614.12: the number is fixed before the permanent is on the battlefield, so what the entering permanents'
         // own static abilities do to others (a lord raising that toughness) isn't counted yet.
         const n = typeof e.amount === 'number' ? e.amount : evalAmount(e.amount, e.what && r.sourceIid !== iid
-          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore() }
+          ? { table, overlay, controller: r.controller, sourceIid: r.sourceIid, context: { iid, player: c.controller }, memory: overlay.memory, infoOf: charsBefore(), enteringCast: me.isToken ? null : ctx.castOf?.[iid] ?? null }
           : { table, overlay, controller: c.controller, sourceIid: iid, memory: overlay.memory, infoOf: chars, ...(ctx.castOf?.[iid] ? { cast: copied && ctx.castOf[iid].x === undefined ? { ...ctx.castOf[iid], x: 0 } : ctx.castOf[iid] } : ctx.notCast?.includes(iid) ? { cast: { x: 0 } } : {}) });
-        if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${JSON.stringify(e.amount)} ${e.counter} counters — add them by hand`);
+        if (n === null) ctx.notes.push(`${nameOf(table, iid)}: enters with ${typeof e.amount === 'object' && 'manaSpentFrom' in e.amount ? `extra ${e.counter} counters, one for each mana ${groupWords({ ...e.amount.manaSpentFrom, quantifier: 'a' })} made that was spent to cast it (${nameOf(table, r.sourceIid)}): the engine can't tell how many` : `${JSON.stringify(e.amount)} ${e.counter} counters`} — add them by hand`);
         else if (n > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: e.counter, delta: n });
       }
       if (e.kind === 'as_enters_choose' && r.sourceIid === iid) {
@@ -829,7 +914,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
         // The copied object's own "except" values come along (707.3), then this effect's own.
         const inherited = overlay.copyExceptions?.[pick];
-        const ex = { ...(inherited ?? {}), ...(e.exceptions ?? {}) };
+        const ex = mergeCopyExceptions(inherited, e.exceptions);
         if (Object.keys(ex).length) ctx.overlayOut?.push({ type: 'copy_exceptions', iid, exceptions: ex });
         if (e.except && !e.exceptions) ctx.notes.push(`${nameOf(table, iid)}: copy "except ${e.except}" — apply that by hand`);
         // "… until end of turn": the engine turns it back when the time is over (rules/engine/turn.ts).
@@ -950,7 +1035,7 @@ export type DamageTarget = { seat: SeatId } | { iid: string };
 export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: number, combat: boolean, ctx: ReplaceCtx): number {
   if (amount <= 0) return 0;
   const { table, overlay } = ctx.view;
-  const reps = activeReplacements(ctx.view, ctx.behaviourOf);
+  const reps = liveReplacements(ctx.view, ctx.behaviourOf);
   const chars = charsFor(ctx.view, ctx.behaviourOf);
   const victim = 'seat' in to ? null : chars(to.iid);
   const affected = 'seat' in to ? to.seat : victim?.controller ?? source.controller;
@@ -1001,6 +1086,13 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
       else steps.push({ label: `${nameOf(table, r.sourceIid)} (at least ${floor})`, apply: (n) => (n > 0 && n < floor ? floor : n) });
       continue;
     }
+    if (e.plusAmount !== undefined) {
+      // "That much damage plus X, where X is this creature's power" (614.1a): X as it is now (never less than nothing, 107.1b).
+      const more = evalAmount(e.plusAmount, { table, overlay, controller: r.controller, sourceIid: r.sourceIid, infoOf: chars });
+      if (more === null) ctx.notes.push(`${nameOf(table, r.sourceIid)}: add its extra damage by hand`);
+      else if (more > 0) steps.push({ label: `${nameOf(table, r.sourceIid)} (+${more})`, id: r.sourceIid, apply: (n) => (n > 0 ? n + more : n) });
+      continue;
+    }
     steps.push(stepOf(r, table));
   }
   // "Until your next turn, damage dealt to that player or a permanent they control is doubled" (a resolved ability's effect).
@@ -1010,7 +1102,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     steps.push({ label: `${pe.source ?? 'an effect'} (×${pe.damageFactor})`, apply: (n) => (n <= 0 ? n : n * pe.damageFactor!) });
   }
   // "Combat damage that would be dealt by creatures you control can't be prevented" (Questing Beast, 615.12).
-  const unpreventable = activeStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
+  const unpreventable = liveStatics(ctx.view, ctx.behaviourOf).some((s) => s.effect.kind === 'cant' && ((combat && s.effect.action === 'have_combat_damage_prevented')
     // "Damage can't be prevented this turn" (615.12): combat or not, from any source (or the sources it names).
     || s.effect.action === 'have_damage_prevented')
     && (!s.effect.what || covers(s.effect.what, source as ObjInfo, s) === true));
@@ -1031,36 +1123,54 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
   }
   // 702.16e: damage from a source with the quality a permanent or player has protection from is prevented
   // (prevention: "can't be prevented" damage gets through, 615.12).
+  let shielded = false;
   if (!unpreventable) {
     const src = sourceOf(source as ObjInfo);
     const hit = 'seat' in to
       ? qualityHit(playerQualities(ctx.view, ctx.behaviourOf, to.seat), src, to.seat)
       : victim ? qualityHit(permanentQualities(ctx.view, victim.keywords, to.iid, 'protection', { behaviourOf: ctx.behaviourOf, chars }), src, victim.controller) : null;
     if (hit) {
+      // One more prevention effect (616.1): another one the affected player would rather apply first ("… and you
+      // gain that much life") may take the damage; then protection has nothing left to prevent.
       const whom = 'seat' in to ? table.players[to.seat]?.name ?? 'that player' : nameOf(table, to.iid);
-      ctx.notes.push(`${whom} has protection from ${qualityWords(hit)}: ${amount} damage from ${(source as ObjInfo).name || 'that source'} is prevented (702.16e)`);
-      return 0;
+      shielded = true;
+      steps.push({ label: `protection from ${qualityWords(hit)}`, apply: () => 0, used: (prevented) => { ctx.notes.push(`${whom} has protection from ${qualityWords(hit)}: ${prevented} damage from ${(source as ObjInfo).name || 'that source'} is prevented (702.16e)`); } });
     }
   }
   for (const x of unpreventable ? [] : overlay.effects ?? []) {
-    if (x.kind !== 'prevent') continue;
-    if ((x.combatOnly && !combat) || (x.noncombatOnly && combat)) continue;
-    if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) continue;
-    if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) continue;
-    if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) continue;
-    if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) continue;
+    if (x.kind !== 'prevent' || !preventFits(x, source, to, combat, affected)) continue;
     if (x.once) {
       // "The next time …": one event only. What it prevents is the damage as the effects ordered before it leave it (616.1).
-      if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
+      if (!ctx.used || ctx.used.some((u) => u.seq === x.seq)) { if (!ctx.used && !shielded) ctx.notes.push('A "next time" prevention shield applies here: prevent that damage by hand'); continue; }
       const used = ctx.used;
       steps.push({ label: `${x.sourceName ?? x.reflect ?? 'A prevention effect'} (prevent it this once)`, apply: () => 0, gain: x.reflect ? 1 : -1, used: (prevented) => { used.push({ seq: x.seq, amount: prevented, by: x.by ?? affected, ...(x.reflect ? { reflect: { name: x.reflect, toSeat: source.controller } } : {}) }); } });
       continue;
     }
     const all = x.amount === 'all' || x.amount === undefined;
     if (all && !x.then?.length) { steps.push({ label: 'a prevention effect', apply: () => 0 }); continue; }
-    steps.push(shield({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, (x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') }));
+    const cap = ctx.shieldCap?.[x.seq];
+    steps.push(shield({ all, seq: x.seq, ...(all ? {} : { left: Math.max(0, Math.min((x.amount as number) - (ctx.shieldUsed?.[x.seq] ?? 0), cap ?? Infinity)) }), ...(x.then?.length ? { then: x.then } : {}), controller: x.by ?? affected, source: x.source ?? null, sourceName: x.sourceName ?? (x.source ? nameOf(table, x.source) : 'A prevention effect') }));
   }
   return ordered(amount, steps, affected, `${amount} damage to ${'seat' in to ? table.players[to.seat]?.name : nameOf(table, to.iid)}`, 'min', ctx);
+}
+
+/** Whether a prevention effect a resolved spell set up covers this damage (its kind, whom it is dealt to, its source). */
+function preventFits(x: PreventEffect, source: Chars | ObjInfo, to: DamageTarget, combat: boolean, affected: SeatId): boolean {
+  if ((x.combatOnly && !combat) || (x.noncombatOnly && combat)) return false;
+  if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) return false;
+  if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) return false;
+  if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) return false;
+  if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) return false;
+  return true;
+}
+
+/**
+ * The shields with a number ("prevent the next 3 damage", 615.7) that would prevent damage from `source` to `to`:
+ * their `seq`, how much is left of each, and what each is called.
+ */
+export function numberedShields(view: EngineView, source: Chars | ObjInfo, to: DamageTarget, combat: boolean, affected: SeatId, used: Record<number, number> = {}): { seq: number; left: number; name: string }[] {
+  return (view.overlay.effects ?? []).flatMap((x) => (x.kind === 'prevent' && !x.once && typeof x.amount === 'number' && preventFits(x, source, to, combat, affected)
+    ? [{ seq: x.seq, left: Math.max(0, x.amount - (used[x.seq] ?? 0)), name: x.sourceName ?? (x.source ? nameOf(view.table, x.source) : 'A prevention effect') }] : []));
 }
 
 /** A one-shot prevention effect from a resolving spell ("prevent all combat damage that would be dealt this turn"). */

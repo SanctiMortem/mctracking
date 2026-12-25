@@ -1222,6 +1222,7 @@
          ]
         }
        },
+       "conditionOnTrigger": true,
        "effects": [
         {
          "kind": "copy_spell",
@@ -1258,7 +1259,7 @@
      }
     }
    ],
-   "notes": "Writers identical. \"While attacking\" rewritten from a controls-condition to the that_is form already used for \"as long as this is attacking\" (same meaning)."
+   "notes": "Writers identical. \"While attacking\" rewritten from a controls-condition to the that_is form already used for \"as long as this is attacking\" (same meaning). Judges 2026-12-24: the condition is part of the trigger event, not an intervening \"if\": checked only as it triggers (603.4)."
   },
   "9e43805d-3576-47d4-9331-524869ab99d0": {
    "name": "Flamewake Phoenix",

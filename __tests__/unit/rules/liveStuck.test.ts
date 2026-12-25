@@ -56,6 +56,26 @@ describe('the engine never locks up the table', () => {
     expect(g.refusal({ kind: 'resume', seat: 0 })).toBe('The rules engine is running');
   });
 
+  it('J-119: a pile of triggers that takes too long pauses between two of them, and the next pass goes on', () => {
+    // How many are left on the stack after each step.
+    const play = () => {
+      const g = new LiveTable(CARDS, [['Healer', 'Bear'], ['Bear']]).put(0, 'Healer').act({ kind: 'start', flow: 'auto' });
+      const life = g.t.players[0].life;
+      const sizes: number[] = [];
+      g.act({ kind: 'manual', seat: 0, events: [{ type: 'token_create', seat: 0, def: { ...g.t.defs.Bear, id: 'token:bear' }, count: 6 }] });
+      sizes.push(g.snap.stack.items.length);
+      for (let k = 0; k < 20 && g.snap.stack.items.length; k++) { g.act({ kind: 'pass', seat: g.snap.stack.priority! }); sizes.push(g.snap.stack.items.length); }
+      expect(g.snap.stuck).toBeUndefined();
+      expect(g.t.players[0].life).toBe(life + 6);
+      return sizes;
+    };
+    expect(play()).toEqual([0]);
+    const was = BUDGET.pause;
+    BUDGET.pause = { active: 0, other: 0, answer: 0 };
+    // (The pause holds for the whole step: one trigger for each pass.)
+    try { expect(play()).toEqual([5, 4, 3, 2, 1, 0]); } finally { BUDGET.pause = was; }
+  });
+
   it('a question asked while a spell resolves can be skipped: the engine pauses, the players carry on', () => {
     const g = new LiveTable(CARDS, [['Loot', 'Bear']]).act({ kind: 'start' });
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Loot') });

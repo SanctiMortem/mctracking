@@ -7,6 +7,7 @@
  */
 import { publicName } from './faceDown';
 import { locate } from './core';
+import { isModalDfc } from '../rules/engine/halves';
 import type { LossReason, Step, TableEvent, TableState, ZoneId } from './types';
 
 const ZONE_NAMES: Record<ZoneId, string> = {
@@ -107,8 +108,13 @@ export function describe(before: TableState, event: TableEvent): string {
       // Turned face down (a morph cast from the hand): nobody else reads what it was.
       if (event.faceDown) return before.cards[event.iid]?.faceDown ? `Turned ${cardName(before, event.iid)} face down` : 'Turned a card face down';
       return `Turned ${cardName(before, event.iid)} face up`;
-    case 'transform':
+    case 'transform': {
+      // 712.9: a modal double-faced card played as its back face enters with that face up; it doesn't transform (701.27a). Named by the face, true either way.
+      const card = before.cards[event.iid];
+      const def = card ? before.defs[card.copyOf ?? card.defId] : undefined;
+      if (card && !card.faceDown && isModalDfc(def)) return `${cardName(before, event.iid)}: ${def!.faces![card.faceIndex === 0 ? 1 : 0].name} is face up`;
       return `Transformed ${cardName(before, event.iid)}`;
+    }
     case 'counter': {
       const sign = event.delta > 0 ? '+' : '−';
       return `${sign}${Math.abs(event.delta)} ${event.kind} on ${cardName(before, event.iid)}`;

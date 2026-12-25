@@ -14,6 +14,9 @@ import type { CardInstance, SeatId, TableState } from '@/game/types';
 export const defIdOf = (c: Pick<CardInstance, 'defId' | 'copyOf'> | undefined): string => (c ? c.copyOf ?? c.defId : '');
 import type { Amount, Comparison, ObjectSpec } from '../behaviour/types';
 
+/** One target of a spell, for what looks at them ("a spell that targets this creature"): a player, a permanent or card, or a spell or ability on the stack. */
+export interface SpellTarget { seat?: SeatId; obj?: ObjInfo; permanent?: boolean; onStack?: 'spell' | 'ability' }
+
 export interface ObjInfo {
   iid?: string;
   name?: string;
@@ -47,6 +50,8 @@ export interface ObjInfo {
   attackedThisTurn?: boolean;
   /** For a card in a library: where it is. */
   libraryPosition?: 'top' | 'bottom' | 'middle';
+  /** For a spell being cast: what it targets (601.2c); absent: not known (yet). */
+  targets?: SpellTarget[];
   /** For a spell: the zone it was cast from. */
   castFrom?: string;
   /** Its mana cost has {X} in it. */
@@ -166,6 +171,8 @@ const HANDLED = new Set([
   'min', 'countAmount',
   // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
   'shareCreatureType', 'totalManaValue', 'differentNames', 'totalPower', 'oneOfEach',
+  // "a spell that targets …": judged when the caller knows the spell's targets.
+  'targets',
 ]);
 
 /** The filters fitsObject can judge (given the information), for callers that pass only those on. */
@@ -214,6 +221,20 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     default: break;
   }
   if (spec.notThis && obj.iid && obj.iid === p.sourceIid) return false;
+  if (spec.targets) {
+    if (!obj.targets) return dunno('what it targets');
+    const want = spec.targets;
+    let unsure = false;
+    const hit = obj.targets.some((t) => {
+      if (t.seat !== undefined) return want.orPlayer === 'any' || (want.orPlayer === 'you' && t.seat === p.controller) || (want.orPlayer === 'opponent' && t.seat !== p.controller);
+      const stack = want.noun === 'spell' || want.noun === 'ability' || want.noun === 'spell_or_ability';
+      if (!t.obj || (stack ? !t.onStack || (want.noun !== 'spell_or_ability' && want.noun !== t.onStack) : !t.permanent)) return false;
+      const fit = fitsObject({ ...want, quantifier: want.quantifier === 'this' ? 'this' : 'a', noun: undefined, zone: undefined, orPlayer: undefined }, t.obj, p);
+      if (fit === null) unsure = true;
+      return fit === true;
+    });
+    if (!hit) return unsure ? null : false;
+  }
   if (spec.notThat && obj.iid && obj.iid === p.thatIid) return false;
   const { types, subtypes } = splitType(obj.typeLine);
   const has = (t: string) => types.includes(t.toLowerCase()) || subtypes.includes(t.toLowerCase());

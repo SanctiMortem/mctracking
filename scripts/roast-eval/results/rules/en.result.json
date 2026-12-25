@@ -1,0 +1,129 @@
+[
+ {
+  "id": "commander-dies-trigger-en",
+  "expected": "table_wrong",
+  "known_answer": "The commander does go to the graveyard, so it dies and Blood Artist triggers; moving to the command zone is a later state-based action (903.9a).",
+  "ok": true,
+  "question": "Maya's commander creature is destroyed and she moves it to the command zone. Does Priya's Blood Artist trigger?",
+  "outcome": "No trigger: a commander going to the command zone did not die.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Blood Artist should have triggered: target player loses 1 life and Priya gains 1, even though Maya then moved the commander to the command zone.",
+   "explanation": "Priya had it right. A destroyed commander really goes to the graveyard first, and that is all \"dies\" means. Only afterwards may its owner move it from the graveyard to the command zone, so Maya's move does not undo the death. The option to go to the command zone instead only covers a commander headed for a hand or library.",
+   "rules": [
+    "903.9a",
+    "700.4",
+    "701.8a",
+    "704.6d"
+   ],
+   "cards": [
+    "Blood Artist"
+   ],
+   "confidence": 0.97,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "trample-deathtouch-en",
+  "expected": "table_wrong",
+  "known_answer": "With deathtouch 1 damage is lethal, so 1 to the blocker and 4 may trample over (702.2c, 702.19b).",
+  "ok": true,
+  "question": "Dev attacks with a 5/5 that has trample and deathtouch and Maya blocks with a 4/4. How much can trample over to Maya?",
+  "outcome": "One damage went through; four had to be assigned to the 4/4.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Dev could assign 1 damage to the 4/4 and the other 4 to Maya.",
+   "explanation": "Dev had it right. A trampling attacker only has to assign lethal damage to its blocker before the rest can go to the player. Because the attacker also has deathtouch, a single point counts as lethal, whatever the blocker's toughness. Maya's count of four would only apply without deathtouch.",
+   "rules": [
+    "702.19b",
+    "702.2c",
+    "510.1a"
+   ],
+   "cards": [],
+   "confidence": 0.96,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "trample-blocker-gone-en",
+  "expected": "table_right",
+  "known_answer": "With no creature left blocking, a blocked trampler assigns all its damage to the player (702.19d).",
+  "ok": true,
+  "question": "Dev's 6/6 trampler is blocked, then the blocker is sacrificed before damage. Is any damage dealt to the defending player?",
+  "outcome": "All six went to the defending player.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "All 6 damage goes to the defending player, as the table played it.",
+   "explanation": "The attacker stays blocked even after its blocker is gone, and a normal blocked creature would then deal no damage. Trample is the exception: with no blocker left when damage is assigned, everything goes to the player being attacked. The table played it correctly.",
+   "rules": [
+    "702.19d",
+    "509.1h",
+    "506.4",
+    "510.1c"
+   ],
+   "cards": [],
+   "confidence": 0.97,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "commander-damage-partners-en",
+  "expected": "table_wrong",
+  "known_answer": "21 combat damage must come from the same commander; 12 and 10 from two partners is not a loss (903.10a / 704.6c).",
+  "ok": true,
+  "question": "Sam has taken 12 combat damage from one of Alex's partner commanders and 10 from the other, and still has 9 life. Is Sam out?",
+  "outcome": "Sam was out with 22 commander damage.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Sam should have stayed in the game at 9 life, with 12 and 10 commander damage tracked separately.",
+   "explanation": "Sam had it right. The 21 combat damage has to come from one and the same commander, and partner commanders are counted separately. With 12 from one and 10 from the other, neither reached 21, and Sam still had 9 life. Alex's total of 22 does not matter.",
+   "rules": [
+    "702.124d",
+    "903.10a",
+    "704.6c"
+   ],
+   "cards": [],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "sacrifice-cost-en",
+  "expected": "unsettled",
+  "known_answer": "No: the sacrifice is a cost, paid while activating; no player has priority until the ability is on the stack, so the creature is already gone.",
+  "ok": true,
+  "question": "Nico activates an ability whose cost is sacrificing a creature. Can Carmen respond by killing that creature before it is sacrificed, so the ability cannot be activated?",
+  "outcome": "They never agreed; Carmen kept her removal spell.",
+  "ruling": {
+   "verdict": "unsettled",
+   "should": "Nico sacrifices the creature and the ability is activated; Carmen may respond only afterwards, when the creature is already gone.",
+   "explanation": "Nico had it right. Putting the ability on the stack and paying its cost are one process, and nobody gets priority in the middle of it. By the time Carmen can respond, the creature has already been sacrificed. Carmen can still respond to the ability itself, but killing that creature can no longer stop the activation.",
+   "rules": [
+    "602.2",
+    "602.2b",
+    "601.2h",
+    "117.3c"
+   ],
+   "cards": [],
+   "confidence": 0.95,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "too-vague-en",
+  "expected": "unconfirmed",
+  "known_answer": "Which enchantment and which trigger are unknown: cannot be confirmed.",
+  "ok": true,
+  "question": "Does Carmen's enchantment stop Nico's trigger?",
+  "outcome": "The trigger was allowed.",
+  "ruling": {
+   "verdict": "unconfirmed",
+   "should": "",
+   "explanation": "",
+   "rules": [],
+   "cards": [],
+   "confidence": 0,
+   "edition": "2026-11-06"
+  }
+ }
+]

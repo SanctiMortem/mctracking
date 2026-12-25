@@ -1,0 +1,25 @@
+{
+  "title": "Cliente asegura que su deuda ya prescribió; le cobran con intereses",
+  "roast": [
+    "Beto debía diez en la tiendita y juraba que ya no, porque el tendero había salido a comer. Así estuvo la noche. Rafiq of the Many le metió diez de daño de comandante de un solo golpe, y Beto sostuvo durante varios minutos que esa cuenta se borraba si Rafiq cambiaba de zona. No, Beto. El daño se le apunta a la carta, y la libreta del fiado no se borra porque bajen la cortina.",
+    "Lo bonito es que al tendero lo mandó a comer él. Beto le tiró Swords to Plowshares a Rafiq y de paso Lupita ganó tres vidas. O sea, no le pagó los diez, pero le dejó propina. Lupita volvió a lanzar a Rafiq, y Rafiq regresó descansado, con el lápiz en la oreja y la libreta abierta en la misma página.",
+    "Y miren que Beto traía con qué defenderse. Kaalia of the Vast bajó a Aurelia, the Warleader y luego a Balefire Dragon, puro invitado de lujo. ¿Y a quién le pegaron? A Toño, y luego a Memo. Beto jugó a la piñata con la venda puesta: les dio a dos invitados y la piñata, que se llamaba Lupita, ni se meció. Fue la única de la mesa que terminó la noche sin un rasguño.",
+    "Memo también vio el peligro y también se siguió de frente. Tenía a Muldrotha, the Gravetide lista para atacar, y le pegó seis a Beto, el mismo que ya traía diez de Rafiq encima. Eso es ver que asaltan a alguien en la combi y aprovechar para cobrarle el pasaje. Luego Rafiq volteó, le puso dieciocho a Memo, y Muldrotha, que vive de sacar cosas del panteón, vio la fila y mejor cerró temprano.",
+    "Toño jugó toda la partida en un minuto con cincuenta segundos. Su turno más largo duró treinta segundos: lo que tarda el del semáforo en limpiarte el parabrisas cuando ya le dijiste que no. Puso a Atla Palani, Nest Tender a cuidar huevos y no eclosionó ni uno. Eso no era un nido, era un cartón de huevo olvidado arriba del refri. Cuando cayó Beto, Toño se rindió, y los huevos siguen ahí, esperando a que alguien haga chilaquiles.",
+    "Lupita ganó con el método de la obra en la calle: uno trabaja y los demás miran. Rafiq picaba piedra solito, y Birds of Paradise y Noble Hierarch echaban porra recargados en la pala. Luego llegó Sublime Archangel, que es la ingeniera con casco nuevo, y todos miraron todavía más fuerte. Eso sí, hubo un turno de cinco minutos con veinte. Para mandar a uno solo a trabajar, Lupita hizo junta, minuta y pase de lista.",
+    "Y entonces volvió el tendero. Rafiq entró otra vez, le cargó dieciocho a Beto y sumó en voz alta: veintiocho. Beto cayó con seis de vida en la mano, como quien llega a la caja con efectivo y le dicen que ahí nomás aceptan otra cosa. Se discutió la deuda, se revisó la libreta y se cobró completa. En la tiendita ya hay letrero nuevo: hoy no se fía, mañana tampoco, y a Beto menos."
+  ],
+  "verdicts": [
+    {"player": "Memo", "verdict": "Tu único golpe con Muldrotha fue contra Beto mientras Lupita crecía al lado. Te pusiste a regar la maceta con el tinaco desbordándose."},
+    {"player": "Lupita", "verdict": "Siempre atacó Rafiq y nadie más, y con eso alcanzó. Llevaste a la Liguilla un equipo de un solo delantero y diez aguadores, y levantaste la copa."},
+    {"player": "Toño", "verdict": "Ningún turno tuyo pasó de treinta segundos y ningún huevo se abrió. Fuiste a la fiesta, dejaste la gelatina en la mesa y te despediste desde la puerta."},
+    {"player": "Beto", "verdict": "Defendiste con toda el alma que el daño de comandante se resetea, y ese daño te sacó. Le discutiste al árbitro el reglamento con la tarjeta roja ya en el aire."}
+  ],
+  "awards": [
+    {"award": "Cliente Distinguido del Fiado", "player": "Beto", "reason": "Quiso borrar diez de daño de comandante discutiendo, y Rafiq le cerró la cuenta en veintiocho."},
+    {"award": "Propina Incluida", "player": "Beto", "reason": "Exilió a Rafiq con Swords to Plowshares y le regaló tres vidas a la que iba a ganar."},
+    {"award": "Cartón de Huevo Sin Abrir", "player": "Toño", "reason": "Jugó a Atla Palani y no eclosionó ni un huevo: producto cerrado, con todo y etiqueta."},
+    {"award": "Cono Naranja de Obra Pública", "player": "Lupita", "reason": "Rafiq atacó solo toda la noche mientras el resto de su mesa miraba y le daba ánimos."},
+    {"award": "Cobrador de la Ruta Equivocada", "player": "Memo", "reason": "Le pegó seis a Beto con Muldrotha y a Lupita no le cobró ni la bajada."}
+  ]
+}

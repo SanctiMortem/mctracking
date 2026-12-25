@@ -44,6 +44,8 @@ export class Referee {
   private landsThisTurn = new Map<SeatId, number>();
   private turnSeen = -1;
   private drewThisTurn = new Set<SeatId>();
+  /** The draw step happened this turn (614.10: a skipped one never does, and no draw is owed). */
+  private drawStepSeen = false;
   /** Permanents the untap step rightly left tapped (exerted, stunned). */
   private keptTapped = new Set<string>();
   private handAtTurnStart = new Map<SeatId, number>();
@@ -131,6 +133,7 @@ export class Referee {
       this.landsThisTurn.clear();
       this.spokenThisTurn.clear();
       this.drewThisTurn.clear();
+      this.drawStepSeen = false;
       for (const p of after.players) this.handAtTurnStart.set(p.seat, p.zones.hand.length);
     }
     if (e.type === 'reveal') e.iids.forEach((i) => { this.revealed.add(i); if (before.cards[i]) this.revealedNames.add(`${before.cards[i].owner}:${this.nameOf(before, i)}`); });
@@ -151,11 +154,13 @@ export class Referee {
       if (n > 1 && !allowed) this.flag(after, 'land-drop', `${after.players[e.seat].name} played land #${n} this turn (305.2): ${e.iids.map((i) => this.nameOf(before, i)).join(', ')}`);
       if (e.seat !== after.activeSeat) this.flag(after, 'land-drop', `${after.players[e.seat].name} played a land on another player's turn (305.1)`);
     }
+    if (e.type === 'step' && e.step === 'draw') this.drawStepSeen = true;
     if (e.type === 'draw' && after.step === 'draw' && e.seat === after.activeSeat) this.drewThisTurn.add(e.seat);
     if (e.type === 'step' && e.step === 'main1' && after.turn > 0) {
       // 504.1: the active player draws in their draw step (no first-turn skip in multiplayer, 103.8c).
       // 103.8a: in a two-player game the player who goes first skips the draw of their first turn.
-      if (!this.drewThisTurn.has(after.activeSeat) && !(after.players.length === 2 && after.turn === 1)) this.flag(after, 'turn-draw', `${after.players[after.activeSeat].name} reached main 1 of turn ${after.turn} without a draw-step draw (504.1, 103.8)`);
+      // 614.10: a skipped draw step (Necropotence) never happened: nothing was owed in it.
+      if (this.drawStepSeen && !this.drewThisTurn.has(after.activeSeat) && !(after.players.length === 2 && after.turn === 1)) this.flag(after, 'turn-draw', `${after.players[after.activeSeat].name} reached main 1 of turn ${after.turn} without a draw-step draw (504.1, 103.8)`);
     }
     // 701.43a, 122.1d: an exerted permanent, or one with a stun counter, rightly stays tapped through this untap step
     // (the engine takes the exert note or the stun counter off as the step happens).
@@ -176,6 +181,8 @@ export class Referee {
       const fresh = newNotes(prior?.notes ?? [], s?.notes ?? []);
       for (const n of fresh) {
         if (/pay it by hand|doesn't cover/i.test(n)) this.flag(after, 'mana-unpaid', n);
+        // The 104.4b note asks the players to agree on a draw: a judge's call, not something the engine can't do.
+        if (/^This may be a loop:/.test(n)) { this.flag(after, 'loop-warning', n); continue; }
         if (/by hand|do it by hand|engine (can't|cannot|doesn't)|not understood|left to the players/i.test(n)) this.flag(after, 'engine-gap', n);
         // A card the engine has no usable behaviour for (no record, a waiting-list card, unread pieces): counted apart.
         if (/the engine doesn't know (this card|part of this card)/i.test(n)) this.flag(after, 'unknown-card', n);
@@ -304,8 +311,9 @@ export class Referee {
           if (dmg > 0 && dmg >= tough && tough > 0 && !ch.keywords.includes('indestructible')) this.flag(t, 'sba', `${this.nameOf(t, iid)} has ${dmg} damage on toughness ${tough} and is still on the battlefield (704.5g)`);
           if (s.overlay.deathtouch[iid] && !ch.keywords.includes('indestructible')) this.flag(t, 'sba', `${this.nameOf(t, iid)} was dealt deathtouch damage and is still on the battlefield (704.5h)`);
         }
-        if (/\bLegendary\b/.test(ch.typeLine ?? '') && c.controller === p.seat) {
-          const n = this.nameOf(t, iid);
+        // 704.5j compares the names they have now: a copy has the copied name (707.2), a face-down one none (708.2).
+        if (/\bLegendary\b/.test(ch.typeLine ?? '') && c.controller === p.seat && ch.name) {
+          const n = ch.name;
           legends.set(n, [...(legends.get(n) ?? []), iid]);
         }
         // An Aura with "enchant player" (303.4, a Curse) is attached to a player: remembered on it as its chosen player.

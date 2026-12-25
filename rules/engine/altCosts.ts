@@ -11,7 +11,7 @@ import { evalCondition } from './conditions';
 import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
 import { freeCast, grantedAltCosts, tableRules } from './restrictions';
-import { activeStatics } from './statics';
+import { liveStatics } from './statics';
 import { fitsObject, hasType, objInfo } from './objects';
 import { charsFor } from './characteristics';
 import { castsThisTurn } from '../stack/triggers';
@@ -84,7 +84,7 @@ export function bestowFromGraveyard(behaviourOf: BehaviourOf, defId: string): bo
 }
 
 /** 702.34a, 702.127c, 702.146: cast this way, the card is exiled if it would leave the stack (resolving as a non-permanent, or countered). */
-export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start';
+export const exiledAfter = (cast: CastInfo | undefined): boolean => cast?.alt === 'flashback' || cast?.alt === 'aftermath' || cast?.alt === 'jump-start' || !!cast?.exileAfter;
 
 /** The number of time counters an impending permanent enters with (702.176a), from its keyword. */
 export function impendingCounters(behaviourOf: BehaviourOf, defId: string): number {
@@ -202,7 +202,7 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   const def = view.table.defs[card.copyOf ?? card.defId];
   if (view.table.players[seat]?.zones.graveyard.includes(iid) && def?.manaCost) {
     const me = objInfo(view.table, iid);
-    for (const s of activeStatics(view, behaviourOf)) {
+    for (const s of liveStatics(view, behaviourOf)) {
       const e = s.effect;
       if (e.kind !== 'grant_all' || e.what.zone !== 'graveyard' || e.keywordCost !== 'its_mana_cost' || s.controller !== seat || !me) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
@@ -219,7 +219,7 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   // (702.185a). Judged on the card as it is in the hand (its types, its colours).
   if (view.table.players[seat]?.zones.hand.includes(iid)) {
     const me = objInfo(view.table, iid);
-    for (const s of me ? activeStatics(view, behaviourOf) : []) {
+    for (const s of me ? liveStatics(view, behaviourOf) : []) {
       const e = s.effect;
       if (e.kind !== 'grant_all' || e.what.zone !== 'hand' || s.controller !== seat || !e.abilities?.length) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
@@ -234,7 +234,7 @@ export function altCosts(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   // its mana cost": the card in the hand (or command zone) is judged as the spell it would be.
   if (def?.manaCost && (view.table.players[seat]?.zones.hand.includes(iid) || view.table.players[seat]?.zones.command.includes(iid))) {
     const me = objInfo(view.table, iid);
-    for (const s of me ? activeStatics(view, behaviourOf) : []) {
+    for (const s of me ? liveStatics(view, behaviourOf) : []) {
       const e = s.effect;
       if (e.kind !== 'grant_all' || e.what.noun !== 'spell' || e.keywordCost !== 'its_mana_cost' || s.controller !== seat || !e.keywords.some((k) => k.toLowerCase() === 'blitz')) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;

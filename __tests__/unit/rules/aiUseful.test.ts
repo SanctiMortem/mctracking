@@ -181,7 +181,7 @@ describe('the computer pays only for effects that do something', () => {
     expect(g.snap.pending?.seat).toBe(0);
     const a = decide(g, p) as Extract<RulesAction, { kind: 'answer' }>;
     expect(a).toMatchObject({ kind: 'answer', answer: false });
-    expect(p.why).toMatch(/^no \(/);
+    expect(p.why).toMatch(/^don.t pay \{1\} \(/); // (the question is a payment now)
   });
 
   it('a {1},{T}: draw artifact with an empty library is not activated', () => {

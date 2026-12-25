@@ -103,9 +103,9 @@ describe('"as long as your devotion to white is less than five, this isn\'t a cr
     const [god] = g.field('Sungod');
     g.act({ kind: 'start' });
     // {3}{W}: devotion 1 (an opponent's permanents don't count): an indestructible enchantment, not a creature.
-    expect(chars(g, god)?.typeLine).toBe('Legendary Enchantment — God');
+    expect(chars(g, god)?.typeLine).toBe('Legendary Enchantment'); // 205.1a: not a creature, so no God (judges layers-06)
     g.put(0, 'Pilgrim');
-    expect(chars(g, god)?.typeLine).toBe('Legendary Enchantment — God'); // 3
+    expect(chars(g, god)?.typeLine).toBe('Legendary Enchantment'); // 3
     g.put(0, 'Hybrid'); // {G/W}{W}: two more
     expect(chars(g, god)?.typeLine).toBe('Legendary Enchantment Creature — God');
     expect(chars(g, god)?.power).toBe(5);

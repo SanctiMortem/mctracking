@@ -25,7 +25,14 @@ export class EngineStuck extends Error {
  * Half of it is well over All Will Be One with 120 triggers (14,520) and every recorded ordinary turn (under 16,000);
  * a Scute Swarm landing on 156 to 529 permanents takes six steps instead of one of 14 seconds. A script that raises `ms` so nothing is cut short raises this too.
  */
-export const BUDGET = { rounds: 20000, ms: 8000, work: 50000 };
+export const BUDGET = {
+  rounds: 20000, ms: 8000, work: 50000,
+  /**
+   * 117.4: at which share a long pile of triggers stops between two of them, with priority given as usual: to the
+   * active player, to another player, and while an answer already given is still to be used further on.
+   */
+  pause: { active: 0.5, other: 0.7, answer: 0.9 },
+};
 
 interface Budget { from: number; deadline: number; rounds: Map<string, number>; checks: number; limit: number; work: number }
 let active: Budget | null = null;

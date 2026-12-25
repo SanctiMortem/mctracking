@@ -1,0 +1,56 @@
+{
+  "title": "Gabo sacrificó sus kobolds y el que se murió fue Gabo",
+  "roast": [
+    "Gabo sacrificó a sus propios kobolds con el Blood Artist de Salomon enfrente y Teysa Karlov cobrando doble. Dieciséis de vida. No se los quitó un rival, no se los quitó un ataque: se los quitó Gabo, kobold por kobold, viendo bajar el contador y diciendo que venga el siguiente. Y todo para inflar a Prossh y pegarle trece a Salomon, que acababa de ganar dieciséis con el chistecito. No manches, Gabo: atacaste a alguien y lo dejaste más sano que antes.",
+    "Aparte, ese Prossh ya traía historial. La primera vez, Salomon le aventó Path to Exile. Gabo sacó Heroic Intervention, muy heroico él, y Faisan se lo apagó con Swan Song. Saldo de la operación: se fue el dragón, se fue el hechizo y Gabo se quedó con un pájaro. Bajó la carta más temible de su mazo y terminó atacando a Salomon con una paloma por dos. Fue el ataque más rentable de su noche.",
+    "Faisan, tú gastaste tu Swan Song en hacerle el mandado a Salomon. Salomon puso el Path, tú pusiste la escolta y a ti no te tocó ni el pájaro. Después de eso, Raff Capashen, Intangible Virtue, Murmuring Mystic y un Rhystic Study, y ni un solo punto de daño a nadie en ocho turnos. Tu turno más largo duró 33 segundos. Con razón: no hacer nada es rapidísimo. Gabo tardó 2 minutos 40 en un solo turno, casi lo que tú jugaste en toda la partida, y por lo menos él sí logró matar a alguien. A Gabo, pero a alguien.",
+    "Salomon armó la funeraria perfecta: Teysa, Blood Artist, Gray Merchant of Asphodel. ¿Y quién le llevó los muertos? Gabo, a domicilio. Dieciséis de vida regalados, nueve más del Gray Merchant, y con todo ese colchón Salomon hizo lo impensable: se rindió. Güey, te hicieron una transfusión completa y pediste la cuenta. Ese mazo vive de que las cosas se mueran, y lo último que sacrificó fue la partida.",
+    "Y luego está Rulo, el campeón, cuyo gran plan maestro fue voltear la carta de arriba y ver qué salía. Salió Force of Will: cinco a cada quien. Salió Sol Ring: uno, qué miedo. Salió Brainstorm: uno, aplausos de nadie. Hasta que salió Draco, dieciséis a toda la mesa, una carta que Rulo ni siquiera tuvo que lanzar. Yuriko pegaba de a uno. Rulo no ganó una partida de Magic, ganó una rifa, y encima mandó Cyclonic Rift para que nadie le estorbara mientras raspaba el boleto.",
+    "Lo más triste es que el Draco le cayó a un Gabo que ya venía en las últimas por mano propia. Rulo llegó a rematar una escena del crimen donde la víctima, el sospechoso y el arma eran Gabo. Tres veces lanzó a Prossh: una se la exiliaron, otra le duró hasta el Cyclonic Rift y la tercera lo usó para desangrarse él solito. Los kobolds de Kher Keep murieron por su señor. Su señor murió por los kobolds. Y el pájaro, el triste pájaro que le regaló Faisan, fue el empleado del mes."
+  ],
+  "verdicts": [
+    {
+      "player": "Gabo",
+      "verdict": "Sacrificó kobolds frente a un Blood Artist duplicado y pagó dieciséis de vida para pegarle trece al mismo que se los estaba cobrando. Aquí yace Gabo: lo mataron sus kobolds, el Draco nomás firmó el acta."
+    },
+    {
+      "player": "Faisan",
+      "verdict": "Quemó Swan Song para que el Path to Exile de Salomon llegara a gusto, y le pagó a Gabo con un pájaro que hizo más daño que todo el mazo de Faisan. Aquí yace Faisan: ocho turnos, cero daño, nadie notó el cambio."
+    },
+    {
+      "player": "Salomon",
+      "verdict": "Se rindió después de que Gabo le donara dieciséis de vida en una sola matanza. Aquí yace Salomon: le regalaron la sangre y devolvió el cuerpo."
+    },
+    {
+      "player": "Rulo",
+      "verdict": "Le confió la partida entera a la carta de arriba, y la carta de arriba le contestó con Sol Ring y Brainstorm antes de compadecerse con Draco. Aquí yace el mérito de Rulo: ganó el Draco, él nomás lo volteó."
+    }
+  ],
+  "awards": [
+    {
+      "award": "Premio Autogol de Kher Keep",
+      "player": "Gabo",
+      "reason": "Dieciséis de vida perdidos por sacrificar a sus propios kobolds, con Salomon cobrando cada funeral."
+    },
+    {
+      "award": "Medalla al Guardaespaldas Ajeno",
+      "player": "Faisan",
+      "reason": "Usó Swan Song para proteger el Path to Exile de Salomon y encima le puso mascota a Gabo."
+    },
+    {
+      "award": "Trofeo Toalla de Oro",
+      "player": "Salomon",
+      "reason": "Ganó dieciséis de vida con Blood Artist y nueve con Gray Merchant of Asphodel, y aun así entregó las cartas."
+    },
+    {
+      "award": "Premio Rasca y Gana",
+      "player": "Rulo",
+      "reason": "Dieciséis a cada rival con un Draco que nunca lanzó, nomás se asomó a ver."
+    },
+    {
+      "award": "Copa Dos Cuarenta",
+      "player": "Gabo",
+      "reason": "El turno más largo de la mesa, 2 minutos 40 segundos, para ser el primer eliminado."
+    }
+  ]
+}

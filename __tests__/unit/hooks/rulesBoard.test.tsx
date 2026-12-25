@@ -65,7 +65,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
   fireEvent.press(screen.getByText('Resolve'));
   // The question's sheet, and under it the bar that brings it back if it is ever lost.
-  expect(screen.getAllByText(/scry 1/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/scry 1/i).length).toBeGreaterThan(0);
   expect(screen.getByTestId('call-answer')).toBeTruthy();
   // The card menu closed on Cast a moment ago: the question waits for that close to settle (A-14, sheetSettle.ts).
   const done = await screen.findByText('Done', {}, { timeout: 2000 });
@@ -148,7 +148,7 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   expect(screen.getByText('Stack · 1 ›')).toBeTruthy();
 });
 
-it('engine on: a tap opens the card; a long-press taps it, asking which {T} ability first', () => {
+it('engine on: one tap on a basic land taps it for mana; a long press opens it', () => {
   const FOREST = card('Forest', 'Basic Land — Forest', '({T}: Add {G}.)');
   const fdeck: TableDeck = { deckId: 'f', name: 'F', commanders: [], library: [{ def: FOREST, quantity: 40 }] };
   render(<GoldfishTable deck={fdeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [FOREST] }], {})} />);
@@ -159,15 +159,12 @@ it('engine on: a tap opens the card; a long-press taps it, asking which {T} abil
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Play land'));
   const land = screen.getAllByTestId(/^card-/)[0];
-  // A plain tap opens it (the focus panel), without tapping it.
+  // A basic land: one tap taps it for its mana (nobody needs to read it); a long press opens it.
   fireEvent.press(land);
-  expect(screen.getAllByTestId(/^focus-more-/)).toHaveLength(1);
-  expect(screen.queryByText('Just tap')).toBeNull();
-  // A long-press asks: just tap, or its mana ability.
-  fireEvent(land, 'longPress');
-  expect(screen.getByText('Just tap')).toBeTruthy();
-  fireEvent.press(screen.getByText('{T}: Add {G}'));
+  expect(screen.queryAllByTestId(/^focus-more-/)).toHaveLength(0);
   expect(screen.getByLabelText('Floating mana G')).toBeTruthy();
+  fireEvent(screen.getAllByTestId(/^card-/)[0], 'longPress');
+  expect(screen.getAllByTestId(/^focus-more-/)).toHaveLength(1);
 });
 
 it('auto-pass: with nothing anyone can do, Next step in main 1 skips combat to main 2', () => {

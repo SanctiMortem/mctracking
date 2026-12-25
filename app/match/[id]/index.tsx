@@ -6,6 +6,7 @@
  *
  * HIST-003 (EPIC-04)
  */
+import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -14,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
 import { NarrationCause, NarrationRecap, causeLabel, useNarration } from '@/components/labs/MatchNarration';
+import { FixSheet, type FixTarget } from '@/components/labs/FixSheet';
+import { WhatHappened } from '@/components/labs/WhatHappened';
 import { RecapPipelineCard } from '@/components/recording/RecapPipelineCard';
 import { EventLogItem } from '@/components/tracker/EventLogItem';
 import { ParticipantResultRow } from '@/components/match/ParticipantResultRow';
@@ -82,6 +85,8 @@ export default function MatchDetailScreen() {
   const { data, loading, error } = useMatchDetail(id);
   // LABS: AI recap + per-event causes. Empty unless Labs is on and the match has one.
   const { narration, causes, review, reload: reloadNarration } = useNarration(id);
+  // LABS: fixing who caused a log entry opens the same sheet as "What happened".
+  const [causeFix, setCauseFix] = useState<FixTarget | null>(null);
 
   if (loading) {
     return (
@@ -106,8 +111,20 @@ export default function MatchDetailScreen() {
   // LABS: the log entries that have a visible cause, as the roast is told them.
   const roastLog = formattedEvents.flatMap((e) => {
     const cause = causes.get(e.id);
-    return cause && !e.isUndone ? [{ description: e.description, cause: causeLabel(cause) }] : [];
+    return cause && !e.isUndone ? [{ description: e.description, cause: causeLabel(cause), event_id: e.id }] : [];
   });
+  // LABS: what the roast knows about each seat (deck, result, turn times).
+  const roastSeats = participations.map((p) => ({
+    player: p.player.name,
+    deck: p.deck.name,
+    commander: [p.commander.name, p.commander2?.name].filter(Boolean).join(' + '),
+    result: winner?.id === p.id ? 'winner' : null,
+    turns: turnTimes[p.id]?.turns,
+    longestTurnSeconds: turnTimes[p.id]?.longestSeconds,
+    totalTurnSeconds: turnTimes[p.id]?.totalSeconds,
+  }));
+  const seatNames = participations.map((p) => p.player.name);
+  const canFixCauses = !!narration?.can_review && !!narration.corrections_available && !review.busy;
   const sc = statusConfig(match.status, t, theme);
   const oc = outcomeLabelConfig(outcome, t, theme);
 
@@ -219,7 +236,23 @@ export default function MatchDetailScreen() {
             {/* M2: the recording phone turns its audio into a draft here (resumable). */}
             <RecapPipelineCard matchId={id} matchStatus={match.status} onDraftReady={reloadNarration} />
 
-            <NarrationRecap narration={narration} review={review} log={roastLog} />
+            <NarrationRecap narration={narration} review={review} log={roastLog} seats={roastSeats} players={seatNames} />
+
+            <WhatHappened
+              narration={narration}
+              review={review}
+              players={seatNames}
+              log={roastLog}
+              onRoast={() => review.roast('short', roastLog, roastSeats)}
+            />
+            <FixSheet
+              target={causeFix}
+              onTarget={setCauseFix}
+              narration={narration}
+              players={seatNames}
+              review={review}
+              log={roastLog}
+            />
 
             {/* ── Event Log header ── */}
             <View style={styles.section}>
@@ -235,6 +268,11 @@ export default function MatchDetailScreen() {
             <NarrationCause
               cause={causes.get(item.id)}
               onFlag={narration?.can_review && !review.busy ? () => review.flag('event', item.id) : undefined}
+              onFix={
+                canFixCauses
+                  ? () => setCauseFix({ type: 'cause', eventId: item.id, description: item.description, cause: causes.get(item.id) })
+                  : undefined
+              }
             />
           </View>
         )}

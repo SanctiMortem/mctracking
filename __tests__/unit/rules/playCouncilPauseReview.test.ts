@@ -25,6 +25,9 @@ function board(n: number, more: string[] = []) {
   return g;
 }
 
+/** Play the Forest and pass once: who played a land has priority with the triggers on the stack (116.3). */
+const landfall = (g: LiveTable) => { g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') }); if (!g.question) g.act({ kind: 'pass', seat: s(g).stack.priority }); };
+
 const said = (g: LiveTable) => s(g).notes.filter((n) => /more on the stack/.test(n));
 
 describe('a pause in automatic passing', () => {
@@ -32,9 +35,9 @@ describe('a pause in automatic passing', () => {
   afterEach(() => { Date.now = real; });
   const slow = (ms: number) => { let now = real(); Date.now = () => (now += ms); };
   test('says it once a step, with the number that is left', () => {
-    const g = board(12);
+    const g = board(24);
     slow(400);
-    g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    landfall(g);
     expect(said(g)).toEqual([`${s(g).stack.items.length} more on the stack: pass to go on resolving`]);
     // A pass has automatic passing after it twice: the pause holds for the whole step.
     const before = s(g).stack.items.length;
@@ -50,10 +53,12 @@ describe('a pause in automatic passing', () => {
     const life = g.t.players[0].life;
     const ordering = () => /order your triggers/.test(g.question?.text ?? '');
     const answer = () => g.act({ kind: 'answer', seat: 0, answer: defaultAnswer(g.question!) });
+    const pass = () => g.act({ kind: 'pass', seat: s(g).stack.priority });
     // The land's triggers are put in order (the draw resolves last), then, resolving them, the two about the draw.
-    g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    landfall(g);
     expect(ordering()).toBe(true);
     answer();
+    pass();
     expect(ordering()).toBe(true);
     expect(s(g).pending?.kind).toBe('replay');
     // The step runs again from its start, slower now: the pause would come before the question.
@@ -80,7 +85,7 @@ describe('a pause without a clock: on the table server the time may stand still 
     const life = g.t.players[0].life;
     // 13 permanents with the Forest: five resolutions are 65, over half of 120.
     BUDGET.work = 120;
-    g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    landfall(g);
     expect(s(g).stack.items).toHaveLength(7);
     expect(said(g)).toEqual(['7 more on the stack: pass to go on resolving']);
     g.act({ kind: 'pass', seat: s(g).stack.priority });
@@ -97,10 +102,12 @@ describe('a pause without a clock: on the table server the time may stand still 
     const life = g.t.players[0].life;
     const ordering = () => /order your triggers/.test(g.question?.text ?? '');
     const answer = () => g.act({ kind: 'answer', seat: 0, answer: defaultAnswer(g.question!) });
+    const pass = () => g.act({ kind: 'pass', seat: s(g).stack.priority });
     // Seven resolutions of 10 permanents come before the second question; the eighth is past the half.
     BUDGET.work = 145;
-    g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    landfall(g);
     answer();
+    pass();
     expect(ordering()).toBe(true);
     answer();
     expect(said(g).length).toBeLessThanOrEqual(1);
@@ -115,7 +122,7 @@ describe('a pause without a clock: on the table server the time may stand still 
     expect(120 * 121).toBeLessThan(BUDGET.work / 2);
     const g = board(40);
     const life = g.t.players[0].life;
-    g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    landfall(g);
     expect(g.t.players[0].life).toBe(life + 40);
     expect(said(g)).toEqual([]);
   });
@@ -123,7 +130,7 @@ describe('a pause without a clock: on the table server the time may stand still 
   test('a script can switch it off', () => {
     const g = board(12);
     BUDGET.work = Infinity;
-    g.act({ kind: 'play_land', seat: 0, iid: g.hand('Forest') });
+    landfall(g);
     expect(s(g).stack.items).toHaveLength(0);
     expect(said(g)).toEqual([]);
   });

@@ -72,7 +72,7 @@ it('solo: a looping spell gets the engine stuck, not the phone; by hand goes on;
   // The board says so, with Try again.
   render(<TableBoard game={g()} deck={deck} onExit={() => {}} searchTokens={async () => []} rules={r()} />);
   expect(screen.getByText(r().stuck!)).toBeTruthy();
-  expect(screen.getByText('Try again')).toBeTruthy();
+  expect(screen.getByText('Turn on')).toBeTruthy();
   // By hand: the Bear onto the battlefield, and Next turn.
   act(() => { g().dispatch({ type: 'move', seat: 0, iids: [bear], to: 'battlefield' }); });
   expect(g().state.players[0].zones.battlefield).toContain(bear);

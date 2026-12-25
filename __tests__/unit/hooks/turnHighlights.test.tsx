@@ -56,21 +56,20 @@ describe('turn and priority highlights', () => {
   it("the mats: Gabo's in the turn colour, Ana's marked to act; both on one mat when it's the same player", () => {
     const g = twoSeats();
     render(<TableBoard game={gameOf(g)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} />);
-    expect(screen.getByLabelText("Gabo's board, their turn")).toBeTruthy();
+    expect(screen.getByLabelText('Your board, your turn')).toBeTruthy();
     expect(screen.getByLabelText("Ana's board, to act")).toBeTruthy();
     const h = new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' });
     render(<TableBoard game={gameOf(h)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} />);
-    expect(screen.getByLabelText("Gabo's board, their turn, to act")).toBeTruthy();
+    expect(screen.getByLabelText('Your board, your turn, you act now')).toBeTruthy();
   });
 
   it("the table says it in words, top right (Gabo's pick over the glow): 'Your turn' and 'Ana to act'; then 'Your priority'", () => {
     const g = twoSeats();
     render(<TableBoard game={gameOf(g)} deck={{ name: 'D', commanders: [] }} onExit={() => {}} searchTokens={async () => []} />);
-    expect(screen.getByText('Your turn')).toBeTruthy();
-    expect(screen.getByText('Ana to act')).toBeTruthy();
-    // And the turn and step under them (the step line under the table is gone: Gabo's option B).
+    // One line with the turn and step (UX-02: three pills covered the opponent's cards), and who the table waits on.
     // (Gabo passed in main 1 with nothing to do, so the turn moved on to combat.)
-    expect(screen.getByText(/^Turn 1 · Beginning of combat( ·|$)/)).toBeTruthy();
+    expect(screen.getByText('Your turn 1 · Beginning of combat')).toBeTruthy();
+    expect(screen.getByText('Ana to act')).toBeTruthy();
     expect(screen.getByLabelText(/^Your turn, Ana to act, Turn 1 · Beginning of combat( ·|$)/)).toBeTruthy();
     expect(turnLabelWords(new LiveTable(CARDS, [[], ['Heal']]).act({ kind: 'start' }).t)).toEqual({ turn: 'Your turn', acting: 'Your priority', step: 'Turn 1 · Main 1 · next: Beginning of combat' });
     // Ana's turn, seen from Gabo's phone.

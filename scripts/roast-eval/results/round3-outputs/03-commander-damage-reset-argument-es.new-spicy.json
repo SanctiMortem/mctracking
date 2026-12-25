@@ -1,0 +1,24 @@
+{
+  "title": "Rafiq contra todos, y todos contra cualquiera menos Rafiq",
+  "roast": [
+    "Beto se fue de la partida con seis vidas en el contador. Seis vidas y veintiocho de daño de comandante de Rafiq. Y lo bonito es que, en plena partida, Beto había defendido con toda el alma que ese daño se reseteaba. No se reseteó. Lo único que se reseteó fue la paciencia de la mesa durante la discusión.",
+    "La teoría de Beto tenía su lógica, eso sí. Rafiq le pegó diez de un golpe, doble daño con dos de exalted, y Beto contestó con un Swords to Plowshares sobre Rafiq. Buena respuesta, neta. El problema es que el Swords le regaló tres vidas a Lupita, Rafiq regresó, y el contador de diez siguió ahí, esperando, como un recibo de luz que no se paga solo.",
+    "Y mientras Rafiq era la única amenaza visible desde el espacio, Beto mandó a Kaalia, Aurelia y Balefire Dragon a pegarle a Toño y a Memo. Daño de Beto a Lupita en toda la noche: cero. Se vio bonito el dragón, eso sí. Nomás que voló para el lado contrario.",
+    "Memo también se lució con su motor: Sakura-Tribe Elder, Satyr Wayfinder, Muldrotha, el cementerio trabajando horas extra. Y cuando por fin atacó, ¿a quién? A Beto, por seis. Al que ya traía diez de comandante. Memo le estaba ayudando a Rafiq a terminar la chamba. Después Rafiq le pegó dieciocho a Memo y Memo se rindió con catorce.",
+    "Toño puso a Atla Palani y los huevos nunca eclosionaron. Su turno más largo fue de treinta segundos, que se agradece, y en total jugó un minuto cincuenta. Perdió cinco vidas en toda la noche y se rindió con treinta y cinco. Toño fue el invitado que llega, saluda, y se va antes de que sirvan.",
+    "Y Lupita, quien se llevó la partida, merece crédito: Birds of Paradise, Noble Hierarch, Rafiq rapidito, y luego Sublime Archangel para exalted por seis. Dieciocho a Beto, dieciocho a Memo. Limpio. Aunque se tardó cinco minutos veinte en un turno, el más largo de la noche, para terminar haciendo lo mismo: atacar con una criatura. Y ayudó bastante que nadie le hizo ni un punto de daño en toda la partida.",
+    "Así que la lección para la próxima: si Rafiq ya te hizo diez de comandante, exiliarlo no borra nada, y pegarle a Toño tampoco. Beto, el daño de comandante se queda. Se queda más que Toño en la partida."
+  ],
+  "verdicts": [
+    {"player": "Beto", "verdict": "Juró que el daño de comandante se reseteaba y murió por daño de comandante con seis vidas. El Swords fue buena idea; la teoría de reglas, no tanto."},
+    {"player": "Memo", "verdict": "Todo el motor de Muldrotha para pegarle seis a Beto mientras Rafiq crecía. Mucho valor, poca puntería."},
+    {"player": "Toño", "verdict": "Atla Palani llegó, puso huevos y nadie nació. Al menos fue el que menos nos hizo esperar."},
+    {"player": "Lupita", "verdict": "Un deck de una sola criatura que funcionó perfecto. Se tardó en el turno, pero nadie le tocó ni una vida."}
+  ],
+  "awards": [
+    {"award": "Premio Abogado de Oficio", "player": "Beto", "reason": "Perdió la discusión del daño de comandante y luego murió exactamente por ese daño."},
+    {"award": "Premio Puntería Selectiva", "player": "Memo", "reason": "Atacó a Beto por seis en lugar de a quien tenía a Rafiq."},
+    {"award": "Premio Incubadora Fallida", "player": "Toño", "reason": "Ningún huevo de Atla Palani eclosionó."},
+    {"award": "Premio Intocable", "player": "Lupita", "reason": "Ganó sin recibir un solo punto de daño en toda la partida."}
+  ]
+}

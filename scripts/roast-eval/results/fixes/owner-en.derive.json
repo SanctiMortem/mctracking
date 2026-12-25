@@ -1,0 +1,92 @@
+{
+  "lines": [
+    {
+      "id": "n1",
+      "actor": "Gabo",
+      "action": "cast",
+      "card": "Beorn the Fierce",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.8,
+      "part": "paragraph:0"
+    },
+    {
+      "id": "n2",
+      "actor": "Salomon",
+      "action": "cast",
+      "card": "Path to Exile",
+      "target_card": "Beorn the Fierce",
+      "target_players": [
+        "Gabo"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.7,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n3",
+      "actor": null,
+      "action": "cast",
+      "card": null,
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": "n2",
+      "confidence": 0.3,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n4",
+      "actor": "Salomon",
+      "action": "counter",
+      "card": "Swan Song",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": "n3",
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n5",
+      "actor": "Salomon",
+      "action": "token",
+      "card": "Swan Song",
+      "target_card": null,
+      "target_players": [],
+      "result_owner": "Salomon",
+      "responds_to": "n4",
+      "confidence": 0.8,
+      "part": "paragraph:1"
+    },
+    {
+      "id": "n6",
+      "actor": "Salomon",
+      "action": "attack",
+      "card": "Swan Song",
+      "target_card": null,
+      "target_players": [
+        "Rulo"
+      ],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.6,
+      "part": "log"
+    },
+    {
+      "id": "n7",
+      "actor": "Rulo",
+      "action": "attack",
+      "card": null,
+      "target_card": null,
+      "target_players": [],
+      "result_owner": null,
+      "responds_to": null,
+      "confidence": 0.6,
+      "part": "paragraph:2"
+    }
+  ]
+}
