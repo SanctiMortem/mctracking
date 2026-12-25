@@ -144,7 +144,7 @@ const findings: Finding[] = [];
 let manaLost = 0;
 const unclear = { resolution: 0, reasons: {} as Record<string, number> };
 /** How much each detector looked at (so a 0 means "looked and found none"). */
-const judged = { turns: 0, resolutions: 0, combats: 0, discards: 0, attackersDied: 0, combatDeaths: 0, harmfulTargets: 0, helpfulTargets: 0, animated: 0, noAttackAnswers: 0, hasty: 0 };
+const judged = { turns: 0, resolutions: 0, combats: 0, discards: 0, attackersDied: 0, combatDeaths: 0, harmfulTargets: 0, helpfulTargets: 0, animated: 0, noAttackAnswers: 0, hasty: 0, attacks: 0, attackers: 0 };
 
 // ─── Small helpers ──────────────────────────────────────────────────────────
 
@@ -681,6 +681,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     const q = seat !== null && sb?.pending?.seat === seat ? sb.private[String(seat)]?.question : undefined;
     if (seat !== null && act?.kind === 'answer' && q && turnInfo?.seat === seat) {
       if (q.kind === 'choose_objects' && /: attack\b.* with which creatures\?/.test(q.text) && Array.isArray(act.answer)) {
+        if (act.answer.length) { judged.attacks++; judged.attackers += act.answer.length; }
         const said = (step as unknown as { stayedHome?: { what: string; why: string }[] } | null)?.stayedHome ?? [];
         for (const i of q.among) if (turnInfo.cast.has(i)) { judged.hasty++; if (!(act.answer as string[]).includes(i) && !turnInfo.hasty.has(i)) turnInfo.hasty.set(i, { state: before, cast2: false, said: said.find((x) => x.what.startsWith(nameOf(before, i)))?.why ?? step?.why ?? '' }); }
       }
@@ -926,7 +927,7 @@ function words(r: Report): string {
   const of = (c: Cat) => r.findings.filter((f) => f.cat === c);
   for (const c of CATS) out.push(`${c.padEnd(26)} ${String(of(c).length).padStart(7)} ${per(of(c).length).padStart(14)} ${String(new Set(of(c).map((f) => f.seed)).size).padStart(15)}`);
   const j = r.judged;
-  out.push(`(looked at: ${j.turns} own turns, ${j.resolutions} resolutions of its casts and activations, ${j.harmfulTargets} harmful and ${j.helpfulTargets} helpful targets chosen, ${j.animated} self-animations, ${j.noAttackAnswers} "no attack" answers, ${j.hasty ?? 0} hasty creatures at an attack, ${j.combats} combats (${j.attackersDied} attackers died, ${j.combatDeaths} seats died in combat), ${j.discards} cleanup discards)`);
+  out.push(`(looked at: ${j.turns} own turns, ${j.resolutions} resolutions of its casts and activations, ${j.harmfulTargets} harmful and ${j.helpfulTargets} helpful targets chosen, ${j.animated} self-animations, ${j.noAttackAnswers} "no attack" answers, ${j.hasty ?? 0} hasty creatures at an attack, ${j.attacks ?? 0} attacks declared with ${j.attackers ?? 0} attackers, ${j.combats} combats (${j.attackersDied} attackers died, ${j.combatDeaths} seats died in combat), ${j.discards} cleanup discards)`);
   out.push(`(unused mana: ${r.manaLost} mana in all, ${per(r.manaLost)} per 100 games; resolutions too mixed to judge: ${r.unclearResolutions} — ${Object.entries(r.unclearReasons).map(([k, v]) => `${k} ${v}`).join(', ')})`);
   for (const c of CATS) {
     if (!of(c).length) continue;

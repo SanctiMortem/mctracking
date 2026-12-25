@@ -30,7 +30,8 @@ import { attackChoices, blockRestriction, combatDamageOf } from '@/rules/engine/
 import { altCosts } from '@/rules/engine/altCosts';
 import { spellCost } from '@/rules/engine/costs';
 import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
-import { exiledWithGrant, playerCant } from '@/rules/engine/restrictions';
+import { evalCondition } from '@/rules/engine/conditions';
+import { exiledWithGrant, playerCant, untapDuring } from '@/rules/engine/restrictions';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { choosePayment, type FilterSource } from './pay';
@@ -47,7 +48,7 @@ import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { normName, type GamePlan, type TargetKind } from './plan';
 import { turnMeta } from '@/rules/state/overlay';
-import { actsOn, attachPolarity, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
+import { actsOn, attachPolarity, condEnv, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
 import type { Cost, ObjectSpec } from '@/rules/behaviour/types';
 import { COUNTERS_THAT_ACT, faceDamage, fitting, flat, readsCounter, targetPlayerLoss, targetPlayerSwing, withX, worthOf, type WorthCtx } from './worth';
 
@@ -309,7 +310,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean> } | null = null;
+  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** My creatures that untap before an opponent attacks. */ wakes?: Set<string>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -2323,6 +2324,35 @@ export class AiPlayer implements Opponent {
   }
 
   /**
+   * My creatures that untap before `next` can attack, tapped or not now: during that player's untap step ("untap all
+   * permanents you control during each other player's untap step"), or by an end step trigger of mine whose condition is
+   * met already ("at the beginning of your end step, untap …").
+   */
+  private untapsInTime(view: TableState, next: SeatId): Set<string> {
+    const m = this.memoFor(view);
+    if (m.wakes) return m.wakes;
+    const out = m.wakes = new Set<string>();
+    const mine = this.myCreatures(view, this.charsOf(view));
+    try {
+      const t = m.ev.table;
+      const all = { ...t, cards: { ...t.cards, ...Object.fromEntries(mine.map((i) => [i, { ...t.cards[i], tapped: true }])) } };
+      for (const e of untapDuring({ table: all, overlay: m.ev.overlay }, this.behaviourOf, next)) if (e.type === 'tap' && e.seat === this.seat) for (const i of e.iids) out.add(i);
+    } catch { /* not known: they stay tapped */ }
+    for (const src of view.players.flatMap((p) => p.zones.battlefield)) {
+      if (view.cards[src]?.controller !== this.seat) continue;
+      for (const ab of this.now(view, src)?.faces[view.cards[src].faceIndex ?? 0]?.abilities ?? []) {
+        if (ab.kind !== 'triggered' || ab.event.on !== 'step' || ab.event.step !== 'end' || !['your', 'each'].includes(ab.event.whose)) continue;
+        const cx = this.uctx(view, src);
+        try {
+          if (ab.condition && evalCondition(ab.condition, condEnv(cx)) !== true) continue;
+          for (const e of ab.effects) if (e.kind === 'untap' && ['this', 'each', 'all', 'another_each'].includes(e.what.quantifier)) for (const i of fitting(e.what, cx)) out.add(i);
+        } catch { /* not known */ }
+      }
+    }
+    return out;
+  }
+
+  /**
    * What declaring `a` as an attacker sets off, blocked or not ("whenever this attacks", "whenever a creature you control
    * attacks", an Equipment's), on the scale of worth.ts (0 to 25). A creature put onto the battlefield counts as one of
    * its own: the best in hand that fits, or for one revealed from its library the average of its creature cards it knows.
@@ -2546,9 +2576,11 @@ export class AiPlayer implements Opponent {
       if (set.length > good.length && through(set) >= Math.min(target.life, 4)) wide = set;
     }
 
-    // The swing back: their creatures (all untap) against my life, minus what stays home to block.
-    const vigilant = (i: string) => this.kw(chars, i, 'vigilance');
-    const home = (attacking: string[]) => this.myCreatures(view, chars).filter((i) => (!attacking.includes(i) || vigilant(i)) && !this.fleeting(view, i));
+    // The swing back: their creatures (all untap) against my life, minus what is there to block: mine stay tapped until my
+    // own untap step (502.3), so not those tapped now, nor an attacker unless attacking doesn't tap it (vigilance, 702.20b).
+    const wakes = this.untapsInTime(view, target.seat);
+    const vigilant = (i: string) => this.kw(chars, i, 'vigilance') || wakes.has(i);
+    const home = (attacking: string[]) => this.myCreatures(view, chars).filter((i) => (wakes.has(i) || (!view.cards[i].tapped && (!attacking.includes(i) || vigilant(i)))) && !this.fleeting(view, i));
     // Each creature at home stops one of theirs it can block (flying needs flying or reach); trample gets past it.
     const crackBack = (attacking: string[]) => {
       const free = home(attacking);

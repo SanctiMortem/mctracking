@@ -27,12 +27,20 @@ const CARDS: Record<string, CardSpec> = {
   Hawk: ['Creature — Bird', '', ['2', '3'], 3, '{2}{G}'],
   Charger: ['Creature — Beast', '', ['6', '6'], 6, '{5}{G}'],
   Idol: ['Creature — Golem', '', ['4', '4'], 6, '{5}{G}'],
+  Muse: ['Creature — Spirit', '', ['0', '9'], 5, '{4}{G}'],
+  Mechanic: ['Creature — Human', '', ['0', '9'], 5, '{4}{G}'],
+  Guard: ['Creature — Knight', '', ['6', '6'], 6, '{5}{G}'],
   Slug: ['Creature — Beast', '', ['5', '6'], 7, '{6}{G}'],
 };
 const RECS: Record<string, CardBehaviour> = {
   ...Object.fromEntries([RAPH, KAALIA, WARLEADER, RHYTHM].map((n) => [n, record(n)])),
   Hawk: rec('Hawk', [kw('flying')]),
   Charger: rec('Charger', [kw('haste')]),
+  Guard: rec('Guard', [kw('vigilance')]),
+  // Untap all creatures you control during each other player's untap step.
+  Muse: rec('Muse', [{ kind: 'static', effect: { kind: 'untap_during', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, when: 'each_other_untap_step' } } as never]),
+  // At the beginning of your end step, untap each other creature you control.
+  Mechanic: rec('Mechanic', [{ kind: 'triggered', event: { on: 'step', step: 'end', whose: 'your' }, effects: [{ kind: 'untap', what: { quantifier: 'another_each', types: ['creature'], controller: 'you' } }] }]),
   Idol: rec('Idol', [kw('indestructible')]),
 };
 const many = (n: string, k: number) => Array<string>(k).fill(n);
@@ -130,5 +138,29 @@ describe('PC-69: the decision log names every attacker left home', () => {
     expect(home.size).toBeGreaterThan(4);
     expect(new Set(st.stayedHome!.map((x) => x.what.replace(/ ×\d+$/, '')))).toEqual(home);
     expect(st.stayedHome!.every((x) => x.why.length > 5)).toBe(true);
+  });
+});
+
+describe('PC-72: only what will be untapped on their turn counts as a blocker against the swing back', () => {
+  const tap = (g: LiveTable, iids: string[]) => { g.t = { ...g.t, cards: { ...g.t.cards, ...Object.fromEntries(iids.map((i) => [i, { ...g.t.cards[i], tapped: true }])) } }; return g; };
+  // Three tapped 5/5 (no blockers now, they untap for the swing back) at 14 life: with the Charger and one Tracker home 5 gets through, with a Tracker alone 10, with neither 15.
+  const at = (mine: string[], tapped: string[], theirs = many('Gardener', 3)) => { const g = scene([], mine, theirs, [14, 40]); return tap(g, [...g.field('Gardener', 1), ...tapped.flatMap((n) => g.field(n))]); };
+  it('a creature tapped for mana is no blocker: the attacker stays home; untapped, it attacks', () => {
+    const free = at(['Charger', 'Tracker'], []), used = at(['Charger', 'Tracker'], ['Tracker']);
+    expect(attack(free)).toHaveLength(1); // one goes, the other blocks
+    const p = ai(used);
+    expect(attack(used, p)).toEqual([]);
+    expect(p.stayedHome).toEqual([{ what: 'Charger', why: 'kept home against the swing back' }]);
+  });
+  it('vigilance, untapping in their untap step or at my end step: they attack and still block', () => {
+    for (const mine of [['Guard'], ['Charger', 'Muse'], ['Charger', 'Mechanic']]) {
+      const g = at([...mine, 'Tracker'], ['Tracker', ...mine.slice(1)]);
+      expect([mine, attack(g)]).toEqual([mine, g.field(mine[0])]);
+    }
+  });
+  it('with everything tapped for mana and a horde that kills it anyway, a creature with an attack trigger still goes', () => {
+    const g = scene([], [RAPH, ...many('Sprout', 6)], HORDE, [10, 40]);
+    tap(g, g.field('Sprout'));
+    expect(attack(g)).toEqual(g.field(RAPH));
   });
 });
