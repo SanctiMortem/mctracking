@@ -320,8 +320,10 @@ export class SoloRecorder {
 
   /** Only the last games are kept (their ids sort by date). */
   private prune(s: LogStore) {
-    const others = s.list().filter((id) => id !== this.id).sort();
-    for (const id of others.slice(0, Math.max(0, others.length - (KEEP_GAMES - 1)))) { try { s.remove(id); } catch { /* one too many is no harm */ } }
+    try {
+      const others = s.list().filter((id) => id !== this.id).sort();
+      for (const id of others.slice(0, Math.max(0, others.length - (KEEP_GAMES - 1)))) s.remove(id);
+    } catch (e) { console.warn('[solo-log] old logs stay:', (e as Error)?.message); }
   }
 
   /** Too long: the older half goes (what looked odd is usually what just happened), and the log says so. */
