@@ -58,3 +58,12 @@ describe('a creature type to name', () => {
     expect(me.answer(view, q, g.snap)).toBe(1);
   });
 });
+
+describe('a board that grows in its controller’s turn', () => {
+  it('a land drop of theirs is counted in the swing back: 0/1 creatures that become 1/2 are attackers', () => {
+    const plants = Array.from({ length: 12 }, (_, i) => f(`p${i}`, 0, 1, { value: 2, grow: 1 }));
+    const q = { ready: [f('bear', 2, 2)], blockers: plants, me: { life: 9 }, canBlock: () => true };
+    expect(bestAttack(ask(q)).back.lethal).toBe(true);
+    expect(bestAttack(ask({ ...q, blockers: plants.map((x) => ({ ...x, grow: 0 })) })).back.dmg).toBe(0);
+  });
+});

@@ -44,6 +44,8 @@ export interface TurnAsk {
   next: number;
   /** A land about to be played: the mana it gives now (0: it enters tapped). */
   land?: { mana: number } | null;
+  /** A spell was cast this turn already: holding the rest isn't an idle turn. */
+  busy?: boolean;
 }
 export interface TurnPlan { order: string[]; hold: string[]; score: number }
 
@@ -130,7 +132,7 @@ function run(chosen: Play[], q: TurnAsk): { order: string[]; worth: number } | n
     mana += q.land!.mana;
     for (const p of out) if (p.feeds?.on === 'land') { worth += p.feeds.worth; mana += p.feeds.mana; }
   };
-  const idle = q.plays.some((p) => !p.hold && !p.short) && !chosen.some((p) => !p.hold);
+  const idle = !q.busy && q.plays.some((p) => !p.hold && !p.short) && !chosen.some((p) => !p.hold);
   const costOf = (p: Play) => Math.max(0, p.cost - out.reduce((n, c) => n + (c.cuts?.ids.includes(p.id) ? c.cuts.by : 0), 0));
   // Before the land: only what the land feeds (and the rocks that pay for it).
   const first = q.land && chosen.some((p) => p.feeds?.on === 'land') ? chosen.filter((p) => p.feeds?.on === 'land' || (p.mana ?? 0) > 0) : [];

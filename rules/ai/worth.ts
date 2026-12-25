@@ -236,7 +236,8 @@ function worth1(e: Effect, cx: WorthCtx): number {
       }, 0);
     }
     case 'return_from_graveyard': return e.to === 'battlefield' && ALL.has(e.what.quantifier) && massReturn([e], cx) !== null ? 0 : 4; // (all of them: counted in worthOf)
-    case 'move': return e.from === 'hand' ? 0.5 : 1;
+    // ("Put a creature card from your hand onto the battlefield": anything at all, from a hand I don't see.)
+    case 'move': return e.from === 'hand' && e.to === 'battlefield' && (cx.view.players[cx.seat]?.zones.hand.length ?? 0) > 0 && !cx.view.players[cx.seat].zones.hand.some((i) => cx.view.defs[cx.view.cards[i]?.defId]) ? 6 : e.from === 'hand' ? 0.5 : 1;
     case 'keyword_action': {
       if (e.name === 'goad') {
         const what = isSpec(e.what) ? e.what : null;

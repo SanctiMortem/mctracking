@@ -416,6 +416,8 @@ export class AiPlayer implements Opponent {
   }
   /** The last cast or activation it chose (a dropped question takes it back). */
   private lastTry = '';
+  /** The last turn of its own in which it cast a spell. */
+  private castTurn = -1;
 
   private newTurn(turn: number) {
     if (turn === this.turnSeen) return;
@@ -435,7 +437,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { /** landKeep, per player. */ lands?: Map<SeatId, number>; /** Opponents' creatures that may not attack me (`grounded`). */ grounded?: Set<string>; /** My creatures that untap before an opponent's attack. */ wakes?: Set<string>; view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter>; /** What dies / attacks / connects triggers bring, by creature. */ triggers?: Map<string, { onAttack?: number; onHit?: number; onDeath?: number }>; /** Creatures' {T} plays and their worth (busyAtHome). */ busy?: Map<string, number>; /** Where a loop stands (engines.ts progress). */ progress?: number[]; sight?: PlanSight; /** Cards that would complete a loop, by card. */ completes?: Map<string, boolean>; /** What each permanent does besides its body (threats.ts). */ engines?: Map<string, number>; /** What each permanent of theirs is worth to be rid of. */ prey?: Map<string, number>; manaOf?: Map<string, { now: number; next: number }>; winning?: boolean; danger?: boolean; /** What each player has going (`strength`). */ strength?: Map<SeatId, number>; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]> } | null = null;
+  private memo: { /** What a land drop adds to theirs (`growth`). */ growth?: Map<string, number>; /** landKeep, per player. */ lands?: Map<SeatId, number>; /** Opponents' creatures that may not attack me (`grounded`). */ grounded?: Set<string>; /** My creatures that untap before an opponent's attack. */ wakes?: Set<string>; view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter>; /** What dies / attacks / connects triggers bring, by creature. */ triggers?: Map<string, { onAttack?: number; onHit?: number; onDeath?: number }>; /** Creatures' {T} plays and their worth (busyAtHome). */ busy?: Map<string, number>; /** Where a loop stands (engines.ts progress). */ progress?: number[]; sight?: PlanSight; /** Cards that would complete a loop, by card. */ completes?: Map<string, boolean>; /** What each permanent does besides its body (threats.ts). */ engines?: Map<string, number>; /** What each permanent of theirs is worth to be rid of. */ prey?: Map<string, number>; manaOf?: Map<string, { now: number; next: number }>; winning?: boolean; danger?: boolean; /** What each player has going (`strength`). */ strength?: Map<SeatId, number>; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -753,6 +755,7 @@ export class AiPlayer implements Opponent {
     if (act) {
       this.windowCount++;
       if (act.kind === 'cast' || act.kind === 'activate') this.lastTry = refusalKey(act);
+      if (act.kind === 'cast' && view.activeSeat === this.seat) this.castTurn = view.turn;
       return act;
     }
     this.lastWhy = 'nothing worth doing: pass';
@@ -3012,7 +3015,7 @@ export class AiPlayer implements Opponent {
     let list = plays(this.host(view, s, chars));
     // A card given up for a little life at a safe total is a card gone.
     const lifeOnly = (p: Play) => { const a = this.now(view, p.iid)?.faces[view.cards[p.iid]?.faceIndex ?? 0]?.abilities[p.index]; return a?.kind === 'activated' && a.effects.every((e) => e.kind === 'gain_life'); };
-    if (!this.inDanger(view, chars)) list = list.filter((p) => !p.food || p.worth >= 1 || !!view.cards[p.food]?.isToken || !lifeOnly(p));
+    if (!this.inDanger(view, chars)) list = list.filter((p) => !p.food || p.worth >= 1 || !landLine(chars(p.food)?.typeLine) || p.x !== undefined || !lifeOnly(p) || this.landfall(view, this.seat) > 0);
     // Enough is enough: with this many permanents one more round of a loop wins nothing (and one whose tokens copy
     // themselves doubles the table each time), unless it takes something from the opponent.
     const breeds = this.landsBreed(view);
@@ -3110,7 +3113,20 @@ export class AiPlayer implements Opponent {
     const n = flat(effects).reduce((k, e) => k + (e.kind === 'keyword_action' ? Number(e.amount ?? (e as { param?: string }).param) || 1 : 0), 0) + (c.counters['+1/+1'] ?? 0);
     const paying = s.pending?.kind === 'replay' && 'pay' in s.pending.action && !!s.pending.action.pay?.sources?.some((x) => x.iid === iid);
     const now = this.isCreature(chars, iid) ? (chars(iid)?.power ?? 0) + (chars(iid)?.toughness ?? 0) : 0;
-    return (now > 2 * n ? -200 : 0) - (c.commander ? 100 : 0) + (!c.tapped && !paying && (view.step === 'main1' || view.activeSeat !== this.seat) ? 40 : 0) + 3 * (c.counters['+1/+1'] ?? 0) - (this.landInfo(view, iid).makes > 1 ? 4 : 0);
+    return (now > 2 * n ? -200 : 0) - (c.commander ? 100 : 0) + (!c.tapped && !paying && (view.step === 'main1' || view.activeSeat !== this.seat) ? 40 : 0) + this.stacks(view, chars, iid) - (this.landInfo(view, iid).makes > 1 ? 4 : 0);
+  }
+
+  /**
+   * More counters on a land that has some: good up to the size no blocker of theirs stops, and beyond with trample or nobody
+   * to block it. One that one creature a turn holds off for ever gains nothing: another attacker does.
+   */
+  private stacks(view: TableState, chars: CharsOf, iid: string): number {
+    const n = view.cards[iid].counters['+1/+1'] ?? 0;
+    if (!n || !this.isCreature(chars, iid)) return 3 * n;
+    const walls = this.opponentsCreatures(view, chars).filter((b) => this.canBlock(chars, b, iid));
+    if (!walls.length || this.kw(chars, iid, 'trample')) return 3 * n;
+    const big = Math.max(...walls.map((b) => Math.max(this.P(chars, b) + 1, this.T(chars, b))));
+    return Math.min(n, big) * 3 - (n > big ? 6 + 3 * Math.min(n, big) : 0);
   }
 
   /** Is there a second combat after this attack, with the same creatures untapped ("whenever … attacks for the first time each turn")? */
@@ -3962,7 +3978,7 @@ export class AiPlayer implements Opponent {
     const list: { key: string; iid: string; worth: number; mana: number; ramp?: number }[] = [];
     if (!this.landNext && !this.spellsOnly) this.activations(view, s, chars, undefined, false, undefined, list);
     for (const a of list) if (a.mana > 0) plays.push({ id: a.key, cost: a.mana, worth: 0.4 * Math.min(10, a.worth), later: false, ...(a.ramp ? { ramp: a.ramp } : {}) }); // (it can be used next turn as well: a spell comes first)
-    const plans = turnPlans({ plays: [...plays, ...keep], mana: this.freeMana(view), next: this.nextMana(view), land: this.landNext });
+    const plans = turnPlans({ plays: [...plays, ...keep], mana: this.freeMana(view), next: this.nextMana(view), land: this.landNext, busy: this.castTurn === view.turn });
     const byId = new Map(cands.map((c) => [c.iid, c]));
     // (A card castable face down now and too dear face up: the one it can cast.)
     const all2 = new Map([...short, ...cands].map((c) => [c.iid, c]));
@@ -4448,7 +4464,10 @@ export class AiPlayer implements Opponent {
       // Several opponents: what it brings over staying home, more against the one who is ahead; one it knocks out, first.
       const rank = !several || !out.length ? 0 : this.attackScore >= 1000 ? 1000 * this.lead(view, seat) : Math.max(0.01, this.planGain + this.planHit * (this.lead(view, seat) - 1))
         + (view.players[seat].poison ?? 0) * (out.some((i) => this.poisonOf(view, chars, i) > 0) ? 1.5 : 0) + 0.15 * Math.max(0, ...out.map((i) => this.cmdSoFar(view, i, seat) ?? 0));
-      return { seat, out, why: this.lastWhy, score: out.length ? this.attackScore : -1, rank, worth: this.planWorth, stayed: this.stayed };
+      // (Damage they can't stop at all before the same damage they may choose to stop.)
+      const walls = this.opponentsCreatures(view, chars).filter((b) => view.cards[b].controller === seat && !view.cards[b].tapped);
+      const sure = several && out.length > 0 && out.every((i) => walls.filter((b) => this.canBlock(chars, b, i)).length < (this.kw(chars, i, 'menace') ? 2 : 1));
+      return { seat, out, why: this.lastWhy, score: out.length ? this.attackScore : -1, rank: rank * (sure ? 1.45 : 1), worth: this.planWorth, stayed: this.stayed };
     };
     const plans = opps.map((p) => plan(p.seat, q.among));
     if (!plans.length) return [];
@@ -4775,7 +4794,7 @@ export class AiPlayer implements Opponent {
    * and another combat after this one. Read from the records of its permanents.
    */
   private teamAttack(view: TableState, chars: CharsOf, at: SeatId): { swells: boolean; swell?: (who: Fighter[]) => Fighter[]; again?: (who: Fighter[]) => boolean } {
-    type Boost = { needs: string | null; p: number; t: number; kws: string[]; attackersOnly: boolean };
+    type Boost = { needs: string | null; p: number; t: number; kws: string[]; attackersOnly: boolean; /** Those it helps, when not all. */ only?: Set<string> };
     const boosts: Boost[] = [];
     const again: (string | null)[] = [];
     for (const src of view.players[this.seat].zones.battlefield) {
@@ -4784,7 +4803,9 @@ export class AiPlayer implements Opponent {
       for (const a of this.now(view, src)?.faces[c.faceIndex]?.abilities ?? []) {
         if (a.kind !== 'triggered') continue;
         const own = a.event.on === 'attacks' && a.event.what?.quantifier === 'this';
-        const any = a.event.on === 'attack_declared' && a.event.who === 'you' && (a.event.min ?? 1) <= 1 && !a.event.withThis;
+        // ("Whenever one or more Elves you control attack, they gain …": those that fit.)
+        const some = a.event.on === 'attacks' && a.event.what?.quantifier === 'one_or_more' && a.event.what.controller === 'you' ? new Set(fitting({ ...a.event.what, quantifier: 'each' } as ObjectSpec, this.uctx(view, src))) : null;
+        const any = !!some || a.event.on === 'attack_declared' && a.event.who === 'you' && (a.event.min ?? 1) <= 1 && !a.event.withThis;
         if (!own && !any) continue;
         const needs = own ? src : null;
         const fx = flat(a.effects);
@@ -4793,31 +4814,34 @@ export class AiPlayer implements Opponent {
         for (const e of fx) {
           if (e.kind !== 'pump' && e.kind !== 'grant') continue;
           const w = e.what;
-          if (w.quantifier !== 'each' || (w.controller !== 'you' && !w.is?.includes('attacking')) || w.subtypes?.length) continue;
+          if (some ? w.quantifier !== 'that' && w.quantifier !== 'each' : false) continue;
+          if (!(some && w.quantifier === 'that') && (w.quantifier !== 'each' || (w.controller !== 'you' && !w.is?.includes('attacking')) || w.subtypes?.length)) continue;
+          if (some && w.quantifier === 'that') b.only = some;
           if (e.kind === 'pump') { b.p += Math.max(0, amountNow(e.power, this.uctx(view, src)) ?? 0); b.t += Math.max(0, amountNow(e.toughness, this.uctx(view, src)) ?? 0); }
           else b.kws.push(...(e.keywords ?? []));
         }
         if (b.p || b.kws.length) boosts.push(b);
       }
     }
-    const on = (x: string | null, who: Fighter[]) => (x === null ? who.length > 0 : who.some((f) => f.id === x));
+    const there = (x: string | null, who: Fighter[]) => (x === null ? who.length > 0 : who.some((f) => f.id === x));
     const made = new Map<string, Fighter>();
     const times = this.damageTimes(view, this.seat, at);
     return {
       swells: boosts.some((b) => b.p > 0),
       ...(boosts.length ? { swell: (who: Fighter[]) => {
-        const live = boosts.filter((b) => on(b.needs, who));
+        const live = boosts.filter((b) => there(b.needs, who) && (!b.only || who.some((f) => b.only!.has(f.id))));
         if (!live.length) return who;
-        const p = live.reduce((n, b) => n + b.p, 0) * times, t = live.reduce((n, b) => n + b.t, 0), kws = live.flatMap((b) => b.kws);
         const key = live.map((b) => b.needs).join();
         return who.map((f) => {
+          const on = live.filter((b) => !b.only || b.only.has(f.id));
+          const p = on.reduce((n, b) => n + b.p, 0) * times, t = on.reduce((n, b) => n + b.t, 0), kws = on.flatMap((b) => b.kws);
           const k = `${key}|${f.id}`;
           let g = made.get(k);
           if (!g) made.set(k, (g = { ...f, p: f.p + p, t: f.t + t, trample: f.trample || kws.includes('trample'), first: f.first || kws.includes('first strike'), double: f.double || kws.includes('double strike'), menace: f.menace || kws.includes('menace'), lifelink: f.lifelink || kws.includes('lifelink'), deathtouch: f.deathtouch || kws.includes('deathtouch'), indestructible: f.indestructible || kws.includes('indestructible') }));
           return g;
         });
       } } : {}),
-      ...(again.length ? { again: (who: Fighter[]) => again.some((x) => on(x, who)) } : {}),
+      ...(again.length ? { again: (who: Fighter[]) => again.some((x) => there(x, who)) } : {}),
     };
   }
 
@@ -4860,9 +4884,10 @@ export class AiPlayer implements Opponent {
     const f: Fighter = {
       id: i, p: Math.max(0, this.P(chars, i)) * (at === null ? 1 : this.damageTimes(view, view.cards[i]?.controller ?? this.seat, view.cards[i]?.controller === at ? this.seat : at)), t: this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0),
       // (What it does for its side besides fighting is lost with it: an engine is not risked for a few points of damage.)
-      value: (this.value(view, chars, i) + 0.5 * Math.min(10, Math.max(0, this.engine(view, i)))) * (fleeting ? 0.3 : 1),
+      value: (this.value(view, chars, i) + 0.5 * Math.min(10, Math.max(0, this.engine(view, i)))) * (fleeting ? 0.3 : 1) + this.keepsAway(view, i),
       first: kw('first strike'), double: kw('double strike'), trample: kw('trample'), deathtouch: kw('deathtouch'), lifelink: kw('lifelink'),
       menace: kw('menace'), indestructible: kw('indestructible'), vigilance: kw('vigilance') || (at !== null && view.cards[i]?.controller === this.seat && this.untapsInTime(view, at).has(i)), infect: kw('infect'), fleeting, ...(view.cards[i]?.controller !== this.seat && this.grounded(view, chars).has(i) ? { grounded: true } : {}),
+      ...(view.cards[i]?.controller !== this.seat && this.growth(view, i) ? { grow: this.growth(view, i) } : {}),
       poison: this.poisonOf(view, chars, i) - (kw('infect') ? this.P(chars, i) : 0),
       ...(at !== null ? { cmd: this.cmdSoFar(view, i, at) ?? undefined } : {}),
       ...this.combatTriggers(view, chars, i),
@@ -4887,6 +4912,8 @@ export class AiPlayer implements Opponent {
     const got = known.get(key);
     if (got) return got;
     let onAttack = 0, onHit = 0, onDeath = 0;
+    // Annihilator N (702.86): that many permanents of theirs, the least they have.
+    if (!sources) for (const a of this.now(view, i)?.faces[view.cards[i].faceIndex ?? 0]?.abilities ?? []) if (a.kind === 'keyword' && /^annihilator$/i.test(a.name)) onAttack += 2.5 * (Number(a.param) || 1);
     const about = (spec: ObjectSpec | undefined, src: string): number => {
       if (!spec) return 0;
       if (spec.quantifier === 'this') return i === src ? 1 : 0;
@@ -4925,6 +4952,42 @@ export class AiPlayer implements Opponent {
   /** A creature card's worth once it is in play, by its cost and size. */
   private cardWorth(d: { manaValue?: number | null; power?: string | null; toughness?: string | null }): number {
     return (d.manaValue ?? 0) + ((Number(d.power) || 0) + (Number(d.toughness) || 0)) / 2;
+  }
+
+  /** Triggers of this player's permanents for a land entering that make something bigger or bring something ("landfall"). */
+  private landfall(view: TableState, seat: SeatId): number {
+    return view.players[seat].zones.battlefield.filter((i) => view.cards[i] && !view.cards[i].faceDown && (this.now(view, i)?.faces[view.cards[i].faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'triggered' && a.event.on === 'landfall')).length;
+  }
+  /** What one land drop of its controller's adds to a creature: "whenever a land enters, put a +1/+1 counter on each …". */
+  private growth(view: TableState, i: string): number {
+    const m = this.memoFor(view);
+    if (!m.growth) {
+      m.growth = new Map();
+      for (const src of view.players.flatMap((p) => p.zones.battlefield)) {
+        const c = view.cards[src];
+        if (!c || c.faceDown || c.controller === this.seat) continue;
+        for (const a of this.now(view, src)?.faces[c.faceIndex ?? 0]?.abilities ?? []) {
+          if (a.kind !== 'triggered' || a.event.on !== 'landfall') continue;
+          for (const e of flat(a.effects)) {
+            const n = e.kind === 'add_counters' && e.counter === '+1/+1' ? Number(e.amount) || 0 : e.kind === 'pump' ? Number(e.power) || 0 : 0;
+            if (n <= 0 || (e.kind !== 'add_counters' && e.kind !== 'pump') || !e.what || typeof e.what !== 'object' || !('quantifier' in e.what) || !['each', 'all', 'this'].includes(e.what.quantifier)) continue;
+            const at = e.what.quantifier === 'this' ? [src] : fitting(e.what, this.uctx(view, src, undefined, c.controller));
+            for (const x of at) m.growth.set(x, (m.growth.get(x) ?? 0) + n);
+          }
+        }
+      }
+    }
+    return m.growth.get(i) ?? 0;
+  }
+  /** What of theirs is only gone while this stays: the card it exiled, the creature it made something else. It comes back when this dies. */
+  private keepsAway(view: TableState, i: string): number {
+    const o = snapOf(view)?.overlay;
+    if (!o || view.cards[i]?.controller !== this.seat) return 0;
+    const back = (this.now(view, i)?.faces[view.cards[i].faceIndex ?? 0]?.abilities ?? []).some((a) => /"(leaves|while_source_on_battlefield)"/.test(JSON.stringify(a)));
+    if (!back) return 0;
+    const theirs = (x: string) => view.cards[x] && (view.cards[x].owner ?? view.cards[x].controller) !== this.seat;
+    const away = [...Object.entries(o.exiledWith ?? {}).filter(([, by]) => by === i).map(([x]) => x), ...(o.effects ?? []).filter((e) => (e as { source?: string; sourceIid?: string }).source === i || (e as { sourceIid?: string }).sourceIid === i).filter((e) => e.kind === 'becomes').map((e) => e.iid)];
+    return Math.min(14, [...new Set(away)].filter(theirs).reduce((n, x) => { const d = view.defs[view.cards[x].defId]; return n + (d ? 0.8 * this.cardWorth(d) : 0); }, 0));
   }
 
   /** Rewards worth.ts counts low because they depend on what turns up: a creature put onto the battlefield, the dead one coming back. */
