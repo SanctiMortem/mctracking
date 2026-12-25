@@ -130,7 +130,7 @@ describe('a computed "up to X"', () => {
     cast(g, 'Spell');
     g.act({ kind: 'pass', seat: 0 });
     expect(g.question).toMatchObject({ kind: 'choose_objects', min: 0, max: 2 });
-    const lands = g.question!.kind === 'choose_objects' ? g.question.among : [];
+    const lands = g.question!.kind === 'choose_objects' ? g.question!.among : [];
     expect(lands).toHaveLength(3);
     g.act({ kind: 'answer', seat: 0, answer: lands.slice(0, 2) });
     expect(names(g, 'battlefield').filter((n) => n === 'Forest')).toHaveLength(2);

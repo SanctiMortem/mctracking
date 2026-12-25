@@ -176,7 +176,7 @@ describe('searching by printed mana cost; counting players', () => {
     g.act({ kind: 'put_ability', seat: 0, iid: g.field("Urza's Saga")[0], index: 2 });
     g.act({ kind: 'pass', seat: 0 });
     expect(g.question).toMatchObject({ kind: 'search' });
-    expect((g.question!.kind === 'search' ? g.question.among : []).map((i) => g.t.defs[g.t.cards[i].defId].name)).toEqual(['Relic']);
+    expect((g.question!.kind === 'search' ? g.question!.among : []).map((i) => g.t.defs[g.t.cards[i].defId].name)).toEqual(['Relic']);
   });
 
   it('Teysa, Opulent Oligarch: investigates once for each opponent who lost life this turn', () => {

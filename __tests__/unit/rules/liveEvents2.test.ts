@@ -129,7 +129,7 @@ describe('a player searches their library (701.19)', () => {
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Seek') });
     g.act({ kind: 'pass', seat: 0 }).act({ kind: 'pass', seat: 1 });
     expect(g.question).toMatchObject({ kind: 'search', seat: 0 });
-    g.act({ kind: 'answer', seat: 0, answer: [g.question!.kind === 'search' ? g.question.among[0] : ''] });
+    g.act({ kind: 'answer', seat: 0, answer: [g.question!.kind === 'search' ? g.question!.among[0] : ''] });
     expect(g.stackNames()).toEqual([]);
     // The opponent's: it triggers.
     g.act({ kind: 'pass', seat: 0 });
