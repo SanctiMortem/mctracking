@@ -35,6 +35,7 @@ import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
 import { ManaText } from './ManaText';
 import { useOutside } from './outside';
 import { draftKeyOf, drafts } from './questionDraft';
+import type { PassTurn } from './usePassTurn';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
@@ -148,7 +149,7 @@ export function RulesBar({ state, rules, onStack, undo, stacked, onlyUndo }: { s
  * chevron segment showing the pass setting (Auto, Targeted, Hold 1, Hold all): a tap pops the four
  * settings up above it, the way the zones button pops the piles (AUTO_PASS_DESIGN §9).
  */
-export function TurnButtons({ state, rules, small = true, compact, stacked, setting: withSetting = true }: { /** Room for the pass setting. */ setting?: boolean; /** The landscape column: the big button across, End turn and the pass setting side by side above it. */ stacked?: boolean; state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
+export function TurnButtons({ state, rules, small = true, compact, stacked, setting: withSetting = true, passTurn }: { /** "Pass this turn", in End turn's place on an opponent's turn (usePassTurn). */ passTurn?: PassTurn; /** Room for the pass setting. */ setting?: boolean; /** The landscape column: the big button across, End turn and the pass setting side by side above it. */ stacked?: boolean; state: TableState; rules: RulesControls; /** The small button too (End turn, All); it gives way to a lifted card's buttons in portrait. */ small?: boolean; /** A narrow phone in portrait: tighter buttons and an icon for the pass setting, so the bar fits. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const [confirmEnd, setConfirmEnd] = useState(false);
   // At a table, only the active player moves the turn on; the others pass priority.
@@ -175,7 +176,9 @@ export function TurnButtons({ state, rules, small = true, compact, stacked, sett
     if (late || !canAct({ table: state, overlay: snap.overlay }, rules.catalog.behaviourOf, SEAT)) rules.act({ kind: 'advance', seat: SEAT, until: 'next_turn' });
     else setConfirmEnd(true);
   };
-  const smallButton = !small ? null : oneByOne ? (
+  const smallButton = !small ? null : passTurn?.offered ? (
+        <TurnButton compact={compact} stacked={stacked} active={passTurn.on} label={tw(passTurn.on ? 'bar.passingTurn' : 'bar.passTurn')} a11y={tw(passTurn.on ? 'bar.passingTurnA11y' : 'bar.passTurnA11y')} onPress={passTurn.toggle} disabled={!passTurn.on && (!!asking || over)} />
+      ) : oneByOne ? (
         <TurnButton compact={compact} stacked={stacked} label={tw('bar.all', { n: items })} a11y={tw('bar.allA11y', { n: items })} onPress={pass} disabled={blocked} />
       ) : !table && items > 1 ? (
         // Solo, a pile of triggers (Shalai and Hallar on every counter): resolve them all in one go, stopping at a question.

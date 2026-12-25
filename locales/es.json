@@ -1129,6 +1129,7 @@
       "youAll": "Reteniendo cada prioridad"
     },
     "bar": {
+      "passTurn": "Pasar turno", "passingTurn": "Pasando", "passTurnA11y": "Pasar el resto de este turno. Se detiene si te atacan, te apuntan o te preguntan algo", "passingTurnA11y": "Pasando este turno. Toca para dejar de pasar",
       "undo": "Deshacer",
       "all": "Las {{n}}",
       "endTurn": "Fin de turno",
