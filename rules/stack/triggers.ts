@@ -66,7 +66,7 @@ export type GameEvent =
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo; /** How much of it was excess damage to that permanent (120.10), when any. */ excess?: number }
   /** A keyword action was done (701: investigate, proliferate, connive, explore, …; also 'monarch', 'initiative'). */
-  | { kind: 'keyword_action'; seat: SeatId; name: string; obj?: ObjInfo }
+  | { kind: 'keyword_action'; seat: SeatId; name: string; obj?: ObjInfo; /** Saddle: the creatures tapped to pay for it (702.171c). */ by?: string[] }
   /** A Class became this level (716.2c: "When this Class becomes level N"). */
   | { kind: 'level'; obj: ObjInfo; level: number }
   /** A player's venture marker moved into a dungeon room (309.4c): the room's ability triggers. */

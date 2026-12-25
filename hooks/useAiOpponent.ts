@@ -15,12 +15,15 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import type { Dice, SoloRecorder } from '@/components/table/soloLog';
 import type { SeatId, TableEvent, TableState } from '@/game';
-import { aiFallback, aiStep, aiToMove, stallReport, waitsOnComputer } from '@/rules/ai/driver';
+import { aiFallback, aiStep, aiToMove, stallReport, waitsOnComputer, type AiStep } from '@/rules/ai/driver';
 import { AiPlayer } from '@/rules/ai/player';
 import type { Opponent } from '@/rules/ai/types';
 import type { GamePlan } from '@/rules/ai/plan';
 import type { TableCatalog } from '@/rules/engine/catalog';
+import { rulesStep } from '@/rules/engine/live';
+import type { BehaviourOf } from '@/rules/engine/run';
 
 /** Pause before a move worth watching (a land, a spell, an attack, an answer). */
 export const AI_SHOWN_MS = 900;
@@ -43,6 +46,23 @@ function noteStall(line: string) {
 interface Game {
   state: TableState;
   dispatch: (events: TableEvent | TableEvent[] | null, line?: string | null) => boolean;
+  /** The game's debug log (components/table/soloLog.ts), when it keeps one. */
+  soloLog?: SoloRecorder | null;
+}
+
+/**
+ * The computer's step with the dice the debug log can repeat: when tries were refused after rolling, the seed
+ * no longer says what the step taken rolled, so that one runs again with dice of its own.
+ */
+function onItsOwnDice(state: TableState, step: AiStep, dice: Dice | undefined, log: SoloRecorder | null | undefined, behaviourOf: BehaviourOf): { step: AiStep; dice: Dice | undefined } {
+  if (!step.action || !step.refused || !dice?.used) return { step, dice };
+  const own = log?.dice();
+  if (!own) return { step, dice };
+  try {
+    const r = rulesStep(state, step.action, behaviourOf, own.rng);
+    if (!r.error && r.events.length) return { step: { ...step, events: r.events }, dice: own };
+  } catch { /* as it was */ }
+  return { step, dice };
 }
 
 export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: SeatId | null, plan: GamePlan | null = null): void {
@@ -58,7 +78,8 @@ export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: Se
   const kicks = useRef(0);
   /** Re-arms the watchdog when its try changed nothing (up to 3 times on one position). */
   const [rearm, setRearm] = useState(0);
-  const { state } = game;
+  const { state, soloLog } = game;
+  useEffect(() => { if (catalog && seat !== null) soloLog?.knows(catalog.behaviourOf, plan); }, [soloLog, catalog, seat, plan]);
   if (state.seq < lastSeq.current) undone.current = true;
   lastSeq.current = state.seq;
 
@@ -66,20 +87,27 @@ export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: Se
     if (!ai || !catalog || seat === null || !aiToMove(state, seat)) return;
     // The move is worked out now (cheap) to know how long to wait; it is re-checked when the timer fires.
     let planned: ReturnType<typeof aiStep>;
+    const log = gameRef.current.soloLog;
+    let dice = log?.dice();
+    const from = Date.now();
     try {
-      planned = aiStep(state, seat, ai, catalog.behaviourOf);
+      planned = aiStep(state, seat, ai, catalog.behaviourOf, dice?.rng);
+      if (planned) ({ step: planned, dice } = onItsOwnDice(state, planned, dice, log, catalog.behaviourOf));
     } catch (e) {
+      log?.note(state, `the computer threw: ${(e as Error).message}`);
       lastMove.current = `threw: ${(e as Error).message}`;
       console.warn('[ai]', (e as Error).message);
       return; // the watchdog below takes over
     }
-    if (!planned) { lastMove.current = 'no accepted move'; return; }
+    const ms = Date.now() - from;
+    if (!planned) { lastMove.current = 'no accepted move'; log?.note(state, 'the computer had no move the engine accepts'); return; }
     const wait = undone.current ? AI_AFTER_UNDO_MS : planned.shown ? AI_SHOWN_MS : AI_QUIET_MS;
     const t = setTimeout(() => {
       undone.current = false;
       const g = gameRef.current;
       // The table moved on meanwhile (the player acted, or undid): this effect runs again for the new table.
       if (g.state !== state) return;
+      g.soloLog?.intent({ by: 'ai', action: planned!.action, dice, ms, step: planned! });
       const ok = g.dispatch(planned!.events, planned!.text);
       lastMove.current = `${planned!.why}${ok ? '' : ' (the table refused it)'}`;
     }, wait);
@@ -91,16 +119,21 @@ export function useAiOpponent(game: Game, catalog: TableCatalog | null, seat: Se
     const t = setTimeout(() => {
       const g = gameRef.current;
       if (g.state !== state) return; // it moved on
-      noteStall(stallReport(state, seat, lastMove.current));
+      const report = stallReport(state, seat, lastMove.current);
+      noteStall(report);
+      g.soloLog?.note(state, `watchdog: nothing changed for ${AI_WATCHDOG_MS / 1000} s or more: ${report}`);
+      const dice = g.soloLog?.dice();
+      const from = Date.now();
       let step: ReturnType<typeof aiFallback> = null;
       try {
-        step = aiFallback(state, seat, catalog.behaviourOf);
+        step = aiFallback(state, seat, catalog.behaviourOf, dice?.rng);
       } catch (e) {
         noteStall(`fallback threw: ${(e as Error).message}`);
       }
       kicks.current += 1;
       const again = () => { if (kicks.current < 3) setRearm((n) => n + 1); };
       if (!step) { noteStall('fallback: the engine accepted nothing'); again(); return; }
+      g.soloLog?.intent({ by: 'ai', action: step.action, dice, ms: Date.now() - from, step });
       const ok = g.dispatch(step.events, `${state.players[seat]?.name ?? 'The computer'} was stuck: ${step.why.replace('watchdog: ', '')}`);
       lastMove.current = `${step.why}${ok ? '' : ' (the table refused it)'}`;
       if (!ok) { noteStall('fallback: the table refused the events'); again(); }

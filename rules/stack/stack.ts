@@ -20,7 +20,7 @@
  */
 import { keptDivision } from './division';
 import type { Condition, CopyExceptions } from '../behaviour/types';
-import type { CastInfo, SeatId } from '@/game/types';
+import type { CastInfo, SeatId, TableState } from '@/game/types';
 import type { Effect } from '../behaviour/types';
 import { tick } from '../engine/budget';
 import { mergeCopyExceptions } from '../engine/copyExceptions';
@@ -87,6 +87,12 @@ export interface StackItem {
   ninjutsu?: { from: 'hand' | 'command'; defender: SeatId; planeswalker?: string; returned: string };
 }
 
+/** The context with `returned` set when the object that left is back on the battlefield on this table (400.7, 608.2h). (One a cost chose hasn't left while the context still names it.) */
+export function withReturned<C extends TriggerContext | undefined>(table: TableState, context: C): C {
+  const iid = context?.lki && !context.costChosen ? context.iid : undefined;
+  return iid && table.players.some((p) => p.zones.battlefield.includes(iid)) ? ({ ...context, returned: iid } as C) : context;
+}
+
 /** The event a triggered ability is about (603.2): the player, object and number it refers back to. */
 export interface TriggerContext {
   player?: SeatId;
@@ -106,6 +112,11 @@ export interface TriggerContext {
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
   lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
+  /**
+   * The object that left (`lki`) is back on the battlefield, by its card id: it returned before this resolves (or as it
+   * left), as a new object (400.7). What this ability asks about it is still answered by `lki` (608.2h).
+   */
+  returned?: string;
   /** A spell's own cost chose this object ("choose a creature you control"): if it leaves the battlefield, `iid` goes and `lki` keeps it as it last was (608.2h, 400.7). */
   costChosen?: boolean;
   /** The one card a spell's own cost discarded ("if the discarded card wasn't a land card"), as it was; it is public (701.9). */
@@ -117,6 +128,8 @@ export interface TriggerContext {
    * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
    */
   srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[]; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
+  /** When that was (400.7): "this" isn't the card that came back, and what the old object did ends there. */
+  srcLeft?: import('../state/delayed').SourceLeft;
   /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */
   gone?: string[];
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */

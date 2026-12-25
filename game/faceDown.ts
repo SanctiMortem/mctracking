@@ -36,13 +36,27 @@ function faceDownIn(state: TableState, zones: (ZoneId | 'phased')[]): string[] {
 }
 
 /**
- * "Face-down creature 2" on the battlefield, "Face-down spell" on the stack (its card waits in the hand),
+ * A face-down permanent an effect made a land and not a creature (Yedora, Grave Gardener: "face down as a Forest
+ * land"): the newest effect that set its card types, read from the rules engine's overlay on the table. Then it has
+ * no power and toughness (208.3) and is "Face-down land N", not a creature.
+ */
+export function faceDownLand(state: TableState, iid: string): boolean {
+  if (!state.cards[iid]?.faceDown) return false;
+  const effects = (state.rules as { overlay?: { effects?: { kind: string; iid: string; seq?: number; setTypes?: string[] }[] } } | undefined)?.overlay?.effects ?? [];
+  let last: string[] | undefined, at = -Infinity;
+  for (const e of effects) if (e.kind === 'becomes' && e.iid === iid && e.setTypes?.length && (e.seq ?? 0) >= at) { last = e.setTypes; at = e.seq ?? 0; }
+  const types = (last ?? []).map((t) => t.toLowerCase());
+  return types.includes('land') && !types.includes('creature');
+}
+
+/**
+ * "Face-down creature 2" on the battlefield ("Face-down land 2" when an effect made it a land only), "Face-down spell" on the stack (its card waits in the hand),
  * "Face-down card 1" in exile (hideaway, foretell: not a creature there); null when the card isn't face down.
  */
 export function faceDownName(state: TableState, iid: string): string | null {
   if (!state.cards[iid]?.faceDown) return null;
   const zone = zoneOf(state, iid);
-  if (zone === 'battlefield' || zone === 'phased') return `Face-down creature ${faceDownIn(state, ['battlefield', 'phased']).indexOf(iid) + 1 || 1}`;
+  if (zone === 'battlefield' || zone === 'phased') return `Face-down ${faceDownLand(state, iid) ? 'land' : 'creature'} ${faceDownIn(state, ['battlefield', 'phased']).indexOf(iid) + 1 || 1}`;
   // A face-down spell: its card waits where it was cast from (a hand, the command zone) while it is on the stack.
   const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null } }[] } } | undefined)?.stack?.items ?? [];
   if (zone === 'hand' || zone === 'command' || stack.some((i) => i.kind === 'spell' && i.source.iid === iid)) return 'Face-down spell';

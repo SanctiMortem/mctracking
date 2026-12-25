@@ -575,82 +575,6 @@
     }
    ]
   },
-  "dc440b62-0bf0-4f23-9210-3550ff0a8d4d": {
-   "name": "Fortune, Loyal Steed",
-   "faces": [
-    {
-     "name": "Fortune, Loyal Steed",
-     "abilities": [
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "enters",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "scry",
-         "who": "you",
-         "amount": 2
-        }
-       ]
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "attacks",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "condition": {
-        "kind": "saddled"
-       },
-       "conditionOnTrigger": true,
-       "effects": [
-        {
-         "kind": "delayed",
-         "event": {
-          "on": "step",
-          "step": "end_combat",
-          "whose": "next"
-         },
-         "effects": [
-          {
-           "kind": "exile",
-           "what": {
-            "quantifier": "this"
-           }
-          },
-          {
-           "kind": "unparsed",
-           "text": "creature that saddled it this turn"
-          },
-          {
-           "kind": "move",
-           "what": {
-            "quantifier": "that"
-           },
-           "from": "exile",
-           "to": "battlefield",
-           "underControlOf": "its_owner"
-          }
-         ]
-        }
-       ]
-      },
-      {
-       "kind": "keyword",
-       "name": "saddle",
-       "param": "1",
-       "rule": "702.171"
-      }
-     ]
-    }
-   ]
-  },
   "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29": {
    "name": "Goblin Welder",
    "faces": [
@@ -1121,38 +1045,6 @@
          ]
         }
        ]
-      }
-     ]
-    }
-   ]
-  },
-  "1939679b-ea2e-4a75-b3ce-d7af68437484": {
-   "name": "Michelangelo, Improviser",
-   "faces": [
-    {
-     "name": "Michelangelo, Improviser",
-     "abilities": [
-      {
-       "kind": "keyword",
-       "name": "sneak",
-       "param": "{2}{G}{G}",
-       "rule": "702.190"
-      },
-      {
-       "kind": "triggered",
-       "event": {
-        "on": "deals_combat_damage_to_player",
-        "what": {
-         "quantifier": "this"
-        }
-       },
-       "effects": [
-        {
-         "kind": "unparsed",
-         "text": "put a creature card and/or a land card from hand onto the battlefield, both at once"
-        }
-       ],
-       "optional": true
       }
      ]
     }

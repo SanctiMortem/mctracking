@@ -380,7 +380,7 @@ describe('707.10: copies of spells', () => {
     cast(g, 'Wings', 0, [bear]);
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Fork'), pay: { self: true } });
     const asked: string[] = [];
-    settle(g, (q) => { asked.push(q.text ?? ''); return q.kind === 'choose_objects' && /new target/.test(q.text ?? '') ? [elf] : first(q); });
+    settle(g, (q) => { asked.push(q.text ?? ''); return q.kind === 'choose_objects' && /— new target for/.test(q.text ?? '') ? [elf] : first(q); });
     expect(asked.some((t) => /303\.4f/.test(t))).toBe(false);
     expect(chars(g, elf)).toMatchObject({ power: 3, toughness: 3 });
     expect(chars(g, bear)).toMatchObject({ power: 4, toughness: 4 });

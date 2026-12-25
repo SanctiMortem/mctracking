@@ -250,6 +250,8 @@ export interface CastInfo {
   offspring?: boolean;
   /** Rules engine: cast for its sneak cost (702.190b): what the unblocked creature returned to pay it was attacking. */
   sneakAttacks?: { defender: SeatId; planeswalker?: string };
+  /** How many permanents were sacrificed for its "sacrifice any number of …" additional cost (601.2b); the engine's word. */
+  sacrificed?: number;
   /** 601.2b: which way a "discard a card or pay {5}" additional cost is paid (its option's number), chosen before the total is worked out. */
   costChoice?: number;
   /** Emerge (702.119c): the permanent chosen to sacrifice as the emerge cost was announced; its mana value comes off the total. */
@@ -347,7 +349,7 @@ export type TableEvent =
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
   | { type: 'transform'; seat: SeatId; iid: string }
-  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean }
+  | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean; /** Rules engine: doubling (701.10e): `delta` is set to what is there when it happens, after the replacements of the counters put just before. Never in a recorded event. */ double?: true }
   | { type: 'attach'; seat: SeatId; iid: string; to: string | null }
   | { type: 'arrange'; seat: SeatId; iid: string; pos: { x: number; y: number } }
   | {

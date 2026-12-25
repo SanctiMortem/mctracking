@@ -114,7 +114,7 @@ describe('questions name their subject', () => {
     setup(g, { type: 'move', seat: 0, iids: [g.hand('Shin')], to: 'battlefield' }, { type: 'move', seat: 1, iids: [g.hand('Ogre', 1)], to: 'battlefield' });
     g.act({ kind: 'start' });
     const asked = throughCombat(g, 'Shin', (q, seat) => (q.kind === 'choose_objects' ? (seat === 1 ? [] : q.among.slice(0, 1)) : true));
-    expect(asked.join('\n')).toMatch(/Shin — return target creature to its owner's hand \(target: Ogre\)\?/);
+    expect(asked.join('\n')).toMatch(/Shin — return target creature that player controls to its owner's hand \(target: Ogre\)\?/);
     expect(g.t.players[1].zones.hand.map((i) => g.t.defs[g.t.cards[i].defId].name)).toContain('Ogre');
   });
 

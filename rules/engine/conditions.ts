@@ -192,6 +192,9 @@ function lifeThisTurn(env: CondEnv, seat: SeatId, sign: 1 | -1): number | null {
   return env.memory.events.reduce((t, e) => (e.kind === 'life' && e.seat === seat && Math.sign(e.delta) === sign ? t + Math.abs(e.delta) : t), 0);
 }
 
+/** 608.2h, 400.7: the object the ability is about isn't on the battlefield, or its card is back there as a new object. */
+const hasLeft = (env: CondEnv, iid: string) => env.context?.returned === iid || !env.table.players.some((p) => p.zones.battlefield.includes(iid));
+
 export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | null {
   if (typeof a === 'number') return a;
   const each = (spec: ObjectSpec) => env.table.players.flatMap((p) => p.zones.battlefield).flatMap((iid) => {
@@ -278,6 +281,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
         }
         return one === null ? null : Object.values(env.table.players[one].commanderCasts).reduce((x, y) => x + y, 0);
       }
+      // "For each creature sacrificed this way" on the spell's own cast trigger: what its additional cost took.
+      case 'sacrificed_this_way': return castInfo(env)?.sacrificed ?? null;
       case 'times_kicked': { const ci = castInfo(env); return ci ? ci.kicked ?? 0 : null; }
       case 'mana_spent_to_cast': {
         // "If … no mana was spent to cast them": a trigger about several objects adds up what was spent on each.
@@ -322,7 +327,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     const iid = a.of.quantifier === 'this' ? env.sourceIid : a.of.quantifier === 'that' ? env.context?.iid : null;
     if (!iid) return null;
     // 608.2h: the object the ability is about left the battlefield: what it last was there.
-    if (a.of.quantifier === 'that' && env.context?.lki && !env.table.players.some((p) => p.zones.battlefield.includes(iid))) {
+    if (a.of.quantifier === 'that' && env.context?.lki && hasLeft(env, iid)) {
       const v = a.stat === 'mana_value' ? env.context.lki.manaValue : env.context.lki[a.stat];
       if (v !== undefined) return v;
     }
@@ -375,7 +380,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     // "each counter on it", whatever the kind.
     const count = (cs: Record<string, number>) => (a.counters === 'any' ? Object.values(cs).reduce((x, y) => x + Math.max(0, y), 0) : cs[a.counters] ?? 0);
     // It left the battlefield: the counters it had as it last was there (608.2h).
-    if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && !env.table.players.some((p) => p.zones.battlefield.includes(iid))) return count(env.context.lki.counters);
+    if (a.on.quantifier === 'that' && iid && env.context?.lki?.counters && hasLeft(env, iid)) return count(env.context.lki.counters);
     // Counters are on the card itself: read them there (the layers aren't needed, and may be what is asking).
     const cs = iid ? env.table.cards[iid]?.counters : undefined;
     return cs ? count(cs) : null;
@@ -566,7 +571,7 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
         ? objInfo({ ...env.table, cards: { [iid]: { ...card, faceDown: false } } } as TableState, iid)
         : env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(env, iid) : objInfo(env.table, iid);
       // "if it had counters on it" about something that left the battlefield: as it last existed there (603.10a, 608.2h).
-      const lki = iid && iid === env.context?.iid && !env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? env.context?.lki : undefined;
+      const lki = iid && iid === env.context?.iid && hasLeft(env, iid) ? env.context?.lki : undefined;
       // (Back in a hand or library the card has a new id: only what it was is known.)
       const seen = o ?? (lki && env.context?.player !== undefined ? { name: '', controller: env.context.player, owner: env.context.player, typeLine: '' } : null);
       if (!seen) return null;
@@ -632,6 +637,9 @@ export function withKnownAmounts<T>(x: T, env: CondEnv): T {
     }
     const out: Record<string, unknown> = {};
     for (const [k, y] of Object.entries(o)) out[k] = walk(y, depth + 1);
+    // "Twice the number of Vehicles you control", "that plus one", once the number inside is known: the number itself.
+    if (typeof out.multiply === 'number' && typeof out.by === 'number') return out.round === 'down' ? Math.floor(out.multiply * out.by) : out.round === 'up' ? Math.ceil(out.multiply * out.by) : out.multiply * out.by;
+    if (Array.isArray(out.sum) && out.sum.length && out.sum.every((y) => typeof y === 'number')) return (out.sum as number[]).reduce((m, y) => m + y, 0);
     return out;
   };
   return walk(x, 0) as T;

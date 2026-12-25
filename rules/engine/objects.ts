@@ -62,6 +62,8 @@ export interface ObjInfo {
   manaCost?: string;
   /** For a token: the permanent whose ability created it, when the engine noted it. */
   createdWith?: string;
+  /** The permanents this creature saddled this turn (702.171c). */
+  saddled?: string[];
   /** For a spell: type lines of the permanents whose mana paid for it; `manaFromUnsure`: other mana was floating too, so the engine can't tell which was spent. */
   manaFrom?: string[];
   manaFromUnsure?: boolean;
@@ -164,11 +166,11 @@ const HANDLED = new Set([
   'orPlayer',
   'hasKeywordAny', 'attackedThisTurn', 'sharesCreatureTypeWith', 'attackingWhom', 'exiledWith', 'position', 'castFrom', 'notCastFrom', 'hasXInCost',
   'sameNameAs', 'notNamed', 'manaCostIn', 'manaValueParity', 'notController', 'createdWith', 'nthThisTurn', 'manaSpentFrom', 'attachedWith',
-  'notSharesCreatureTypeWith',
+  'notSharesCreatureTypeWith', 'saddledThis',
   // How many, not which: the caller counts ("one or two targets", "up to X").
   'min', 'countAmount',
   // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
-  'shareCreatureType', 'totalManaValue', 'differentNames', 'totalPower',
+  'shareCreatureType', 'totalManaValue', 'differentNames', 'totalPower', 'oneOfEach',
   // "a spell that targets …": judged when the caller knows the spell's targets.
   'targets',
 ]);
@@ -192,6 +194,16 @@ export function groupWords(spec: ObjectSpec | undefined): string {
 export function creatureTypes(o: Pick<ObjInfo, 'typeLine' | 'keywords' | 'allCreatureTypes'>): string[] {
   if ((o.keywords ?? []).includes('changeling') || o.allCreatureTypes) return ['*'];
   return splitType(o.typeLine).subtypes.filter((t) => !NON_CREATURE_SUBTYPES.has(t));
+}
+
+/**
+ * A spec that names only cards off the battlefield ("red creature cards in your hand", "each nonland card in
+ * your graveyard"): a static that gives such cards a keyword gives nothing to a permanent (611.3a, 113.6).
+ */
+export function offTheBattlefield(spec: ObjectSpec | undefined): boolean {
+  if (!spec) return false;
+  if (spec.zone) return spec.zone !== 'battlefield';
+  return !!spec.anyOf?.length && spec.anyOf.every((alt) => !!alt.zone && alt.zone !== 'battlefield');
 }
 
 /** Does `obj` fit `spec` from this perspective? null = the engine can't tell (`p.unsure` gets the reason). */
@@ -401,6 +413,10 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   }
   if (spec.notController === 'you' && obj.controller === p.controller) return false;
   // "tokens created with this": the engine notes the maker on each token as it is created.
+  if (spec.saddledThis) {
+    if (!obj.saddled) return dunno('which creatures saddled it');
+    if (!p.sourceIid || !obj.saddled.includes(p.sourceIid)) return false;
+  }
   if (spec.createdWith === 'this' && (!obj.isToken || !p.sourceIid || obj.createdWith !== p.sourceIid)) return false;
   // "that mana from a Treasure was spent to cast".
   if (spec.manaSpentFrom) {

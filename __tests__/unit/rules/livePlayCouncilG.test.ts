@@ -216,7 +216,7 @@ describe('PC-51: the search question names the land types the card asks for, and
     for (let i = 0; i < 6 && !g.question; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
     const q = g.question!;
     expect(q.kind).toBe('search');
-    expect(q.text).toBe('Gabo: search for a basic Swamp, Mountain or Forest card');
+    expect(q.text).toBe('Gabo: Survey — search your library for a basic Swamp, Mountain or Forest card and put it onto the battlefield tapped');
     const names = (q.kind === 'search' ? q.among : []).map((i) => nameOf(g, i));
     expect([...new Set(names)].sort()).toEqual(['Forest', 'Swamp']);
   });

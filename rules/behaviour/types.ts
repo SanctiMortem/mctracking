@@ -195,6 +195,10 @@ export interface ObjectSpec {
   notSharesCreatureTypeWith?: 'convoked';
   /** "That weren't put there this way": not a card this same resolution moved into that zone (Bringer of the Last Gift). */
   notPutThereThisWay?: boolean;
+  /** "A creature that saddled it this turn" (702.171c): tapped to pay a saddle cost of this permanent this turn. */
+  saddledThis?: boolean;
+  /** With `anyTypes`, a limit on the whole choice: at most one for each of the types ("a creature card and/or a land card": count 2). */
+  oneOfEach?: boolean;
   /** Extra restrictions the vocabulary doesn't cover yet, kept as text for a human. */
   other?: string;
 }

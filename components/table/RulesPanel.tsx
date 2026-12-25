@@ -14,7 +14,7 @@ import { twinsAmong } from '@/game/tokenGroups';
 import { contextLine, promptContext } from './promptContext';
 import { Feather } from '@expo/vector-icons';
 
-import { viewerName, shownDef } from '@/game/faceDown';
+import { faceDownLand, viewerName, shownDef } from '@/game/faceDown';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, TextInput, Vibration, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -972,7 +972,7 @@ export function ModifySheet({ state, rules, visible, onClose, dispatch }: { stat
   const [until, setUntil] = useState<'end_of_turn' | 'permanent'>('end_of_turn');
   useEffect(() => { if (visible) { setPicked([]); setKw([]); } }, [visible]);
   if (!visible) return null;
-  const isCreature = (iid: string) => /\bCreature\b/.test((state.cards[iid]?.faceDown ? 'Creature' : state.defs[state.cards[iid]?.defId]?.typeLine ?? '').split(' — ')[0]);
+  const isCreature = (iid: string) => /\bCreature\b/.test((state.cards[iid]?.faceDown ? (faceDownLand(state, iid) ? 'Land' : 'Creature') : state.defs[state.cards[iid]?.defId]?.typeLine ?? '').split(' — ')[0]);
   const all = state.players.flatMap((p) => p.zones.battlefield).filter(isCreature);
   const mine = all.filter((iid) => state.cards[iid].controller === SEAT);
   const targets = which === 'mine' ? mine : which === 'all' ? all : picked;

@@ -247,9 +247,9 @@ describe('judge sim findings', () => {
     for (let i = 0; i < 8 && !g.snap.pending; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
     g.answer([g.field(0, 'Kaalia of the Vast')]);
     for (let i = 0; i < 6 && !g.question; i++) g.act(g.snap.stack.priority!, { kind: 'pass', seat: g.snap.stack.priority! });
-    expect(g.question?.text).toMatch(/put an Angel or Demon or Dragon creature card from your hand onto the battlefield tapped and attacking\?/);
+    expect(g.question?.text).toMatch(/put an Angel, Demon or Dragon creature card from your hand onto the battlefield tapped and attacking\?/);
     g.answer(true);
-    expect(g.question?.text).toMatch(/Angel or Demon or Dragon/);
+    expect(g.question?.text).toMatch(/Angel, Demon or Dragon/);
     const from = g.engine.log.length;
     g.answer([g.hand(0, 'Seraph')]);
     expect(g.engine.log.slice(from).map((e) => e.text['1']).join(' | ')).toMatch(/Put Seraph onto the battlefield/);

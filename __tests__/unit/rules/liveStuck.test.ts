@@ -70,10 +70,10 @@ describe('the engine never locks up the table', () => {
       return sizes;
     };
     expect(play()).toEqual([0]);
-    const was = BUDGET.pauseMs;
-    BUDGET.pauseMs = 0;
-    // (A pass resolves one, the auto-pass that follows one more.)
-    try { expect(play()).toEqual([5, 3, 1, 0]); } finally { BUDGET.pauseMs = was; }
+    const was = BUDGET.pause;
+    BUDGET.pause = { active: 0, other: 0, answer: 0 };
+    // (The pause holds for the whole step: one trigger for each pass.)
+    try { expect(play()).toEqual([5, 4, 3, 2, 1, 0]); } finally { BUDGET.pause = was; }
   });
 
   it('a question asked while a spell resolves can be skipped: the engine pauses, the players carry on', () => {
