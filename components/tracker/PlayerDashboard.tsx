@@ -45,6 +45,9 @@ import { usePlayerFlip } from '@/components/match/PlayerSection';
 import type { AppTheme } from '@/styles/themes/types';
 import { imageSource } from '@/components/ui/imageSource';
 
+import { OverlayCloseProvider } from './frameOverlay';
+import { useBlockHitDrag } from './HitDragLayer';
+
 // ─── Death messages — 30+ flavour variants ─────────────────────────────────────
 const DEATH_MESSAGES = [
   'Has fallen',
@@ -211,6 +214,9 @@ export function PlayerDashboard({
   const switchMode = useCallback((newMode: DisplayMode) => {
     setMode(newMode);
   }, []);
+
+  const closeOverlay = useCallback(() => setMode('life'), []);
+  useBlockHitDrag(mode !== 'life');
 
   // Dying closes any open overlay: nothing more can be entered for this player.
   useEffect(() => {
@@ -434,13 +440,13 @@ export function PlayerDashboard({
 
         {!showKilledBy && mode === 'poison' && (
           <View style={[styles.overlayZone, brightArt && styles.overlayShade]}>
-            {poisonOverlay}
+            <OverlayCloseProvider value={closeOverlay}>{poisonOverlay}</OverlayCloseProvider>
           </View>
         )}
 
         {!showKilledBy && mode === 'cmd' && (
           <View style={[styles.overlayZone, brightArt && styles.overlayShade]}>
-            {cmdDamageOverlay}
+            <OverlayCloseProvider value={closeOverlay}>{cmdDamageOverlay}</OverlayCloseProvider>
           </View>
         )}
       </View>

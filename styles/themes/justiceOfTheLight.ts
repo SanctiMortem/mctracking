@@ -24,7 +24,7 @@ export const justiceOfTheLight: AppTheme = {
       primary: '#e8ecf4',         // on-surface — bright silver-white
       secondary: '#b6c7e8',       // on-surface-variant — polished steel blue
       tertiary: '#bdc7d7',        // detail/contrast — Tertiary from design spec
-      muted: '#4e5a6e',           // dimmed metadata
+      muted: '#8a95a8',           // dimmed metadata, placeholders (4.6:1 or better on every background)
       inverse: '#10141a',         // text on primary buttons (dark navy)
       link: '#e9c400',            // links use primary gold
     },
@@ -45,7 +45,7 @@ export const justiceOfTheLight: AppTheme = {
       medium: '#e9c400',          // caution — primary gold
       low: '#d4a020',             // danger — warm amber
       critical: '#d96070',        // critical — rosy steel
-      zero: '#8b2020',            // dead — dark crimson
+      zero: '#e0525c',            // dead — crimson, readable over dark art
     },
     status: {
       success: '#4a9e6a',

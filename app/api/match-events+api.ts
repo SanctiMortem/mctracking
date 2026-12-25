@@ -2,8 +2,9 @@
  * POST /api/match-events — record a tracker state change.
  *
  * Body (one event — every app bundle):
- *   { match_id, participation_id, event_type, delta, commander_id_source?, turn_duration_seconds? }
+ *   { match_id, participation_id, event_type, delta, commander_id_source?, turn_duration_seconds?, debounce_group_id? }
  *   → 201 { success, data: MatchEvent }
+ *   With `debounce_group_id` (a UUID) re-sending the event returns the one already written.
  *
  * Body (one debounce flush — bundles with grouped Undo, BR-TRACK-09):
  *   { match_id, participation_id, debounce_group_id,
@@ -153,6 +154,10 @@ export async function POST(req: Request) {
     turnDuration = turn_duration_seconds;
   }
 
+  if (debounce_group_id !== undefined && !isUuid(debounce_group_id)) {
+    return validationError('debounce_group_id must be a UUID');
+  }
+
   const result = await recordEvent({
     matchId: match_id,
     participationId: participation_id,
@@ -160,6 +165,7 @@ export async function POST(req: Request) {
     delta,
     commanderIdSource: typeof commander_id_source === 'string' ? commander_id_source : undefined,
     turnDurationSeconds: turnDuration,
+    ...(typeof debounce_group_id === 'string' ? { debounceGroupId: debounce_group_id } : {}),
   });
 
   if ('notFound' in result) {

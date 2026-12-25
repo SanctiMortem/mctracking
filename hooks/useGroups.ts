@@ -55,6 +55,18 @@ export function useGroups() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  /** Refetch without the loading state; a failure keeps what is shown. For screens regaining focus. */
+  const refreshQuietly = useCallback(async () => {
+    try {
+      const token = await getTokenRef.current();
+      const res = await apiFetch<ListResponse>('/api/groups', 'GET', undefined, token ?? undefined);
+      setGroups(res.data);
+      setError(null);
+    } catch {
+      // Keep the current list.
+    }
+  }, []);
+
   const createGroup = useCallback(async (name: string): Promise<GroupWithRole> => {
     const token = await getTokenRef.current();
     const res = await apiFetch<CreateResponse>('/api/groups', 'POST', { name }, token ?? undefined);
@@ -112,6 +124,7 @@ export function useGroups() {
     loading,
     error,
     refresh,
+    refreshQuietly,
     createGroup,
     getInvite,
     joinGroup,

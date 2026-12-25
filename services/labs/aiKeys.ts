@@ -186,6 +186,22 @@ export async function setAiOpponentEnabled(enabled: boolean): Promise<void> {
   else await SecureStore.deleteItemAsync(AI_OPPONENT);
 }
 
+const NEW_SETUP = 'labs_new_setup';
+
+/** Match setup with a row per seat (components/match/setup). Off by default: the current setup stays. */
+export async function isNewSetupEnabled(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(NEW_SETUP)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function setNewSetupEnabled(enabled: boolean): Promise<void> {
+  if (enabled) await SecureStore.setItemAsync(NEW_SETUP, '1');
+  else await SecureStore.deleteItemAsync(NEW_SETUP);
+}
+
 /** `code` lets a translated screen word the failure; `message` is the English text (Labs, logs). */
 export type KeyTestFailure = 'empty' | 'rejected' | 'rate_limited' | 'http' | 'timeout' | 'network';
 export type KeyTestResult = { ok: true } | { ok: false; code: KeyTestFailure; message: string; status?: number; reason?: string };

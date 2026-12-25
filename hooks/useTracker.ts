@@ -5,30 +5,42 @@
  * Maintains an optimistic participation snapshot (life_total, poison_counters,
  * commander_damage) and a local event log for the current session.
  *
- * Components (LifeCounter, PoisonCounter, CommanderDamagePanel) call
- * `recordEvent` after their debounce expires. useTracker applies the
- * optimistic update and POSTs to the API.
+ * A tap shows at once and is batched for a moment; every write then goes
+ * through the match's outbox (services/matchOutbox.ts), which keeps it on the
+ * phone and retries until the server has it. What the server says about a
+ * player, the turns or the deaths is ignored while this device still has an
+ * unsent change of that kind.
  *
  * TRACK-003 (EPIC-03)
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useAuth } from '@clerk/clerk-expo';
 
 import { apiFetch } from '@/services/api';
+import type { UndoPreviewEvent } from '@/services/undoLabel';
+import {
+  isPermanentError,
+  outboxFor,
+  type MatchOutbox,
+  type OutboxItem,
+  type OutboxKind,
+  type OutboxUndo,
+  type OutboxWrite,
+} from '@/services/matchOutbox';
 import type { Match, MatchEvent, MatchResult } from '@/db/index';
 import type { MatchSyncState, ParticipationDetail } from '@/services/matches';
 import type { EventType } from '@/services/matchEvents';
 import type { DeathKillerEntry } from '@/services/killedBy';
 import {
+  compareEventOrder,
   flushChanges,
   mergeEvents,
   newGroupId,
   pickUndoTarget,
   shiftCounters,
   sortEvents,
-  type FlushChange,
 } from '@/services/undoGroups';
 
 // ─────────────────────────────────────────────
@@ -78,6 +90,27 @@ function toLocalEvent(e: MatchEvent, groupId?: string | null): LocalEvent {
   };
 }
 
+/** The answer to any write: the events it created, or (undo) the ones it reverted. */
+type SendResult = { events: MatchEvent[] };
+
+/** An unsent write as log entries, so the log, Undo and a reopened match include it. */
+function unsentEvents(item: OutboxWrite): LocalEvent[] {
+  const createdAt = new Date(item.at ?? Date.now()).toISOString() as unknown as Date;
+  const changes: { eventType: EventType; delta: number; commanderIdSource?: string }[] =
+    item.changes ?? [{ eventType: item.eventType ?? 'turn_passed', delta: 0 }];
+  return changes.map((c, i) => ({
+    id: `unsent-${item.id}-${i}`,
+    participationId: item.participationId,
+    eventType: c.eventType,
+    delta: c.delta,
+    commanderIdSource: c.commanderIdSource ?? null,
+    isUndone: false,
+    createdAt,
+    turnDurationSeconds: item.turnDurationSeconds ?? null,
+    debounceGroupId: item.id,
+  }));
+}
+
 export type UseTrackerReturn = {
   match: Match | null;
   participations: TrackerParticipation[];
@@ -106,16 +139,23 @@ export type UseTrackerReturn = {
   toastError: string | null;
   clearToastError: () => void;
   /**
-   * Record a one-shot event that fires immediately with no debounce/batching
-   * (e.g. player_died). For incremental +/− counters, prefer the
-   * `applyLifeChange` / `applyPoisonChange` / `applyCommanderDamage` APIs
-   * which update state synchronously on every tap and batch the server commit.
+   * Changes made here that the server still does not have after retrying;
+   * 0 while everything is saved or simply on its way. They keep being sent.
+   */
+  unsavedCount: number;
+  /**
+   * Whether `remoteSync` may speak for the turns or the deaths: false while a
+   * change of that kind made here is unsent, or was answered after that poll left.
+   */
+  syncCovers: (kind: OutboxKind) => boolean;
+  /**
+   * Record a turn or a death. Resolves once the server has answered, however
+   * long that takes; the change itself is safe on the phone from the start.
    */
   recordEvent: (input: {
     participationId: string;
-    eventType: EventType;
-    delta: number;
-    commanderIdSource?: string;
+    eventType: OutboxKind;
+    turnDurationSeconds?: number;
   }) => Promise<void>;
   /**
    * Apply a life delta to a participation. Immediately updates local state
@@ -137,11 +177,11 @@ export type UseTrackerReturn = {
   ) => void;
   /**
    * Undo the newest action of the match (match-wide): one whole debounce
-   * flush, or one event. Resolves to the newest event it undid, or null.
+   * flush, or one event. Returns the events it took back (empty = nothing).
    */
-  undoLastEvent: () => Promise<LocalEvent | null>;
-  /** Inject a local-only event into the log (not sent to the API). */
-  addLocalEvent: (input: { participationId: string; eventType: string; delta?: number }) => void;
+  undoLastEvent: () => LocalEvent[];
+  /** What the next Undo takes back, for its button. Empty = nothing to undo. */
+  nextUndo: UndoPreviewEvent[];
 };
 
 const COMMIT_DEBOUNCE_MS = 600;
@@ -159,6 +199,11 @@ function sameCommanderDamage(a: Record<string, number>, b: Record<string, number
   const aKeys = Object.keys(a);
   if (aKeys.length !== Object.keys(b).length) return false;
   return aKeys.every((k) => a[k] === b[k]);
+}
+
+/** A poll built before our undo landed can still name what we just took back. */
+function withoutCancelled(target: LocalEvent[] | null, cancelled: ReadonlySet<string>): LocalEvent[] | null {
+  return target?.some((e) => e.debounceGroupId && cancelled.has(e.debounceGroupId)) ? null : target;
 }
 
 // ─────────────────────────────────────────────
@@ -199,61 +244,56 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
   const [initialDeathKillers, setInitialDeathKillers] =
     useState<DeathKillerEntry[] | null | undefined>(undefined);
 
-  // Keep a ref to participations for use inside async callbacks without stale closure
+  // Also kept in a ref written in the same breath, so two taps in one frame
+  // each see the other's result (clamping at 0 depends on it).
   const participationsRef = useRef<TrackerParticipation[]>([]);
-  participationsRef.current = participations;
+  const updateParticipations = useCallback(
+    (fn: (prev: TrackerParticipation[]) => TrackerParticipation[]) => {
+      participationsRef.current = fn(participationsRef.current);
+      setParticipations(participationsRef.current);
+    },
+    [],
+  );
 
   // ── Per-participation accumulators for debounced server commits ──
-  // Structure: participationId → { life, poison, cmdDamage: Map<srcId, delta>, timer }
-  // These refs track deltas that have been applied to local state but not yet
-  // persisted. A single debounce timer per participation flushes the whole
-  // bundle in one burst, keeping server load identical to the old design while
-  // letting the UI update synchronously on every tap.
+  // Deltas already on screen but not yet handed to the outbox. One debounce
+  // timer per participation turns a burst of taps into one write.
   type PendingCommit = {
     life: number;
     poison: number;
     cmdDamage: Map<string, number>;
     timer: ReturnType<typeof setTimeout> | null;
-    /**
-     * POSTs fired for this participation that haven't settled yet.
-     *
-     * `flushPending` zeroes the accumulators and nulls the timer BEFORE firing,
-     * so between the debounce expiring and the response landing every other
-     * "is there local work?" signal reads clean while the server still holds
-     * the pre-tap value. A sync poll arriving in that window used to adopt the
-     * stale snapshot and visibly bounce the counter back. Retries make the
-     * window up to ~1.5s wide, so it is hit routinely during active play.
-     */
-    inFlight: number;
+    /** Order of the last tap, so bursts are written in the order they ended. */
+    order: number;
   };
   const pendingRef = useRef<Map<string, PendingCommit>>(new Map());
+  const tapOrderRef = useRef(0);
 
-  /**
-   * participationId → ms timestamp of this device's last local mutation
-   * (tap scheduled, or commit settled). A server snapshot built before this
-   * instant cannot contain our write, so adopting it would rewind the user's
-   * own change. Compared against the snapshot's `syncedAt`, which is the same
-   * mechanism the tracker already uses to reconcile in-flight deaths.
-   */
-  const lastLocalWriteAtRef = useRef<Map<string, number>>(new Map());
-
-  /** participationId → Undo requests touching it that haven't settled yet. */
-  const undoInFlightRef = useRef<Map<string, number>>(new Map());
-
-  /** Every event write still in flight — Undo waits for them first. */
-  const writesInFlightRef = useRef<Set<Promise<unknown>>>(new Set());
-  const trackWrite = useCallback(<T,>(promise: Promise<T>): Promise<T> => {
-    writesInFlightRef.current.add(promise);
-    const done = () => { writesInFlightRef.current.delete(promise); };
-    promise.then(done, done);
-    return promise;
-  }, []);
+  const box = useMemo(() => outboxFor<SendResult>(matchId), [matchId]);
+  // Re-render when the queue changes (unsaved count, log, the Undo label).
+  const [boxVersion, setBoxVersion] = useState(0);
+  useEffect(() => box.subscribe(() => setBoxVersion((v) => v + 1)), [box]);
 
   /** Ids this device undid, or learned were undone — a stale snapshot may still name them. */
   const knownUndoneRef = useRef<Set<string>>(new Set());
+  /** Writes undone here before the server confirmed them: their events are not targets either. */
+  const cancelledWritesRef = useRef<Set<string>>(new Set());
 
   /** The server's newest undoable group, from the latest sync poll. */
-  const remoteUndoTargetRef = useRef<LocalEvent[] | null>(null);
+  const [remoteUndoTarget, setRemoteUndoTarget] = useState<LocalEvent[] | null>(null);
+
+  const markUndone = useCallback((ids: ReadonlySet<string>) => {
+    ids.forEach((id) => knownUndoneRef.current.add(id));
+    updateEvents((evts) =>
+      evts.some((e) => ids.has(e.id) && !e.isUndone)
+        ? evts.map((e) => (ids.has(e.id) ? { ...e, isUndone: true } : e))
+        : evts,
+    );
+  }, [updateEvents]);
+
+  const shift = useCallback((evs: LocalEvent[], sign: 1 | -1) => {
+    updateParticipations((parts) => parts.map((p) => shiftCounters(p, evs, sign)));
+  }, [updateParticipations]);
 
   // ── Load match on mount ────────────────────
   // CRITICAL: `getToken` from Clerk is an unstable reference — it re-creates
@@ -264,11 +304,79 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
   // changes. See the matching guard on line ~430 for the flush cleanup.
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
+
+  // How the outbox sends one item. The queue outlives this screen, so these
+  // only touch refs and state setters.
+  const connectOutbox = useCallback((target: MatchOutbox<SendResult>) => {
+    const send = async (item: OutboxItem): Promise<SendResult> => {
+      const token = (await getTokenRef.current()) ?? undefined;
+      if (item.kind === 'undo') {
+        const res = await apiFetch<{ success: true; data: { undone?: MatchEvent[] } }>(
+          `/api/match-events/undo?match_id=${matchId}`,
+          'POST',
+          { event_ids: item.eventIds },
+          token,
+        );
+        return { events: res.data.undone ?? [] };
+      }
+      const res = await apiFetch<{ success: true; data: MatchEvent | MatchEvent[] }>(
+        '/api/match-events',
+        'POST',
+        {
+          match_id: matchId,
+          participation_id: item.participationId,
+          debounce_group_id: item.id,
+          ...(item.changes
+            ? {
+                changes: item.changes.map((c) => ({
+                  event_type: c.eventType,
+                  delta: c.delta,
+                  ...(c.commanderIdSource ? { commander_id_source: c.commanderIdSource } : {}),
+                })),
+              }
+            : {
+                event_type: item.eventType,
+                delta: 0,
+                ...(typeof item.turnDurationSeconds === 'number'
+                  ? { turn_duration_seconds: item.turnDurationSeconds }
+                  : {}),
+              }),
+        },
+        token,
+      );
+      return { events: Array.isArray(res.data) ? res.data : [res.data] };
+    };
+    target.setHandlers({
+      send,
+      eventIdsOf: (result) => result.events.map((e) => e.id),
+      onSent: (item, result) => {
+        // Merge, not append: the log stays in canonical order whatever order
+        // the answers come back in. The client's id is the group's id.
+        if (item.kind === 'write') {
+          updateEvents((prev) => mergeEvents(prev, result.events.map((e) => toLocalEvent(e, item.id))));
+        }
+        // An undo another phone got to first needs nothing: the next poll
+        // brings the true counters.
+      },
+      onRejected: (_item, e) => {
+        // The match ended: the poll moves this screen on by itself.
+        if ((e as { code?: string }).code === 'MATCH_NOT_IN_PROGRESS') return;
+        setToastError((e as Error).message ?? 'Could not save the last change.');
+      },
+    });
+  }, [matchId, updateEvents]);
+
   useEffect(() => {
     let cancelled = false;
+    let retry: ReturnType<typeof setTimeout> | null = null;
 
     async function load() {
       try {
+        // Changes left unsent when the app closed. They start going out now,
+        // and are shown on top of what the server returns below.
+        await box.restore();
+        if (cancelled) return;
+        connectOutbox(box);
         const token = await getTokenRef.current();
         const res = await apiFetch<{
           success: true;
@@ -293,7 +401,7 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
         }));
 
         setMatch(res.data.match);
-        setParticipations(trackerParticipations);
+        setError(null);
         setInitialDeathKillers(res.data.deathKillers);
         // Seed the log with the match's full server-side history (ordered by
         // created_at). Previously this was dropped and `events` started empty,
@@ -301,196 +409,107 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
         // no way to rebuild turn counts, elapsed time, or who was dead.
         // Sorted on the same key the live log uses, so a resumed log and a
         // live one never disagree about which action is newest.
-        updateEvents(() => sortEvents((res.data.events ?? []).map((e) => toLocalEvent(e))));
+        const loaded = sortEvents((res.data.events ?? []).map((e) => toLocalEvent(e)));
+        updateEvents(() => loaded);
+
+        // Put this phone's unsent changes back on top of the server's state.
+        const idsByGroup = new Map<string, string[]>();
+        for (const e of loaded) {
+          if (!e.debounceGroupId) continue;
+          idsByGroup.set(e.debounceGroupId, [...(idsByGroup.get(e.debounceGroupId) ?? []), e.id]);
+        }
+        box.reconcile(idsByGroup);
+        updateParticipations(() => trackerParticipations);
+        for (const item of box.all) {
+          if (item.kind === 'write') {
+            if (item.cancelled) cancelledWritesRef.current.add(item.id);
+            else shift(unsentEvents(item), 1);
+          } else {
+            const ids = new Set(item.eventIds);
+            shift(eventsRef.current.filter((e) => ids.has(e.id) && !e.isUndone), -1);
+            markUndone(ids);
+          }
+        }
+        setLoading(false);
       } catch (e) {
-        if (!cancelled) setError((e as Error).message ?? 'Failed to load match.');
+        if (cancelled) return;
+        setError((e as Error).message ?? 'Failed to load match.');
+        setLoading(false);
+        // No signal: keep trying, so the match opens by itself when it returns.
+        if (!isPermanentError(e)) retry = setTimeout(load, SYNC_POLL_MS);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) box.start();
       }
     }
 
     load();
-    return () => { cancelled = true; };
-    // updateEvents is stable (useCallback with [] deps).
+    return () => {
+      cancelled = true;
+      if (retry) clearTimeout(retry);
+    };
+    // Everything else here is stable for a given match.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchId]);
 
-  // ── recordEvent ────────────────────────────
-  // Called by counter components AFTER their local debounce fires.
-  // The counter already shows the change via pendingDelta, so we commit
-  // the delta to the canonical lifeTotal/poisonCounters/commanderDamage
-  // (which the counter reads) and POST to the API. On failure we revert.
-  const recordEvent = useCallback(async (input: {
-    participationId: string;
-    eventType: EventType;
-    delta: number;
-    commanderIdSource?: string;
-    /** Only meaningful on eventType = 'turn_passed'. Seconds the outgoing player spent on the turn. */
-    turnDurationSeconds?: number;
-  }) => {
-    const { participationId, eventType, delta, commanderIdSource, turnDurationSeconds } = input;
-
-    // Optimistic update — mirrors applyLifeChange/applyPoisonChange/applyCommanderDamage.
-    // We do NOT revert on failure (see commitFlush doc): what the user sees
-    // is authoritative; server errors surface as a toast only.
-    setParticipations((parts) =>
-      parts.map((p) => {
-        if (p.id !== participationId) return p;
-        if (eventType === 'life_change') {
-          return { ...p, lifeTotal: p.lifeTotal + delta };
-        }
-        if (eventType === 'poison_change') {
-          return { ...p, poisonCounters: Math.max(0, p.poisonCounters + delta) };
-        }
-        if (eventType === 'commander_damage' && commanderIdSource) {
-          const current = p.commanderDamage[commanderIdSource] ?? 0;
-          return {
-            ...p,
-            lifeTotal: p.lifeTotal - delta,
-            commanderDamage: { ...p.commanderDamage, [commanderIdSource]: current + delta },
-          };
-        }
-        return p;
-      }),
-    );
-
-    // Tracked so an Undo pressed right after waits for this write and
-    // undoes it, rather than the action before it.
-    await trackWrite((async () => {
-      try {
-        const token = await getToken();
-        const res = await apiFetch<{ success: true; data: MatchEvent }>(
-          '/api/match-events',
-          'POST',
-          {
-            match_id: matchId,
-            participation_id: participationId,
-            event_type: eventType,
-            delta,
-            commander_id_source: commanderIdSource,
-            // Server ignores this on non-turn_passed events; we only forward
-            // when it's present so the payload stays minimal in the common case.
-            ...(typeof turnDurationSeconds === 'number'
-              ? { turn_duration_seconds: turnDurationSeconds }
-              : {}),
-          },
-          token ?? undefined,
-        );
-
-        updateEvents((prev) => mergeEvents(prev, [toLocalEvent(res.data, null)]));
-      } catch (e) {
-        setToastError((e as Error).message ?? 'Could not sync last change.');
-      }
-    })());
-  }, [matchId, getToken, trackWrite, updateEvents]);
-
   // ── Batched per-tap apply + debounced commit ──────────────────────────
-  // The counter components (LifeCounter, PoisonCounter, CommanderDamageRow)
-  // call these on EVERY tap. State updates synchronously so the displayed
-  // number has no coordination with any second value — eliminating the
-  // parent/child state race that caused mid-tap HP bounces. Server commits
-  // are debounced per participation; one flush is ONE POST carrying life,
-  // poison and each commander-damage source under a shared debounce group id,
-  // so one Undo reverts the whole flush (BR-TRACK-09).
+  // The counters call these on EVERY tap. State updates synchronously, so the
+  // displayed number never has to be coordinated with a second value. One
+  // flush is ONE write carrying life, poison and each commander-damage source
+  // under one group id, so one Undo reverts the whole flush (BR-TRACK-09).
 
   const getPending = useCallback((pid: string): PendingCommit => {
     let p = pendingRef.current.get(pid);
     if (!p) {
-      p = { life: 0, poison: 0, cmdDamage: new Map(), timer: null, inFlight: 0 };
+      p = { life: 0, poison: 0, cmdDamage: new Map(), timer: null, order: 0 };
       pendingRef.current.set(pid, p);
     }
     return p;
   }, []);
 
-  // Post one debounce flush and add its events to the log on success.
-  //
-  // UX invariant: the HP/poison/commander-damage value the user sees is
-  // authoritative. Server commits retry in the background but NEVER revert
-  // what's on screen — a late network failure changing the displayed number
-  // under the user's finger is the "snapback" we're eliminating. On failure
-  // we surface a toast and keep the optimistic state; the user can Undo if
-  // they want to rollback.
-  //
-  // Retrying is safe: the server returns what a group id already wrote
-  // instead of applying the change twice (once migration 0018 is applied).
-  const commitFlush = useCallback(
-    async (participationId: string, debounceGroupId: string, changes: FlushChange[]) => {
-      const MAX_ATTEMPTS = 3;
-      const BACKOFF_MS = [0, 400, 1000];
-      let lastError: unknown = null;
+  /** Hand one participation's accumulated deltas to the outbox. */
+  const flushPending = useCallback((pid: string) => {
+    const p = pendingRef.current.get(pid);
+    if (!p) return;
+    if (p.timer) {
+      clearTimeout(p.timer);
+      p.timer = null;
+    }
+    const changes = flushChanges(p);
+    p.life = 0;
+    p.poison = 0;
+    p.cmdDamage.clear();
+    if (changes.length === 0) return;
+    const item: OutboxWrite = {
+      kind: 'write', id: newGroupId(), participationId: pid, changes, at: Date.now(),
+    };
+    void box.add(item);
+  }, [box]);
 
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-        if (BACKOFF_MS[attempt] > 0) {
-          await new Promise((r) => setTimeout(r, BACKOFF_MS[attempt]));
-        }
-        try {
-          const token = await getToken();
-          const res = await apiFetch<{ success: true; data: MatchEvent[] }>(
-            '/api/match-events',
-            'POST',
-            {
-              match_id: matchId,
-              participation_id: participationId,
-              debounce_group_id: debounceGroupId,
-              changes: changes.map((c) => ({
-                event_type: c.eventType,
-                delta: c.delta,
-                ...(c.commanderIdSource ? { commander_id_source: c.commanderIdSource } : {}),
-              })),
-            },
-            token ?? undefined,
-          );
-          // Merge, not append: the log stays in canonical order whatever
-          // order the responses come back in.
-          updateEvents((prev) =>
-            mergeEvents(prev, res.data.map((e) => toLocalEvent(e, debounceGroupId))),
-          );
-          return;
-        } catch (e) {
-          lastError = e;
-        }
-      }
+  const flushAll = useCallback(() => {
+    [...pendingRef.current.entries()]
+      .sort(([, a], [, b]) => a.order - b.order)
+      .forEach(([pid]) => flushPending(pid));
+  }, [flushPending]);
 
-      setToastError(
-        (lastError as Error)?.message ?? 'Could not sync last change. Your taps are preserved — try again if this persists.',
-      );
-    },
-    [matchId, getToken, updateEvents],
-  );
-
-  // Flush the accumulated deltas for one participation to the server.
-  const flushPending = useCallback(
-    (pid: string) => {
-      const p = pendingRef.current.get(pid);
-      if (!p) return;
-      if (p.timer) {
-        clearTimeout(p.timer);
-        p.timer = null;
-      }
-      const changes = flushChanges(p);
-      // Clear accumulators BEFORE firing so concurrent taps accumulate into a
-      // fresh bucket for the next commit window.
-      p.life = 0;
-      p.poison = 0;
-      p.cmdDamage.clear();
-      if (changes.length === 0) return;
-
-      // Hold the participation "busy" until the write settles, and re-stamp
-      // the local-write clock on the way out: only once the server has
-      // acknowledged (or we've exhausted retries) may a poll speak for it.
-      p.inFlight += 1;
-      void trackWrite(commitFlush(pid, newGroupId(), changes)).finally(() => {
-        p.inFlight = Math.max(0, p.inFlight - 1);
-        lastLocalWriteAtRef.current.set(pid, Date.now());
-      });
-    },
-    [commitFlush, trackWrite],
-  );
+  // ── recordEvent ────────────────────────────
+  const recordEvent = useCallback((input: {
+    participationId: string;
+    eventType: OutboxKind;
+    /** Only on 'turn_passed'. Seconds the outgoing player spent on the turn. */
+    turnDurationSeconds?: number;
+  }): Promise<void> => {
+    // Taps made just before belong before it in the log.
+    flushAll();
+    const item: OutboxWrite = {
+      kind: 'write', id: newGroupId(), at: Date.now(), ...input,
+    };
+    return box.add(item);
+  }, [box, flushAll]);
 
   const scheduleCommit = useCallback(
     (pid: string) => {
       const p = getPending(pid);
-      lastLocalWriteAtRef.current.set(pid, Date.now());
+      p.order = ++tapOrderRef.current;
       if (p.timer) clearTimeout(p.timer);
       p.timer = setTimeout(() => flushPending(pid), COMMIT_DEBOUNCE_MS);
     },
@@ -500,191 +519,93 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
   const applyLifeChange = useCallback(
     (pid: string, delta: number) => {
       if (delta === 0) return;
-      setParticipations((parts) =>
-        parts.map((p) =>
-          p.id === pid ? { ...p, lifeTotal: p.lifeTotal + delta } : p,
-        ),
-      );
-      const pend = getPending(pid);
-      pend.life += delta;
+      getPending(pid).life += delta;
       scheduleCommit(pid);
+      updateParticipations((parts) =>
+        parts.map((p) => (p.id === pid ? { ...p, lifeTotal: p.lifeTotal + delta } : p)),
+      );
     },
-    [getPending, scheduleCommit],
+    [getPending, scheduleCommit, updateParticipations],
   );
 
   const applyPoisonChange = useCallback(
     (pid: string, delta: number) => {
-      if (delta === 0) return;
-      // Track the actual delta applied (may be clamped by floor) so the
-      // server commit matches what the user saw.
-      let appliedDelta = delta;
-      setParticipations((parts) =>
-        parts.map((p) => {
-          if (p.id !== pid) return p;
-          const next = Math.max(0, p.poisonCounters + delta);
-          appliedDelta = next - p.poisonCounters;
-          return { ...p, poisonCounters: next };
-        }),
+      const current = participationsRef.current.find((p) => p.id === pid)?.poisonCounters ?? 0;
+      const applied = Math.max(0, current + delta) - current;
+      if (applied === 0) return;
+      getPending(pid).poison += applied;
+      scheduleCommit(pid);
+      updateParticipations((parts) =>
+        parts.map((p) => (p.id === pid ? { ...p, poisonCounters: p.poisonCounters + applied } : p)),
       );
-      // Defer the accumulator update until after the state updater has run,
-      // so `appliedDelta` reflects the clamped value.
-      queueMicrotask(() => {
-        if (appliedDelta === 0) return;
-        const pend = getPending(pid);
-        pend.poison += appliedDelta;
-        scheduleCommit(pid);
-      });
     },
-    [getPending, scheduleCommit],
+    [getPending, scheduleCommit, updateParticipations],
   );
 
+  // Damage also takes life; lowering a past total (a correction) gives it
+  // back, never past 0 damage.
   const applyCommanderDamage = useCallback(
     (pid: string, commanderIdSource: string, delta: number) => {
-      if (delta === 0) return;
-      setParticipations((parts) =>
-        parts.map((p) => {
-          if (p.id !== pid) return p;
-          const current = p.commanderDamage[commanderIdSource] ?? 0;
-          return {
-            ...p,
-            lifeTotal: p.lifeTotal - delta,
-            commanderDamage: {
-              ...p.commanderDamage,
-              [commanderIdSource]: Math.max(0, current + delta),
-            },
-          };
-        }),
-      );
+      const current =
+        participationsRef.current.find((p) => p.id === pid)?.commanderDamage[commanderIdSource] ?? 0;
+      const applied = Math.max(0, current + delta) - current;
+      if (applied === 0) return;
       const pend = getPending(pid);
-      pend.cmdDamage.set(
-        commanderIdSource,
-        (pend.cmdDamage.get(commanderIdSource) ?? 0) + delta,
-      );
+      pend.cmdDamage.set(commanderIdSource, (pend.cmdDamage.get(commanderIdSource) ?? 0) + applied);
       scheduleCommit(pid);
+      updateParticipations((parts) =>
+        parts.map((p) =>
+          p.id === pid
+            ? {
+                ...p,
+                lifeTotal: p.lifeTotal - applied,
+                commanderDamage: { ...p.commanderDamage, [commanderIdSource]: current + applied },
+              }
+            : p,
+        ),
+      );
     },
-    [getPending, scheduleCommit],
+    [getPending, scheduleCommit, updateParticipations],
   );
 
-  // Flush any pending commits on unmount so a navigation-away doesn't drop
-  // the last burst of taps.
-  //
-  // CRITICAL: we ref-hold `flushPending` so this effect runs once per mount.
-  // If we put `flushPending` in the deps array, Clerk's unstable `getToken`
-  // reference would make `commitFlush` → `flushPending` re-create on
-  // every render, triggering this cleanup on every setParticipations call —
-  // which would flush the debounce on every single tap.
-  const flushPendingRef = useRef(flushPending);
-  flushPendingRef.current = flushPending;
-  useEffect(() => {
-    const map = pendingRef.current;
-    return () => {
-      for (const pid of map.keys()) flushPendingRef.current(pid);
-    };
-  }, []);
+  // Leaving the tracker hands the last burst of taps to the outbox.
+  useEffect(() => () => flushAll(), [flushAll]);
 
   // ── undoLastEvent ──────────────────────────
-  // Match-wide rewind: reverts the newest action of the match — one whole
-  // debounce flush, or one event — whoever made it, on whichever phone.
-  //
-  //  1. Flush this device's pending taps and wait for every write in flight,
-  //     so the action the user just made is in the log (and is what gets
-  //     undone) instead of the one before it.
-  //  2. Pick the target: the newer of this device's newest group and the
-  //     server's newest group from the last poll (services/undoGroups.ts).
-  //  3. Send its exact ids; the server undoes exactly those. If another phone
-  //     already undid them, put our optimistic revert back and take the next.
-  //
-  // Presses are serialized: a second tap waits for the first to settle, so
-  // two quick presses undo two different actions.
-  const undoChainRef = useRef<Promise<unknown>>(Promise.resolve());
-
-  const undoOnce = useCallback(async (): Promise<LocalEvent | null> => {
-    for (const [pid, pend] of pendingRef.current) {
-      if (pend.timer || pend.life !== 0 || pend.poison !== 0 || pend.cmdDamage.size > 0) {
-        flushPendingRef.current(pid);
-      }
+  // Match-wide rewind of the newest action: this phone's newest unsent change
+  // if there is one, else the newer of its newest group and the server's from
+  // the last poll (services/undoGroups.ts). It takes effect on screen at once;
+  // the server is told by exact event id through the outbox, so no signal is
+  // needed and another phone undoing the same thing first does no harm.
+  const undoLastEvent = useCallback((): LocalEvent[] => {
+    flushAll();
+    const unsent = box.newestWrite();
+    if (unsent) {
+      const evs = unsentEvents(unsent);
+      cancelledWritesRef.current.add(unsent.id);
+      shift(evs, -1);
+      box.cancel(unsent.id);
+      return evs;
     }
-    await Promise.allSettled(Array.from(writesInFlightRef.current));
-
-    const markUndone = (ids: Set<string>, undone: boolean) =>
-      updateEvents((evts) => {
-        if (!evts.some((e) => ids.has(e.id) && e.isUndone !== undone)) return evts;
-        return evts.map((e) => (ids.has(e.id) ? { ...e, isUndone: undone } : e));
-      });
-    const shift = (evs: LocalEvent[], sign: 1 | -1) =>
-      setParticipations((parts) => parts.map((p) => shiftCounters(p, evs, sign)));
-
-    // Bounded: each pass either undoes something or learns that its target
-    // was already undone elsewhere and moves on to an older one.
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const target = pickUndoTarget(eventsRef.current, remoteUndoTargetRef.current, knownUndoneRef.current);
-      if (!target) return null;
-      const group = target.events;
-      const newest = group[group.length - 1];
-      const ids = new Set(group.map((e) => e.id));
-
-      // Local-only events (never sent to the server): just mark them undone.
-      const serverIds = group.map((e) => e.id).filter((id) => !id.startsWith('local-'));
-      if (serverIds.length === 0) {
-        ids.forEach((id) => knownUndoneRef.current.add(id));
-        markUndone(ids, true);
-        return newest;
-      }
-
-      // Optimistic revert.
-      shift(group, -1);
-      markUndone(ids, true);
-      ids.forEach((id) => knownUndoneRef.current.add(id));
-
-      // Until the server has answered, no poll may speak for these players:
-      // a snapshot built before the undo landed would bounce the value back.
-      const pids = Array.from(new Set(group.map((e) => e.participationId)));
-      for (const pid of pids) {
-        undoInFlightRef.current.set(pid, (undoInFlightRef.current.get(pid) ?? 0) + 1);
-        lastLocalWriteAtRef.current.set(pid, Date.now());
-      }
-      try {
-        const token = await getToken();
-        const res = await apiFetch<{
-          success: true;
-          data: { undone: MatchEvent[]; alreadyUndone: string[]; unknown: string[] };
-        }>(
-          `/api/match-events/undo?match_id=${matchId}`,
-          'POST',
-          { event_ids: serverIds },
-          token ?? undefined,
-        );
-        // Ids we did NOT undo: another phone did (its revert is already in
-        // the server counters), or the server doesn't know them. Put our
-        // optimistic revert of those back; the poll brings the true values.
-        const undoneIds = new Set((res.data.undone ?? []).map((e) => e.id));
-        const notOurs = group.filter((e) => !e.id.startsWith('local-') && !undoneIds.has(e.id));
-        if (notOurs.length > 0) shift(notOurs, 1);
-        if (undoneIds.size > 0) return newest;
-        // Nothing undone by this press — try the next newest action.
-      } catch (e) {
-        // Revert on failure: re-apply exactly what we took out (not a
-        // snapshot, which would also wipe any tap made meanwhile).
-        shift(group, 1);
-        markUndone(ids, false);
-        ids.forEach((id) => knownUndoneRef.current.delete(id));
-        setToastError((e as Error).message ?? 'Undo failed. Please try again.');
-        return null;
-      } finally {
-        for (const pid of pids) {
-          undoInFlightRef.current.set(pid, Math.max(0, (undoInFlightRef.current.get(pid) ?? 1) - 1));
-          lastLocalWriteAtRef.current.set(pid, Date.now());
-        }
-      }
-    }
-    return null;
-  }, [matchId, getToken, updateEvents]);
-
-  const undoLastEvent = useCallback((): Promise<LocalEvent | null> => {
-    const run = undoChainRef.current.then(undoOnce, undoOnce);
-    undoChainRef.current = run;
-    return run;
-  }, [undoOnce]);
+    const target = pickUndoTarget(
+      eventsRef.current,
+      withoutCancelled(remoteUndoTarget, cancelledWritesRef.current),
+      knownUndoneRef.current,
+    );
+    if (!target) return [];
+    const group = target.events;
+    shift(group, -1);
+    markUndone(new Set(group.map((e) => e.id)));
+    const item: OutboxUndo = {
+      kind: 'undo',
+      id: newGroupId(),
+      eventIds: group.map((e) => e.id),
+      participationIds: Array.from(new Set(group.map((e) => e.participationId))),
+      types: Array.from(new Set(group.map((e) => e.eventType))),
+    };
+    void box.add(item);
+    return group;
+  }, [box, flushAll, shift, markUndone, remoteUndoTarget]);
 
   // ── Live sync ──────────────────────────────
   // Every device with this match open polls a compact server-derived snapshot
@@ -697,46 +618,22 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
   const remoteSyncRequestedAtMs = syncSnapshot?.requestedAtMs ?? 0;
 
   /**
-   * Adopt the server's counter snapshot.
-   *
-   * A participation with un-flushed local taps is skipped entirely. The whole
-   * optimistic design here rests on "what the user sees is authoritative"
-   * (see commitFlush) — overwriting mid-tap would resurrect exactly the
-   * HP snapback this hook was rewritten to eliminate, except now triggered by
-   * a timer instead of a network reply. The debounce flushes in 600ms and the
-   * next poll picks the server value up.
+   * Adopt the server's counter snapshot, except for a player with a change of
+   * ours the snapshot may not contain: taps still accumulating, a write or an
+   * undo not answered, or answered after this poll was sent. All times are
+   * this device's own clock.
    */
   const applyRemoteParticipations = useCallback((
     remote: MatchSyncState['participations'],
-    /** This device's clock when the poll was SENT (never compare to the server's clock). */
     requestedAtMs: number,
   ) => {
     const byId = new Map(remote.map((r) => [r.id, r]));
-    setParticipations((parts) => {
+    updateParticipations((parts) => {
       let changed = false;
       const next = parts.map((p) => {
         const pend = pendingRef.current.get(p.id);
-        // Phase 1 — taps still accumulating, or the debounce is armed.
-        if (pend && (pend.life !== 0 || pend.poison !== 0 || pend.cmdDamage.size > 0 || pend.timer)) {
-          return p;
-        }
-        // Phase 2 — flushed, but the POST hasn't come back yet. The old guard
-        // stopped here, which is precisely where the bounce came from.
-        if (pend && pend.inFlight > 0) {
-          return p;
-        }
-        // Phase 2b — an Undo touching this player hasn't been answered yet.
-        if ((undoInFlightRef.current.get(p.id) ?? 0) > 0) {
-          return p;
-        }
-        // Phase 3 — settled, but this poll was sent before our write or undo
-        // settled, so it may not contain it. Both sides of this comparison are
-        // this device's clock: comparing against the server's `syncedAt`
-        // broke whenever the phone's clock ran ahead or behind.
-        const localAt = lastLocalWriteAtRef.current.get(p.id) ?? 0;
-        if (localAt >= requestedAtMs) {
-          return p;
-        }
+        if (pend && (pend.timer || flushChanges(pend).length > 0)) return p;
+        if (!box.covers(p.id, requestedAtMs)) return p;
         const r = byId.get(p.id);
         if (!r) return p;
         const rCmd = (r.commanderDamage as Record<string, number>) ?? {};
@@ -754,7 +651,12 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
       // re-render every player frame twice a second.
       return changed ? next : parts;
     });
-  }, []);
+  }, [box, updateParticipations]);
+
+  const syncCovers = useCallback(
+    (kind: OutboxKind) => box.covers(kind, remoteSyncRequestedAtMs),
+    [box, remoteSyncRequestedAtMs],
+  );
 
   useEffect(() => {
     if (!matchId) return;
@@ -786,9 +688,19 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
         if (cancelled) return;
         applyRemoteParticipations(res.data.participations, requestedAtMs);
         // Absent on a server that predates grouped Undo: keep local-only picking.
-        remoteUndoTargetRef.current = res.data.undoTarget
-          ? res.data.undoTarget.map((e) => toLocalEvent(e))
-          : null;
+        const target = res.data.undoTarget ? res.data.undoTarget.map((e) => toLocalEvent(e)) : null;
+        setRemoteUndoTarget(target);
+        // Anything newer here than the server's newest was undone on another
+        // phone: Undo must not offer it again.
+        if (box.quietSince(requestedAtMs) && (target || res.data.undoableEventCount === 0)) {
+          const newest = target ? sortEvents(target)[target.length - 1] : null;
+          const gone = eventsRef.current.filter(
+            (e) => !e.isUndone && (!newest || compareEventOrder(e, newest) > 0),
+          );
+          if (gone.length > 0) markUndone(new Set(gone.map((e) => e.id)));
+        }
+        // An answer means there is signal: send what is waiting now.
+        box.kick();
         setSyncSnapshot({ data: res.data, requestedAtMs });
         // Another device closed the match — mirror the status so the tracker's
         // existing redirect effect moves this screen to the results screen.
@@ -807,37 +719,52 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [matchId, applyRemoteParticipations]);
+  }, [matchId, box, applyRemoteParticipations, markUndone]);
+
+  // Back in the app: try the unsent changes at once.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') box.kick();
+    });
+    return () => sub.remove();
+  }, [box]);
 
   const clearToastError = useCallback(() => setToastError(null), []);
 
-  /** Inject a local-only event into the log (not sent to API). */
-  const addLocalEvent = useCallback((input: {
-    participationId: string;
-    eventType: string;
-    delta?: number;
-  }) => {
-    updateEvents((prev) => mergeEvents(prev, [
-      {
-        id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        participationId: input.participationId,
-        eventType: input.eventType as EventType,
-        delta: input.delta ?? 0,
-        commanderIdSource: undefined as unknown as null,
-        isUndone: false,
-        createdAt: new Date().toISOString() as unknown as Date,
-        turnDurationSeconds: null,
-        debounceGroupId: null,
-      },
-    ]));
-  }, [updateEvents]);
+  const allEvents = useMemo(
+    () => [
+      ...events,
+      ...box.all.flatMap((i) => (i.kind === 'write' && !i.cancelled ? unsentEvents(i) : [])),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [events, box, boxVersion],
+  );
+
+  // What Undo would take back right now, in the same order `undoLastEvent`
+  // looks. Taps still accumulating live in a ref, and each one re-renders.
+  const nextUndo = ((): UndoPreviewEvent[] => {
+    let last: { pid: string; pend: PendingCommit } | null = null;
+    for (const [pid, pend] of pendingRef.current) {
+      if (flushChanges(pend).length > 0 && (!last || pend.order > last.pend.order)) last = { pid, pend };
+    }
+    if (last) {
+      const { pid, pend } = last;
+      return flushChanges(pend).map((c) => ({ participationId: pid, ...c }));
+    }
+    const unsent = box.newestWrite();
+    if (unsent) return unsentEvents(unsent);
+    const remote = withoutCancelled(remoteUndoTarget, cancelledWritesRef.current);
+    return pickUndoTarget(events, remote, knownUndoneRef.current)?.events ?? [];
+  })();
 
   return {
     match,
     participations,
-    events,
+    events: allEvents,
+    unsavedCount: box.stuck ? box.unsentCount : 0,
     remoteSync,
     remoteSyncRequestedAtMs,
+    syncCovers,
     initialDeathKillers,
     loading,
     error,
@@ -848,6 +775,6 @@ export function useTracker(matchId: string, options: UseTrackerOptions = {}): Us
     applyPoisonChange,
     applyCommanderDamage,
     undoLastEvent,
-    addLocalEvent,
+    nextUndo,
   };
 }

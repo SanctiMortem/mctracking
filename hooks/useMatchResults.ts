@@ -9,7 +9,7 @@
  *
  * MATCH-007 (EPIC-02)
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
@@ -85,12 +85,18 @@ export type UseMatchResultsReturn = {
   data: MatchResultsData | null;
   loading: boolean;
   error: string | null;
+  /** Fetch again, keeping what is on screen (after "Edit Result"). */
+  reload: () => void;
 };
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
 export function useMatchResults(matchId: string): UseMatchResultsReturn {
   const { getToken } = useAuth();
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
+  const [attempt, setAttempt] = useState(0);
+  const hasData = useRef(false);
   const [data, setData] = useState<MatchResultsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +106,7 @@ export function useMatchResults(matchId: string): UseMatchResultsReturn {
 
     async function load() {
       try {
-        const token = await getToken();
+        const token = await getTokenRef.current();
         const res = await apiFetch<{
           success: true;
           data: {
@@ -161,6 +167,8 @@ export function useMatchResults(matchId: string): UseMatchResultsReturn {
           prevTurnPassed = e;
         }
 
+        setError(null);
+        hasData.current = true;
         setData({ match, participations, result, outcome, winner, winConditionDisplay, duration, turnTimes });
       } catch (e) {
         if (!cancelled) setError((e as Error).message ?? 'Failed to load results.');
@@ -171,7 +179,12 @@ export function useMatchResults(matchId: string): UseMatchResultsReturn {
 
     load();
     return () => { cancelled = true; };
-  }, [matchId, getToken]);
+  }, [matchId, attempt]);
 
-  return { data, loading, error };
+  const reload = useCallback(() => {
+    if (!hasData.current) setLoading(true);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return { data, loading, error, reload };
 }

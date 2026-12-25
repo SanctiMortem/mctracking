@@ -7,6 +7,7 @@
  * TRACK-007 (EPIC-03)
  */
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { LocalEvent } from '@/hooks/useTracker';
 import type { TrackerParticipation } from '@/hooks/useTracker';
@@ -17,55 +18,6 @@ export type FormattedEvent = {
   isUndone: boolean;
   createdAt: Date;
 };
-
-/**
- * Compute life totals *after* each event by replaying events chronologically.
- * Returns a Map: eventId → lifeAfterThisEvent.
- */
-function computeLifeAfterMap(
-  events: LocalEvent[],
-  participations: TrackerParticipation[],
-): Map<string, { before: number; after: number }> {
-  // Start from current life totals and walk backward through non-undone events
-  // to find the starting life, then walk forward to tag each event.
-  // Simpler: walk backward from current totals.
-  const currentLife = new Map<string, number>();
-  for (const p of participations) {
-    currentLife.set(p.id, p.lifeTotal);
-  }
-
-  // Collect all non-undone life_change events in chronological order
-  const lifeEvents = events.filter(
-    (e) => e.eventType === 'life_change' && !e.isUndone,
-  );
-
-  // Walk backward to find starting life for each participation
-  const startingLife = new Map(currentLife);
-  for (let i = lifeEvents.length - 1; i >= 0; i--) {
-    const e = lifeEvents[i];
-    const cur = startingLife.get(e.participationId) ?? 40;
-    startingLife.set(e.participationId, cur - e.delta);
-  }
-
-  // Walk forward, computing before/after for every life_change event (including undone)
-  const running = new Map(startingLife);
-  const result = new Map<string, { before: number; after: number }>();
-
-  for (const e of events) {
-    if (e.eventType !== 'life_change') continue;
-    const before = running.get(e.participationId) ?? 40;
-    if (!e.isUndone) {
-      const after = before + e.delta;
-      result.set(e.id, { before, after });
-      running.set(e.participationId, after);
-    } else {
-      // Undone events don't affect running total, but we still tag them
-      result.set(e.id, { before, after: before + e.delta });
-    }
-  }
-
-  return result;
-}
 
 // ── Random death messages — only triggered by the Dead button ──
 // Pool includes both log-native variants and the badge phrases shown on the
@@ -137,25 +89,23 @@ function pickDeathMessage(name: string, eventId: string): string {
 function formatEvent(
   event: LocalEvent,
   participations: TrackerParticipation[],
-  lifeAfterMap: Map<string, { before: number; after: number }>,
+  t: (key: string, options?: Record<string, unknown>) => string,
 ): string {
   const part = participations.find((p) => p.id === event.participationId);
-  const playerName = part?.player.name ?? 'Unknown';
+  const playerName = part?.player.name ?? '?';
 
   // Death — only from the Dead button, never automatic
   if ((event.eventType as string) === 'player_died') {
     return pickDeathMessage(playerName, event.id);
   }
 
-  if (event.eventType === 'life_change') {
-    const sign = event.delta > 0 ? '+' : '';
-    return `${playerName}: ${sign}${event.delta} life`;
-  }
+  const amount = event.delta > 0 ? `+${event.delta}` : `−${Math.abs(event.delta)}`;
 
-  if (event.eventType === 'poison_change') {
-    const sign = event.delta > 0 ? '+' : '';
-    return `${playerName}: ${sign}${event.delta} poison`;
-  }
+  if (event.eventType === 'life_change') return t('trackerPlus.logLife', { name: playerName, amount });
+
+  if (event.eventType === 'poison_change') return t('trackerPlus.logPoison', { name: playerName, amount });
+
+  if (event.eventType === 'turn_passed') return t('trackerPlus.logTurn', { name: playerName });
 
   if (event.eventType === 'commander_damage' && event.commanderIdSource) {
     // Find the commander name from any participation
@@ -166,31 +116,28 @@ function formatEvent(
         return cmds;
       })
       .find((c) => c.id === event.commanderIdSource);
-    const commanderName = source?.name ?? 'Commander';
-    return `${playerName}: +${event.delta} cmd dmg from ${commanderName}`;
+    return t('trackerPlus.logCommander', { name: playerName, amount, commander: source?.name ?? '?' });
   }
 
-  return `${playerName}: event`;
+  return playerName;
 }
 
 export function useEventLog(events: LocalEvent[], participations: TrackerParticipation[]) {
+  const { t } = useTranslation();
   const formatted = useMemo<FormattedEvent[]>(
     () => {
-      const lifeAfterMap = computeLifeAfterMap(events, participations);
       // Show newest first
       return [...events]
         .reverse()
         .map((e) => ({
           id: e.id,
-          description: formatEvent(e, participations, lifeAfterMap),
+          description: formatEvent(e, participations, t),
           isUndone: e.isUndone,
           createdAt: new Date(e.createdAt),
         }));
     },
-    [events, participations],
+    [events, participations, t],
   );
 
-  const hasUndoable = events.some((e) => !e.isUndone);
-
-  return { formatted, hasUndoable };
+  return { formatted };
 }

@@ -5,17 +5,14 @@
  *
  * PLAT-006 (EPIC-05)
  */
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   SectionList,
-  Share,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -23,9 +20,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
-import type { GroupWithRole, InviteData } from '@/hooks/useGroups';
+import { InviteSheet, type InvitePod } from '@/components/pod/InviteSheet';
+import type { GroupWithRole } from '@/hooks/useGroups';
 import { useGroups } from '@/hooks/useGroups';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -52,7 +50,7 @@ export default function GroupsScreen() {
 
   const { t } = useTranslation();
   const router = useRouter();
-  const { ownedGroups, memberGroups, loading, error, refresh, createGroup, getInvite, joinGroup } =
+  const { ownedGroups, memberGroups, loading, error, refresh, refreshQuietly, createGroup, getInvite, joinGroup } =
     useGroups();
 
   // ── Create modal ──────────────────────────────────────────
@@ -66,11 +64,11 @@ export default function GroupsScreen() {
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
 
-  // ── Invite modal ──────────────────────────────────────────
-  const [inviteVisible, setInviteVisible] = useState(false);
-  const [inviteLoading, setInviteLoading] = useState(false);
-  const [inviteData, setInviteData] = useState<InviteData | null>(null);
-  const [inviteGroupName, setInviteGroupName] = useState('');
+  // ── Invite sheet ──────────────────────────────────────────
+  const [invitePod, setInvitePod] = useState<InvitePod | null>(null);
+
+  // Back from a pod that was left or deleted: the list follows.
+  useFocusEffect(useCallback(() => { void refreshQuietly(); }, [refreshQuietly]));
 
   // ─────────────────────────────────────────────
   // Handlers
@@ -87,39 +85,11 @@ export default function GroupsScreen() {
       setCreateVisible(false);
       setGroupName('');
       // Show invite link for the newly created group
-      openInvite(entry.group.id, entry.group.name);
+      setInvitePod({ id: entry.group.id, name: entry.group.name });
     } catch (e: unknown) {
       Alert.alert(t('common.error'), e instanceof Error ? e.message : t('groups.createError'));
     } finally {
       setCreating(false);
-    }
-  }
-
-  async function openInvite(groupId: string, groupName: string) {
-    setInviteGroupName(groupName);
-    setInviteData(null);
-    setInviteVisible(true);
-    setInviteLoading(true);
-    try {
-      const data = await getInvite(groupId);
-      setInviteData(data);
-    } catch (e: unknown) {
-      setInviteVisible(false);
-      Alert.alert(t('common.error'), e instanceof Error ? e.message : t('groups.inviteGetError'));
-    } finally {
-      setInviteLoading(false);
-    }
-  }
-
-  async function handleShare() {
-    if (!inviteData) return;
-    try {
-      await Share.share({
-        message: t('groups.shareMessage', { code: inviteData.invite_code }),
-        title: t('groups.shareTitle', { name: inviteGroupName }),
-      });
-    } catch {
-      // User cancelled share — no-op
     }
   }
 
@@ -177,10 +147,10 @@ export default function GroupsScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>{t('groups.title')}</Text>
         <View style={styles.headerActions}>
-          <Pressable style={styles.btnSecondary} onPress={() => setJoinVisible(true)} accessibilityLabel={t('groups.joinGroupLabel')}>
+          <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={() => setJoinVisible(true)} accessibilityLabel={t('groups.joinGroupLabel')}>
             <Text style={styles.btnSecondaryText}>{t('groups.join')}</Text>
           </Pressable>
-          <Pressable style={styles.btnPrimary} onPress={() => setCreateVisible(true)} accessibilityLabel={t('groups.createGroupLabel')}>
+          <Pressable accessibilityRole="button" style={styles.btnPrimary} onPress={() => setCreateVisible(true)} accessibilityLabel={t('groups.createGroupLabel')}>
             <Text style={styles.btnPrimaryText}>+ {t('groups.create')}</Text>
           </Pressable>
         </View>
@@ -193,8 +163,8 @@ export default function GroupsScreen() {
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable style={styles.retryBtn} onPress={refresh}>
+          <Text style={styles.errorText}>{t('podPage.podsError')}</Text>
+          <Pressable style={styles.retryBtn} onPress={refresh} accessibilityRole="button">
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </Pressable>
         </View>
@@ -203,10 +173,10 @@ export default function GroupsScreen() {
           <Text style={styles.emptyTitle}>{t('groups.noGroupsYet')}</Text>
           <Text style={styles.emptyBody}>{t('groups.noGroupsBody')}</Text>
           <View style={styles.emptyActions}>
-            <Pressable style={styles.btnPrimary} onPress={() => setCreateVisible(true)}>
+            <Pressable accessibilityRole="button" style={styles.btnPrimary} onPress={() => setCreateVisible(true)}>
               <Text style={styles.btnPrimaryText}>{t('groups.createGroup')}</Text>
             </Pressable>
-            <Pressable style={styles.btnSecondary} onPress={() => setJoinVisible(true)}>
+            <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={() => setJoinVisible(true)}>
               <Text style={styles.btnSecondaryText}>{t('groups.joinWithCode')}</Text>
             </Pressable>
           </View>
@@ -225,7 +195,7 @@ export default function GroupsScreen() {
           renderItem={({ item }) => (
             <GroupRow
               item={item}
-              onInvite={(id, name) => openInvite(id, name)}
+              onInvite={(id, name) => setInvitePod({ id, name })}
               onPress={(id) => router.push(`/groups/${id}`)}
             />
           )}
@@ -255,10 +225,11 @@ export default function GroupsScreen() {
             onSubmitEditing={handleCreate}
           />
           <View style={styles.sheetActions}>
-            <Pressable style={styles.btnCancel} onPress={() => { setCreateVisible(false); setGroupName(''); }}>
+            <Pressable accessibilityRole="button" style={styles.btnCancel} onPress={() => { setCreateVisible(false); setGroupName(''); }}>
               <Text style={styles.btnCancelText}>{t('common.cancel')}</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={[styles.btnPrimary, styles.btnFlex, creating && styles.btnDisabled]}
               onPress={handleCreate}
               disabled={creating}
@@ -295,10 +266,11 @@ export default function GroupsScreen() {
             <Text style={styles.joinErrorText}>{joinError}</Text>
           ) : null}
           <View style={styles.sheetActions}>
-            <Pressable style={styles.btnCancel} onPress={closeJoin}>
+            <Pressable accessibilityRole="button" style={styles.btnCancel} onPress={closeJoin}>
               <Text style={styles.btnCancelText}>{t('common.cancel')}</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               style={[styles.btnPrimary, styles.btnFlex, joining && styles.btnDisabled]}
               onPress={handleJoin}
               disabled={joining}
@@ -312,35 +284,7 @@ export default function GroupsScreen() {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Invite link modal */}
-      <Modal visible={inviteVisible} transparent animationType="slide" onRequestClose={() => setInviteVisible(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setInviteVisible(false)} />
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <Text style={styles.sheetTitle}>{t('groups.inviteTo', { name: inviteGroupName })}</Text>
-          {inviteLoading ? (
-            <View style={styles.inviteLoading}>
-              <ActivityIndicator color={theme.colors.accent.primary} size="large" />
-            </View>
-          ) : inviteData ? (
-            <>
-              <Text style={styles.inputLabel}>{t('groups.inviteCode')}</Text>
-              <View style={styles.inviteCodeBox}>
-                <Text style={styles.inviteCode} selectable>{inviteData.invite_code}</Text>
-              </View>
-              <Text style={styles.inviteExpiry}>
-                {t('groups.inviteExpires', { date: new Date(inviteData.invite_expires_at).toLocaleDateString() })}
-              </Text>
-              <Pressable style={[styles.btnPrimary, styles.btnFullWidth]} onPress={handleShare}>
-                <Text style={styles.btnPrimaryText}>{t('groups.shareInvite')}</Text>
-              </Pressable>
-            </>
-          ) : null}
-          <Pressable style={[styles.btnCancel, styles.btnFullWidth, { marginTop: spacing[2] }]} onPress={() => setInviteVisible(false)}>
-            <Text style={styles.btnCancelText}>{t('common.close')}</Text>
-          </Pressable>
-        </View>
-      </Modal>
+      <InviteSheet pod={invitePod} getInvite={getInvite} onClose={() => setInvitePod(null)} />
     </SafeAreaView>
   );
 }
@@ -372,6 +316,7 @@ function GroupRow({ item, onInvite, onPress }: GroupRowProps) {
         {isOwner && (
           <Pressable
             style={styles.inviteBtn}
+            accessibilityRole="button"
             onPress={(e) => { e.stopPropagation(); onInvite(item.group.id, item.group.name); }}
             accessibilityLabel={t('groups.getInviteLinkFor', { name: item.group.name })}
           >
@@ -414,6 +359,8 @@ const createStyles = (t: AppTheme) => ({
     borderRadius: t.radius.md,
     paddingHorizontal: spacing[4],
     paddingVertical: spacing[2],
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   btnPrimaryText: {
@@ -427,6 +374,8 @@ const createStyles = (t: AppTheme) => ({
     paddingVertical: spacing[2],
     borderWidth: 1,
     borderColor: t.colors.border.default,
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   btnSecondaryText: {
@@ -448,7 +397,6 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.medium,
   },
   btnFlex: { flex: 2 },
-  btnFullWidth: { width: '100%' },
   btnDisabled: { opacity: 0.6 },
 
   // States
@@ -530,6 +478,8 @@ const createStyles = (t: AppTheme) => ({
     marginLeft: spacing[1],
   },
   inviteBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: spacing[3],
     paddingVertical: spacing[2],
     borderRadius: t.radius.md,
@@ -589,26 +539,4 @@ const createStyles = (t: AppTheme) => ({
     marginTop: -spacing[2],
   },
 
-  // Invite modal content
-  inviteLoading: { paddingVertical: spacing[8], alignItems: 'center' },
-  inviteCodeBox: {
-    backgroundColor: t.colors.background.surface,
-    borderRadius: t.radius.md,
-    padding: spacing[4],
-    borderWidth: 1,
-    borderColor: t.colors.border.default,
-    alignItems: 'center',
-  },
-  inviteCode: {
-    color: t.colors.text.primary,
-    fontSize: t.typography.size['heading-md'],
-    fontWeight: t.typography.weight.bold,
-    letterSpacing: 2,
-  },
-  inviteExpiry: {
-    color: t.colors.text.muted,
-    fontSize: t.typography.size['body-sm'],
-    textAlign: 'center',
-    marginTop: -spacing[2],
-  },
 })

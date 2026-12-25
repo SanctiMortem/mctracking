@@ -462,6 +462,16 @@ describe('formatEvent (useEventLog)', () => {
   const { renderHook } = require('@testing-library/react-native');
   const { useEventLog } = require('@/hooks/useEventLog');
 
+  // The log speaks the player's language, so the words come from the real English file.
+  beforeAll(async () => {
+    const i18n = require('i18next');
+    await i18n.use(require('react-i18next').initReactI18next).init({
+      lng: 'en',
+      resources: { en: { translation: require('@/locales/en.json') } },
+      interpolation: { escapeValue: false },
+    });
+  });
+
   const makeParticipations = () => [
     {
       id: 'p1',
@@ -486,7 +496,7 @@ describe('formatEvent (useEventLog)', () => {
   it('life_change -3: returns "PlayerName: -3 life"', () => {
     const events = [{ id: 'e2', participationId: 'p1', eventType: 'life_change', delta: -3, isUndone: false, createdAt: new Date() }];
     const { result } = renderHook(() => useEventLog(events, makeParticipations()));
-    expect(result.current.formatted[0].description).toBe('Alice: -3 life');
+    expect(result.current.formatted[0].description).toBe('Alice: −3 life');
   });
 
   it('poison_change +2: returns "PlayerName: +2 poison"', () => {
@@ -495,22 +505,22 @@ describe('formatEvent (useEventLog)', () => {
     expect(result.current.formatted[0].description).toBe('Alice: +2 poison');
   });
 
-  it('commander_damage +7: returns "PlayerName: +7 cmd dmg from CommanderName"', () => {
+  it('commander_damage +7: returns "PlayerName: +7 from CommanderName"', () => {
     const events = [{ id: 'e4', participationId: 'p1', eventType: 'commander_damage', delta: 7, commanderIdSource: 'cmd2', isUndone: false, createdAt: new Date() }];
     const { result } = renderHook(() => useEventLog(events, makeParticipations()));
-    expect(result.current.formatted[0].description).toBe('Alice: +7 cmd dmg from Krenko');
+    expect(result.current.formatted[0].description).toBe('Alice: +7 from Krenko');
   });
 
-  it('commander_damage with unknown commander_id_source: falls back to "Commander"', () => {
+  it('commander_damage with unknown commander_id_source: falls back to "?"', () => {
     const events = [{ id: 'e5', participationId: 'p1', eventType: 'commander_damage', delta: 3, commanderIdSource: 'unknown-cmd', isUndone: false, createdAt: new Date() }];
     const { result } = renderHook(() => useEventLog(events, makeParticipations()));
-    expect(result.current.formatted[0].description).toBe('Alice: +3 cmd dmg from Commander');
+    expect(result.current.formatted[0].description).toBe('Alice: +3 from ?');
   });
 
-  it('unknown participationId: falls back to "Unknown"', () => {
+  it('unknown participationId: falls back to "?"', () => {
     const events = [{ id: 'e6', participationId: 'unknown-p', eventType: 'life_change', delta: 1, isUndone: false, createdAt: new Date() }];
     const { result } = renderHook(() => useEventLog(events, makeParticipations()));
-    expect(result.current.formatted[0].description).toBe('Unknown: +1 life');
+    expect(result.current.formatted[0].description).toBe('?: +1 life');
   });
 });
 

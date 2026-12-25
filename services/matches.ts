@@ -34,6 +34,7 @@ import type { MatchLayout } from '@/db/schema';
 import { loadDeathKillers } from '@/services/deathKillers';
 import { loadGroupIds, loadNewestUndoGroup } from '@/services/matchEventGroups';
 import type { DeathKillerEntry } from '@/services/killedBy';
+import { dateToBound } from '@/services/matchHistory';
 
 // ─────────────────────────────────────────────
 // Pod membership helper
@@ -853,7 +854,7 @@ export type ListMatchesFilters = {
   winCondition?: string;
   /** ISO date string — inclusive lower bound on matches.ended_at */
   dateFrom?: string;
-  /** ISO date string — inclusive upper bound on matches.ended_at */
+  /** ISO date string — inclusive upper bound on matches.ended_at; a plain day includes that whole day */
   dateTo?: string;
   /** Default 20, max 100 */
   limit?: number;
@@ -953,7 +954,7 @@ export async function listMatches(
       : inArray(matches.id, personalMatchIds!),
     result === 'abandoned' ? eq(matches.status, 'abandoned') : undefined,
     dateFrom ? gte(matches.endedAt, new Date(dateFrom)) : undefined,
-    dateTo ? lte(matches.endedAt, new Date(dateTo)) : undefined,
+    dateTo ? lte(matches.endedAt, dateToBound(dateTo)) : undefined,
   ];
 
   // ── Step 2: Participation-based filters → qualifying match IDs ──

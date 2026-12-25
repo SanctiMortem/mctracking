@@ -21,6 +21,8 @@
  */
 import { View } from 'react-native';
 
+import { HitCell } from '@/components/tracker/HitDragLayer';
+
 import { PlayerSection } from './PlayerSection';
 
 const GAP = 4;
@@ -42,11 +44,11 @@ interface TrackerLayoutProps {
 
 function Cell({ s, flex = 1 }: { s: SectionData; flex?: number }) {
   return (
-    <View style={{ flex, minWidth: 0, minHeight: 0 }}>
+    <HitCell id={s.id} flex={flex}>
       <PlayerSection rotation={s.rotation} isActive={s.isActive}>
         {s.content}
       </PlayerSection>
-    </View>
+    </HitCell>
   );
 }
 

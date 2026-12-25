@@ -1,15 +1,17 @@
 /**
  * MatchResultCard — hero card for SCR-010 Match Results.
- * Shows outcome banner (VICTORY / DRAW / ABANDONED) + winner details
- * or draw/abandoned contextual message.
+ * A win shows the winner over their commander's art; a draw or an abandoned
+ * match says so on a plain gradient of the theme.
  *
  * MATCH-007 (EPIC-02)
  */
-import { useGoldHalo } from '@/components/ui/GoldFinish';
-import { StyleSheet, Text, View } from 'react-native';
+import { useId, useState } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
+import { useGoldHalo } from '@/components/ui/GoldFinish';
+import { imageSource } from '@/components/ui/imageSource';
 import type { MatchOutcome } from '@/hooks/useMatchResults';
 import type { ParticipationDetail } from '@/services/matches';
 import { spacing } from '@/styles/tokens';
@@ -20,95 +22,80 @@ import { useTheme } from '@/contexts/ThemeContext';
 interface MatchResultCardProps {
   outcome: MatchOutcome;
   winner: ParticipationDetail | null;
-  winConditionDisplay: string | null;
+  /** The stored reason; 'other' means none was given and is not shown. */
+  winCondition: string | null;
+  duration: string;
 }
 
-export function MatchResultCard({ outcome, winner, winConditionDisplay }: MatchResultCardProps) {
-  const { theme } = useTheme();
-
+export function MatchResultCard({ outcome, winner, winCondition, duration }: MatchResultCardProps) {
   const styles = useThemedStyles(createStyles);
-
   const { t } = useTranslation();
   // Labs Gold shine, Feathered: a victory card's gold edge glows faintly.
   const halo = useGoldHalo('soft', true);
 
-  const winnerName = winner?.player.name ?? null;
+  const isWin = outcome === 'win';
+  const reason = winCondition && winCondition !== 'other' ? t(`finish.reason.${winCondition}`) : null;
 
-  const cfg = (() => {
-    switch (outcome) {
-      case 'win':
-        return {
-          icon: '✦',
-          label: t('match.outcomeVictory').toUpperCase(),
-          accent: theme.colors.accent.primary,
-          subtext: winnerName ? t('match.outcomeWinSubtext', { name: winnerName }) : null,
-        };
-      case 'draw':
-        return {
-          icon: '◈',
-          label: t('match.outcomeDraw').toUpperCase(),
-          accent: theme.colors.accent.primary,
-          subtext: t('match.outcomeDrawSubtext'),
-        };
-      case 'abandoned':
-        return {
-          icon: '✕',
-          label: t('match.outcomeAbandoned').toUpperCase(),
-          accent: theme.colors.text.muted,
-          subtext: t('match.outcomeAbandonedSubtext'),
-        };
-    }
-  })();
+  const [label, title, details] = isWin
+    ? [t('match.winner'), winner?.player.name ?? t('match.outcomeVictory'), [winner?.deck.name, reason, duration]]
+    : outcome === 'draw'
+      ? [t('match.results'), t('match.outcomeDraw'), [t('match.outcomeDrawSubtext'), duration]]
+      : [t('match.results'), t('match.outcomeAbandoned'), [t('match.outcomeAbandonedSubtext')]];
 
   return (
-    <View style={[styles.card, { borderColor: cfg.accent + '44' }, outcome === 'win' && !!halo.shadowColor && [halo, styles.cardUnclipped]]}>
-      {/* Outcome banner */}
-      <View style={styles.banner}>
-        <Text style={[styles.icon, { color: cfg.accent }]}>{cfg.icon}</Text>
-        <Text style={[styles.label, { color: cfg.accent }]}>{cfg.label}</Text>
-        {cfg.subtext && (
-          <Text style={styles.subtext}>{cfg.subtext}</Text>
-        )}
-      </View>
-
-      {/* Winner detail — only shown for win */}
-      {outcome === 'win' && winner && (
-        <View style={styles.winnerBlock}>
-          <View style={[styles.divider, { backgroundColor: cfg.accent + '33' }]} />
-
-          {/* Winner avatar + name */}
-          <View style={styles.winnerRow}>
-            <View style={[styles.avatar, { backgroundColor: theme.colors.accent.primary + '33' }]}>
-              <Text style={styles.avatarText}>
-                {winner.player.name
-                  .split(' ')
-                  .map((w) => w[0])
-                  .join('')
-                  .slice(0, 2)
-                  .toUpperCase()}
-              </Text>
-            </View>
-            <View style={styles.winnerInfo}>
-              <Text style={styles.winnerName}>{winner.player.name}</Text>
-              <View style={styles.deckRow}>
-                <Text style={styles.deckName} numberOfLines={1}>{winner.deck.name}</Text>
-                <ManaIdentityRow colors={winner.commander.colorIdentity} size="xs" />
-              </View>
-            </View>
-            <Text style={styles.crown}>👑</Text>
-          </View>
-
-          {/* Win condition */}
-          {winConditionDisplay && (
-            <View style={styles.conditionRow}>
-              <Text style={styles.conditionLabel}>{t('match.winByLabel')}</Text>
-              <View style={styles.conditionBadge}>
-                <Text style={styles.conditionText}>{winConditionDisplay}</Text>
-              </View>
-            </View>
-          )}
+    <View style={[styles.frame, isWin && halo]} accessible accessibilityLabel={`${label}: ${title}. ${details.filter(Boolean).join(', ')}`}>
+      <View style={styles.card}>
+        <ArtBackdrop artCrop={isWin ? artOf(winner) : null} />
+        <View style={styles.text}>
+          <Text style={[styles.label, !isWin && styles.labelPlain]}>{label}</Text>
+          <Text style={styles.title} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6}>{title}</Text>
+          <Text style={styles.details} numberOfLines={3}>{details.filter(Boolean).join(' · ')}</Text>
         </View>
+      </View>
+    </View>
+  );
+}
+
+function artOf(p: ParticipationDetail | null): string | null {
+  return p?.commander.artCrop ?? p?.commander2?.artCrop ?? null;
+}
+
+/** Commander art under a shade that keeps the text readable; without art, a gradient of the theme. */
+export function ArtBackdrop({ artCrop, fadeTo }: { artCrop: string | null; fadeTo?: string }) {
+  const { theme } = useTheme();
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const [failed, setFailed] = useState<string | null>(null);
+  const { accent, background } = theme.colors;
+  const shade = fadeTo ?? background.primary;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={`base${id}`} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={accent.primaryContainer} />
+            <Stop offset="1" stopColor={background.elevated} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#base${id})`} />
+      </Svg>
+      {artCrop && failed !== artCrop && (
+        <Image
+          source={imageSource(artCrop)}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          onError={() => setFailed(artCrop)}
+        />
       )}
+      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={`shade${id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={shade} stopOpacity={0.12} />
+            <Stop offset="0.45" stopColor={shade} stopOpacity={0.55} />
+            <Stop offset="1" stopColor={shade} stopOpacity={fadeTo ? 1 : 0.94} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#shade${id})`} />
+      </Svg>
     </View>
   );
 }
@@ -116,106 +103,38 @@ export function MatchResultCard({ outcome, winner, winConditionDisplay }: MatchR
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const createStyles = (t: AppTheme) => ({
-  card: {
-    backgroundColor: t.colors.background.surface,
+  // Two views: the glow needs an unclipped one, the art a clipped one.
+  frame: {
     borderRadius: t.radius.xl,
-    borderWidth: 1,
+    backgroundColor: t.colors.background.surface,
+  },
+  card: {
+    minHeight: 150,
+    justifyContent: 'flex-end',
+    borderRadius: t.radius.xl,
     overflow: 'hidden',
   },
-  // The glow (Labs Gold shine) needs the clip lifted; nothing inside reaches the corners.
-  cardUnclipped: { overflow: 'visible' },
-
-  banner: {
-    alignItems: 'center',
-    paddingVertical: spacing[4],
+  text: {
     paddingHorizontal: spacing[4],
-    gap: spacing[1],
-  },
-  icon: {
-    fontSize: 28,
-    lineHeight: 32,
+    paddingTop: spacing[12],
+    paddingBottom: spacing[3],
   },
   label: {
-    fontSize: t.typography.size['heading-lg'],
-    fontWeight: t.typography.weight.black,
-    letterSpacing: 4,
-  },
-  subtext: {
-    color: t.colors.text.tertiary,
-    fontSize: t.typography.size['body-sm'],
-    textAlign: 'center',
-    marginTop: spacing[1],
-  },
-
-  winnerBlock: {
-    gap: spacing[3],
-    paddingHorizontal: spacing[4],
-    paddingBottom: spacing[4],
-  },
-  divider: {
-    height: 1,
-  },
-
-  winnerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[3],
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: t.radius.round,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  avatarText: {
     color: t.colors.accent.primary,
-    fontSize: t.typography.size['body-lg'],
-    fontWeight: t.typography.weight.bold,
+    fontFamily: t.typography.fontFamily.bodyMedium,
+    fontSize: t.typography.size['body-sm'],
   },
-  winnerInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  winnerName: {
+  labelPlain: { color: t.colors.text.secondary },
+  title: {
     color: t.colors.text.primary,
-    fontSize: t.typography.size['body-lg'],
-    fontWeight: t.typography.weight.semibold,
+    fontFamily: t.typography.fontFamily.display,
+    fontSize: 34,
+    lineHeight: 42,
   },
-  deckRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[2],
-  },
-  deckName: {
-    color: t.colors.text.tertiary,
-    fontSize: t.typography.size['body-sm'],
-    flexShrink: 1,
-  },
-  crown: {
-    fontSize: 20,
-    flexShrink: 0,
-  },
-
-  conditionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[2],
-  },
-  conditionLabel: {
-    color: t.colors.text.muted,
-    fontSize: t.typography.size['body-sm'],
-  },
-  conditionBadge: {
-    backgroundColor: t.colors.accent.primary + '22',
-    borderRadius: t.radius.sm,
-    paddingHorizontal: spacing[2],
-    paddingVertical: 3,
-  },
-  conditionText: {
-    color: t.colors.accent.primary,
-    fontSize: t.typography.size['body-sm'],
-    fontWeight: t.typography.weight.semibold,
+  details: {
+    color: t.colors.text.secondary,
+    fontFamily: t.typography.fontFamily.body,
+    fontSize: t.typography.size['body-md'],
+    lineHeight: t.typography.size['body-md'] * 1.35,
   },
 })

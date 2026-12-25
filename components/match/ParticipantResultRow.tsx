@@ -40,9 +40,14 @@ interface ParticipantResultRowProps {
    * predates the per-turn-time feature or no timed turns were recorded.
    */
   turnTimeStats?: { totalSeconds: number; turns: number; longestSeconds: number };
+  /**
+   * Match detail only: the result in the app's language, the final life, poison and the commander
+   * damage taken. The results screen leaves it out and looks as it always did.
+   */
+  final?: { result: string; life: string; poison: number; commanderDamage: { name: string; amount: number }[] };
 }
 
-export function ParticipantResultRow({ participation, isWinner, turnCount, turnTimeStats }: ParticipantResultRowProps) {
+export function ParticipantResultRow({ participation, isWinner, turnCount, turnTimeStats, final }: ParticipantResultRowProps) {
   const styles = useThemedStyles(createStyles);
   // Labs Gold shine, Feathered: the winner's frame glows faintly (its clip is lifted so the glow shows).
   const halo = useGoldHalo('soft', true);
@@ -83,7 +88,7 @@ export function ParticipantResultRow({ participation, isWinner, turnCount, turnT
         onPress={() => router.push(`/players/${player.id}`)}
         style={({ pressed }) => [styles.frame, styles.playerFrame, isWinner && styles.frameWinner, winnerHalo, pressed && styles.framePressed]}
         accessibilityRole="button"
-        accessibilityLabel={player.name}
+        accessibilityLabel={final ? t('story.playerLabel', { name: player.name, result: final.result, life: final.life }) : player.name}
       >
         <View style={styles.playerHeader}>
           <View style={[styles.avatar, isWinner && styles.avatarWinner]}>
@@ -101,8 +106,11 @@ export function ParticipantResultRow({ participation, isWinner, turnCount, turnT
               </Text>
               {isWinner && <Text style={styles.crownIcon}>👑</Text>}
             </View>
-            <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-              <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
+            <View style={styles.badgeRow}>
+              <View style={[styles.badge, { backgroundColor: badge.bg }]}>
+                <Text style={[styles.badgeText, { color: badge.fg }]}>{final?.result ?? badge.label}</Text>
+              </View>
+              {final && <Text style={[styles.finalLife, isWinner && styles.finalLifeWinner]}>♥ {final.life}</Text>}
             </View>
           </View>
         </View>
@@ -111,6 +119,27 @@ export function ParticipantResultRow({ participation, isWinner, turnCount, turnT
           <Text style={[styles.flavorLine, isWinner && styles.flavorLineWinner]} numberOfLines={2}>
             {flavor}
           </Text>
+        )}
+
+        {final && (final.poison > 0 || final.commanderDamage.length > 0) && (
+          <View style={styles.chipRow}>
+            {final.poison > 0 && (
+              <View style={styles.turnChip}>
+                <Text style={styles.turnChipText}>{t('story.poisonChip', { count: final.poison })}</Text>
+              </View>
+            )}
+            {final.commanderDamage.map((d) => (
+              <View key={d.name} style={[styles.turnChip, styles.damageChip]}>
+                <Text
+                  style={styles.turnChipText}
+                  numberOfLines={1}
+                  accessibilityLabel={t('story.commanderDamageLabel', { amount: d.amount, commander: d.name })}
+                >
+                  ⚔ {d.amount} {d.name}
+                </Text>
+              </View>
+            ))}
+          </View>
         )}
 
         {(hasTurnCount || hasTurnTime) && (
@@ -307,6 +336,7 @@ const createStyles = (t: AppTheme) => ({
   },
 
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] },
+  damageChip: { maxWidth: '100%' },
   turnChip: {
     paddingHorizontal: spacing[2],
     paddingVertical: 2,
@@ -321,6 +351,14 @@ const createStyles = (t: AppTheme) => ({
     letterSpacing: 0.3,
   },
 
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing[2], rowGap: 2 },
+  finalLife: {
+    color: t.colors.text.primary,
+    fontSize: t.typography.size['body-md'],
+    fontWeight: t.typography.weight.bold,
+    fontVariant: ['tabular-nums'],
+  },
+  finalLifeWinner: { color: t.colors.accent.primary },
   badge: {
     paddingHorizontal: spacing[2],
     paddingVertical: 2,

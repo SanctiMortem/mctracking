@@ -1,166 +1,169 @@
 /**
- * useHome — data hook for SCR-002 Home Screen.
+ * useHome — data for the Home screen.
  *
- * Fetches in parallel:
- *   - /api/auth/session       → active_match (in_progress in the active context)
- *   - /api/matches?limit=3    → recent 3 completed matches + total count
- *   - /api/stats/global       → total matches + aggregate win rate badge
+ *   - /api/auth/session            running matches in every pod of the user
+ *   - /api/matches?limit=20        last games of the selected pod (tonight's score, Play again)
+ *   - /api/matches/:id (+ /sync)   life totals of the running match on the top card
+ *   - /api/stats/account-home      the one-line "your numbers" row
+ *   - /api/tables                  open table games, only with Labs "Virtual table" on
  *
- * Context-aware via activeContext from GroupContext.
- * When activeContext is a group_id the active_match is filtered client-side
- * (server group_id scoping reserved for EPIC-05).
- *
- * PLAT-010 (EPIC-05)
+ * Loads each time Home gains focus (or the app comes back to it) and when the pod changes. What is on
+ * screen stays until the new answer arrives; a pod change drops the other pod's games.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { useAuth } from '@clerk/clerk-expo';
+import { useFocusEffect } from 'expo-router';
 
 import { apiFetch } from '@/services/api';
-import type { AccountHomeStats, GlobalAggregates, GlobalStats } from '@/services/stats';
-import type { MatchSummary } from '@/services/matches';
+import { splitRunning, turnNumber, type RunningMatch } from '@/services/homeLogic';
+import { isVirtualTableEnabled } from '@/services/labs/aiKeys';
+import type { MatchSummary, MatchSyncState, ParticipationDetail } from '@/services/matches';
+import type { AccountHomeStats } from '@/services/stats';
+import type { OpenTable } from '@/services/tables';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+const RECENT_LIMIT = 20;
 
-type ActiveMatch = {
-  id: string;
-  group_id: string | null;
-  started_at: string;
-  /** Display name of the host's account player. null when host hasn't created one. */
-  host_name: string | null;
+type Ok<T> = { success: true; data: T };
+type SessionData = { active_match?: RunningMatch | null; active_matches?: RunningMatch[] };
+
+/** The running match on the top card, as it stands now. */
+export type LiveMatch = {
+  matchId: string;
+  players: ParticipationDetail[];
+  deadIds: string[];
+  turn: number | null;
 };
 
-type SessionResponse = {
-  success: true;
-  data: {
-    authenticated: boolean;
-    user_id?: string;
-    /** Newest in-progress match for back-compat with older clients. */
-    active_match?: ActiveMatch | null;
-    /** Full list of in-progress matches visible to the user, newest-first. */
-    active_matches?: ActiveMatch[];
-  };
-};
-
-type HistoryPage = {
-  matches: MatchSummary[];
+type HomeData = {
+  context: 'personal' | string;
+  /** null = not known yet. */
+  running: RunningMatch[] | null;
+  recent: MatchSummary[] | null;
   total: number;
-  has_more: boolean;
+  live: LiveMatch | null;
+  account: AccountHomeStats | null;
+  /** Labs "Virtual table" is on. */
+  tableOn: boolean;
+  tables: OpenTable[];
+  tablesFailed: boolean;
+  /** The first answer for this context has come back, good or bad. */
+  settled: boolean;
+  /** The last refresh missed something; what is shown may be old. */
+  failed: boolean;
 };
 
-type HistoryResponse = { success: true; data: HistoryPage };
-type GlobalStatsResponse = { success: true; data: GlobalStats };
-type AccountHomeStatsResponse = { success: true; data: AccountHomeStats };
-type GlobalAggregatesResponse = { success: true; data: GlobalAggregates };
-
-export type UseHomeReturn = {
-  /** Every in-progress match in the active context, newest-first. */
-  activeMatches: ActiveMatch[];
-  recentMatches: MatchSummary[];
-  totalMatches: number;
-  winRatePct: number | null;
-  /** Account-player-scoped stats for the home dashboard card. */
-  accountStats: AccountHomeStats | null;
-  /** Cross-match aggregates for the Global Stats card. */
-  globalAggregates: GlobalAggregates | null;
-  loading: boolean;
-  error: string | null;
-  refresh: () => void;
+const EMPTY: HomeData = {
+  context: 'personal',
+  running: null,
+  recent: null,
+  total: 0,
+  live: null,
+  account: null,
+  tableOn: false,
+  tables: [],
+  tablesFailed: false,
+  settled: false,
+  failed: false,
 };
 
-// ─── Win rate helper ──────────────────────────────────────────────────────────
+export type UseHomeReturn = Omit<HomeData, 'context' | 'settled'> & { loading: boolean; refresh: () => Promise<void> };
 
-/** Compute aggregate win rate from player_rankings (all tracked players). */
-function computeWinRate(stats: GlobalStats): number | null {
-  const rankings = stats.player_rankings;
-  if (rankings.length === 0) return null;
-
-  const totalParticipations = rankings.reduce((acc, r) => acc + r.total_matches, 0);
-  const totalWins = rankings.reduce((acc, r) => acc + r.wins, 0);
-
-  if (totalParticipations === 0) return null;
-  return Math.round((totalWins / totalParticipations) * 1000) / 10;
-}
-
-// ─── Hook ─────────────────────────────────────────────────────────────────────
-
-export function useHome(activeContext: 'personal' | string): UseHomeReturn {
+/** `ready` is false while the remembered pod is still being read. */
+export function useHome(context: 'personal' | string, ready: boolean): UseHomeReturn {
   const { getToken } = useAuth();
-
-  const [activeMatches, setActiveMatches] = useState<ActiveMatch[]>([]);
-  const [recentMatches, setRecentMatches] = useState<MatchSummary[]>([]);
-  const [totalMatches, setTotalMatches] = useState(0);
-  const [winRatePct, setWinRatePct] = useState<number | null>(null);
-  const [accountStats, setAccountStats] = useState<AccountHomeStats | null>(null);
-  const [globalAggregates, setGlobalAggregates] = useState<GlobalAggregates | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Stable refs to avoid re-creating the callback
   const getTokenRef = useRef(getToken);
   getTokenRef.current = getToken;
-  const activeContextRef = useRef(activeContext);
-  activeContextRef.current = activeContext;
+
+  const [data, setData] = useState<HomeData>(EMPTY);
+  // Only the newest load may write, so a slow answer never lands on another pod.
+  const loadId = useRef(0);
+  // Names, decks and art of a running match do not change: fetched once, then only /sync.
+  const seats = useRef<{ matchId: string; players: ParticipationDetail[] } | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+    const id = ++loadId.current;
+    const patch = (part: Partial<HomeData>) => {
+      if (loadId.current === id) setData((d) => ({ ...d, ...part }));
+    };
+    setData((d) => (d.context === context ? d : { ...d, context, recent: null, total: 0, settled: false, failed: false }));
 
-    try {
+    const get = async <T,>(path: string): Promise<T> => {
       const token = await getTokenRef.current();
-      const authHeader = token ?? undefined;
+      return (await apiFetch<Ok<T>>(path, 'GET', undefined, token ?? undefined)).data;
+    };
 
-      const ctx = activeContextRef.current;
-      const historyUrl = ctx !== 'personal'
-        ? `/api/matches?limit=3&group_id=${ctx}`
-        : '/api/matches?limit=3';
-
-      // Global aggregates are world-wide — same result for every user/context,
-      // never scoped by the active group.
-      const [sessionRes, historyRes, statsRes, accountRes, aggregateRes] = await Promise.all([
-        apiFetch<SessionResponse>('/api/auth/session', 'GET', undefined, authHeader),
-        apiFetch<HistoryResponse>(historyUrl, 'GET', undefined, authHeader),
-        apiFetch<GlobalStatsResponse>('/api/stats/global', 'GET', undefined, authHeader),
-        apiFetch<AccountHomeStatsResponse>('/api/stats/account-home', 'GET', undefined, authHeader),
-        apiFetch<GlobalAggregatesResponse>('/api/stats/global-aggregate', 'GET', undefined, authHeader),
-      ]);
-
-      // Active matches — filter by active context (ADR-004). Use the new
-      // active_matches array when present; fall back to the legacy singular
-      // active_match for clients/responses that haven't been updated yet.
-      const rawList =
-        sessionRes.data.active_matches
-        ?? (sessionRes.data.active_match ? [sessionRes.data.active_match] : []);
-      const matchesInContext = rawList.filter((m) =>
-        ctx === 'personal' ? m.group_id === null : m.group_id === ctx,
+    // Extras: they never hold back or break the rest.
+    get<AccountHomeStats>('/api/stats/account-home').then((account) => patch({ account }), () => {});
+    isVirtualTableEnabled().then(async (tableOn) => {
+      if (!tableOn) return patch({ tableOn, tables: [], tablesFailed: false });
+      patch({ tableOn });
+      await get<OpenTable[]>('/api/tables').then(
+        (tables) => patch({ tables, tablesFailed: false }),
+        () => patch({ tablesFailed: true }),
       );
-      setActiveMatches(matchesInContext);
+    });
 
-      setRecentMatches(historyRes.data.matches);
-      setTotalMatches(historyRes.data.total);
-      setWinRatePct(computeWinRate(statsRes.data));
-      setAccountStats(accountRes.data);
-      setGlobalAggregates(aggregateRes.data);
-    } catch (e) {
-      setError((e as Error).message ?? 'Failed to load home data.');
-    } finally {
-      setLoading(false);
+    const pod = context === 'personal' ? '' : `&group_id=${encodeURIComponent(context)}`;
+    const [session, history] = await Promise.allSettled([
+      get<SessionData>('/api/auth/session'),
+      get<{ matches: MatchSummary[]; total: number }>(`/api/matches?limit=${RECENT_LIMIT}${pod}`),
+    ]);
+    const failed = session.status === 'rejected' || history.status === 'rejected';
+    const running =
+      session.status === 'fulfilled'
+        ? (session.value.active_matches ?? (session.value.active_match ? [session.value.active_match] : []))
+        : null;
+    patch({
+      settled: true,
+      failed,
+      ...(running ? { running } : {}),
+      ...(history.status === 'fulfilled' ? { recent: history.value.matches, total: history.value.total } : {}),
+    });
+
+    const main = running && splitRunning(running, context, Date.now()).main;
+    if (!main || loadId.current !== id) return;
+    try {
+      const known = seats.current?.matchId === main.id ? seats.current.players : null;
+      const [players, sync] = await Promise.all([
+        known ?? get<{ participations: ParticipationDetail[] }>(`/api/matches/${main.id}`).then((m) => m.participations),
+        get<MatchSyncState>(`/api/matches/${main.id}/sync`),
+      ]);
+      seats.current = { matchId: main.id, players };
+      const now = new Map(sync.participations.map((p) => [p.id, p.lifeTotal]));
+      patch({
+        live: {
+          matchId: main.id,
+          players: players.map((p) => ({ ...p, lifeTotal: now.get(p.id) ?? p.lifeTotal })),
+          deadIds: sync.deadParticipationIds,
+          turn: turnNumber(sync.turnCounts),
+        },
+      });
+    } catch {
+      patch({ failed: true });
     }
-  }, []); // stable
+  }, [context]);
 
-  useEffect(() => {
-    load();
-  }, [load, activeContext]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!ready) return;
+      void load();
+      const sub = AppState.addEventListener('change', (state) => {
+        if (state === 'active') void load();
+      });
+      return () => sub.remove();
+    }, [ready, load]),
+  );
 
+  useEffect(() => () => { loadId.current++; }, []);
+
+  const { context: shown, settled, ...rest } = data;
+  const current = shown === context;
   return {
-    activeMatches,
-    recentMatches,
-    totalMatches,
-    winRatePct,
-    accountStats,
-    globalAggregates,
-    loading,
-    error,
+    ...rest,
+    recent: current ? rest.recent : null,
+    loading: !ready || !current || !settled,
     refresh: load,
   };
 }

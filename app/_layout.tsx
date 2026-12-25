@@ -363,6 +363,7 @@ function AuthGate() {
       <Stack.Screen name="match/[id]/results" options={{ title: t('match.results'), gestureEnabled: false }} />
       {/* Detail screens render their own in-body nav header — hide the stack one
           to avoid the doubled title + back arrow. */}
+      <Stack.Screen name="match/night" options={{ headerShown: false }} />
       <Stack.Screen name="match/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="players/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="decks/[id]" options={{ headerShown: false }} />

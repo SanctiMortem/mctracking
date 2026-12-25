@@ -7,14 +7,17 @@
  *
  * HIST-002 (EPIC-04)
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
 import { apiFetch } from '@/services/api';
+import { localDayBound } from '@/services/matchHistory';
 import type { MatchSummary } from '@/services/matches';
 
 const PAGE_SIZE = 20;
+/** The most the server gives in one page. */
+const MAX_PAGE = 100;
 
 export type HistoryFilters = {
   player_id?: string;
@@ -41,104 +44,123 @@ export type UseMatchHistoryReturn = {
   total: number;
   hasMore: boolean;
   loading: boolean;
+  refreshing: boolean;
   loadingMore: boolean;
-  error: string | null;
+  /** What could not be loaded: the list itself, or only the next page. */
+  error: 'list' | 'more' | null;
   filters: HistoryFilters;
-  setFilters: (f: HistoryFilters) => void;
+  setFilters: Dispatch<SetStateAction<HistoryFilters>>;
+  /** Pull to refresh. */
   refresh: () => void;
+  /** Reload what is on screen without showing it (a match was finished or deleted elsewhere). */
+  reloadQuietly: () => void;
   loadMore: () => void;
 };
 
-function buildQs(filters: HistoryFilters, limit: number, offset: number, groupId?: string | null): string {
+/** The filters as the server reads them. A date typed halfway is left out; a day means this phone's day. */
+export function historyQuery(filters: HistoryFilters, groupId?: string | null): string {
   const params = new URLSearchParams();
-  params.set('limit', String(limit));
-  params.set('offset', String(offset));
+  const from = localDayBound(filters.date_from, 'start');
+  const to = localDayBound(filters.date_to, 'end');
   if (groupId)              params.set('group_id', groupId);
   if (filters.player_id)    params.set('player_id', filters.player_id);
   if (filters.deck_id)      params.set('deck_id', filters.deck_id);
   if (filters.commander_id) params.set('commander_id', filters.commander_id);
   if (filters.result)       params.set('result', filters.result);
   if (filters.win_condition) params.set('win_condition', filters.win_condition);
-  if (filters.date_from)    params.set('date_from', filters.date_from);
-  if (filters.date_to)      params.set('date_to', filters.date_to);
-  return `?${params.toString()}`;
+  if (from)                 params.set('date_from', from);
+  if (to)                   params.set('date_to', to);
+  return params.toString();
 }
 
 export function useMatchHistory(groupId?: string | null): UseMatchHistoryReturn {
   const { getToken } = useAuth();
+  // Clerk's getToken identity is unstable: hold it in a ref, never in deps.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
 
   const [matches, setMatches] = useState<MatchSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [filters, setFiltersState] = useState<HistoryFilters>({});
+  const [error, setError] = useState<UseMatchHistoryReturn['error']>(null);
+  const [filters, setFilters] = useState<HistoryFilters>({});
 
-  // Track current offset without causing re-renders
+  const query = historyQuery(filters, groupId);
+  // How many rows of the server's list are loaded.
   const offsetRef = useRef(0);
-  // Prevent concurrent loadMore calls
+  const loadedRef = useRef(false);
+  // Only the newest request may write: an older answer belongs to other filters.
+  const requestRef = useRef(0);
   const loadingMoreRef = useRef(false);
 
-  // Stable ref for getToken to avoid re-creating callbacks
-  const getTokenRef = useRef(getToken);
-  getTokenRef.current = getToken;
-  const filtersRef = useRef(filters);
-  filtersRef.current = filters;
+  const fetchPage = useCallback(
+    async (offset: number, limit: number, quiet = false) => {
+      const request = ++requestRef.current;
+      try {
+        const token = await getTokenRef.current();
+        const res = await apiFetch<ApiResponse>(
+          `/api/matches?limit=${limit}&offset=${offset}${query ? `&${query}` : ''}`,
+          'GET',
+          undefined,
+          token ?? undefined,
+        );
+        if (request !== requestRef.current) return;
+        const page = res.data;
+        setMatches((prev) => {
+          if (offset === 0) return page.matches;
+          // A match finished meanwhile moves the pages by one: never show one twice.
+          const seen = new Set(prev.map((m) => m.match.id));
+          return [...prev, ...page.matches.filter((m) => !seen.has(m.match.id))];
+        });
+        setTotal(page.total);
+        setHasMore(page.has_more);
+        offsetRef.current = offset + page.matches.length;
+        loadedRef.current = true;
+        setError(null);
+      } catch {
+        if (request === requestRef.current && !quiet) setError(offset === 0 ? 'list' : 'more');
+      } finally {
+        if (request === requestRef.current) {
+          setLoading(false);
+          setRefreshing(false);
+          setLoadingMore(false);
+          loadingMoreRef.current = false;
+        }
+      }
+    },
+    [query],
+  );
 
-  const groupIdRef = useRef(groupId);
-  groupIdRef.current = groupId;
-
-  const fetchPage = useCallback(async (
-    currentFilters: HistoryFilters,
-    offset: number,
-    append: boolean,
-  ) => {
-    try {
-      const token = await getTokenRef.current();
-      const qs = buildQs(currentFilters, PAGE_SIZE, offset, groupIdRef.current);
-      const res = await apiFetch<ApiResponse>(`/api/matches${qs}`, 'GET', undefined, token ?? undefined);
-      const page = res.data;
-
-      setMatches((prev) => append ? [...prev, ...page.matches] : page.matches);
-      setTotal(page.total);
-      setHasMore(page.has_more);
-      offsetRef.current = offset + page.matches.length;
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message ?? 'Failed to load history.');
-    }
-  }, []); // stable — no deps, uses refs
-
-  // Initial load + filter/context change
+  // First load, and again when the filters or the pod change.
   useEffect(() => {
     offsetRef.current = 0;
+    loadedRef.current = false;
     setLoading(true);
     setMatches([]);
-    fetchPage(filters, 0, false).finally(() => setLoading(false));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, groupId]);
+    setHasMore(false);
+    void fetchPage(0, PAGE_SIZE);
+  }, [fetchPage]);
 
   const refresh = useCallback(() => {
-    offsetRef.current = 0;
-    setLoading(true);
-    setMatches([]);
-    fetchPage(filtersRef.current, 0, false).finally(() => setLoading(false));
+    setRefreshing(true);
+    void fetchPage(0, PAGE_SIZE);
+  }, [fetchPage]);
+
+  const reloadQuietly = useCallback(() => {
+    // Nothing on screen yet: the first load is on its way, or failed and offers its own retry.
+    if (!loadedRef.current || loadingMoreRef.current) return;
+    void fetchPage(0, Math.min(MAX_PAGE, Math.max(PAGE_SIZE, offsetRef.current)), true);
   }, [fetchPage]);
 
   const loadMore = useCallback(() => {
     if (!hasMore || loadingMoreRef.current) return;
     loadingMoreRef.current = true;
     setLoadingMore(true);
-    fetchPage(filtersRef.current, offsetRef.current, true).finally(() => {
-      setLoadingMore(false);
-      loadingMoreRef.current = false;
-    });
+    void fetchPage(offsetRef.current, PAGE_SIZE);
   }, [hasMore, fetchPage]);
 
-  const setFilters = useCallback((f: HistoryFilters) => {
-    setFiltersState(f);
-  }, []);
-
-  return { matches, total, hasMore, loading, loadingMore, error, filters, setFilters, refresh, loadMore };
+  return { matches, total, hasMore, loading, refreshing, loadingMore, error, filters, setFilters, refresh, reloadQuietly, loadMore };
 }

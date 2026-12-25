@@ -1,10 +1,8 @@
 /**
- * MatchHistoryFilterBar — collapsible filter bar for SCR-005.
+ * MatchHistoryFilterBar — the filters of History (SCR-005).
  *
- * Chips: result (all/win/lose/draw/abandoned), win_condition (8 options).
- * Date range: ISO text inputs (date picker in Fase 2).
- * Player / deck / commander: searchable pickers fed by the current scope's
- * options (the same list the matchup screen uses).
+ * One row of chips: All, I won, This month and one per pod. "More" opens the rest: result, how it
+ * was won, typed dates, and searchable player / deck / commander pickers fed by the current scope.
  *
  * HIST-002 (EPIC-04)
  */
@@ -21,23 +19,28 @@ import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
+import { localDayBound, monthStart } from '@/services/matchHistory';
+
+/** Chips are 38 high; the row leaves room for the rest of a 44-point target. */
+const CHIP_SLOP = { top: 4, bottom: 4 };
 
 // ─── Chip ─────────────────────────────────────────────────────────────────────
 
 function Chip({
-  label, active, onPress,
-}: { label: string; active: boolean; onPress: () => void }) {
+  label, active, onPress, role = 'radio',
+}: { label: string; active: boolean; onPress: () => void; role?: 'radio' | 'togglebutton' }) {
   const styles = useThemedStyles(createStyles);
   const halo = useGoldHalo('faint', true); // Labs Gold shine, Feathered: a faint glow when chosen
 
   return (
     <Pressable
       onPress={onPress}
+      hitSlop={CHIP_SLOP}
       style={[styles.chip, active && styles.chipActive, active && halo]}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: active }}
+      accessibilityRole={role}
+      accessibilityState={role === 'radio' ? { checked: active } : { selected: active }}
     >
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+      <Text style={[styles.chipText, active && styles.chipTextActive]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
@@ -67,6 +70,7 @@ function EntityFilter({
   onChange: (id: string | undefined) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.id === value);
 
@@ -77,14 +81,22 @@ function EntityFilter({
         <Pressable
           onPress={() => setOpen((v) => !v)}
           style={[styles.chip, styles.entityChip, !!selected && styles.chipActive]}
+          hitSlop={CHIP_SLOP}
           accessibilityRole="button"
+          accessibilityLabel={`${label}: ${selected?.label ?? anyLabel}`}
+          accessibilityState={{ expanded: open }}
         >
           <Text style={[styles.chipText, !!selected && styles.chipTextActive]} numberOfLines={1}>
             {selected?.label ?? anyLabel} {open ? '▴' : '▾'}
           </Text>
         </Pressable>
         {selected && (
-          <Pressable onPress={() => onChange(undefined)} hitSlop={10} accessibilityRole="button">
+          <Pressable
+            onPress={() => onChange(undefined)}
+            style={styles.clearBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t('nights.clearOne', { filter: label })}
+          >
             <Text style={styles.clearText}>✕</Text>
           </Pressable>
         )}
@@ -112,9 +124,15 @@ interface MatchHistoryFilterBarProps {
   onChange: (f: HistoryFilters) => void;
   /** Players, decks and commanders selectable in the current scope. */
   options?: MatchupOptions;
+  /** The user's own player, for "I won". Without one that chip is not offered. */
+  myPlayerId?: string;
+  pods: { id: string; name: string }[];
+  /** null = my matches; a pod's id = every match of that pod. */
+  podId: string | null;
+  onPod: (id: string | null) => void;
 }
 
-export function MatchHistoryFilterBar({ filters, onChange, options }: MatchHistoryFilterBarProps) {
+export function MatchHistoryFilterBar({ filters, onChange, options, myPlayerId, pods, podId, onPod }: MatchHistoryFilterBarProps) {
   const { theme } = useTheme();
 
   const styles = useThemedStyles(createStyles);
@@ -142,6 +160,19 @@ export function MatchHistoryFilterBar({ filters, onChange, options }: MatchHisto
   ];
 
   const activeCount = Object.values(filters).filter(Boolean).length;
+  const iWon = !!myPlayerId && filters.result === 'win' && filters.player_id === myPlayerId;
+  const month = monthStart();
+  const thisMonth = filters.date_from === month && !filters.date_to;
+  // What "More" holds beyond the chips.
+  const moreCount = activeCount - (iWon ? 2 : 0) - (thisMonth ? 1 : 0);
+  // "Win" and "Lose" are somebody's: yours, unless another player is picked.
+  const pickResult = (result: HistoryFilters['result']) =>
+    onChange({
+      ...filters,
+      result,
+      player_id: (result === 'win' || result === 'lose') && !filters.player_id ? myPlayerId : filters.player_id,
+    });
+  const badDate = (value: string | undefined) => value?.length === 10 && !localDayBound(value, 'start');
 
   const byLabel = (a: EntityOption, b: EntityOption) => a.label.localeCompare(b.label);
   const playerOptions = useMemo(
@@ -165,30 +196,60 @@ export function MatchHistoryFilterBar({ filters, onChange, options }: MatchHisto
 
   return (
     <View style={styles.root}>
-      {/* Toggle row */}
-      <Pressable
-        onPress={() => setExpanded((v) => !v)}
-        style={styles.toggle}
-        accessibilityRole="button"
-        accessibilityLabel={expanded ? t('history.filtersUp') : t('history.filtersDown')}
-      >
-        <Text style={styles.toggleLabel}>
-          {expanded ? t('history.filtersUp') : t('history.filtersDown')}
-          {activeCount > 0 && !expanded && (
-            <Text style={styles.toggleBadge}>{` (${activeCount})`}</Text>
+      <View style={styles.bar}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.barScroll}
+          contentContainerStyle={styles.barContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Chip
+            role="togglebutton"
+            label={t('history.all')}
+            active={activeCount === 0 && podId === null}
+            onPress={() => {
+              onChange({});
+              onPod(null);
+            }}
+          />
+          {myPlayerId && (
+            <Chip
+              role="togglebutton"
+              label={t('nights.iWon')}
+              active={iWon}
+              onPress={() => onChange({ ...filters, result: iWon ? undefined : 'win', player_id: iWon ? undefined : myPlayerId })}
+            />
           )}
-        </Text>
-        {activeCount > 0 && (
-          <Pressable
-            onPress={() => onChange({})}
-            style={styles.clearBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t('history.clearFilters')}
-          >
-            <Text style={styles.clearText}>{t('history.clear')}</Text>
-          </Pressable>
-        )}
-      </Pressable>
+          <Chip
+            role="togglebutton"
+            label={t('nights.thisMonth')}
+            active={thisMonth}
+            onPress={() => onChange({ ...filters, date_from: thisMonth ? undefined : month, date_to: undefined })}
+          />
+          {pods.map((pod) => (
+            <Chip
+              key={pod.id}
+              role="togglebutton"
+              label={pod.name}
+              active={podId === pod.id}
+              onPress={() => onPod(podId === pod.id ? null : pod.id)}
+            />
+          ))}
+        </ScrollView>
+        <Pressable
+          onPress={() => setExpanded((v) => !v)}
+          style={styles.more}
+          accessibilityRole="button"
+          accessibilityLabel={moreCount > 0 ? t('nights.moreFiltersOn', { count: moreCount }) : t('nights.moreFilters')}
+          accessibilityState={{ expanded }}
+        >
+          <Text style={[styles.moreText, (expanded || moreCount > 0) && styles.chipTextActive]}>
+            {t('nights.more')}
+            {moreCount > 0 ? ` (${moreCount})` : ''} {expanded ? '▴' : '▾'}
+          </Text>
+        </Pressable>
+      </View>
 
       {/* Expanded panel */}
       {expanded && (
@@ -199,15 +260,21 @@ export function MatchHistoryFilterBar({ filters, onChange, options }: MatchHisto
           keyboardShouldPersistTaps="handled"
           nestedScrollEnabled
         >
+          {activeCount > 0 && (
+            <Pressable onPress={() => onChange({})} style={styles.clearAll} accessibilityRole="button">
+              <Text style={styles.clearText}>{t('history.clearFilters')}</Text>
+            </Pressable>
+          )}
+
           {/* Result filter */}
           <SectionLabel label={t('history.result')} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chipRowContent}>
             {RESULT_OPTIONS.map((opt) => (
               <Chip
                 key={String(opt.value ?? 'all')}
                 label={opt.label}
                 active={filters.result === opt.value}
-                onPress={() => onChange({ ...filters, result: opt.value })}
+                onPress={() => pickResult(opt.value)}
               />
             ))}
           </ScrollView>
@@ -216,7 +283,7 @@ export function MatchHistoryFilterBar({ filters, onChange, options }: MatchHisto
           {filters.result !== 'abandoned' && filters.result !== 'lose' && (
             <>
               <SectionLabel label={t('history.winCondition')} />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chipRowContent}>
                 {WIN_CONDITION_OPTIONS.map((opt) => (
                   <Chip
                     key={opt.value || 'any'}
@@ -233,7 +300,8 @@ export function MatchHistoryFilterBar({ filters, onChange, options }: MatchHisto
           <SectionLabel label={t('history.dateRange')} />
           <View style={styles.dateRow}>
             <TextInput
-              style={styles.dateInput}
+              style={[styles.dateInput, badDate(filters.date_from) && styles.dateBad]}
+              accessibilityLabel={t('history.dateFrom')}
               placeholder={t('history.dateFrom')}
               placeholderTextColor={theme.colors.text.muted}
               value={filters.date_from ?? ''}
@@ -243,7 +311,8 @@ export function MatchHistoryFilterBar({ filters, onChange, options }: MatchHisto
             />
             <Text style={styles.dateSep}>→</Text>
             <TextInput
-              style={styles.dateInput}
+              style={[styles.dateInput, badDate(filters.date_to) && styles.dateBad]}
+              accessibilityLabel={t('history.dateTo')}
               placeholder={t('history.dateTo')}
               placeholderTextColor={theme.colors.text.muted}
               value={filters.date_to ?? ''}
@@ -288,30 +357,27 @@ export function MatchHistoryFilterBar({ filters, onChange, options }: MatchHisto
 
 const createStyles = (t: AppTheme) => ({
   root: {
-    backgroundColor: t.colors.background.secondary,
     borderBottomWidth: 1,
     borderBottomColor: t.colors.border.subtle,
   },
 
-  toggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const },
+  barScroll: { flex: 1 },
+  barContent: { paddingLeft: spacing[4], paddingVertical: spacing[2] },
+  more: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
+    paddingHorizontal: spacing[3],
+    borderLeftWidth: 1,
+    borderLeftColor: t.colors.border.subtle,
   },
-  toggleLabel: {
+  moreText: {
     color: t.colors.text.secondary,
     fontSize: t.typography.size['body-sm'],
     fontWeight: t.typography.weight.medium,
   },
-  toggleBadge: {
-    color: t.colors.accent.primary,
-  },
-  clearBtn: {
-    paddingHorizontal: spacing[2],
-    paddingVertical: 2,
-  },
+  clearBtn: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  clearAll: { minHeight: 44, justifyContent: 'center' as const, alignSelf: 'flex-end' as const },
   clearText: {
     color: t.colors.status.error,
     fontSize: t.typography.size['body-sm'],
@@ -336,9 +402,12 @@ const createStyles = (t: AppTheme) => ({
   chipRow: {
     flexDirection: 'row',
   },
+  chipRowContent: { paddingVertical: 4 },
   chip: {
+    minHeight: 38,
+    maxWidth: 200,
+    justifyContent: 'center' as const,
     paddingHorizontal: spacing[3],
-    paddingVertical: spacing[1],
     borderRadius: t.radius.round,
     borderWidth: 1,
     borderColor: t.colors.border.default,
@@ -362,8 +431,11 @@ const createStyles = (t: AppTheme) => ({
     alignItems: 'center',
     gap: spacing[2],
   },
+  dateBad: { borderColor: t.colors.status.error },
   dateInput: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 44,
     backgroundColor: t.colors.background.elevated,
     borderRadius: t.radius.md,
     borderWidth: 1,
@@ -385,10 +457,4 @@ const createStyles = (t: AppTheme) => ({
     marginBottom: spacing[2],
   },
   entityChip: { flexShrink: 1, maxWidth: '85%' as const },
-  stubNote: {
-    color: t.colors.text.muted,
-    fontSize: t.typography.size.caption,
-    fontStyle: 'italic',
-    marginTop: spacing[2],
-  },
 })

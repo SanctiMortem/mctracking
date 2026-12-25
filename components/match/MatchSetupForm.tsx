@@ -9,7 +9,7 @@
  *
  * MATCH-005 (EPIC-02)
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -18,6 +18,7 @@ import {
   View,
 } from 'react-native';
 
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
@@ -31,6 +32,7 @@ import { useGroupContext } from '@/contexts/GroupContext';
 import type { DeckWithCommanders } from '@/services/decks';
 import type { PodDeck } from '@/services/pods';
 import type { Player } from '@/db/index';
+import { lifeOptions, prefillFromMatch, type SetupMatch } from '@/services/quickSetup';
 import { spacing } from '@/styles/tokens';
 
 import { DeckPickerModal } from './DeckPickerModal';
@@ -48,8 +50,6 @@ import { useTheme } from '@/contexts/ThemeContext';
  */
 type PickerDeck = DeckWithCommanders & { ownerName?: string };
 
-const STARTING_LIFE_OPTIONS = [25, 30, 40] as const;
-
 interface MatchSetupFormProps {
   /** `recordConsentedAt`: the "Record this match?" box was ticked at this time (null = no recording). */
   onSubmit: (
@@ -59,9 +59,17 @@ interface MatchSetupFormProps {
     layoutVariant: string,
     recordConsentedAt: number | null,
   ) => void;
+  /** /match/setup?again=: the match to repeat, already loaded. */
+  again?: SetupMatch | null;
 }
 
-export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
+/** Closes setup and opens a tab, from the "no players / no decks yet" states. */
+function goToTab(tab: '/(tabs)/players' | '/(tabs)/decks') {
+  if (router.canDismiss()) router.dismiss();
+  router.navigate(tab);
+}
+
+export function MatchSetupForm({ onSubmit, again }: MatchSetupFormProps) {
   const { theme } = useTheme();
 
   const styles = useThemedStyles(createStyles);
@@ -118,12 +126,21 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
     reorderPlayers,
     setRotation,
     setLayoutVariant,
+    prefill,
     duplicateDeckIds,
     isValid,
     isSubmitting,
     apiError,
     submit,
   } = useMatchSetup(groupId, defaultStartingLife);
+
+  // Repeat an earlier match: fill the form once, when players and decks are here.
+  const againDone = useRef(false);
+  useEffect(() => {
+    if (!again || againDone.current || isDataLoading) return;
+    againDone.current = true;
+    prefill(prefillFromMatch(again, allPlayers, allDecks));
+  }, [again, isDataLoading, allPlayers, allDecks, prefill]);
 
   // M2: "Record for AI recap" (R-C4) — when the box in "Record this match?" was ticked.
   const [recordConsentedAt, setRecordConsentedAt] = useState<number | null>(null);
@@ -151,6 +168,14 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
       <View style={styles.centered}>
         <Text style={styles.edgeCaseTitle}>{t('match.noPlayersYet')}</Text>
         <Text style={styles.edgeCaseBody}>{t('match.noPlayersEdgeBody')}</Text>
+        <Pressable
+          onPress={() => goToTab('/(tabs)/players')}
+          style={styles.edgeCaseBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('quickSetup.goToPlayers')}
+        >
+          <Text style={styles.edgeCaseBtnText}>{t('quickSetup.goToPlayers')}</Text>
+        </Pressable>
       </View>
     );
   }
@@ -160,6 +185,14 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
       <View style={styles.centered}>
         <Text style={styles.edgeCaseTitle}>{t('match.noDecksYet')}</Text>
         <Text style={styles.edgeCaseBody}>{t('match.noDecksEdgeBody')}</Text>
+        <Pressable
+          onPress={() => goToTab('/(tabs)/decks')}
+          style={styles.edgeCaseBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('quickSetup.goToDecks')}
+        >
+          <Text style={styles.edgeCaseBtnText}>{t('quickSetup.goToDecks')}</Text>
+        </Pressable>
       </View>
     );
   }
@@ -312,7 +345,7 @@ export function MatchSetupForm({ onSubmit }: MatchSetupFormProps) {
             <View style={styles.divider} />
             <Text style={styles.sectionLabel}>{t('match.startingLifeSection')}</Text>
             <View style={styles.lifePickerRow}>
-              {STARTING_LIFE_OPTIONS.map((value) => {
+              {lifeOptions(startingLife).map((value) => {
                 const selected = startingLife === value;
                 return (
                   <Pressable
@@ -642,5 +675,18 @@ const createStyles = (t: AppTheme) => ({
     fontSize: t.typography.size['body-sm'],
     textAlign: 'center',
     lineHeight: t.typography.size['body-sm'] * 1.5,
+  },
+  edgeCaseBtn: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[6],
+    backgroundColor: t.colors.accent.primary,
+    borderRadius: t.radius.xl,
+  },
+  edgeCaseBtnText: {
+    color: t.colors.accent.onPrimary,
+    fontFamily: t.typography.fontFamily.headline,
+    fontSize: t.typography.size['body-md'],
+    fontWeight: t.typography.weight.semibold,
   },
 })
