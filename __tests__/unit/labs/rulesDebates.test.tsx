@@ -46,6 +46,28 @@ it('unconfirmed says so without a rule, and a player can check again; a viewer c
   expect(screen.queryByText('Check with the rules')).toBeNull();
 });
 
+it('says what is missing and asks which card it was; a tap or the written name checks that debate again', () => {
+  const open = { verdict: 'unconfirmed', should: '', explanation: '', rules: [], cards: [], confidence: 0, edition: null, missing: 'We do not know which card gave the discount.', ask: 'card', options: ["Bontu's Monument"] };
+  const review = show(open);
+  expect(screen.getByText(open.missing)).toBeTruthy();
+  fireEvent.press(screen.getByText("Bontu's Monument"));
+  expect(review.checkRules).toHaveBeenLastCalledWith({ id: '0', told: "Bontu's Monument" });
+  expect(screen.queryByText('Check again')).toBeNull();
+  fireEvent.changeText(screen.getByLabelText('Which card was it?'), ' Cloud Key ');
+  fireEvent.press(screen.getByText('Check again'));
+  expect(review.checkRules).toHaveBeenLastCalledWith({ id: '0', told: 'Cloud Key' });
+  fireEvent.press(screen.getByText('Check with the rules'));
+  expect(review.checkRules).toHaveBeenLastCalledWith();
+  screen.unmount();
+  show({ ...open, ask: 'fact', options: undefined, told: 'It was tapped' });
+  expect(screen.getByText('What happened?')).toBeTruthy();
+  expect(screen.getByText(/You said:.*It was tapped/)).toBeTruthy();
+  screen.unmount();
+  show(open, false);
+  expect(screen.getByText(open.missing)).toBeTruthy();
+  expect(screen.queryByText('Which card was it?')).toBeNull();
+});
+
 it('both languages have every string', () => {
   const keys = (o: object): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v).map((x) => `${k}.${x}`) : [k]));
   expect(keys(es.rulesCheck)).toEqual(keys(en.rulesCheck));

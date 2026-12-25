@@ -2326,6 +2326,13 @@
     "check": "Revisar con las reglas",
     "checking": "Revisando…",
     "unavailable": "No se pudieron cargar las reglas oficiales. Intenta de nuevo en un momento.",
+    "moreArgued": "Qué se discutió",
+    "whichCard": "¿Qué carta era?",
+    "whatHappened": "¿Qué pasó?",
+    "cardPlaceholder": "Nombre de la carta",
+    "factPlaceholder": "Dilo en una línea",
+    "again": "Revisar otra vez",
+    "youSaid": "Dijiste:",
     "verdict": {
       "table_right": "La mesa tenía razón",
       "table_wrong": "La mesa se equivocó",

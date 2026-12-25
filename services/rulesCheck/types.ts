@@ -3,14 +3,28 @@
  * Shared by the phone (services/labs/rulesCheck.ts), the lookup route and the narration routes. Pure.
  */
 import type { NarrationRulesDebate, RulesRuling } from '@/db/schema';
+import { type ConceptId, isConcept } from '@/services/rulesCheck/concepts';
 
 export const RULING_VERDICTS = ['table_right', 'table_wrong', 'unsettled', 'unconfirmed'] as const;
+
+/** The names a card goes by, lower case: "A // B" is also "A" and "B". */
+export const cardNames = (name: string): string[] => [...new Set([name, ...name.split(' // ')].map((n) => n.trim().toLowerCase()))];
 
 /** What to look up for one debate. `rules` are only hints for the search: a wrong number finds nothing. */
 export interface LookupItem {
   cards: string[];
   terms: string[];
   rules: string[];
+  /** Ideas the debate turns on (services/rulesCheck/concepts.ts). */
+  concepts: ConceptId[];
+}
+
+/** The cards at the table: names only. */
+export interface TableCards {
+  /** Every card of every deck in the match. */
+  decks: string[];
+  /** The ones the recap says were played: likelier when nobody named the card. */
+  seen: string[];
 }
 
 export interface RuleExcerpt {
@@ -24,11 +38,20 @@ export interface CardExcerpt {
   type: string;
   oracle: string;
   rulings: string[];
+  /** "{3}{B}{B}{B}" */
+  cost?: string | null;
+  manaValue?: number | null;
 }
 
 export interface LookupAnswer {
   rules: RuleExcerpt[];
   cards: CardExcerpt[];
+  /** Definitions from the rules glossary. */
+  glossary?: { term: string; text: string }[];
+  /** Cards of the decks whose text fits the debate, when nobody named the card. */
+  candidates?: CardExcerpt[];
+  /** Names asked for that are no card we could find. */
+  notFound?: string[];
 }
 
 export interface LookupResult {
@@ -49,22 +72,40 @@ const strings = (v: unknown, max: number, len: number) =>
 
 export function parseLookupItems(v: unknown): LookupItem[] {
   return (Array.isArray(v) ? v : []).slice(0, MAX_DEBATES).map((i: any) => ({
-    cards: strings(i?.cards, 5, 150),
+    cards: strings(i?.cards, 8, 150),
     terms: strings(i?.terms, 8, 80),
-    rules: strings(i?.rules, 8, 12).map((r) => r.replace(/\.$/, '')),
+    rules: strings(i?.rules, 12, 12).map((r) => r.replace(/\.$/, '')),
+    concepts: [...new Set((Array.isArray(i?.concepts) ? i.concepts : []).filter(isConcept) as ConceptId[])].slice(0, 16),
   }));
 }
 
-/** "Could not confirm with the rules": never carries a rule number. */
-export const unconfirmed = (edition: string | null): RulesRuling => ({
-  verdict: 'unconfirmed',
-  should: '',
-  explanation: '',
-  rules: [],
-  cards: [],
-  confidence: 0,
-  edition,
-});
+export function parseTableCards(v: any): TableCards {
+  return { decks: [...new Set(strings(v?.decks, 900, 150))], seen: [...new Set(strings(v?.seen, 300, 150))] };
+}
+
+export const MAX_TOLD_CHARS = 200;
+
+/** "Could not confirm with the rules": never carries a rule number; says what is missing when it is known. */
+export function unconfirmed(edition: string | null, from: unknown = {}): RulesRuling {
+  const r = (from && typeof from === 'object' ? from : {}) as Record<string, unknown>;
+  const missing = typeof r.missing === 'string' ? r.missing.trim().slice(0, 300) : '';
+  const ask = r.ask === 'card' || r.ask === 'fact' ? r.ask : undefined;
+  const options = strings(r.options, 4, 150);
+  const told = typeof r.told === 'string' ? r.told.trim().slice(0, MAX_TOLD_CHARS) : '';
+  return {
+    verdict: 'unconfirmed',
+    should: '',
+    explanation: '',
+    rules: [],
+    cards: [],
+    confidence: 0,
+    edition,
+    ...(missing ? { missing } : {}),
+    ...(ask ? { ask } : {}),
+    ...(ask === 'card' && options.length ? { options } : {}),
+    ...(told ? { told } : {}),
+  };
+}
 
 /** Cleans a ruling a phone sends or a row holds. A verdict that cites no rule and no card becomes "unconfirmed". */
 export function sanitizeRuling(v: unknown): RulesRuling | undefined {
@@ -76,7 +117,7 @@ export function sanitizeRuling(v: unknown): RulesRuling | undefined {
   const cards = strings(r.cards, 4, 150);
   const should = typeof r.should === 'string' ? r.should.trim().slice(0, 400) : '';
   const confidence = typeof r.confidence === 'number' ? Math.max(0, Math.min(1, r.confidence)) : 0;
-  if (r.verdict === 'unconfirmed' || !should || confidence < MIN_RULING_CONFIDENCE || rules.length + cards.length === 0) return unconfirmed(edition);
+  if (r.verdict === 'unconfirmed' || !should || confidence < MIN_RULING_CONFIDENCE || rules.length + cards.length === 0) return unconfirmed(edition, r);
   return {
     verdict: r.verdict as RulesRuling['verdict'],
     should,
@@ -95,7 +136,7 @@ export function mapDebateText(d: NarrationRulesDebate, f: (s: string) => string)
     question: f(d.question),
     outcome: f(d.outcome),
     ...(d.argued ? { argued: f(d.argued) } : {}),
-    ...(d.ruling ? { ruling: { ...d.ruling, should: f(d.ruling.should), explanation: f(d.ruling.explanation) } } : {}),
+    ...(d.ruling ? { ruling: { ...d.ruling, should: f(d.ruling.should), explanation: f(d.ruling.explanation), ...(d.ruling.missing ? { missing: f(d.ruling.missing) } : {}), ...(d.ruling.told ? { told: f(d.ruling.told) } : {}) } } : {}),
   };
 }
 

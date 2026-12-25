@@ -7,11 +7,13 @@
  * and this way the app always checks against the current edition. If it cannot be downloaded the check
  * fails and says so; nothing is answered from memory.
  *
- * Cards: Oracle text and rulings from Scryfall. Only card names leave the server.
+ * Cards: Oracle text and rulings from Scryfall. Only card names leave the server. The rest of the decks
+ * at the table come from our own card cache (deckCards.ts).
  */
 import { parseComprehensiveRules } from '@/rules/cr/parse';
+import { cachedCards } from '@/services/rulesCheck/deckCards';
 import { type RulesIndex, buildRulesIndex, lookupRules } from '@/services/rulesCheck/lookup';
-import type { CardExcerpt, LookupItem, LookupResult } from '@/services/rulesCheck/types';
+import { type CardExcerpt, type LookupItem, type LookupResult, type TableCards, cardNames } from '@/services/rulesCheck/types';
 
 const RULES_PAGE = 'https://magic.wizards.com/en/rules';
 /** Used when the rules page cannot be read or its layout changes. */
@@ -20,7 +22,9 @@ const HEADERS = { 'User-Agent': 'MTGSliverTracker/1.0 (+mailto:support@aboutagen
 const TIMEOUT_MS = 10_000;
 /** Look for a newer edition once a day on a long-lived instance. */
 const MAX_AGE_MS = 24 * 3600_000;
-const MAX_CARDS = 14;
+const MAX_CARDS = 20;
+/** Cards fetched at the same time; each is two calls, Scryfall allows about ten a second. */
+const PARALLEL = 3;
 const MAX_RULINGS = 12;
 
 type Card = CardExcerpt & { keywords: string[] };
@@ -74,8 +78,8 @@ async function loadCard(name: string): Promise<Card | null> {
     }
     if (!res.ok) return null;
     const c = (await res.json()) as {
-      id: string; name: string; type_line?: string; oracle_text?: string; keywords?: string[];
-      card_faces?: { name: string; type_line?: string; oracle_text?: string }[];
+      id: string; name: string; type_line?: string; oracle_text?: string; keywords?: string[]; mana_cost?: string; cmc?: number;
+      card_faces?: { name: string; type_line?: string; oracle_text?: string; mana_cost?: string }[];
     };
     await sleep(100);
     const rulingsRes = await get(`https://api.scryfall.com/cards/${encodeURIComponent(c.id)}/rulings`, 'application/json');
@@ -86,6 +90,8 @@ async function loadCard(name: string): Promise<Card | null> {
       oracle: c.oracle_text ?? (c.card_faces ?? []).map((f) => `${f.name} — ${f.type_line ?? ''}\n${f.oracle_text ?? ''}`).join('\n//\n'),
       rulings: rulings.slice(0, MAX_RULINGS).map((r) => r.comment.slice(0, 600)),
       keywords: c.keywords ?? [],
+      cost: c.mana_cost ?? (c.card_faces?.map((f) => f.mana_cost).filter(Boolean).join(' // ') || null),
+      manaValue: c.cmc ?? null,
     };
     if (cardCache.size > 300) cardCache.clear();
     cardCache.set(key, card);
@@ -97,19 +103,25 @@ async function loadCard(name: string): Promise<Card | null> {
 }
 
 /** Throws when the rules cannot be loaded: the caller answers 503 and nothing is stored. */
-export async function lookupDebates(items: LookupItem[]): Promise<LookupResult> {
-  const index = await loadRules();
+export async function lookupDebates(items: LookupItem[], table: TableCards = { decks: [], seen: [] }): Promise<LookupResult> {
+  const [index, deckCards] = await Promise.all([loadRules(), cachedCards(table.decks)]);
   const names = [...new Set(items.flatMap((i) => i.cards.map((c) => c.toLowerCase())))].slice(0, MAX_CARDS);
   const cards = new Map<string, Card | null>();
-  for (const n of names) {
-    const known = cardCache.has(n);
-    cards.set(n, await loadCard(n));
-    if (!known) await sleep(100); // Scryfall asks for 50–100 ms between calls.
+  for (let i = 0; i < names.length; i += PARALLEL) {
+    const batch = names.slice(i, i + PARALLEL);
+    const known = batch.every((n) => cardCache.has(n));
+    const got = await Promise.all(batch.map(loadCard));
+    batch.forEach((n, j) => cards.set(n, got[j]));
+    if (!known) await sleep(250);
   }
+  // Scryfall down or busy: the text we already have for the decks, without rulings.
+  const cached = new Map(deckCards.flatMap((c) => cardNames(c.name).map((n) => [n, c] as const)));
+  const find = (name: string) => cards.get(name.toLowerCase()) ?? cached.get(name.toLowerCase());
   return {
     edition: index.edition,
-    items: items.map((i) =>
-      lookupRules(index, i, i.cards.map((c) => cards.get(c.toLowerCase())).filter((c): c is Card => !!c)),
-    ),
+    items: items.map((i) => ({
+      ...lookupRules(index, i, i.cards.map(find).filter((c): c is Card | CardExcerpt => !!c), { deckCards, seen: table.seen }),
+      notFound: i.cards.filter((c) => !find(c)),
+    })),
   };
 }

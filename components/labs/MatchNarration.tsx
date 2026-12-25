@@ -38,8 +38,9 @@ import {
 } from '@/services/labs/roast';
 import { DEFAULT_ROAST_INTENSITY, ROAST_INTENSITIES } from '@/services/labs/roastPrompt';
 import type { ReportFailure } from '@/services/labs/statsReport';
+import { checkContext } from '@/services/labs/rulesCheck';
 import { runRulesCheck } from '@/services/labs/rulesCheckRun';
-import { type Correction, playLine } from '@/services/recording/plays';
+import { type Correction } from '@/services/recording/plays';
 import type { FlagKind, Narration, NarrationAnnotation, ReportKind, RoastLength } from '@/services/narration';
 import type { RecapInput } from '@/services/recordings';
 import { spacing } from '@/styles/tokens';
@@ -74,8 +75,11 @@ export type NarrationReview = {
   derive: (log: RoastLogLine[]) => void;
   /** A short confirmation after a fix ("Also fixed 3 other lines from the same voice."). */
   notice: string | null;
-  /** Ask what the official rules say about the debates that have no confirmed ruling yet. */
-  checkRules: () => void;
+  /**
+   * Ask what the official rules say about the debates that have no confirmed ruling yet, or about
+   * one of them again with what a player told us was missing (usually the card).
+   */
+  checkRules: (one?: { id: string; told: string }) => void;
   deleteRoast: () => void;
   /** M2 (R-A4): report AI output to the developer (sends kind + key only, never text). */
   report: (kind: ReportKind, key: string) => void;
@@ -248,13 +252,18 @@ export function useNarration(matchId: string | undefined): NarrationState {
           await send('roast', 'PUT', { length, content: outcome.roast, model: ROAST_MODEL });
           return null;
         }),
-      checkRules: () =>
+      checkRules: (one) =>
         void run(async () => {
           const current = narrationRef.current;
-          const debates = (current?.debates ?? []).filter((d) => !d.ruling || d.ruling.verdict === 'unconfirmed');
+          const debates = (current?.debates ?? [])
+            .filter((d) => (!d.ruling || d.ruling.verdict === 'unconfirmed') && (!one || d.id === one.id))
+            .map((d) => (one && d.ruling ? { ...d, ruling: { ...d.ruling, told: one.told } } : d));
           if (!current || !debates.length) return null;
           if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
-          const outcome = await runRulesCheck(debates, (current.plays ?? []).map((p) => playLine(p)), language, () => getTokenRef.current());
+          // Without the decks it still works, from the cards the recap names.
+          const match = await fetchInput().catch(() => null);
+          const context = checkContext(match, current.plays ?? [], current.annotations);
+          const outcome = await runRulesCheck(debates, context, language, () => getTokenRef.current());
           if (!outcome.ok) {
             return outcome.reason === 'rules_unavailable' ? i18n.t('rulesCheck.unavailable') : ROAST_FAILURE_TEXT[outcome.reason];
           }

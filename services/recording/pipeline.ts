@@ -18,7 +18,8 @@ import type { TranscriptUtterance } from '@/db/schema';
 import { apiFetch } from '@/services/api';
 import { getAiKey } from '@/services/labs/aiKeys';
 import type { RecapInput } from '@/services/recordings';
-import { type Play, applyCorrections, playLine } from '@/services/recording/plays';
+import { type Play, applyCorrections } from '@/services/recording/plays';
+import { checkContext } from '@/services/labs/rulesCheck';
 import { runRulesCheck } from '@/services/labs/rulesCheckRun';
 import { runAnalysis } from '@/services/recording/analysis';
 import { buildKeyterms, transcribeSegment, type Uploader } from '@/services/recording/deepgram';
@@ -246,8 +247,8 @@ async function processOne(rec0: LocalRecording, getToken: TokenGetter, force: bo
   // it and the match screen offers "Check with the rules".
   const debates = result.recap.rules_debates;
   if (debates.length > 0) {
-    const lines = applyCorrections({ plays: (result.recap.plays ?? []) as Play[], speakers: [], annotations: [] }, []).plays.map((p) => playLine(p));
-    const checked = await runRulesCheck(debates, lines, language, getToken).catch(() => null);
+    const lines = applyCorrections({ plays: (result.recap.plays ?? []) as Play[], speakers: [], annotations: [] }, []).plays;
+    const checked = await runRulesCheck(debates, checkContext(input, lines, result.recap.annotations), language, getToken).catch(() => null);
     if (checked?.ok) result.recap.rules_debates = debates.map((d, i) => (checked.rulings[i] ? { ...d, ruling: checked.rulings[i] } : d));
   }
   try {

@@ -2326,6 +2326,13 @@
     "check": "Check with the rules",
     "checking": "Checking…",
     "unavailable": "Could not load the official rules. Try again in a moment.",
+    "moreArgued": "What was argued",
+    "whichCard": "Which card was it?",
+    "whatHappened": "What happened?",
+    "cardPlaceholder": "Card name",
+    "factPlaceholder": "Say it in one line",
+    "again": "Check again",
+    "youSaid": "You said:",
     "verdict": {
       "table_right": "The table was right",
       "table_wrong": "The table was wrong",

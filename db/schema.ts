@@ -461,6 +461,14 @@ export interface RulesRuling {
   confidence: number;
   /** Edition of the rules, "2026-11-06". */
   edition: string | null;
+  /** Unconfirmed only: the one thing that is missing, in a plain line. */
+  missing?: string;
+  /** What to ask the player: which card it was, or what happened. */
+  ask?: 'card' | 'fact';
+  /** Cards from the decks that could be the one. */
+  options?: string[];
+  /** What a player answered, kept for the next check. */
+  told?: string;
 }
 
 /** Stored inside match_narrations.rules_debates (jsonb): the optional fields need no migration. */
