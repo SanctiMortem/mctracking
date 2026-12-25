@@ -5,12 +5,13 @@
  *  - a paragraph or key moment: the lines and log causes behind it; tap one to fix it;
  *  - a stack: every line of it with its players, fixed together;
  *  - "Tell it what really happened": write it, check what was understood, save;
- *  - a new line, a log cause: the form alone.
+ *  - a rules debate: say what it really was, or that it never happened; or one the recap missed;
+ *  - a new line, a log cause: the form alone. What is typed there is held against the recording too.
  *
  * One Modal whose content changes (`onTarget`): iOS does not open a second sheet over a closing one.
  * Someone who may not fix sees the "why" only.
  */
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -27,15 +28,17 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { MAX_TELL_CHARS, type TellLine, type TellProposal, isEmptyProposal } from '@/services/labs/recapFixes';
+import { type DebateProposal, MAX_DEBATE_CHARS } from '@/services/labs/debateFix';
+import { MAX_TELL_CHARS, type TellLine, type TellProposal, isEmptyProposal, proposalFixes } from '@/services/labs/recapFixes';
 import type { RoastLogLine } from '@/services/labs/roastPrompt';
 import type { Narration, NarrationAnnotation } from '@/services/narration';
+import type { FixCheck, SentFix } from '@/services/recording/grounding';
 import {
-  type Correction,
   type Play,
   type PlayAction,
   type PlayPatch,
   type ShownPlay,
+  playLine,
   actorFix,
   sameVoiceLines,
 } from '@/services/recording/plays';
@@ -43,9 +46,10 @@ import { type Reason, type StackLine, behindPart, stackOf, whyLine } from '@/ser
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
+import { FixCheckNote } from './FixCheckNote';
 import type { NarrationReview } from './MatchNarration';
 
-type NewCorrection = Pick<Correction, 'kind' | 'target' | 'patch'>;
+type NewCorrection = SentFix;
 
 /** Actions offered when adding a line: the common ones, the rest stay "used". */
 const ADD_ACTIONS: PlayAction[] = ['cast', 'counter', 'token', 'attack', 'destroy', 'other'];
@@ -58,7 +62,10 @@ export type FixTarget =
   /** `part` = "headline" | "paragraph:0" | "moment:2". */
   | { type: 'part'; part: string }
   | { type: 'stack'; id: string }
-  | { type: 'tell' };
+  /** `typed` = what a form was filled in with: read against the recording like any other words. */
+  | { type: 'tell'; typed?: { words: string; fixes: NewCorrection[] } }
+  /** `id` null = a debate the recap missed. */
+  | { type: 'debate'; id: string | null };
 
 /** What this person may do here. */
 export const canFixRecap = (n: Narration | null) => !!n?.can_review && !!n.corrections_available;
@@ -122,7 +129,7 @@ export function FixSheet({
 }
 
 const keyOf = (t: FixTarget) =>
-  t.type === 'play' ? `p:${t.play.id}` : t.type === 'cause' ? `c:${t.eventId}` : t.type === 'part' ? t.part : t.type === 'stack' ? `s:${t.id}` : t.type;
+  t.type === 'play' ? `p:${t.play.id}` : t.type === 'cause' ? `c:${t.eventId}` : t.type === 'part' ? t.part : t.type === 'stack' ? `s:${t.id}` : t.type === 'debate' ? `d:${t.id}` : t.type === 'tell' && t.typed ? 'typed' : t.type;
 
 type BodyProps = {
   narration: Narration;
@@ -141,11 +148,13 @@ function SheetBody({ target, ...props }: BodyProps & { target: FixTarget }) {
   const plays = narration.plays ?? [];
   const canFix = canFixRecap(narration) && !review.busy;
   const form = (x: Extract<FixTarget, { type: 'play' | 'add' | 'cause' }>) =>
-    canFix ? <FixForm target={x} players={players} plays={plays} review={review} onClose={close} /> : <CloseLink onPress={close} />;
+    canFix ? <FixForm target={x} players={players} plays={plays} review={review} onTarget={props.onTarget} onClose={close} /> : <CloseLink onPress={close} />;
 
   switch (target.type) {
     case 'tell':
-      return <TellForm {...props} />;
+      return canFixRecap(narration) ? <TellForm {...props} typed={target.typed} /> : <CloseLink onPress={close} />;
+    case 'debate':
+      return canFixRecap(narration) ? <DebateForm {...props} id={target.id} /> : <CloseLink onPress={close} />;
     case 'stack':
       return <StackForm {...props} id={target.id} />;
     case 'part':
@@ -175,6 +184,17 @@ function SheetBody({ target, ...props }: BodyProps & { target: FixTarget }) {
             <Text style={styles.strong}>{target.play.actor ?? t('fixes.someone')}</Text> {describe(target.play, t)}
           </Text>
           <Why reasons={whyLine(target.play, narration)} was={target.play.was} />
+          {target.play.can_undo && target.play.fixed_by !== narration.me && !review.busy && (
+            <TouchableOpacity
+              onPress={() => {
+                review.undoCorrection(target.play.id);
+                close();
+              }}
+              hitSlop={8}
+            >
+              <Text style={styles.link}>{t('fixes.undoOf', { player: target.play.fixed_by || t('fixes.someone') })}</Text>
+            </TouchableOpacity>
+          )}
           {stack.length > 1 && (
             <View style={styles.block}>
               <Text style={styles.label}>{t('why.stack')}</Text>
@@ -379,21 +399,24 @@ export function stackFixes(plays: ShownPlay[], actors: Record<string, string | n
 
 // ─── Tell it what really happened ────────────────────────────────────────────
 
-function TellForm({ narration, players, review, log, onRoast, close }: BodyProps) {
+function TellForm({ narration, players, review, log, onRoast, onTarget, close, typed }: BodyProps & { typed?: { words: string; fixes: NewCorrection[] } }) {
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
   const [words, setWords] = useState('');
   const [proposal, setProposal] = useState<TellProposal | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [step, setStep] = useState<'write' | 'reading' | 'check' | 'saving' | 'done'>('write');
+  const [step, setStep] = useState<'write' | 'reading' | 'check' | 'saving' | 'done'>(typed ? 'reading' : 'write');
   const [message, setMessage] = useState<string | null>(null);
+  /** What a form was filled in with could not be read (no key, no connection): it may be saved as it is. */
+  const [asTyped, setAsTyped] = useState(false);
 
-  const read = async () => {
+  const read = async (words: string) => {
     setMessage(null);
     setStep('reading');
     const res = await review.understand(words, log);
     if ('error' in res) {
       setMessage(res.error);
+      setAsTyped(!!typed);
       setStep('write');
     } else if (isEmptyProposal(res.proposal)) {
       setMessage(t('tell.notUnderstood'));
@@ -403,13 +426,23 @@ function TellForm({ narration, players, review, log, onRoast, close }: BodyProps
       setStep('check');
     }
   };
+  const started = useRef(false);
+  useEffect(() => {
+    if (!typed || started.current) return;
+    started.current = true;
+    void read(typed.words);
+  });
+  const against = Object.values(proposal?.checks ?? {}).some((c) => c.status === 'contradicted');
   const accept = async () => {
     if (!proposal) return;
     setMessage(null);
     setStep('saving');
-    const res = await review.acceptTell(proposal, log);
+    const res = await (against ? review.acceptTell(proposal, log, true) : review.acceptTell(proposal, log));
     if ('error' in res) {
       setMessage(res.error);
+      setStep('check');
+    } else if ('checks' in res) {
+      setProposal({ ...proposal, checks: { ...proposal.checks, ...res.checks } });
       setStep('check');
     } else {
       setMessage(
@@ -418,9 +451,11 @@ function TellForm({ narration, players, review, log, onRoast, close }: BodyProps
       setStep('done');
     }
   };
+  /** A line changed by hand is no longer what was looked up: it is checked again when it is saved. */
+  const without = (checks: Record<string, FixCheck>, id: string) => Object.fromEntries(Object.entries(checks).filter(([k]) => k !== id));
   const change = (id: string, patch: Partial<TellLine>) =>
-    setProposal((p) => p && { ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, ...patch, ...('actor' in patch ? { deck_says: undefined } : {}) } : l)) });
-  const drop = (id: string) => setProposal((p) => p && { ...p, lines: p.lines.filter((l) => l.id !== id) });
+    setProposal((p) => p && { ...p, checks: without(p.checks, id), lines: p.lines.map((l) => (l.id === id ? { ...l, ...patch, ...('actor' in patch ? { deck_says: undefined } : {}) } : l)) });
+  const drop = (id: string) => setProposal((p) => p && { ...p, checks: without(p.checks, id), lines: p.lines.filter((l) => l.id !== id) });
 
   if (step === 'done') {
     return (
@@ -447,6 +482,26 @@ function TellForm({ narration, players, review, log, onRoast, close }: BodyProps
   }
 
   const busy = step === 'reading' || step === 'saving';
+  if (typed && (step === 'write' || step === 'reading')) {
+    return (
+      <>
+        {message ? <Text style={styles.warn}>{message}</Text> : null}
+        {asTyped && <Text style={styles.reason}>{t('ground.asTypedHint')}</Text>}
+        <Buttons
+          busy={busy}
+          busyText={t('ground.looking')}
+          main={asTyped ? t('ground.asTyped') : t('tell.instead')}
+          onMain={() => {
+            if (!asTyped) return onTarget({ type: 'tell' });
+            review.correct(typed.fixes);
+            close();
+          }}
+          disabled={false}
+          close={close}
+        />
+      </>
+    );
+  }
   if (step === 'write' || step === 'reading') {
     return (
       <>
@@ -464,15 +519,16 @@ function TellForm({ narration, players, review, log, onRoast, close }: BodyProps
           editable={!busy}
         />
         {message ? <Text style={styles.warn}>{message}</Text> : null}
-        <Buttons busy={busy} busyText={t('tell.reading')} main={t('tell.send')} onMain={() => void read()} disabled={words.trim().length < 8} close={close} />
+        <Buttons busy={busy} busyText={t('tell.reading')} main={t('tell.send')} onMain={() => void read(words)} disabled={words.trim().length < 8} close={close} />
       </>
     );
   }
 
   const stack = proposalStack(proposal!);
+  const { checks } = proposal!;
   return (
     <>
-      <Text style={styles.sheetLine}>{t('tell.understood')}</Text>
+      <Text style={styles.sheetLine}>{t(Object.values(checks).some((c) => c.quote) ? 'ground.understoodWhere' : 'tell.understood')}</Text>
       <Text style={styles.meta}>{t('tell.tapToChange')}</Text>
       {stack.map(({ play, depth }) => (
         <View key={play.id} style={[styles.group, { marginLeft: Math.min(depth, 3) * spacing[3] }]}>
@@ -482,7 +538,8 @@ function TellForm({ narration, players, review, log, onRoast, close }: BodyProps
               <Text style={styles.strong}>{play.actor ?? t('fixes.someone')}</Text> {describe(play, t)}
             </Text>
             {!play.actor && <Text style={styles.ask}>{t('fixes.whoDidThis')}</Text>}
-            {play.deck_says?.length ? (
+            <FixCheckNote check={checks[play.id]} />
+            {play.deck_says?.length && !checks[play.id]?.reason ? (
               <Text style={styles.ask}>{t('tell.deckSays', { players: play.deck_says.join(', '), card: play.card ?? '' })}</Text>
             ) : null}
           </Pressable>
@@ -494,30 +551,137 @@ function TellForm({ narration, players, review, log, onRoast, close }: BodyProps
       {proposal!.remove.map((id) => {
         const p = narration.plays?.find((x) => x.id === id);
         return p ? (
-          <Text key={id} style={styles.reason}>
-            {t('tell.willRemove', { line: `${p.actor ?? t('fixes.someone')} ${describe(p, t)}` })}
-          </Text>
+          <View key={id}>
+            <Text style={styles.reason}>{t('tell.willRemove', { line: `${p.actor ?? t('fixes.someone')} ${describe(p, t)}` })}</Text>
+            <FixCheckNote check={checks[id]} />
+          </View>
         ) : null;
       })}
       {proposal!.causes.map((c) => (
-        <Text key={c.event_id} style={styles.reason}>
-          {t('tell.willCause', {
-            entry: log.find((l) => l.event_id === c.event_id)?.description ?? '',
-            cause: [c.source_player, c.source_card].filter(Boolean).join(' · '),
-          })}
-        </Text>
+        <View key={c.event_id}>
+          <Text style={styles.reason}>
+            {t('tell.willCause', {
+              entry: log.find((l) => l.event_id === c.event_id)?.description ?? '',
+              cause: [c.source_player, c.source_card].filter(Boolean).join(' · '),
+            })}
+          </Text>
+          <FixCheckNote check={checks[c.event_id]} />
+        </View>
       ))}
       <Text style={styles.meta}>{t(narration.status === 'published' ? 'tell.acceptPublished' : 'tell.acceptDraft')}</Text>
+      {against && <Text style={styles.warn}>{t('ground.insistNote')}</Text>}
       {message ? <Text style={styles.warn}>{message}</Text> : null}
       <Buttons
         busy={busy}
         busyText={t('tell.saving')}
-        main={t('tell.accept')}
+        main={t(against ? 'ground.insist' : 'tell.accept')}
         onMain={() => void accept()}
-        disabled={isEmptyProposal(proposal!)}
-        second={{ label: t('tell.back'), onPress: () => setStep('write') }}
+        disabled={!proposalFixes(proposal!, narration.plays ?? []).length}
+        second={typed ? undefined : { label: t('tell.back'), onPress: () => setStep('write') }}
         close={close}
       />
+    </>
+  );
+}
+
+// ─── This isn't what we argued ───────────────────────────────────────────────
+
+function DebateForm({ id, narration, review, close }: BodyProps & { id: string | null }) {
+  const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
+  // Held from when it opened: the saved version must not replace what the player is correcting.
+  const [old] = useState(() => narration.debates.find((d) => d.id === id));
+  const [words, setWords] = useState('');
+  const [proposal, setProposal] = useState<DebateProposal | null>(null);
+  const [step, setStep] = useState<'write' | 'reading' | 'check' | 'saving'>('write');
+  const [message, setMessage] = useState<string | null>(null);
+  const busy = step === 'reading' || step === 'saving';
+
+  const read = async () => {
+    setMessage(null);
+    setStep('reading');
+    const res = await review.understandDebate(id, words);
+    if ('error' in res || res.proposal === 'nothing') {
+      setMessage('error' in res ? res.error : t('debateFix.notUnderstood'));
+      setStep('write');
+    } else {
+      setProposal(res.proposal);
+      setStep('check');
+    }
+  };
+  const against = proposal?.check?.status === 'contradicted';
+  const accept = async () => {
+    if (!proposal) return;
+    setMessage(null);
+    setStep('saving');
+    const res = await review.acceptDebate(proposal, against);
+    if ('saved' in res) return close();
+    if ('error' in res) setMessage(res.error);
+    else setProposal({ ...proposal, check: res.check });
+    setStep('check');
+  };
+
+  if ((step === 'check' || step === 'saving') && proposal) {
+    return (
+      <>
+        <Text style={styles.sheetLine}>{t(proposal.check?.quote ? 'ground.understoodWhere' : 'tell.understood')}</Text>
+        <Text style={[styles.lineText, styles.strong]}>{proposal.question}</Text>
+        {proposal.argued ? (
+          <Text style={styles.lineText}>
+            <Text style={styles.label}>{t('rulesCheck.argued')} </Text>
+            {proposal.argued}
+          </Text>
+        ) : null}
+        <Text style={styles.lineText}>
+          <Text style={styles.label}>{t('rulesCheck.agreed')} </Text>
+          {proposal.outcome}
+        </Text>
+        <FixCheckNote check={proposal.check} />
+        <Text style={styles.meta}>{t('debateFix.then')}</Text>
+        {against && <Text style={styles.warn}>{t('ground.insistNote')}</Text>}
+        {message ? <Text style={styles.warn}>{message}</Text> : null}
+        <Buttons
+          busy={busy}
+          busyText={t('debateFix.saving')}
+          main={t(against ? 'ground.insist' : 'debateFix.accept')}
+          onMain={() => void accept()}
+          disabled={proposal.check?.status === 'refused'}
+          second={{ label: t('tell.back'), onPress: () => setStep('write') }}
+          close={close}
+        />
+      </>
+    );
+  }
+  const title = t(old ? 'debateFix.title' : 'debateFix.addTitle');
+  return (
+    <>
+      <Text style={styles.sheetLine}>{title}</Text>
+      {old && <Text style={styles.reason}>{t('debateFix.was', { question: old.question, outcome: old.outcome })}</Text>}
+      <Text style={styles.reason}>{t('debateFix.hint')}</Text>
+      <TextInput
+        style={[styles.input, styles.words]}
+        value={words}
+        onChangeText={setWords}
+        placeholder={t('debateFix.placeholder')}
+        placeholderTextColor={styles.meta.color}
+        accessibilityLabel={title}
+        multiline
+        maxLength={MAX_DEBATE_CHARS}
+        editable={!busy}
+      />
+      {message ? <Text style={styles.warn}>{message}</Text> : null}
+      <Buttons busy={busy} busyText={t('ground.looking')} main={t('tell.send')} onMain={() => void read()} disabled={words.trim().length < 8} close={close} />
+      {old && !busy && (
+        <TouchableOpacity
+          onPress={() => {
+            review.correct([{ kind: 'debate_delete', target: old.id, patch: {} }]);
+            close();
+          }}
+          hitSlop={8}
+        >
+          <Text style={styles.danger}>{t('debateFix.never')}</Text>
+        </TouchableOpacity>
+      )}
     </>
   );
 }
@@ -621,12 +785,14 @@ function FixForm({
   players,
   plays,
   review,
+  onTarget,
   onClose,
 }: {
   target: Extract<FixTarget, { type: 'play' | 'add' | 'cause' }>;
   players: string[];
   plays: ShownPlay[];
   review: NarrationReview;
+  onTarget: (t: FixTarget | null) => void;
   onClose: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -670,6 +836,14 @@ function FixForm({
       } else if (Object.keys(rest).length) {
         out.push({ kind: 'play', target: play.id, patch: rest });
       }
+    }
+    // A card typed in, or a whole new line, is held against the recording first, like any other words.
+    const wrote = target.type !== 'cause' && cleanCard && cleanCard !== startCard;
+    if (out.length && (target.type === 'add' || wrote)) {
+      const patch = out[0].patch;
+      const line = playLine({ ...(play ?? { id: '', at: null, target_card: null, target_players: [], result_owner: null, action }), ...patch } as Play);
+      const words = play ? `The line [${play.id}] is wrong. It should say: ${line}. I know nothing else about it.` : `This play is missing: ${line}.`;
+      return onTarget({ type: 'tell', typed: { words, fixes: out } });
     }
     if (out.length) review.correct(out, message);
     onClose();

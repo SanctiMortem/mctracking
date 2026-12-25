@@ -25,9 +25,11 @@ import { RulesDebates } from '@/components/labs/RulesDebates';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { apiFetch } from '@/services/api';
 import { isLabsEnabled } from '@/services/labs/aiKeys';
-import { ensureAiConsent } from '@/services/aiConsent';
+import { ensureAiConsent, hasAiConsent } from '@/services/aiConsent';
+import { type DebateProposal, debateFix } from '@/services/labs/debateFix';
+import type { Recording } from '@/services/labs/evidence';
 import { type TellProposal, proposalFixes, withFixes } from '@/services/labs/recapFixes';
-import { runDerive, runRecapRewrite, runTell } from '@/services/labs/recapFixesRun';
+import { runDebateFix, runDerive, runRecapRewrite, runTell } from '@/services/labs/recapFixesRun';
 import {
   ROAST_FAILURE_TEXT,
   ROAST_MODEL,
@@ -40,13 +42,15 @@ import { DEFAULT_ROAST_INTENSITY, ROAST_INTENSITIES } from '@/services/labs/roas
 import type { ReportFailure } from '@/services/labs/statsReport';
 import { checkContext } from '@/services/labs/rulesCheck';
 import { runRulesCheck } from '@/services/labs/rulesCheckRun';
-import { type Correction } from '@/services/recording/plays';
+import type { TranscriptUtterance } from '@/db/schema';
+import type { FixCheck, SentFix } from '@/services/recording/grounding';
 import type { FlagKind, Narration, NarrationAnnotation, ReportKind, RoastLength } from '@/services/narration';
 import type { RecapInput } from '@/services/recordings';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
 import { FixSheet, type FixTarget, canFixRecap } from './FixSheet';
+import { whyNot } from './FixCheckNote';
 
 export type NarrationReview = {
   /** A review or roast request is in flight. */
@@ -60,8 +64,9 @@ export type NarrationReview = {
   publish: () => void;
   roast: (length: RoastLength, log: RoastLogLine[], seats?: RoastSeat[], intensity?: RoastIntensity) => void;
   /** Fix facts (docs/ROAST_ACCURACY_DEC24.md): one tap may store a line fix and a voice fix together. */
-  correct: (corrections: Pick<Correction, 'kind' | 'target' | 'patch'>[], notice?: string) => void;
-  undoCorrection: () => void;
+  correct: (corrections: SentFix[], notice?: string) => void;
+  /** Undo my last fix, or (with a line or debate id) the newest change of that one. */
+  undoCorrection: (target?: string) => void;
   /** Change the parts of the recap text that contradict the fixes, with this phone's Claude key. */
   rewrite: (log: RoastLogLine[]) => void;
   /** "Tell it what really happened": the player's words → lines to confirm. Nothing is saved yet. */
@@ -69,8 +74,17 @@ export type NarrationReview = {
   /**
    * Save the confirmed lines and, in the same fix, the recap parts that contradicted them.
    * `rewritten` = how many parts changed; null = the lines are saved but the text could not be (`reason`).
+   * `checks` = nothing was saved: the recording, the log or the decks say otherwise (then `insist`).
    */
-  acceptTell: (proposal: TellProposal, log: RoastLogLine[]) => Promise<{ rewritten: number | null; reason?: string } | { error: string }>;
+  acceptTell: (
+    proposal: TellProposal,
+    log: RoastLogLine[],
+    insist?: boolean,
+  ) => Promise<{ rewritten: number | null; reason?: string } | { checks: Record<string, FixCheck> } | { error: string }>;
+  /** "This isn't what we argued" (id), or a debate the recap missed (null): words → a debate to confirm. */
+  understandDebate: (id: string | null, words: string) => Promise<{ proposal: DebateProposal | 'nothing' } | { error: string }>;
+  /** Save the confirmed debate, then check it against the rules. */
+  acceptDebate: (proposal: DebateProposal, insist?: boolean) => Promise<{ saved: true } | { check: FixCheck } | { error: string }>;
   /** "Break the recap into lines": for a recap that has none. */
   derive: (log: RoastLogLine[]) => void;
   /** A short confirmation after a fix ("Also fixed 3 other lines from the same voice."). */
@@ -148,6 +162,7 @@ export function useNarration(matchId: string | undefined): NarrationState {
         token ?? undefined,
       );
       setNarration(res.data);
+      return res.data;
     },
     [matchId],
   );
@@ -157,6 +172,43 @@ export function useNarration(matchId: string | undefined): NarrationState {
     const token = await getTokenRef.current();
     return (await apiFetch<{ data: RecapInput }>(`/api/matches/${matchId}/recap-input`, 'GET', undefined, token ?? undefined)).data;
   }, [matchId]);
+
+  /** The recording's text: only while the review is open, and only on the phone that recorded. */
+  const fetchRecording = useCallback(async (): Promise<Recording> => {
+    if (narrationRef.current?.transcript_gone) return { talk: [], state: 'gone' };
+    try {
+      const token = await getTokenRef.current();
+      const res = await apiFetch<{ data: { utterances: TranscriptUtterance[] } }>(`/api/matches/${matchId}/transcripts`, 'GET', undefined, token ?? undefined);
+      return { talk: res.data.utterances, state: res.data.utterances.length ? 'read' : 'gone' };
+    } catch (e) {
+      if ((e as { status?: number }).status === 403) return { talk: [], state: 'none' };
+      throw e;
+    }
+  }, [matchId]);
+
+  /** What the server finds about fixes that are not saved yet, by target. An older server: nothing. */
+  const checkFixes = useCallback(
+    async (fixes: SentFix[]): Promise<Record<string, FixCheck>> => {
+      if (!fixes.length) return {};
+      try {
+        const token = await getTokenRef.current();
+        const res = await apiFetch<{ data: { checks: (FixCheck | null)[] } }>(`/api/matches/${matchId}/narration`, 'POST', { action: 'check_fixes', correction: fixes }, token ?? undefined);
+        return byTarget(fixes, res.data.checks);
+      } catch (e) {
+        if ((e as { status?: number }).status === 400) return {};
+        throw e;
+      }
+    },
+    [matchId],
+  );
+
+  /** One review action whose answer is only the fresh recap. */
+  const act = useCallback(async (body: unknown) => void (await send('narration', 'POST', body)), [send]);
+
+  const correct = useCallback(
+    (fixes: SentFix[], insist?: boolean) => send('narration', 'POST', { action: 'correct', correction: fixes, asks: true, ...(insist ? { insist: true } : {}) }),
+    [send],
+  );
 
   const run = useCallback(async (work: () => Promise<string | null | void>) => {
     setBusy(true);
@@ -173,22 +225,79 @@ export function useNarration(matchId: string | undefined): NarrationState {
     }
   }, []);
 
+  /** The rules on these debates of `current`. Returns the failure in words, or null. */
+  const checkDebates = useCallback(
+    async (current: Narration, debates: Narration['debates']): Promise<string | null> => {
+      if (!debates.length) return null;
+      // Without the decks it still works, from the cards the recap names.
+      const match = await fetchInput().catch(() => null);
+      const context = checkContext(match, current.plays ?? [], current.annotations);
+      const outcome = await runRulesCheck(debates, context, language, () => getTokenRef.current());
+      if (!outcome.ok) return outcome.reason === 'rules_unavailable' ? i18n.t('rulesCheck.unavailable') : ROAST_FAILURE_TEXT[outcome.reason];
+      await send('narration', 'POST', {
+        action: 'rulings',
+        rulings: debates.map((d, i) => ({ id: d.id, question: d.question, ruling: outcome.rulings[i] })),
+      });
+      return null;
+    },
+    [fetchInput, language, send],
+  );
+
+  /**
+   * After a fix: the debates about those plays are written again from the fixed lines (unless the same
+   * fix already did) and checked against the rules again. The server already dropped their old rulings.
+   */
+  const refreshDebates = useCallback(
+    async (saved: Narration | null, rewrite: boolean, also: string[] = []): Promise<string | null> => {
+      let current = saved;
+      const ids = new Set([...also, ...(current?.debates ?? []).filter((d) => d.stale).map((d) => d.id)]);
+      if (!current || !ids.size || !(await hasAiConsent())) return null;
+      if (rewrite) {
+        const about = { ...current, debates: current.debates.filter((d) => ids.has(d.id)) };
+        const outcome = await runRecapRewrite(about, [], language, 'debates');
+        if (!outcome.ok) return failText(outcome.reason);
+        if (outcome.fixes.length) current = await correct(outcome.fixes);
+      }
+      if (!current) return null;
+      return checkDebates(current, current.debates.filter((d) => ids.has(d.id) && (!d.ruling || d.ruling.verdict === 'unconfirmed')));
+    },
+    [checkDebates, correct, language],
+  );
+
+  /** Store fixes; when something says otherwise, show it and store only if the player insists. */
+  const store = useCallback(
+    async (fixes: SentFix[], message?: string, insist?: boolean): Promise<string | null> => {
+      try {
+        const saved = await correct(fixes, insist);
+        if (message) setNotice(message);
+        return await refreshDebates(saved, true);
+      } catch (e) {
+        const checks = contradictions(e);
+        if (!checks) throw e;
+        const reasons = checks.filter((c) => c.status === 'refused' || c.status === 'contradicted').map((c) => whyNot(c, i18n.t));
+        if (checks.some((c) => c.status === 'refused')) return reasons.join('\n');
+        Alert.alert(i18n.t('ground.alertTitle'), `${reasons.join('\n')}\n\n${i18n.t('ground.insistNote')}`, [
+          { text: i18n.t('fixes.cancel'), style: 'cancel' },
+          { text: i18n.t('ground.insist'), onPress: () => void run(() => store(fixes, message, true)) },
+        ]);
+        return null;
+      }
+    },
+    [correct, refreshDebates, run],
+  );
+
   const review = useMemo<NarrationReview>(
     () => ({
       busy,
       error,
-      flag: (kind, key) => void run(() => send('narration', 'POST', { action: 'flag', kind, key })),
-      unflagMine: () => void run(() => send('narration', 'POST', { action: 'unflag_mine' })),
-      setApproved: (approved) =>
-        void run(() => send('narration', 'POST', { action: approved ? 'approve' : 'unapprove' })),
-      publish: () => void run(() => send('narration', 'POST', { action: 'publish' })),
+      flag: (kind, key) => void run(() => act({ action: 'flag', kind, key })),
+      unflagMine: () => void run(() => act({ action: 'unflag_mine' })),
+      setApproved: (approved) => void run(() => act({ action: approved ? 'approve' : 'unapprove' })),
+      publish: () => void run(() => act({ action: 'publish' })),
       notice,
       correct: (corrections, message) =>
-        void run(async () => {
-          await send('narration', 'POST', { action: 'correct', correction: corrections });
-          if (message) setNotice(message);
-        }),
-      undoCorrection: () => void run(() => send('narration', 'POST', { action: 'undo_correction' })),
+        void run(() => store(corrections, message)),
+      undoCorrection: (target) => void run(() => act({ action: 'undo_correction', ...(target ? { target } : {}) })),
       rewrite: (log) =>
         void run(async () => {
           const current = narrationRef.current;
@@ -196,22 +305,25 @@ export function useNarration(matchId: string | undefined): NarrationState {
           if (!(await ensureAiConsent())) return failText('no_consent');
           const outcome = await runRecapRewrite(current, log, language);
           if (!outcome.ok) return failText(outcome.reason);
-          if (outcome.fixes.length) await send('narration', 'POST', { action: 'correct', correction: outcome.fixes });
+          const saved = outcome.fixes.length ? await correct(outcome.fixes) : current;
           setNotice(outcome.fixes.length ? i18n.t('fixes.rewritten', { count: outcome.fixes.length }) : i18n.t('fixes.rewriteNothing'));
-          return null;
+          return refreshDebates(saved, false, outcome.fixes.filter((f) => f.kind === 'debate').map((f) => f.target));
         }),
       understand: async (words, log) => {
         const current = narrationRef.current;
         if (!current) return { error: failText('bad_answer') };
         if (!(await ensureAiConsent())) return { error: failText('no_consent') };
         try {
-          const outcome = await runTell(current, log, await fetchInput(), words);
-          return outcome.ok ? { proposal: outcome.proposal } : { error: failText(outcome.reason) };
+          const [input, recording] = await Promise.all([fetchInput(), fetchRecording()]);
+          const outcome = await runTell(current, log, input, words, recording, language);
+          if (!outcome.ok) return { error: failText(outcome.reason) };
+          const { proposal } = outcome;
+          return { proposal: { ...proposal, checks: { ...proposal.checks, ...(await checkFixes(proposalFixes(proposal, current.plays ?? []))) } } };
         } catch {
           return { error: i18n.t('fixes.loadFailed') };
         }
       },
-      acceptTell: async (proposal, log) => {
+      acceptTell: async (proposal, log, insist) => {
         const current = narrationRef.current;
         if (!current) return { error: failText('bad_answer') };
         const fixes = proposalFixes(proposal, current.plays ?? []);
@@ -219,13 +331,53 @@ export function useNarration(matchId: string | undefined): NarrationState {
         setError(null);
         setNotice(null);
         try {
+          if (!insist) {
+            const checks = await checkFixes(fixes);
+            if (Object.values(checks).some((c) => c.status === 'contradicted' || c.status === 'refused')) return { checks };
+          }
           // The text is written from the confirmed lines before anything is saved, so one undo takes both back.
           const next = withFixes(current, log, fixes, causeLabel);
           const rewrite = await runRecapRewrite(next.narration, next.log, language);
-          await send('narration', 'POST', { action: 'correct', correction: [...fixes, ...(rewrite.ok ? rewrite.fixes : [])] });
+          const parts = rewrite.ok ? rewrite.fixes : [];
+          const saved = await correct([...fixes, ...parts], insist);
+          // The debates it changed are checked against the rules while the player reads "Saved".
+          setTimeout(() => void run(() => refreshDebates(saved, false, parts.filter((f) => f.kind === 'debate').map((f) => f.target))), 0);
           return rewrite.ok ? { rewritten: rewrite.fixes.length } : { rewritten: null, reason: failText(rewrite.reason) };
         } catch (e) {
-          return { error: i18n.t((e as { status?: number }).status === 409 ? 'fixes.unavailable' : 'fixes.saveFailed') };
+          const checks = contradictions(e);
+          return checks ? { checks: byTarget(fixes, checks) } : { error: saveError(e) };
+        } finally {
+          setBusy(false);
+        }
+      },
+      understandDebate: async (id, words) => {
+        const current = narrationRef.current;
+        if (!current) return { error: failText('bad_answer') };
+        if (!(await ensureAiConsent())) return { error: failText('no_consent') };
+        try {
+          const [input, recording] = await Promise.all([fetchInput(), fetchRecording()]);
+          const outcome = await runDebateFix(current, id, input, words, recording, language);
+          if (!outcome.ok) return { error: failText(outcome.reason) };
+          const { proposal } = outcome;
+          if (proposal === 'nothing' || proposal.check?.status === 'refused') return { proposal };
+          const fix = debateFix(proposal, 'new');
+          return { proposal: { ...proposal, check: (await checkFixes([fix]))[fix.target] ?? proposal.check } };
+        } catch {
+          return { error: i18n.t('fixes.loadFailed') };
+        }
+      },
+      acceptDebate: async (proposal, insist) => {
+        const fix = debateFix(proposal, Date.now().toString(36));
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        try {
+          const saved = await correct([fix], insist);
+          setTimeout(() => void run(() => refreshDebates(saved, false, [fix.target])), 0);
+          return { saved: true };
+        } catch (e) {
+          const check = contradictions(e)?.[0];
+          return check ? { check } : { error: saveError(e) };
         } finally {
           setBusy(false);
         }
@@ -260,27 +412,16 @@ export function useNarration(matchId: string | undefined): NarrationState {
             .map((d) => (one && d.ruling ? { ...d, ruling: { ...d.ruling, told: one.told } } : d));
           if (!current || !debates.length) return null;
           if (!(await ensureAiConsent())) return ROAST_FAILURE_TEXT.no_consent;
-          // Without the decks it still works, from the cards the recap names.
-          const match = await fetchInput().catch(() => null);
-          const context = checkContext(match, current.plays ?? [], current.annotations);
-          const outcome = await runRulesCheck(debates, context, language, () => getTokenRef.current());
-          if (!outcome.ok) {
-            return outcome.reason === 'rules_unavailable' ? i18n.t('rulesCheck.unavailable') : ROAST_FAILURE_TEXT[outcome.reason];
-          }
-          await send('narration', 'POST', {
-            action: 'rulings',
-            rulings: debates.map((d, i) => ({ id: d.id, question: d.question, ruling: outcome.rulings[i] })),
-          });
-          return null;
+          return checkDebates(current, debates);
         }),
-      deleteRoast: () => void run(() => send('roast', 'DELETE')),
+      deleteRoast: () => void run(async () => void (await send('roast', 'DELETE'))),
       report: (kind, key) =>
         void run(async () => {
           await send('narration', 'POST', { action: 'report', kind, key });
           Alert.alert(i18n.t('recording.reportSent'));
         }),
     }),
-    [busy, error, notice, run, send, fetchInput, language],
+    [act, busy, checkDebates, checkFixes, correct, error, fetchInput, fetchRecording, language, notice, refreshDebates, run, send, store],
   );
 
   return useMemo(
@@ -295,6 +436,17 @@ export function useNarration(matchId: string | undefined): NarrationState {
 }
 
 const failText = (reason: ReportFailure) => i18n.t(`fixes.fail.${reason}`);
+
+const saveError = (e: unknown) => i18n.t((e as { status?: number }).status === 409 ? 'fixes.unavailable' : 'fixes.saveFailed');
+
+/** The server kept nothing: one check per fix sent. Null = another kind of failure. */
+function contradictions(e: unknown): FixCheck[] | null {
+  const { code, details } = e as { code?: string; details?: { checks?: FixCheck[] } };
+  return code === 'CONTRADICTED' ? (details?.checks ?? []) : null;
+}
+
+const byTarget = (fixes: SentFix[], checks: (FixCheck | null)[]): Record<string, FixCheck> =>
+  Object.fromEntries(fixes.flatMap((f, i) => (checks[i] ? [[f.target, checks[i]] as const] : [])));
 
 const DAMAGE_LABELS: Record<string, string> = {
   combat: 'combat',
@@ -407,6 +559,7 @@ export function NarrationRecap({
         <RulesDebates
           narration={narration}
           review={review}
+          onFix={canFixRecap(narration) && !review.busy ? (id) => setSheet({ type: 'debate', id }) : undefined}
           onHide={canFlag ? (id) => confirmHide(() => review.flag('debate', id), () => review.report('debate', id)) : undefined}
         />
 

@@ -11,6 +11,7 @@ import { Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native
 import { useTranslation } from 'react-i18next';
 
 import type { NarrationReview } from '@/components/labs/MatchNarration';
+import { Removed } from '@/components/labs/Removed';
 import type { RulesRuling } from '@/db/schema';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Narration } from '@/services/narration';
@@ -24,16 +25,20 @@ export function RulesDebates({
   narration,
   review,
   onHide,
+  onFix,
 }: {
   narration: Narration;
-  review: Pick<NarrationReview, 'busy' | 'checkRules'>;
+  review: Pick<NarrationReview, 'busy' | 'checkRules' | 'undoCorrection'>;
   /** Given when the viewer may hide a debate (press and hold). */
   onHide?: (id: string) => void;
+  /** Given when the viewer may say what a debate really was (null = one that is missing). */
+  onFix?: (id: string | null) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
-  if (!narration.debates.length) return null;
+  const removed = narration.removed?.some((r) => r.kind === 'debate');
+  if (!narration.debates.length && !removed && !onFix) return null;
   const unchecked = narration.debates.filter((d) => !d.ruling || d.ruling.verdict === 'unconfirmed').length;
 
   return (
@@ -43,7 +48,7 @@ export function RulesDebates({
         const r = d.ruling;
         const expanded = open === d.id;
         const settled = !!r && r.verdict !== 'unconfirmed';
-        const canOpen = settled || !!d.argued;
+        const canOpen = settled || !!d.argued || !!d.original;
         return (
           <View key={d.id} style={styles.debate}>
             <Pressable
@@ -65,6 +70,14 @@ export function RulesDebates({
                   {settled ? `  ·  ${r.rules.length ? t('rulesCheck.rule', { rule: r.rules[0] }) : r.cards[0]}` : ''}
                 </Text>
               ) : null}
+              {d.edited_by !== undefined ? (
+                <Text style={styles.meta}>
+                  ✎{' '}
+                  {t(d.follows ? 'debateFix.followed' : d.added ? 'debateFix.addedBy' : 'fixes.changedBy', { player: d.edited_by || t('fixes.someone') })}
+                  {d.basis === 'insisted' || d.basis === 'memory' ? `, ${t(`ground.tag.${d.basis}`)}` : ''}
+                </Text>
+              ) : null}
+              {d.stale ? <Text style={styles.meta}>{t('debateFix.stale')}</Text> : null}
               {r && !settled && r.missing ? <Text style={styles.body}>{r.missing}</Text> : null}
               {expanded ? (
                 <View style={styles.detail}>
@@ -74,6 +87,7 @@ export function RulesDebates({
                       {d.argued}
                     </Text>
                   ) : null}
+                  {d.original ? <Text style={styles.meta}>{t('debateFix.was', { question: d.original.question, outcome: d.original.outcome })}</Text> : null}
                   {settled ? (
                     <>
                       <Text style={styles.body}>
@@ -99,9 +113,27 @@ export function RulesDebates({
             {r && !settled && r.ask && narration.can_review ? (
               <AskPlayer ruling={r} busy={review.busy} onAnswer={(told) => review.checkRules({ id: d.id, told })} />
             ) : null}
+            {onFix ? (
+              <View style={styles.links}>
+                <TouchableOpacity onPress={() => onFix(d.id)} hitSlop={8}>
+                  <Text style={styles.link}>{t('debateFix.open')}</Text>
+                </TouchableOpacity>
+                {d.can_undo && !review.busy ? (
+                  <TouchableOpacity onPress={() => review.undoCorrection(d.id)} hitSlop={8}>
+                    <Text style={styles.link}>{t('debateFix.undo')}</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            ) : null}
           </View>
         );
       })}
+      <Removed narration={narration} kind="debate" review={review} />
+      {onFix ? (
+        <TouchableOpacity onPress={() => onFix(null)} hitSlop={8}>
+          <Text style={styles.link}>+ {t('debateFix.add')}</Text>
+        </TouchableOpacity>
+      ) : null}
       {narration.can_review && unchecked > 0 ? (
         <TouchableOpacity onPress={() => review.checkRules()} disabled={review.busy} hitSlop={8}>
           <Text style={styles.link}>{t(review.busy ? 'rulesCheck.checking' : 'rulesCheck.check')}</Text>
@@ -173,6 +205,7 @@ const createStyles = (t: AppTheme) => ({
     borderRadius: t.radius.sm,
     padding: spacing[3],
   },
+  links: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing[4], marginTop: spacing[1] },
   debateText: { gap: spacing[1] },
   question: { color: t.colors.text.primary, fontSize: t.typography.size['body-md'], fontWeight: t.typography.weight.semibold },
   body: { color: t.colors.text.primary, fontSize: t.typography.size['body-sm'], lineHeight: 20 },

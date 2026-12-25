@@ -20,7 +20,7 @@ import es from '@/locales/es.json';
 
 const ruling = { verdict: 'table_wrong', should: 'Prossh stays.', explanation: 'Hexproof made it illegal.', rules: ['608.2b', '702.11b'], cards: ['Path to Exile'], confidence: 0.9, edition: '2026-11-06' };
 const show = (r: unknown, canReview = true) => {
-  const review = { busy: false, checkRules: jest.fn() };
+  const review = { busy: false, checkRules: jest.fn(), undoCorrection: jest.fn() };
   const narration: any = { can_review: canReview, debates: [{ id: '0', question: 'Is Prossh safe?', argued: 'Gabo: yes', outcome: 'Prossh is exiled', ruling: r }] };
   render(<RulesDebates narration={narration} review={review} />);
   return review;
@@ -66,6 +66,32 @@ it('says what is missing and asks which card it was; a tap or the written name c
   show(open, false);
   expect(screen.getByText(open.missing)).toBeTruthy();
   expect(screen.queryByText('Which card was it?')).toBeNull();
+});
+
+it('a fixed debate says who changed it and what it rests on, keeps the old text on tap, and can be taken back', () => {
+  const review = { busy: false, checkRules: jest.fn(), undoCorrection: jest.fn() };
+  const onFix = jest.fn();
+  const narration: any = {
+    can_review: true,
+    debates: [
+      { id: '0', question: 'Had it resolved?', outcome: 'It had not', edited_by: 'Gabo', basis: 'insisted', can_undo: true, original: { question: 'Who gets the Bird?', outcome: 'Salomon' } },
+      { id: '1', question: 'Other', outcome: 'x', stale: true },
+    ],
+    removed: [{ id: '2', kind: 'debate', question: 'Never', by: 'Faisan', can_undo: false }, { id: '3', kind: 'debate', question: 'Moot', by: 'Gabo', follows: true, can_undo: false }],
+  };
+  render(<RulesDebates narration={narration} review={review} onFix={onFix} />);
+  expect(screen.getByText(/changed by Gabo, not what was heard/)).toBeTruthy();
+  expect(screen.getByText(/the old ruling no longer counts/)).toBeTruthy();
+  expect(screen.getByText('Faisan removed: Never')).toBeTruthy();
+  expect(screen.getByText('No longer fits after a fix by Gabo: Moot')).toBeTruthy();
+  expect(screen.queryByText('Put it back')).toBeNull();
+  fireEvent.press(screen.getByText('Had it resolved?'));
+  expect(screen.getByText(/The recap said: Who gets the Bird\? → Salomon/)).toBeTruthy();
+  fireEvent.press(screen.getByText('Undo this change'));
+  expect(review.undoCorrection).toHaveBeenCalledWith('0');
+  fireEvent.press(screen.getAllByText("This isn't what we argued")[0]);
+  fireEvent.press(screen.getByText('+ Add a debate that is missing'));
+  expect(onFix.mock.calls).toEqual([['0'], [null]]);
 });
 
 it('both languages have every string', () => {
