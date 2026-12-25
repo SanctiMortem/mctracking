@@ -8,36 +8,36 @@ Nothing here was tried on a real phone.
 
 ## The computer, before and after
 
-Same deals before (`464d3c5`) and after (`2bb3ff7`: this branch with develop `a9d91a6` merged in), counted by the same
+Same deals before (`464d3c5`) and after (`79fed5b`: this branch with develop `a9d91a6` merged in), counted by the same
 `rules/scripts/ai-audit.ts`, computer against computer, without Smart AI plans. Total, and per 100 games.
 
 | Count (per 100 games) | 2 players, before | after | 4 players, before | after |
 |---|---|---|---|---|
 | Games | 174 | 174 | 36 | 36 |
-| Abilities that did nothing | 232 (133.3) | 2 (1.1) | 43 (119.4) | 5 (13.9) |
+| Abilities that did nothing | 232 (133.3) | 1 (0.6) | 43 (119.4) | 5 (13.9) |
 | Spells that did nothing | 28 (16.1) | 0 (0.0) | 4 (11.1) | 0 (0.0) |
 | Plays the engine refused | 354 (203.4) | 0 (0.0) | 30 (83.3) | 0 (0.0) |
-| Land in hand not played | 2 (1.1) | 6 (3.4) | 0 (0.0) | 0 (0.0) |
+| Land in hand not played | 2 (1.1) | 4 (2.3) | 0 (0.0) | 0 (0.0) |
 | Castable commander held | 4 (2.3) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
 | Died with a useful blocker unused | 4 (2.3) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
 | Attacker died for nothing | 4 (2.3) | 10 (5.7) | 0 (0.0) | 1 (2.8) |
-| Harm to its own things | 37 (21.3) | 1 (0.6) | 3 (8.3) | 0 (0.0) |
+| Harm to its own things | 37 (21.3) | 0 (0.0) | 3 (8.3) | 0 (0.0) |
 | Bad discard | 0 (0.0) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
-| Mana made and lost | 105 (60.3) | 99 (56.9) | 33 (91.7) | 50 (138.9) |
+| Mana made and lost | 105 (60.3) | 100 (57.5) | 33 (91.7) | 51 (141.7) |
 | Turn with nothing done, though it could | 1 (0.6) | 1 (0.6) | 0 (0.0) | 0 (0.0) |
-| Animated, then no attack | 131 (75.3) | 0 (0.0) | 33 (91.7) | 0 (0.0) |
+| Animated, then no attack | 131 (75.3) | 1 (0.6) | 33 (91.7) | 0 (0.0) |
 | Help given to an opponent | 35 (20.1) | 0 (0.0) | 28 (77.8) | 0 (0.0) |
 | Main phase lost to a refusal | 73 (42.0) | 0 (0.0) | 22 (61.1) | 0 (0.0) |
-| Small ability before a castable spell | 433 (248.9) | 8 (4.6) | 142 (394.4) | 1 (2.8) |
+| Small ability before a castable spell | 433 (248.9) | 7 (4.0) | 142 (394.4) | 1 (2.8) |
 | Attack tax not paid | 53 (30.5) | 0 (0.0) | 0 (0.0) | 0 (0.0) |
 | No attack while dominating | 3 (1.7) | 0 (0.0) | 33 (91.7) | 0 (0.0) |
 | Haste creature cast, no attack, no reason | 2 (1.1) | 3 (1.7) | 4 (11.1) | 2 (5.6) |
-| Haste creature held, with a reason | 29 (16.7) | 40 (23.0) | 3 (8.3) | 11 (30.6) |
+| Haste creature held, with a reason | 29 (16.7) | 42 (24.1) | 3 (8.3) | 13 (36.1) |
 | Lands and nothing else, castable spell in hand | 4 (2.3) | 0 (0.0) | 1 (2.8) | 0 (0.0) |
 
-- Games with at least one of these (mana lost and "held, with a reason" aside): **138 of 174 before, 22 after** with 2 players;
+- Games with at least one of these (mana lost and "held, with a reason" aside): **138 of 174 before, 19 after** with 2 players;
   **34 of 36 before, 7 after** with 4.
-- Per own turn, 2 players: 3.69 mana spent and 0.91 cards cast before, 4.32 and 1.17 after. 4 players: 3.06 and 0.79, then 3.89 and 1.08.
+- Per own turn, 2 players: 3.69 mana spent and 0.91 cards cast before, 4.34 and 1.16 after. 4 players: 3.06 and 0.79, then 3.88 and 1.07.
 - Two players: 174 wins, 16.7 turns on average (173 wins, 17.8 turns). Four: 13 of 36 end within 30 turns (12).
 - Oran-Rief, the owner's example: 36 useless activations before, none after.
 - Not better: mana lost with 4 players. Worse, small: attackers that die for nothing (10 games' worth; it attacks more) and lands not played (Aggressive Mining, which forbids it, in those that were checked).
@@ -104,6 +104,7 @@ Same deals before (`464d3c5`) and after (`2bb3ff7`: this branch with develop `a9
 | PC-73 (computer) | Lands that are creatures (Life and Limb) sent to attack and block as if worth nothing | fixed: weighed as lands (`landKeep`), risked only to win or stay alive |
 | PC-74 (computer) | Yes for ever to a "you may" that changes nothing (Yedora, Life and Limb, their Elesh Norn) | fixed: no after three rounds (733.3), or a hundred times in a turn |
 | PC-75 (computer) | Removal cast with only its own creature as a legal target (shroud on theirs) | fixed: asks the engine for the legal targets; modal spells not covered |
+| PC-76 | Planned blocks put on another attacker of the same name (it died at 8 life with a blocker to spare) | fixed: answered by place, as the phone does |
 
 **Ninjutsu, from the owner's game** ("the bot had the chance to do a ninjutsu to a 5/5 dragon that was unblocked and didn't").
 Rebuilt with the real cards, since his game wasn't saved. The computer most likely never weighed it properly: it compared power
@@ -176,8 +177,10 @@ turn. Details in `docs/ENGINE_HANDOFF.md`.
 - **Huge boards**: one Scute Swarm resolution still costs 40 ms or more here and more on a phone; very big landfalls take
   several passes. Seed 4 above.
 - **Computer**: trample with deathtouch when blocking; a copied spell's new target can be its own legend; Yuriko held for
-  ninjutsu and the mana spent on something else (seed 8 turn 16); Hell to Pay on its own creature (seed 127); abilities that
-  change nothing on The Irencrag, Ugin's Labyrinth, Conduit of Worlds, Staff of Domination (7 times in 210 games).
+  ninjutsu and the mana spent on something else (seed 8 turn 16); modal removal with only its own to
+  hit; abilities that change nothing on The Irencrag, Ugin's Labyrinth, Conduit of Worlds (6 in 210 games); its own sweepers still
+  destroy its creature-lands (a net gain each time, the closest 9 for 8); it never turned a face-down card up; loops with no choice
+  in them aren't called a draw. Its phone suggestion ignores lands that cost life (`manaSources.ts` `simple()`).
 - **Tokens**: "instead" isn't applied to tokens made by a copy effect; with more than four such effects only the first 24 orders
   are offered.
 - **Table games**: any seat can cancel another seat's question (older than this work).

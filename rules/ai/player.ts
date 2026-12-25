@@ -29,7 +29,7 @@ import type { CardBehaviour, Effect } from '@/rules/behaviour/types';
 import type { SeatId, TableState } from '@/game/types';
 import { isPlaceholder } from '@/game/view';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
-import { attackChoices, blockRestriction, combatDamageOf } from '@/rules/engine/combat';
+import { attackChoices, blockChoices, blockRestriction, combatDamageOf, mustBlockAttacker } from '@/rules/engine/combat';
 import { altCosts } from '@/rules/engine/altCosts';
 import { modalCostsOf, modeExtras, spellCost } from '@/rules/engine/costs';
 import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
@@ -2840,6 +2840,11 @@ export class AiPlayer implements Opponent {
         // The ninjutsu it chose: return the attacker it planned to.
         if (/(?:ninjutsu for|sneak) .* return which unblocked attacker/i.test(ask) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
         if (/block with which creatures/i.test(ask)) return forced(this.blockers(view, q, s, chars));
+        // A creature that may block several: the attacker it was planned for.
+        if (/blocks which attackers\?/i.test(ask)) {
+          const b = [...this.plannedBlocks].find(([x, a]) => q.text.includes(`: ${publicName(view, x)} blocks `) && q.among.includes(a));
+          if (b) { this.plannedBlocks.delete(b[0]); set(`block ${this.nameOf(view, b[1])}`); return [b[1]]; }
+        }
         // The target it activated the ability for.
         if (this.aimAt && q.among.includes(this.aimAt) && q.min <= 1 && q.max >= 1) { const to = this.aimAt; this.aimAt = null; set(`target ${this.nameOf(view, to)} (planned)`); return [to]; }
         // A copy: of the best body there; a second legend of its own would only cost it one of the two (704.5j).
@@ -3068,14 +3073,22 @@ export class AiPlayer implements Opponent {
       return pick;
     }
     if (/blocks which attacker/i.test(text)) {
-      // The question names the public names (a face-down blocker is "Face-down creature 1"), the attackers in the order they
-      // attack; of several with one name, the one planned for.
-      const blocker = [...this.plannedBlocks.keys()].find((b) => q.text.includes(publicName(view, b)));
+      // (The question names the public names: a face-down blocker is "Face-down creature 1".)
+      // The options are the legal attackers in the engine's own order (askBlockers): by place, since several of them may
+      // share a name; by name only when the two lists don't agree. (With one legal attacker nothing was asked.)
+      const ev = this.memoFor(view).ev;
+      const legalOf = (b: string): string[] => {
+        const legal = blockChoices(ev, this.behaviourOf, this.seat, chars).get(b) ?? [], bound = mustBlockAttacker(ev, this.behaviourOf, b, chars);
+        return bound && legal.includes(bound) ? [bound, ...legal.filter((x) => x !== bound)] : legal;
+      };
+      const named = [...this.plannedBlocks.keys()].filter((b) => q.text.includes(`: ${publicName(view, b)} blocks `));
+      const blocker = named.find((b) => legalOf(b).length === q.options.length) ?? named[0];
       const want = blocker ? this.plannedBlocks.get(blocker) : undefined;
       const wantName = want ? publicName(view, want) : '';
-      const like = q.options.flatMap((o, i) => (wantName && o.startsWith(wantName) ? [i] : []));
-      const twins = blocker && want ? (snapOf(view)?.overlay.combat?.attackers ?? []).map((a) => a.iid).filter((a) => publicName(view, a) === wantName && this.canBlock(chars, blocker, a)) : [];
-      const k = like[Math.min(Math.max(0, twins.indexOf(want ?? '')), like.length - 1)] ?? 0;
+      const fits = (o: string | undefined) => !!wantName && !!o?.startsWith(wantName);
+      const legal = blocker ? legalOf(blocker) : [];
+      const at = want && legal.length === q.options.length ? legal.indexOf(want) : -1;
+      const k = fits(q.options[at]) ? at : Math.max(0, q.options.findIndex(fits));
       if (blocker) this.plannedBlocks.delete(blocker);
       this.lastWhy = `block ${q.options[k]}`;
       return k;
