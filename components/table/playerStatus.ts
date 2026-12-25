@@ -241,7 +241,11 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     // 614: "if it would die this turn, exile it instead".
     if (e.kind === 'exile_instead' || e.kind === 'exile_if_dies') out.push({ name: tw('status.exileIfDies'), source: tw('status.exileIfDiesHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
     // A control effect for a while (layer 2): who has it, and until when.
-    if (e.kind === 'control' && e.until !== 'permanent') out.push({ name: tw('status.controlledBy', { name: e.controller === viewer ? tw('status.you') : state.players[e.controller]?.name ?? tw('status.aPlayer') }), source: tw('status.controlHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
+    // Only while it is news: not on its owner's own side, nor one a later effect has overtaken. (On a small card
+    // "Controlled by Computer" was cut to "Control…", Gabo 2026-12-24.)
+    if (e.kind === 'control' && e.until !== 'permanent' && e.controller === card.controller && card.owner !== card.controller) out.push({
+      name: e.controller === viewer ? tw('status.yoursForNow') : tw('status.theirsForNow', { name: state.players[e.controller]?.name ?? tw('status.aPlayer') }),
+      source: e.source && state.cards[e.source] ? viewerName(state, e.source) : tw('status.controlHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
     // 707.2: a copy of something for a while.
     if (e.kind === 'copy') out.push({ name: tw('status.copyForNow'), source: tw('status.copyHint'), ...(untilWords(e.until) ? { until: untilWords(e.until) } : {}) });
     if (e.kind !== 'rule') continue;

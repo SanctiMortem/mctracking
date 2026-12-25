@@ -8,6 +8,7 @@
  */
 import { tw } from './words';
 import type { CardInstance, TableState } from '@/game';
+import { shownDef } from '@/game/faceDown';
 import { computeChars } from '@/rules/engine/characteristics';
 
 import { MANA_GLYPHS } from './manaGlyphs';
@@ -183,7 +184,7 @@ export function counterIcons(card: Pick<CardInstance, 'counters'>, explain = fal
 }
 
 /** A type an effect gave a permanent ("It becomes a Bear in addition to its other types"): a chip on the card. */
-export interface TypeChip { name: string; source: string; until?: string }
+export interface TypeChip { name: string; source: string; until?: string; /** What the card itself has room for, when the name is long. */ short?: string }
 
 const UNTIL_WORDS: Record<string, string> = { end_of_turn: 'until end of turn', until_your_next_turn: 'until your next turn', this_combat: 'this combat' };
 
@@ -191,13 +192,17 @@ const UNTIL_WORDS: Record<string, string> = { end_of_turn: 'until end of turn', 
 export function typeChips(state: TableState, iid: string, engine?: PtEngine): TypeChip[] {
   if (!engine) return [];
   const out: TypeChip[] = [];
+  // (An earthbent Forest is "in addition" a land: it was one already.)
+  const card = state.cards[iid];
+  const def = card && shownDef(state, card);
+  const printed = (def?.faces?.[card.faceIndex]?.typeLine ?? def?.typeLine ?? '').toLowerCase().split(/[^a-z']+/);
   for (const e of engine.overlay.effects ?? []) {
     if (e.iid !== iid || e.kind !== 'becomes') continue;
     const source = (e.source && state.defs[state.cards[e.source]?.defId]?.name) || 'an effect';
     const until = e.until === 'permanent' ? undefined : UNTIL_WORDS[String(e.until)] ?? String(e.until).replace(/_/g, ' ');
     for (const t of [...(e.addTypes ?? []), ...(e.addSubtypes ?? [])]) {
       const name = t.charAt(0).toUpperCase() + t.slice(1);
-      if (!out.some((x) => x.name === name)) out.push({ name, source, ...(until ? { until } : {}) });
+      if (!printed.includes(t.toLowerCase()) && !out.some((x) => x.name === name)) out.push({ name, source, ...(until ? { until } : {}) });
     }
   }
   return out;

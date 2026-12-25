@@ -47,6 +47,7 @@ import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
 import { seesFace } from './linked';
 import { attackOnMe } from './attackOnMe';
+import { creatureNow, type CreatureNow, creatureWords, isLandNow, stateWords } from './creatureNow';
 import { costInWords, optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
 import { nextStepSub, stepName } from './steps';
@@ -532,19 +533,46 @@ export function TapPicker({ state, rules, onJustTap }: { state: TableState; rule
 const costWords = (cost: string) => cost.replace(/\{([^}]+)\}/g, ' $1').trim();
 
 /** Sources grouped by what they make: "3 × Forest-green", "2 × Swamp-black", "1 × B/G" (a dual). */
-export interface PayGroup { key: string; sources: ManaSource[]; makes: ManaPool; options?: ManaKey[]; names: string[] }
+const engineOf = (rules: RulesControls): PtEngine | undefined => (rules.catalog ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf } : undefined);
 
-export function payGroups(state: TableState, sources: ManaSource[]): PayGroup[] {
+export interface PayGroup { key: string; sources: ManaSource[]; makes: ManaPool; options?: ManaKey[]; names: string[]; /** Creatures (a land that is one too, a mana dork): after everything else, under their own heading. */ alive?: CreatureNow }
+
+/** Sources by what they make. Creatures never share a group with plain lands, so a tap on the usual group doesn't spend one. */
+export function payGroups(state: TableState, sources: ManaSource[], engine?: PtEngine): PayGroup[] {
   const by = new Map<string, PayGroup>();
   for (const s of [...sources].sort((a, b) => a.rank - b.rank)) {
-    const key = s.options?.length ? `opt:${s.options.join('')}:${poolTotal(s.makes)}` : `fix:${MANA_KEYS.map((k) => `${k}${s.makes[k] ?? 0}`).join('')}`;
-    const g = by.get(key) ?? { key, sources: [], makes: s.makes, ...(s.options?.length ? { options: s.options } : {}), names: [] };
+    const alive = creatureNow(state, s.iid, engine);
+    const makes = s.options?.length ? `opt:${s.options.join('')}:${poolTotal(s.makes)}` : `fix:${MANA_KEYS.map((k) => `${k}${s.makes[k] ?? 0}`).join('')}`;
+    const key = alive ? `${makes}|${nameOf(state, s.iid)}|${alive.key}` : makes;
+    const g = by.get(key) ?? { key, sources: [], makes: s.makes, ...(s.options?.length ? { options: s.options } : {}), names: [], ...(alive ? { alive } : {}) };
     g.sources.push(s);
     const n = nameOf(state, s.iid);
     if (!g.names.includes(n)) g.names.push(n);
     by.set(key, g);
   }
-  return [...by.values()];
+  return [...by.values()].sort((a, b) => Number(!!a.alive) - Number(!!b.alive));
+}
+
+/** Lands of yours that are tapped already, by name: what the lists of sources can't offer, said rather than missing. */
+export function tappedLands(state: TableState, engine?: PtEngine): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const p of state.players) for (const iid of p.zones.battlefield) {
+    const c = state.cards[iid];
+    if (!c?.tapped || c.controller !== SEAT || !isLandNow(state, iid, engine)) continue;
+    out.set(nameOf(state, iid), (out.get(nameOf(state, iid)) ?? 0) + 1);
+  }
+  return out;
+}
+
+function TappedNote({ state, engine }: { state: TableState; engine?: PtEngine }) {
+  const styles = useThemedStyles(createStyles);
+  const tapped = [...tappedLands(state, engine)];
+  return tapped.length ? (
+    <View style={[styles.payGroup, styles.tappedNote]} testID="tapped-lands" accessible accessibilityLabel={`${tw('creatureNow.tapped')}: ${tapped.map(([n, k]) => `${n} ×${k}`).join(', ')}`}>
+      <Text style={[styles.payNames, { flex: 1 }]} numberOfLines={2}>{tapped.map(([n, k]) => `${n} ×${k}`).join(', ')}</Text>
+      <Text style={styles.payUsedText}>{tw('list.tapped')}</Text>
+    </View>
+  ) : null;
 }
 
 /** The mana a set of picked sources makes, with chosen colours in place of "any". */
@@ -562,8 +590,8 @@ export function pickedPool(sources: ManaSource[], picked: string[], colors: Reco
 const COLOUR_WORD: Partial<Record<ManaKey, string>> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
 
 /** The sources of a pay sheet, grouped by what they make: tap a group to use one more of it (a dual asks which colour), "used −" to use one less. */
-function SourceGroups({ state, sources, picked, setPicked, setColors, choosing, setChoosing }: {
-  state: TableState; sources: ManaSource[]; picked: string[]; setPicked: React.Dispatch<React.SetStateAction<string[]>>; setColors: React.Dispatch<React.SetStateAction<Record<string, ManaKey>>>;
+function SourceGroups({ state, engine, sources, picked, setPicked, setColors, choosing, setChoosing }: {
+  state: TableState; engine?: PtEngine; sources: ManaSource[]; picked: string[]; setPicked: React.Dispatch<React.SetStateAction<string[]>>; setColors: React.Dispatch<React.SetStateAction<Record<string, ManaKey>>>;
   /** The group whose colour is being asked. */ choosing: string | null; setChoosing: (key: string | null) => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -581,16 +609,20 @@ function SourceGroups({ state, sources, picked, setPicked, setColors, choosing, 
   };
   return (
     <>
-      {payGroups(state, sources).map((g) => {
+      {payGroups(state, sources, engine).map((g, at, all) => {
         const used = g.sources.filter((s) => picked.includes(s.iid)).length;
         const left = g.sources.length - used;
         return (
           <View key={g.key}>
-            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
+            {g.alive && !all[at - 1]?.alive ? <Text style={styles.manaSection}>{tw(at ? 'creatureNow.also' : 'creatureNow.creatures')}</Text> : null}
+            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${g.alive ? `, ${creatureWords(g.alive)}` : ''}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
               style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && !used && styles.disabled]}>
               <SourcePips makes={g.makes} options={g.options} size={24} />
               <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
-              <Text style={[styles.payNames, used > 0 && styles.payNamesOn]} numberOfLines={1}>{g.names.join(', ')}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.payNames, used > 0 && styles.payNamesOn]} numberOfLines={1}>{g.names.join(', ')}</Text>
+                {g.alive ? <Text style={[styles.hint, used > 0 && styles.hintOn]} numberOfLines={2}>{creatureWords(g.alive)}</Text> : null}
+              </View>
               {used ? (
                 <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('pay.lessA11y', { name: g.names[0] })} style={styles.payUsed}>
                   <Text style={styles.payUsedText}>{tw('pay.used', { n: used })}</Text>
@@ -610,6 +642,7 @@ function SourceGroups({ state, sources, picked, setPicked, setColors, choosing, 
           </View>
         );
       })}
+      <TappedNote state={state} engine={engine} />
     </>
   );
 }
@@ -704,7 +737,7 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
         </View>
       ))}
       {ask.suggested === null ? <Text style={styles.hint}>{tw(others ? 'resolvePay.makeFirst' : 'resolvePay.notEnough')}</Text> : null}
-      <SourceGroups state={state} sources={ask.sources} picked={picked} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
+      <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
       {poolTotal(paying) ? (
         <View style={styles.payLine}>
           <Text style={styles.hint}>{tw(covers ? 'resolvePay.paying' : 'resolvePay.short')}</Text>
@@ -847,7 +880,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         </View>
       ))}
       {autoPay === null ? <Text style={styles.hint}>{tw('pay.cantCover')}</Text> : null}
-      <SourceGroups state={state} sources={ask.sources} picked={picked} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
+      <SourceGroups state={state} engine={engineOf(rules)} sources={ask.sources} picked={picked} setPicked={setPicked} setColors={setColors} choosing={choosing} setChoosing={setChoosing} />
       <View style={styles.payLine}>
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
         <PoolPips pool={paying} size={18} />
@@ -902,10 +935,10 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
   };
   const sections = ['Lands', 'Creatures', 'Artifacts', 'Other'] as const;
   return (
-    <Panel visible title={only ? `Mana · ${nameOf(state, only)}` : 'Mana'} subtitle="Tap a source: its mana floats until the step ends" onClose={close}>
-      <View style={styles.payLine} accessibilityLabel={`Floating mana ${poolText(pool) || 'none'}`}>
+    <Panel visible title={only ? `${tw('manaSheet.title')} · ${nameOf(state, only)}` : tw('manaSheet.title')} subtitle={tw('manaSheet.hint')} onClose={close}>
+      <View style={styles.payLine} accessibilityLabel={`${tw('pay.floating')}: ${poolText(pool) || tw('manaSheet.none')}`}>
         <Text style={styles.hint}>{tw('pay.floating')}</Text>
-        {poolTotal(pool) ? <PoolPips pool={pool} size={18} /> : <Text style={styles.hint}>none</Text>}
+        {poolTotal(pool) ? <PoolPips pool={pool} size={18} /> : <Text style={styles.hint}>{tw('manaSheet.none')}</Text>}
       </View>
       {tiedOf(rules.snap, SEAT).map((t, i) => (
         <View key={`tied-${i}`} style={styles.payLine}>
@@ -913,26 +946,29 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
           <TiedPips mana={t.mana} label={`${tiedLabel(t)} · ${t.source}`} size={18} />
         </View>
       ))}
-      {!rows.length ? <Text style={styles.hint}>{only ? 'It has no mana ability it can use now.' : 'No untapped mana sources.'}</Text> : null}
+      {!rows.length ? <Text style={styles.hint}>{only ? tw('manaSheet.cantNow') : tw('manaSheet.empty')}</Text> : null}
       {sections.map((sec) => {
         const list = rows.filter((r) => r.section === sec);
         if (!list.length) return null;
         return (
           <View key={sec}>
-            {!only ? <Text style={styles.manaSection}>{sec}</Text> : null}
-            {list.map((src) => {
+            {!only ? <Text style={styles.manaSection}>{tw(`manaSheet.${sec.toLowerCase()}`)}</Text> : null}
+            {list.map((src, at) => {
+              const alive = src.alive ? creatureNow(state, src.iids[0], engineOf(rules)) : null;
               const amount = makesWords(src.makes);
-              const label = `${src.name}${src.iids.length > 1 ? ` ×${src.iids.length}` : ''} · ${src.options?.length && src.makes ? `${src.perColor ? 'up to ' : ''}${poolTotal(src.makes)} of one colour` : amount}`;
+              const label = `${src.name}${src.iids.length > 1 ? ` ×${src.iids.length}` : ''} · ${src.options?.length && src.makes ? tw(src.perColor ? 'manaSheet.upTo' : 'manaSheet.ofOne', { n: poolTotal(src.makes) }) : amount}`;
               return (
                 <View key={src.key}>
+                  {src.alive && !list[at - 1]?.alive ? <Text style={styles.hint}>{tw(at ? 'creatureNow.also' : 'creatureNow.creatures')}</Text> : null}
                   <Pressable onPress={() => use(src)} disabled={!!src.disabled || !src.makes} accessibilityRole="button"
-                    accessibilityLabel={`${label}${src.disabled ? `: ${src.disabled}` : ''}`}
+                    accessibilityLabel={`${label}${alive ? `, ${creatureWords(alive)}` : ''}${src.disabled ? `: ${src.disabled}` : ''}`}
                     style={({ pressed }) => [styles.payGroup, pressed && styles.pressed, (src.disabled || !src.makes) && styles.disabled]}>
                     {src.makes ? <SourcePips makes={src.options?.length ? { any: 1 } : src.makes} options={src.options} size={24} /> : null}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.manaLabel} numberOfLines={1}>{label}</Text>
+                      {alive ? <Text style={styles.hint}>{creatureWords(alive)}</Text> : null}
                       <Text style={styles.hint} numberOfLines={2}>
-                        {src.disabled ?? `${src.cost ? `pays ${src.cost} from floating mana · ` : ''}${src.sacrifice ? 'sacrificed · ' : ''}${src.label}`}
+                        {src.disabled ?? `${src.cost ? `${tw('manaSheet.pays', { cost: src.cost })} · ` : ''}${src.sacrifice ? `${tw('manaSheet.sacrificed')} · ` : ''}${src.label}`}
                       </Text>
                     </View>
                   </Pressable>
@@ -948,7 +984,7 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
                     </View>
                   ) : null}
                   {confirm?.key === src.key ? (
-                    <Row primary label={`Sacrifice ${src.name} for mana`} hint="it goes to the graveyard" onPress={() => use(src, confirm.color, true)} />
+                    <Row primary label={tw('manaSheet.sacrifice', { name: src.name })} hint={tw('manaSheet.sacrificeHint')} onPress={() => use(src, confirm.color, true)} />
                   ) : null}
                 </View>
               );
@@ -956,8 +992,9 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
           </View>
         );
       })}
-      {only ? <Row label="All mana sources" onPress={() => rules.openManaSheet(true)} /> : null}
-      <Row label="Done" onPress={close} />
+      {only ? null : <TappedNote state={state} engine={engineOf(rules)} />}
+      {only ? <Row label={tw('manaSheet.all')} onPress={() => rules.openManaSheet(true)} /> : null}
+      <Row label={tw('manaSheet.done')} onPress={close} />
     </Panel>
   );
 }
@@ -1126,6 +1163,8 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
   };
   const onField = (id: string) => state.players.some((pl) => pl.zones.battlefield.includes(id));
   const ptNow = (id: string) => (onField(id) && mayRead(id) ? ptOf(state, id, engine) : undefined);
+  // Tapped (it can still be picked), and a land that is a creature too: told apart from its plain copies.
+  const now = (id: string) => stateWords(state, id, engine);
   const big = focus && cards.includes(focus) ? focus : null;
   // Room for the strip under it on any phone (230 pt wide pushed everything else off the screen).
   const { height: winH } = useWindowDimensions();
@@ -1145,10 +1184,13 @@ function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, 
           {cards.map((id) => {
             const on = picked.includes(id);
             return (
-              <Pressable key={id} onPress={() => press(id)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabledOf?.(id) }} accessibilityLabel={label(id)}
+              <Pressable key={id} onPress={() => press(id)} accessibilityRole="button" accessibilityState={{ selected: on, disabled: !!disabledOf?.(id) }} accessibilityLabel={[label(id), now(id)].filter(Boolean).join(', ')}
                 style={[styles.choice, on && styles.choiceOn, focus === id && !on && styles.choiceLook, disabledOf?.(id) && styles.disabled]}>
-                <BoardCard def={defOf(id)} card={state.cards[id]} width={96} peek={mayRead(id)} pt={ptNow(id)} />
+                <View style={state.cards[id].tapped && onField(id) ? styles.choiceTapped : undefined}>
+                  <BoardCard def={defOf(id)} card={state.cards[id]} width={96} peek={mayRead(id)} pt={ptNow(id)} />
+                </View>
                 <Text style={styles.choiceName} numberOfLines={2}>{label(id)}</Text>
+                {now(id) ? <Text style={styles.choiceNow} numberOfLines={3} testID={`choice-now-${id}`}>{now(id)}</Text> : null}
                 {/* Whose it is and where (Gabo: the target was on the computer's board, off-screen). */}
                 <Text style={styles.hint} numberOfLines={1} testID={`choice-where-${id}`}>{whereOf(state, id)}</Text>
                 {hintOf?.(id) ? <Text style={styles.hint} numberOfLines={1}>{hintOf(id)}</Text> : null}
@@ -1317,6 +1359,7 @@ function PlainCardRow({ state, o, onPress, onSee, engine }: { state: TableState;
         {def && c ? <BoardCard def={def} card={c} width={52} peek pt={pt} /> : null}
         <View style={styles.plainCardText}>
           <Text style={styles.plainCardName}>{o.label}</Text>
+          {stateWords(state, o.iid, engine) ? <Text style={styles.choiceNow}>{stateWords(state, o.iid, engine)}</Text> : null}
           {def?.typeLine ? <Text style={styles.hint}>{def.typeLine}{pt ? ` · ${pt.power}/${pt.toughness}` : ''}</Text> : null}
           {owner ? <Text style={styles.hint}>{owner}</Text> : null}
         </View>
@@ -1920,7 +1963,8 @@ const createStyles = (t: AppTheme) => ({
   payLine: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexWrap: 'wrap' as const },
   payGroup: { minHeight: 48, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
   payCount: { color: t.colors.text.primary, fontSize: 15, fontWeight: '700' as const },
-  payNames: { flex: 1, color: t.colors.text.secondary, fontSize: 12 },
+  tappedNote: { opacity: 0.55 },
+  payNames: { color: t.colors.text.secondary, fontSize: 12 },
   payUsed: { minHeight: 36, minWidth: 76, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 8, borderRadius: 12, borderWidth: 1, borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.surface },
   payNamesOn: { color: t.colors.text.primary },
   hintOn: { color: t.colors.text.primary },
@@ -1934,6 +1978,8 @@ const createStyles = (t: AppTheme) => ({
   choice: { width: 104, alignItems: 'center' as const, gap: 3, padding: 4, borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
   choiceOn: { borderColor: t.colors.accent.primary, backgroundColor: t.colors.background.surface, transform: [{ translateY: -6 }] },
   choiceLook: { borderColor: t.colors.border?.default ?? t.colors.text.muted },
+  choiceTapped: { opacity: 0.55 },
+  choiceNow: { color: t.colors.accent.primary, fontSize: 12, fontWeight: '600' as const },
   choiceName: { color: t.colors.text.primary, fontSize: 11, textAlign: 'center' as const },
   choiceBig: { alignItems: 'center' as const, gap: 6, paddingVertical: 6 },
   peekAbility: { color: t.colors.text.primary, fontSize: 15, fontWeight: '600' as const },

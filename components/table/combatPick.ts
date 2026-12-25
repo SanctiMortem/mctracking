@@ -7,6 +7,7 @@
  * as the player made it, and a follow-up question that doesn't fit what was tapped is simply asked, in its sheet.
  */
 import type { SeatId, TableState } from '@/game';
+import { isLand } from '@/game/layout';
 import { groupOf, twinsAmong } from '@/game/tokenGroups';
 import { attackChoices, blockChoices, mustBlockAttacker } from '@/rules/engine/combat';
 import type { RulesSnapshot } from '@/rules/engine/live';
@@ -90,8 +91,23 @@ export function openingPairs(ask: CombatAsk, before?: Pairs | null): Pairs {
   return out;
 }
 
-/** The creatures one drawn card stands for (a pile of identical tokens), of those the question offers. */
-export const pileAmong = (state: TableState, ask: CombatAsk, iid: string): string[] => groupOf(state, iid).filter((x) => ask.among.includes(x));
+/** Forests Life and Limb made creatures lie in one pile and differ in nothing: picked together, like tokens. */
+function landTwins(state: TableState, among: string[], iid: string): string[] {
+  const alike = (x: string) => {
+    const c = state.cards[x];
+    if (!c || c.isToken || c.faceDown || c.attachedTo || Object.values(c.counters).some(Boolean) || !isLand(state.defs[c.copyOf ?? c.defId], c.faceIndex ?? 0)) return null;
+    return [c.defId, c.copyOf ?? '', c.controller, c.faceIndex ?? 0].join('|');
+  };
+  const k = alike(iid);
+  const hosts = k ? new Set(Object.values(state.cards).map((c) => c.attachedTo)) : null;
+  return k && !hosts!.has(iid) ? among.filter((x) => alike(x) === k && !hosts!.has(x)) : [];
+}
+
+/** The creatures one drawn card stands for (a pile of identical tokens or lands), of those the question offers. */
+export const pileAmong = (state: TableState, ask: CombatAsk, iid: string): string[] => {
+  const lands = landTwins(state, ask.among, iid);
+  return lands.length > 1 ? lands : groupOf(state, iid).filter((x) => ask.among.includes(x));
+};
 
 const without = (pairs: Pairs, ids: string[]) => new Map([...pairs].filter(([id]) => !ids.includes(id)));
 

@@ -14,6 +14,8 @@
  *
  * Pure: same table and view, same picture.
  */
+import { creatureNow } from './creatureNow';
+import type { PtEngine } from './pt';
 import { CARD_WIDTH, ROWS, STACK_MAX, STACK_OFFSET, type SeatId, type TableState } from '@/game';
 import { isLand } from '@/game/layout';
 import { tokenGroups } from '@/game/tokenGroups';
@@ -78,19 +80,21 @@ const RANK_OF_ROW = [1, 0, 0, 0, 1];
 const HOME_ROW: Record<Band, number> = { 0: ROWS[1], 1: ROWS[2], 2: ROWS[3] };
 
 /** Same land (or, engine off, the same token) with nothing of its own on it: may share a pile. Null: stands alone. */
-function pileKey(state: TableState, id: string, hosts: Set<string>, grouped: Set<string>): string | null {
+function pileKey(state: TableState, id: string, hosts: Set<string>, grouped: Set<string>, engine?: PtEngine): string | null {
   const c = state.cards[id];
   if (c.faceDown || c.attachedTo || hosts.has(id) || grouped.has(id)) return null;
   if (!c.isToken && !isLand(state.defs[c.copyOf ?? c.defId], c.faceIndex ?? 0)) return null;
   if (Object.values(c.counters).some((n) => n)) return null;
   if ((state.rules as { overlay?: { hidden?: Record<string, string> } } | undefined)?.overlay?.hidden?.[id]) return null;
-  return [c.defId, c.copyOf ?? '', c.isToken ? 't' : '', c.controller, c.faceIndex ?? 0].join('|');
+  return [c.defId, c.copyOf ?? '', c.isToken ? 't' : '', c.controller, c.faceIndex ?? 0,
+    // A land that is a creature now (Life and Limb) never lies in a pile of plain ones.
+    creatureNow(state, id, engine)?.key ?? ''].join('|');
 }
 
 interface Item { up: string[]; turned: string[]; peek: number }
 
 /** The bands' items in order: each a card, or a pile with its tapped copies. */
-function itemsOf(state: TableState, seat: SeatId, tokensGrouped: boolean): Item[][] {
+function itemsOf(state: TableState, seat: SeatId, tokensGrouped: boolean, engine?: PtEngine): Item[][] {
   const zones = state.players[seat]?.zones;
   const all = zones ? [...zones.battlefield, ...(zones.phased ?? [])] : [];
   const phased = new Set(zones?.phased ?? []);
@@ -106,7 +110,7 @@ function itemsOf(state: TableState, seat: SeatId, tokensGrouped: boolean): Item[
   const bands: Item[][] = [[], [], []];
   const piles: { key: string; row: number; x: number; item: Item }[] = [];
   for (const { id, row, x } of sorted) {
-    const key = phased.has(id) ? null : pileKey(state, id, hosts, grouped);
+    const key = phased.has(id) ? null : pileKey(state, id, hosts, grouped, engine);
     const c = state.cards[id];
     // One pile only while they were put together (autoPlace's own rule): a copy dragged away stays apart.
     const pile = key ? piles.find((p) => p.key === key && p.row === row && x - p.x <= STACK_OFFSET * STACK_MAX + 0.002) : undefined;
@@ -217,8 +221,8 @@ export function frame(bounds: Box | null, mat: MatRect, view: FieldView): Box {
 export const cardPoints = (box: Box, view: FieldView) => Math.min(view.width / box.width, view.height / box.height) * CARD_W;
 
 /** One player's battlefield as it is drawn for `view`. `tokensGrouped`: identical tokens are one card with a count. */
-export function arrangeField(state: TableState, mat: MatRect, view: FieldView = PHONE_VIEW, tokensGrouped = true): Field {
-  const bands = itemsOf(state, mat.seat, tokensGrouped);
+export function arrangeField(state: TableState, mat: MatRect, view: FieldView = PHONE_VIEW, tokensGrouped = true, engine?: PtEngine): Field {
+  const bands = itemsOf(state, mat.seat, tokensGrouped, engine);
   let best: Field | null = null;
   let size = 0;
   let tucked = false;

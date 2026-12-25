@@ -40,6 +40,7 @@ import { tokenGroups } from './tokenGroups';
 import { Z } from './layers';
 import { CombatLook, DamageHits, useCombatLookSetting, useDamageHits } from './combatLook';
 import { ptOf, type PtView } from './pt';
+import { causeChip, creatureNow } from './creatureNow';
 import { iconLines, keywordIcons, typeChips, type KeywordIcon, type TypeChip } from './cardIcons';
 import { PlayFeed, usePlayFeed } from './PlayFeed';
 import { RevealSheet, revealCurrent, useReveals } from './reveals';
@@ -299,7 +300,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const viewH = winH - insets.top - insets.bottom - (wide ? 0 : PORTRAIT_BARS) - TABLE_TOP_INSET - TABLE_BOTTOM_INSET;
   const view = useMemo<FieldView>(() => ({ width: handW, height: Math.max(160, viewH), maxCard: tablet ? MAX_CARD_TABLET : MAX_CARD }), [handW, viewH, tablet]);
   const tokensGrouped = !!rules;
-  const fields = useMemo(() => new Map(table.mats.map((m) => [m.seat, arrangeField(state, m, m.seat === SEAT ? view : { ...view, width: view.width - RAIL_INSET }, tokensGrouped)])), [state, table, view, tokensGrouped]);
+  const fields = useMemo(() => new Map(table.mats.map((m) => [m.seat, arrangeField(state, m, m.seat === SEAT ? view : { ...view, width: view.width - RAIL_INSET }, tokensGrouped, rules ? { overlay: rules.snap.overlay, behaviourOf: rules.catalog?.behaviourOf } : undefined)])), [state, table, view, tokensGrouped, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   const fieldsRef = useRef(fields);
   fieldsRef.current = fields;
   /** The other player whose board the camera was last sent to (their chip in the players row is marked). */
@@ -459,7 +460,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // Keywords as small icons on each permanent (engine on), temporary ones included; tapping lists them.
   const kwFor = useCallback((iid: string) => keywordIcons(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // …and what it remembers or has on it for a while: a chosen type, a Class level, goaded, a regeneration shield, "can't block".
-  const typesFor = useCallback((iid: string) => [...typeChips(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The card that made it a creature (or set its size) comes first: "1/1" on a Forest with no reason was a riddle.
+  const creatureFor = useCallback((iid: string) => creatureNow(state, iid, ptEngine), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  const madeCreature = (iid: string) => { const c = causeChip(state, iid, ptEngine, SEAT); return [...(c ? [c] : []), ...typeChips(state, iid, ptEngine).filter((t) => !c || t.name !== 'Creature')]; };
+  const typesFor = useCallback((iid: string) => [...madeCreature(iid), ...dutyChips(state, iid, ptEngine, SEAT), ...permanentStatus(state, iid)], [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
   // A card's details, in lines (FocusPanel, CardPeek): keywords and counters with their sources, what it
   // remembers or has on it, what is attached to it and what it is attached to.
   // (`panel`: the tap panel, which draws linked cards as cards and says where an exiled card is linked: not again in words.)
@@ -761,7 +765,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
         <View style={styles.tableWrap} testID="table-wrap" onTouchStart={() => outside.taps.mark('table')} onLayout={(e) => setTableH(e.nativeEvent.layout.height)}>
           {board.list ? (
-            <BoardList state={state} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} sick={sick}
+            <BoardList state={state} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} watching={watching} ptFor={ptFor} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} creatureFor={rules ? creatureFor : undefined} sick={sick}
               onTap={rules ? onFieldTap : onBattlefieldTap} onLand={rules ? onLandTap : undefined} onRead={focusCard} onZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onTable={() => board.setList(false)} under={handOpen ? 0 : wide ? 72 : 92} covered={focus ? panelH : 0} />
           ) : (
             <Table fields={fields} view={view} oneTap={rules ? onLandTap : undefined} onRead={focusCard} state={state} table={table} camera={camera} focused={focus} choices={questionChoices} picks={pick.active ? pick.marks : undefined} forward={pick.active ? pick.forward : undefined} onHome={unwatch} wide={wide} buttonsBottom={handOpen ? Math.round(fanCardWidth(handW, winH, wide, tablet) * CARD_RATIO * (handSel && (me.zones.hand.includes(handSel) || elsewhereIds.has(handSel)) && sheet.kind === 'none' && !(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked)) ? liftScale(tablet) : 1)) + 34 : undefined} watching={watching} onRailZone={(seat, zone) => setSheet({ kind: 'zone', zone, seat })} onRailCommander={(seat, iid) => setSheet({ kind: 'player', seat, read: iid })} onTap={rules ? onFieldTap : onBattlefieldTap} onLongPress={rules ? onFieldLongPress : focusCard} stackTokens={!!rules} ptFor={ptFor} sick={sick} kwFor={rules ? kwFor : undefined} typesFor={rules ? typesFor : undefined} onTucked={onTucked} onComingUp={rules ? () => setSheet({ kind: 'coming-up' }) : undefined} />
@@ -1354,7 +1358,8 @@ function Mat({
         const o = field.spots.get(id);
         if (!card || !o) return null;
         const attached = attachments.get(id) ?? [];
-        const land = !!oneTap && !card.faceDown && card.controller === SEAT && (o.piled && !card.isToken || /\bBasic\b.*\bLand\b/.test(shownDef(state, card)?.typeLine ?? ''));
+        // (One with something of its own on it, an earthbent Forest, opens instead: a creature is not spent by a stray tap.)
+        const land = !!oneTap && !card.faceDown && card.controller === SEAT && !(ptFor?.(id) && Object.values(card.counters).some(Boolean)) && (o.piled && !card.isToken || /\bBasic\b.*\bLand\b/.test(shownDef(state, card)?.typeLine ?? ''));
         return (
           <View key={id} style={[styles.slot, { left: o.x, top: o.y }, isPhased(id) && styles.phased, steps(id) && { top: o.y + peekDir * CARD_H * 0.2, zIndex: 5 }]} accessibilityLabel={isPhased(id) ? 'Phased out' : undefined}>
             {tucked[id] && state.cards[tucked[id]] ? (

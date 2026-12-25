@@ -1003,13 +1003,14 @@
       "shield": "Damage shield",
       "exileIfDies": "Exiled if it would die",
       "exileIfDiesHint": "instead of going to the graveyard",
-      "controlledBy": "Controlled by {{name}}",
       "controlHint": "a control effect",
       "copyForNow": "A copy for now",
       "copyHint": "it goes back to what it was",
       "stunCounter": "instead of untapping, one is removed",
       "shieldCounter": "the next damage or destruction removes one instead",
-      "finalityCounter": "exiled if it would die"
+      "finalityCounter": "exiled if it would die",
+      "yoursForNow": "Yours for now",
+      "theirsForNow": "{{name}}'s for now"
     },
     "copy": {
       "badge": "Copy",
@@ -2160,6 +2161,38 @@
         "sacrificeIt": "sacrifice it",
         "sacrifice": "sacrifice {{thing}}"
       }
+    },
+    "creatureNow": {
+      "creature": "creature {{pt}}",
+      "attacking": "attacking",
+      "canAttack": "can still attack",
+      "tapped": "tapped",
+      "yours": "{{name}} (yours)",
+      "theirs": "{{name}} ({{who}}'s)",
+      "chip": "{{pt}} creature: {{cause}}",
+      "chipShort": "Creature: {{cause}}",
+      "sizeChip": "{{pt}}: {{cause}}",
+      "also": "Also creatures",
+      "creatures": "Creatures"
+    },
+    "manaSheet": {
+      "title": "Mana",
+      "hint": "Tap a source: its mana floats until the step ends",
+      "none": "none",
+      "cantNow": "It has no mana ability it can use now.",
+      "empty": "No untapped mana sources.",
+      "lands": "Lands",
+      "creatures": "Creatures",
+      "artifacts": "Artifacts",
+      "other": "Other",
+      "upTo": "up to {{n}} of one colour",
+      "ofOne": "{{n}} of one colour",
+      "pays": "pays {{cost}} from floating mana",
+      "sacrificed": "sacrificed",
+      "sacrifice": "Sacrifice {{name}} for mana",
+      "sacrificeHint": "it goes to the graveyard",
+      "all": "All mana sources",
+      "done": "Done"
     }
   },
   "aiKeys": {
