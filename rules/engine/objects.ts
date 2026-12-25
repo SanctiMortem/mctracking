@@ -160,7 +160,7 @@ export function compare(a: number, op: Comparison, b: number): boolean {
 
 const HANDLED = new Set([
   'quantifier', 'count', 'types', 'anyTypes', 'notTypes', 'noun', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes',
-  'controller', 'owner', 'is', 'stat', 'stats', 'hasCounter', 'noCounters', 'lacksCounter', 'named', 'notThis', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
+  'controller', 'owner', 'is', 'stat', 'stats', 'hasCounter', 'noCounters', 'lacksCounter', 'named', 'notThis', 'notHost', 'notThat', 'hasKeyword', 'lacksKeyword', 'zone', 'anyOf',
   'colors', 'notColors', 'enteredThisTurn', 'controlledThisTurn', 'ofChosen', 'notOfChosen',
   // "a permanent or player": the object part is checked here; the player part by the caller.
   'orPlayer',
@@ -221,6 +221,10 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     default: break;
   }
   if (spec.notThis && obj.iid && obj.iid === p.sourceIid) return false;
+  if (spec.notHost) {
+    if (p.attachedTo === undefined) return dunno('what it is attached to');
+    if (obj.iid && obj.iid === p.attachedTo) return false;
+  }
   if (spec.targets) {
     if (!obj.targets) return dunno('what it targets');
     const want = spec.targets;

@@ -1160,12 +1160,6 @@
    "missing": "attack restriction during the extra combat"
   },
   {
-   "oracleId": "d9f01177-2237-475e-ad91-114bfae077ce",
-   "name": "Calix, Destiny's Hand",
-   "batch": "night2-001",
-   "missing": "exile until another target permanent leaves"
-  },
-  {
    "oracleId": "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
    "name": "Case of the Locked Hothouse",
    "batch": "night2-002",
@@ -1200,12 +1194,6 @@
    "name": "Goblin Welder",
    "batch": "night2-004",
    "missing": "second target in the first target's controller's graveyard; both-or-nothing simultaneous swap"
-  },
-  {
-   "oracleId": "9ea58595-fcb9-455c-9558-b6a3fb2b83c5",
-   "name": "Karmic Justice",
-   "batch": "night2-004",
-   "missing": "trigger on a permanent destroyed by an opponent's spell or ability"
   },
   {
    "oracleId": "2cb1c213-b3f2-4433-8f89-6a3b4c3d2795",
@@ -1244,12 +1232,6 @@
    "missing": "put a counter on the source as a cost; state trigger (603.8)"
   },
   {
-   "oracleId": "22fa2860-d746-4429-b7e3-3403bef27f7b",
-   "name": "Midnight Crusader Shuttle",
-   "batch": "night2-005",
-   "missing": "put a permanent already on the battlefield into the attack"
-  },
-  {
    "oracleId": "a806f4ee-f48a-46c3-8772-5aaabebe4c7e",
    "name": "Mindslaver",
    "batch": "night2-005",
@@ -1266,12 +1248,6 @@
    "name": "Scheming Silvertongue // Sign in Blood",
    "batch": "night2-007",
    "missing": "prepared"
-  },
-  {
-   "oracleId": "25443ea4-3177-4e29-a2b1-f3fee60b3205",
-   "name": "Secret Invasion",
-   "batch": "night2-007",
-   "missing": "target other than the enchanted creature"
   },
   {
    "oracleId": "605f719d-01f8-406c-9d4c-3f4992c6a69f",

@@ -6,7 +6,7 @@ Written by `rules/scripts/council.ts accept`; the data is `disputed.json`. Do no
 
 The two writers read the card differently and the rulings did not settle it. Pick A or B (or neither).
 
-## Blocked on vocabulary (234)
+## Blocked on vocabulary (223)
 
 The schema cannot describe these yet. Each line names what is missing; cards that share a gap are fixed together by extending `rules/behaviour/types.ts`.
 
@@ -99,7 +99,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Uro, Titan of Nature's Wrath** — escaped condition
 - **Ram Through** — excess damage redirected to controller
 - **Tree of Perdition** — exchange life total with a stat
-- **Calix, Destiny's Hand** — exile until another target permanent leaves
 - **Twinning Staff** — extra copy when a spell is copied
 - **Lae'zel, Vlaakith's Champion** — extra counters on your permanents or yourself
 - **Cloud, Midgar Mercenary** — extra trigger for own and attached Equipment's abilities
@@ -168,7 +167,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Commander's Plate** — protection from colours outside commander's identity
 - **Devoted Druid** — put a counter on itself as a cost
 - **Mazemind Tome** — put a counter on the source as a cost; state trigger (603.8)
-- **Midnight Crusader Shuttle** — put a permanent already on the battlefield into the attack
 - **The Ozolith** — put the counters a departed object had onto another
 - **Ojer Axonil, Deepest Might // Temple of Power** — raise damage to a minimum amount; condition on damage dealt by your sources this turn
 - **Crystalline Giant** — random counter kind from a list
@@ -212,13 +210,11 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Twinflame** — strive: extra cost per target beyond the first
 - **Bolas's Citadel** — structured alternative cost on casting from a zone (life equal to mana value)
 - **Smuggler's Surprise** — take cards from among the milled cards
-- **Secret Invasion** — target other than the enchanted creature
 - **Great Train Heist** — targeted player must be an opponent (conditional target restriction)
 - **Run Away Together** — targets controlled by different players
 - **Agadeem's Awakening // Agadeem, the Undercrypt** — targets with different mana values
 - **Not Dead After All** — token created attached to an object
 - **Kutzil, Malamet Exemplar** — trigger filtered by power above base power
-- **Karmic Justice** — trigger on a permanent destroyed by an opponent's spell or ability
 - **Archivist of Oghma** — trigger on a player searching their library
 - **Kaya's Ghostform** — trigger on being put into exile
 - **Forsaken Monument** — trigger on tapping for colourless mana

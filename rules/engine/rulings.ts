@@ -59,6 +59,7 @@ function variants(kind: string, types: string[] | null, me: ObjInfo & { iid: str
     case 'token_created': return others.map((o) => ({ kind: 'token_created', seat: o.controller, obj: { ...o, isToken: true } }));
     case 'attacks': return objs.map((obj) => ({ kind: 'attacks', obj, defender: obj.controller === 0 ? 1 : 0, alone: false }));
     case 'deals_combat_damage_to_player': return objs.map((source) => ({ kind: 'damage', source, combat: true, amount: 2, toSeat: source.controller === 0 ? 1 : 0 }));
+    case 'destroyed': return objs.flatMap((obj) => [0, 1].map((seat) => ({ kind: 'destroyed' as const, seat, obj })));
     case 'sacrifices': return objs.map((obj) => ({ kind: 'sacrificed' as const, seat: obj.controller, obj }));
     case 'tapped_for_mana': return objs.map((obj) => ({ kind: 'tapped' as const, obj: { ...obj, typeLine: types?.length ? obj.typeLine : 'Land' }, tapped: true, forMana: true }));
     case 'land_played': return others.map((o) => ({ kind: 'land_played' as const, seat: o.controller, obj: { ...o, typeLine: 'Land' } }));
@@ -116,6 +117,7 @@ function observed(kind: string, happened: GameEvent[], table: TableState, events
     case 'gains_life': return happened.some((e) => e.kind === 'life' && e.delta > 0);
     case 'loses_life': return happened.some((e) => e.kind === 'life' && e.delta < 0);
     case 'becomes_tapped': return events.some((e) => e.type === 'tap' && e.tapped === true);
+    case 'destroyed': return happened.some((e) => e.kind === 'destroyed');
     case 'sacrifices': return sacrificed;
     default: return null;
   }
