@@ -15,7 +15,7 @@ import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
-import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, newObjects, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
 import { covers } from './statics';
 import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
@@ -65,6 +65,17 @@ export interface Settled extends EngineView {
   notes: string[];
   /** Everything that happened, as game events, in order. */
   happened: GameEvent[];
+}
+
+/** The cards something in the overlay is tied to (a permission, "exiled with", "until …") that these events made new objects: moved to another zone, or exiled again from exile (400.7, 406.7). */
+function movedOn(before: TableState, after: TableState, events: TableEvent[], o: RulesOverlay): [moved: Set<string>, leftExile: Set<string>] {
+  const tied = new Set([...(o.mayPlay ?? []).flatMap((m) => m.iids), ...(o.mayPlaySpent ?? []).flatMap((m) => m.iids), ...Object.keys(o.exiledWith ?? {}), ...(o.delayed ?? []).flatMap((d) => d.objects)]);
+  const out = new Set<string>();
+  if (!tied.size || before.players === after.players) return [out, out];
+  const was = zones(before), is = zones(after);
+  for (const x of tied) if (was.get(x) !== is.get(x)) out.add(x);
+  for (const e of events) if (e.type === 'move') for (const x of e.iids) if (tied.has(x) && (e.to !== was.get(x) || e.to === 'exile')) out.add(x);
+  return [out, new Set([...out].filter((x) => was.get(x) === 'exile'))];
 }
 
 function zones(t: TableState): Map<string, ZoneId> {
@@ -788,7 +799,7 @@ export function settle(
     const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || e.kind === 'counter_placed'
       // 702.82a: what a permanent devoured as it entered was sacrificed (it left the battlefield, a creature died).
       || ((e.kind === 'leaves' || e.kind === 'sacrificed' || e.kind === 'dies' || e.kind === 'to_graveyard') && entry.some((x) => x.type === 'move' && !!x.sacrifice))), ...fishLife];
-    overlay = pruneOverlay(overlay, table);
+    overlay = pruneOverlay(newObjects(overlay, ...movedOn(before, table, replaced, overlay), out.overlay), table);
     const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     // 400.7: on the battlefield before, moved off and back in this batch (a flicker): a new object. Forgotten
     // before controllers are put in line, so a control effect on the old object doesn't pull the new one back.

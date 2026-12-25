@@ -730,6 +730,7 @@ class Live {
       if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
     }
     this.snap = { ...this.snap, overlay: s.overlay };
+    this.pruneAdventures();
     this.note(...s.notes, ...s.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.sayUnsure(s.unsure);
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
@@ -763,6 +764,14 @@ class Live {
     this.pushTriggers([...s.triggered, ...alsoTriggered]);
     if (!this.midResolution) this.sacrificeFinishedSagas();
     this.runPendingThen();
+  }
+
+  /** 716.3d: a card is "on an adventure" only while it stays in exile; one that left (`gone`: it is a spell now) is a new object (400.7). */
+  private pruneAdventures(gone?: string) {
+    const away = this.snap.adventures;
+    if (!away?.length) return;
+    const left = away.filter((x) => x !== gone && this.zoneOf(x) === 'exile');
+    if (left.length !== away.length) this.snap = { ...this.snap, adventures: left };
   }
 
   /**
@@ -2627,6 +2636,8 @@ class Live {
     // 702.94a: miracle isn't run by the engine (which card was drawn is hidden from the table): said as the card is cast
     // from the hand for its mana cost, the public moment the cheaper cast was passed over.
     if (!duringResolution && !cast.free && !cast.alt && (cast.from ?? 'hand') === 'hand') {
+    // 716.3d, 400.7: cast from there, it isn't "on an adventure" any more (nor if an effect exiles the spell again).
+    this.pruneAdventures(iid);
       const miracle = b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'miracle');
       if (miracle && miracle.kind === 'keyword') this.note(`${def.name}: the engine doesn't run miracle${miracle.param ? ` ${miracle.param}` : ''} — it is charged its mana cost here. If it was the first card you drew this turn, you may reveal it as you draw it and, when that trigger resolves, cast it for its miracle cost: to do that, undo this, pay the miracle cost yourself and cast it as paid by hand (702.94a)`);
     }
@@ -3846,7 +3857,7 @@ class Live {
     const warpedNow = top.kind !== 'spell' && /^delayed:.*:warp$/.test(top.source.oracleId ?? '') ? top.context?.iid : undefined;
     if (warpedNow && onFieldBefore.has(warpedNow) && this.zoneOf(warpedNow) === 'exile') {
       const owner = this.table.cards[warpedNow].owner;
-      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [warpedNow], seat: owner, mode: 'cast', until: 'permanent', by: owner, turn: this.table.turn, warped: true } }) };
+      this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [warpedNow], seat: owner, mode: 'cast', until: 'permanent', by: owner, turn: this.table.turn, warped: true, zone: 'exile' } }) };
       this.note(`${nameOfCard(this.table, warpedNow)}: exiled by warp — ${this.table.players[owner]?.name} may cast it from exile for its mana cost once this turn has ended (702.185a)`);
     }
     if (rebound && src && this.zoneOf(src) === 'exile') {
@@ -3863,7 +3874,7 @@ class Live {
       const owner = this.table.cards[src].owner;
       this.snap = { ...this.snap, adventures: [...(this.snap.adventures ?? []).filter((x) => this.zoneOf(x) === 'exile'), src] };
       const asLand = /\bLand\b/.test((halvesOf(srcDef)?.[0].typeLine ?? '').split(' — ')[0]);
-      if (owner !== top.controller) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [src], seat: top.controller, mode: asLand ? 'play' : 'cast', until: 'permanent', by: top.controller, turn: this.table.turn } }) };
+      if (owner !== top.controller) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play', grant: { iids: [src], seat: top.controller, mode: asLand ? 'play' : 'cast', until: 'permanent', by: top.controller, turn: this.table.turn, zone: 'exile' } }) };
       this.note(`${top.source.name}: ${srcDef?.name.split(' // ')[0]} is exiled on an adventure — ${this.table.players[top.controller]?.name} may ${asLand ? 'play it as a land' : 'cast it'} from exile later`);
     }
     // 508.4: tokens created attacking are put into combat (never declared: no attack triggers). Several
@@ -4165,6 +4176,7 @@ class Live {
     }
     this.snap = { ...this.snap, overlay: r.overlay, cleanupAgain: false, ...(r.advance.newTurn ? { casts: {} } : {}) };
     this.stack = r.stack;
+    this.pruneAdventures();
     for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // The costs whose sources were named with the answer: all tapped, then the whole paid at once (508.1h-j).
     const named = attackCosts.filter((p) => p.sources);
@@ -5263,7 +5275,7 @@ export function asInstruction(note: string): string {
 export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEvents' | 'tableEvents'>, source: string): string[] {
   const facedown = new Set(r.tableEvents.flatMap((e) => (e.type === 'move' && (e as { faceDown?: boolean }).faceDown ? e.iids : [])));
   // The real duration of the permission (Dragonhawk: "until your next end step"); only one that never ends reads "for as long as it stays exiled".
-  const until = (u: string) => (u === 'end_of_turn' ? 'this turn' : u === 'until_end_of_your_next_turn' ? 'until the end of their next turn' : u === 'end_of_your_next_turn' ? 'until the end of their next turn' : u === 'until_your_next_end_step' ? 'until their next end step' : u === 'until_your_next_turn' ? 'until their next turn' : u === 'this_combat' ? 'this combat' : u === 'rest_of_game' ? 'for the rest of the game' : u === 'while_source_on_battlefield' || u === 'while_you_control_source' ? `for as long as they control ${source}` : 'for as long as it stays exiled');
+  const until = (u: string, zone?: string) => (u === 'rest_of_game' && zone === 'exile' ? 'for as long as it stays exiled' : u === 'end_of_turn' ? 'this turn' : u === 'until_end_of_your_next_turn' ? 'until the end of their next turn' : u === 'end_of_your_next_turn' ? 'until the end of their next turn' : u === 'until_your_next_end_step' ? 'until their next end step' : u === 'until_your_next_turn' ? 'until their next turn' : u === 'this_combat' ? 'this combat' : u === 'rest_of_game' ? 'for the rest of the game' : u === 'while_source_on_battlefield' || u === 'while_you_control_source' ? `for as long as they control ${source}` : 'for as long as it stays exiled');
   return r.overlayEvents.flatMap((e) => {
     if (e.type !== 'may_play' || e.grant.byHand) return [];
     const g = e.grant;
@@ -5275,7 +5287,7 @@ export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEven
     const owner = table.cards[g.iids[0]]?.owner;
     const from = owner !== undefined && owner !== g.seat && table.players[owner] ? ` (${table.players[owner].name}'s card)` : '';
     const one = g.limit !== undefined && g.iids.length > 1 ? `one of ${cards}` : cards;
-    return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until))}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}`];
+    return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until), g.zone)}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}`];
   });
 }
 
