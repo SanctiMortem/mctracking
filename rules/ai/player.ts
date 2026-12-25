@@ -319,7 +319,7 @@ export class AiPlayer implements Opponent {
     const def = view.defs[c.defId];
     let v = def?.manaValue ?? 0;
     if (/\bCreature\b/.test(ch?.typeLine ?? frontType(def?.typeLine))) v += (ch?.power ?? 0) + (ch?.toughness ?? 0);
-    if (landCard(view, iid)) v = 0.5;
+    if (landCard(view, iid)) v = this.pretend === iid ? 2 + (ch?.power ?? 0) + (ch?.toughness ?? 0) : 0.5;
     if (c.isToken) v *= 0.6;
     if (c.commander) v += 8;
     return v;
@@ -356,11 +356,11 @@ export class AiPlayer implements Opponent {
         if (!makes || !poolTotal(makes)) return;
         const options = this.coloursOf(view, iid, a.effects);
         // A land with a {T} ability of its own besides mana (a utility land) is tapped for mana after the plain lands.
-        const utility = landCard(view, iid) && (this.hasTapUtility(b, c.faceIndex)
-          // (So is one that can make itself a creature: untapped, it may attack once the spells are cast.)
-          || !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects)));
+        const utility = landCard(view, iid) && this.hasTapUtility(b, c.faceIndex);
+        // (One that can make itself a creature is tapped after the mana rocks: untapped, it may attack once the spells are cast.)
+        const mayFight = landCard(view, iid) && !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects));
         const harmless = a.effects.every((e) => e.kind === 'add_mana');
-        mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: (landCard(view, iid) ? (utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + (harmless ? 0 : 0.25) + alive });
+        mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: (landCard(view, iid) ? (mayFight ? 1.3 : utility ? 0.5 : 0) : c.isToken || a.costs.some((x) => x.kind === 'sacrifice') ? 2 : 1) + (harmless ? 0 : 0.25) + alive });
       });
       if (!mine.length) continue;
       mine.sort((x, y) => x.rank - y.rank || x.index - y.index);
@@ -540,6 +540,14 @@ export class AiPlayer implements Opponent {
     //    for a spell first; once nothing is left to cast, step 5 uses them (main 1 or main 2).
     const early = this.activations(view, s, chars, false, 'noncreature', true);
     if (early) return early;
+    // (A land whose attack, once it is a creature, makes this combat lethal comes before any spell.)
+    if (view.step === 'main1') {
+      this.keepBack = new Set(this.myCreatures(view, chars).filter((i) => this.attackReady(view, chars, i)));
+      try {
+        const anim = this.activations(view, s, chars, false, 'lethal');
+        if (anim) return anim;
+      } finally { this.keepBack = new Set(); }
+    }
     // 3. The best spell it can pay for; 4. with none, Equipment, before combat.
     const cast = this.bestCast(view, s, chars);
     // (With an attack to pay for, "creatures can't attack you unless …", a spell it can't afford besides waits for main 2.)
@@ -637,20 +645,46 @@ export class AiPlayer implements Opponent {
 
   /**
    * Animate `iid` now? Only when, as the creature it becomes, it can attack this turn (untapped, under my control
-   * since the turn began or hasty) and the attack rule would send it: no untapped opposing creature that can block it
-   * kills it without dying, and it has power.
+   * since the turn began or hasty) and it is part of the attack that would be made with it on the board (attackOn's
+   * own rules, the land counted as worth more than the creature it is: it is a land too).
    */
-  private animateToAttack(view: TableState, chars: CharsOf, iid: string, e: Extract<Effect, { kind: 'becomes' }>): boolean {
+  private animateToAttack(view: TableState, chars: CharsOf, iid: string, e: Extract<Effect, { kind: 'becomes' }>, /** Only when the attack is lethal with it, and isn't without it. */ lethal = false): boolean {
     const c = view.cards[iid];
     if (!c || c.tapped || view.activeSeat !== this.seat) return false;
     const ev = this.ev(view);
     if (turnMeta(ev.table, ev.overlay, iid).sick && !(e.keywords ?? []).some((k) => /haste/i.test(k))) return false;
-    const p = typeof e.power === 'number' ? e.power : 0, t = typeof e.toughness === 'number' ? e.toughness : 0;
-    if (p <= 0 || this.attackTaxes(view, chars)) return false; // (its mana is what a tax on attacking would ask for)
-    const flying = (e.keywords ?? []).some((k) => /flying/i.test(k));
-    const blockers = this.opponentsCreatures(view, chars).filter((b) => !view.cards[b]?.tapped && (!flying || this.kw(chars, b, 'flying') || this.kw(chars, b, 'reach')));
-    // One opponent it can attack is enough.
-    return view.players.some((o) => o.seat !== this.seat && !o.lost && !blockers.some((b) => view.cards[b]?.controller === o.seat && (chars(b)?.power ?? 0) >= t && (chars(b)?.toughness ?? 0) > p));
+    const plus = (c.counters['+1/+1'] ?? 0) - (c.counters['-1/-1'] ?? 0);
+    const p = (typeof e.power === 'number' ? e.power : 0) + plus, t = (typeof e.toughness === 'number' ? e.toughness : 0) + plus;
+    if (p <= 0 || t <= 0 || this.attackTaxes(view, chars)) return false; // (its mana is what a tax on attacking would ask for)
+    const now = chars(iid);
+    if (!now) return false;
+    const as = { ...now, typeLine: `Creature ${now.typeLine}`, power: p, toughness: t, keywords: [...now.keywords, ...(e.keywords ?? []).map((k) => k.toLowerCase())] };
+    const board: CharsOf = (i) => (i === iid ? as : chars(i));
+    const others = this.myCreatures(view, chars).filter((i) => i !== iid && this.attackReady(view, chars, i));
+    const was = { at: this.attackAt, why: this.lastWhy };
+    this.pretend = iid;
+    try {
+      const plan = (among: string[]) => this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, board);
+      const goes = plan([iid, ...others]).includes(iid);
+      if (!lethal || !goes) return goes;
+      if (this.attackBest < 1000) return false;
+      plan(others);
+      return this.attackBest < 1000;
+    } finally { this.pretend = null; this.attackAt = was.at; this.lastWhy = was.why; }
+  }
+  /** The land being weighed as an attacker before it is animated (animateToAttack). */
+  private pretend: string | null = null;
+  /** A creature only until the turn ends (an animated land): it never blocks in the turns to come. */
+  private fleeting(view: TableState, iid: string): boolean {
+    return this.pretend === iid || (landCard(view, iid) && (snapOf(view)?.overlay.effects ?? []).some((x) => x.kind === 'becomes' && x.iid === iid && x.until === 'end_of_turn'));
+  }
+
+  /** The most X this ability's mana cost can be paid with (at least 1). */
+  private mostX(view: TableState, iid: string, mana: string): number {
+    const base = parseCost(mana);
+    let x = Math.max(1, this.available(view, iid) - (base.generic + Object.values(base.colored).reduce((n, v) => n + (v ?? 0), 0)));
+    while (x > 1 && this.payForAbility(view, iid, mana, x) === null) x--;
+    return x;
   }
 
   /** Damage from these effects to one thing they pick, when it is a known number (the most of them); null: none, or not known. */
@@ -1244,7 +1278,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Activated abilities worth using: equip in main 1; others once a turn. Never one the engine can't read. */
-  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'untapped_creatures' | 'animate', /** Leave the {T} abilities of mana sources for after casting. */ deferManaTaps = false): RulesAction | null {
+  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, equipOnly: boolean, only?: 'noncreature' | 'untapped_creatures' | 'animate' | 'lethal', /** Leave the {T} abilities of mana sources for after casting. */ deferManaTaps = false): RulesAction | null {
     const landCount = view.players[this.seat].zones.battlefield.filter((i) => landCard(view, i)).length;
     const ev = this.ev(view);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
@@ -1283,8 +1317,12 @@ export class AiPlayer implements Opponent {
         const isCreature = this.isCreature(chars, iid);
         // "This becomes a creature until end of turn": only in the 'animate' pass, and only to attack now.
         const animates = this.selfAnimation(a.effects);
-        if ((only === 'animate') !== !!animates) continue;
-        if (animates && (isCreature || !this.animateToAttack(view, chars, iid, animates))) continue;
+        if ((only === 'animate' || only === 'lethal') !== !!animates) continue;
+        if (animates) {
+          const cost = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
+          const x = /\{X\}/.test(cost) ? this.mostX(view, iid, cost) : 0;
+          if (isCreature || this.payForAbility(view, iid, cost, x) === null || !this.animateToAttack(view, chars, iid, x ? withX([animates], x)[0] as typeof animates : animates, only === 'lethal')) continue;
+        }
         if (only === 'noncreature' && isCreature) continue;
         if (only === 'untapped_creatures' && isCreature && a.costs.some((x) => x.kind === 'tap')) continue;
         const selfSac = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
@@ -1331,9 +1369,7 @@ export class AiPlayer implements Opponent {
         if (deferManaTaps && costTotal(parseCost(mana)) > 0 && !this.findsLand(a.effects) && !kindsA.includes('add_mana') && (!kindsA.includes('draw') || this.bestCast(view, s, chars))) continue;
         let x: number | undefined;
         if (/\{X\}/.test(mana)) {
-          const base = parseCost(mana);
-          x = Math.max(1, this.available(view, iid) - (base.generic + Object.values(base.colored).reduce((n, v) => n + (v ?? 0), 0)));
-          while (x > 1 && this.payForAbility(view, iid, mana, x) === null) x--;
+          x = this.mostX(view, iid, mana);
         }
         const pay = x === undefined ? plain : this.payForAbility(view, iid, mana, x);
         if (pay === null) continue;
@@ -1917,6 +1953,7 @@ export class AiPlayer implements Opponent {
     // Several opponents: the one the attack does most to (a player it finishes, then damage, more the lower their life).
     const best = plans.sort((a, b) => b.score - a.score)[0];
     this.attackAt = best.seat;
+    this.attackBest = best.score;
     this.lastWhy = opps.length > 1 && best.out.length ? `${best.why} at ${view.players[best.seat]?.name}` : best.why;
     return best.out;
   }
@@ -1924,6 +1961,8 @@ export class AiPlayer implements Opponent {
   /** Whom the last attack was planned against, and how much the plan being worked out does to that player. */
   private attackAt: SeatId | null = null;
   private attackScore = 0;
+  /** The same for the attack `attackers` settled on (1000: lethal). */
+  private attackBest = 0;
 
   /** The attack it would make on this opponent: their untapped creatures block, every opponent's creatures swing back. */
   private attackOn(view: TableState, q: Extract<Question, { kind: 'choose_objects' }>, chars: CharsOf, at: SeatId): string[] {
@@ -2031,7 +2070,7 @@ export class AiPlayer implements Opponent {
 
     // The swing back: their creatures (all untap) against my life, minus what stays home to block.
     const vigilant = (i: string) => this.kw(chars, i, 'vigilance');
-    const home = (attacking: string[]) => this.myCreatures(view, chars).filter((i) => !attacking.includes(i) || vigilant(i));
+    const home = (attacking: string[]) => this.myCreatures(view, chars).filter((i) => (!attacking.includes(i) || vigilant(i)) && !this.fleeting(view, i));
     // Each creature at home stops one of theirs it can block (flying needs flying or reach); trample gets past it.
     const crackBack = (attacking: string[]) => {
       const free = home(attacking);
@@ -2049,7 +2088,7 @@ export class AiPlayer implements Opponent {
       // Keep home the one that lowers the swing back most (then the toughest). When none does (they fly, it can't block
       // them), staying home saves nothing: it attacks.
       const now = crackBack(out);
-      const keep = [...out].filter((i) => !vigilant(i)).map((i) => ({ i, saves: now - crackBack(out.filter((x) => x !== i)) })).sort((a, b) => b.saves - a.saves || this.T(chars, b.i) - this.T(chars, a.i))[0];
+      const keep = [...out].filter((i) => !vigilant(i) && !this.fleeting(view, i)).map((i) => ({ i, saves: now - crackBack(out.filter((x) => x !== i)) })).sort((a, b) => b.saves - a.saves || this.T(chars, b.i) - this.T(chars, a.i))[0];
       if (!keep || (keep.saves <= 0 && crackBack(out.filter((i) => vigilant(i))) >= now)) break;
       out.splice(out.indexOf(keep.i), 1);
     }

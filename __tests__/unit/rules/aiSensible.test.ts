@@ -866,3 +866,33 @@ describe('PC-56: removal that works only on some targets ("if its mana value is 
     expect(decide(g, ai(g))?.kind).not.toBe('cast');
   });
 });
+
+describe('PC-57: a creature land attacks when the attack made with it is a good one', () => {
+  const animates = (g: LiveTable) => { const a = decide(g, ai(g)); return a?.kind === 'activate' && g.field('Vault Hollow').includes(a.iid); };
+  it('past a blocker that could kill it, when it makes the attack lethal; not at 40 life', () => {
+    for (const [life, yes] of [[4, true], [40, false]] as const) {
+      const g = withLife(scene([], ['Vault Hollow', 'Forest', 'Pup', 'Pup'], ['Colossus']), 1, life);
+      expect([life, animates(g)]).toEqual([life, yes]);
+    }
+  });
+  it('"{X}{G}: this becomes an X/X": with all the mana left, past a smaller blocker', () => {
+    const recs = { 'Hydra Den': rec('Hydra Den', [mana(['{G}']), act([{ kind: 'mana', mana: '{X}{G}' }], [{ kind: 'becomes', what: { quantifier: 'this' }, addTypes: ['creature'], power: 'X', toughness: 'X', duration: 'end_of_turn' } as never])]) };
+    const at = (forests: number) => scene([], ['Hydra Den', ...Array(forests).fill('Forest')], ['Pup'], { 'Hydra Den': ['Land', '', undefined, 0] }, recs);
+    const big = at(4), small = at(2);
+    expect(decide(big, ai(big))).toMatchObject({ kind: 'activate', iid: big.field('Hydra Den')[0], x: 3 });
+    expect(decide(small, ai(small))?.kind).not.toBe('activate');
+  });
+  it('before the spells when it makes the attack lethal', () => {
+    for (const [life, kind] of [[4, 'activate'], [40, 'cast']] as const) {
+      const g = withLife(scene(['Pup'], ['Vault Hollow', 'Forest', 'Forest', 'Pup'], []), 1, life);
+      expect(decide(g, ai(g))).toMatchObject({ kind });
+    }
+  });
+  it('a mana rock pays before it does', () => {
+    const recs = { Rock: rec('Rock', [mana(['{C}'])]) };
+    const g = scene(['Pup'], ['Vault Hollow', 'Forest', 'Rock'], [], { Rock: ['Artifact', '', undefined, 2, '{2}'] }, recs);
+    const a = decide(g, ai(g));
+    expect(a).toMatchObject({ kind: 'cast', iid: g.hand('Pup') });
+    expect(JSON.stringify(a)).not.toContain(g.field('Vault Hollow')[0]);
+  });
+});
