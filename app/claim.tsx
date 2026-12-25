@@ -6,10 +6,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useAuth } from '@clerk/clerk-expo';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/contexts/ThemeContext';
+import { useSeatClaims } from '@/hooks/useSeatClaims';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { apiFetch } from '@/services/api';
 import type { AppTheme } from '@/styles/themes/types';
@@ -19,13 +20,20 @@ type Preview = { player_id: string; name: string; host_name: string | null; matc
 type Taken = { player_id: string; matches: number };
 
 const KNOWN = [
-  'CLAIM_INVALID', 'CLAIM_EXPIRED', 'CLAIM_GONE', 'CLAIM_OWN_GUEST', 'CLAIM_SHARED_MATCH', 'ACTIVE_MATCH',
+  'CLAIM_INVALID', 'CLAIM_EXPIRED', 'CLAIM_GONE', 'CLAIM_OWN_GUEST', 'CLAIM_SHARED_MATCH', 'ACTIVE_MATCH', 'UNAVAILABLE',
 ];
 
 /** The code itself, also when the whole message was pasted. */
 const codeIn = (text: string) => text.match(/[A-Za-z0-9_-]{43}/)?.[0] ?? text.trim();
 
+/** The link in the message leads here too, so the Labs switch is asked here as well. */
 export default function ClaimScreen() {
+  const enabled = useSeatClaims();
+  if (enabled === null) return null;
+  return enabled ? <Claim /> : <Redirect href="/(tabs)" />;
+}
+
+function Claim() {
   const { t } = useTranslation();
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);

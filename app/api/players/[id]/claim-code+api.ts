@@ -5,11 +5,12 @@
  */
 import { getAuth } from '@/services/auth';
 import { getRouteParam } from '@/services/route-params';
-import { giveSeat } from '@/services/seatClaims';
+import { giveSeat, seatClaimsOn } from '@/services/seatClaims';
 
 export async function POST(req: Request) {
   const { userId } = await getAuth(req);
   if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!seatClaimsOn()) return refuse('UNAVAILABLE', 'Seat codes are not available on this server', 503);
 
   const id = getRouteParam(req, 'id');
   if (!id) return refuse('BAD_REQUEST', 'Missing id', 400);

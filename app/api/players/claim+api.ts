@@ -5,11 +5,12 @@
  * See services/seatClaims.ts.
  */
 import { getAuth } from '@/services/auth';
-import { previewSeat, takeSeat } from '@/services/seatClaims';
+import { previewSeat, seatClaimsOn, takeSeat } from '@/services/seatClaims';
 
 export async function POST(req: Request) {
   const { userId } = await getAuth(req);
   if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!seatClaimsOn()) return refuse('UNAVAILABLE', 'Seat codes are not available on this server', 503);
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const code = body?.code;

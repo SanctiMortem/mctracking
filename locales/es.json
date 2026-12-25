@@ -1883,7 +1883,13 @@
       "samePlayer": "ya elegiste una de este jugador",
       "mustTarget": "Hay que elegir su objetivo. No se puede cancelar.",
       "mustTargetNone": "Puedes no elegir ninguno. No se puede cancelar.",
-      "limit": {"most": "{{n}} o menos", "under": "menos de {{n}}", "least": "{{n}} o más", "above": "más de {{n}}", "exact": "exactamente {{n}}"},
+      "limit": {
+        "most": "{{n}} o menos",
+        "under": "menos de {{n}}",
+        "least": "{{n}} o más",
+        "above": "más de {{n}}",
+        "exact": "exactamente {{n}}"
+      },
       "cancelTargets": "Cancelar la jugada",
       "cancelTargetsHint": "no se lanza nada y recuperas tu maná",
       "pay": "Pagar {{cost}}",
@@ -4268,7 +4274,8 @@
       "CLAIM_OWN_GUEST": "A este jugador lo agregaste tú. Envía el código a la persona que corresponde.",
       "CLAIM_SHARED_MATCH": "Tú y este jugador estuvieron en la misma partida, así que no pueden ser la misma persona.",
       "ACTIVE_MATCH": "Este jugador está en una partida que sigue abierta. Termínala primero y vuelve a intentar.",
-      "other": "No funcionó. Revisa tu conexión e intenta de nuevo."
+      "other": "No funcionó. Revisa tu conexión e intenta de nuevo.",
+      "UNAVAILABLE": "Los códigos de lugar todavía no están disponibles."
     }
   },
   "errors": {

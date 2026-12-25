@@ -1883,7 +1883,13 @@
       "samePlayer": "one of this player's is picked already",
       "mustTarget": "Its target has to be chosen. It can't be taken back.",
       "mustTargetNone": "You may choose none. It can't be taken back.",
-      "limit": {"most": "{{n}} or less", "under": "less than {{n}}", "least": "{{n}} or more", "above": "more than {{n}}", "exact": "exactly {{n}}"},
+      "limit": {
+        "most": "{{n}} or less",
+        "under": "less than {{n}}",
+        "least": "{{n}} or more",
+        "above": "more than {{n}}",
+        "exact": "exactly {{n}}"
+      },
       "cancelTargets": "Take it back",
       "cancelTargetsHint": "nothing is cast, your mana returns",
       "pay": "Pay {{cost}}",
@@ -4277,7 +4283,8 @@
       "CLAIM_OWN_GUEST": "You added this player yourself. Send the code to the person it is for.",
       "CLAIM_SHARED_MATCH": "You and this player were in the same match, so you can't be the same person.",
       "ACTIVE_MATCH": "This player is in a match that is still open. Finish it first, then try again.",
-      "other": "It didn't work. Check your connection and try again."
+      "other": "It didn't work. Check your connection and try again.",
+      "UNAVAILABLE": "Seat codes are not available yet."
     }
   },
   "errors": {

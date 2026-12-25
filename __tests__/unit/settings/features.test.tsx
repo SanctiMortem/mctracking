@@ -50,7 +50,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import SettingsScreen from '@/app/settings';
 import { AI_CONSENT_VERSION, answerAiConsent, ensureAiConsent } from '@/services/aiConsent';
-import { forgetAiOnThisPhone } from '@/services/labs/aiKeys';
+import { forgetAiOnThisPhone, setSeatClaimsEnabled } from '@/services/labs/aiKeys';
 import { FEATURE_SWITCHES } from '@/services/featureSwitches';
 
 // The keys each switch used in Labs before 1.1.0 (services/labs/aiKeys.ts).
@@ -199,5 +199,17 @@ describe('Settings screen', () => {
     });
     expect(mockStore.has('labs_enabled')).toBe(false);
     expect(switchOf('settings.featureAi').props.value).toBe(false);
+  });
+});
+
+describe('"I have a seat code"', () => {
+  it('shows only while Labs > Claim your seat is on, also when it changes underneath', async () => {
+    render(<SettingsScreen />);
+    await act(async () => {});
+    expect(screen.queryByText('seat.settingsRow')).toBeNull();
+    await act(() => setSeatClaimsEnabled(true));
+    expect(screen.getByText('seat.settingsRow')).toBeTruthy();
+    await act(() => setSeatClaimsEnabled(false));
+    expect(screen.queryByText('seat.settingsRow')).toBeNull();
   });
 });

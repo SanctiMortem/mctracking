@@ -5,6 +5,7 @@ import { useAuth } from '@clerk/clerk-expo';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/contexts/ThemeContext';
+import { useSeatClaims } from '@/hooks/useSeatClaims';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { apiFetch } from '@/services/api';
 import type { AppTheme } from '@/styles/themes/types';
@@ -19,20 +20,21 @@ export function GiveSeat({ playerId, name }: { playerId: string; name: string })
   const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
   const [seat, setSeat] = useState<SeatCode | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'retry' | 'unavailable' | null>(null);
+  const enabled = useSeatClaims();
 
   const load = async () => {
     setOpen(true);
     setSeat(null);
-    setFailed(false);
+    setFailed(null);
     try {
       const token = await getToken();
       const res = await apiFetch<{ success: true; data: SeatCode }>(
         `/api/players/${playerId}/claim-code`, 'POST', {}, token ?? undefined,
       );
       setSeat(res.data);
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed((e as { code?: string }).code === 'UNAVAILABLE' ? 'unavailable' : 'retry');
     }
   };
   const share = async () => {
@@ -43,6 +45,8 @@ export function GiveSeat({ playerId, name }: { playerId: string; name: string })
       // Share sheet closed: nothing to do.
     }
   };
+
+  if (!enabled) return null;
 
   return (
     <>
@@ -69,6 +73,8 @@ export function GiveSeat({ playerId, name }: { playerId: string; name: string })
                 <Text style={styles.primaryText}>{t('seat.send')}</Text>
               </Pressable>
             </>
+          ) : failed === 'unavailable' ? (
+            <Text style={styles.body}>{t('seat.errors.UNAVAILABLE')}</Text>
           ) : failed ? (
             <Pressable style={styles.button} onPress={load} accessibilityRole="button">
               <Text style={styles.buttonText}>{t('seat.codeError')}</Text>

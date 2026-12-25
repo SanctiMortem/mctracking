@@ -19,6 +19,9 @@ import { db } from '@/services/db';
 import { isPlayerInActiveMatch } from '@/services/matches';
 import { getAccountPlayer, getOrCreateAccountPlayer, getPlayerById } from '@/services/players';
 
+/** Off unless the server says otherwise: with SEAT_CLAIMS unset both routes answer 503. */
+export const seatClaimsOn = () => process.env.SEAT_CLAIMS === 'on';
+
 export const CLAIM_DAYS = 7;
 const SIGNATURE_BYTES = 12;
 

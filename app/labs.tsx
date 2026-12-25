@@ -19,10 +19,12 @@ import {
   isRulesEngineEnabled,
   isAiOpponentEnabled,
   isNewSetupEnabled,
+  isSeatClaimsEnabled,
   isVirtualTableEnabled,
   setRulesEngineEnabled,
   setAiOpponentEnabled,
   setNewSetupEnabled,
+  setSeatClaimsEnabled,
   setVirtualTableEnabled,
 } from '@/services/labs/aiKeys';
 import { getCombatDamageDisplay, setCombatDamageDisplay } from '@/services/labs/combatDisplay';
@@ -168,6 +170,15 @@ export default function LabsScreen() {
   const onToggleNewSetup = useCallback((value: boolean) => {
     setNewSetup(value);
     setNewSetupEnabled(value).catch(() => setNewSetup(!value));
+  }, []);
+
+  const [seatClaims, setSeatClaims] = useState(false);
+  useEffect(() => {
+    isSeatClaimsEnabled().then(setSeatClaims);
+  }, []);
+  const onToggleSeatClaims = useCallback((value: boolean) => {
+    setSeatClaims(value);
+    setSeatClaimsEnabled(value).catch(() => setSeatClaims(!value));
   }, []);
 
   const [classicDamage, setClassicDamage] = useState(false);
@@ -317,6 +328,25 @@ export default function LabsScreen() {
               accessibilityLabel="New match setup"
               trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
               thumbColor={newSetup ? theme.colors.accent.primary : theme.colors.text.muted}
+            />
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.toggleRow}>
+            <View style={styles.toggleText}>
+              <Text style={styles.cardTitle}>Claim your seat</Text>
+              <Text style={styles.muted}>
+                Send a code from a guest's page; the person pastes it in Settings and that guest's games become theirs.
+                Both of you need this switch on. Taking a seat cannot be undone.
+              </Text>
+            </View>
+            <Switch
+              value={seatClaims}
+              onValueChange={onToggleSeatClaims}
+              accessibilityLabel="Claim your seat"
+              trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
+              thumbColor={seatClaims ? theme.colors.accent.primary : theme.colors.text.muted}
             />
           </View>
         </View>

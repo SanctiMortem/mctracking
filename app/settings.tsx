@@ -26,6 +26,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useAccountPlayer } from '@/contexts/AccountPlayerContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { DisplayFontId } from '@/contexts/ThemeContext';
+import { useSeatClaims } from '@/hooks/useSeatClaims';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { themeList } from '@/styles/themes';
 import type { ThemeId } from '@/styles/themes/types';
@@ -366,6 +367,8 @@ export default function SettingsScreen() {
     | { key: 'signout' }
     | { key: 'delete_account' };
 
+  const seatClaims = useSeatClaims();
+
   type Section = { title: string; data: SectionItem[] };
 
   const sections: Section[] = [
@@ -389,7 +392,7 @@ export default function SettingsScreen() {
       title: t('settings.account'),
       data: [
         { key: 'player_name' },
-        { key: 'claim_seat' },
+        ...(seatClaims ? [{ key: 'claim_seat' as const }] : []),
         { key: 'signout' },
         { key: 'delete_account' },
       ],
