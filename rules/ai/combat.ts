@@ -333,8 +333,9 @@ function attackScore(q: AttackAsk, who: Fighter[]) {
     const open = swingBack(all, home, q.me, q.them, q.canBlock, q.unseen ?? 0);
     if (open.lethal) back = open;
   }
-  // Their swing is not certain, and it opens them to my next one.
-  return { score: result.score - back.cost * (back.lethal ? 1 : back.dmg * 2 >= q.me.life ? 0.7 : Number(process.env.TIDE ?? 0.7)), result, back: { dmg: back.dmg, lethal: back.lethal } };
+  // Their swing is not certain, and it opens them to my next one: less so the more life there is to spare. (0.35 and 0.7
+  // are equally strong over 180 games; the lower one doesn't leave an attacker nobody can block at home at 40 life.)
+  return { score: result.score - back.cost * (back.lethal ? 1 : back.dmg * 2 >= q.me.life ? 0.7 : 0.35), result, back: { dmg: back.dmg, lethal: back.lethal } };
 }
 
 /** Their best attack at `me` with these blockers: all of it when it kills, else those that are good for them; what it costs me. */
