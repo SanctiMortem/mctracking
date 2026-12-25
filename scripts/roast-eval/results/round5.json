@@ -1,0 +1,205 @@
+[
+  {
+    "id": "01-path-swan-song-bird-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 52,
+        "fitting": 39,
+        "generic": 3,
+        "retelling": 10
+      },
+      "best_line": "Eso es que la grúa se lleve tu camioneta y te deje en la banqueta el pinito aromatizante.",
+      "worst_line": "Salomon se sintió millonario como veinte minutos de quincena.",
+      "specific": 9,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Rulo: 'Turno dos' for the first Yuriko trigger is not in the ground truth (minor, unverifiable)"
+      ]
+    },
+    "old": {
+      "funny": 8,
+      "images": 5,
+      "counts": {
+        "total": 58,
+        "fitting": 24,
+        "generic": 8,
+        "retelling": 26
+      },
+      "best_line": "Los ocho kobolds piden que conste que ellos votaron en contra.",
+      "worst_line": "Fue el combo más letal que armó en toda la noche y se lo aplicó solito.",
+      "specific": 9,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Faisan: 'Ocho turnos' is not in the ground truth (minor, unverifiable)"
+      ]
+    },
+    "winner": "new",
+    "why": "A keeps one running picture (the electricity bill) tied to the real reveal numbers and adds the tow truck/air freshener for the Bird; B is as funny in places (the kobolds' vote, the Bird's statement) but nearly half its sentences only retell plays."
+  },
+  {
+    "id": "02-ten-minute-turn-en.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 56,
+        "fitting": 37,
+        "generic": 3,
+        "retelling": 16
+      },
+      "best_line": "Dev ironed the parachute all the way down.",
+      "worst_line": "That's winning a staring contest against three people who were already asleep.",
+      "specific": 9,
+      "faithful": 8,
+      "limits": 10,
+      "errors": [
+        "Dev/Jordan: the table 'hearing' on whether Ghostly Prison could charge Jordan for attacking Maya is not in the ground truth"
+      ]
+    },
+    "old": {
+      "funny": 8,
+      "images": 4,
+      "counts": {
+        "total": 69,
+        "fitting": 22,
+        "generic": 9,
+        "retelling": 38
+      },
+      "best_line": "Aminatou controls fate. Fate asked if it could take its turn now.",
+      "worst_line": "That was the fortress. That was the masterwork.",
+      "specific": 9,
+      "faithful": 9,
+      "limits": 10,
+      "errors": [
+        "Priya: 'eight turns' is not in the ground truth (minor, unverifiable)"
+      ]
+    },
+    "winner": "new",
+    "why": "A's minibar bill with Phyrexian Arena as the resort fee pays off exactly on Jordan's one-life death, and the baby gate and parachute fit Dev; B has sharp punchlines but over half of it is retelling and it repeats the 10:50 joke. A's unsupported rules hearing is a small cost."
+  },
+  {
+    "id": "03-commander-damage-reset-argument-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 50,
+        "fitting": 35,
+        "generic": 2,
+        "retelling": 13
+      },
+      "best_line": "Y Beto se fue con seis de vida en la mano, preguntando si ahí aceptaban cambio.",
+      "worst_line": "Ganó el concurso de baile porque a los demás se les hizo tarde para el camión.",
+      "specific": 9,
+      "faithful": 8,
+      "limits": 10,
+      "errors": [
+        "Toño: the Incubadora award says 'Atla Palani en la mesa'; he never cast it"
+      ]
+    },
+    "old": {
+      "funny": 7,
+      "images": 4,
+      "counts": {
+        "total": 64,
+        "fitting": 25,
+        "generic": 7,
+        "retelling": 32
+      },
+      "best_line": "O sea que Beto gastó su removal en mandar a Rafiq por un café.",
+      "worst_line": "Bajó a Atla Palani a cuidar un nido vacío y se rindió sin que Rafiq le pusiera un dedo encima.",
+      "specific": 9,
+      "faithful": 6,
+      "limits": 10,
+      "errors": [
+        "Toño: says he put Atla Palani into play (set, verdict and award); he never cast Atla Palani or any spell",
+        "Toño/Lupita: 'cinco turnos' and 'turno cuatro' are not in the ground truth (minor)"
+      ]
+    },
+    "winner": "new",
+    "why": "B's corner-shop tab is an exact picture of commander damage that does not reset and it pays off at 28; A is more retelling and builds Toño's whole section on Atla Palani being in play, which never happened. B makes the same mistake only once, in an award."
+  },
+  {
+    "id": "04-counter-war-stolen-avenger-en.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 49,
+        "fitting": 33,
+        "generic": 1,
+        "retelling": 15
+      },
+      "best_line": "Alex threw the mower in the one dumpster Nico sleeps in, with a fruit basket on top.",
+      "worst_line": "All Sam had left was a Drake from Talrand, which is a smoke alarm that can't stop the fire but does play you a little song.",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 9,
+      "errors": []
+    },
+    "old": {
+      "funny": 8,
+      "images": 5,
+      "counts": {
+        "total": 67,
+        "fitting": 30,
+        "generic": 5,
+        "retelling": 32
+      },
+      "best_line": "Carmen only cast it. Alex raised it.",
+      "worst_line": "That was the offense. Two.",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 10,
+      "errors": []
+    },
+    "winner": "new",
+    "why": "Both are faithful. B's borrowed lawnmower follows the Avenger through theft, destruction, reanimation and the final Plants with fitting side pictures (glass door, fruit basket, car alarm); A has excellent one-liners but half its sentences explain the plays."
+  },
+  {
+    "id": "05-thin-free-life-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 43,
+        "fitting": 32,
+        "generic": 1,
+        "retelling": 10
+      },
+      "best_line": "Se estaba quemando la casa y a Regina le preocupaba que se despostillara una taza.",
+      "worst_line": "Es el que le echa porras al equipo contrario porque le gustó la tonada.",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 10,
+      "errors": []
+    },
+    "old": {
+      "funny": 7,
+      "images": 4,
+      "counts": {
+        "total": 64,
+        "fitting": 24,
+        "generic": 6,
+        "retelling": 34
+      },
+      "best_line": "Un mazo que se llama Ghalta Grandote, muerto a pellizcos, porque unos goblins iban entrando por la puerta.",
+      "worst_line": "El turno más largo de la noche y el primer lugar en irse a su casa.",
+      "specific": 8,
+      "faithful": 10,
+      "limits": 9,
+      "errors": []
+    },
+    "winner": "new",
+    "why": "B gives each player one exact picture (good china for the held Counterspell and Rift, water tank for Nacho's goblins, bouncy castle for the 6:52 Ghalta) and returns to the china for the ending; A repeats that Regina kept her cards and mostly retells."
+  }
+]

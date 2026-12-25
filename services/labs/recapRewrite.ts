@@ -1,100 +1,90 @@
 /**
- * LABS (M2) — "Rewrite the recap with the fixes": once the players corrected who did what, the
- * recap text (headline, paragraphs, key moments) is rewritten on this phone with the user's own
- * Claude key so it agrees with the corrected lines. Only the visible parts go in, so a hidden part
- * cannot come back; the transcript is not needed (it may already be deleted).
+ * LABS (M2) — the recap text brought in line with the players' fixes, on this phone with the
+ * user's own Claude key. Works on a draft and on a published recap, with or without a transcript.
  *
- * `buildRewriteMessage` / `parseRewrite` are pure (unit-tested); `runRecapRewrite` makes the call.
+ * Only the parts that contradict the fixed lines come back, each by its id, and they are stored as
+ * 'text' fixes over the original (services/recording/plays.ts): the rest of the recap cannot
+ * change, undo brings the old words back, and a hidden part (never sent) stays hidden.
+ *
+ * Pure and unit-tested; recapFixesRun.ts makes the call.
  */
-import { hasAiConsent } from '@/services/aiConsent';
-import { getAiKey } from '@/services/labs/aiKeys';
-import { type AnthropicMessage, type ReportFailure, callClaude } from '@/services/labs/statsReport';
-import type { ReportLanguage } from '@/services/labs/statsReportPrompt';
 import type { RoastLogLine } from '@/services/labs/roastPrompt';
+import type { ReportLanguage } from '@/services/labs/statsReportPrompt';
 import type { Narration } from '@/services/narration';
-import { playLine } from '@/services/recording/plays';
+import { type Correction, playLine } from '@/services/recording/plays';
 
 export const REWRITE_SCHEMA = {
   type: 'object',
   properties: {
-    headline: { type: 'string' },
-    narrative: { type: 'string' },
-    key_moments: { type: 'array', items: { type: 'string' } },
+    changes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { part: { type: 'string' }, text: { type: 'string' } },
+        required: ['part', 'text'],
+        additionalProperties: false,
+      },
+    },
   },
-  required: ['headline', 'narrative', 'key_moments'],
+  required: ['changes'],
   additionalProperties: false,
 } as const;
 
 export const REWRITE_SYSTEM_PROMPT = `You correct the recap of a Magic: The Gathering Commander game after the players fixed who did what.
 
-You get the current recap (headline, paragraphs, key moments), the list of what happened with the players' fixes, and the annotated log. The lines marked "fixed by a player" are the truth: wherever the recap disagrees with them (a play given to the wrong player, a token given to the wrong player, a card that was not played), change the recap so it agrees. Lines marked [uncertain] are not facts about who did them: do not name a player for them.
+You get the current recap split into parts, each with its id in brackets, the list of what happened with the players' fixes, and the annotated log. The lines marked "fixed by a player" are the truth: a part contradicts them when it gives a play to the wrong player, gives a token or other result to the wrong player, swaps who responded to whom, or tells something that did not happen. Lines marked [uncertain] are not facts about who did them: do not name a player for them.
 
-Rules:
-- Change as little as you can. Keep everything that does not conflict, keep the length, the order and the tone, keep the same winner.
-- Never add a play, card, number or outcome that is not in the input.
+Return in "changes" only the parts that contradict the fixed lines, with their id and their full new text. A part that agrees, or that only says less than the lines do, is not a contradiction: leave it out. If nothing contradicts them, return an empty list.
+
+Rules for a changed part:
+- Change as little as you can: keep every sentence that does not conflict, and the length, the order and the tone. Carry the fix through: a fixed line about what a card left behind also settles who used that card; and if the recap builds on the wrong claim later ("Salomon's Bird finished the job"), that part changes too. Never change who won.
+- Never add a play, card, number or outcome that is not in the input. When a fixed line gives a card only in words ("a hexproof spell"), use those words (translated if the recap is in the other language), do not name a card.
+- A key moment that did not happen at all gets the empty text "". Never empty a paragraph or the headline.
+- One part is one paragraph: no blank lines inside it.
 - Never quote anyone. No profanity, slurs or crude language. Game facts only: nothing about anyone's emotions or personal traits.
-- Card names stay in English. Write in the same language as the current recap.
-- "narrative" is the paragraphs separated by a blank line; at most six key moments, one line each.`;
+- Card names stay in English. Write in the same language as the current recap. Never mention that anything was corrected.`;
 
 export function buildRewriteMessage(narration: Narration, log: RoastLogLine[], language: ReportLanguage): string {
   const lines = [
     `If the recap's language is unclear, write in ${language === 'es' ? 'Spanish (Mexico)' : 'English'}.`,
     '',
     '# Current recap',
-    `Headline: ${narration.headline}`,
-    '',
-    ...narration.paragraphs.map((p) => p.text),
+    ...recapParts(narration).map((p) => `[${p.part}] ${p.text}`),
   ];
-  if (narration.moments.length) lines.push('', '# Key moments', ...narration.moments.map((m) => `- ${m.text}`));
   const plays = narration.plays ?? [];
   if (plays.length) lines.push('', '# What happened (the players fixed the marked lines)', ...plays.map((p) => `- ${playLine(p)}`));
   if (log.length) lines.push('', '# Annotated log', ...log.map((l) => `- ${l.description} — ${l.cause}`));
   return lines.join('\n');
 }
 
-export type Rewrite = { headline: string; narrative: string; key_moments: string[] };
+/** The visible recap text by part id, as the 'text' fixes name them. */
+export function recapParts(narration: Pick<Narration, 'headline' | 'paragraphs' | 'moments'>): { part: string; text: string }[] {
+  return [
+    { part: 'headline', text: narration.headline },
+    ...narration.paragraphs.map((p) => ({ part: `paragraph:${p.id}`, text: p.text })),
+    ...narration.moments.map((m) => ({ part: `moment:${m.id}`, text: m.text })),
+  ];
+}
 
-export function parseRewrite(text: string): Rewrite | null {
+export type TextFix = Pick<Correction, 'kind' | 'target' | 'patch'>;
+
+/** The model's JSON → the text fixes to store. Unknown parts and parts left as they were are dropped. Null = unreadable. */
+export function parseRewrite(text: string, narration: Pick<Narration, 'headline' | 'paragraphs' | 'moments'>): TextFix[] | null {
+  let changes: unknown;
   try {
-    const a = JSON.parse(text) as Record<string, unknown>;
-    if (typeof a.headline !== 'string' || !a.headline.trim() || typeof a.narrative !== 'string' || !a.narrative.trim()) return null;
-    const km = Array.isArray(a.key_moments) ? a.key_moments.filter((k): k is string => typeof k === 'string' && !!k.trim()) : [];
-    return { headline: a.headline.trim(), narrative: a.narrative.trim(), key_moments: km.slice(0, 6).map((k) => k.trim()) };
+    changes = (JSON.parse(text) as { changes?: unknown })?.changes;
   } catch {
     return null;
   }
-}
-
-export type RewriteOutcome = { ok: true; rewrite: Rewrite } | { ok: false; reason: ReportFailure };
-
-export async function runRecapRewrite(narration: Narration, log: RoastLogLine[], language: ReportLanguage): Promise<RewriteOutcome> {
-  if (!(await hasAiConsent())) return { ok: false, reason: 'no_consent' };
-  const key = await getAiKey('anthropic');
-  if (!key) return { ok: false, reason: 'no_key' };
-  let res: Response;
-  try {
-    res = await callClaude(key, {
-      system: REWRITE_SYSTEM_PROMPT,
-      user: buildRewriteMessage(narration, log, language),
-      schema: REWRITE_SCHEMA,
-      effort: 'low',
-      maxTokens: 6000,
-    });
-  } catch {
-    return { ok: false, reason: 'network' };
+  if (!Array.isArray(changes)) return null;
+  const now = new Map(recapParts(narration).map((p) => [p.part, p.text]));
+  const out = new Map<string, TextFix>();
+  for (const c of changes as { part?: unknown; text?: unknown }[]) {
+    if (typeof c?.part !== 'string' || typeof c.text !== 'string') continue;
+    const part = c.part.replace(/^\[|\]$/g, '');
+    const next = c.text.replace(/\s*\n\s*/g, ' ').trim();
+    if (!now.has(part) || next === now.get(part) || (!next && !part.startsWith('moment'))) continue;
+    out.set(part, { kind: 'text', target: part, patch: { text: next } });
   }
-  if (res.status === 401 || res.status === 403) return { ok: false, reason: 'key_rejected' };
-  if (res.status === 429) return { ok: false, reason: 'rate_limited' };
-  if (!res.ok) return { ok: false, reason: res.status >= 500 ? 'network' : 'bad_answer' };
-  let message: AnthropicMessage;
-  try {
-    message = (await res.json()) as AnthropicMessage;
-  } catch {
-    return { ok: false, reason: 'bad_answer' };
-  }
-  if (message.stop_reason === 'refusal') return { ok: false, reason: 'declined' };
-  if (message.stop_reason === 'max_tokens') return { ok: false, reason: 'cut_off' };
-  const text = message.content?.find((b) => b.type === 'text')?.text;
-  const parsed = text ? parseRewrite(text) : null;
-  return parsed ? { ok: true, rewrite: parsed } : { ok: false, reason: 'bad_answer' };
+  return [...out.values()];
 }

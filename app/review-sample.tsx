@@ -30,6 +30,9 @@ const READ_ONLY: NarrationReview = {
   correct: noop,
   undoCorrection: noop,
   rewrite: noop,
+  understand: async () => ({ error: '' }),
+  acceptTell: async () => ({ error: '' }),
+  derive: noop,
   notice: null,
 };
 

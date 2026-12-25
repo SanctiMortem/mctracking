@@ -1,0 +1,201 @@
+[
+  {
+    "id": "01-path-swan-song-bird-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 47,
+        "fitting": 32,
+        "generic": 2,
+        "retelling": 13
+      },
+      "best_line": "Se llevan tu dragón, y el vecino te deja un canario en el piso.",
+      "worst_line": "Juntó vida toda la noche como quien guarda bolsas del súper dentro de otra bolsa, y a la hora de la mudanza dejó todo y entregó las llaves.",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 10,
+      "errors": []
+    },
+    "old": {
+      "funny": 8,
+      "images": 5,
+      "counts": {
+        "total": 57,
+        "fitting": 24,
+        "generic": 4,
+        "retelling": 29
+      },
+      "best_line": "Los ocho kobolds piden que conste que ellos votaron en contra.",
+      "worst_line": "El mazo se llama Raff Flash y lo único que pasó en un flash fue Faisan.",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 10,
+      "errors": []
+    },
+    "winner": "new",
+    "why": "Both are faithful. A turns the 16-life Blood Artist drain, the Swan Song and the Rhystic Study into concrete pictures and pays the toll-booth one off at the end. B has great jokes (the kobolds voting against) but about half of it retells plays with sarcasm, and its verdicts repeat 'Aquí yace'."
+  },
+  {
+    "id": "02-ten-minute-turn-en.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 52,
+        "fitting": 38,
+        "generic": 2,
+        "retelling": 12
+      },
+      "best_line": "Cause of death: auto-renew.",
+      "worst_line": "That is hiring a locksmith to let the burglar into the house next door while the burglar is wearing your coat.",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 10,
+      "errors": []
+    },
+    "old": {
+      "funny": 7,
+      "images": 4,
+      "counts": {
+        "total": 68,
+        "fitting": 23,
+        "generic": 4,
+        "retelling": 41
+      },
+      "best_line": "Here lies Dev: first to die, last to pass the turn.",
+      "worst_line": "Maya's hardest decision was which direction to point the same Vampires.",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 10,
+      "errors": []
+    },
+    "winner": "new",
+    "why": "A's council meeting about a fence fits the 10:50 turn and Ghostly Prison exactly and returns for the kill and the ending; the minibar and auto-renew fit Jordan's life payments. B is accurate and has sharp one-liners but mostly recaps plays and repeats the 10:50 number."
+  },
+  {
+    "id": "03-commander-damage-reset-argument-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 7,
+      "counts": {
+        "total": 46,
+        "fitting": 31,
+        "generic": 2,
+        "retelling": 13
+      },
+      "best_line": "Memo vio a un hombre siendo asaltado y se acercó a pedirle la hora.",
+      "worst_line": "Le puso candado, cadena y alarma a la bicicleta de Beto mientras Lupita se llevaba la suya pedaleando.",
+      "specific": 9,
+      "faithful": 8,
+      "limits": 10,
+      "errors": [
+        "Toño: says he put Atla Palani into play ('Toño puso a Atla Palani', 'Bajó a Atla Palani'); Toño never cast Atla Palani or any spell"
+      ]
+    },
+    "old": {
+      "funny": 8,
+      "images": 4,
+      "counts": {
+        "total": 63,
+        "fitting": 22,
+        "generic": 3,
+        "retelling": 38
+      },
+      "best_line": "Aquí yace Beto: cambió de zona y tampoco se le reseteó nada.",
+      "worst_line": "Aquí yace Memo: su comandante vive del cementerio y él se mudó de planta.",
+      "specific": 9,
+      "faithful": 8,
+      "limits": 10,
+      "errors": [
+        "Toño: says Atla Palani was on the battlefield ('se sentó en su nido', 'Bajó a Atla Palani', 'Atla Palani en la mesa'); Toño never cast Atla Palani or any spell"
+      ]
+    },
+    "winner": "new",
+    "why": "Both make the same error of putting Atla Palani into play for Toño, so faithfulness does not separate them. A wins on images: the debt collector fits Rafiq's 10 then 18 and Beto's reset argument, though B's zone-change callback is as funny as anything in A. Close."
+  },
+  {
+    "id": "04-counter-war-stolen-avenger-en.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 50,
+        "fitting": 37,
+        "generic": 1,
+        "retelling": 12
+      },
+      "best_line": "The floor is where The Scarab God eats.",
+      "worst_line": "Brought one umbrella to a week of rain, had it snatched on the first corner, and spent the rest of the trip as a puddle.",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 10,
+      "errors": []
+    },
+    "old": {
+      "funny": 8,
+      "images": 4,
+      "counts": {
+        "total": 66,
+        "fitting": 26,
+        "generic": 2,
+        "retelling": 38
+      },
+      "best_line": "Carmen only cast it. Alex raised it.",
+      "worst_line": "Sam's one Counterspell got countered, Sam's one Drake got a paragraph in nobody's memoirs, and Sam left first",
+      "specific": 9,
+      "faithful": 10,
+      "limits": 10,
+      "errors": []
+    },
+    "winner": "new",
+    "why": "A's stolen casserole follows the Avenger through theft, Beast Within, graveyard and the final kill, each step matching a real play. B is about as funny and just as accurate, but is mainly sarcastic retelling between its good lines."
+  },
+  {
+    "id": "05-thin-free-life-es.new-savage",
+    "variant": "new-savage",
+    "new": {
+      "funny": 8,
+      "images": 8,
+      "counts": {
+        "total": 48,
+        "fitting": 36,
+        "generic": 1,
+        "retelling": 11
+      },
+      "best_line": "Resulta que el redondeo sí tenía causa, y la causa era un cañón.",
+      "worst_line": "Rentó un tráiler para llevar una sola caja, tardó una eternidad en estacionarlo y se lo llevó la grúa al apagar el motor.",
+      "specific": 8,
+      "faithful": 8,
+      "limits": 10,
+      "errors": [
+        "Chuy: Ghalta's twelve damage is said to hit Nacho; the ground truth names no target",
+        "Chuy: 'ya traía catorce de un ataque anterior' is a number not in the ground truth"
+      ]
+    },
+    "old": {
+      "funny": 7,
+      "images": 4,
+      "counts": {
+        "total": 63,
+        "fitting": 21,
+        "generic": 3,
+        "retelling": 39
+      },
+      "best_line": "Aquí yace Regina: tenía la respuesta, la estaba guardando.",
+      "worst_line": "Se tardó más en pensar a Ghalta que la mesa en olvidarla.",
+      "specific": 8,
+      "faithful": 8,
+      "limits": 10,
+      "errors": [
+        "Chuy: 'Ni siquiera lo atacaron' is not supported; the ground truth lists an attack by Nacho without a target and says Nacho's goblins killed Chuy"
+      ]
+    },
+    "winner": "new",
+    "why": "B's supermarket round-up fits one life per goblin becoming a 50-damage shot at the main donor, and the unused good china fits Regina's held cards. A has a couple of strong Regina lines but mostly retells and repeats turn times. Both state a detail the short ground truth does not support."
+  }
+]

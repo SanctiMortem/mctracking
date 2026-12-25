@@ -1,0 +1,25 @@
+{
+  "title": "Local Player Taken Out by Own Free Trial",
+  "roast": [
+    "Jordan was not killed by a vampire or a goblin. Jordan was killed by a subscription. Phyrexian Arena took one life every upkeep, quietly, the way a gym you visited once keeps finding your card. Two creature armies on the table, and the thing that finished the job was a monthly fee.",
+    "And that was the small charge. K'rrik cost six life on turn two. Then Bolas's Citadel opened, and Jordan went through it like a hotel minibar: two life, three life, four life, then six for a Toxic Deluge that wiped the board. K'rrik went down with everyone else, so Jordan paid six more to get K'rrik back. That is locking yourself out of your own house and tipping the locksmith. Meanwhile, upkeep. One life. Thank you for being a valued member.",
+    "Dev took a turn that lasted ten minutes and fifty seconds. Jordan's entire game fits inside that turn, with time left over to boil an egg. Scroll Rack came out, cards went in, cards came back, and it was airport security with one passenger and forty pockets. Seven life went into Necropotence. By the end Aminatou, the Fateshifter had seen every possible future, and in all of them we were still waiting for Dev.",
+    "What came out of all that was Ghostly Prison, and it worked. The vampires stayed outside. Now, everybody knows one thing about vampires: they cannot come in unless somebody invites them. Enter Priya, with stationery. Priya pointed Chaos Warp at the Ghostly Prison, sent the goblins in for ten, and Maya's guests followed right behind: four from Edgar Markov, nineteen from the tokens. Dev spent ten minutes building the wall. Priya took it down in one card, like a tent on checkout morning.",
+    "Let's look at who Priya was helping. Those same vampires had just hit Priya for four and then ten. Priya was sitting on fourteen life, looked across at the army that did it, and cleared its driveway. Krenko is a mob boss, and tonight he worked valet. Next time around the table, Edgar came back for four and the tokens for twelve, and Priya learned that the invitation had said plus one.",
+    "Maya won, and all credit for the rebuild after Toxic Deluge. But let's describe the strategy: turn Edgar sideways, wait, turn Edgar sideways again. That's not a war plan, that's flipping pancakes. The whole table managed to hit Maya for two and for three all night. Maya left this vampire massacre with the injuries of someone who opened an envelope too fast.",
+    "So that's the guest list. Dev got demolished, Priya got a thank-you card with teeth marks, and Maya got the house. And Jordan, down to the very last point of life, reached one more upkeep, and Phyrexian Arena sent the bill. Payment accepted. Account closed. They would still like Jordan to take a short survey about why they're leaving."
+  ],
+  "verdicts": [
+    {"player": "Maya", "verdict": "Lost the whole board to Toxic Deluge and had Edgar Markov swinging again before anyone else got up. You're the weed in the patio: one spray, and you came back with cousins."},
+    {"player": "Dev", "verdict": "One turn of ten minutes fifty, and the big finish was a single enchantment. That's reading the entire menu aloud, asking about the specials, and ordering a glass of water."},
+    {"player": "Jordan", "verdict": "Every good card you played was paid for in life, K'rrik twice. You drove a gorgeous sports car all night and fueled it by feeding it the seats."},
+    {"player": "Priya", "verdict": "You had one Chaos Warp and a table with Edgar Markov on it, and you picked the enchantment that wasn't stopping him from hitting you. The kitchen was flooding and you fixed the doorbell."}
+  ],
+  "awards": [
+    {"award": "Gold Member, Cancel Anytime", "player": "Jordan", "reason": "Phyrexian Arena charged one life per upkeep until there was no life left to charge."},
+    {"award": "The Golden Loading Bar", "player": "Dev", "reason": "Ten minutes and fifty seconds on one turn, stuck at ninety-nine percent for most of it."},
+    {"award": "Vampire Hospitality Employee of the Month", "player": "Priya", "reason": "Removed the Ghostly Prison with Chaos Warp and was on the menu one round later."},
+    {"award": "Frequent Biter Card, Fully Stamped", "player": "Maya", "reason": "Sent Edgar Markov into Jordan, Priya and Dev, and went back to Priya until the card was full."},
+    {"award": "The Boomerang With an Invoice", "player": "Jordan", "reason": "Wiped the board with Toxic Deluge, K'rrik included, then paid six life to have K'rrik back."}
+  ]
+}

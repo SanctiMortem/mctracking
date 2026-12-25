@@ -48,6 +48,33 @@ export async function savePlays(matchId: string, raw: unknown[], seatNames: stri
   }, undefined);
 }
 
+/**
+ * Lines read out of an older recap's text ("Break the recap into lines"). Only when the match has
+ * none yet, in one statement, so two phones cannot overwrite each other. The players' fixes stay.
+ */
+export async function saveDerivedPlays(matchId: string, raw: unknown[], seatNames: string[]): Promise<'saved' | 'exists' | 'off'> {
+  const plays = sanitizePlays(raw, seatNames, null).map((p) => ({ ...p, source: 'recap' as const, quote: null, speaker: null, actor_is_speaker: false }));
+  return orOff<'saved' | 'exists' | 'off'>(async () => {
+    const rows = await db
+      .insert(narrationPlays)
+      .values({ matchId, plays })
+      .onConflictDoUpdate({
+        target: narrationPlays.matchId,
+        set: { plays, createdAt: new Date() },
+        setWhere: sql`jsonb_array_length(${narrationPlays.plays}) = 0`,
+      })
+      .returning({ id: narrationPlays.id });
+    return rows.length ? 'saved' : 'exists';
+  }, 'off');
+}
+
+/** A whole new recap text replaced the one these edits were for. */
+export async function deleteTextEdits(matchId: string): Promise<void> {
+  await orOff(async () => {
+    await db.delete(narrationCorrections).where(and(eq(narrationCorrections.matchId, matchId), eq(narrationCorrections.kind, 'text')));
+  }, undefined);
+}
+
 export type StoredPlays = { available: boolean; plays: Play[]; corrections: Correction[] };
 
 export async function loadPlays(matchId: string, seatNames: string[]): Promise<StoredPlays> {
@@ -94,16 +121,18 @@ export async function insertCorrections(
   }, false);
 }
 
-/** "Undo my last fix": everything the caller's newest tap stored (the line + "that voice is X"). */
-export async function undoLastCorrection(matchId: string, userId: string): Promise<void> {
-  await orOff(async () => {
-    await db.execute(sql`
+/** "Undo my last fix": everything the caller's newest tap stored. Returns the kinds it took back. */
+export async function undoLastCorrection(matchId: string, userId: string): Promise<string[]> {
+  return orOff(async () => {
+    const res = await db.execute(sql`
       DELETE FROM narration_corrections
       WHERE match_id = ${matchId} AND created_by = ${userId} AND created_at = (
         SELECT max(created_at) FROM narration_corrections WHERE match_id = ${matchId} AND created_by = ${userId}
       )
+      RETURNING kind
     `);
-  }, undefined);
+    return (res.rows as { kind: string }[]).map((r) => r.kind);
+  }, []);
 }
 
 /** The stored plays as written (support deletion, publish scrub). */

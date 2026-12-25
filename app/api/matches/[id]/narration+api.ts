@@ -10,9 +10,11 @@
  *             { action: 'approve' | 'unapprove' }
  *             { action: 'publish' }          M2: the recording player, 24 h after the draft
  *             { action: 'report', kind, key }  M2 (R-A4): tell the developer; no text sent
- *             { action: 'correct', correction }  fix a fact (overlay; services/recording/plays.ts)
+ *             { action: 'correct', correction }  fix facts and recap text (overlay; services/recording/plays.ts),
+ *                                                one or a list; works on a published recap
+ *             { action: 'derive', plays }        lines read out of an older recap that has none
  *             { action: 'undo_correction' }      undo my last fix
- *             { action: 'rewrite', headline, narrative, key_moments }  recap rewritten from the fixes (draft)
+ *             { action: 'rewrite', headline, narrative, key_moments }  older app versions only (draft)
  *             { action: 'rulings', rulings: [{ id, question, ruling }] }  what the rules say per debate
  *   PUT   → M2: the recording player's phone stores the draft it just wrote
  *           with its own Claude key (replaces an earlier draft; JSON only)
@@ -28,6 +30,7 @@ import {
   correctNarration,
   publishNarrationEarly,
   rewriteNarrationText,
+  saveLinesFromRecap,
   saveRulings,
   undoNarrationCorrection,
   reportNarrationPart,
@@ -63,7 +66,7 @@ export async function POST(req: Request) {
   const id = getRouteParam(req, 'id');
   if (!id) return Response.json({ error: 'BAD_REQUEST', message: 'Missing id' }, { status: 400 });
 
-  let body: { action?: unknown; kind?: unknown; key?: unknown; correction?: unknown; headline?: unknown; narrative?: unknown; key_moments?: unknown; rulings?: unknown };
+  let body: { action?: unknown; kind?: unknown; key?: unknown; correction?: unknown; plays?: unknown; headline?: unknown; narrative?: unknown; key_moments?: unknown; rulings?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -91,9 +94,11 @@ export async function POST(req: Request) {
       return narrationWriteResponse(await unflagMyNarrationParts(userId, id));
     case 'publish':
       return narrationWriteResponse(await publishNarrationEarly(userId, id));
-    // Fix a fact of the recap (docs/ROAST_ACCURACY_DEC24.md): one correction or a list of up to 4.
+    // Fix a fact of the recap (docs/ROAST_ACCURACY_DEC24.md): one correction or a list.
     case 'correct':
       return narrationWriteResponse(await correctNarration(userId, id, body.correction));
+    case 'derive':
+      return narrationWriteResponse(await saveLinesFromRecap(userId, id, body.plays));
     case 'undo_correction':
       return narrationWriteResponse(await undoNarrationCorrection(userId, id));
     // What the rules say about the debates, checked on a phone against /api/rules/lookup.
