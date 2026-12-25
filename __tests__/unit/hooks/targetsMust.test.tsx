@@ -57,7 +57,7 @@ it('a limit on total power: the running total, a card that would go over is refu
 });
 it('different names: the second of a name is greyed once the first is picked', () => {
   const { rules } = show((t) => ({ kind: 'choose_objects', seat: 0, among: creatures(t), min: 0, max: 3, distinct: { by: 'name', of: Object.fromEntries(creatures(t).map((i) => [i, t.t.defs[t.t.cards[i].defId].name])) }, text: 'Gabo: choose' }), { kind: 'resolve', itemId: 's1' });
-  const bears = () => screen.getAllByRole('button', { name: /^Bear/ });
+  const bears = () => screen.getAllByRole('button', { name: 'Bear' }).filter((b) => b.props.accessibilityState?.selected !== undefined); // (not the large picture of the picked one)
   fireEvent.press(bears()[0]);
   expect(bears()[1].props.accessibilityState.disabled).toBe(true);
   fireEvent.press(bears()[1]);
