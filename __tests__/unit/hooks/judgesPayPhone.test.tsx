@@ -22,6 +22,9 @@ import es from '@/locales/es.json';
 import { buildCatalog, type CouncilRecords } from '@/rules/engine/catalog';
 import { snapshotOf, swapActionSeats, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
 import { rulesPlug } from '@/rules/engine/server';
+import i18n from 'i18next';
+import { Text } from 'react-native';
+
 import RECORDS from '@/rules/data/records.json';
 import type { Question } from '@/rules/stack/resolve';
 
@@ -72,12 +75,28 @@ it('pay-01 phone: the question says what is paid and why; paying taps the Forest
   expect(t.q()?.kind).toBe('pay');
   const before = t.hand();
   t.show();
-  expect(screen.getByText('Pay {G} to draw a card?')).toBeTruthy();
+  expect(screen.getByLabelText('Pay {G} to draw a card?')).toBeTruthy();
   expect(screen.queryByText(/anyway/)).toBeNull();
   fireEvent.press(screen.getByLabelText('Pay {G}: tap Forest'));
   expect([t.hand(), t.tapped(t.land), t.q()]).toEqual([before + 1, true, undefined]);
   act(() => { t.g().undo(); });
   expect([t.hand(), t.tapped(t.land), t.q()?.kind]).toEqual([before, false, 'pay']);
+});
+
+it('pay-01 phone, in Spanish: the question, the lands and every row are in Spanish; card names stay', async () => {
+  await i18n.init({ lng: 'es', resources: { es: { translation: es } }, interpolation: { escapeValue: false } });
+  try {
+    const t = phone(['Forest', 'Island']);
+    t.show();
+    expect(screen.getByLabelText('¿Pagar {G} para robar una carta?')).toBeTruthy();
+    expect(screen.getByText('1 en uso  −')).toBeTruthy();
+    expect(screen.getByLabelText('Forest: 0 de 1 enderezadas, 1 en uso')).toBeTruthy();
+    expect(screen.getByText('Lo hago a mano')).toBeTruthy();
+    const words = screen.UNSAFE_getAllByType(Text).flatMap((x) => (typeof x.props.children === 'string' ? [x.props.children] : []));
+    expect(words.filter((w) => /\b(pay|used|which|colour|skip|engine|untapped|tap)\b/i.test(w))).toEqual([]);
+    fireEvent.press(screen.getByLabelText('Pagar {G}: girar Forest'));
+    expect(t.tapped(t.land)).toBe(true);
+  } finally { await i18n.changeLanguage('en'); }
 });
 
 it('pay-01 phone: "Don\'t pay": nothing drawn, nothing tapped', () => {
@@ -109,7 +128,7 @@ it('pay-08 phone: mana made first in the Mana sheet: the question comes back and
   const t = phone(['Lab Confluence']);
   const before = t.hand();
   const v = t.show();
-  expect(screen.queryByText(/^Pay \{G\}: tap/)).toBeNull();
+  expect(screen.queryByLabelText(/^Pay \{G\}: tap/)).toBeNull();
   fireEvent.press(screen.getByText('Make mana first'));
   v.rerender(<><QuestionPrompt state={t.g().state} rules={t.r()} /><ManaSheet state={t.g().state} rules={t.r()} /></>);
   const src = t.r().floatSources().find((f) => f.name === 'Lab Confluence')!;

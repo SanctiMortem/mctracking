@@ -47,7 +47,7 @@ import { PeekStatus } from './PeekStatus';
 import { LinkedCards } from './LinkedCards';
 import { seesFace } from './linked';
 import { attackOnMe } from './attackOnMe';
-import { optionWords } from './askData';
+import { costInWords, optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
 import { nextStepSub, stepName } from './steps';
 
@@ -376,7 +376,7 @@ function Panel({ visible, title, subtitle, onClose, children, onShow, minimise }
         <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title} numberOfLines={2}>{title}</Text>
+              <ManaText style={styles.title} numberOfLines={3}>{title}</ManaText>
               {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
             </View>
             {minimise ? (
@@ -559,6 +559,8 @@ export function pickedPool(sources: ManaSource[], picked: string[], colors: Reco
   return pool;
 }
 
+const COLOUR_WORD: Partial<Record<ManaKey, string>> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
+
 /** The sources of a pay sheet, grouped by what they make: tap a group to use one more of it (a dual asks which colour), "used −" to use one less. */
 function SourceGroups({ state, sources, picked, setPicked, setColors, choosing, setChoosing }: {
   state: TableState; sources: ManaSource[]; picked: string[]; setPicked: React.Dispatch<React.SetStateAction<string[]>>; setColors: React.Dispatch<React.SetStateAction<Record<string, ManaKey>>>;
@@ -584,22 +586,22 @@ function SourceGroups({ state, sources, picked, setPicked, setColors, choosing, 
         const left = g.sources.length - used;
         return (
           <View key={g.key}>
-            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${g.names.join(', ')}: ${left} of ${g.sources.length} untapped${used ? `, ${used} used` : ''}`}
-              style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && styles.disabled]}>
+            <Pressable onPress={() => use(g)} disabled={!left} accessibilityRole="button" accessibilityLabel={`${tw('pay.groupA11y', { names: g.names.join(', '), left, total: g.sources.length })}${used ? `, ${tw('pay.usedA11y', { n: used })}` : ''}`}
+              style={({ pressed }) => [styles.payGroup, used > 0 && styles.rowSelected, pressed && styles.pressed, !left && !used && styles.disabled]}>
               <SourcePips makes={g.makes} options={g.options} size={24} />
               <Text style={styles.payCount}>{`× ${g.sources.length}`}</Text>
-              <Text style={styles.payNames} numberOfLines={1}>{g.names.join(', ')}</Text>
+              <Text style={[styles.payNames, used > 0 && styles.payNamesOn]} numberOfLines={1}>{g.names.join(', ')}</Text>
               {used ? (
-                <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Use one less ${g.names[0]}`} style={styles.payUsed}>
-                  <Text style={styles.payUsedText}>{`${used} used  −`}</Text>
+                <Pressable onPress={() => drop(g)} hitSlop={8} accessibilityRole="button" accessibilityLabel={tw('pay.lessA11y', { name: g.names[0] })} style={styles.payUsed}>
+                  <Text style={styles.payUsedText}>{tw('pay.used', { n: used })}</Text>
                 </Pressable>
               ) : null}
             </Pressable>
             {choosing === g.key ? (
               <View style={styles.payChoose}>
-                <Text style={styles.hint}>Which colour?</Text>
+                <Text style={styles.hint}>{tw('pay.colour')}</Text>
                 {g.options!.map((k) => (
-                  <Pressable key={k} onPress={() => use(g, k)} accessibilityRole="button" accessibilityLabel={`Make ${manaName(k)}`} hitSlop={6}>
+                  <Pressable key={k} onPress={() => use(g, k)} accessibilityRole="button" accessibilityLabel={tw('pay.makeA11y', { colour: tw(`askq.w.${COLOUR_WORD[k] ?? 'colorless'}`) })} hitSlop={6}>
                     <Pip k={k} size={30} />
                   </Pressable>
                 ))}
@@ -615,9 +617,8 @@ function SourceGroups({ state, sources, picked, setPicked, setColors, choosing, 
 /** "{2}", "{2} + 2 life": all a payment asks for, in the app's language. */
 const askedCost = (q: PayQuestion, x?: number) => {
   const also = q.mana?.also;
-  const life = also && /^(\d+) life$/.exec(also);
   const mana = (q.mana?.cost ?? q.costs).replace(/\{X\}/gi, x === undefined ? '{X}' : `{${x}}`);
-  return also ? `${mana} + ${life ? tw('resolvePay.life', { n: life[1] }) : also}` : mana;
+  return also ? `${mana} + ${costInWords(also).words}` : mana;
 };
 type PayQuestion = Extract<Question, { kind: 'pay' }>;
 
@@ -643,6 +644,9 @@ export function payTitle(q: PayQuestion): string {
   return tw('resolvePay.or', { cost, words: b.words });
 }
 
+/** A question's line wherever it is drawn (its sheet, the call bar, the plain answers): one asking for mana says what the payment is for. */
+const questionTitle = (q: Question | undefined, text: string, me?: string) => (q?.kind === 'pay' && q.mana ? payTitle(q) : askWords(q?.text ?? text, me));
+
 /**
  * A cost asked for while a spell or ability resolves (118.12), inside the question: tap the sources (floating mana is
  * used first), choose X, or don't pay. All of it is paid or nothing is. "I paid another way" stays last, asks twice,
@@ -655,6 +659,7 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
   const [colors, setColors] = useState<Record<string, ManaKey>>({});
   const [choosing, setChoosing] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
+  const low = useWindowDimensions().height < 480;
   const { resolvePay, snap } = rules;
   // (`snap`: what is untapped and floating is read again after any step.)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -706,10 +711,17 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
           <PoolPips pool={paying} size={18} />
         </View>
       ) : null}
-      {covers ? <Row primary label={names ? tw('resolvePay.payTapping', { cost, names }) : tw('resolvePay.pay', { cost })} onPress={pay} /> : <Row disabled label={tw('resolvePay.pay', { cost })} onPress={() => {}} />}
-      {dont}
+      {/* Always on screen, as on the pay sheet: the list of sources scrolls above it (side by side on a phone on its side, to leave it room). */}
+      <PanelFooter>
+        <View style={low ? styles.footerRow : styles.footerStack}>
+          <View style={low ? styles.footerWide : null}>
+            {covers ? <Row primary label={names ? tw('resolvePay.payTapping', { cost, names }) : tw('resolvePay.pay', { cost })} onPress={pay} /> : <Row disabled label={tw('resolvePay.pay', { cost })} onPress={() => {}} />}
+          </View>
+          <View style={low ? styles.footerNarrow : null}>{dont}</View>
+        </View>
+      </PanelFooter>
       {others ? <Row label={tw('resolvePay.makeMana')} hint={tw('resolvePay.makeManaHint')} onPress={() => rules.openManaSheet(true)} /> : null}
-      <Row label="Skip it: continue by hand" hint="the engine pauses until Try again" onPress={skip} />
+      <Row guard label={tw('ask.byHand')} hint={tw('ask.byHandHint')} onPress={skip} />
       {sure ? (
         <>
           <Text style={styles.warn}>{tw('resolvePay.selfSure', { cost: askedMana(q, ask.x) })}</Text>
@@ -723,7 +735,7 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
 const askedMana = (q: PayQuestion, x?: number) => (q.mana?.cost ?? '').replace(/\{X\}/gi, x === undefined ? '{X}' : `{${x}}`);
 
 /** "Pay 3 life", "Sacrifice a land": the yes of a payment question. */
-const payWords = (costs: string) => (/^(sacrifice|discard|return|exile|tap|untap|mill|remove|reveal|put)\b/i.test(costs) ? `${costs[0].toUpperCase()}${costs.slice(1)}` : `Pay ${costs}`);
+const payWords = (costs: string) => { const c = costInWords(costs); return c.act ? `${c.words.charAt(0).toUpperCase()}${c.words.slice(1)}` : tw('ask.pay', { cost: c.words }); };
 
 /**
  * The pay sheet: the cost as pips, your untapped sources grouped by what they make (tap a group to
@@ -1224,7 +1236,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
       {ctx.sourceIid ? <Text style={styles.hint}>{tw('ask.see', { name: ctx.source })}</Text> : null}
     </Pressable>
   ) : null;
-  if (visible && lost) return <PlainAnswers state={state} q={q} text={askWords(q?.text ?? pending.text, me)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
+  if (visible && lost) return <PlainAnswers state={state} q={q} text={questionTitle(q, pending.text, me)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
   // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
   if (!q) {
     return (
@@ -1244,7 +1256,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     );
   }
   return (
-    <Panel key={rules.promptNonce} minimise visible={visible} title={askWords(q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top)} onClose={() => rules.showPrompt(false)}>
+    <Panel key={rules.promptNonce} minimise visible={visible} title={questionTitle(q, q.text, me)} subtitle={askSub(q.text, pending?.kind, q.kind === 'order_items' && !q.top)} onClose={() => rules.showPrompt(false)}>
       {about}
       {/* The cards linked to what is asking (the hideaway card its ability plays, the cards exiled with it): one tap shows each. */}
       {ctx?.sourceIid ? <LinkedCards state={state} host={ctx.sourceIid} viewer={SEAT} onOpen={(x) => rules.showPeek({ iid: x })} /> : null}
@@ -1629,11 +1641,11 @@ export function CallBar({ state, rules, atTop }: { state: TableState; rules: Rul
   useEffect(() => {
     if (called && Platform.OS === 'android') Vibration.vibrate(15); // a light tick (iOS needs expo-haptics: a native build)
   }, [called, key]);
-  const asksYou = asked ? askWords(snap.pending!.text, state.players[SEAT]?.name) : '';
+  const asksYou = asked ? questionTitle(snap.private[String(SEAT)]?.question as Question | undefined, snap.pending!.text, state.players[SEAT]?.name) : '';
   if (asked) {
     return (
       <Pressable style={[styles.call, atTop && styles.callTop]} onPress={rules.reopenPrompt} testID="call-answer" accessibilityRole="button" accessibilityLabel={`${asksYou}${/[.?!]$/.test(asksYou) ? '' : '.'} ${tw('bar.tapAnswer')}`}>
-        <Text style={styles.callTitle} numberOfLines={2}>{asksYou}</Text>
+        <ManaText style={styles.callTitle} numberOfLines={2}>{asksYou}</ManaText>
         <Text style={styles.callSub} numberOfLines={1}>{tw('bar.tapAnswer')}</Text>
       </Pressable>
     );
@@ -1877,7 +1889,7 @@ const createStyles = (t: AppTheme) => ({
   scrim: { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.colors.background.overlay },
   panel: { width: '100%' as const, maxWidth: 640, maxHeight: '80%' as const, backgroundColor: t.colors.background.surface, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 12 },
   header: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
-  title: { color: t.colors.text.primary, fontSize: 17, fontWeight: '700' as const },
+  title: { color: t.colors.text.primary, fontSize: 17, fontWeight: '700' as const, paddingBottom: 3 },
   close: { color: t.colors.text.secondary, fontSize: 18 },
   closeBtn: { width: 44, height: 44, marginTop: -8, marginRight: -12, alignItems: 'center' as const, justifyContent: 'center' as const },
   scroller: { flexGrow: 0, flexShrink: 1 },
@@ -1900,6 +1912,10 @@ const createStyles = (t: AppTheme) => ({
   tiedText: { color: t.colors.text.secondary, fontSize: 11, flexShrink: 1 },
   manaSection: { color: t.colors.text.secondary, fontSize: 12, fontWeight: '700' as const, textTransform: 'uppercase' as const, letterSpacing: 0.6, marginTop: 6, marginBottom: 4 },
   manaLabel: { color: t.colors.text.primary, fontSize: 14, fontWeight: '600' as const },
+  footerRow: { flexDirection: 'row' as const, gap: 8 },
+  footerStack: { gap: 8 },
+  footerWide: { flex: 2 },
+  footerNarrow: { flex: 1 },
   payHead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, flexWrap: 'wrap' as const },
   payLine: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexWrap: 'wrap' as const },
   payGroup: { minHeight: 48, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
