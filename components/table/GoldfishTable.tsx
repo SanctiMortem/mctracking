@@ -65,6 +65,7 @@ import { AwaySeatBar } from './AwaySeatBar';
 import { useSheetSettle } from './sheetSettle';
 import { CombatPickBar, PickButtons } from './CombatPickBar';
 import { useCombatPick } from './useCombatPick';
+import { type PassTurn, usePassTurn } from './usePassTurn';
 import { useUndoName } from './undoName';
 import { Outside, useOutside, useOutsideTaps } from './outside';
 import { useTouchNet } from './useTouchNet';
@@ -439,6 +440,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const focusRef = useRef(focus);
   focusRef.current = focus;
   // The cards a pending question lets this phone pick: ringed on the table, a tap picks one.
+  const passTurn = usePassTurn(state, rules ?? null);
   const pick = useCombatPick(state, rules ?? null);
   const pickRef = useRef(pick);
   pickRef.current = pick;
@@ -621,7 +623,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       onDetails={(seat) => setSheet({ kind: 'player', seat })}
       onLife={() => setSheet({ kind: 'life' })}
       // Top right in portrait (Gabo); in the landscape column beside your life.
-      undo={{ can: game.canUndo, onPress: game.undo, what: undoWhat }}
+      undo={{ can: game.canUndo, onPress: () => { passTurn.off(); game.undo(); }, what: undoWhat }}
       column={column}
     />
   );
@@ -675,7 +677,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const tiny = !wide && winW < TINY_BAR_W;
   const floating = Object.values(rules?.snap.pool?.[String(SEAT)] ?? {}).some((n) => (n ?? 0) > 0);
   // The right column in landscape is narrow too: the compact buttons, stacked.
-  const turnArea = pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  const turnArea = pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
@@ -743,7 +745,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         ) : null}
 
         {/* Phone in portrait: the call ("Your priority", a set-aside question) sits under the top bar, in flow, never over a button (Gabo, 2026-12-13). */}
-        {rules && !onBoard && !wide && !tablet ? <CallBar state={state} rules={rules} atTop /> : null}
+        {rules && !onBoard && !passTurn.passing && !wide && !tablet ? <CallBar state={state} rules={rules} atTop /> : null}
         {rules && seats ? <AwaySeatBar state={state} rules={rules} seats={seats} /> : null}
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
         {rules && !wide && !tablet ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} atTop /> : null}
@@ -805,7 +807,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           ) : null}
         </View>
         {/* The table needs this phone (another player's spell, their turn, a question whose sheet was closed): said just above the buttons. */}
-        {rules && !onBoard && (wide || tablet) ? <CallBar state={state} rules={rules} /> : null}
+        {rules && !onBoard && !passTurn.passing && (wide || tablet) ? <CallBar state={state} rules={rules} /> : null}
         <CombatPickBar pick={pick} state={state} ptFor={ptFor} onRead={focusCard} />
         {rules && (wide || tablet) ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} /> : null}
         {rules && (wide || tablet) ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} /> : null}
@@ -1489,10 +1491,10 @@ function Piles({ state, vertical, extra, onLibrary, onZone, onMore, gyCastable =
  * The turn's two buttons, by the thumb (bottom right in both orientations). With the rules engine on
  * they are the engine's (TurnButtons); with it off, or while it is stuck, Draw and Next turn by hand.
  */
-function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true, compact, stacked, setting = true }: { /** The pass setting has room. */ setting?: boolean;  /** The landscape column: the big button across, the small ones above it. */ stacked?: boolean; state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
+function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true, compact, stacked, setting = true, passTurn }: { passTurn?: PassTurn; /** The pass setting has room. */ setting?: boolean;  /** The landscape column: the big button across, the small ones above it. */ stacked?: boolean; state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const me = state.players[SEAT];
-  if (rules && !rules.stuck) return <TurnButtons setting={setting} state={state} rules={rules} small={small} compact={compact} stacked={stacked} />;
+  if (rules && !rules.stuck) return <TurnButtons passTurn={passTurn} setting={setting} state={state} rules={rules} small={small} compact={compact} stacked={stacked} />;
   return (
     <View style={[styles.turnByHand, stacked && styles.turnByHandStacked]}>
       {small ? <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} /> : null}

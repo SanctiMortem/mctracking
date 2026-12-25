@@ -308,6 +308,16 @@ and the Scion combo in `__tests__/unit/rules/liveScionCopy.test.ts`.
 
 Not built from §2–7: response windows with timers, Wait, "Too fast?", shortcuts, per-step settings.
 
+### 9.0 Pass this turn (2026-12-24)
+
+On an opponent's turn the small button (End turn's place) is *Pass this turn*: one tap and the phone
+passes every priority until that turn ends, whatever the pass setting is; the setting itself is not
+changed. It waits, still on, when the player is attacked, when the top of the stack targets them or
+something of theirs, and right after they act; questions (blocks, choices) are always asked. A second
+tap or Undo switches it off, the next turn too. It is the phone that passes, each a real `pass`, so at
+a table game it works only while the app is open. Code: `components/table/usePassTurn.ts`; test
+`__tests__/unit/hooks/passTurn.test.tsx`.
+
 ### 9.1 Resolve one at a time (2026-12-22)
 
 Gabo: Scion of the Ur-Dragon, "stack two activated abilities and then resolve them while holding priority on

@@ -1129,6 +1129,7 @@
       "youAll": "Holding every priority"
     },
     "bar": {
+      "passTurn": "Pass this turn", "passingTurn": "Passing", "passTurnA11y": "Pass for the rest of this turn. Stops if you're attacked, targeted or asked something", "passingTurnA11y": "Passing this turn. Tap to stop passing",
       "undo": "Undo",
       "all": "All {{n}}",
       "endTurn": "End turn",
