@@ -25,6 +25,7 @@ import { seesFace } from './linked';
 import type { Play } from './PlayFeed';
 import { isCalled, questionTitle } from './RulesPanel';
 import { itemDefId, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
+import { choosingWords } from './TurnLabel';
 import { turnMarks } from './turnMarks';
 import { tw } from './words';
 
@@ -40,6 +41,8 @@ export interface TableEvent {
   detail: string;
   /** The card drawn beside the words (null: none, or one this phone may not name). */
   iid: string | null;
+  /** Several attackers coming at you: each name is a button to its card; `after` is what follows them (the detail is all of it in words). */
+  names?: { before: string; cards: { iid: string; name: string }[]; after: string };
 }
 
 /** What just left the stack ("Lightning Bolt", "Countered by Ana's Counterspell"). */
@@ -139,8 +142,9 @@ function stackEvent(state: TableState, rules: RulesControls, item: StackItem, ca
   const mine = item.controller === SEAT;
   const who = nameOf(state, item.controller);
   const acting = turnMarks(state).acting;
-  // What happens next: it resolves, you answer, or the table waits for someone.
-  const next = snap.pending?.kind === 'resolve' && snap.pending.itemId === item.id ? tw('stackTop.resolving')
+  // What happens next: somebody chooses something (what, in words), it resolves, you answer, or the table waits for someone.
+  const choosing = choosingWords(state);
+  const next = choosing ? choosing : snap.pending?.kind === 'resolve' && snap.pending.itemId === item.id ? tw('stackTop.resolving')
     : called ? tw('event.answerOrPass')
     : acting !== null && acting !== SEAT && acting !== item.controller ? tw('event.waitingFor', { name: nameOf(state, acting) })
     : tw('stackTop.waiting');
@@ -151,21 +155,22 @@ function stackEvent(state: TableState, rules: RulesControls, item: StackItem, ca
   const base = { kind: 'stack' as const, tone: called ? 'act' as const : 'calm' as const, title: itemName(state, item), iid: item.source.iid && state.cards[item.source.iid] ? item.source.iid : null };
   if (item.kind === 'spell') {
     const cast = mine ? tw('event.youCast') : tw('event.theyCast', { name: who });
-    return { ...base, detail: join(aim ? `${cast} ${aim}` : cast, how, next) };
+    return { ...base, detail: join(aim ? `${cast} ${aim}` : cast, choosing, how, !choosing && next) };
   }
   const cause = causeWords(state, rules, item);
   const life = lifeWords(state, item);
-  if (life) return { ...base, detail: join(cause ? tw('event.so', { cause, what: life }) : life, how) };
+  if (life) return { ...base, detail: join(cause ? tw('event.so', { cause, what: life }) : life, choosing, how) };
   const words = abilityWords(state, rules, item, info?.words ?? null);
-  return { ...base, detail: join([mine ? '' : who, aim].filter(Boolean).join(' '), words, how, !words && next) };
+  return { ...base, detail: join([mine ? '' : who, aim].filter(Boolean).join(' '), choosing ?? words, how, !choosing && !words && next) };
 }
 
 /** The combat going on or just over, when it isn't one against you: grey. */
 function combatEvent(state: TableState, rules: RulesControls): TableEvent | null {
   const table = combatTable(state, rules.catalog.behaviourOf, SEAT);
   const combat = combatOf(state);
-  const hit = table?.totals.find((t) => t.took > 0);
-  const chip = hit ? tw(table!.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }) : '';
+  // Who it takes out first, then you, then whoever is hit.
+  const hit = table?.totals.find((t) => t.lethal) ?? table?.totals.find((t) => t.seat === SEAT && t.took > 0) ?? table?.totals.find((t) => t.took > 0);
+  const chip = hit ? join(tw(table!.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }), !!hit.poison && tw('sq.poison', { n: hit.poison }), hit.lethal && tw('sp.lethal')) : '';
   if (table) return { kind: 'combat', tone: 'calm', title: table.title, detail: chip || tw('event.tapCombat'), iid: table.rows.map((r) => r.iids[0]).find((id) => state.cards[id]) ?? null };
   const live = combat?.attackers.filter((a) => state.cards[a.iid]) ?? [];
   if (!combat || !live.length) return null;
@@ -183,8 +188,16 @@ function attackEvent(state: TableState, rules: RulesControls): TableEvent | null
   if (!attack) return null;
   const table = combatTable(state, rules.catalog.behaviourOf, SEAT);
   const hit = table?.planned ? table.totals.find((t) => t.seat === SEAT) : undefined;
-  const detail = !table?.planned ? attack.detail : hit?.took ? tw('event.getsThrough', { n: hit.took, from: hit.lifeBefore, to: hit.life }) : tw('event.nothingThrough');
-  return { kind: 'attack', tone: 'attack', title: attack.title, detail, iid: attack.iids[0] ?? null };
+  const base = { kind: 'attack' as const, tone: 'attack' as const, title: attack.title, iid: attack.named[0]?.iid ?? null };
+  if (!table?.planned) {
+    const names = attack.named.length > 1 ? { before: `${attack.amount} · `, cards: attack.named, after: attack.more } : undefined;
+    return { ...base, detail: attack.detail, ...(names ? { names } : {}) };
+  }
+  // Blocks are known. Poison, or damage to a planeswalker, isn't life: said as what it is.
+  const detail = attack.none ? tw('event.nothingThrough')
+    : !hit?.took || hit.poison ? join(attack.amount, !!hit && hit.life !== hit.lifeBefore && `${hit.lifeBefore} → ${hit.life}`)
+    : join(tw('event.getsThrough', { n: hit.took, from: hit.lifeBefore, to: hit.life }), hit.lethal && tw('sp.lethal'));
+  return { ...base, detail };
 }
 
 /**
@@ -199,7 +212,7 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   if (rules) {
     const { snap } = rules;
     if (snap.pending?.seat === SEAT) {
-      const title = questionTitle(snap.private[String(SEAT)]?.question as Question | undefined, snap.pending.text, state.players[SEAT]?.name);
+      const title = questionTitle(snap.private[String(SEAT)]?.question as Question | undefined, snap.pending.text, state.players[SEAT]?.name, snap.pending.ask);
       return { kind: 'ask', tone: 'act', title, detail: tw('bar.tapAnswer'), iid: null };
     }
     const top = snap.stack.items[snap.stack.items.length - 1];
@@ -213,12 +226,13 @@ export function tableEvent(state: TableState, rules: RulesControls | undefined, 
   const theirs = others && state.activeSeat !== SEAT;
   const turn = theirs ? tw('bar.theirTurn', { name: nameOf(state, state.activeSeat) }) : '';
   const tone: EventTone = called ? 'act' : 'calm';
-  const ask = called ? tw('event.answerOrPass') : '';
-  if (play) return { kind: 'play', tone, title: play.caption, detail: join(turn, ask), iid: play.iid && state.cards[play.iid] ? play.iid : null };
+  const choosing = choosingWords(state);
+  const ask = called ? tw('event.answerOrPass') : choosing ?? '';
+  if (play) return { kind: 'play', tone, title: play.caption, detail: choosing ?? join(turn, ask), iid: play.iid && state.cards[play.iid] ? play.iid : null };
   const combat = rules ? combatEvent(state, rules) : null;
-  if (combat) return { ...combat, tone, detail: join(combat.detail, ask) };
+  if (combat) return { ...combat, tone, detail: choosing ? join(choosing, combat.detail) : join(combat.detail, ask) };
   if (called) return { kind: 'turn', tone, title: tw('bar.yourPriority'), detail: turn, iid: null };
-  if (!steady || !others) return null;
+  if ((!steady && !choosing) || !others) return null;
   const acting = turnMarks(state).acting;
-  return { kind: 'turn', tone, title: turn || tw('label.yourTurn'), detail: acting !== null && acting !== SEAT ? tw('event.waitingFor', { name: nameOf(state, acting) }) : tw(theirs ? 'event.quiet' : 'event.quietMine'), iid: null };
+  return { kind: 'turn', tone, title: turn || tw('label.yourTurn'), detail: choosing ? choosing : acting !== null && acting !== SEAT ? tw('event.waitingFor', { name: nameOf(state, acting) }) : tw(theirs ? 'event.quiet' : 'event.quietMine'), iid: null };
 }

@@ -83,7 +83,7 @@ it('a Treasure on the sheet asks the colour, then to confirm the sacrifice; a su
   const [mystic] = t.onto('Elvish Mystic');
   act(() => { t.r().openManaSheet(true); });
   t.redraw();
-  expect(screen.getByText(/Elvish Mystic has summoning sickness: it can't use \{T\} abilities yet \(302\.6\)/)).toBeTruthy();
+  expect(screen.getByLabelText(/^Elvish Mystic has summoning sickness: it can't use \{T\} abilities yet \(302\.6\)/)).toBeTruthy();
   fireEvent.press(screen.getByLabelText(/^Elvish Mystic · \{G\}: Elvish Mystic has summoning sickness/));
   expect(t.g().state.cards[mystic].tapped).toBe(false);
   fireEvent.press(screen.getByLabelText('Treasure · 1 of one colour'));

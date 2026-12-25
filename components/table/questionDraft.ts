@@ -9,7 +9,9 @@ export type Draft = { picked: string[]; away: string[]; num: string };
 export const drafts = new Map<string, Draft>();
 export function draftKeyOf(snap: RulesSnapshot): string | null {
   const p = snap.pending;
-  return p && p.seat === SEAT ? `${p.kind}|${p.text}|${snap.stack.seq}` : null;
+  // (Two targets of one spell, or two triggers alike, ask in the same words: a pick must not go on to the next question.)
+  const nth = !p ? '' : 'slot' in p ? `${p.itemId}/${p.slot}` : 'answers' in p ? p.answers.length : '';
+  return p && p.seat === SEAT ? `${p.kind}|${p.text}|${snap.stack.seq}|${nth}` : null;
 }
 export const draftPicks = (key: string | null): string[] | null => (key ? drafts.get(key)?.picked ?? null : null);
 export function setDraftPicks(key: string | null, picked: string[]) {

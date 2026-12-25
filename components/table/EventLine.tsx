@@ -83,8 +83,8 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
   onLog: () => void;
   /** Read a card large. */
   onCard: (iid: string) => void;
-  /** Open the combat's rows. */
-  onCombat: () => void;
+  /** Open the combat's rows (`earlier`: an earlier turn's, which starts closed on every screen). */
+  onCombat: (earlier: boolean) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { width, height } = useWindowDimensions();
@@ -112,7 +112,7 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
 
   const n = rules?.snap.stack.items.length ?? 0;
   const top = n ? rules!.snap.stack.items[n - 1] : null;
-  const rows = (event.kind === 'attack' || event.kind === 'combat') && rules ? !!combatTable(state, rules.catalog.behaviourOf, SEAT) : false;
+  const rows = (event.kind === 'attack' || event.kind === 'combat') && rules ? combatTable(state, rules.catalog.behaviourOf, SEAT) : null;
   const { iid } = event;
   const tap: (() => void) | undefined = event.kind === 'ask' ? rules!.reopenPrompt
     : event.kind === 'stack' ? () => {
@@ -120,17 +120,36 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
       const aim = targetWords(state, top!.targets, top!.division);
       rules!.showPeek(stackPeek(state, rules!, top!, `${top!.text} (${who})${aim ? ` ${aim}` : ''}`));
     }
-    : rows ? onCombat
+    : rows ? () => onCombat(!!rows.earlier)
     : iid ? () => onCard(iid)
     : undefined;
   const does = event.kind === 'ask' ? '' : rows ? tw('event.showCombat') : tap ? tw('event.showCard') : '';
   const card = iid ? state.cards[iid] : undefined;
   const tone = event.tone === 'act' ? styles.act : event.tone === 'attack' ? styles.attack : null;
   const toneText = event.tone === 'act' ? styles.actText : event.tone === 'attack' ? styles.attackText : null;
+  // Several attackers: each name opens its own card, so the line isn't one big button.
+  const names = !rows && event.names ? event.names : null;
   const label = [event.title, event.detail, does].filter(Boolean).map((s) => (/[.?!]$/.test(s) ? s : `${s}.`)).join(' ');
+  const picture = card ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><BoardCard def={shownDef(state, card)} card={card} width={30} /></View> : null;
   return (
     <View style={[styles.line, tone]} testID="event-line" accessibilityLiveRegion="polite">
-      <Pressable
+      {names ? (
+        <View style={styles.main} testID={`event-${event.kind}`}>
+          {picture}
+          <View style={styles.words}>
+            <ManaText style={[styles.title, toneText]} numberOfLines={1}>{event.title}</ManaText>
+            <View style={styles.names}>
+              <Text style={styles.detail}>{names.before}</Text>
+              {names.cards.map((a, i) => (
+                <Pressable key={a.iid} onPress={() => onCard(a.iid)} hitSlop={{ top: 10, bottom: 10, left: 2, right: 2 }} accessibilityRole="button" accessibilityLabel={tw('ask.see', { name: a.name })} testID={`event-attacker-${a.iid}`} style={styles.name}>
+                  <Text style={styles.detail} numberOfLines={1}><Text style={styles.nameText}>{a.name}</Text>{i < names.cards.length - 1 ? ',\u00a0' : ''}</Text>
+                </Pressable>
+              ))}
+              {names.after ? <Text style={styles.detail}>{names.after}</Text> : null}
+            </View>
+          </View>
+        </View>
+      ) : <Pressable
         onPress={tap}
         disabled={!tap}
         accessibilityRole={tap ? 'button' : 'text'}
@@ -139,12 +158,12 @@ export const EventLine = memo(function EventLine({ state, rules, passing, plays,
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}
       >
         {/* A picture of what the words name: hidden from a screen reader, which has the words. */}
-        {card ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><BoardCard def={shownDef(state, card)} card={card} width={30} /></View> : null}
+        {picture}
         <View style={styles.words}>
           <ManaText style={[styles.title, toneText]} numberOfLines={event.detail ? 1 : 2}>{event.title}</ManaText>
           {event.detail ? <ManaText style={styles.detail} numberOfLines={2}>{event.detail}</ManaText> : null}
         </View>
-      </Pressable>
+      </Pressable>}
       {n > 1 ? (
         <Pressable onPress={onStack} accessibilityRole="button" accessibilityLabel={tw('bar.stackOpen', { n })} testID="event-stack" style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
           <Text style={styles.buttonText} maxFontSizeMultiplier={1.3}>{tw('event.stack', { n })}</Text>
@@ -168,6 +187,9 @@ const createStyles = (t: AppTheme) => ({
   actText: { color: t.colors.priority },
   attackText: { color: t.colors.status.error },
   detail: { color: t.colors.text.secondary, fontSize: 12, lineHeight: 15 },
+  names: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, maxHeight: 30, overflow: 'hidden' as const },
+  name: { maxWidth: '100%' as const },
+  nameText: { color: t.colors.text.primary, textDecorationLine: 'underline' as const },
   button: { minHeight: 44, minWidth: 44, justifyContent: 'center' as const, paddingHorizontal: 10, borderRadius: 8, backgroundColor: t.colors.background.elevated, borderWidth: 1, borderColor: t.colors.border.subtle },
   buttonText: { color: t.colors.text.primary, fontSize: 13, fontWeight: '600' as const },
   pressed: { opacity: 0.7 },

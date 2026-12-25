@@ -47,7 +47,7 @@ export function combatPanelLines(state: TableState, behaviourOf: BehaviourOf, vi
   return { title: combat ? `Combat · ${done.attackingSeat === viewer ? 'you attack' : `${attacker} attacks`}` : 'Last combat', plan, dealt };
 }
 
-export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over, onOpen, open = true, onFold }: {
+export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over, onOpen, open = true, reread = false, onFold }: {
   state: TableState;
   behaviourOf: BehaviourOf;
   /** The game is over: the last combat as a card on top of the table, centred and scrollable. */
@@ -56,21 +56,25 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
   onOpen?: (iid: string) => void;
   /** Closed, the line above the buttons says it in short and opens it (EventLine.tsx; UX-02: open, it covers most of a phone's table). */
   open?: boolean;
-  onFold?: () => void;
+  /** An earlier turn's combat was opened: that one starts closed on every screen, it must not cover the turn being played. */
+  reread?: boolean;
+  onFold?: (earlier: boolean) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const calm = useCombatLook() === 'calm';
   const { width: winW } = useWindowDimensions();
   const table = useMemo(() => combatTable(state, behaviourOf), [state, behaviourOf]);
-  const outside = useOutside('combat', !!table && open && !over, () => onFold?.());
-  if (!table || (!open && !over)) return null;
+  const shown = table?.earlier ? reread : open;
+  const outside = useOutside('combat', !!table && shown && !over, () => onFold?.(!!table?.earlier));
+  if (!table || (!shown && !over)) return null;
+  const diedWord = tw(table.planned ? 'sq.diesCol' : 'combat.died');
   return (
     // Above the table's layers (the hand, the stack, the play feed), under a card's details (layers.ts).
     <View style={over ? styles.wrapOver : [styles.wrap, { width: Math.min(360, winW - 16) }]} pointerEvents="box-none" testID={over ? 'combat-over' : 'combat-panel'} {...outside}>
       <View style={[styles.card, calm && styles.cardCalm, over && styles.cardOver]}>
         <View style={styles.head}>
           <Text style={[styles.title, calm && styles.titleCalm]}>{`⚔ ${table.title}`}</Text>
-          {over ? null : <Pressable onPress={onFold} hitSlop={10} accessibilityRole="button" accessibilityLabel={tw('combat.fold')}><Text style={styles.fold}>–</Text></Pressable>}
+          {over ? null : <Pressable onPress={() => onFold?.(!!table.earlier)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tw('combat.fold')}><Text style={styles.fold}>–</Text></Pressable>}
         </View>
         <Text style={styles.section}>{table.planned ? tw('combat.before') : tw('combat.dealt')}</Text>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} showsVerticalScrollIndicator>
@@ -78,13 +82,13 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
             <Text style={[styles.cell, styles.colName, styles.headText]}>{tw('combat.attacker')}</Text>
             <Text style={[styles.cell, styles.colAgainst, styles.headText]}>{tw('combat.against')}</Text>
             <Text style={[styles.cell, styles.colDamage, styles.headText]}>{tw('combat.damage')}</Text>
-            {table.planned ? null : <Text style={[styles.cell, styles.colDied, styles.headText]}>{tw('combat.died')}</Text>}
+            <Text style={[styles.cell, styles.colDied, styles.headText]}>{diedWord}</Text>
           </View>
           {table.rows.map((r) => {
             const against = r.blockedBy.length ? `${r.against}\n${tw('combat.blockedBy', { names: r.blockedBy.map((b) => b.name).join(', ') })}` : `${r.against} · ${tw('combat.unblocked')}`;
-            const damage = [r.dealt ? tw(r.count > 1 ? 'combat.dealtEach' : 'combat.dealtShort', { n: r.dealt }) : null, r.taken ? tw('combat.takenShort', { n: r.taken }) : null].filter(Boolean).join('\n') || '0';
-            // Nobody has died before the damage: the column waits.
-            const died = table.planned ? '' : r.died.length ? r.died.join(', ') : '—';
+            const damage = [r.dealt ? tw(r.count > 1 ? 'combat.dealtEach' : 'combat.dealtShort', { n: r.dealt }) : null, r.taken ? tw('combat.takenShort', { n: r.taken }) : null, r.firstStrike ? tw('sp.firstStrike') : null].filter(Boolean).join('\n') || '0';
+            // Before the damage: what it will kill.
+            const died = r.died.length ? r.died.join(', ') : '—';
             const name = r.count > 1 ? `${r.name} ×${r.count}` : r.name;
             return (
               <Pressable
@@ -92,13 +96,13 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                 onPress={onOpen && state.cards[r.iids[0]] ? () => onOpen(r.iids[0]) : undefined}
                 accessibilityRole="button"
-                accessibilityLabel={`${name}. ${against.replace('\n', ', ')}. ${damage.replace('\n', ', ')}.${died ? ` ${tw('combat.died')}: ${died}` : ''}`}
+                accessibilityLabel={`${name}. ${against.replace('\n', ', ')}. ${damage.replace('\n', ', ')}.${table.planned && !r.died.length ? '' : ` ${diedWord}: ${died}`}`}
                 testID="combat-row"
               >
                 <Text style={[styles.cell, styles.colName, styles.nameText]}>{name}</Text>
                 <Text style={[styles.cell, styles.colAgainst]}>{against}</Text>
                 <Text style={[styles.cell, styles.colDamage, styles.num]}>{damage}</Text>
-                {table.planned ? null : <Text style={[styles.cell, styles.colDied, r.died.length ? styles.diedText : styles.mutedText]}>{died}</Text>}
+                <Text style={[styles.cell, styles.colDied, r.died.length ? styles.diedText : styles.mutedText]}>{died}</Text>
               </Pressable>
             );
           })}
@@ -107,8 +111,10 @@ export const CombatPanel = memo(function CombatPanel({ state, behaviourOf, over,
             <Text key={t.seat} style={styles.total} testID="combat-total">
               <Text style={styles.nameText}>{t.name}</Text>
               {` · ${tw(table.planned ? 'combat.willTake' : 'combat.took', { n: t.took })}`}
+              {t.poison ? ` · ${tw('sq.poison', { n: t.poison })}` : ''}
               {t.commander ? ` · ${tw('combat.commander', { n: t.commander })}` : ''}
               {` · ${table.planned ? tw('combat.life', { from: t.lifeBefore, to: t.life }) : tw('combat.lifeNow', { n: t.life })}`}
+              {t.lethal ? ` · ${tw('sp.lethal')}` : ''}
             </Text>
           ))}
           {onOpen ? <Text style={styles.hint}>{tw('combat.tapHint')}</Text> : null}

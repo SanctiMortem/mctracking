@@ -51,7 +51,7 @@ it('inspecting it, tapping the lock shows that door and its cost, and tapping ag
   render(<BoardCard def={room} card={inst({ door0: '1' })} width={240} large doors />);
   expect(screen.getByText(/Locked: Grand Vault · tap to look/)).toBeTruthy();
   fireEvent.press(screen.getByTestId('room-door-1'));
-  expect(screen.getByText('Locked: Grand Vault · {4}{W}{W}')).toBeTruthy();
+  expect(screen.getByLabelText('Locked: Grand Vault · {4}{W}{W}')).toBeTruthy();
   fireEvent.press(screen.getByTestId('room-door-1'));
   expect(screen.getByText(/tap to look/)).toBeTruthy();
 });

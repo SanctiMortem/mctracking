@@ -140,6 +140,8 @@ export interface ObjectSpec {
   anyOf?: ObjectSpec[];
   /** Not the card this ability is on ("up to two other target creatures" on a creature). */
   notThis?: boolean;
+  /** Not the permanent this Aura or Equipment is attached to ("target creature other than enchanted creature"). */
+  notHost?: boolean;
   /** Not the object the ability already picked ("each other creature" after "target creature"). */
   notThat?: boolean;
   /** Has at least one of these keywords. */
@@ -338,8 +340,9 @@ export interface CopyExceptions {
 /**
  * "Create a Soldier. Then create a Treasure": this instruction is an event of its own, separate from what the same
  * resolution did before it, so "whenever you create one or more tokens" triggers again (603.2c, 608.2c). Not for
- * "create an X and a Y" (one instruction). On a `for_each`, all its passes are that one event (608.2f) unless an
- * effect inside says `newEvent` too.
+ * "create an X and a Y" (one instruction). Only needed when both instructions have the same verb: another verb, and
+ * each chosen mode, is an event of its own without it (rules/stack/parts.ts `verbOf`). On a `for_each`, all its passes
+ * are that one event (608.2f) unless an effect inside says `newEvent` too.
  */
 export type NewEvent = true;
 
@@ -350,8 +353,10 @@ export type Effect =
   | { kind: 'damage'; to: ObjectSpec | Who | 'any_target' | 'target_player_or_planeswalker'; /** Number of targets when `to` is a string target ("up to two targets"). */ targets?: number; upTo?: boolean; amount: Amount; /** Default: this card. */ source?: ObjectSpec; /** "Divided as you choose among" the targets: each gets at least 1 (601.2d). */ divided?: boolean; /** "If a permanent dealt damage this way would die this turn, exile it instead." */ exileIfWouldDie?: boolean }
   | { kind: 'gain_life'; who: Who; amount: Amount }
   | { kind: 'lose_life'; who: Who; amount: Amount }
+  /** A creature already on the battlefield becomes an attacking creature (508.4: it never "attacked"), attacking `whom`. */
+  | { kind: 'join_attack'; what: ObjectSpec; whom: 'that_player' | 'chosen' }
   | { kind: 'destroy'; what: ObjectSpec; noRegenerate?: boolean; /** "Destroy one of them at random": one of the objects `what` names, picked by a die roll everyone sees. */ random?: boolean }
-  | { kind: 'exile'; what: ObjectSpec; /** "until this leaves the battlefield". */ until?: 'source_leaves' | 'end_of_turn' | 'next_end_step'; faceDown?: boolean }
+  | { kind: 'exile'; what: ObjectSpec; /** "until this leaves the battlefield". */ until?: 'source_leaves' | 'end_of_turn' | 'next_end_step' | /** "Until target enchantment you control leaves the battlefield": a second target, after `what` (610.3). */ { leaves: ObjectSpec }; faceDown?: boolean }
   | { kind: 'sacrifice'; who: Who; what: ObjectSpec }
   /**
    * Each of `who` chooses permanents to keep among their `among` (one choice per `keep` entry, each
@@ -364,7 +369,7 @@ export type Effect =
   | { kind: 'tap' | 'untap'; what: ObjectSpec }
   | { kind: 'pump'; what: ObjectSpec; power: Amount; toughness: Amount; duration: Duration }
   | { kind: 'grant'; /** Loses all other abilities. */ removeAll?: boolean; /** A granted keyword's cost is the card's own mana cost. */ keywordCost?: 'its_mana_cost'; what: ObjectSpec; keywords: string[]; /** Quoted abilities gained. */ abilities?: Ability[]; /** Keywords lost. */ remove?: string[]; duration: Duration; /** "For as long as it has a … counter on it": the effect applies only while the object has a counter of this kind. */ whileCounter?: string }
-  | { kind: 'add_counters'; what: ObjectSpec | Who; counter: string; amount: Amount; /** "Distribute N counters among" the targets: `amount` is the total, each target gets at least one (601.2d). */ distribute?: boolean }
+  | { kind: 'add_counters'; what: ObjectSpec | Who; counter: string; amount: Amount; /** "Distribute N counters among" the targets: `amount` is the total, each target gets at least one (601.2d). */ distribute?: boolean; newEvent?: NewEvent }
   | { kind: 'remove_counters'; what: ObjectSpec; counter: string; amount: Amount | 'all' | /** "Remove any number of counters": the player says how many of each kind. */ 'any_number' }
   | { kind: 'move_counters'; from: ObjectSpec; to: ObjectSpec; counter: string; amount: Amount | 'all' | 'any_number' }
   | { kind: 'create_token'; who: Who; amount: Amount; token: TokenSpec; newEvent?: NewEvent }
@@ -470,7 +475,7 @@ export type Effect =
   | { kind: 'win_game' | 'lose_game'; who: Who }
   | { kind: 'set_life'; who: Who; amount: Amount }
   /** A keyword action with its own rule (701): proliferate, investigate, amass, goad, manifest, explore, connive… */
-  | { kind: 'keyword_action'; name: string; param?: string; /** The action's number when it is computed ("discover X"). */ amount?: Amount; /** How long its result lasts, when not the usual ("goaded for the rest of the game"). */ duration?: Duration; who?: Who; what?: ObjectSpec; rule?: string }
+  | { kind: 'keyword_action'; name: string; param?: string; /** The action's number when it is computed ("discover X"). */ amount?: Amount; /** How long its result lasts, when not the usual ("goaded for the rest of the game"). */ duration?: Duration; who?: Who; what?: ObjectSpec; rule?: string; newEvent?: NewEvent }
   /** One of several effects, chosen as this resolves (not a mode chosen on casting). */
   | { kind: 'choose_one'; who: Who; options: Effect[][] }
   | { kind: 'skip'; who: Who; step: 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn'; next?: boolean }
@@ -516,7 +521,9 @@ export type Effect =
   | { kind: 'next_spell'; who: Who; keywords: string[] }
   | { kind: 'unparsed'; text: string }
   /** "Lands you control enter tapped this turn": for a while, permanents fitting `what` (seen from this effect's controller) enter tapped (a replacement effect a resolving spell or ability makes, 614.1c). */
-  | { kind: 'enter_tapped'; what: ObjectSpec; duration: Duration };
+  | { kind: 'enter_tapped'; what: ObjectSpec; duration: Duration }
+  /** "If a card would be put into your graveyard from anywhere this turn, exile it instead" (614.1a): `what` says which cards (whose graveyard: `owner`). */
+  | { kind: 'exile_not_graveyard'; what: ObjectSpec; duration: Duration };
 
 /** Game events a triggered ability listens for. Mirrors what TableEvents (and later steps) can report. */
 export type TriggerEvent =
@@ -542,7 +549,7 @@ export type TriggerEvent =
   | { on: 'deals_combat_damage_to_player'; /** Also triggers on combat damage to a planeswalker. */ orPlaneswalker?: boolean; what: ObjectSpec; /** Only damage to this player counts. */ player?: 'target_player' | 'that_player' | 'opponent'; /** "to one or more players": one trigger for the whole batch, not one for each player dealt damage. */ oncePerBatch?: boolean }
   | { on: 'deals_damage'; what: ObjectSpec; to?: 'player' | 'opponent' | 'creature' | 'any'; combat?: boolean; /** "deals excess damage": only damage beyond what the permanent could take (120.10). */ excess?: boolean }
   | { on: 'dealt_damage'; what: ObjectSpec | Who; /** true: combat damage only; false: noncombat damage only. */ combat?: boolean; /** "is dealt excess damage": only damage beyond lethal / loyalty / defense (120.10). */ excess?: boolean; /** "One or more opponents are dealt …": once for everything dealt at the same time (603.2c). */ oncePerBatch?: boolean }
-  | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean }
+  | { on: 'cast'; what: ObjectSpec; who: 'you' | 'opponent' | 'any'; /** "their second spell each turn". */ nth?: number; /** Magecraft: "cast or copy". */ orCopy?: boolean; /** Cast for this alternative cost ("a spell was warped"). */ alt?: string }
   | { on: 'step'; step: 'upkeep' | 'draw' | 'end' | 'combat' | 'main1' | 'main2' | 'end_combat' | 'untap'; whose: 'your' | 'each' | 'opponent' | 'enchanted_player' | 'next' | 'your_next' | /** The extra turn this ability just granted. */ 'that_turn'; /** With `main2`: "your second main phase" (505.1b): only the second main phase of the turn, not one an extra combat phase adds after it. */ second?: boolean }
   | { on: 'draws'; who: 'you' | 'opponent' | 'any'; nth?: number; /** "except the first one they draw in each of their draw steps". */ exceptFirstInDrawStep?: boolean }
   | { on: 'gains_life' | 'loses_life'; who: 'you' | 'opponent' | 'any' }
@@ -550,6 +557,8 @@ export type TriggerEvent =
   | { on: 'becomes_target'; what: ObjectSpec; by?: 'spell' | 'ability' | 'spell_or_ability'; of?: 'you' | 'opponent' | 'any' }
   | { on: 'becomes_tapped' | 'untaps' | 'tapped_for_mana'; what: ObjectSpec; /** 'tapped_for_mana' only: the mana it was tapped for includes this symbol ("tap a land for {C}"). */ forMana?: string }
   | { on: 'discards' | 'mills'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec }
+  /** Destroyed by a spell's or ability's effect (701.8), never by damage or a state-based action; `by`: whose spell or ability (Karmic Justice). "That player" is its controller. */
+  | { on: 'destroyed'; what: ObjectSpec; by?: 'you' | 'opponent' | 'any' }
   | { on: 'sacrifices'; who: 'you' | 'opponent' | 'any'; what: ObjectSpec }
   | { on: 'token_created'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec }
   | { on: 'counter_placed'; counter?: string; what: ObjectSpec | Who; /** Who put them there. */ by?: 'you' | 'opponent' | 'any' }

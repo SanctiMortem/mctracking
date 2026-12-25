@@ -16,14 +16,15 @@ import type { TableCatalog } from '@/rules/engine/catalog';
 import { shownDef } from '@/game/faceDown';
 import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
-import { modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
+import { cantDo, modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { defaultAnswer } from '@/rules/engine/sandbox';
 import { activationProblem, activationTotal, timingProblem, type TimedAction } from '@/rules/engine/timing';
 import { creatureNow } from '@/components/table/creatureNow';
+import { givenAbilities } from '@/components/table/givenAbilities';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
-import { altCosts, emergeChoices, type AltCost } from '@/rules/engine/altCosts';
+import { altCosts, emergeChoices, paidWithLife, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf, ownTypeLine } from '@/rules/engine/halves';
@@ -63,7 +64,7 @@ export interface CardAction {
   label: string;
   hint?: string;
   onPress: () => void;
-  /** Not allowed now: why, in one line (the timing rules); the row shows greyed out. */
+  /** Not allowed now: why, in one line (the timing rules); the row shows greyed out. An "Activate" row's hint stays its name: rowWords (focusActions.ts) draws both. */
   disabled?: string;
 }
 
@@ -450,9 +451,14 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     let t = 0;
     const out: { label: string; index: number; face: number; kind: 'triggered' | 'activated' }[] = [];
     (b?.faces[face]?.abilities ?? []).forEach((ab, index) => {
-      if (ab.kind === 'triggered') out.push({ label: tl[t++] ?? `Triggered ability ${t}`, index, face, kind: 'triggered' });
-      else if (ab.kind === 'activated' && !ab.isManaAbility) out.push({ label: words.get(index) ?? 'Activated ability', index, face, kind: 'activated' });
+      if (ab.kind === 'triggered') out.push({ label: tl[t++] ?? tw('sa.trigHere', { n: t }), index, face, kind: 'triggered' });
+      else if (ab.kind === 'activated' && !ab.isManaAbility) out.push({ label: words.get(index) ?? tw('sa.actHere'), index, face, kind: 'activated' });
     });
+    // …and the written-out ones another card gave it, at the engine's numbers.
+    const snap = snapshotOf(g.state);
+    if (snap && !other && !card.faceDown) for (const x of givenAbilities(g.state, iid, { overlay: snap.overlay, behaviourOf: catalog.behaviourOf })) {
+      if (x.ability.kind === 'triggered' || (x.ability.kind === 'activated' && !x.ability.isManaAbility)) out.push({ label: x.text ?? tw('sc.kind.grant'), index: x.index, face: x.face, kind: x.ability.kind });
+    }
     return out;
   }, [catalog]);
 
@@ -466,8 +472,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
     const abilities = b?.faces[face]?.abilities ?? [];
     const words = abilityWords(abilities, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
-    return abilities.flatMap((a, index) => (a.kind === 'activated' && a.costs.some((c) => c.kind === 'tap')
-      ? [{ label: words.get(index) ?? 'Ability', index, face, mana: a.isManaAbility, cost: a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || undefined,
+    // (And a written-out {T} ability another card gave it; given mana is on the Mana sheet.)
+    const given = givenAbilities(g.state, iid, { overlay: s.overlay, behaviourOf: catalog.behaviourOf }).filter((x) => x.ability.kind === 'activated' && !x.ability.isManaAbility);
+    return [...abilities.map((a, index) => ({ a, index, text: words.get(index) })), ...given.map((x) => ({ a: x.ability, index: x.index, text: x.text ?? tw('sc.kind.grant') }))].flatMap(({ a, index, text }) => (a.kind === 'activated' && a.costs.some((c) => c.kind === 'tap')
+      ? [{ label: text ?? 'Ability', index, face, mana: a.isManaAbility, cost: a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || undefined,
           disabled: timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, { kind: 'activate', index, face }) ?? undefined }]
       : []));
   }, [catalog]);
@@ -581,7 +589,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // A spell: its whole cost again (reductions apply to the generic part, X included, 601.2f); an ability: its mana cost with X.
     const askDef = g.state.defs[g.state.cards[ask.iid]?.defId ?? ''];
     const halfNow = ask.half === undefined ? null : halvesOf(askDef);
-    const instead = ask.alt ?? (ask.backFace ? { mana: ask.cost, label: ask.backFace.name } : halfNow ? { mana: (ask.half === 'fuse' ? halfNow.map((h) => h.manaCost ?? '').join('') : halfNow[ask.half as 0 | 1].manaCost) || '{0}', label: askDef?.name ?? '' }
+    const byLife = ask.kind === 'cast' && paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid);
+    const instead = byLife ? { mana: '{0}', label: '' } : ask.alt ?? (ask.backFace ? { mana: ask.cost, label: ask.backFace.name } : halfNow ? { mana: (ask.half === 'fuse' ? halfNow.map((h) => h.manaCost ?? '').join('') : halfNow[ask.half as 0 | 1].manaCost) || '{0}', label: askDef?.name ?? '' }
       : (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined);
     const part = spellPart(askDef, { back: !!ask.backFace, half: ask.half, alt: ask.alt?.alt });
     const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x ?? 0, instead, sheetExtras(ask, extras), part ? { spell: part } : {}) : (() => {
@@ -682,15 +691,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (!back?.manaCost) { go(); return; }
       const payFor: PayFor = { kind: 'spell', iid: a.iid, typeLine: back.typeLine ?? '' };
       // 601.2f, 712.6e: with commander tax and every cost change that fits that face.
-      const xBack = /\{X\}/.test(back.manaCost) ? 0 : undefined;
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, { mana: back.manaCost, label: back.name }, [], { spell: spellPart(def, { back: true }) });
+      const backCost = paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid) ? '{0}' : back.manaCost;
+      const xBack = /\{X\}/.test(backCost) ? 0 : undefined;
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, { mana: backCost, label: back.name }, [], { spell: spellPart(def, { back: true }) });
       const taxes = taxesOf(sc?.ifTargets, catalog.behaviourOf(card.copyOf ?? card.defId), 1);
       const sources = manaSources(undefined, payFor);
-      const left = afterTied(sc?.parts ?? parseCost(back.manaCost), payFor, sources);
-      const lines = [...(sc?.lines ?? [back.manaCost]), ...left.lines];
+      const left = afterTied(sc?.parts ?? parseCost(backCost), payFor, sources);
+      const lines = [...(sc?.lines ?? [backCost]), ...left.lines];
       if (xBack === undefined && !taxes?.some((t) => t.mana) && (!costTotal(left.parts) || payFromPool(s.pool?.[String(SEAT)], left.parts))) { go(); return; }
-      const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, sources);
-      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, ...(taxes ? { ifTargets: taxes } : {}), ...(xBack !== undefined ? { x: xBack } : {}), cost: back.manaCost, parts: left.parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
+      const forIt = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, left.parts, s.pool?.[String(SEAT)], { payFor });
+      const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, forIt);
+      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, ...(taxes ? { ifTargets: taxes } : {}), ...(xBack !== undefined ? { x: xBack } : {}), cost: backCost, parts: left.parts, sources: forIt, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
     }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
@@ -711,13 +722,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       return ab?.kind === 'activated' ? ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') : '';
     })() : '';
     // "Without paying its mana cost" (a plotted card, 702.170d; a free grant, 118.9): only its mana cost is waived (X is 0, 107.3b).
-    const freeGrant = a.kind === 'cast' && !a.alt && a.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(a.iid));
+    // ("Pay life equal to its mana value rather than its mana cost": no mana for it either, whichever half is cast.)
+    const byLife = a.kind === 'cast' && paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid);
+    const freeGrant = byLife || (a.kind === 'cast' && !a.alt && a.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(a.iid)));
     const hasX = a.kind === 'cast' ? !a.alt && !freeGrant && /\{X\}/.test(def?.manaCost ?? '') : /\{X\}/.test(abilityCost);
     const xMin = hasX && xCantBeZero(def) ? 1 : 0;
     if (a.kind === 'cast') {
       const halves = a.half !== undefined ? halvesOf(def) : null;
       const halfCost = halves ? (a.half === 'fuse' ? halves.map((h) => h.manaCost ?? '').join('') : halves[a.half as 0 | 1].manaCost) : null;
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : freeGrant ? { mana: '{0}', label: def.name } : null), [], (() => { const part = spellPart(def, { half: a.half, alt: a.alt?.alt }); return part ? { spell: part } : {}; })());
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost && !byLife ? { mana: halfCost, label: def.name } : freeGrant ? { mana: '{0}', label: def.name } : null), [], (() => { const part = spellPart(def, { half: a.half, alt: a.alt?.alt }); return part ? { spell: part } : {}; })());
       if (!sc) { go(); return; }
       ifTargets = taxesOf(sc.ifTargets, catalog.behaviourOf(card.copyOf ?? card.defId), typeof a.half === 'number' && layoutOf(def) !== 'room' ? a.half : 0);
       // 601.2b: optional additional costs (kicker, squad, …) are announced on the sheet, so it opens even when nothing else is due.
@@ -793,8 +806,10 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const left = afterTied(parseCost(up.cost), undefined, sources);
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'turn_face_up', seat: SEAT, iid }); return; }
-    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+    // (Listed with the ability of each permanent that pays this cost: a Forest that is a Swamp too, 305.6.)
+    const forIt = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, parts, s.pool?.[String(SEAT)], { exclude: [iid], payFor: { kind: 'face_up', iid } });
+    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, forIt);
+    setPayAsk({ kind: 'turn_up', iid, cost: up.cost, parts, sources: forIt, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [up.cost, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
   /** Unlock a Room's door (709.5e: a special action): the pay sheet for that door's mana cost. */
@@ -810,8 +825,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     const left = afterTied(parseCost(cost), undefined, sources);
     const parts = left.parts;
     if (!costTotal(parts) || payFromPool(s.pool?.[String(SEAT)], parts)) { act({ kind: 'unlock', seat: SEAT, iid, door }); return; }
-    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, sources);
-    setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
+    const forIt = sourcesFor({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, parts, s.pool?.[String(SEAT)], { exclude: [iid] });
+    const suggested = suggestSources(s.pool?.[String(SEAT)], parts, forIt);
+    setPayAsk({ kind: 'unlock', iid, door, cost, parts, sources: forIt, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(parts), lines: [`${cost} (unlock ${halves[door].name})`, ...left.lines], ...(left.tied.length ? { tied: left.tied } : {}) });
   }, [catalog, act, manaSources, afterTied]);
 
   const cardActions = useCallback((iid: string): CardAction[] => {
@@ -840,11 +856,17 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // 712.3 / 712.12: a modal double-faced card with a land face may be played as that face; a transforming one may not (712.8a).
     const mdfc = !!def?.faces && def.faces.length === 2 && isModalDfc(def);
     const landFace = (k: number) => mdfc && /\bLand\b/.test((def!.faces![k]?.typeLine ?? '').split(' — ')[0]);
-    const why = (what: TimedAction) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, iid, what) ?? undefined;
+    const whenOf = (what: TimedAction, of = iid) => timingProblem({ table: g.state, overlay: s.overlay }, { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain }, catalog.behaviourOf, SEAT, of, what) ?? undefined;
+    // Its timing, then whether it could work at all (tapped, summoning sick, too little loyalty, nothing to sacrifice,
+    // no legal target): said on the button, not after the pay sheet. Only looked at when the timing is right.
+    const why = (what: TimedAction, of = iid) => whenOf(what, of) ?? cantDo(g.state, catalog.behaviourOf, SEAT, of, what) ?? undefined;
     // "You may play lands from your graveyard", "you may play lands and cast spells from the top of your library".
+    /** The permanent whose rule lets it be cast from there, and from where: on its Cast button. */
+    let byCard: string | undefined;
     if (zone && zone !== 'hand' && zone !== 'battlefield' && !onStack) {
       const from = playFrom({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid, isLand ? 'land' : 'cast');
       const where = from?.zone === 'library' ? 'the top of your library' : `your ${from?.zone}`;
+      if (from && !isLand && zone !== 'library') byCard = `from ${where} (${from.source})`;
       if (from && isLand) { const d = why({ kind: 'land' }); out.push({ label: 'Play land', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { act({ kind: 'play_land', seat: SEAT, iid }); } }); }
       if (from && !isLand && zone === 'library') { const d = why({ kind: 'cast' }); out.push({ label: 'Cast', hint: d ?? `from ${where} (${from.source})`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } }); }
     }
@@ -868,8 +890,9 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       }
       if (!isLand) {
         // A modal double-faced card's front is cast at its own face's timing (an instant // land at instant speed).
-        const d = why(mdfc ? { kind: 'cast', typeLine: frontType } : { kind: 'cast' });
-        const dPlain = d;
+        const plainCast: TimedAction = mdfc ? { kind: 'cast', typeLine: frontType } : { kind: 'cast' };
+        const d = why(plainCast);
+        const dPlain = whenOf(plainCast), plainOff = d;
         // 601.3: from a graveyard or exile a card is cast only when something lets you; with nothing the engine sees, the button says so (the engine then asks).
         const unseen = (zone === 'graveyard' || zone === 'exile') && !grant && !playFrom({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid, 'cast')
           && !(zone === 'exile' && (s.adventures ?? []).includes(iid)) && !b?.faces[0].abilities.some((x) => x.kind === 'static' && x.effect.kind === 'play_from' && x.effect.zone === zone);
@@ -896,7 +919,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
           if (!away) out.push({ label: `Cast ${halves[1].name}`, hint: dHalf(1) ?? `${halves[1].typeLine.split(' — ')[1] ?? 'Adventure'} ${halves[1].manaCost ?? ''} · ${isOmen(def) ? tw('cast.omenThen') : `then exiled, to cast ${halves[0].name} later`}`.trim(), disabled: dHalf(1), onPress: () => { castOrActivate({ kind: 'cast', iid, half: 1 }); } });
         } else if (halves && layout === 'room') {
           halves.forEach((h, k) => out.push({ label: `Cast ${h.name}`, hint: dHalf(k) ?? `${h.manaCost ?? ''} · that door enters unlocked`.trim(), disabled: dHalf(k), onPress: () => { castOrActivate({ kind: 'cast', iid, half: k as 0 | 1 }); } }));
-        } else out.push({ label: mdfc ? `Cast ${def!.faces![0].name}` : 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
+        } else out.push({ label: mdfc ? `Cast ${def!.faces![0].name}` : 'Cast', hint: d ?? (unseen ? tw('cast.needsPermission') : byCard ?? 'onto the stack'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid }); } });
         // 712.11b: a modal double-faced card's back face that isn't a land is cast as that face (its cost is paid by hand).
         if (back && isModalDfc(def) && !/\bLand\b/.test((back.typeLine ?? '').split(' — ')[0])) {
           const db = why({ kind: 'cast', typeLine: back.typeLine ?? '', half: 1 });
@@ -905,11 +928,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         // 118.9: each alternative cost possible now (overload, dash, free with a commander, …).
         for (const alt of altCosts({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) {
           // (601.3b: bestowed, it is an Aura spell: its timing is judged as one.)
-          const d = alt.alt === 'bestow' ? why({ kind: 'cast', typeLine: `${(def?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` }) : alt.alt === 'sneak' ? why({ kind: 'cast', typeLine: 'Instant' }) /* 702.190a: whenever an instant could be cast (offered only in your declare blockers step) */ : dPlain;
+          // (Cast these ways it aims at the same things as from the hand; overload, cleave, bestow and disturb change that.)
+          const same = !['overload', 'cleave', 'bestow', 'disturb', 'sneak'].includes(alt.alt);
+          const d = same ? plainOff :alt.alt === 'bestow' ? whenOf({ kind: 'cast', typeLine: `${(def?.typeLine ?? '').split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura` }) : alt.alt === 'sneak' ? whenOf({ kind: 'cast', typeLine: 'Instant' }) /* 702.190a: whenever an instant could be cast (offered only in your declare blockers step) */ : dPlain;
           out.push({ label: `Cast · ${alt.label}`, hint: d ?? (alt.alt === 'overload' ? 'no targets: each one' : alt.alt === 'dash' ? 'haste; back to your hand at the end step' : alt.alt === 'warp' ? 'exiled at the next end step; cast it from exile on a later turn' : alt.alt === 'blitz' ? 'haste; draw a card when it dies; sacrificed at the next end step' : alt.alt === 'emerge' ? tw('cast.emergeHint') : alt.alt === 'jump-start' ? tw('cast.jumpStartHint') : 'instead of its mana cost'), disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt }); } });
         }
       }
     }
+    // 118.9: "pay life equal to its mana value rather than pay its mana cost": what every way of casting it costs here.
+    if (paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) out.forEach((x, k) => { if (x.label.startsWith('Cast') && !x.disabled) out[k] = { ...x, hint: tw('cast.payLife') }; });
     // 702.143a: a foretold card (face down in your exile): its foretell cost is the way to cast it, so it comes first
     // (never the plain "Cast · needs permission"); on the turn it was foretold it is greyed out with why.
     if (zone === 'exile' && card.faceDown && card.owner === SEAT && card.chosen?.foretoldTurn !== undefined && !grant && !onStack) {
@@ -933,7 +960,7 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     if (zone === 'hand' && !onStack) {
       const up = faceUpCost(g.state, catalog.behaviourOf, iid);
       if (up && up.how !== 'manifest' && up.how !== 'cloak') {
-        const d = why({ kind: 'cast' });
+        const d = whenOf({ kind: 'cast' });
         out.push({ label: 'Cast face down · {3}', hint: d ?? `a 2/2 with no name; turn it face up for ${faceUpWords(up)}`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, faceDown: up.how as 'morph' }); } });
       }
     }
@@ -947,17 +974,19 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // …and the keywords that work from a hand, graveyard or command zone (cycling 702.29, unearth, eternalize, commander ninjutsu).
     if ((zone === 'hand' || zone === 'graveyard' || zone === 'command' || zone === 'exile') && b && !onStack) {
       const list = (b.faces[card.faceIndex] ?? b.faces[0]).abilities;
+      const said = abilityWords(list, def?.faces?.[card.faceIndex]?.oracleText ?? def?.oracleText);
       list.forEach((a, index) => {
         if (a.kind !== 'activated' || a.zone !== zone) return;
         const d = why({ kind: 'activate', index, face: card.faceIndex });
-        out.push({ label: a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list) ?? 'Activate', hint: d ?? (a.keyword === 'ninjutsu' ? tw('ninjutsu.hint', { cost: a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') }) : a.keyword === 'foretell' ? 'pay {2}: exile it face down; cast it on a later turn for its foretell cost' : a.keyword === 'plot' ? tw('cast.plotHint') : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+        const kw = a.keyword === 'ninjutsu' ? 'Ninjutsu' : keywordLabel(a, list);
+        out.push({ label: kw ?? 'Activate', hint: !kw && said.get(index) ? said.get(index) : d ?? (a.keyword === 'ninjutsu' ? tw('ninjutsu.hint', { cost: a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') }) : a.keyword === 'foretell' ? 'pay {2}: exile it face down; cast it on a later turn for its foretell cost' : a.keyword === 'plot' ? tw('cast.plotHint') : `from your ${zone === 'command' ? 'command zone' : zone}`), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
     }
     // A Room's locked doors (709.5e): unlock one by paying its mana cost, as a sorcery; no stack.
     // 723.3c: a prepared permanent: its controller may cast a copy of its prepare spell.
     const prep = zone === 'battlefield' && !card.faceDown && isPrepared(card) ? prepareSpellOf(g.state.defs[card.copyOf ?? card.defId]) : null;
     if (prep && !onStack) {
-      const d = why({ kind: 'cast', typeLine: prep.typeLine, half: 1 });
+      const d = whenOf({ kind: 'cast', typeLine: prep.typeLine, half: 1 });
       out.push({ label: `Cast ${prep.name}`, hint: d ?? `${prep.manaCost} · its prepare spell (it stops being prepared)`, disabled: d, onPress: () => { castOrActivate({ kind: 'cast', iid, alt: { alt: 'other', label: prep.name, mana: prep.manaCost || '{0}', costs: [] } }); } });
     }
     if (zone === 'battlefield' && !card.faceDown && layoutOf(def) === 'room') {
@@ -983,14 +1012,19 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         if (card.faceDown || a.kind !== 'activated' || a.isManaAbility || (a.zone && a.zone !== 'battlefield') || doorLocked(card.chosen, a)) return;
         const text = words.get(index) ?? 'Ability';
         const d = why({ kind: 'activate', index, face: card.faceIndex });
-        out.push({ label: 'Activate', hint: d ?? (text.length > 60 ? `${text.slice(0, 57)}…` : text), disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+        out.push({ label: 'Activate', hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
-      // Keyword abilities it was given ("Vehicles you control have crew 1", 113.2c): after its own, at the engine's number.
+    }
+    if (zone === 'battlefield') {
+      // Abilities it was given ("Vehicles you control have crew 1", "has “{X}: …”", 113.2c): after its own, at the engine's number.
+      const own = b?.faces[card.faceIndex]?.abilities.length ?? 0;
       const all = withAllGranted({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, iid, b)?.faces[card.faceIndex]?.abilities ?? [];
+      const given = all.length > own ? givenAbilities(g.state, iid, { overlay: s.overlay, behaviourOf: catalog.behaviourOf }) : [];
       all.forEach((a, index) => {
-        if (index < face.abilities.length || a.kind !== 'activated' || !a.keyword || a.isManaAbility) return;
+        if (index < own || a.kind !== 'activated' || a.isManaAbility) return;
         const d = why({ kind: 'activate', index, face: card.faceIndex });
-        out.push({ label: 'Activate', hint: d ?? keywordLabel(a, all) ?? 'Ability', disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
+        const text = a.keyword ? keywordLabel(a, all) ?? 'Ability' : given.find((x) => x.index === index)?.text ?? tw('sc.kind.grant');
+        out.push({ label: 'Activate', hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, disabled: d, onPress: () => { castOrActivate({ kind: 'activate', iid, index, face: card.faceIndex }); } });
       });
     }
     // A group of identical tokens (shown as one card): act on several at once.
@@ -1007,8 +1041,11 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       face?.abilities.forEach((a, index) => {
         if (a.kind !== 'activated') return;
         const text = words.get(index) ?? 'Ability';
-        const ready = a.costs.some((c) => c.kind === 'tap') ? untapped.length : group.length;
-        if (ready > 0) out.push({ label: `Activate ×N`, hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, onPress: () => setCountAsk({ iid, max: ready, what: 'activate', index, label: text }) });
+        const able = a.costs.some((c) => c.kind === 'tap') ? untapped : group, ready = able.length;
+        // (They came in this order: when neither the oldest nor the newest can, none can.)
+        const act1: TimedAction = { kind: 'activate', index, face: card.faceIndex };
+        const d = ready > 0 ? why(act1, able[0]) && why(act1, able[ready - 1]) : undefined;
+        if (ready > 0) out.push({ label: `Activate ×N`, hint: text.length > 60 ? `${text.slice(0, 57)}…` : text, disabled: d, onPress: () => setCountAsk({ iid, max: ready, what: 'activate', index, label: text }) });
       });
     }
     // The escape hatch: any of its abilities (or free text) onto the stack, for what the engine missed.

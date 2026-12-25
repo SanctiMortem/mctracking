@@ -256,7 +256,8 @@ export const DraggableCard = memo(function DraggableCard({
     };
     // A second finger means a pinch: the card's tap, menu and drag all give way (dragIntent).
     const tap = Gesture.Tap()
-      .maxDuration(300)
+      // Past the long press's 350 ms: a press between the two did nothing at all.
+      .maxDuration(400)
       // A finger that travelled is a swipe or a drag, never a tap.
       .maxDistance(12)
       .onTouchesDown((e, m) => {

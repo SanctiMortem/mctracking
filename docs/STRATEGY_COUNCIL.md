@@ -131,7 +131,7 @@ Decisions that throw an error are counted now (`faults` in `driver.ts`); a test 
 
 Tests: `__tests__/unit/rules/strategyFaults.test.ts`; S-10 in `councilB02a.test.ts`; S-11 in `aiStrategyTurn.test.ts`. The expert games were played before S-01 and S-02 arrived, so Yedora's combos were weaker there than they are now.
 
-For the judges, not checked here:
+For the judges, not checked here (all six checked on 2026-12-25: `docs/INTERACTIONS_COUNCIL.md`, "The open items, replayed"):
 - Ilharg, the Raze-Boar costs {3}{R}{R} in the card data; an expert remembers {3}{R}{G}.
 - Insidious Fungus, third mode: the land is chosen before the card is drawn (608.2c).
 - Nashi, Moon Sage's Scion: the note offers casting by paying life, the cast asks for mana.

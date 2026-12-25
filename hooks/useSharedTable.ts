@@ -26,6 +26,7 @@ import {
   type TableEvent,
   type TableState,
 } from '@/game';
+import { withActor } from '@/game/describe';
 import type { ClientAction, LogLine as ServerLogLine, SeatInfo, ServerMessage } from '@/game/engine';
 import type { BoardGame } from '@/components/table/GoldfishTable';
 import { snapshotOf, swapActionSeats, swapSnapshotSeats, type RulesAction } from '@/rules/engine/live';
@@ -371,7 +372,7 @@ export function useSharedTable(url: string | null): SharedTable {
       .map((l) => ({
         seq: l.seq,
         turn: l.turn,
-        text: l.actor === 'server' || l.actor === mySeat.current ? l.text : `${names.get(l.actor) ?? 'Someone'}: ${l.text}`,
+        text: l.actor === 'server' || l.actor === mySeat.current ? l.text : withActor(l.text, names.get(l.actor) ?? 'Someone', [...names.values()]),
       }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [log, seats, version]);

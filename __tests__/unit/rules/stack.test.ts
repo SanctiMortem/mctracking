@@ -111,7 +111,7 @@ describe('targets on resolution (608.2b)', () => {
     const target = bearOf(t, 1);
     const blade = { ...stackItemFrom({ behaviour: DOOM, index: 0, sourceIid: null, controller: 0, targets: { t0: [{ iid: target }] } }), id: 's1', edited: false };
     const r = resolveItem(t, blade);
-    expect(r.tableEvents).toEqual([{ type: 'move', seat: 1, iids: [target], to: 'graveyard', destroy: true }]);
+    expect(r.tableEvents).toEqual([{ type: 'move', seat: 1, iids: [target], to: 'graveyard', destroy: true, destroyBy: 0 }]);
     expect(replay(t, r.tableEvents).players[1].zones.graveyard).toEqual([target]);
 
     t = apply(t, { type: 'move', seat: 1, iids: [target], to: 'hand' }); // bounced in response
@@ -145,7 +145,8 @@ describe('simultaneous triggers (603.3b)', () => {
     expect(s.priority).toBe(0);
 
     const r = resolveItem(table(), topItem(s)!);
-    expect(r.tableEvents).toEqual([{ type: 'life', seat: 0, delta: -1 }, { type: 'life', seat: 1, delta: 1 }]);
+    // (As the table log keeps them: the marks that tell two instructions apart, rules/stack/parts.ts, are symbols.)
+    expect(JSON.parse(JSON.stringify(r.tableEvents))).toEqual([{ type: 'life', seat: 0, delta: -1 }, { type: 'life', seat: 1, delta: 1 }]);
   });
 
   it('a token spell resolves into a token the table can create', () => {

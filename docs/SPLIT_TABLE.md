@@ -64,6 +64,22 @@ Violet: the table waits for you. Red: you are attacked. Grey: nothing is asked o
 - Hidden cards: names come from what this phone may see. A face-down card is never named, and what set a trigger off is
   left out when that card has gone to a hand or a library.
 
+### With the see-and-use council's notices
+
+Its additions met the line in several places. Which surface carries each one:
+
+| What is said | Where |
+|---|---|
+| "Ana attacks you": damage and poison as the engine would deal them, "lethal" | The event line, red. Several attackers: the amount first, then each name as a button to its card. One attacker: the whole line opens it. |
+| What gets through once blocks are known, "lethal" | The event line; a tap opens the combat panel. |
+| The combat's rows: first strike, "dies", poison, "lethal" | The combat panel, opened from the line. "Dies" is also on the cards themselves. |
+| The last combat against you, readable until your own combat | The event line, grey. It opens the panel only when tapped, on every screen, and only for that turn. |
+| "Ana is choosing: …" | The event line. The pill on the turn label says it only where the small boards don't stand in its place. |
+| "Extra turn", whose turn it is while something is on the stack | The turn label (always its full words: nothing stands beside it now). |
+| What is on the stack | The event line for the top item, the stack sheet for all of it; "On the stack" stays on the card in the hand. |
+| Cards another player revealed | A notice over the table, until its step is over. Its cards need a sheet and a dismiss, so it is not the line's. |
+| Notes for you to do, what the engine changed or skipped, "Ana is out", the end of the game, why a button is grey | Banners at the top: they wait for an OK, and the line never does. |
+
 ## The rest
 
 - Their name on their board, or their chip in the players row, opens their library, graveyard, exile and commander beside

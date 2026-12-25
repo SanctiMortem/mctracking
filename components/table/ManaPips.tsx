@@ -12,20 +12,21 @@ import { MANA_KEYS } from '@/rules/engine/mana';
 import { MANA_FONT } from './cardIcons';
 import { MANA_GLYPHS } from './manaGlyphs';
 import { useTableColors } from './Sheet';
+import { tw } from './words';
 
-/** The printed pip colours of Magic's mana symbols (content, like card art; not the app theme). */
+/** The printed pip colours of Magic's mana symbols (content, like card art; not the app theme). `name`: a key of the locale files. */
 const PIP: Record<string, { bg: string; fg: string; name: string }> = {
-  W: { bg: '#F8F3D4', fg: '#3A3424', name: 'white' },
-  U: { bg: '#A9D1EC', fg: '#12324A', name: 'blue' },
-  B: { bg: '#B9AEA8', fg: '#1C1716', name: 'black' },
-  R: { bg: '#EE9C7C', fg: '#3D130A', name: 'red' },
-  G: { bg: '#9BC79B', fg: '#11301A', name: 'green' },
-  C: { bg: '#CFCAC6', fg: '#2A2724', name: 'colourless' },
-  any: { bg: '#E6D9A8', fg: '#3A3015', name: 'any colour' },
-  generic: { bg: '#CFCAC6', fg: '#2A2724', name: 'generic' },
+  W: { bg: '#F8F3D4', fg: '#3A3424', name: 'layeredColour.white' },
+  U: { bg: '#A9D1EC', fg: '#12324A', name: 'layeredColour.blue' },
+  B: { bg: '#B9AEA8', fg: '#1C1716', name: 'layeredColour.black' },
+  R: { bg: '#EE9C7C', fg: '#3D130A', name: 'layeredColour.red' },
+  G: { bg: '#9BC79B', fg: '#11301A', name: 'layeredColour.green' },
+  C: { bg: '#CFCAC6', fg: '#2A2724', name: 'layeredColour.colourless' },
+  any: { bg: '#E6D9A8', fg: '#3A3015', name: 'pips.any' },
+  generic: { bg: '#CFCAC6', fg: '#2A2724', name: 'pips.generic' },
 };
 
-export const manaName = (k: string) => PIP[k]?.name ?? k;
+export const manaName = (k: string) => (PIP[k] ? tw(PIP[k].name) : k);
 
 /** One pip: W U B R G C, "any", or a generic number ("2"). */
 export const Pip = memo(function Pip({ k, size = 22, dim }: { k: string; size?: number; dim?: boolean }) {
@@ -35,7 +36,7 @@ export const Pip = memo(function Pip({ k, size = 22, dim }: { k: string; size?: 
   const font = k === 'any' ? undefined : MANA_GLYPHS[k === 'T' ? 'tap' : k === 'Q' ? 'untap' : k.toLowerCase()];
   const glyph = font ?? (k === 'any' ? '✶' : k);
   return (
-    <View accessibilityLabel={generic ? `${k} generic` : p.name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.35 : 1, borderWidth: 1, borderColor: 'rgba(0,0,0,0.25)' }}>
+    <View accessibilityLabel={generic ? tw('pips.nGeneric', { n: k }) : tw(p.name)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.35 : 1, borderWidth: 1, borderColor: 'rgba(0,0,0,0.25)' }}>
       <Text style={font ? { color: p.fg, fontFamily: MANA_FONT, fontSize: size * 0.62, lineHeight: size * 0.8 } : { color: p.fg, fontSize: size * 0.55, fontWeight: '700', lineHeight: size * 0.75 }}>{glyph}</Text>
     </View>
   );
@@ -45,7 +46,7 @@ export const Pip = memo(function Pip({ k, size = 22, dim }: { k: string; size?: 
 export function CostPips({ cost, size = 22 }: { cost: string; size?: number }) {
   const syms = [...cost.matchAll(/\{([^}]+)\}/g)].map((m) => m[1].toUpperCase());
   return (
-    <View style={{ flexDirection: 'row', gap: 3, flexWrap: 'wrap', alignItems: 'center' }} accessibilityLabel={`Cost ${cost}`}>
+    <View style={{ flexDirection: 'row', gap: 3, flexWrap: 'wrap', alignItems: 'center' }} accessibilityLabel={tw('pips.cost', { cost })}>
       {syms.map((s, i) => (s.includes('/')
         ? <View key={i} style={{ flexDirection: 'row' }}>{s.split('/').map((h, j) => <Pip key={j} k={h === 'P' ? 'C' : h} size={size * 0.7} />)}</View>
         : <Pip key={i} k={s} size={size} />))}

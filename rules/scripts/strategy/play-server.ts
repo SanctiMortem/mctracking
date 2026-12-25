@@ -32,7 +32,7 @@ import type { AiStep } from '../../ai/driver';
 import type { GamePlan } from '../../ai/plan';
 import type { AiPlayer } from '../../ai/player';
 import type { Opponent, Rng } from '../../ai/types';
-import { altCosts, type AltCost } from '../../engine/altCosts';
+import { altCosts, paidWithLife, type AltCost } from '../../engine/altCosts';
 import { buildCatalog, type CouncilRecords } from '../../engine/catalog';
 import { charsFor, summoningSick, type CharsOf } from '../../engine/characteristics';
 import { applyPayHelp, costChoiceOf, modalCostsOf, modeExtras, optionalCosts, optionalExtras, optionalInfo, payHelps, spellCost, spellPart, unlockCost, type ExtraCost, type OptionalCost } from '../../engine/costs';
@@ -497,7 +497,11 @@ class Game {
     if (q.kind === 'choose_objects' && !q.among.length) return [];
     if (q.kind === 'search' && !q.among.length && !q.unsure.length) return [];
     // Playing on past its own combat: no attack, but for the creatures that must (508.1d).
-    if (this.attackAsked(q) && goal.kind !== 'next' && !(goal.kind === 'step' && goal.step === 'declare_attackers')) return defaultAnswer(q);
+    if (this.attackAsked(q) && goal.kind !== 'next' && !(goal.kind === 'step' && goal.step === 'declare_attackers')) {
+      // (An additional combat, after an attack of its own this turn: asked again.)
+      if (this.attackedIn === this.s.state.turn) return undefined;
+      return defaultAnswer(q);
+    }
     if (q.kind === 'may' && this.aimed && /\((target|targets): /.test(q.text)) return true;
     if (!this.queue.length) return undefined;
     const got = this.fromQueue(q);
@@ -644,7 +648,7 @@ class Game {
     const halves = halvesOf(def), layout = layoutOf(def);
     const back = def.faces?.[1];
     const away = (this.snap?.adventures ?? []).includes(iid);
-    const free = (ev.overlay.mayPlay ?? []).some((m) => m.seat === ME && m.free && m.iids.includes(iid));
+    const free = paidWithLife(ev, this.behaviourOf, ME, iid) || (ev.overlay.mayPlay ?? []).some((m) => m.seat === ME && m.free && m.iids.includes(iid));
     if (halves && layout) {
       halves.forEach((h, k) => {
         if (away && k === 1) return;
@@ -900,6 +904,8 @@ class Game {
 
   // ── Combat ──
 
+  /** The turn of its last attack. */
+  private attackedIn = -1;
   private attack(rest: string, quiet: boolean) {
     this.needGame();
     const t = this.s.state;
@@ -917,6 +923,7 @@ class Game {
     const [, who, at] = /^(.*?)(?:\s+at\s+(.*))?$/i.exec(rest)!;
     const ids = [...new Set([...(q.preset ?? []), ...(this.read(q, who || 'all') as string[])])];
     this.act({ kind: 'answer', seat: ME, answer: ids });
+    if (ids.length) this.attackedIn = t.turn;
     // Whom each attacks: the player, or the planeswalker named.
     for (let guard = 0; guard < 20; guard++) {
       const w = this.question;

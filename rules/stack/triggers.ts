@@ -21,7 +21,7 @@
 import { conditionWords } from './words';
 import type { CastInfo, SeatId, Step, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Condition, ObjectSpec, StaticEffect, TriggerEvent } from '../behaviour/types';
-import { defIdOf, enchantedPlayerOf, fitsObject, objInfo, type ObjInfo } from '../engine/objects';
+import { defIdOf, enchantedPlayerOf, fitsObject, lastSize, objInfo, type ObjInfo } from '../engine/objects';
 import type { TriggerContext } from './stack';
 import { partOf, stepOf } from './parts';
 import { tick } from '../engine/budget';
@@ -41,6 +41,8 @@ export type GameEvent =
   | { kind: 'token_created'; seat: SeatId; obj: ObjInfo }
   | { kind: 'tapped'; obj: ObjInfo; tapped: boolean; forMana?: boolean }
   | { kind: 'sacrificed'; seat: SeatId; obj: ObjInfo }
+  /** Destroyed by an effect of `seat`'s spell or ability (701.8). */
+  | { kind: 'destroyed'; seat: SeatId; obj: ObjInfo }
   | { kind: 'land_played'; seat: SeatId; obj: ObjInfo }
   /**
    * Counters were put on a permanent by one event (122.6): one per permanent, `amount` all it got,
@@ -320,6 +322,7 @@ export function matches(
         return fits({ ...te.what, quantifier: 'a', noun: undefined }, { ...ev.obj, iid: undefined });
       }
       if (ev.kind !== 'cast') return false;
+      if (te.alt && ev.info?.alt !== te.alt) return false;
       const w = whoMatches(te.who, ev.seat, listener);
       if (w !== true) return w;
       if (te.what.quantifier === 'this') return ev.iid === listener.iid;
@@ -350,6 +353,12 @@ export function matches(
     case 'sacrifices': {
       if (ev.kind !== 'sacrificed') return false;
       const w = whoMatches(te.who, ev.seat, listener);
+      if (w !== true) return w;
+      return fits({ ...te.what, noun: te.what.noun === 'permanent' ? undefined : te.what.noun }, ev.obj);
+    }
+    case 'destroyed': {
+      if (ev.kind !== 'destroyed') return false;
+      const w = whoMatches(te.by ?? 'any', ev.seat, listener);
       if (w !== true) return w;
       return fits({ ...te.what, noun: te.what.noun === 'permanent' ? undefined : te.what.noun }, ev.obj);
     }
@@ -570,7 +579,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
     case 'cycled': return { player: ev.seat, iid: ev.obj.iid, ...(ev.x !== undefined ? { x: ev.x } : {}) }; // 107.3e
-    case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined ? { lki: { power: ev.obj.power, ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}) };
+    case 'destroyed': case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined || ev.obj.noPt ? { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}) };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
     case 'room': return { player: ev.seat };
@@ -586,14 +595,14 @@ export function contextOf(ev: GameEvent): TriggerContext {
     default: return {
       player: ev.obj.controller, iid: ev.obj.iid,
       // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
-      ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard' || ev.kind === 'to_command') && (ev.obj.power !== undefined || ev.obj.manaValue !== undefined)
-        ? { lki: { ...(ev.obj.power !== undefined ? { power: ev.obj.power } : {}), ...(ev.obj.toughness !== undefined ? { toughness: ev.obj.toughness } : {}), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}), ...(ev.obj.keywords?.length ? { keywords: ev.obj.keywords } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}),
+      ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard' || ev.kind === 'to_command') && (ev.obj.power !== undefined || ev.obj.noPt || ev.obj.manaValue !== undefined)
+        ? { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}), ...(ev.obj.keywords?.length ? { keywords: ev.obj.keywords } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}),
     };
   }
 }
 
 // 603.10a: leaves-the-battlefield abilities look back, and so do sacrificing a permanent (Korvold sacrificing itself) and a card leaving a graveyard.
-const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'sacrificed' || ev.kind === 'left_graveyard' || ((ev.kind === 'to_graveyard' || ev.kind === 'to_command') && ev.from === 'battlefield');
+const LOOKS_BACK = (ev: GameEvent) => ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'sacrificed' || ev.kind === 'destroyed' || ev.kind === 'left_graveyard' || ((ev.kind === 'to_graveyard' || ev.kind === 'to_command') && ev.from === 'battlefield');
 
 /**
  * 603.6c: an ability that triggers on a card being put into a zone "from anywhere" is never a leaves-the-battlefield
@@ -635,6 +644,8 @@ export interface DetectOptions {
   amount?: (a: Amount, listener: Listener) => number | null;
   /** Is the listener one of the permanents a "triggers an additional time" effect of `by` names? null = can't tell. */
   doubles?: (filter: ObjectSpec, listener: Listener, by: Listener, ev: GameEvent) => boolean | null;
+  /** The listeners just before instruction `step` of a resolution (608.2c): what the instructions before it changed counts. Null: as `lookBack`. */
+  lookBackAt?: (step: number) => Listener[] | null;
 }
 
 /**
@@ -673,13 +684,17 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
     // Each ability is heard from where 603.10 looks for it: the battlefield just before the event for the ones that look
     // back, the one just after it for the others. In a resolution of several instructions neither is the one before or
     // after the whole of it (603.2, 608.2c): an instruction may have taken a permanent away, or brought one, in between.
-    const before = back || (step !== undefined && leftIn.size) ? lookBack.filter((l) => l.zone === 'battlefield') : [];
+    // (With the board as the instructions before this one left it: a creature that lost its abilities a moment ago has none
+    // to look back at, and one freed of whatever took them has them again, 603.10a.)
+    const then = step !== undefined && (back || leftIn.size) ? opts.lookBackAt?.(step) ?? null : null;
+    const past = then ?? lookBack;
+    const before = back || (step !== undefined && leftIn.size) ? past.filter((l) => l.zone === 'battlefield') : [];
     const now = lookForward.filter((l) => l.zone === 'battlefield');
     /** Is this the wrong moment to hear that ability from (it is heard from the other list)? `at`: the listener's place in `listeners`. */
     const elsewhere = (a: Extract<Ability, { kind: 'triggered' }>, at: number) => {
       if (at >= before.length + now.length) return false;
       const old = at < before.length, looks = back && !(put && fromAnywhere(a.event, ev));
-      if (step === undefined) return old !== looks;
+      if (step === undefined || (then && looks)) return old !== looks;
       const left = leftIn.get(listeners[at].iid), entered = enteredIn.get(listeners[at].iid);
       // It looks back: there before the event if it hadn't left in an earlier instruction, or entered in one.
       if (looks) return old ? left !== undefined && left < step : !(entered !== undefined && entered < step);
@@ -782,7 +797,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
             return;
           }
         }
-        const times = 1 + additionalTimes(ev, l, back ? lookBack : lookForward, opts.doubles);
+        const times = 1 + additionalTimes(ev, l, back ? past : lookForward, opts.doubles);
         firedNow.add(key);
         out.fired.push(key);
         for (let copy = 0; copy < times; copy++) {

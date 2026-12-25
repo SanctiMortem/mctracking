@@ -5,11 +5,13 @@
  * damage, life. Before damage the amounts are the engine's plan (`planned`), after it what was dealt.
  * Pure: the same snapshot gives the same table on every phone (the viewer is "you").
  */
-import type { SeatId, TableState } from '@/game';
-import { damagePlan } from '@/rules/engine/combat';
+import { apply, type SeatId, type TableState } from '@/game';
+import { charsFor } from '@/rules/engine/characteristics';
+import { combatDamage, damagePlan } from '@/rules/engine/combat';
 import { snapshotOf } from '@/rules/engine/live';
-import type { BehaviourOf } from '@/rules/engine/run';
-import { GOLDFISH, type CombatState } from '@/rules/state/overlay';
+import { armorsOf, type BehaviourOf } from '@/rules/engine/run';
+import { playerCant } from '@/rules/engine/restrictions';
+import { applyOverlay, GOLDFISH, type CombatState, type RulesOverlay } from '@/rules/state/overlay';
 
 import { cardName } from './combatMarks';
 import { tw } from './words';
@@ -29,14 +31,18 @@ export interface CombatRow {
   dealt: number;
   /** Damage its blockers deal back to it. */
   taken: number;
-  /** What died in this fight: the attacker(s) and/or blockers, by name. */
+  /** What died in this fight (before damage: what will): the attacker(s) and/or blockers, by name. */
   died: string[];
+  /** It deals its damage in the first of the two damage steps (510.4). */
+  firstStrike?: boolean;
 }
 
-export interface CombatTotal { seat: SeatId; name: string; took: number; commander: number; lifeBefore: number; life: number }
+export interface CombatTotal { seat: SeatId; name: string; took: number; commander: number; /** Poison counters it will give (before damage). */ poison?: number; lifeBefore: number; life: number; /** This combat takes them out: no life left, 21 from one commander, ten poison. */ lethal?: boolean }
 
 export interface CombatTable {
   title: string;
+  /** A combat of an earlier turn, in which this phone's player was attacked. */
+  earlier?: boolean;
   /** The amounts are the plan (blockers declared, damage not dealt yet). */
   planned: boolean;
   rows: CombatRow[];
@@ -45,18 +51,85 @@ export interface CombatTable {
 
 type Line = { source: string; to: { seat: SeatId } | { iid: string }; amount: number; sourceName?: string; toName?: string };
 
+export interface Forecast { lines: Line[]; /** Who strikes in the first step. */ first: Set<string>; /** The players after it. */ after: TableState['players']; /** The seats it takes out. */ lethal: Set<SeatId>; /** The creatures it kills (a regeneration shield or umbra armor counted). */ dies: Set<string> }
+
+/**
+ * All the damage this combat is about to deal, as the engine would deal it now: both steps when something has first or
+ * double strike (what dies in the first deals nothing in the second), with prevention, trample, infect and commander
+ * damage. Divisions still to be chosen are the engine's own. Null when it can't be worked out.
+ */
+export function forecast(state: TableState, overlay: RulesOverlay, behaviourOf: BehaviourOf): Forecast | null {
+  try {
+    let t = state;
+    let o = overlay;
+    const lines: Line[] = [];
+    const first = new Set<string>();
+    const dies = new Set<string>();
+    const armors = armorsOf({ table: state, overlay }, behaviourOf);
+    const regenerates = (iid: string) => !!overlay.effects?.some((x) => x.kind === 'regen' && x.iid === iid); // it leaves combat, alive (701.19)
+    for (let k = 0; k < 2; k++) {
+      const plan = damagePlan({ table: t, overlay: o }, behaviourOf);
+      const r = combatDamage({ table: t, overlay: o }, behaviourOf);
+      if (r.problems.length) return null;
+      for (const e of r.gameEvents) {
+        if (e.kind !== 'damage' || !e.source.iid) continue;
+        const to = e.toSeat !== undefined ? { seat: e.toSeat } : e.toObj?.iid ? { iid: e.toObj.iid } : null;
+        if (to) lines.push({ source: e.source.iid, to, amount: e.amount });
+        if (plan.firstStrike) first.add(e.source.iid);
+      }
+      for (const e of r.tableEvents) if (!('seat' in e) || e.seat !== GOLDFISH) t = apply(t, e);
+      for (const e of r.overlayEvents) o = applyOverlay(o, e);
+      const chars = charsFor({ table: t, overlay: o }, behaviourOf);
+      const dead = new Set([...(o.combat?.attackers ?? []).map((a) => a.iid), ...Object.keys(o.combat?.blockers ?? {})].filter((iid) => {
+        const c = chars(iid);
+        return !!c && c.toughness !== undefined && (c.toughness <= 0 || (!c.keywords.includes('indestructible') && !armors(iid).length && ((o.damage[iid] ?? 0) >= c.toughness || !!o.deathtouch[iid])));
+      }));
+      for (const iid of dead) if (!regenerates(iid)) dies.add(iid);
+      if (!plan.firstStrike) break;
+      if (!dead.size) continue;
+      o = applyOverlay(o, { type: 'leave_combat', iids: [...dead] });
+      t = { ...t, players: t.players.map((p) => ({ ...p, zones: { ...p.zones, battlefield: p.zones.battlefield.filter((x) => !dead.has(x)) } })) };
+    }
+    const lethal = new Set(t.players.filter((p) => !p.lost && lines.some((l) => 'seat' in l.to && l.to.seat === p.seat)
+      && (p.life <= 0 || p.poison >= 10 || Object.values(p.commanderDamage ?? {}).some((n) => n >= 21))
+      && !playerCant({ table: state, overlay }, behaviourOf, p.seat, ['lose'])).map((p) => p.seat));
+    return { lines, first, after: t.players, lethal, dies };
+  } catch { return null; }
+}
+
+/** Blockers are declared and there is damage still to deal. */
+const blocksKnown = (state: TableState, snap: NonNullable<ReturnType<typeof snapshotOf>>): boolean => {
+  const combat = snap.overlay.combat;
+  return !!combat && !!state.step && BEFORE_DAMAGE.has(state.step) && (state.step === 'declare_blockers' || (combat.damageSteps === 1 && combat.struckFirst.length > 0 && !!snap.pending));
+};
+
+/** The creatures the coming combat damage kills, once blocks are declared: marked on the table before it happens. */
+export function combatDies(state: TableState, behaviourOf: BehaviourOf): Set<string> {
+  const snap = snapshotOf(state);
+  return (snap && blocksKnown(state, snap) && forecast(state, snap.overlay, behaviourOf)?.dies) || new Set();
+}
+
+/** While the attacked player may still want to read it: until their own turn reaches combat. */
+const EARLY = new Set(['untap', 'upkeep', 'draw', 'main1']);
+
 const onField = (state: TableState, iid: string) => state.players.some((p) => p.zones.battlefield.includes(iid));
 
 export function combatTable(state: TableState, behaviourOf: BehaviourOf, viewer: SeatId = 0): CombatTable | null {
   const snap = snapshotOf(state);
   if (!snap) return null;
   const combat = snap.overlay.combat ?? null;
-  const done: CombatState | null = combat ?? snap.overlay.lastCombat ?? null;
-  if (!done || !done.attackers.length) return null;
+  const now: CombatState | null = combat ?? snap.overlay.lastCombat ?? null;
+  // Nothing now: the last time this player was attacked, once that turn is over.
+  const earlier = !now && (state.activeSeat !== viewer || !state.step || EARLY.has(state.step)) ? snap.overlay.attackedIn?.[String(viewer)] : undefined;
+  const done = now ?? earlier;
+  // (An attacker that died of the damage is in `fought` only.)
+  const attackers = [...(done?.fought ?? []), ...(done?.attackers ?? []).filter((a) => !done?.fought?.some((f) => f.iid === a.iid))];
+  if (!done || !attackers.length) return null;
   const dealtLines: Line[] = done.dealt ?? [];
   let planLines: Line[] = [];
-  const blocksKnown = combat && state.step && BEFORE_DAMAGE.has(state.step) && (state.step === 'declare_blockers' || (combat.damageSteps === 1 && combat.struckFirst.length > 0 && !!snap.pending));
-  if (combat && blocksKnown) planLines = damagePlan({ table: state, overlay: snap.overlay }, behaviourOf).lines;
+  const planning = blocksKnown(state, snap);
+  const coming = planning ? forecast(state, snap.overlay, behaviourOf) : null;
+  if (planning) planLines = coming?.lines ?? damagePlan({ table: state, overlay: snap.overlay }, behaviourOf).lines;
   if (!planLines.length && !dealtLines.length) return null;
   const lines = [...dealtLines, ...planLines];
   const planned = planLines.length > 0;
@@ -70,9 +143,10 @@ export function combatTable(state: TableState, behaviourOf: BehaviourOf, viewer:
   }
   const nameOf = (iid: string) => known.get(iid) ?? cardName(state, iid);
   const whom = (seat: SeatId) => (seat === GOLDFISH ? 'goldfish' : seat === viewer ? tw('combat.you') : state.players[seat]?.name ?? `Seat ${seat + 1}`);
-  const dead = (iid: string) => after && !onField(state, iid);
+  const gone = done.gone && !combat ? new Set(done.gone) : null;
+  const dead = (iid: string) => (after ? (gone ? gone.has(iid) : !onField(state, iid)) : !!coming?.dies.has(iid) || !onField(state, iid));
 
-  const single: CombatRow[] = done.attackers.map((a) => {
+  const single: CombatRow[] = attackers.map((a) => {
     // A blocker that died is gone from blockedBy afterwards: the dealt lines still say who fought whom.
     const fought = lines.flatMap((l) => (l.source === a.iid && 'iid' in l.to && l.to.iid !== a.planeswalker ? [l.to.iid] : 'iid' in l.to && l.to.iid === a.iid ? [l.source] : []));
     const blockers = [...new Set([...(a.blockedBy ?? []), ...fought])];
@@ -80,7 +154,7 @@ export function combatTable(state: TableState, behaviourOf: BehaviourOf, viewer:
     const taken = lines.filter((l) => 'iid' in l.to && l.to.iid === a.iid).reduce((n, l) => n + l.amount, 0);
     const died = [a.iid, ...blockers].filter(dead).map(nameOf);
     const against = a.planeswalker ? nameOf(a.planeswalker) : whom(a.defender);
-    return { key: a.iid, iids: [a.iid], name: nameOf(a.iid), count: 1, against, blockedBy: blockers.map((b) => ({ iid: b, name: nameOf(b) })), dealt, taken, died };
+    return { key: a.iid, iids: [a.iid], name: nameOf(a.iid), count: 1, against, blockedBy: blockers.map((b) => ({ iid: b, name: nameOf(b) })), dealt, taken, died, ...(coming?.first.has(a.iid) || dealtLines.some((l) => l.source === a.iid && (l as { firstStrike?: boolean }).firstStrike) ? { firstStrike: true } : {}) };
   });
 
   // Piles: identical unblocked attackers (same name, same target, same damage, same fate) are one row.
@@ -97,17 +171,18 @@ export function combatTable(state: TableState, behaviourOf: BehaviourOf, viewer:
     const mine = (ls: Line[]) => ls.filter((l) => 'seat' in l.to && l.to.seat === seat);
     const isCommander = (iid: string) => {
       const c = state.cards[iid];
-      return !!c && p.commanderDamage?.[`${c.owner}:${c.defId}`] !== undefined;
+      return !!c && (c.commander || p.commanderDamage?.[`${c.owner}:${c.defId}`] !== undefined);
     };
     const took = mine(lines).reduce((n, l) => n + l.amount, 0);
     const commander = mine(lines).filter((l) => isCommander(l.source)).reduce((n, l) => n + l.amount, 0);
     const pending = mine(planLines).reduce((n, l) => n + l.amount, 0);
     // Before damage: life now → life after the plan. After: life now (other effects may have changed it too).
+    const poison = (coming?.after[seat]?.poison ?? p.poison) - p.poison;
     return planned
-      ? { seat, name: whom(seat), took, commander, lifeBefore: p.life, life: p.life - pending }
+      ? { seat, name: whom(seat), took, commander, ...(poison > 0 ? { poison } : {}), lifeBefore: p.life, life: coming?.after[seat]?.life ?? p.life - pending, ...(coming?.lethal.has(seat) ? { lethal: true } : {}) }
       : { seat, name: whom(seat), took, commander, lifeBefore: p.life, life: p.life };
   });
 
-  const title = combat ? (done.attackingSeat === viewer ? tw('combat.titleYou') : tw('combat.titleThem', { name: state.players[done.attackingSeat]?.name ?? '' })) : tw('combat.titleLast');
-  return { title, planned, rows, totals };
+  const title = combat ? (done.attackingSeat === viewer ? tw('combat.titleYou') : tw('combat.titleThem', { name: state.players[done.attackingSeat]?.name ?? '' })) : done.attackingSeat !== viewer && attackers.some((a) => a.defender === viewer) ? tw('sq.lastOnYou', { name: state.players[done.attackingSeat]?.name ?? '' }) : tw('combat.titleLast');
+  return { title, ...(earlier ? { earlier: true } : {}), planned, rows, totals };
 }

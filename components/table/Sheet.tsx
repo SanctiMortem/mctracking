@@ -105,7 +105,7 @@ export function Sheet({ visible, title, subtitle, onClose, children, scroll = tr
           {title ? (
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.title} numberOfLines={1}>{title}</Text>
+                <Text style={styles.title} numberOfLines={2}>{title}</Text>
                 {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
               </View>
               <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel={tw('common.close')}>
@@ -204,7 +204,8 @@ const createStyles = tableStyles((T) => ({
   subtitle: { fontFamily: T.font, color: T.muted, fontSize: 13, marginTop: 2 },
   close: { width: 44, height: 44, marginVertical: -8, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
   closeText: { fontFamily: T.font, color: T.muted, fontSize: 18 },
-  body: { flexGrow: 0 },
+  // (A body that doesn't scroll by itself, the log, gives way too: the title and ✕ never leave the screen.)
+  body: { flexGrow: 0, flexShrink: 1 },
   bodyContent: { padding: 16, gap: 8 },
   action: {
     minHeight: 46,

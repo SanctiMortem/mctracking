@@ -325,7 +325,7 @@ describe('B13c-08: the keywords of this block fixed here', () => {
     g.act({ kind: 'cast', seat: 0, iid: g.hand('Twin'), pay: { self: true } });
     const asked: string[] = [];
     run(g, (q, t) => (q.kind === 'search' ? q.among.filter((i) => nameOf(t, i) === 'Other').slice(0, 1) : undefined), (x) => !x.snap.pending && !x.snap.stack.items.length, asked);
-    expect({ hand: names(g, 'hand'), asked }).toMatchObject({ hand: expect.arrayContaining(['Other']), asked: [expect.stringMatching(/which player/), expect.stringMatching(/search/)] });
+    expect({ hand: names(g, 'hand'), asked }).toMatchObject({ hand: expect.arrayContaining(['Other']), asked: [expect.stringMatching(/which player/), expect.stringMatching(/search/), expect.stringMatching(/search/)] });
   });
 
   it('boast (702.142a): only if it attacked this turn, and only once each turn', () => {

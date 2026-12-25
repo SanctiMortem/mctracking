@@ -12,6 +12,7 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { StackItem } from '@/rules/stack/stack';
 import type { AppTheme } from '@/styles/themes/types';
 import { MANA_FONT } from './cardIcons';
+import { ManaText } from './ManaText';
 import { stackInfo, type StackInfo } from './stackInfo';
 import { tw } from './words';
 
@@ -39,7 +40,7 @@ export function StackDetails({ state, rules, item, info: given }: { state: Table
       ) : null}
       {modes.length ? (
         <View accessibilityLabel={`${tw('stackInfo.modes')}: ${info.modes.join('; ')}`} testID="stack-modes">
-          {modes.map((m, i) => <Text key={i} style={styles.mode}>{`• ${m}`}</Text>)}
+          {modes.map((m, i) => <ManaText key={i} style={styles.mode}>{`• ${m}`}</ManaText>)}
         </View>
       ) : null}
       {info.grantedBy ? <Text style={styles.given} testID="stack-given-by">{tw('stackInfo.givenBy', { name: info.grantedBy })}</Text> : null}

@@ -18,7 +18,7 @@ import { liveStatics, covers } from '@/rules/engine/statics';
 import { effectWords } from '@/rules/stack/words';
 import type { StackItem } from '@/rules/stack/stack';
 import { MANA_GLYPHS } from './manaGlyphs';
-import { tw } from './words';
+import { spanish, tw } from './words';
 
 /** One fact about the item, as a small chip: a Mana-font glyph where the font has one, and its words. */
 export interface StackChip { key: string; glyph?: string; text: string }
@@ -150,18 +150,29 @@ export function stackInfoLine(info: StackInfo): string {
   return [...info.chips.map((c) => c.text), ...info.modes.map((m) => `• ${m}`), ...(info.grantedBy ? [tw('stackInfo.givenBy', { name: info.grantedBy })] : [])].join(' · ');
 }
 
+
+/** The engine's own reasons, by how they start (a rule number may follow); in English they are said as the engine wrote them. */
+const REASONS: [string, string][] = [
+  ['removed by hand', 'byHand'], ['no legal targets', 'noTargets'], ['no legal target', 'noTarget'], ["the engine can't resolve it", 'cantResolve'],
+  ['its controller left the game', 'controllerLeft'], ['its owner left the game', 'ownerLeft'],
+];
+function reasonWords(reason: string): string {
+  const known = spanish() ? REASONS.find(([start]) => reason.startsWith(start)) : undefined;
+  return known ? tw(`stackSheet.why.${known[1]}`) : reason;
+}
+
 /** Why an item left the stack, for the history and the toast: "countered by Ana's Counterspell", "fizzled: no legal targets". */
 export function leftWords(state: TableState, h: RulesSnapshot['stack']['history'][number], viewer: SeatId = 0): string {
-  const who = h.by === 'engine' ? null : h.by === viewer ? tw('stackInfo.you') : state.players[h.by]?.name ?? null;
+  const who = h.by === 'engine' ? null : h.by === viewer ? tw('combat.you') : state.players[h.by]?.name ?? null;
   const w = (h as { with?: string }).with;
   switch (h.outcome) {
     case 'countered':
       return w && who ? tw('stackInfo.counteredWith', { who, name: w }) : who ? tw('stackInfo.counteredBy', { who }) : tw('stackInfo.countered');
     case 'fizzled':
-      return h.reason ? tw('stackInfo.fizzledWhy', { why: h.reason }) : tw('stackInfo.fizzled');
+      return h.reason ? tw('stackInfo.fizzledWhy', { why: reasonWords(h.reason) }) : tw('stackInfo.fizzled');
     case 'removed':
       if (h.reason === 'exiled') return w && who ? tw('stackInfo.exiledWith', { who, name: w }) : tw('stackInfo.exiled');
-      return who ? tw('stackInfo.removedBy', { who, why: h.reason ?? '' }) : h.reason ? tw('stackInfo.removedWhy', { why: h.reason }) : tw('stackInfo.removed');
+      return who ? tw('stackInfo.removedBy', { who, why: reasonWords(h.reason ?? '') }) : h.reason ? tw('stackInfo.removedWhy', { why: reasonWords(h.reason) }) : tw('stackInfo.removed');
     default:
       return tw('stackInfo.resolved');
   }

@@ -70,6 +70,8 @@ export interface StackItem {
   cast?: CastInfo;
   /** A modal spell or ability: the modes chosen as it was put on the stack (700.2a), by number, in the card's order. */
   modes?: number[];
+  /** Where in `effects` the second and later chosen modes (or the other half of a fused card) begin: each is an event of its own (603.2c, 608.2c). */
+  modeStarts?: number[];
   /**
    * A copy of a spell (707.10): it wasn't cast, it isn't the card. As it resolves the card stays put;
    * a copy of a permanent spell becomes a token (707.10f).
@@ -111,7 +113,7 @@ export interface TriggerContext {
    * The object as it last was on the battlefield (608.2h, last known information): "draw cards equal
    * to the sacrificed creature's power" reads this once the creature is gone.
    */
-  lki?: { power?: number; toughness?: number; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
+  lki?: { power?: number; toughness?: number; /** It had none (208.3): 0 as a number, and no "with power …". */ noPt?: true; manaValue?: number; /** Its keywords as it left (deathtouch, lifelink of a "when this dies, it deals damage", 702.2, 702.15b). */ keywords?: string[]; /** The counters it had ("if it had one or more +1/+1 counters on it"). */ counters?: Record<string, number>; /** Whether it was attacking / blocking as it left (603.10a: "if it was attacking"). */ attacking?: boolean; blocking?: boolean; /** It was a token (a token that left the battlefield is gone from the table, 704.5d / 111.7: "if it's not a token" asks what it was). */ isToken?: boolean };
   /**
    * The object that left (`lki`) is back on the battlefield, by its card id: it returned before this resolves (or as it
    * left), as a new object (400.7). What this ability asks about it is still answered by `lki` (608.2h).
@@ -127,7 +129,7 @@ export interface TriggerContext {
    * 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack.
    * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
    */
-  srcLki?: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[]; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
+  srcLki?: { power?: number; toughness?: number; noPt?: true; counters?: Record<string, number>; keywords?: string[]; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
   /** When that was (400.7): "this" isn't the card that came back, and what the old object did ends there. */
   srcLeft?: import('../state/delayed').SourceLeft;
   /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */
@@ -205,7 +207,7 @@ export type StackEvent =
   // ── Fixes: any seat may make them; each is logged with who and why ──
   | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
-  | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string }
+  | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string; /** The game chose them (casting, a trigger, a copy), nobody corrected it: not shown as edited. */ own?: true }
   /** 601.2d: the division of its damage or counters among its targets, as announced. */
   | { type: 'divide'; id: string; division: Record<string, number[]> }
   | { type: 'fix_effects'; seat: SeatId; id: string; effects: Effect[]; text?: string; reason: string }
@@ -415,7 +417,9 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       break;
     }
     case 'fix_targets': {
-      const item = edit(event.id, { targets: event.targets, division: keptDivision(s.items[find(s, event.id)].division, event.targets) });
+      const was = s.items[find(s, event.id)];
+      const item = edit(event.id, { targets: event.targets, division: keptDivision(was.division, event.targets) });
+      if (event.own) item.edited = was.edited;
       if (!item.division) delete item.division;
       fixed(s, event.seat, `changed targets of "${item.text}": ${event.reason}`);
       break;

@@ -216,7 +216,7 @@ describe('TableEngine', () => {
     expect(theirs.ack).toBeUndefined();
     expect(JSON.stringify(theirs)).not.toContain(`"${top}"`);
     expect(theirs.patch.players?.[0].zones.hand).toHaveLength(8);
-    expect(theirs.lines[0].text).toBe('Drew a card');
+    expect(theirs.lines[0].text).toMatch(/^Drew a card \(.+\)$/);
   });
 
   it('ignores the order a phone sends with a shuffle and shuffles itself', () => {

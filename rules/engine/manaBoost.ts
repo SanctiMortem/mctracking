@@ -30,25 +30,31 @@ export interface ManaMade {
   factor: number;
   /** What triggered mana abilities added on top, per seat (it is plain mana: no strings of the source's attached). */
   extra: Record<string, ManaPool>;
+  /** Of what they added, the mana whose type its player still chooses (in `pools` as "any", not in `extra`). */
+  choose: { seat: SeatId; name: string; among: ManaKey[]; n: number }[];
+  /** The same by the ability that added it: that mana is its source's (106.3, 113.7), not the permanent's that was tapped. */
+  from: { seat: SeatId; iid: string; face: number; index: number; n: number }[];
 }
 
 const scale = (p: ManaPool, k: number): ManaPool => Object.fromEntries(Object.entries(p).map(([key, n]) => [key, (n ?? 0) * k])) as ManaPool;
 
-/** One mana "of any type that land produced": its own type when it made one kind, else any. */
-function oneOfType(made: ManaPool): ManaPool {
-  const kinds = (Object.keys(made) as ManaKey[]).filter((k) => (made[k] ?? 0) > 0);
-  return kinds.length === 1 ? { [kinds[0]]: 1 } as ManaPool : { any: 1 };
-}
-
 /** Mana a triggered mana ability adds, from its effects ("an additional {G}", "one mana of any type that land produced"). */
-function extraMana(effects: Effect[], made: ManaPool): ManaPool | null {
+function extraMana(effects: Effect[], made: ManaPool): { pool: ManaPool; choose: { among: ManaKey[]; n: number }[] } | null {
   let out: ManaPool = {};
+  const choose: { among: ManaKey[]; n: number }[] = [];
   let any = false;
   for (const e of effects) {
     if (e.kind !== 'add_mana') return null;
     any = true;
     const n = typeof e.amount === 'number' ? e.amount : 1;
-    if (e.choice === 'that_land_produced') { out = addPool(out, scale(oneOfType(made), n)); continue; }
+    if (e.choice === 'that_land_produced') {
+      // 106.12a: a type the land produced this time: its only one, or the player's choice among them (R or G off a Gruul Turf).
+      const kinds = (Object.keys(made) as ManaKey[]).filter((k) => (made[k] ?? 0) > 0);
+      if (kinds.length === 1) out = addPool(out, { [kinds[0]]: n } as ManaPool);
+      else if (kinds.includes('any')) out = addPool(out, { any: n });
+      else if (kinds.length) choose.push({ among: kinds, n });
+      continue;
+    }
     if (e.choice) { out = addPool(out, { any: n }); continue; }
     for (const sym of e.produces) {
       const s = sym.replace(/[{}]/g, '');
@@ -57,7 +63,7 @@ function extraMana(effects: Effect[], made: ManaPool): ManaPool | null {
       else out = addPool(out, { any: n });
     }
   }
-  return any ? out : null;
+  return any ? { pool: out, choose } : null;
 }
 
 /**
@@ -106,7 +112,8 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
   let mine = made;
   let factor = 1;
   const extras: Record<string, ManaPool> = {};
-  if (!obj) return { pools: { [String(seat)]: made }, why, factor, extra: extras };
+  const from: ManaMade['from'] = [];
+  if (!obj) return { pools: { [String(seat)]: made }, why, factor, extra: extras, choose: [], from };
   // Replacements first (616): "it produces twice / three times as much of that mana instead".
   for (const r of liveReplacements(view, behaviourOf)) {
     const e = r.effect;
@@ -120,13 +127,15 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
     factor *= k;
     why.push(`${name(r.sourceIid)} makes it ${k === 2 ? 'twice' : k === 3 ? 'three times' : `${k} times`} as much`);
   }
+  const choose: ManaMade['choose'] = [];
   const pools: Record<string, ManaPool> = { [String(seat)]: mine };
   // Triggered mana abilities (605.1b, 605.4a): resolved at once, no stack.
   for (const p of view.table.players) {
     for (const src of p.zones.battlefield) {
       const card = view.table.cards[src];
       const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
-      for (const a of b?.faces[card.faceIndex]?.abilities ?? b?.faces[0]?.abilities ?? []) {
+      const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
+      for (const [index, a] of (b?.faces[face]?.abilities ?? []).entries()) {
         if (!isManaTrigger(a) || a.kind !== 'triggered' || a.event.on !== 'tapped_for_mana') continue;
         const what = a.event.what;
         // "Whenever you tap a land for {C}": only when that mana is part of what it made.
@@ -134,16 +143,19 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
         const fits = fitsObject(what, obj, { controller: card.controller, sourceIid: src, attachedTo: card.attachedTo ?? null });
         if (fits === false || fits === null) continue;
         const extra = extraMana(a.effects, made);
-        if (!extra || !poolTotal(extra)) continue;
+        const open = extra?.choose.reduce((n, x) => n + x.n, 0) ?? 0;
+        if (!extra || !(poolTotal(extra.pool) + open)) continue;
         // "Its controller / that player adds": the one who tapped; "add" alone: the trigger's controller.
         const who = a.effects.some((e) => e.kind === 'add_mana' && (e.who === 'that_player' || e.who === 'its_controller')) ? seat : card.controller;
-        pools[String(who)] = addPool(pools[String(who)], extra);
-        extras[String(who)] = addPool(extras[String(who)], extra);
-        why.push(`${name(src)} adds ${poolTotal(extra)} more`);
+        pools[String(who)] = addPool(addPool(pools[String(who)], extra.pool), open ? { any: open } : {});
+        for (const x of extra.choose) choose.push({ seat: who, name: name(src), ...x });
+        extras[String(who)] = addPool(extras[String(who)], extra.pool);
+        from.push({ seat: who, iid: src, face, index, n: poolTotal(extra.pool) + open });
+        why.push(`${name(src)} adds ${poolTotal(extra.pool) + open} more`);
       }
     }
   }
-  return { pools, why, factor, extra: extras };
+  return { pools, why, factor, extra: extras, choose, from };
 }
 
 // ─── A mana ability's choices (106.1, 106.4, 605.3) ──────────────────────────
@@ -384,6 +396,26 @@ export function tiedMayPay(view: EngineView, behaviourOf: BehaviourOf, t: Pick<T
     if (fit === null) unsure = true;
   }
   return unsure ? null : false;
+}
+
+type Strings = Pick<AddMana, 'spendOn' | 'spendOnly' | 'spendOnFaceUp' | 'notSpendOn'>;
+/** What mana with strings attached is only for, in words ("creature spells or Dragon abilities"); `not`: "anything but …" (106.6). */
+export function onlyForWords(e: Strings): { only: string; not: boolean } {
+  const kind = (x: ObjectSpec) => `${[...(x.supertypes ?? []), ...(x.colors ?? []), ...(x.subtypes ?? []), ...(x.types ?? [])].join(' ')} ${x.noun === 'ability' ? 'abilities' : 'spells'}${x.ofChosen ? ` of the chosen ${x.ofChosen === 'creature_type' ? 'type' : x.ofChosen.replace(/_/g, ' ')}` : ''}`.trim();
+  const only = e.spendOn || e.spendOnly || e.spendOnFaceUp ? e.spendOnly ?? [...new Set([...(e.spendOn ?? []).map(kind), ...(e.spendOnFaceUp ? ['turning permanents face up'] : [])])].join(' or ') : '';
+  if (only || !e.notSpendOn) return { only, not: false };
+  return { only: `anything but ${e.notSpendOn.map((x) => `${(x.notTypes ?? []).map((t) => `non${t}`).join(' ')} ${kind({ ...x, notTypes: undefined })}${x.castFrom ? ` cast from your ${x.castFrom.join(' or ')}` : ''}`.trim()).join(' or ')}`, not: true };
+}
+
+/** What is special about the mana this ability makes, before it is tapped: all of it carries the same strings (else null: some of it is free). */
+export function manaStrings(effects: Effect[]): Pick<TiedMana, 'only' | 'spendOn' | 'spendOnly' | 'faceUp' | 'grantsSpell' | 'persists'> | null {
+  const adds = effects.filter((e): e is AddMana => e.kind === 'add_mana');
+  const [e] = adds;
+  if (!e || !(e.spendOn || e.spendOnly || e.spendOnFaceUp || e.notSpendOn || e.grantsSpell || e.persists)) return null;
+  const strings = (x: AddMana) => JSON.stringify([x.spendOn, x.spendOnly, x.spendOnFaceUp, x.notSpendOn, x.grantsSpell, x.persists]);
+  if (adds.some((x) => strings(x) !== strings(e))) return null;
+  const { only } = onlyForWords(e);
+  return { ...(only ? { only } : {}), ...(e.spendOn ? { spendOn: e.spendOn } : {}), ...(e.spendOnly ? { spendOnly: e.spendOnly } : {}), ...(e.spendOnFaceUp ? { faceUp: true } : {}), ...(e.grantsSpell ? { grantsSpell: e.grantsSpell } : {}), ...(e.persists ? { persists: e.persists } : {}) };
 }
 
 /** Could the mana this ability makes pay for that? False only when every "add" in it is tied to something else. */

@@ -1,7 +1,7 @@
 /**
  * LABS — play one deck solo on the virtual table (goldfish), Phase 1 of
  * docs/VIRTUAL_TABLE_PLAN.md. Opened from the deck screen when the
- * "Virtual table" Labs switch is on. English only, like the rest of Labs.
+ * "Virtual table" Labs switch is on.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { withPrintedValues } from '@/game/printedValues';
@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoldfishTable } from '@/components/table/GoldfishTable';
 import { TableErrorBoundary } from '@/components/table/TableErrorBoundary';
+import { twn } from '@/components/table/stateWords';
+import { tw } from '@/components/table/words';
 import { clearSoloGame, loadSoloGame, type SavedSolo } from '@/components/table/soloSave';
 import { tableStyles, useTableColors } from '@/components/table/Sheet';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -45,19 +47,16 @@ type Status =
   /** LABS "Smart AI": the plan in words (or why there is none), before the game. */
   | { kind: 'plan'; deck: Loaded; opponent: SoloOpponent; failed?: string; cached?: boolean };
 
-/** Why a study gave no plan, for the player. */
+/** Why a study gave no plan, for the player (keys of the locale files). */
 const STUDY_FAILED: Record<Exclude<StudyResult, { ok: true }>['kind'], string> = {
-  key: 'Claude didn’t accept your key.',
-  consent: 'AI features need your OK first.',
-  timeout: 'Claude took too long.',
-  cancelled: 'You cancelled the study.',
-  retry: 'Claude couldn’t be reached.',
-  declined: 'Claude declined to study this deck.',
-  invalid: 'Claude’s plan didn’t fit the deck.',
+  key: 'solo.fail.key',
+  consent: 'solo.fail.consent',
+  timeout: 'solo.fail.timeout',
+  cancelled: 'solo.fail.cancelled',
+  retry: 'solo.fail.retry',
+  declined: 'solo.fail.declined',
+  invalid: 'solo.fail.invalid',
 };
-
-/** The computer's name at the table. */
-const COMPUTER = 'Computer';
 
 export default function GoldfishScreen() {
   const T = useTableColors();
@@ -140,7 +139,7 @@ export default function GoldfishScreen() {
         if (cancelled) return;
         const err = e as Error & { code?: string };
         if (err.code === 'NO_LIST') setStatus({ kind: 'no-list' });
-        else setStatus({ kind: 'error', message: err.message || 'Could not load the deck.' });
+        else setStatus({ kind: 'error', message: err.message || tw('solo.loadError') });
       }
     })();
     return () => {
@@ -158,7 +157,7 @@ export default function GoldfishScreen() {
       if (now.kind !== 'studying' || now.abort !== abort) return now;
       return r.ok
         ? { kind: 'plan', deck, opponent: { ...opponent, plan: r.plan }, cached: !!(r as { cached?: boolean }).cached }
-        : { kind: 'plan', deck, opponent: { ...opponent, plan: null }, failed: STUDY_FAILED[r.kind] };
+        : { kind: 'plan', deck, opponent: { ...opponent, plan: null }, failed: tw(STUDY_FAILED[r.kind]) };
     });
   }, []);
 
@@ -180,11 +179,11 @@ export default function GoldfishScreen() {
       }
       const defsOf = (d: TableDeck) => [...d.library.map((c) => c.def), ...d.commanders];
       if (rulesOn.current) setCatalog(await loadCatalog([{ seat: 0, defs: defsOf(deck) }, { seat: 1, defs: defsOf(theirs) }]));
-      if (smart) await study(deck, { deck: theirs, name: COMPUTER }, false);
-      else begin(deck, { deck: theirs, name: COMPUTER });
+      if (smart) await study(deck, { deck: theirs, name: tw('solo.computer') }, false);
+      else begin(deck, { deck: theirs, name: tw('solo.computer') });
     } catch (e) {
       const err = e as Error & { code?: string };
-      setStatus({ kind: 'opponent', deck, message: err.code === 'NO_LIST' ? `${pick.mirror ? 'That deck' : pick.name} has no list yet: pick another.` : err.message || 'Could not load that deck.' });
+      setStatus({ kind: 'opponent', deck, message: err.code === 'NO_LIST' ? tw('solo.noListYet', { name: pick.mirror ? tw('solo.thatDeck') : pick.name }) : err.message || tw('solo.loadErrorThat') });
     }
   }, [loadCatalog, study, begin]);
 
@@ -212,7 +211,7 @@ export default function GoldfishScreen() {
         <GoldfishTable
           key={mount}
           deck={status.deck}
-          playerName="You"
+          playerName={tw('solo.you')}
           onExit={exit}
           searchTokens={searchTokens}
           findTokenArt={findTokenArt}
@@ -238,7 +237,7 @@ export default function GoldfishScreen() {
           onAlone={() => begin(deck, null)}
         />
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Button label="Back to the deck" onPress={exit} />
+          <Button label={tw('solo.backToDeck')} onPress={exit} />
         </View>
       </View>
     );
@@ -249,20 +248,20 @@ export default function GoldfishScreen() {
       {status.kind === 'loading' ? (
         <>
           <ActivityIndicator color={T.accent} />
-          <Text style={styles.muted}>Shuffling up…</Text>
+          <Text style={styles.muted}>{tw('solo.shuffling')}</Text>
         </>
       ) : status.kind === 'no-list' ? (
         <>
-          <Text style={styles.title}>This deck has no list yet</Text>
-          <Text style={styles.muted}>Add its decklist on the deck screen, then come back to play it.</Text>
-          <Button label="Back to the deck" onPress={exit} primary />
+          <Text style={styles.title}>{tw('solo.noList')}</Text>
+          <Text style={styles.muted}>{tw('solo.noListSub')}</Text>
+          <Button label={tw('solo.backToDeck')} onPress={exit} primary />
         </>
       ) : status.kind === 'resume' ? (
         <>
-          <Text style={styles.title}>Resume your game?</Text>
+          <Text style={styles.title}>{tw('solo.resumeAsk')}</Text>
           <Text style={styles.muted}>{savedWords(status.saved)}</Text>
           <Button
-            label="Resume game"
+            label={tw('solo.resume')}
             onPress={async () => {
               const plan = await loadGamePlan(String(deckId));
               setStatus({ kind: 'ready', deck: status.deck, saved: status.saved, plan });
@@ -270,34 +269,34 @@ export default function GoldfishScreen() {
             primary
           />
           <Button
-            label="New game"
+            label={tw('end.newGame')}
             onPress={() => {
               clearSoloGame(String(deckId));
               saveGamePlan(String(deckId), null);
               setStatus(status.deck.unresolved.length > 0 ? { kind: 'check', deck: status.deck } : fresh(status.deck));
             }}
           />
-          <Button label="Back to the deck" onPress={exit} />
+          <Button label={tw('solo.backToDeck')} onPress={exit} />
         </>
       ) : status.kind === 'check' ? (
         <>
           <Text style={styles.title}>
-            {status.deck.unresolved.length} card{status.deck.unresolved.length === 1 ? '' : 's'} couldn’t be found
+            {twn('solo.missing', status.deck.unresolved.length)}
           </Text>
-          <Text style={styles.muted}>They’ll be left out of this game. Fix them in the deck’s list to include them.</Text>
+          <Text style={styles.muted}>{tw('solo.missingSub')}</Text>
           <Text style={styles.list} numberOfLines={6}>
             {status.deck.unresolved.join(' · ')}
           </Text>
-          <Button label="Play without them" onPress={() => setStatus(fresh(status.deck))} primary />
-          <Button label="Back to the deck" onPress={exit} />
+          <Button label={tw('solo.playWithout')} onPress={() => setStatus(fresh(status.deck))} primary />
+          <Button label={tw('solo.backToDeck')} onPress={exit} />
         </>
       ) : status.kind === 'studying' ? (
         <>
           <ActivityIndicator color={T.accent} />
-          <Text style={styles.title}>Studying the deck…</Text>
-          <Text style={styles.muted}>Claude is reading {status.opponent.deck.name} to plan how the computer plays it. Up to 75 seconds.</Text>
+          <Text style={styles.title}>{tw('solo.studying')}</Text>
+          <Text style={styles.muted}>{tw('solo.studyingSub', { name: status.opponent.deck.name })}</Text>
           <Button
-            label="Cancel: play the normal computer"
+            label={tw('solo.cancelStudy')}
             onPress={() => {
               status.abort.abort();
               begin(status.deck, { ...status.opponent, plan: null });
@@ -313,13 +312,13 @@ export default function GoldfishScreen() {
       ) : status.kind === 'opponent' ? (
         <>
           <ActivityIndicator color={T.accent} />
-          <Text style={styles.muted}>Shuffling up {status.loading} for the computer…</Text>
+          <Text style={styles.muted}>{tw('solo.shufflingFor', { name: status.loading ?? '' })}</Text>
         </>
       ) : (
         <>
-          <Text style={styles.title}>Couldn’t open the table</Text>
+          <Text style={styles.title}>{tw('solo.openError')}</Text>
           <Text style={styles.muted}>{status.message}</Text>
-          <Button label="Back" onPress={exit} primary />
+          <Button label={tw('players.back')} onPress={exit} primary />
         </>
       )}
     </View>
@@ -333,27 +332,27 @@ function PlanScreen({ status, onPlay, onStudyAgain }: { status: Extract<Status, 
   if (!plan) {
     return (
       <>
-        <Text style={styles.title}>The computer plays as usual</Text>
-        <Text style={styles.muted}>{status.failed ?? 'No plan for this deck.'} This game uses the normal computer.</Text>
-        <Button label="Play" onPress={onPlay} primary />
-        <Button label="Study again" onPress={onStudyAgain} />
+        <Text style={styles.title}>{tw('solo.usual')}</Text>
+        <Text style={styles.muted}>{tw('solo.usualSub', { why: status.failed ?? tw('solo.noPlan') })}</Text>
+        <Button label={tw('card.play')} onPress={onPlay} primary />
+        <Button label={tw('solo.studyAgain')} onPress={onStudyAgain} />
       </>
     );
   }
   const w = planWords(plan);
   return (
     <ScrollView contentContainerStyle={styles.planBody}>
-      <Text style={styles.title}>How the computer will play this deck</Text>
+      <Text style={styles.title}>{tw('solo.planTitle')}</Text>
       <Text style={styles.list} testID="plan-strategy">{w.strategy}</Text>
-      {w.keys.length ? <Text style={styles.muted}>Key cards: {w.keys.join(' · ')}</Text> : null}
+      {w.keys.length ? <Text style={styles.muted}>{tw('solo.keyCards', { names: w.keys.join(' · ') })}</Text> : null}
       {w.gaps.length ? (
         <Text style={styles.muted} testID="plan-gaps">
-          It can’t follow this part yet: {w.gaps.join('; ')}.
+          {tw('solo.gaps', { what: w.gaps.join('; ') })}
         </Text>
       ) : null}
-      {status.cached ? <Text style={styles.muted}>Plan saved on this phone for this version of the deck.</Text> : null}
-      <Button label="Play" onPress={onPlay} primary />
-      <Button label="Study again" onPress={onStudyAgain} />
+      {status.cached ? <Text style={styles.muted}>{tw('solo.cached')}</Text> : null}
+      <Button label={tw('card.play')} onPress={onPlay} primary />
+      <Button label={tw('solo.studyAgain')} onPress={onStudyAgain} />
     </ScrollView>
   );
 }
@@ -362,8 +361,8 @@ function PlanScreen({ status, onPlay, onStudyAgain }: { status: Extract<Status, 
 function savedWords(saved: SavedSolo): string {
   const me = saved.state.players[0];
   const mins = Math.max(0, Math.round((Date.now() - Date.parse(saved.savedAt)) / 60000));
-  const ago = mins < 1 ? 'just now' : mins < 60 ? `${mins} min ago` : mins < 60 * 24 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
-  return `Turn ${saved.state.turn} · ${me?.life ?? '?'} life · ${me?.zones.hand.length ?? 0} cards in hand · saved ${ago}`;
+  const ago = mins < 1 ? tw('solo.justNow') : mins < 60 ? tw('solo.minAgo', { n: mins }) : mins < 60 * 24 ? tw('solo.hAgo', { n: Math.round(mins / 60) }) : twn('solo.daysAgo', Math.round(mins / 1440));
+  return tw('solo.saved', { turn: saved.state.turn, life: me?.life ?? '?', hand: me?.zones.hand.length ?? 0, ago });
 }
 
 function Button({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {

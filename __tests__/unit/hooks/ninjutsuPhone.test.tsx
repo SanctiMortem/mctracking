@@ -60,7 +60,7 @@ describe('ninjutsu: seen at the right moment', () => {
     const onOpen = jest.fn();
     render(<NinjutsuBar state={g.t} items={ready} onOpen={onOpen} />);
     expect(screen.getByText('Ninjutsu: Shade can swap in')).toBeTruthy();
-    expect(screen.getByText('for one of your unblocked attackers · {G}')).toBeTruthy();
+    expect(screen.getByLabelText('for one of your unblocked attackers · {G}')).toBeTruthy();
     fireEvent.press(screen.getByTestId('ninjutsu-bar'));
     expect(onOpen).toHaveBeenCalledWith(ready[0]);
   });

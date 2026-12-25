@@ -9,6 +9,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { tableStyles } from './Sheet';
+import { tw } from './words';
 
 interface Props {
   children: ReactNode;
@@ -49,14 +50,14 @@ function Crashed({ message, saved, onReset, onExit }: { message: string; saved: 
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.center} accessibilityRole="alert">
-      <Text style={styles.title}>The table hit a problem</Text>
-      <Text style={styles.muted}>{saved ? 'Your game is saved as of the last move. Go back to it, or leave the table.' : 'Go back to the game, or leave the table.'}</Text>
+      <Text style={styles.title}>{tw('crash.title')}</Text>
+      <Text style={styles.muted}>{tw(saved ? 'crash.saved' : 'crash.notSaved')}</Text>
       <Text style={styles.detail} numberOfLines={3}>{message}</Text>
       <Pressable onPress={onReset} accessibilityRole="button" style={[styles.button, styles.primary]}>
-        <Text style={[styles.buttonText, styles.primaryText]}>Back to the table</Text>
+        <Text style={[styles.buttonText, styles.primaryText]}>{tw('crash.back')}</Text>
       </Pressable>
       <Pressable onPress={onExit} accessibilityRole="button" style={styles.button}>
-        <Text style={styles.buttonText}>Leave the table</Text>
+        <Text style={styles.buttonText}>{tw('menu.leave')}</Text>
       </Pressable>
     </View>
   );

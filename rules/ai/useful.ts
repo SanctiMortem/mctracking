@@ -59,10 +59,11 @@ export function condEnv(cx: UsefulCtx): CondEnv {
 
 /**
  * Does this condition hold with `iid` as "that creature" / "it" ("destroy target creature if its mana value is 2 or
- * less"), by the engine's own evaluation? Null: it isn't about the target, or the engine can't tell.
+ * less"), or about its own board, by the engine's own evaluation? Null: it is about something else, or the engine can't tell.
  */
 export function holdsFor(c: Condition, iid: string, cx: UsefulCtx): boolean | null {
-  if (!aboutThat(c)) return null;
+  // (What it controls itself, "if you control three or more artifacts", is the same whatever the target.)
+  if (!aboutThat(c) && !(typeof c !== 'string' && c.kind === 'controls' && c.who === 'you')) return null;
   try { return evalCondition(c, { ...condEnv(cx), context: { iid } }); } catch { return null; }
 }
 const aboutThat = (c: Condition) => JSON.stringify(c).includes('"quantifier":"that"');
@@ -441,7 +442,9 @@ export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | 
       case 'discard': {
         if (c.what?.quantifier === 'this') break;
         const n = amountNow(c.amount, cx);
-        const hand = (cx.view.players[cx.seat]?.zones.hand ?? []).filter((i) => i !== cx.sourceIid).length;
+        // ("Discard a land card", retrace: only cards of that type count.)
+        const types = c.what?.types ?? [];
+        const hand = (cx.view.players[cx.seat]?.zones.hand ?? []).filter((i) => i !== cx.sourceIid && (!types.length || types.some((t) => new RegExp(`\\b${t}\\b`, 'i').test(cx.view.defs[cx.view.cards[i]?.defId]?.typeLine ?? '')))).length;
         if (n !== null && hand < n) return 'not enough cards to discard';
         break;
       }

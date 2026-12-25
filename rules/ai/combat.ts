@@ -37,6 +37,10 @@ export interface Fighter {
   onDeath?: number;
   /** It goes away at end of turn anyway (blitz, dash, a token to sacrifice): it can't block next turn, and dying costs little. */
   fleeting?: boolean;
+  /** What one land drop of its controller's adds to it ("whenever a land enters, +1/+1 counter"): counted in its swing back. */
+  grow?: number;
+  /** A rule keeps it from attacking me in its controller's turn: it blocks, but there is no swing back from it. */
+  grounded?: boolean;
 }
 
 export interface Player { life: number; poison?: number }
@@ -258,9 +262,18 @@ export interface AttackAsk {
   again?: (who: Fighter[]) => boolean;
   /** Attackers that must attack if able (goad). */
   forced?: Set<string>;
+  /**
+   * More than one opponent: the others, each with what it can swing with in its own turn (`others` above are then only the
+   * defender's). They come one after the other, not together, and each may go for somebody else: `share` is how likely it
+   * is that a player's attack comes my way (`backShare`: the defender's own).
+   */
+  foes?: { swing: Fighter[]; who: Player; share: number; unseen: number }[];
+  backShare?: number;
+  /** Only whether it kills is asked: what comes back isn't weighed. */
+  killOnly?: boolean;
 }
 
-export interface AttackPlan { attack: Fighter[]; score: number; result: Result; /** Their best swing back at what stays: its damage, and whether it kills. */ back: { dmg: number; lethal: boolean }; weighed: { who: Fighter[]; score: number; /** Without the swing back. */ gross: number }[] }
+export interface AttackPlan { attack: Fighter[]; score: number; result: Result; /** What attacking with nobody comes to. */ idle: number; /** Their best swing back at what stays: its damage, and whether it kills. */ back: { dmg: number; lethal: boolean }; weighed: { who: Fighter[]; score: number; /** Without the swing back. */ gross: number }[] }
 
 /** Attacks weighed at most in one decision: wide boards settle on the best found so far. */
 const MOST = 90;
@@ -305,7 +318,7 @@ export function bestAttack(q: AttackAsk): AttackPlan {
   }
   const byId = new Map(q.ready.map((f) => [f.id, f]));
   const weighed = [...seen].map(([k, v]) => ({ who: k ? k.split('|').map((i) => byId.get(i)!) : [], score: v.score, gross: v.result.score })).sort((a, b) => b.score - a.score).slice(0, 5);
-  return { attack: best, score: top.score, result: top.result, back: top.back, weighed };
+  return { attack: best, score: top.score, idle: weigh([]).score, result: top.result, back: top.back, weighed };
 }
 
 function attackScore(q: AttackAsk, who: Fighter[]) {
@@ -317,21 +330,46 @@ function attackScore(q: AttackAsk, who: Fighter[]) {
     const second = bestBlocks(hits.filter((x) => !gone.has(x.id)).map((x) => ({ ...x, onAttack: 0, ...(x.cmd !== undefined && !result.blocks.has(x.id) ? { cmd: x.cmd + x.p } : {}) })), q.blockers.filter((x) => !gone.has(x.id)), { life: q.them.life - result.dmg, poison: (q.them.poison ?? 0) + result.poison }, q.me, q.canBlock, q.dials);
     result = { ...second, dmg: result.dmg + second.dmg, poison: result.poison + second.poison, deadAttackers: [...result.deadAttackers, ...second.deadAttackers], deadBlockers: [...result.deadBlockers, ...second.deadBlockers], score: second.lethal ? LETHAL : result.score + second.score };
   }
-  if (result.lethal) return { score: LETHAL, result, back: { dmg: 0, lethal: false } };
+  if (result.lethal && !q.foes?.length) return { score: LETHAL, result, back: { dmg: 0, lethal: false } };
+  if (q.killOnly && !result.lethal) return { score: result.score, result, back: { dmg: 0, lethal: false } };
   const dead = new Set([...result.deadAttackers, ...result.deadBlockers].map((f) => f.id));
   const stay = [...q.home, ...q.ready.filter((f) => !who.includes(f) || f.vigilance)].filter((f) => !dead.has(f.id) && !f.fleeting);
-  const swing = [...q.blockers, ...q.others].filter((f) => !dead.has(f.id) && !f.fleeting && f.p > 0);
+  if (q.foes?.length) return severalScore(q, result, stay);
+  const swing = [...q.blockers, ...q.others].filter((f) => !dead.has(f.id) && !f.fleeting && !f.grounded && f.p + (f.grow ?? 0) > 0).map(grown);
   let back = swingBack(swing, stay, q.me, q.them, q.canBlock, q.unseen ?? 0);
   // They need not block: a creature their block would lose is worth more alive when the swing back then kills.
   if (!back.lethal && result.deadBlockers.length && hits.reduce((n, f) => n + f.p * (f.double ? 2 : 1), 0) < q.them.life) {
-    const all = [...q.blockers, ...q.others].filter((f) => !f.fleeting && f.p > 0);
+    const all = [...q.blockers, ...q.others].filter((f) => !f.fleeting && !f.grounded && f.p + (f.grow ?? 0) > 0).map(grown);
     const home = [...q.home, ...q.ready.filter((f) => !who.includes(f) || f.vigilance)].filter((f) => !f.fleeting);
     const open = swingBack(all, home, q.me, q.them, q.canBlock, q.unseen ?? 0);
     if (open.lethal) back = open;
   }
-  // Their swing is not certain, and it opens them to my next one: less so the more life there is to spare. (0.35 and 0.7
-  // are equally strong over 180 games; the lower one doesn't leave an attacker nobody can block at home at 40 life.)
-  return { score: result.score - back.cost * (back.lethal ? 1 : back.dmg * 2 >= q.me.life ? 0.7 : 0.35), result, back: { dmg: back.dmg, lethal: back.lethal } };
+  // Their swing is not certain, and it opens them to my next one: less so the more life there is to spare. (Damage
+  // nobody can block is not left at home for a swing that takes less than half my life.)
+  return { score: result.score - back.cost * (back.lethal ? 1 : fear(back.dmg, q.me.life)), result, back: { dmg: back.dmg, lethal: back.lethal } };
+}
+
+const grown = (f: Fighter): Fighter => (f.grow ? { ...f, p: f.p + f.grow, t: f.t + f.grow } : f);
+/** How much of their swing back's cost counts: a fifth while it takes less than half the life, more and more from there. */
+const fear = (dmg: number, life: number) => Math.max(0.2, Math.min(0.7, 0.2 + 1.6 * (dmg / Math.max(1, life) - 0.5)));
+
+/** A player out of the game is worth this much while others go on (attacked by somebody else no more, one hand and board fewer). */
+export const KNOCKOUT = 60;
+/** The same with several opponents: each has a turn of its own before mine, and may attack somebody else in it. */
+function severalScore(q: AttackAsk, result: Result, stay: Fighter[]) {
+  const dead = new Set([...result.deadAttackers, ...result.deadBlockers].map((f) => f.id));
+  const own = result.lethal ? [] : [...q.blockers, ...q.others].filter((f) => !dead.has(f.id) && !f.fleeting && !f.grounded && f.p + (f.grow ?? 0) > 0).map(grown);
+  const turns = [{ swing: own, who: q.them, share: q.backShare ?? 1, unseen: result.lethal ? 0 : q.unseen ?? 0 }, ...q.foes!];
+  let cost = 0, dmg = 0, all = 0, sum = 0, lethal = false;
+  for (const x of turns) {
+    if (!x.swing.length) continue;
+    const back = swingBack(x.swing, stay, q.me, x.who, q.canBlock, x.unseen);
+    cost += back.cost * (back.lethal ? 1 : fear(back.dmg, q.me.life)) * x.share;
+    dmg = Math.max(dmg, back.dmg); all += back.dmg * x.share; sum += back.dmg; lethal ||= back.lethal;
+  }
+  // (Hurt by one after the other, it is dead as well.)
+  if (!lethal && sum >= q.me.life) cost += all >= q.me.life ? 25 : 12;
+  return { score: (result.lethal ? KNOCKOUT : result.score) - cost, result, back: { dmg, lethal } };
 }
 
 /** Their best attack at `me` with these blockers: all of it when it kills, else those that are good for them; what it costs me. */

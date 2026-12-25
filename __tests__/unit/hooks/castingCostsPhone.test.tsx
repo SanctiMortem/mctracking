@@ -36,9 +36,12 @@ const TIERS = def('Tiers', 'Instant', '{1}', 1);
 const TWIN = def('Twin', 'Sorcery', '{1}', 1);
 const WASTES = def('Wastes', 'Basic Land', '', 0);
 const RAID = def('Raid', 'Sorcery', '{1}', 1);
-const ALL = [GIANT, BEAR, EMERGER, JUMPER, PLOTTER, SPREE, LADDER, TIERS, TWIN, WASTES, RAID];
+/** "You may play cards exiled with this; if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." */
+const EATER = def('Eater', 'Enchantment', '{4}', 4);
+const ALL = [EATER, GIANT, BEAR, EMERGER, JUMPER, PLOTTER, SPREE, LADDER, TIERS, TWIN, WASTES, RAID];
 const gain = (n: number) => [{ kind: 'gain_life', who: 'you', amount: n }];
 const RECORDS: CouncilRecords = {
+  Eater: { name: 'Eater', faces: [{ name: 'Eater', abilities: [{ kind: 'static', effect: { kind: 'play_from', who: 'you', what: { quantifier: 'a', noun: 'card', exiledWith: 'this' }, zone: 'exile', mode: 'play', lifeForCost: true } }] }] },
   Emerger: { name: 'Emerger', faces: [{ name: 'Emerger', abilities: [{ kind: 'keyword', name: 'emerge', param: '{5}' }] }] },
   Jumper: { name: 'Jumper', faces: [{ name: 'Jumper', abilities: [{ kind: 'keyword', name: 'jump-start' }, { kind: 'spell', effects: gain(3) }] }] },
   Plotter: { name: 'Plotter', faces: [{ name: 'Plotter', abilities: [{ kind: 'keyword', name: 'plot', param: '{1}' }] }] },
@@ -223,7 +226,7 @@ it('entwine: both modes chosen on the sheet add the entwine cost', () => {
   const t = table(['Wastes', 'Wastes', 'Wastes'], ['Twin']);
   act(() => { t.r().castOrActivate({ kind: 'cast', iid: t.inHand[0] }); });
   render(<PaySheet state={t.g().state} rules={t.r()} />);
-  expect(screen.getByText('Choose 1 mode or all of them with entwine {2}')).toBeTruthy();
+  expect(screen.getAllByLabelText('Choose 1 mode or all of them with entwine {2}').length).toBeGreaterThan(0);
   screen.unmount();
   act(() => { t.r().togglePayMode(0); });
   act(() => { t.r().togglePayMode(1); });
@@ -249,4 +252,18 @@ it('a mode with no legal target is greyed on the pay sheet with why, before anyt
   act(() => { t.r().togglePayMode(0); });
   expect(t.r().payAsk?.modes?.picked).toEqual([0]);
   expect(t.r().payAsk?.total).toBe(2);
+});
+
+it('118.9: a card cast for life equal to its mana value: the row says so, no pay sheet for its mana cost, no other cost offered', () => {
+  const t = table(['Eater', 'Wastes', 'Wastes', 'Wastes', 'Wastes', 'Wastes'], ['Emerger']);
+  const card = t.inHand[0];
+  act(() => { t.g().dispatch({ type: 'move', seat: 0, iids: [card], to: 'exile' }); });
+  act(() => { t.g().dispatch({ type: 'choose', seat: 0, iid: card, key: 'exiledWith', value: t.onField[0] }); });
+  const rows = t.r().cardActions(card).filter((a) => a.label.startsWith('Cast'));
+  expect(rows.map((a) => [a.label, a.hint])).toEqual([['Cast', 'you pay life equal to its mana value, no mana']]);
+  act(() => { rows[0].onPress(); });
+  expect(t.r().payAsk).toBeNull();
+  t.resolve();
+  expect([t.g().state.players[0].life, tappedCount(t)]).toEqual([33, 0]);
+  expect(t.g().state.players[0].zones.battlefield).toContain(card);
 });

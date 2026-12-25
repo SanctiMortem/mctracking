@@ -10,6 +10,7 @@ import en from '@/locales/en.json';
 import es from '@/locales/es.json';
 import { EventLine } from '@/components/table/EventLine';
 import { tableEvent, withoutWhen } from '@/components/table/eventWords';
+import { TurnLabel } from '@/components/table/TurnLabel';
 import type { Play } from '@/components/table/PlayFeed';
 import { apply, type TableState } from '@/game';
 import type { RulesControls } from '@/hooks/useRulesEngine';
@@ -112,7 +113,7 @@ function attack(...names: string[]) {
   g.put(0, 'Bear');
   g.act({ kind: 'start' });
   const iids = names.map((n) => g.field(n, 1)[0]);
-  const combat = { attackingSeat: 1, attackers: iids.map((iid) => ({ iid, defender: 0, blocked: false, blockedBy: [] })), blocks: {}, damageSteps: 0, struckFirst: [], dealt: [] };
+  const combat = { attackingSeat: 1, attackers: iids.map((iid) => ({ iid, defender: 0, blocked: false, blockedBy: [] })), blockers: {}, damageSteps: 0, struckFirst: [], dealt: [] };
   const rulesState = { ...g.snap, pending: undefined, stack: { ...g.snap.stack, priority: 0 }, overlay: { ...g.snap.overlay, combat } };
   g.t = { ...g.t, activeSeat: 1, step: 'declare_attackers', rules: rulesState } as unknown as TableState;
   return { g, iids, rules: controls(g) };
@@ -123,10 +124,15 @@ it('an attack on you: red, who and how much; a tap reads the attacker', () => {
   const f = fns();
   render(line(g, rules, [], f));
   expect(screen.getByText('Ana attacks you')).toBeTruthy();
-  expect(screen.getByText('6 damage · Bear, Secret')).toBeTruthy();
+  expect(tableEvent(g.t, rules)!.detail).toBe('6 damage · Bear, Secret');
   expect(tableEvent(g.t, rules)!.tone).toBe('attack');
+  // Each name opens its own card; with a single attacker the whole line does.
+  fireEvent.press(screen.getByLabelText('Tap to see Secret'));
+  expect(f.onCard).toHaveBeenLastCalledWith(iids[1]);
+  const one = attack('Bear');
+  screen.rerender(line(one.g, one.rules, [], f));
   fireEvent.press(screen.getByTestId('event-attack'));
-  expect(f.onCard).toHaveBeenCalledWith(iids[0]);
+  expect(f.onCard).toHaveBeenLastCalledWith(one.iids[0]);
 });
 
 it("a face-down attacker is never named, nor drawn, to the player it attacks", () => {
@@ -203,6 +209,29 @@ it('nothing going on: a table keeps the line and its place; alone at the table t
   expect(tableEvent(anas, controls(g, { pending: undefined, stack: { ...g.snap.stack, items: [], priority: 1 } }), { steady: true })!.detail).toBe('waiting for Ana');
   const solo = new LiveTable(CARDS, [['Heal']]).act({ kind: 'start' });
   expect(tableEvent(solo.t, controls(solo), { steady: true })).toBeNull();
+});
+
+it('while another player is asked something, the line says who is choosing and what', () => {
+  const g = new LiveTable(CARDS, [['Heal'], ['Heal']]).act({ kind: 'start' });
+  const asked = { ...g.snap, pending: { kind: 'resolve', seat: 1, text: 'Sacrifice a creature' }, stack: { ...g.snap.stack, items: [], priority: null } } as never;
+  const t = { ...g.t, rules: asked } as TableState;
+  expect(tableEvent(t, controls(g, asked), { steady: true })!.detail).toBe('Ana is choosing: “Sacrifice a creature”');
+  expect(tableEvent(t, controls(g, asked), { steady: true, play: { id: 'a', iid: null, caption: 'Ana played Forest' } })!.detail).toContain('Ana is choosing');
+  // A short screen, where the line comes and goes, shows it for this; the turn label leaves it to the line.
+  expect(tableEvent(t, controls(g, asked))!.detail).toContain('Ana is choosing');
+  const label = render(<TurnLabel state={t} noActing />);
+  expect(screen.queryByText(/is choosing/)).toBeNull();
+  label.unmount();
+  // Over a spell on the stack too: that is what the table waits for.
+  const b = bolt();
+  const during = { ...b.snap, pending: { kind: 'resolve', seat: 1, itemId: b.snap.stack.items[0].id, text: 'Sacrifice a creature' } } as never;
+  expect(tableEvent({ ...b.t, rules: during }, controls(b, during))!.detail).toContain('Ana is choosing: “Sacrifice a creature”');
+});
+
+it('an attack that would kill you says so', () => {
+  const { g, rules } = attack('Bear');
+  const low = { ...g.t, players: g.t.players.map((p, i) => (i === 0 ? { ...p, life: 1 } : p)) };
+  expect(tableEvent(low, rules)).toMatchObject({ kind: 'attack', tone: 'attack', detail: expect.stringMatching(/· 2 damage · lethal$/) });
 });
 
 it('its words exist in English and Spanish, with the same values', () => {

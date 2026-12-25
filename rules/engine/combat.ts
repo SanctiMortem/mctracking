@@ -323,6 +323,26 @@ export function attackChoices(view: EngineView, behaviourOf: BehaviourOf, chars?
   return out;
 }
 
+/** The untapped creatures of the active player that can attack nobody at all, each with why ("Wall has defender"): shown greyed out in the question. */
+export function attackersLeftOut(view: EngineView, behaviourOf: BehaviourOf, chars?: CharsOf): Map<string, string> {
+  const ctx = ctxOf(view, behaviourOf, chars);
+  const targets = attackTargets(ctx);
+  const out = new Map<string, string>();
+  if (!targets.length) return out;
+  for (const iid of view.table.players.flatMap((p) => p.zones.battlefield)) {
+    const c = ctx.chars(iid);
+    if (!c || c.controller !== view.table.activeSeat || c.tapped || !isCreature(c)) continue;
+    const why = targets.map((t) => attackCheck(ctx, { iid, ...t }, []).problems);
+    if (why.every((p) => p.length)) out.set(iid, why[0][0]);
+  }
+  return out;
+}
+
+/** Why this creature can't attack this player or planeswalker, or null (508.1c). */
+export function attackWhyNot(view: EngineView, behaviourOf: BehaviourOf, a: AttackDecl, chars?: CharsOf): string | null {
+  return attackCheck(ctxOf(view, behaviourOf, chars), a, []).problems[0] ?? null;
+}
+
 /**
  * A requirement on a creature in combat, for its card on the board (508.1d, 509.1c): "attacks each
  * combat if able" (and whom), goaded by a static ability, "blocks each combat if able", "must be
@@ -605,13 +625,25 @@ function attackedPlaneswalker(ctx: Ctx, a: CombatState['attackers'][number]): st
   return pw && /\b(planeswalker|battle)\b/i.test(pw.typeLine.split(' — ')[0]) && pw.controller === a.defender ? pw.iid : null;
 }
 
+/** The attackers of one declaration by id (asked for every blocker with every attacker). */
+const attackersById = new WeakMap<CombatState['attackers'], Map<string, CombatState['attackers'][number]>>();
+function attackerIn(combat: CombatState, iid: string) {
+  let by = attackersById.get(combat.attackers);
+  if (!by || by.size !== combat.attackers.length) {
+    by = new Map();
+    for (const a of combat.attackers) if (!by.has(a.iid)) by.set(a.iid, a);
+    attackersById.set(combat.attackers, by);
+  }
+  return by.get(iid);
+}
+
 /** Why this creature can't block that attacker, the two of them alone (509.1a-b), or null when it can. */
 function pairProblem(ctx: Ctx, combat: CombatState, blocker: string, attacker: string, warn: string[]): string | null {
   const bc = ctx.chars(blocker);
   const n = ctx.name(blocker);
   if (!bc || !isCreature(bc) || !ctx.view.table.players.some((p) => p.zones.battlefield.includes(blocker))) return `${n} isn't a creature on the battlefield`;
   if (bc.tapped) return `${n} is tapped (509.1a)`;
-  const a = combat.attackers.find((x) => x.iid === attacker);
+  const a = attackerIn(combat, attacker);
   const ac = ctx.chars(attacker);
   if (!a || !ac) return `${ctx.name(attacker)} isn't attacking`;
   if (bc.controller !== defendingSeat(ctx, a)) return `${n} can't block ${ctx.name(attacker)}: it isn't attacking ${seatName(ctx.view, bc.controller)} or their planeswalker`;
@@ -619,10 +651,12 @@ function pairProblem(ctx: Ctx, combat: CombatState, blocker: string, attacker: s
 }
 
 /** Why `blocker` can't block `attacker`, the two of them alone (509.1a-b), or null when it can. */
-export function blockRestriction(view: EngineView, behaviourOf: BehaviourOf, blocker: string, attacker: string, chars?: CharsOf): string | null {
+export function blockRestriction(view: EngineView, behaviourOf: BehaviourOf, blocker: string, attacker: string, chars?: CharsOf, /** Kept by a caller that asks about many pairs of the very same view: what is worked out once. */ kept?: { ctx?: unknown }): string | null {
   const combat = view.overlay.combat;
   if (!combat) return 'Nobody is attacking';
-  return pairProblem(ctxOf(view, behaviourOf, chars), combat, blocker, attacker, []);
+  const ctx = (kept?.ctx as Ctx | undefined) ?? ctxOf(view, behaviourOf, chars);
+  if (kept) kept.ctx = ctx;
+  return pairProblem(ctx, combat, blocker, attacker, []);
 }
 
 /** The creatures of `defender` that could block, each with the attackers it could block on its own (509.1a-b). */
@@ -1166,6 +1200,7 @@ export function combatDamage(
     combat: {
       ...combat, damageSteps: step,
       struckFirst: plan.firstStrike ? [...new Set([...dealt, ...inCombat.filter((iid) => strikesFirst(ctx.chars(iid)))])] : combat.struckFirst,
+      fought: [...(combat.fought ?? []), ...combat.attackers.filter((a) => !combat.fought?.some((f) => f.iid === a.iid))],
       // What was dealt, for every phone to read once it's done (names, in case a creature died of it).
       dealt: [...(combat.dealt ?? []), ...plan.lines.map((l) => ({ ...l, step, firstStrike: plan.firstStrike, sourceName: ctx.name(l.source), ...('iid' in l.to ? { toName: ctx.name(l.to.iid) } : {}) }))],
     },

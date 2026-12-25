@@ -50,7 +50,7 @@ function inChosenOrder(h: KeywordHelpers, iids: string[], verb: string): string[
   return seats.flatMap((seat) => {
     const mine = iids.filter((x) => (h.table.cards[x]?.controller ?? h.me) === seat);
     if (mine.length < 2) return mine;
-    const a = h.ask({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x, label: nameOf(h, x) })), text: `${seatName(h, seat)}: ${verb} — in which order? (the first goes first)`, ask: askKey('orderCards', { verb }) });
+    const a = h.ask({ kind: 'order_items', first: true, seat, items: mine.map((x) => ({ id: x, label: nameOf(h, x) })), text: `${seatName(h, seat)}: ${verb} — in which order? (the first goes first)`, ask: askKey('orderCards', { verb }) });
     const order = Array.isArray(a) ? (a as string[]).filter((x) => mine.includes(x)) : [];
     return [...order, ...mine.filter((x) => !order.includes(x))];
   });
@@ -127,7 +127,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (hit) {
         const others = exiled.filter((x) => x !== hit && !put.includes(x)).map((x) => nameOf(h, x));
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: "Don't cast it",
-          text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.`, ask: askKey(others.length ? 'cascadeThen' : 'cascade', { source: label, mv, n: exiled.length, card: nameOf(h, hit), ...(others.length ? { others: others.join(', ') } : {}) }) });
+          text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.`, ask: askKey(others.length ? 'cascadeThen' : 'cascade', { source: label, mv, n: exiled.length, card: nameOf(h, hit), ...(others.length ? { others: others.join(', ') } : {}) }), casts: { [hit]: 'exile' } });
         if (a === undefined) return h.manual(`${label}: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
         cast = (a as string[]).includes(hit);
         if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'bottom_random', mvMax: mv - 1 });
@@ -519,7 +519,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       const iids = said.length ? said : exiled(Object.keys(h.moved));
       if (!iids.length) return h.manual(`plot${e.rule ? ` (${e.rule})` : ''} — do it by hand`);
       for (const x of iids) {
-        h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, free: true, plotted: true } });
+        h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, free: true, plotted: true, zone: 'exile' } });
         h.manual(`${nameOf(h, x)} is plotted: its owner (${h.table.players[h.table.cards[x].owner]?.name}) may cast it from exile without paying its mana cost, in their own main phase with an empty stack, on a later turn — the engine checks that as it is cast (702.170d)`);
       }
       return;
@@ -561,7 +561,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (!iids.length && !spells.length) { if (!stackTargets.length && h.objects(e.what ?? self, i) === null) h.manual('airbend (choose what)'); return; }
       const cards = [...iids.filter((x) => !h.table.cards[x].isToken), ...spells];
       h.moveEach(iids, 'exile');
-      for (const x of cards) h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, cost: '{2}' } });
+      for (const x of cards) h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, cost: '{2}', zone: 'exile' } });
       h.keywordEvent(h.me, 'airbend');
       return;
     }
