@@ -1286,6 +1286,11 @@ export class AiPlayer implements Opponent {
       let why = permanent ? 'develop the board' : 'spell';
       if (expiring.has(iid)) why = `${why}, from exile before the permission ends`;
       if (/\bCreature\b/.test(frontType(def.typeLine))) score += (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body;
+      // A creature that would attack this very turn comes first: after combat that attack is lost.
+      if (permanent && x === undefined && !altPick && view.step === 'main1' && /\bCreature\b/.test(frontType(def.typeLine)) && this.hasteOnEntry(view, iid) && (freeGrant.has(iid) || this.payFor(view, iid) !== null)) {
+        const brings = this.wouldAttack(view, chars, iid);
+        if (brings !== null) { score += 3 + Math.min(6, brings / 2); why = 'haste: it attacks this turn'; }
+      }
       if (!permanent) {
         if (kinds.includes('counter_spell')) { no('kept for a spell to counter'); continue; } // only useful as a response, which it doesn't make
         // A spell that must target a spell or ability (bounce / redirect / copy one): nothing on the stack, no legal target (601.2c).
@@ -2188,6 +2193,14 @@ export class AiPlayer implements Opponent {
       this.lastWhy = `block ${q.options[k]}`;
       return k;
     }
+    // Riot (702.136a): haste when it would attack this turn with it, the counter otherwise.
+    if (/\briot\b/i.test(q.text) && q.options.includes('Haste')) {
+      const iid = snapOf(view)?.stack.items.flatMap((i) => (i.source.iid ? [i.source.iid] : [])).reverse().find((i) => view.cards[i] && q.text.includes(this.nameOf(view, i)))
+        ?? Object.keys(view.cards).find((i) => view.cards[i].controller === this.seat && q.text.includes(`${this.nameOf(view, i)} enters`));
+      const go = !!iid && !this.hasteOnEntry(view, iid) && this.wouldAttack(view, chars, iid) !== null;
+      this.lastWhy = go ? 'haste: it attacks this turn' : 'a +1/+1 counter: it would not attack this turn';
+      return Math.max(0, q.options.findIndex((o) => (o === 'Haste') === go));
+    }
     // 601.2b: "discard a card or pay {5}": the mana it planned covers the spell alone, so the way that costs no mana.
     if (/ — pay which\?$/.test(text)) {
       const k = Math.max(0, q.options.findIndex((o) => !/^pay \{/.test(o)));
@@ -2309,6 +2322,74 @@ export class AiPlayer implements Opponent {
     return best.out;
   }
 
+  /**
+   * What declaring `a` as an attacker sets off, blocked or not ("whenever this attacks", "whenever a creature you control
+   * attacks", an Equipment's), on the scale of worth.ts (0 to 25). A creature put onto the battlefield counts as one of
+   * its own: the best in hand that fits, or for one revealed from its library the average of its creature cards it knows.
+   */
+  private attackGain(view: TableState, chars: CharsOf, a: string): number {
+    const body = (i: string) => { const d = view.defs[view.cards[i].defId]; return (d?.manaValue ?? 0) + (Number(d?.power) || 0) + (Number(d?.toughness) || 0); };
+    const isBeast = (i: string) => /\bCreature\b/.test(frontType(view.defs[view.cards[i]?.defId]?.typeLine));
+    const me = view.players[this.seat];
+    const entering = (e: Effect): number | null => {
+      if (e.kind === 'reveal_until' && e.to === 'battlefield') {
+        const known = Object.values(me.zones).flat().filter((i) => view.cards[i] && !view.cards[i].isToken && isBeast(i));
+        return known.length ? 0.7 * known.reduce((n, i) => n + body(i), 0) / known.length : 7;
+      }
+      if (e.kind !== 'move' || e.from !== 'hand' || e.to !== 'battlefield') return null;
+      const line = (i: string) => (view.defs[view.cards[i]?.defId]?.typeLine ?? '').split(' // ')[0].toLowerCase().split(/[^a-z'-]+/);
+      const any = (want: string[] | undefined, i: string) => !want?.length || want.some((t) => line(i).includes(t.toLowerCase()));
+      return Math.max(0, ...me.zones.hand.filter((i) => view.cards[i] && any(e.what.types, i) && any(e.what.subtypes, i)).map((i) => (isBeast(i) ? 0.7 * body(i) : view.defs[view.cards[i].defId]?.manaValue ?? 0)));
+    };
+    let n = 0;
+    for (const src of new Set([...me.zones.battlefield, a])) {
+      const card = view.cards[src];
+      if (!card || card.faceDown) continue;
+      for (const ab of (me.zones.battlefield.includes(src) ? this.now(view, src) : this.bOf(view, src))?.faces[card.faceIndex ?? 0]?.abilities ?? []) {
+        if (ab.kind !== 'triggered' || ab.event.on !== 'attacks') continue;
+        const spec = ab.event.what as ObjectSpec;
+        const k = spec.quantifier;
+        // ("One or more" happens for any attack: no reason to risk this creature.)
+        if (k === 'one_or_more' || (k === 'this' && src !== a) || (k === 'another' && src === a)) continue;
+        if ((k === 'equipped' || k === 'enchanted') && card.attachedTo !== a) continue;
+        const cx = this.wctx(view, src);
+        if (k !== 'this' && k !== 'equipped' && k !== 'enchanted') { try { if (spec.controller === 'opponent' || !fitting(spec, cx).includes(a)) continue; } catch { continue; } }
+        const puts = flat(ab.effects).reduce((m, e) => m + (entering(e) ?? 0), 0);
+        const rest = ab.effects.filter((e) => entering(e) === null);
+        n += puts + worthOf(ab.condition ? [{ kind: 'if', condition: ab.condition, then: rest, else: [] } as Effect] : rest, cx);
+      }
+    }
+    return Math.max(0, Math.min(25, n));
+  }
+
+  /** `iid` as a creature with haste of mine: would it be in the attack made this turn, and what would attacking bring? Null: it wouldn't. */
+  private wouldAttack(view: TableState, chars: CharsOf, iid: string): number | null {
+    const c = view.cards[iid], def = c && view.defs[c.defId];
+    if (!def || view.activeSeat !== this.seat || view.step !== 'main1' || this.attackTaxes(view, chars)) return null; // (a tax on attacking wants its mana)
+    const kws = (this.bOf(view, iid)?.faces[0]?.abilities ?? []).flatMap((x) => (x.kind === 'keyword' ? [x.name.toLowerCase()] : []));
+    if (kws.includes('defender')) return null;
+    const as = { ...(chars(iid) ?? {}), typeLine: def.typeLine ?? 'Creature', power: Number(def.power) || 0, toughness: Number(def.toughness) || 0, keywords: [...kws, 'haste'], controller: this.seat } as NonNullable<ReturnType<CharsOf>>;
+    const board: CharsOf = (i) => (i === iid ? as : chars(i));
+    const among = [iid, ...this.myCreatures(view, chars).filter((i) => i !== iid && this.attackReady(view, chars, i))];
+    const was = { at: this.attackAt, best: this.attackBest, stayed: this.stayed, why: this.lastWhy };
+    try {
+      return this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, board).includes(iid) ? this.attackGain(view, board, iid) : null;
+    } finally { this.attackAt = was.at; this.attackBest = was.best; this.stayed = was.stayed; this.lastWhy = was.why; }
+  }
+
+  /** Would this creature card have haste as it enters: its own, or from "creatures you control have haste"? */
+  private hasteOnEntry(view: TableState, iid: string): boolean {
+    if ((this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((x) => x.kind === 'keyword' && x.name.toLowerCase() === 'haste')) return true;
+    const line = (view.defs[view.cards[iid]?.defId]?.typeLine ?? '').toLowerCase();
+    return activeStatics(this.ev(view), this.behaviourOf).some((x) => {
+      if (x.effect.kind !== 'grant_all' || !x.effect.keywords.some((k) => k.toLowerCase() === 'haste')) return false;
+      const w = x.effect.what;
+      if (!['each', 'all', 'other', 'another'].includes(String(w.quantifier)) || Object.keys(w).some((k) => !['quantifier', 'types', 'subtypes', 'controller', 'noun'].includes(k))) return false;
+      const mine = x.controller === this.seat;
+      return (w.controller === undefined || (w.controller === 'you' && mine) || (w.controller === 'opponent' && !mine)) && (!w.types?.length || w.types.some((t) => line.includes(t.toLowerCase()))) && (!w.subtypes?.length || w.subtypes.some((t) => line.includes(t.toLowerCase())));
+    });
+  }
+
   /** Whom the last attack was planned against, and how much the plan being worked out does to that player. */
   private attackAt: SeatId | null = null;
   private attackScore = 0;
@@ -2325,11 +2406,16 @@ export class AiPlayer implements Opponent {
     this.combatMaths(view);
     const me = view.players[this.seat];
     const w = this.weights;
+    const posture = this.plan?.attack;
     const P = (i: string) => this.P(chars, i);
     const val = (i: string) => this.value(view, chars, i);
     // Small creatures that tap for mana or an ability do more at home.
     const utility = (iid: string) => P(iid) <= 1 && !landCard(view, iid) && (this.bOf(view, iid)?.faces[view.cards[iid]?.faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'activated' && a.costs.some((x) => x.kind === 'tap'));
-    let cands = q.among.filter((iid) => P(iid) > 0 && !utility(iid)).sort((a, b) => P(b) - P(a));
+    // (Unless attacking itself does something: "whenever this attacks …".)
+    const gains = new Map<string, number>();
+    const gain = (iid: string) => { let n = gains.get(iid); if (n === undefined) gains.set(iid, n = this.attackGain(view, chars, iid)); return n; };
+    let cands = q.among.filter((iid) => (P(iid) > 0 && !utility(iid)) || gain(iid) >= 2).sort((a, b) => P(b) - P(a));
+    for (const i of q.among) if (!cands.includes(i)) this.stayed.set(i, P(i) <= 0 ? 'it deals no damage' : 'it does more at home: it taps for an ability');
     if (!cands.length) { this.lastWhy = 'attack with nobody (no attacker worth sending)'; return []; }
     const target = view.players[at];
     const poisonPer = new Map(cands.map((i) => [i, this.poisonOf(view, chars, i)]));
@@ -2340,7 +2426,7 @@ export class AiPlayer implements Opponent {
     const taxes = this.attackTaxes(view, chars);
     const every = cands;
     if (taxes) cands = this.payable(view, cands, taxes, target.seat);
-    if (!cands.length) { this.lastWhy = 'no attack (it can\u2019t pay what attacking costs)'; return []; }
+    if (!cands.length) { for (const i of every) this.stayed.set(i, "can't pay to attack"); this.lastWhy = 'no attack (it can\u2019t pay what attacking costs)'; return []; }
 
     // Lethal through the best blocks: each blocker stops the biggest attacker it can block. Life damage and poison
     // counters both count (infect damage is poison, not life); trample with deathtouch needs only 1 on a blocker (702.2c).
@@ -2380,7 +2466,7 @@ export class AiPlayer implements Opponent {
       return cands;
     }
 
-    const sound = every.filter((a) => {
+    const safe = every.filter((a) => {
       // (Who can block it is asked last: that check costs the most.)
       const blocks = (b: string) => this.canBlock(chars, b, a) && !(this.kw(chars, a, 'menace') && blockers.length < 2);
       const killers = blockers.filter((b) => this.kills(chars, b, a) && blocks(b));
@@ -2396,6 +2482,29 @@ export class AiPlayer implements Opponent {
       // Every block that kills it loses the blocker too, and that blocker is worth about as much.
       return killers.every((b) => this.kills(chars, a, b) && val(a) <= val(b) * w.tradeRatio);
     });
+    // A creature a block could kill goes all the same when what its attack brings outweighs the risk: attack triggers happen
+    // even when it is blocked (508.1m, 603.2), combat-damage ones when it gets through. The plan's aim weighs it too.
+    const names = (list: string[]) => list.map((b) => this.nameOf(view, b)).join(' and ');
+    const danger = new Map<string, string>();
+    const worthIt = (a: string) => {
+      const able = blockers.filter((b) => this.canBlock(chars, b, a)).sort((x, y) => P(y) - P(x));
+      const killers = able.filter((b) => this.kills(chars, b, a));
+      const facing = killers.length ? killers : able.slice(0, 2);
+      danger.set(a, killers.length ? names(killers.slice(0, 1)) : `${names(facing)} together`);
+      let got = gain(a);
+      const past = this.kw(chars, a, 'trample') ? Math.max(0, P(a) - (this.kw(chars, a, 'deathtouch') ? facing.length : facing.reduce((n, b) => n + this.T(chars, b), 0))) : 0;
+      if (past > 0) got += this.hitTriggers(view, chars, [a], null, null);
+      if (got <= 0) return false;
+      const role = this.planCard(view, a);
+      const aim = (posture === 'aggressive' ? 1.3 : posture === 'defensive' ? 0.7 : 1) * (role && role.priority >= 7 && /^(engine|payoff|finisher)$/.test(role.role) ? 1.2 : 1);
+      // Two that have to block it together do so less often than one that kills it alone.
+      const back = Math.max(0, ...facing.filter((b) => this.kills(chars, a, b)).map(val));
+      const risk = (killers.length ? 1 : 0.6) * Math.max(0, val(a) - back);
+      const brings = got * aim + past * Math.max(0.5, 10 / Math.max(1, target.life));
+      danger.set(a, `${danger.get(a)}; attacking brings ${Math.round(brings)}, the risk is ${Math.round(risk)}`);
+      return brings > risk;
+    };
+    const sound = every.filter((a) => safe.includes(a) || worthIt(a));
     const good = taxes ? this.payable(view, sound, taxes, target.seat) : sound;
     // Judged as a set: each blocker stops one attacker at most. With more than twice as many attackers as they have
     // blockers, the wide attack goes (what gets through is real damage), the swing-back guard below still applies. Its
@@ -2453,12 +2562,14 @@ export class AiPlayer implements Opponent {
       return n;
     };
     const out = [...(wide ?? good)];
-    for (const i of every) if (!out.includes(i)) this.stayed.set(i, sound.includes(i) ? "can't pay to attack" : 'a block would kill it for too little');
+    for (const i of every) if (!out.includes(i)) this.stayed.set(i, sound.includes(i) ? "can't pay to attack" : `a block would kill it for too little${danger.has(i) ? ` (${danger.get(i)})` : ''}`);
+    // (When the swing back is as deadly with everyone at home, staying home saves nothing: an attack that brings something goes.)
+    const lost = me.life - crackBack([]) <= w.safetyLife;
     while (out.length && me.life - crackBack(out) <= w.safetyLife) {
       // Keep home the one that lowers the swing back most (then the toughest). When none does (they fly, it can't block
       // them), staying home saves nothing: it attacks.
       const now = crackBack(out);
-      const keep = [...out].filter((i) => !vigilant(i) && !this.fleeting(view, i)).map((i) => ({ i, saves: now - crackBack(out.filter((x) => x !== i)) })).sort((a, b) => b.saves - a.saves || this.T(chars, b.i) - this.T(chars, a.i))[0];
+      const keep = [...out].filter((i) => !vigilant(i) && !this.fleeting(view, i) && !(lost && gain(i) > 0)).map((i) => ({ i, saves: now - crackBack(out.filter((x) => x !== i)) })).sort((a, b) => b.saves - a.saves || this.T(chars, b.i) - this.T(chars, a.i))[0];
       if (!keep || (keep.saves <= 0 && crackBack(out.filter((i) => vigilant(i))) >= now)) break;
       out.splice(out.indexOf(keep.i), 1);
       this.stayed.set(keep.i, 'kept home against the swing back');
