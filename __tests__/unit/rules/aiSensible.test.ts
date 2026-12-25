@@ -896,3 +896,28 @@ describe('PC-57: a creature land attacks when the attack made with it is a good 
     expect(JSON.stringify(a)).not.toContain(g.field('Vault Hollow')[0]);
   });
 });
+
+describe('PC-58: nobody goes along in a wide attack only to be blocked and die', () => {
+  it('two blockers that kill a 3/2 together: it stays home at 40 life, and goes when the attack is lethal with it', () => {
+    const extra: Record<string, CardSpec> = { Hireling: ['Creature — Rogue', '', ['3', '2'], 4, '{3}{G}'] };
+    const mine = ['Brute', 'Brute', 'Wall', 'Wall', 'Hireling'];
+    for (const [life, goes] of [[40, false], [9, true]] as const) {
+      const g = withLife(game([mine, ['Mouse', 'Mouse']], [mine, ['Mouse', 'Mouse']], extra), 1, life);
+      toAttack(g);
+      const got = attackAnswer(g);
+      expect(got).toEqual(expect.arrayContaining([...g.field('Brute'), ...g.field('Wall')]));
+      expect([life, got.includes(g.field('Hireling')[0])]).toEqual([life, goes]);
+    }
+  });
+  it('1/1s into two big blockers: home at 40 life; tokens by the dozen still go', () => {
+    const at = (n: number, token: boolean) => {
+      const mine = ['Colossus', ...Array(n).fill('Mouse')], theirs = ['Brute', 'Brute'];
+      const g = game([mine, theirs], [mine, theirs]);
+      if (token) g.t = { ...g.t, cards: Object.fromEntries(Object.entries(g.t.cards).map(([k, c]) => [k, g.field('Mouse').includes(k) ? { ...c, isToken: true } : c])) };
+      toAttack(g);
+      return attackAnswer(g).filter((i) => g.field('Mouse').includes(i)).length;
+    };
+    expect(at(4, false)).toBe(0);
+    expect(at(12, true)).toBe(12);
+  });
+});

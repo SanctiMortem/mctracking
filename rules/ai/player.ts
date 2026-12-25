@@ -2065,6 +2065,21 @@ export class AiPlayer implements Opponent {
         if (!risky.length || (!view.cards[risky[0]].commander && lost <= through(set) * press + taken)) break;
         set.splice(set.indexOf(risky[0]), 1);
       }
+      // One by one: a creature that a blocker (or two together) would kill for nothing stays home, unless the damage it
+      // stands for is worth the chance of losing it: the more of them there are for each such blocker, the smaller that is.
+      const risk = new Map(set.filter((a) => !good.includes(a)).map((a) => {
+        const able = blockers.filter((b) => this.canBlock(chars, b, a));
+        const clean = able.filter((b) => this.kills(chars, b, a) && !this.kills(chars, a, b)).length;
+        const pairs = able.some((b) => this.kills(chars, b, a)) ? 0 : Math.floor(able.length / 2);
+        const back = pairs ? Math.max(0, ...able.filter((b) => this.kills(chars, a, b)).map(val)) : 0;
+        return [a, { by: clean + pairs, loss: Math.max(0, val(a) - back) }] as const;
+      }));
+      for (;;) {
+        const left = set.filter((a) => risk.has(a));
+        const worst = left.map((a) => ({ a, bad: risk.get(a)!.loss * Math.min(1, risk.get(a)!.by / left.length) - P(a) * press })).sort((x, y) => y.bad - x.bad)[0];
+        if (!worst || worst.bad <= 0) break;
+        set.splice(set.indexOf(worst.a), 1);
+      }
       if (set.length > good.length && through(set) >= Math.min(target.life, 4)) wide = set;
     }
 
