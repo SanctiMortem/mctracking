@@ -145,7 +145,8 @@ describe('simultaneous triggers (603.3b)', () => {
     expect(s.priority).toBe(0);
 
     const r = resolveItem(table(), topItem(s)!);
-    expect(r.tableEvents).toEqual([{ type: 'life', seat: 0, delta: -1 }, { type: 'life', seat: 1, delta: 1 }]);
+    // (As the table log keeps them: the marks that tell two instructions apart, rules/stack/parts.ts, are symbols.)
+    expect(JSON.parse(JSON.stringify(r.tableEvents))).toEqual([{ type: 'life', seat: 0, delta: -1 }, { type: 'life', seat: 1, delta: 1 }]);
   });
 
   it('a token spell resolves into a token the table can create', () => {

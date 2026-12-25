@@ -21,6 +21,7 @@ import { covers } from './statics';
 import { castsThisTurn, contextOf, detectTriggers, listenersOf, matches, memoryFor, remember, STEP_OF, type GameEvent, type Listener, type Triggered, type TurnMemory } from '../stack/triggers';
 import { apnap } from '../stack/stack';
 import { evalAmount, evalCondition } from './conditions';
+import { inChosenOrder, orderMatters } from './entryOrder';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { aurasStayPut, entryEvents, replaceEvents } from './replace';
 import { eventsForMinted, mintedMap, withMinted } from './minted';
@@ -863,10 +864,19 @@ export function settle(
     }
     for (const ev of replaced) if (ev.type === 'move' && ev.cast && ev.to === 'battlefield') for (const iid of ev.iids) overlay = applyOverlay(overlay, { type: 'cast_info', iid, info: ev.cast });
     // 613.7m: permanents that enter at once get timestamps in APNAP order (the active player's first, then turn order;
-    // each player's own in the order they came).
+    // each player's own in the order that player chooses, asked only when it can matter, rules/engine/entryOrder.ts).
     const order = apnap({ activeSeat: table.activeSeat, seats: table.players.map((p) => p.seat) });
     const rank = (iid: string) => { const k = order.indexOf(table.cards[iid]?.controller ?? -1); return k < 0 ? order.length : k; };
-    const stamped = arrived.map((iid, k) => ({ iid, k })).sort((a, b) => rank(a.iid) - rank(b.iid) || a.k - b.k).map((x) => x.iid);
+    let stamped = arrived.map((iid, k) => ({ iid, k })).sort((a, b) => rank(a.iid) - rank(b.iid) || a.k - b.k).map((x) => x.iid);
+    if (options.choose && arrived.length > 1) for (const seat of order) {
+      const mine = orderMatters(table, overlay, behaviourOf, stamped.filter((iid) => table.cards[iid]?.controller === seat));
+      if (mine.length < 2) continue;
+      const names = mine.map((iid) => publicName(table, iid));
+      const listed = `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+      const a = options.choose({ kind: 'order_items', seat, items: mine.map((iid, k) => ({ id: iid, label: names[k] })), newest: true, text: `${table.players[seat]?.name}: ${listed} entered at the same time — in which order do they count? (where they disagree, the last one wins, 613.7m)`, ask: askKey('enteredOrder', { cards: { all: names } }) });
+      const chosen = Array.isArray(a) ? (a as string[]).filter((x, k, all) => mine.includes(x) && all.indexOf(x) === k) : [];
+      if (chosen.length === mine.length) stamped = inChosenOrder(stamped, chosen);
+    }
     if (arrived.length) overlay = applyOverlay(overlay, { type: 'entered', iids: stamped, turn: table.turn });
     // 610.3: "exile … until this leaves the battlefield": the source left, so the cards it still holds return right
     // away (no stack, nobody gets priority first), all of them together (610.3d), under their owners' control (610.3c).

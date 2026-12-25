@@ -2298,8 +2298,8 @@ export class AiPlayer implements Opponent {
     const kws = new Set([...(ch.keywords ?? []).filter(() => !defId), ...(b?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : []))]);
     // Granted keywords (Atarka's double strike) stay on the object through a copy effect (707.2, 613.1a vs 613.1f).
     for (const k of ch.keywords ?? []) if (!defId || ['double strike', 'first strike', 'trample'].includes(k)) kws.add(k);
-    const mod = (ch.power ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.power ?? ch.power ?? 0);
-    const tmod = (ch.toughness ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.toughness ?? ch.toughness ?? 0);
+    const mod = (ch.power ?? ch.box?.power ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.power ?? ch.power ?? 0);
+    const tmod = (ch.toughness ?? ch.box?.toughness ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.toughness ?? ch.toughness ?? 0);
     const power = defId ? Number(def!.power ?? 0) + (Number.isFinite(mod) ? mod : 0) : ch.power ?? 0;
     const tough = defId ? Number(def!.toughness ?? 0) + (Number.isFinite(tmod) ? tmod : 0) : ch.toughness ?? 0;
     const hits = power * (kws.has('double strike') ? 2 : 1);

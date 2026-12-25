@@ -32,7 +32,7 @@ import { currentPT, GOLDFISH, lastsWithSource, turnMeta, type OverlayEvent, type
 import { isSpent } from '../state/delayed';
 import { withReturned, type NewItem, type StackEvent, type StackItem, type StackItemKind, type Target, type TriggerContext } from './stack';
 import { memoryFor, type GameEvent, type Triggered } from './triggers';
-import { compare as compareNums, creatureTypes, defIdOf, fitsObject, hasType, objInfo, type ObjInfo } from '../engine/objects';
+import { compare as compareNums, creatureTypes, defIdOf, fitsObject, hasType, lastSize, objInfo, statOf, type ObjInfo } from '../engine/objects';
 import { evalAmount, evalCondition, withKnownAmounts } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef, tokenTypeLine } from '../engine/tokens';
@@ -42,7 +42,7 @@ import { amountWords, conditionWords, cardWords, effectsWords, effectWords, opti
 import { askKey, colourAsk, costsParam, doing, type Ask, type AskData, type EffectsParam, thingsOf, verbAsk, word } from './ask';
 import { tick } from '../engine/budget';
 import { canPayRest as canPayParts, energyOf, isEnergy } from '../engine/payable';
-import { AGE, mark, PART, STEP, unmark } from './parts';
+import { AGE, mark, PART, startsEvent, STEP, unmark, verbOf, verbsIn } from './parts';
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 import { mergeCopyExceptions } from '../engine/copyExceptions';
@@ -333,9 +333,13 @@ export function stackItemFrom(input: {
   // (608.2c: the chosen modes are followed in the card's order, whatever order they were picked in.)
   const modal = !!input.modes && effects.some((e) => e.kind === 'choose_modes');
   const chosenModes = [...(input.modes ?? [])].sort((x, y) => x - y);
-  effects = effects.flatMap((e) =>
-    e.kind === 'choose_modes' ? chosenModes.flatMap((m) => e.modes[m] ?? []) : [e],
-  );
+  // Each chosen mode is an instruction of its own (608.2c, 603.2c): where the second and later ones begin.
+  const modeStarts: number[] = [];
+  let at = 0;
+  effects = effects.flatMap((e) => {
+    if (e.kind !== 'choose_modes') { at++; return [e]; }
+    return chosenModes.flatMap((m, k) => { const es = e.modes[m] ?? []; if (k && es.length) modeStarts.push(at); at += es.length; return es; });
+  });
   // An ability that works from another zone ("remove a time counter from this" on a suspended card): "this" in its
   // counter effects is the card where the ability works, for as long as it stays there (400.7).
   const fromZone = ability.kind === 'activated' && ability.zone && ability.zone !== 'battlefield' ? ability.zone : undefined;
@@ -356,6 +360,7 @@ export function stackItemFrom(input: {
     ...(input.context ? { context: input.context } : {}),
     ...(input.cast ? { cast: input.cast } : {}),
     ...(modal && chosenModes.length ? { modes: chosenModes } : {}),
+    ...(modeStarts.length ? { modeStarts } : {}),
     // Intervening "if": checked again on resolution (603.4).
     // ("Whenever this attacks while …" is checked only as it triggers: not carried along.)
     ...(ability.kind === 'triggered' && ability.condition !== undefined && !ability.conditionOnTrigger ? { condition: ability.condition } : {}),
@@ -425,7 +430,7 @@ type QuestionKind =
    * Put these in order (simultaneous triggers, 603.3b): answer with every id, the first one put
    * on the stack first (so it resolves last).
    */
-  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean }
+  | { kind: 'order_items'; seat: SeatId; items: { id: string; label: string }[]; text: string; /** Cards going back on top of a library in an order the player chooses (not triggers for the stack): the first ends on top. */ top?: boolean; /** Permanents that entered at once (not triggers): the last one gets the newest timestamp (613.7m). */ newest?: boolean }
   /**
    * Divide `total` among `parts` (combat damage, 510.1c-d / 702.19b): answer with one whole number
    * per part, adding up to `total`. A part's `need` is what it takes before the parts marked `past`
@@ -1396,8 +1401,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if ('stat' in a && 'of' in a && a.of.quantifier === 'that' && context.iid === undefined && !context.iids?.length && !firstTargetIid() && sacrificedNow.length) {
       const x = sacrificedNow[sacrificedNow.length - 1];
       const o = ctx.charsOf?.(x) ?? objInfo(table, x);
-      const v = a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat];
-      return v ?? null;
+      return statOf(o, a.stat) ?? null;
     }
     if ('stat' in a && 'of' in a && a.stat === 'mana_value') {
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
@@ -1410,7 +1414,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const iid = a.of.quantifier === 'this' ? item.source.iid : a.of.quantifier === 'that' ? context.iid ?? firstTargetIid() : TARGETED_OBJECT.has(a.of.quantifier) ? firstTargetIid() : null;
       const c = iid ? table.cards[iid] : null;
       const layered = iid && ctx.charsOf ? charsNow(iid) : null;
-      if (layered && layered[a.stat] !== undefined) return layered[a.stat]!;
+      const now = statOf(layered, a.stat);
+      if (now !== undefined) return now;
       const pt = c ? currentPT(c, table.defs[c.defId], ctx.overlay) : null;
       return pt ? pt[a.stat] : null;
     }
@@ -1488,8 +1493,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const iid = chosenFor[key];
     if (!iid) return 0; // nothing to choose: the number is 0
     const o = (zoneNow(iid) === 'battlefield' ? charsNow(iid) : null) ?? objInfo(table, iid);
-    const v = a.stat === 'mana_value' ? o?.manaValue : o?.[a.stat];
-    return v ?? null;
+    return statOf(o, a.stat) ?? null;
   };
 
   /** The player chosen as this resolves ("choose a player"), for 'chosen_player'. */
@@ -1642,7 +1646,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** How many separate events (603.2c) and delayed triggers this resolution has made so far (see parts.ts). */
   let part = 0, age = 0, step = 0;
   /** What follows is a separate event from what this resolution did before it. */
-  const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); };
+  const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); verbs.clear(); };
+  /** What the event being made has done so far (the verbs of its effects, see `verbOf`). */
+  const verbs = new Set<string>();
   const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
     // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
     // (A spell it targeted — "counter target spell. At the beginning of … that spell's mana value / its controller": that spell's card.)
@@ -2450,6 +2456,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (r.x !== undefined) { xValue = r.x; context.x = r.x; }
       if (!q.never) sayPaid(seat, costs, r);
       if (r.paid && !r.self && manaOf(costs) === null) manual(`${seatName(seat)} pays ${costText(costs, amount)}`);
+      // What is sacrificed, discarded … to pay is an event of its own (118.12: paid first, then what it buys, 608.2c).
+      if (r.paid && !looping && !within && costs.some((c) => c.kind !== 'mana' && c.kind !== 'mana_amount')) { if (startsEvent('cost', verbs)) newEvent(); verbs.add('cost'); }
       if (r.paid) payRest(costs, seat);
       return r.paid;
     };
@@ -2548,6 +2556,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // Effects inside a branch keep their parent's index, so they find its target slot.
   let parent = -1;
   let looping = 0; // inside "for each …": all its passes are one event (608.2f)
+  let within = 0; // inside one instruction that is itself made of effects ("amass 2" creates, then puts counters)
   /** What follows is a later instruction than what this resolution did before it (608.2c). */
   // (What an instruction changed beside the table counts too: "creatures lose all abilities", then "destroy all creatures".)
   const nextStep = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? []), ...out.overlayEvents]; if (before.length) mark(before, STEP, step++); };
@@ -2560,13 +2569,21 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const saved = parent;
     if (top) parent = i;
     nowAt = [out.tableEvents.length, out.overlayEvents.length];
-    const apart = 'newEvent' in e && !!e.newEvent;
-    if (apart) newEvent();
+    // 603.2c, 608.2c: another instruction is another event: the record says so, the next chosen mode begins (700.2), or
+    // it does something else than what this event did so far. ("For each …" is judged as a whole, 608.2f.)
+    const modeNext = top && !!item.modeStarts?.includes(i);
+    const apart = ('newEvent' in e && !!e.newEvent) || modeNext;
+    const own = verbOf(e);
+    const does = looping || within ? [] : own ? [own] : e.kind === 'for_each' ? verbsIn(e) : [];
+    if (apart || (does.length && does.every((v) => startsEvent(v, verbs)))) newEvent();
+    for (const v of does) verbs.add(v);
     // "Destroy target creature and target land" is one instruction written as two effects of one kind.
     if (apart || (!looping && effects[i - 1]?.kind !== e.kind)) nextStep();
     if (e.kind === 'for_each') looping++;
+    if (own) within++;
     one(e, top ? i : parent);
-    if (e.kind === 'for_each') looping--;
+    if (own) within--;
+    if (e.kind === 'for_each') { looping--; for (const v of does) verbs.add(v); }
     parent = saved;
     afterOwnTarget = savedOwn;
   });
@@ -2836,7 +2853,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           for (const src of gone !== undefined ? [gone] : sources) {
             context.iid = src;
             // "Damage equal to its power": its power as it last existed.
-            if (was && !context.lki) context.lki = { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) };
+            if (was && !context.lki) context.lki = { ...lastSize(was), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}) };
             const dealt = amount(e.amount);
             if (dealt === null) { manual(`${table.defs[table.cards[src]?.defId]?.name ?? 'it'} deals ${amountWords(e.amount)} damage — do it by hand`); continue; }
             let to: Target[] | null;
@@ -2945,7 +2962,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             const max = k.quantifier === 'any_number' ? among.length : typeof k.count === 'number' ? k.count : 1;
             const limit = k.totalPower ? (typeof k.totalPower.value === 'number' ? k.totalPower.value : amount(k.totalPower.value)) : undefined;
             if (limit === null) return manual(`${seatName(seat)} chooses what to keep, then sacrifices the rest`);
-            const power = (iid: string) => ctx.charsOf?.(iid)?.power ?? currentPT(table.cards[iid], table.defs[table.cards[iid].defId], ctx.overlay)?.power ?? 0;
+            const power = (iid: string) => statOf(ctx.charsOf?.(iid), 'power') ?? currentPT(table.cards[iid], table.defs[table.cards[iid].defId], ctx.overlay)?.power ?? 0;
             const total: ChoiceTotal | undefined = k.totalPower && limit !== undefined ? { stat: 'power', op: k.totalPower.op, value: limit, of: Object.fromEntries(among.map((x) => [x, power(x)])) } : undefined;
             const words = `${seatName(seat)}: ${srcName} — keep ${k.quantifier === 'any_number' ? 'any number of' : max === 1 ? 'one' : `up to ${max}`} ${specWords({ ...k, quantifier: 'a', controller: undefined, totalPower: undefined }, max !== 1 || k.quantifier === 'any_number')}${k.totalPower && limit !== undefined ? ` with total power ${k.totalPower.op === '<=' ? `${limit} or less` : `${k.totalPower.op} ${limit}`}` : ''}; the rest are sacrificed`;
             // "Chooses an artifact, a creature, …": one of each kind they have must be kept; with no more than that many, nothing to choose.
@@ -4485,7 +4502,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // on a trigger about its own source too, where the source would be "this".
         const acted = Array.isArray(lastAffected) && lastAffected.length && (context.iid === undefined || (context.iid === item.source.iid && !lastAffected.includes(context.iid))) ? lastAffected : null;
         const was = acted && moved[acted[0]] && moved[acted[0]] !== 'battlefield' ? ctx.charsOf?.(acted[0]) ?? objInfo(table, acted[0]) : null;
-        const lki = was ? { lki: { ...(was.power !== undefined ? { power: was.power } : {}), ...(was.toughness !== undefined ? { toughness: was.toughness } : {}), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}) } } : {};
+        const lki = was ? { lki: { ...lastSize(was), ...(was.manaValue !== undefined ? { manaValue: was.manaValue } : {}), ...(was.counters ? { counters: was.counters } : {}) } } : {};
         (out.reflexive ??= []).push({ effects: e.effects, context: { ...context, reflexive: true, ...(tally.die_result !== undefined ? { die: tally.die_result } : {}), ...(carried !== undefined ? { amount: carried } : {}), ...(acted ? { iid: acted[0], ...(context.iid === undefined ? { iids: acted } : {}), ...lki } : {}) } });
         return;
       }
@@ -4878,8 +4895,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const iids = objects(e.with, i);
         if (iids === null) return manual('exchange your life total with its toughness');
         const iid = iids[0];
-        const tough = iid ? ctx.charsOf?.(iid)?.toughness ?? (table.cards[iid] ? currentPT(table.cards[iid], table.defs[defIdOf(table.cards[iid])], ctx.overlay)?.toughness : undefined) : undefined;
+        const tough = iid ? (ctx.charsOf?.(iid)?.noPt ? undefined : ctx.charsOf?.(iid)?.toughness ?? (table.cards[iid] ? currentPT(table.cards[iid], table.defs[defIdOf(table.cards[iid])], ctx.overlay)?.toughness : undefined)) : undefined;
         if (!iid || zoneNow(iid) !== 'battlefield') return; // 701.12b: no exchange without both
+        if (ctx.charsOf?.(iid)?.noPt) return; // 208.3, 701.12b: it has no toughness to exchange
         if (tough === undefined) return manual('exchange your life total with its toughness');
         const was = lifeNow(who[0]);
         if (was === tough) return;

@@ -7,7 +7,7 @@
  * to pass priority over an ability that does nothing.
  */
 import type { Effect, TriggerEvent } from '../behaviour/types';
-import type { ObjInfo } from '../engine/objects';
+import { lastSize, type ObjInfo } from '../engine/objects';
 import type { TurnMemory } from '../stack/triggers';
 
 /** The source of an ability as it left the battlefield: when (a place in that turn's memory) and what it last was (608.2h). */
@@ -15,13 +15,12 @@ export interface SourceLeft {
   turn: number;
   /** Its leaving in `memory.events` of that turn: what it did before then is the old object's, what comes after isn't. */
   at: number;
-  lki: { power?: number; toughness?: number; counters?: Record<string, number>; keywords?: string[] };
+  lki: { power?: number; toughness?: number; noPt?: true; counters?: Record<string, number>; keywords?: string[] };
 }
 
 /** What an ability may still ask about an object that left (608.2h). */
 export const lastKnown = (o: ObjInfo): SourceLeft['lki'] => ({
-  ...(o.power !== undefined ? { power: o.power } : {}),
-  ...(o.toughness !== undefined ? { toughness: o.toughness } : {}),
+  ...lastSize(o),
   ...(o.counters && Object.keys(o.counters).length ? { counters: o.counters } : {}),
   ...(o.keywords ? { keywords: o.keywords } : {}),
 });
