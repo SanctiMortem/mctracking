@@ -151,14 +151,24 @@ export type Patch =
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
+/** Whether `diff` would find nothing, without making the difference (a list inside a list inside a list… was worked out three times at each level). */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (!isObj(a) || !isObj(b)) return false;
+  for (const k of Object.keys(b)) if (b[k] !== undefined && (a[k] === undefined || !same(a[k], b[k]))) return false;
+  for (const k of Object.keys(a)) if (a[k] !== undefined && b[k] === undefined) return false;
+  return true;
+}
+
 /** What turns `a` into `b`, or null when they are the same. A field set to undefined counts as absent (as in JSON). */
 export function diff(a: unknown, b: unknown): Patch | null {
   if (a === b) return null;
   if (Array.isArray(a) && Array.isArray(b)) {
     let from = 0;
-    while (from < a.length && from < b.length && !diff(a[from], b[from])) from++;
+    while (from < a.length && from < b.length && same(a[from], b[from])) from++;
     let end = 0;
-    while (end < a.length - from && end < b.length - from && !diff(a[a.length - 1 - end], b[b.length - 1 - end])) end++;
+    while (end < a.length - from && end < b.length - from && same(a[a.length - 1 - end], b[b.length - 1 - end])) end++;
     const del = a.length - from - end;
     const add = b.length - from - end;
     if (!del && !add) return null;

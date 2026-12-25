@@ -53,6 +53,14 @@ it('the difference between two tables, written as text and read back, gives the 
   expect(a.cards[1].t).toBe(false);
 });
 
+it('lists inside lists inside lists (a stack item\'s effects) cost what they hold, not three times more at each level', () => {
+  let reads = 0;
+  const nest = (depth: number, n: number): unknown => (depth ? [{ kind: 'if', effects: nest(depth - 1, n) }] : [Object.defineProperty({}, 'n', { enumerable: true, get: () => { reads++; return n; } })]);
+  const d = diff(nest(9, 1), nest(9, 2));
+  expect(reads).toBeLessThan(200);
+  expect(JSON.stringify(patched(JSON.parse(JSON.stringify(nest(9, 1))), d))).toBe(JSON.stringify(nest(9, 2)));
+});
+
 it('a whole game, with undos, comes back from its log step by step to the same table', () => {
   const g = playLogged([DECK, DECK], catalog.behaviourOf, { seed: 3, maxTurns: 11, undoEvery: 17 });
   const text = files.get(g.log.id)!;
