@@ -147,3 +147,29 @@ export function optionWords(label: string, ask?: Ask | null): string {
   if (!words) return label;
   return /^[A-Z]/.test(label) ? words.charAt(0).toUpperCase() + words.slice(1) : words;
 }
+
+/** What a cost asks besides mana, piece by piece ("2 life", "discard a card"), as the engine words it. */
+const COSTS: typeof SHAPES = [
+  [/^(\d+) life$/, 'cost.life', ['n']],
+  [/^discard a card$/, 'cost.discard', []],
+  [/^discard (\d+) cards$/, 'cost.discardMany', ['n']],
+  [/^mill a card$/, 'cost.mill', []],
+  [/^mill (\d+) cards$/, 'cost.millMany', ['n']],
+  [/^sacrifice it$/, 'cost.sacrificeIt', []],
+  [/^sacrifice an? (creature|land|artifact|enchantment|permanent|token)$/, 'cost.sacrifice', ['w:thing']],
+];
+
+/**
+ * A cost in the app's language, and whether it is something done ("sacrifice a land") rather than an amount to pay
+ * ("{2}", "3 life"). All of it or none: with a piece this phone doesn't know, the engine's own words.
+ */
+export function costInWords(cost: string): { words: string; act: boolean } {
+  const plain = cost.replace(/^pay /, '');
+  const act = /^(sacrifice|discard|return|exile|tap|untap|mill|remove|reveal|put)\b/i.test(plain);
+  const pieces = plain.split(/, | and /).map((x) => {
+    if (/^(\{[^}]+\})+$/.test(x)) return x;
+    const known = read(x, COSTS);
+    return known && renderAsk(known);
+  });
+  return { words: pieces.every((x): x is string => !!x) ? valueWords({ all: pieces as string[] }) ?? plain : plain, act };
+}

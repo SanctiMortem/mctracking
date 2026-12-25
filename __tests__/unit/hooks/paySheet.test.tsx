@@ -33,6 +33,9 @@ function sheet(pool: Record<string, number> | undefined) {
 }
 
 it('the cost and the floating pool as pips; sources grouped with counts; auto-pay pays in one tap', () => {
+  // (The guard below counts real milliseconds since the sheet opened: a busy machine must not use them up.)
+  const t0 = Date.now();
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(t0);
   const { ask, pay, forests } = sheet({ any: 2 });
   expect(screen.getByLabelText('Cost {2}{G}{G}')).toBeTruthy();
   expect(screen.getByText('Floating')).toBeTruthy();
@@ -45,9 +48,9 @@ it('the cost and the floating pool as pips; sources grouped with counts; auto-pa
   // UX-07: the row that skips the payment ignores the second half of a double tap on Cast.
   fireEvent.press(screen.getByText('I paid it myself'));
   expect(pay).toHaveBeenCalledTimes(1);
-  const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
+  clock.mockReturnValue(t0 + 1000);
   fireEvent.press(screen.getByText('I paid it myself'));
-  later.mockRestore();
+  clock.mockRestore();
   expect(pay).toHaveBeenLastCalledWith(ask, { self: true });
 });
 

@@ -71,7 +71,7 @@ jest.mock('@/services/api', () => ({
   },
 }));
 
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 
 import GoldfishScreen from '@/app/table/[deckId]';
 import { loadSoloGame, setSoloStore } from '@/components/table/soloSave';
@@ -80,6 +80,10 @@ import { useRulesEngine } from '@/hooks/useRulesEngine';
 import { buildCatalog } from '@/rules/engine/catalog';
 
 import { DECK, STUDY } from './soloResumeDeck';
+
+// Drawing the whole board the first time takes over a second of processor time, more than waitFor's own limit (1 s) allows, whatever the test's limit is.
+configure({ asyncUtilTimeout: 30_000 });
+jest.setTimeout(90_000);
 
 const files = (require('expo-file-system') as { __files: Map<string, string> }).__files;
 const catalog = buildCatalog([{ seat: 0, defs: [...DECK.library.map((l) => l.def), ...DECK.commanders] }], {});

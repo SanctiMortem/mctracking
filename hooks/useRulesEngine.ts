@@ -18,6 +18,7 @@ import { canSee } from '@/game/view';
 import type { CardBehaviour } from '@/rules/behaviour/types';
 import { modeWords, rulesStep, snapshotOf, targetCheck, stuckWords, xCantBeZero, type Payment, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { activationProblem, activationTotal, timingProblem, type TimedAction } from '@/rules/engine/timing';
+import { creatureNow } from '@/components/table/creatureNow';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
@@ -150,6 +151,8 @@ const SEAT = 0;
  */
 export interface FloatSource {
   key: string;
+  /** Lands that are creatures now too: listed after the plain ones. */
+  alive?: true;
   /** The sources in the group that can be used, first one used first. */
   iids: string[];
   index: number;
@@ -491,14 +494,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         const sacrifice = a.costs.some((x) => x.kind === 'sacrifice' && x.what.quantifier === 'this');
         const disabled = taps && summoningSick(view, chars, iid) && !activatesAsThoughHaste(view, catalog.behaviourOf, iid) ? `${def?.name ?? 'It'} has summoning sickness: it can't use {T} abilities yet (302.6)` : undefined;
         const name = def?.name ?? 'A card';
-        const key = JSON.stringify([name, index, makes, options, perColor, disabled ?? '', c.isToken ? 't' : '']);
+        // A land that is a creature now is its own row (never a plain Forest's).
+        const alive = section === 'Lands' ? creatureNow(g.state, iid, { overlay: s.overlay, behaviourOf: catalog.behaviourOf }) : null;
+        const key = JSON.stringify([name, index, makes, options, perColor, disabled ?? '', c.isToken ? 't' : '', alive?.key ?? '']);
         const had = by.get(key);
         if (had) { had.iids.push(iid); return; }
-        by.set(key, { key, iids: [iid], index, face, name, label: words.get(index) ?? 'Add mana', makes, ...(chosen ? { options: ['W', 'U', 'B', 'R', 'G'] as ManaKey[], perColor } : options.length ? { options } : {}), ...(cost ? { cost } : {}), ...(sacrifice ? { sacrifice } : {}), section, ...(disabled ? { disabled } : {}) });
+        by.set(key, { key, iids: [iid], index, face, name, label: words.get(index) ?? 'Add mana', makes, ...(chosen ? { options: ['W', 'U', 'B', 'R', 'G'] as ManaKey[], perColor } : options.length ? { options } : {}), ...(cost ? { cost } : {}), ...(sacrifice ? { sacrifice } : {}), section, ...(alive ? { alive: true } : {}), ...(disabled ? { disabled } : {}) });
       });
     }
     const order = ['Lands', 'Creatures', 'Artifacts', 'Other'];
-    return [...by.values()].sort((x, y) => order.indexOf(x.section) - order.indexOf(y.section) || (x.disabled ? 1 : 0) - (y.disabled ? 1 : 0));
+    return [...by.values()].sort((x, y) => order.indexOf(x.section) - order.indexOf(y.section) || Number(!!x.alive) - Number(!!y.alive) || (x.disabled ? 1 : 0) - (y.disabled ? 1 : 0));
   }, [catalog]);
 
   const castOrActivateRef = useRef<((a: { kind: 'cast' | 'activate'; iid: string; index?: number; face?: number }) => void) | null>(null);
