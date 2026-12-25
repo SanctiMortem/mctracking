@@ -292,6 +292,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     decide(view: TableState) { decided = null; const a = ai.decide(view); decided = a; if (a) choices.push(a); return a; },
     noteRefusal(k: string, turn: number) { ai.noteRefusal(k, turn); },
     get why() { return ai.why; },
+    get stayedHome() { return (ai as unknown as { stayedHome?: { what: string; why: string }[] }).stayedHome; }, // (older code has none)
     plan: (ai as unknown as { plan?: unknown }).plan ?? null,
   }) as unknown as Opponent);
   // Separate players for the audit's own "can it pay" checks (no state of theirs is shared with the game).
