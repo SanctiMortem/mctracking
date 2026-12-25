@@ -15,7 +15,7 @@ import { landFaces } from './player';
 
 export const MAX_MULLIGANS = 2;
 /** The score a hand must reach, by the mulligans already taken: the first is free (103.5c), the second costs a card. */
-const KEEP = [1, 0.2];
+const KEEP = [1.3, 0.5];
 
 function readHand(state: TableState, seat: SeatId, behaviourOf?: BehaviourOf): { hand: Map<string, HandCard>; commanders: HandCard[] } {
   const p = state.players[seat];

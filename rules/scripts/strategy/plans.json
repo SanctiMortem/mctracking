@@ -515,19 +515,6 @@
    },
    {
     "cards": [
-     "Ilharg, the Raze-Boar"
-    ],
-    "oneOf": [
-     "Galactus, Devourer of Worlds",
-     "Apex Altisaur",
-     "Etali, Primal Conqueror // Etali, Primal Sickness"
-    ],
-    "payoff": "board",
-    "damage": 0,
-    "note": "a giant from hand with every attack"
-   },
-   {
-    "cards": [
      "Atla Palani, Nest Tender",
      "Aurelia, the Warleader"
     ],
