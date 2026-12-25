@@ -111,7 +111,9 @@ describe('endless mana', () => {
   it('draws with it, and stops', () => {
     const g = scene([], [...F(3), ...LOOP, 'Tome'], ['Colossus']);
     const before = g.t.players[0].zones.hand.length;
-    play(g);
+    const did = play(g);
+    // (A loop that only draws stays short: the others at the table watch every round.)
+    expect(did.filter((x) => x.kind === 'activate').length).toBeLessThanOrEqual(100);
     expect(g.t.players[0].zones.hand.length).toBeGreaterThan(before + 2);
     expect(g.t.players[0].lost).toBeFalsy();
   });

@@ -52,7 +52,7 @@ import { activeStatics, levelOf } from '@/rules/engine/statics';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
 import { bestAttack, bestBlocks, exchange, KNOCKOUT, LETHAL, lifeWorth, swingBack, type Fighter } from './combat';
-import { deathLoop, deathsThatKill, forVictim, landLine, leaving, loopUse, manaLoop, MOST_IN_A_LOOP, progress, Rounds, sacCost, tokenWorth, type EngineCx, type LoopCx, type LoopUse, type ManaLoop } from './engines';
+import { deathLoop, deathsThatKill, forVictim, landLine, leaving, loopUse, manaLoop, MOST_IN_A_LOOP, progress, QUIET_STEPS, Rounds, sacCost, tokenWorth, type EngineCx, type LoopCx, type LoopUse, type ManaLoop } from './engines';
 import { boosted, boostOf } from './tricks';
 import { combatPlays, plays, type CombatHost, type Play } from './workshop';
 import { normName, type GamePlan, type TargetKind } from './plan';
@@ -2804,7 +2804,7 @@ export class AiPlayer implements Opponent {
       if (!loop || loop.start > this.available(view)) return null;
       this.combatMaths(view);
       const use = loopUse(cx, loop, view.step === 'main1' && this.attackedOn !== view.turn);
-      if (!use) { this.loopSteps.none = key; return null; }
+      if (!use || (this.loopSteps.n >= QUIET_STEPS && (use.kind === 'draw' || use.kind === 'cast'))) { this.loopSteps.none = key; return null; }
       this.loop = going = { turn: view.turn, step: view.step, loop, use, left: use.times };
     }
     const now = going, { loop, use } = now;

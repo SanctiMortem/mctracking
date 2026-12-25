@@ -390,8 +390,13 @@ export interface ManaLoop {
 /** What the mana is for: a use paid `times` times (with a way to untap it again when it taps), or the cards in hand. */
 export interface LoopUse { kind: 'attack' | 'drain' | 'draw' | 'cast'; tool: Tool | null; reset: Tool | null; times: number; goal: number; why: string }
 
-/** The most mana a loop makes, and the most times it goes round, for one use. */
-const MOST_MANA = 160, MOST_ROUNDS = 60;
+/**
+ * The most mana a loop makes, and the most times it goes round, for one use: long for one that wins, short for one that
+ * only brings cards or mana (the others at the table watch every round).
+ */
+const MOST_MANA = 160, MOST_ROUNDS = 60, MOST_QUIET = 12;
+/** Steps of loops in one turn after which only one that wins begins. */
+export const QUIET_STEPS = 60;
 
 const tool = (cx: EngineCx, iid: string, a: Ability, index: number): Tool | null => {
   if (a.kind !== 'activated' || a.isManaAbility || a.oncePerTurn || a.restriction || a.keyword === 'exhaust' || (a.zone ?? 'battlefield') !== 'battlefield' || !a.costs.every((c) => c.kind === 'mana' || c.kind === 'tap')) return null;
@@ -452,6 +457,7 @@ export function loopUse(cx: LoopCx, loop: ManaLoop, early: boolean): LoopUse | n
   const foes = cx.view.players.filter((p) => p.seat !== cx.seat && !p.lost), me = cx.view.players[cx.seat];
   const library = me.zones.library.length;
   let draws: LoopUse | null = null;
+  const quiet = MOST_QUIET * loop.net;
   const fits = (n: number) => n <= MOST_MANA && n / loop.net <= MOST_ROUNDS;
   let attack: LoopUse | null = null;
   for (const iid of cx.mine) for (const [index, a] of cx.abilities(iid).entries()) {
@@ -478,13 +484,13 @@ export function loopUse(cx: LoopCx, loop: ManaLoop, early: boolean): LoopUse | n
       }
     }
     if (!draws && t.effects.length === 1 && t.effects[0].kind === 'draw' && (t.effects[0].who ?? 'you') === 'you') {
-      const k = Math.max(1, amountNow(t.effects[0].amount, cx) ?? 1), n = Math.floor(Math.min(12 - me.zones.hand.length, library - 8) / k);
-      if (n > 0) { draws = use('draw', n, 'cards'); if (draws) draws.goal += 14; }
+      const k = Math.max(1, amountNow(t.effects[0].amount, cx) ?? 1), n = Math.min(Math.floor(Math.min(12 - me.zones.hand.length, library - 8) / k), Math.floor(quiet / each));
+      if (n > 0) { draws = use('draw', n, 'cards'); if (draws) draws.goal = Math.max(draws.goal, Math.min(draws.goal + 14, quiet)); }
     }
   }
   if (attack || draws) return attack ?? draws;
   // Everything in hand at once.
-  return cx.handCost > cx.mana && fits(cx.handCost) ? { kind: 'cast', tool: null, reset: null, times: 0, goal: cx.handCost, why: 'the cards in hand' } : null;
+  return cx.handCost > cx.mana && cx.handCost <= quiet && fits(cx.handCost) ? { kind: 'cast', tool: null, reset: null, times: 0, goal: cx.handCost, why: 'the cards in hand' } : null;
 }
 
 // ── Loops ──
