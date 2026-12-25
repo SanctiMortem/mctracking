@@ -1,7 +1,8 @@
 /**
  * Replays the log of a solo game against the computer (components/table/soloLogFormat.ts): the starting table, then
  * every action through the engine as it is now, checking each step against what the phone recorded. Where they part
- * (the engine or a card's record changed since, or a slow phone stopped a step a fast computer finishes), it says so
+ * (the engine or a card's record changed since; in a log from before 25 December 2026, also a slow phone that stopped
+ * a step a fast computer finishes: such a step has its events in the log now), it says so
  * and goes on; the next exact table in the log brings the game back to what happened. Pure: no files.
  */
 import { apply } from '@/game/core';
@@ -74,7 +75,8 @@ export function replayLog(log: SoloLog, behaviourOf: BehaviourOf, opts: ReplayOp
     if (e.k === 'ev' || e.k === 'do') {
       try {
         let events = e.ev ?? [];
-        if (e.k === 'do') {
+        // (With its events: the phone's clock cut the step short, so the action done again would go further.)
+        if (e.k === 'do' && !e.ev) {
           const r = rulesStep(state, e.a!, behaviourOf, rngOf(e.seed ?? 0));
           if (r.error) throw new Error(`the engine now refuses it: ${r.error}`);
           events = r.events;

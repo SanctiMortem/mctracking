@@ -58,7 +58,7 @@ export interface LogEntry {
   by?: Who;
   /** do, no: the action. */
   a?: RulesAction;
-  /** ev: the events. */
+  /** ev: the events. do: only when the phone's clock cut the step short (its action, done again, would go further). */
   ev?: TableEvent[];
   /** Seed of the shuffles and dice this step made (rngOf), when it made any. */
   seed?: number;

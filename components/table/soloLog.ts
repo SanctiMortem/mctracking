@@ -14,6 +14,7 @@ import type { CardDef, TableDeck, TableEvent, TableState } from '@/game/types';
 import { rngOf, type Rng } from '@/rules/ai/types';
 import type { AiStep } from '@/rules/ai/driver';
 import type { GamePlan } from '@/rules/ai/plan';
+import { clockCuts } from '@/rules/engine/budget';
 import type { RulesAction } from '@/rules/engine/live';
 
 import {
@@ -102,7 +103,7 @@ function appInfo(): Record<string, string> {
 const newId = () => `solo-${new Date().toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '')}-${Math.floor(defaultRng() * 36 ** 4).toString(36).padStart(4, '0')}`;
 
 /** Chance for one engine step, from a seed the log can keep. */
-export interface Dice { seed: number; used: boolean; rng: Rng }
+export interface Dice { seed: number; used: boolean; rng: Rng; /** `clockCuts` as it was handed out. */ cuts: number }
 
 /** What is about to be done to the table (told just before the dispatch that does it). */
 export interface Intent { by: Who; action?: RulesAction | null; dice?: Dice; ms?: number; step?: AiStep }
@@ -140,8 +141,8 @@ export class SoloRecorder {
   private catalog: ((defId: string) => unknown) | null = null;
   private plan: GamePlan | null = null;
 
-  /** `game`: a new game; or `resume`: a saved one, going on with its log (`id`) when that is still here. */
-  constructor(private readonly from: { game: NewLog } | { resume: { id?: string; state: TableState } }, private readonly max = MAX_CHARS) {
+  /** `game`: a new game; or `resume`: a saved one, going on with its log (`id`) when that is still here. `random`: where the seeds of its dice come from (a headless game gives its own, to be the same each time). */
+  constructor(private readonly from: { game: NewLog } | { resume: { id?: string; state: TableState } }, private readonly max = MAX_CHARS, private readonly random: Rng = defaultRng) {
     this.id = ('resume' in from && from.resume.id) || newId();
   }
 
@@ -162,9 +163,9 @@ export class SoloRecorder {
   /** Chance for the next engine step; undefined (the engine then uses its own) when the log is off. */
   dice(): Dice | undefined {
     return this.safely(() => {
-      const seed = Math.floor(defaultRng() * 2 ** 32);
+      const seed = Math.floor(this.random() * 2 ** 32);
       const next = rngOf(seed);
-      const d: Dice = { seed, used: false, rng: () => { d.used = true; return next(); } };
+      const d: Dice = { seed, used: false, cuts: clockCuts(), rng: () => { d.used = true; return next(); } };
       return d;
     });
   }
@@ -178,7 +179,9 @@ export class SoloRecorder {
       const i = this.next;
       this.next = null;
       const entry: LogEntry = { k: i?.action ? 'do' : 'ev', ...this.when(before), by: i?.by ?? 'you' };
-      if (i?.action) { entry.a = i.action; if (i.dice?.used) entry.seed = i.dice.seed; } else entry.ev = events;
+      if (i?.action) { entry.a = i.action; if (i.dice?.used) entry.seed = i.dice.seed; }
+      // The clock stopped the step (or one near it) before its end: the action again, on a faster machine, would go further.
+      if (!i?.action || (i.dice && i.dice.cuts !== clockCuts())) entry.ev = events;
       if (i?.ms !== undefined) entry.ms = Math.round(i.ms);
       if (i?.step) {
         entry.why = cut(i.step.why, 300);

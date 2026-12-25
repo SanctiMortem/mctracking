@@ -29,7 +29,9 @@ export function playLogged(decks: [TableDeck, TableDeck], behaviourOf: Behaviour
   const initial = createTable(seats);
   const events = startEvents(initial, rngOf(o.seed));
   let t = events.reduce(apply, initial);
-  let log = new SoloRecorder({ game: { seats, state: t, events } }, o.maxChars);
+  // The dice of every step from the seed too: the same game each time.
+  const random = rngOf(o.seed * 31 + 7);
+  let log = new SoloRecorder({ game: { seats, state: t, events } }, o.maxChars, random);
   log.knows(behaviourOf, null);
   const players = [0, 1].map((i) => new AiPlayer(i, behaviourOf, { rng: rngOf(o.seed * 31 + i) }));
   let past: TableState[] = [];
@@ -48,7 +50,7 @@ export function playLogged(decks: [TableDeck, TableDeck], behaviourOf: Behaviour
       log.close();
       t = JSON.parse(JSON.stringify(t)) as TableState;
       past = [];
-      log = new SoloRecorder({ resume: { id: log.id, state: t } }, o.maxChars);
+      log = new SoloRecorder({ resume: { id: log.id, state: t } }, o.maxChars, random);
       log.knows(behaviourOf, null);
     }
     if (o.undoEvery && moves % o.undoEvery === o.undoEvery - 1) for (let k = 0; k < 2 && past.length; k++) { t = past.pop()!; log.undone(t); }

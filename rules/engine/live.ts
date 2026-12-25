@@ -67,7 +67,7 @@ import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { lastKnown, lastLeft } from '../state/delayed';
 import { STEPS } from '@/game/types';
-import { BUDGET, budgetUsed, EngineStuck, tick, withBudget, worked } from './budget';
+import { BUDGET, budgetOver, EngineStuck, tick, withBudget, worked } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
@@ -4340,7 +4340,7 @@ class Live {
    */
   pausesHere(share: number): boolean {
     if (this.paused) return true;
-    if (budgetUsed() <= (this.replay.length ? Math.max(share, BUDGET.pause.answer) : share)) return false;
+    if (!budgetOver(this.replay.length ? Math.max(share, BUDGET.pause.answer) : share)) return false;
     this.paused = true;
     this.note(`${this.stack.items.length} more on the stack: pass to go on resolving`);
     return true;
