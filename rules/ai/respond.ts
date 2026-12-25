@@ -405,7 +405,10 @@ export function answersOf(b: Board): Option[] {
     const good = goodFor(effects);
     if (good.size) out.push({ ...o, effects, good });
   };
+  // (A card that is a spell on the stack already is still listed in the zone it was cast from.)
+  const cast = new Set(b.s.stack.items.filter((x) => x.kind === 'spell').map((x) => x.source.iid));
   for (const iid of [...me.zones.hand, ...me.zones.command]) {
+    if (cast.has(iid)) continue;
     const c = b.view.cards[iid], def = c && b.view.defs[c.defId];
     if (!def || b.spent(`cast:${iid}`)) continue;
     const instant = /\bInstant\b/.test(front(def.typeLine));

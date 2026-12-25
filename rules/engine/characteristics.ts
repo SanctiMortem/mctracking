@@ -27,6 +27,7 @@ import { defIdOf, fitsObject, objInfo, offTheBattlefield, type ObjInfo, remember
 import type { BehaviourOf, EngineView } from './run';
 import { activeStatics, covers, staticStands, timestampOf, type ActiveStatic } from './statics';
 import { tick } from './budget';
+import { definesPT } from './copyExceptions';
 import { oncePerMoment } from './viewCache';
 import { manaCostValue } from './mana';
 import { publicName } from '@/game/faceDown';
@@ -38,6 +39,8 @@ export interface Chars extends ObjInfo {
   iid: string;
   power?: number;
   toughness?: number;
+  /** What the board may show on a permanent that isn't a creature and so has no power or toughness (`noPt`): the numbers in its box (a Vehicle's). No rule reads them. */
+  box?: { power: number; toughness: number };
   keywords: string[];
   colors: string[];
   /** It lost all abilities (layer 6). */
@@ -103,6 +106,30 @@ function keywordWithCost(name: string, param?: string): string {
 
 function printed(v: string | null | undefined): number | undefined {
   return v != null && /^-?\d+$/.test(v.trim()) ? Number(v) : undefined;
+}
+
+/**
+ * Power and toughness of a card that isn't on the battlefield (a spell, a card in a hand): the printed ones of the part it
+ * is, or what its characteristic-defining ability makes them now, which works in every zone (604.3, 208.2a). Undefined:
+ * it has none, or the engine can't work them out. `face`: the part being cast, when it isn't the front.
+ */
+export function cardPT(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, face = 0): { power?: number; toughness?: number } {
+  const c = view.table.cards[iid];
+  const def = c && view.table.defs[defIdOf(c)];
+  if (!c || !def) return {};
+  if (c.faceDown) return { power: 2, toughness: 2 }; // 708.2a
+  if (!face && stationCreatureAt(def) !== null) return {}; // 722.2
+  const f = def.faces?.[face];
+  const box = face ? f : { power: f?.power ?? def.power, toughness: f?.toughness ?? def.toughness };
+  if (!box || (box.power == null && box.toughness == null)) return {};
+  let power = printed(box.power), toughness = printed(box.toughness);
+  if (power === undefined || toughness === undefined) for (const a of behaviourOf(defIdOf(c))?.faces[face]?.abilities ?? []) {
+    if (a.kind !== 'static' || a.effect.kind !== 'set_pt' || a.effect.layer !== '7a' || a.effect.what.quantifier !== 'this') continue;
+    const num = (n: Amount | undefined) => (n === undefined ? undefined : typeof n === 'number' ? n : evalAmount(n, { table: view.table, overlay: view.overlay, controller: seat, sourceIid: iid, memory: view.overlay.memory, infoOf: charsFor(view, behaviourOf) }) ?? undefined);
+    power ??= num(a.effect.power);
+    toughness ??= num(a.effect.toughness);
+  }
+  return { ...(power !== undefined ? { power } : {}), ...(toughness !== undefined ? { toughness } : {}) };
 }
 
 interface Work {
@@ -262,8 +289,8 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (typeof ex.power === 'number') w.power = ex.power;
     if (typeof ex.toughness === 'number') w.toughness = ex.toughness;
     if (ex.colors) w.colors = ex.colors.map((c) => COLOR_CODE[c] ?? c);
-    for (const k of ex.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: 'printed' }); }
-    if (ex.abilities?.some((a) => a.kind !== 'triggered' && a.kind !== 'activated')) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with an extra static ability — apply it by hand`);
+    for (const k of [...(ex.keywords ?? []), ...(ex.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [`${a.name}${a.param ? ` ${a.param}` : ''}`] : []))]) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: 'printed' }); }
+    if (ex.abilities?.some((a) => !['triggered', 'activated', 'static', 'keyword'].includes(a.kind))) warnings.push(`${table.defs[defIdOf(table.cards[iid])]?.name}: a copy with an extra ability the engine doesn't apply — do it by hand`);
   }
 
   // Combat and "modified" (700.9: counters, or equipped / enchanted by its controller's permanent), for filters.
@@ -295,14 +322,18 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     return o;
   };
   // (One copy, then its fields: this runs for every permanent each time the layers are worked out.)
+  const isCreatureNow = (w: Work) => !w.types.length || w.types.some((t) => t === 'Creature' || t.toLowerCase() === 'creature');
   const look = (iid: string): ObjInfo => {
     const w = work.get(iid)!;
     const o: ObjInfo = { ...baseInfo(table, iid) };
     if (w.name) o.name = w.name;
     o.controller = w.controller;
     o.typeLine = typed ? (w.line ??= typeLineOf(w)) : typeLineOf(w);
-    o.power = w.power;
-    o.toughness = w.toughness;
+    // 208.3: only a creature has power and toughness, whatever is printed on the card (a Vehicle nobody crewed).
+    const creature = isCreatureNow(w);
+    o.power = creature ? w.power : undefined;
+    o.toughness = creature ? w.toughness : undefined;
+    if (!creature) o.noPt = true;
     o.keywords = [...w.keywords];
     o.colors = w.colors;
     o.attacking = attacking.has(iid);
@@ -492,7 +523,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
 
   // 205.1a, 205.3d: a permanent that is no longer a creature (nor kindred) has no creature types: they go with the
   // card type they belong to (a God below its devotion is "Legendary Enchantment"; Enduring Curiosity returned
-  // as an enchantment is no Cat). Its power and toughness stay for now (B03-06).
+  // as an enchantment is no Cat). It has no power or toughness either (208.3): `look` leaves them out.
   for (const iid of iids) {
     const w = work.get(iid)!;
     if (w.types.some((t) => /^(creature|kindred|tribal)$/i.test(t))) continue;
@@ -678,9 +709,10 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     apply(s, ['set_pt'], (w, iid) => {
       const e = s.effect;
       if (e.kind !== 'set_pt' || e.layer !== '7a') return;
-      // 707.9d: a copy "except it's 1/1" doesn't copy the original's own ability that defines its power and toughness.
+      // 707.9d: a copy "except it's 1/1" doesn't copy the original's own ability that defines its power and toughness
+      // (nor does one "except its power and toughness are each equal to the number of …").
       const ex = !s.fromEffect && s.sourceIid === iid ? overlay.copyExceptions?.[iid] : undefined;
-      if (ex && (typeof ex.power === 'number' || typeof ex.toughness === 'number')) return;
+      if (ex && !s.copyException && (typeof ex.power === 'number' || typeof ex.toughness === 'number' || definesPT(ex))) return;
       if (e.power !== undefined) { const v = amount(e.power, s); if (v === null) warnings.push('a P/T-setting effect the engine can\'t count'); else w.power = v; }
       if (e.toughness !== undefined) { const v = amount(e.toughness, s); if (v !== null) w.toughness = v; }
       if (w.power !== undefined && w.toughness !== undefined) w.pt.push({ kind: 'set', power: w.power, toughness: w.toughness, source: nameOf(s.sourceIid) });
@@ -772,11 +804,18 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   for (const s of late) apply(s, ['goaded'], (_w, iid) => { goaded.add(iid); });
   const out = new Map<string, Chars>();
   const since = { entered: overlay.entered, controlSince: overlay.controlSince, turnStarts: overlay.turnStarts } as RulesOverlay;
-  for (const iid of iids) {
-    const w = work.get(iid)!;
+  // (Nothing changes any more: each card's answer is put together the first time it is asked for. A step on a board of
+  // hundreds asks about a few of them.)
+  const charsOf = (iid: string): Chars | null => {
+    const known = out.get(iid);
+    if (known) return known;
+    const w = work.get(iid);
+    if (!w) return null;
     const tm = turnMeta(table, since, iid);
-    out.set(iid, { ...info(iid), iid, ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: Math.max(w.lostAt, -Number.MAX_SAFE_INTEGER) } : {}) } : {}) });
-  }
+    const made: Chars = { ...info(iid), iid, ...(w.power !== undefined && w.toughness !== undefined && !isCreatureNow(w) ? { box: { power: w.power, toughness: w.toughness } } : {}), ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: Math.max(w.lostAt, -Number.MAX_SAFE_INTEGER) } : {}) } : {}) };
+    out.set(iid, made);
+    return made;
+  };
   const keywordSources = (iid: string) => {
     const w = work.get(iid);
     return w ? [...w.keywords].map((keyword) => ({ keyword, from: w.kw.get(keyword) ?? { source: 'an effect' } })) : [];
@@ -805,7 +844,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     const face = behaviourOf(defIdOf(c))?.faces[c.faceIndex];
     if (face && faceKeywords(face).includes('changeling')) everyType.add(iid);
   }
-  const of: CharsOf = Object.assign((iid: string) => out.get(iid) ?? null, { everyType });
+  const of: CharsOf = Object.assign(charsOf, { everyType });
   return { of, ptSteps: (iid) => work.get(iid)?.pt ?? [], keywordSources, warnings: [...new Set(warnings)] };
 }
 

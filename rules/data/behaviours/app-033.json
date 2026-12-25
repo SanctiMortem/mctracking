@@ -1147,14 +1147,13 @@
          "kind": "search_library",
          "who": "you",
          "what": {
-          "quantifier": "each",
+          "quantifier": "any_number",
           "noun": "card",
           "subtypes": [
            "God"
           ]
          },
          "to": "battlefield",
-         "upTo": true,
          "shuffle": true
         }
        ],
@@ -1172,7 +1171,7 @@
      "equals": "grant_all"
     }
    ],
-   "notes": "Writers differ only in the quantifier inside the six-lands condition. \"Any number of God cards\" written as each + upTo."
+   "notes": "Writers differ only in the quantifier inside the six-lands condition. \"Any number of God cards\" written as any_number."
   },
   "69d2e5f3-2f4d-4a36-bcd5-181164ecd894": {
    "name": "Thelonite Hermit",

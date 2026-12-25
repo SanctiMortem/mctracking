@@ -519,7 +519,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       const iids = said.length ? said : exiled(Object.keys(h.moved));
       if (!iids.length) return h.manual(`plot${e.rule ? ` (${e.rule})` : ''} — do it by hand`);
       for (const x of iids) {
-        h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, free: true, plotted: true } });
+        h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, free: true, plotted: true, zone: 'exile' } });
         h.manual(`${nameOf(h, x)} is plotted: its owner (${h.table.players[h.table.cards[x].owner]?.name}) may cast it from exile without paying its mana cost, in their own main phase with an empty stack, on a later turn — the engine checks that as it is cast (702.170d)`);
       }
       return;
@@ -561,7 +561,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (!iids.length && !spells.length) { if (!stackTargets.length && h.objects(e.what ?? self, i) === null) h.manual('airbend (choose what)'); return; }
       const cards = [...iids.filter((x) => !h.table.cards[x].isToken), ...spells];
       h.moveEach(iids, 'exile');
-      for (const x of cards) h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, cost: '{2}' } });
+      for (const x of cards) h.out.overlayEvents.push({ type: 'may_play', grant: { iids: [x], seat: h.table.cards[x].owner, mode: 'cast', until: 'rest_of_game', by: h.me, turn: h.table.turn, cost: '{2}', zone: 'exile' } });
       h.keywordEvent(h.me, 'airbend');
       return;
     }

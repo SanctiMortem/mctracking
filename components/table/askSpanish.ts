@@ -33,7 +33,7 @@ const ZONE_YOURS: Record<string, string> = { hand: 'mano', graveyard: 'cementeri
 const PERMANENT_TYPES = ['artifact', 'battle', 'creature', 'enchantment', 'land', 'planeswalker'];
 /** What the words below know how to say. Anything else a description asks for is not left out silently. */
 const SAID = new Set(['quantifier', 'count', 'min', 'types', 'anyTypes', 'noun', 'notTypes', 'subtypes', 'notSubtypes', 'supertypes', 'notSupertypes', 'colors', 'controller', 'owner', 'zone', 'stat', 'stats', 'is',
-  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notThat', 'enteredThisTurn', 'countAmount']);
+  'hasCounter', 'hasKeyword', 'lacksKeyword', 'ofChosen', 'named', 'anyOf', 'notThis', 'notHost', 'notThat', 'enteredThisTurn', 'countAmount']);
 
 const compare = (op: string, v: string) => ({ '<': `menor que ${v}`, '<=': `${v} o menos`, '>': `mayor que ${v}`, '>=': `${v} o más`, '==': v, '!=': `distinto de ${v}` } as Record<string, string>)[op] ?? no();
 
@@ -54,7 +54,7 @@ function place(s: ObjectSpec, zoned: string | null, env: Env): string {
   const holder = s.controller && s.controller !== 'any' ? s.controller : s.owner && s.owner !== 'any' ? s.owner : undefined;
   const yours = !!holder && reads(holder, env);
   if (zoned === 'library') return '';
-  if (zoned === 'exile') return ' del exilio';
+  if (zoned === 'exile') return ` del exilio${!s.owner || s.owner === 'any' ? '' : reads(s.owner, env) ? ' de tu propiedad' : ` propiedad de ${whose(s.owner, env)}`}`;
   if (zoned) return !ZONE_YOURS[zoned] ? no() : yours ? ` de tu ${ZONE_YOURS[zoned]}` : !holder ? (zoned === 'hand' ? '' : ' de un cementerio') : `${zoned === 'hand' ? ' de la mano' : ' del cementerio'} de ${whose(holder, env)}`;
   if (s.controller && s.controller !== 'any') return yours ? ' que controlas' : ` que controla ${whose(s.controller, env)}`;
   return s.owner && s.owner !== 'any' ? (yours ? ' de tu propiedad' : no()) : '';
@@ -82,6 +82,10 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
     return `${s.quantifier === 'up_to' ? 'hasta ' : ''}${list(s.anyOf.map((x) => spec({ ...(s.noun ? { noun: s.noun } : {}), ...x, quantifier: 'a', count: undefined }, env)))}${place(s, zoned, env)}`;
   }
 
+  // "Ability from an enchantment source": the types are its source's.
+  if (s.noun === 'ability' && (s.types?.length || s.anyTypes?.length)) {
+    return `${spec({ ...s, types: undefined, anyTypes: undefined }, env, plain)} de una fuente que sea ${list((s.types ?? s.anyTypes)!.map((t) => noun(t)[0]))}`;
+  }
   const of = several ? 1 : 0;
   // The head noun and what comes with it: "carta de criatura", "criatura artefacto Golem", "ficha de criatura", "artefacto o encantamiento".
   const anyPermanent = !!s.anyTypes && PERMANENT_TYPES.every((t) => s.anyTypes!.includes(t)) && !s.anyTypes.includes('instant');
@@ -121,7 +125,7 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
   const where = place(s, zoned, env);
   const withs = [...(s.stat ? [s.stat] : []), ...(s.stats ?? [])].map((x) => `${STAT[x.stat] ?? no()} ${compare(x.op, amount(x.value, env))}`)
     .concat(s.hasKeyword ? [s.hasKeyword] : [], s.hasCounter ? [s.hasCounter === 'any' ? 'un contador' : `un contador ${s.hasCounter}`] : []);
-  const rest = `${nots.length ? ` que no ${be} ${nots.join(' ni ')}` : ''}${where}${withs.length ? ` con ${list(withs, false)}` : ''}${s.lacksKeyword ? ` sin ${s.lacksKeyword}` : ''}${s.ofChosen ? ` ${s.ofChosen === 'color' ? 'del color elegido' : s.ofChosen === 'name' ? 'con el nombre elegido' : 'del tipo elegido'}` : ''}${s.named?.length ? ` con el nombre ${list(s.named)}` : ''}${s.enteredThisTurn ? ` que ${several ? 'entraron' : 'entró'} este turno` : ''}`;
+  const rest = `${nots.length ? ` que no ${be} ${nots.join(' ni ')}` : ''}${where}${withs.length ? ` con ${list(withs, false)}` : ''}${s.lacksKeyword ? ` sin ${s.lacksKeyword}` : ''}${s.notHost ? ' que no sea el permanente al que está anexado esto' : ''}${s.ofChosen ? ` ${s.ofChosen === 'color' ? 'del color elegido' : s.ofChosen === 'name' ? 'con el nombre elegido' : 'del tipo elegido'}` : ''}${s.named?.length ? ` con el nombre ${list(s.named)}` : ''}${s.enteredThisTurn ? ` que ${several ? 'entraron' : 'entró'} este turno` : ''}`;
   const target = /target/.test(s.quantifier);
   // Several kinds with an article each ("un artefacto o una criatura"); the rest of the description is about all of them.
   const core = (article: ((f: boolean) => string) | null) => {
@@ -234,12 +238,12 @@ function rule(r: StaticEffect, env: Env): string {
 /** What each of the effects said below may have written on it. Anything more that a card asks for has no words here, so the effect has none. */
 const FIELDS: Record<string, string> = {
   draw: 'who amount', mill: 'who amount', discard: 'who amount random', scry: 'who amount', surveil: 'who amount', gain_life: 'who amount', lose_life: 'who amount',
-  damage: 'to targets upTo amount source divided', destroy: 'what noRegenerate random', exile: 'what until faceDown', sacrifice: 'who what', bounce: 'what to', tap: 'what', untap: 'what', transform: 'what', phase_out: 'what', regenerate: 'what',
+  join_attack: 'what whom', damage: 'to targets upTo amount source divided', destroy: 'what noRegenerate random', exile: 'what until faceDown', sacrifice: 'who what', bounce: 'what to', tap: 'what', untap: 'what', transform: 'what', phase_out: 'what', regenerate: 'what',
   turn_face_up: 'what', turn_face_down: 'what', counter_spell: 'what', copy_spell: 'who what newTargets times exceptions', fight: 'a b', attach: 'what to player', gain_control: 'what duration', pump: 'what power toughness duration',
-  grant: 'what keywords abilities remove removeAll duration', add_counters: 'what counter amount distribute', remove_counters: 'what counter amount', create_token: 'who amount token newEvent',
-  move: 'what from to tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle',
+  grant: 'what keywords abilities remove removeAll duration', add_counters: 'what counter amount distribute newEvent', remove_counters: 'what counter amount', create_token: 'who amount token newEvent',
+  move: 'what from to nthFromTop tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle',
   shuffle: 'who what zones', choose: 'who choice what', target: 'who anyNumber upTo', extra_land: 'who amount duration', add_mana: 'produces amount who choice', reveal_until: 'who until to tapped optional rest count attacking',
-  keyword_action: 'name param amount who what rule', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
+  keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
   reveal: 'who what', change_targets: 'what to', cast_free: 'who what mode optional alt', becomes: 'what power toughness addTypes setTypes addSubtypes colors keywords duration',
 };
 
@@ -270,7 +274,7 @@ function effect(e: Effect, env: Env): string {
       return `hacer ${n} de daño a ${to}${is}`;
     }
     case 'destroy': return e.random ? no() : `destruir ${spec(e.what, env)}`;
-    case 'exile': return `exiliar ${spec(e.what, { ...env, card: true })}${e.faceDown ? ' boca abajo' : ''}${e.until === 'source_leaves' ? ' hasta que este permanente deje el campo de batalla' : e.until === 'next_end_step' ? ' hasta el próximo paso final' : e.until ? no() : ''}`;
+    case 'exile': return `exiliar ${spec(e.what, { ...env, card: true })}${e.faceDown ? ' boca abajo' : ''}${e.until === 'source_leaves' ? ' hasta que este permanente deje el campo de batalla' : e.until === 'next_end_step' ? ' hasta el próximo paso final' : typeof e.until === 'object' ? ` hasta que ${spec(e.until.leaves, env)} deje el campo de batalla` : e.until ? no() : ''}`;
     case 'sacrifice': {
       const all = e.what.quantifier === 'each' || e.what.quantifier === 'another_each';
       const what = { ...e.what, controller: e.what.controller === 'you' && !mine(e.who, env) ? undefined : e.what.controller };
@@ -280,6 +284,7 @@ function effect(e: Effect, env: Env): string {
     case 'bounce': return `${e.to === 'hand' ? 'regresar' : 'poner'} ${spec(e.what, env)} ${e.to === 'hand' ? 'a la mano de su propietario' : e.to === 'library_top' ? 'en la parte superior de la biblioteca de su propietario' : 'en el fondo de la biblioteca de su propietario'}`;
     case 'tap': case 'untap': return `${e.kind === 'tap' ? 'girar' : 'enderezar'} ${spec(e.what, env)}`;
     case 'transform': return `transformar ${spec(e.what, env)}`;
+    case 'join_attack': return `hacer que ${spec(e.what, env)} pase a ser una criatura atacante que ataca ${e.whom === 'that_player' ? 'a ese jugador' : 'al jugador que elijas'}`;
     case 'phase_out': return `sacar de fase ${spec(e.what, env)}`;
     case 'regenerate': return `regenerar ${spec(e.what, env)}`;
     case 'turn_face_up': return `poner boca arriba ${spec(e.what, env)}`;
@@ -309,7 +314,8 @@ function effect(e: Effect, env: Env): string {
       const what = spec(from ? { ...e.what, zone: from } : e.what, { ...env, card: true });
       const many = typeof e.what.count === 'number' && e.what.count > 1;
       const yours = e.what.quantifier === 'that' || e.what.controller === 'you' || e.what.owner === 'you' || from === 'library';
-      return `${e.optional ? 'puedes ' : ''}poner ${what} ${e.to === 'hand' && yours ? 'en tu mano' : DEST[e.to] ?? no()}${arrives(e, true, many)}${under(e.underControlOf)}`;
+      const nth = e.nthFromTop && e.nthFromTop > 1 ? `en la biblioteca de su propietario como la ${['segunda', 'tercera', 'cuarta', 'quinta'][e.nthFromTop - 2] ?? no()} carta desde arriba` : '';
+      return `${e.optional ? 'puedes ' : ''}poner ${what} ${nth ? nth : e.to === 'hand' && yours ? 'en tu mano' : DEST[e.to] ?? no()}${arrives(e, true, many)}${under(e.underControlOf)}`;
     }
     case 'return_from_graveyard': {
       if (!reads('you', env)) no();
@@ -409,6 +415,7 @@ function condition(c: Condition, env: Env = {}): string {
       const is = ({ '<': 'es menor que', '<=': 'es como máximo', '==': 'es', '>=': 'es al menos', '>': 'es mayor que', '!=': 'no es' } as Record<string, string>)[x.op] ?? no();
       return `${amount(x.left, env)} ${is} ${amount(x.right, env)}`;
     }
+    case 'mana_spent_from': return `se gastó maná de ${spec({ ...c.what, quantifier: 'a' }, env)} para lanzarlo`;
     default: return IS_SO[c.kind] ?? no();
   }
 }

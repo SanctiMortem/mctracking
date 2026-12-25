@@ -961,7 +961,8 @@
           "quantifier": "one_of_those"
          },
          "counter": "menace",
-         "amount": 1
+         "amount": 1,
+         "newEvent": true
         }
        ]
       }
@@ -984,7 +985,7 @@
      "says": "Each counter goes on either returned creature, possibly the same one."
     }
    ],
-   "notes": "Identical records; verified."
+   "notes": "Identical records; verified. Interactions council 2026-12-25: the second instruction is an event of its own (`newEvent`, 603.2c, 608.2c)."
   },
   "c97957a2-8310-4cff-8aad-871b7901d124": {
    "name": "Caretaker's Talent",

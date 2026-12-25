@@ -621,6 +621,7 @@ export class AiPlayer implements Opponent {
         const makes = abilityMana(m.ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
         const options = this.coloursOf(view, iid, a.effects);
+        if (/"(notS|s)pendOn/.test(JSON.stringify(a.effects))) (m.restricted ??= new Map()).set(`${iid}|${index}`, a.effects);
         out.push({ iid, index, makes, mana: cost.mana, ...(options.length ? { options } : {}), rank: Math.max(1, tapReluctance(m.ev, chars, iid, a, b!.faces[c.faceIndex].abilities)) });
       });
     }
@@ -634,8 +635,11 @@ export class AiPlayer implements Opponent {
     const pool = snapOf(view)!.pool?.[String(this.seat)];
     const all = this.spendable(view, this.manaSources(view, exclude), fors);
     const sources = this.keepBack.size ? all.filter((x) => !this.keepBack.has(x.iid)) : all;
-    const filters = this.filterSources(view).filter((f) => f.iid !== exclude && !this.keepBack.has(f.iid));
-    const got = choosePayment(pool, parts, sources, filters);
+    // (106.6: a filter whose own mana is only for certain things pays for nothing else either, and mana tied to a spell can't feed a filter.)
+    const filters = this.filterSources(view).filter((f) => f.iid !== exclude && !this.keepBack.has(f.iid) && this.maySpend(view, f, fors));
+    const m = this.memoFor(view);
+    const tied = new Set(!m.restricted || !filters.length ? [] : sources.filter((x) => m.specific?.get(x.iid)?.some((y) => m.restricted!.has(`${y.iid}|${y.index}`))).map((x) => x.iid));
+    const got = choosePayment(pool, parts, sources, filters, tied);
     if (!got) return null;
     // (Through a filter the colours were matched as listed; otherwise each permanent uses its most harmless ability that will do.)
     return got.some((g) => filters.some((f) => f.iid === g.iid && f.index === g.index)) ? got.map((g) => ({ iid: g.iid, index: g.index })) : this.whichAbility(view, pool, parts, got, fors);
@@ -2294,8 +2298,8 @@ export class AiPlayer implements Opponent {
     const kws = new Set([...(ch.keywords ?? []).filter(() => !defId), ...(b?.faces[0]?.abilities ?? []).flatMap((a) => (a.kind === 'keyword' ? [a.name.toLowerCase()] : []))]);
     // Granted keywords (Atarka's double strike) stay on the object through a copy effect (707.2, 613.1a vs 613.1f).
     for (const k of ch.keywords ?? []) if (!defId || ['double strike', 'first strike', 'trample'].includes(k)) kws.add(k);
-    const mod = (ch.power ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.power ?? ch.power ?? 0);
-    const tmod = (ch.toughness ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.toughness ?? ch.toughness ?? 0);
+    const mod = (ch.power ?? ch.box?.power ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.power ?? ch.power ?? 0);
+    const tmod = (ch.toughness ?? ch.box?.toughness ?? 0) - Number(view.defs[card.copyOf ?? card.defId]?.toughness ?? ch.toughness ?? 0);
     const power = defId ? Number(def!.power ?? 0) + (Number.isFinite(mod) ? mod : 0) : ch.power ?? 0;
     const tough = defId ? Number(def!.toughness ?? 0) + (Number.isFinite(tmod) ? tmod : 0) : ch.toughness ?? 0;
     const hits = power * (kws.has('double strike') ? 2 : 1);
@@ -2696,6 +2700,13 @@ export class AiPlayer implements Opponent {
           const why = costProblem(kc, cx) ?? (kc.every(small) ? null : 'nothing small enough to give up');
           if (why) { set(`don't kick it (${why})`); return false; }
         }
+        // One that is mana: only with the mana for both, since a kicker left short takes the whole cast back (601.2h).
+        const km = kc.map((x) => (x.kind === 'mana' ? x.mana : '')).join('');
+        if (kicked && km) {
+          const x = this.pendingX ?? 0;
+          const both = spellCost(this.ev(view), this.behaviourOf, this.seat, kicked, x, null, [{ mana: km, label: 'kicker' }]);
+          if (both && !payFromPool(s.pool?.[String(this.seat)], both.parts) && !this.pick(view, both.parts, [{ kind: 'spell', iid: kicked }])) { set("don't kick it (not enough mana for both)"); return false; }
+        }
         // Life for a land that would enter untapped: only when its mana is used this turn.
         if (/\blife\b/i.test(q.costs) && /\benter untapped\b/.test(q.text) && view.activeSeat === this.seat && me.life > 14) {
           const land = me.zones.hand.find((i) => landCard(view, i) && q.text.includes(this.nameOf(view, i)));
@@ -2971,10 +2982,18 @@ export class AiPlayer implements Opponent {
           set(`give up ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'} (devour)`);
           return pick;
         }
+        // What isn't chosen is lost ("…, then sacrifices the rest"): the best that may be kept.
+        if (q.keep) {
+          const best = [...q.among].sort((a, b) => val(b) - val(a));
+          const pick = q.total ? pickWithinTotal(best, q.total, q.max, (i) => Math.max(0.01, val(i))) : best.slice(0, q.max);
+          set(`keep ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'}`);
+          return pick;
+        }
         // Creatures tapped as a price: those that do least untapped (can't attack anyway, then the least valuable).
         if (/\btap\b/i.test(ask) && q.among.every((i) => ctl(i) === this.seat)) {
           const use = (i: string) => val(i) + (view.activeSeat === this.seat && view.step !== 'main2' && this.attackReady(view, chars, i) ? 10 : 0);
-          const pick = [...q.among].sort((a, b) => use(a) - use(b)).slice(0, Math.max(q.min, Math.min(1, q.max)));
+          const least = [...q.among].sort((a, b) => use(a) - use(b));
+          const pick = q.total ? pickWithinTotal(least, q.total, q.max, use) : least.slice(0, Math.max(q.min, Math.min(1, q.max)));
           set(`tap ${pick.map((p) => this.nameOf(view, p)).join(', ')}`);
           return pick;
         }
