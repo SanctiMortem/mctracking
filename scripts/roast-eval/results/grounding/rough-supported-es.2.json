@@ -1,0 +1,24 @@
+{
+ "lines": [
+  {
+   "id": "n1",
+   "actor": "Faisan",
+   "action": "counter",
+   "card": "Swan Song",
+   "target_card": "Fatal Push",
+   "target_players": [
+    "Salomon"
+   ],
+   "result_owner": null,
+   "responds_to": "p1",
+   "replaces": "p2",
+   "check": {
+    "status": "supported",
+    "quote": "nadie pasó prioridad güey sigue en el stack, te lo contrarresto y te quedas el pájaro",
+    "why": ""
+   }
+  }
+ ],
+ "remove": [],
+ "causes": []
+}

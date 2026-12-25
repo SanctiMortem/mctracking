@@ -1632,7 +1632,7 @@
       "floating": "Flotante",
       "colour": "¿Qué color?",
       "cantCover": "Tus fuentes enderezadas no alcanzan: paga el resto a mano.",
-      "used": "{{n}} en uso  −", "groupA11y": "{{names}}: {{left}} de {{total}} enderezadas", "usedA11y": "{{n}} en uso", "lessA11y": "Usar una menos de {{name}}", "makeA11y": "Generar {{colour}}",
+      "used": "{{n}} en uso  −",
       "paying": "Pagando",
       "short": "Pagando {{n}} de {{total}}",
       "wrongColours": "Pagando (los colores no coinciden)",
@@ -1645,7 +1645,11 @@
       "byHandHint": "no se gira nada por ti",
       "additional": "Coste adicional: elige uno",
       "chooseCost": "Elige primero el coste adicional",
-      "ifTargets": "Si tiene como objetivo a {{name}}"
+      "ifTargets": "Si tiene como objetivo a {{name}}",
+      "groupA11y": "{{names}}: {{left}} de {{total}} enderezadas",
+      "usedA11y": "{{n}} en uso",
+      "lessA11y": "Usar una menos de {{name}}",
+      "makeA11y": "Generar {{colour}}"
     },
     "duty": {
       "goaded": "Provocada",
@@ -1924,9 +1928,16 @@
       "leaveHint": "puedes volver después",
       "manaHint": "gira tus fuentes de maná"
     },
-    "undo": {"of": "Deshacer: {{what}}", "more": "{{name}} +{{n}}", "turn": "turno {{n}}", "life": "vidas"},
-    "askq": {"and": "y", "or": "o", "kickModes": "¿Pagar el estímulo (kicker) de {{card}}? (así puede tener más de sus modos)", "kickTimes": "¿Cuántas veces pagas el estímulo (kicker) de {{card}}?", "whatX": "¿Cuánto valía X en {{card}}?", "manaSpent": "¿Cuánto maná gastaste para lanzar {{card}}?", "bargain": "¿Pagar bargain en {{card}}? Sacrifica un artefacto, un encantamiento o una ficha", "gift": "{{card}}: ¿a qué oponente le prometes el regalo (gift)?", "whichMana": "{{card}}: ¿qué maná agregas?", "colourFor": "{{card}}: elige un color", "payWhich": "{{card}}: ¿cuál pagas?", "untapFor": "Endereza {{n}} para {{card}}", "counterFor": "¿Qué contador quitas para {{card}}?", "unlockDoor": "¿Qué puerta abres de {{card}}?", "castWhich": "¿Qué {{side}} lanzas de {{card}}?", "faceUpCost": "Poner {{card}} boca arriba: ¿qué coste pagas?", "payFor": "{{card}}: ¿pagar {{cost}}?", "madness": "Madness: ¿lanzar {{card}} por {{cost}}?", "modesTrigger": "Elige {{n}} para la habilidad disparada de {{card}}", "modes": "Elige {{n}} para {{card}}", "modesRange": "Elige de {{n}} a {{max}} para {{card}}", "chooseOne": "{{card}}: elige una opción", "creatureType": "{{card}}: elige un tipo de criatura", "chooseColour": "{{card}}: elige un color", "chooseOpponent": "{{card}}: elige un oponente", "choosePlayer": "{{card}}: elige un jugador", "populate": "Populate: elige una ficha de criatura para copiar", "proliferate": "Proliferate: elige los permanentes y jugadores con contadores que quieras", "legend": "Regla de leyendas: ¿con cuál {{card}} te quedas? Las demás van al cementerio", "enterUntapped": "¿Pagar {{cost}} para que {{card}} entre enderezada?", "entersNumber": "{{card}} entra: elige un número", "entersOpponent": "{{card}} entra: elige un oponente", "entersPlayer": "{{card}} entra: elige un jugador", "entersOne": "{{card}} entra: elige una opción", "entersColour": "{{card}} entra: elige un color", "entersType": "{{card}} entra: elige un tipo de criatura", "entersCopy": "¿{{card}} entra como copia de qué permanente?", "riot": "Riot: ¿{{card}} entra con un contador +1/+1 o con prisa?", "commandInstead": "¿Poner {{card}} en la zona de mando en su lugar?", "commandFrom": "¿Mover {{card}} de tu {{zone}} a la zona de mando?", "discard": "Descarta {{n}} cartas", "discard_one": "Descarta {{n}} carta", "connive": "Connive: descarta {{n}} cartas", "connive_one": "Connive: descarta {{n}} carta", "discardFor": "{{card}}: descarta {{n}} cartas", "discardFor_one": "{{card}}: descarta {{n}} carta", "scry": "Adivina (scry) {{n}}", "surveil": "Vigila (surveil) {{n}}", "explore": "Explora: ¿poner {{card}} en tu cementerio?", "orderBottom": "Ordena el resto para el fondo de la biblioteca", "orderTop": "{{card}}: ¿en qué orden regresan arriba? (la primera queda hasta arriba)", "manifestDread": "Manifest dread: elige la carta que manifiestas (la otra va a tu cementerio)", "castExileFree": "¿Lanzar {{card}} desde el exilio sin pagar su coste de maná?", "castOneFree": "¿Lanzar una de estas sin pagar su coste de maná?", "castFree": "¿Lanzar {{card}} sin pagar su coste de maná?", "playFree": "¿Jugar {{card}} sin pagar su coste de maná?", "attackWhom": "¿A quién atacas?", "attackSplit": "Atacan {{n}} {{card}}: ¿cuántas a cada uno?", "blockSplit": "Bloquean {{n}} {{card}}: ¿cuántas a cada atacante?", "blocksMany": "¿A qué atacantes bloquea {{card}}? (hasta {{max}})", "attackCost": "¿Pagar {{cost}} para que {{card}} ataque a {{whom}}? ({{source}})", "roll": "Tira un d{{sides}}", "discardRandom": "Descarta una carta al azar (1 de {{of}})", "opt": {"allAttack": "Todas atacan a {{whom}}", "splitUp": "Repartirlas", "allThere": "Las {{n}} atacan ahí", "eachToken": "Elegir para cada ficha", "dealDamage": "Hacer el daño de combate", "plusCounter": "Un contador +1/+1", "haste": "Prisa (haste)", "colour": "{{colour}}"}, "cost": {"life": "{{n}} vidas", "discard": "descartar una carta", "discardMany": "descartar {{n}} cartas", "mill": "moler una carta", "millMany": "moler {{n}} cartas", "sacrificeIt": "sacrificarlo", "sacrifice": "sacrificar {{thing}}"}, "w": {"creature": "una criatura", "land": "un terreno", "artifact": "un artefacto", "enchantment": "un encantamiento", "permanent": "un permanente", "token": "una ficha", "door": "puerta", "part": "parte", "half": "mitad", "graveyard": "cementerio", "exile": "exilio", "white": "blanco", "blue": "azul", "black": "negro", "red": "rojo", "green": "verde", "colorless": "incoloro"}},
-    "net": { "waiting": "Hay algo esperando", "show": "Mostrarlo" },
+    "undo": {
+      "of": "Deshacer: {{what}}",
+      "more": "{{name}} +{{n}}",
+      "turn": "turno {{n}}",
+      "life": "vidas"
+    },
+    "net": {
+      "waiting": "Hay algo esperando",
+      "show": "Mostrarlo"
+    },
     "newGame": {
       "title": "¿Empezar otra partida?",
       "sub": "Esta partida (turno {{n}}) se pierde.",
@@ -2046,6 +2057,109 @@
       "counters": "{{n}} {{kind}}",
       "on": "En {{name}}",
       "canPick": "puedes elegirla"
+    },
+    "askq": {
+      "and": "y",
+      "or": "o",
+      "kickModes": "¿Pagar el estímulo (kicker) de {{card}}? (así puede tener más de sus modos)",
+      "kickTimes": "¿Cuántas veces pagas el estímulo (kicker) de {{card}}?",
+      "whatX": "¿Cuánto valía X en {{card}}?",
+      "manaSpent": "¿Cuánto maná gastaste para lanzar {{card}}?",
+      "bargain": "¿Pagar bargain en {{card}}? Sacrifica un artefacto, un encantamiento o una ficha",
+      "gift": "{{card}}: ¿a qué oponente le prometes el regalo (gift)?",
+      "whichMana": "{{card}}: ¿qué maná agregas?",
+      "colourFor": "{{card}}: elige un color",
+      "payWhich": "{{card}}: ¿cuál pagas?",
+      "untapFor": "Endereza {{n}} para {{card}}",
+      "counterFor": "¿Qué contador quitas para {{card}}?",
+      "unlockDoor": "¿Qué puerta abres de {{card}}?",
+      "castWhich": "¿Qué {{side}} lanzas de {{card}}?",
+      "faceUpCost": "Poner {{card}} boca arriba: ¿qué coste pagas?",
+      "payFor": "{{card}}: ¿pagar {{cost}}?",
+      "madness": "Madness: ¿lanzar {{card}} por {{cost}}?",
+      "modesTrigger": "Elige {{n}} para la habilidad disparada de {{card}}",
+      "modes": "Elige {{n}} para {{card}}",
+      "modesRange": "Elige de {{n}} a {{max}} para {{card}}",
+      "chooseOne": "{{card}}: elige una opción",
+      "creatureType": "{{card}}: elige un tipo de criatura",
+      "chooseColour": "{{card}}: elige un color",
+      "chooseOpponent": "{{card}}: elige un oponente",
+      "choosePlayer": "{{card}}: elige un jugador",
+      "populate": "Populate: elige una ficha de criatura para copiar",
+      "proliferate": "Proliferate: elige los permanentes y jugadores con contadores que quieras",
+      "legend": "Regla de leyendas: ¿con cuál {{card}} te quedas? Las demás van al cementerio",
+      "enterUntapped": "¿Pagar {{cost}} para que {{card}} entre enderezada?",
+      "entersNumber": "{{card}} entra: elige un número",
+      "entersOpponent": "{{card}} entra: elige un oponente",
+      "entersPlayer": "{{card}} entra: elige un jugador",
+      "entersOne": "{{card}} entra: elige una opción",
+      "entersColour": "{{card}} entra: elige un color",
+      "entersType": "{{card}} entra: elige un tipo de criatura",
+      "entersCopy": "¿{{card}} entra como copia de qué permanente?",
+      "riot": "Riot: ¿{{card}} entra con un contador +1/+1 o con prisa?",
+      "commandInstead": "¿Poner {{card}} en la zona de mando en su lugar?",
+      "commandFrom": "¿Mover {{card}} de tu {{zone}} a la zona de mando?",
+      "discard": "Descarta {{n}} cartas",
+      "discard_one": "Descarta {{n}} carta",
+      "connive": "Connive: descarta {{n}} cartas",
+      "connive_one": "Connive: descarta {{n}} carta",
+      "discardFor": "{{card}}: descarta {{n}} cartas",
+      "discardFor_one": "{{card}}: descarta {{n}} carta",
+      "scry": "Adivina (scry) {{n}}",
+      "surveil": "Vigila (surveil) {{n}}",
+      "explore": "Explora: ¿poner {{card}} en tu cementerio?",
+      "orderBottom": "Ordena el resto para el fondo de la biblioteca",
+      "orderTop": "{{card}}: ¿en qué orden regresan arriba? (la primera queda hasta arriba)",
+      "manifestDread": "Manifest dread: elige la carta que manifiestas (la otra va a tu cementerio)",
+      "castExileFree": "¿Lanzar {{card}} desde el exilio sin pagar su coste de maná?",
+      "castOneFree": "¿Lanzar una de estas sin pagar su coste de maná?",
+      "castFree": "¿Lanzar {{card}} sin pagar su coste de maná?",
+      "playFree": "¿Jugar {{card}} sin pagar su coste de maná?",
+      "attackWhom": "¿A quién atacas?",
+      "attackSplit": "Atacan {{n}} {{card}}: ¿cuántas a cada uno?",
+      "blockSplit": "Bloquean {{n}} {{card}}: ¿cuántas a cada atacante?",
+      "blocksMany": "¿A qué atacantes bloquea {{card}}? (hasta {{max}})",
+      "attackCost": "¿Pagar {{cost}} para que {{card}} ataque a {{whom}}? ({{source}})",
+      "roll": "Tira un d{{sides}}",
+      "discardRandom": "Descarta una carta al azar (1 de {{of}})",
+      "opt": {
+        "allAttack": "Todas atacan a {{whom}}",
+        "splitUp": "Repartirlas",
+        "allThere": "Las {{n}} atacan ahí",
+        "eachToken": "Elegir para cada ficha",
+        "dealDamage": "Hacer el daño de combate",
+        "plusCounter": "Un contador +1/+1",
+        "haste": "Prisa (haste)",
+        "colour": "{{colour}}"
+      },
+      "w": {
+        "door": "puerta",
+        "part": "parte",
+        "half": "mitad",
+        "graveyard": "cementerio",
+        "exile": "exilio",
+        "white": "blanco",
+        "blue": "azul",
+        "black": "negro",
+        "red": "rojo",
+        "green": "verde",
+        "colorless": "incoloro",
+        "creature": "una criatura",
+        "land": "un terreno",
+        "artifact": "un artefacto",
+        "enchantment": "un encantamiento",
+        "permanent": "un permanente",
+        "token": "una ficha"
+      },
+      "cost": {
+        "life": "{{n}} vidas",
+        "discard": "descartar una carta",
+        "discardMany": "descartar {{n}} cartas",
+        "mill": "moler una carta",
+        "millMany": "moler {{n}} cartas",
+        "sacrificeIt": "sacrificarlo",
+        "sacrifice": "sacrificar {{thing}}"
+      }
     }
   },
   "aiKeys": {
@@ -2388,7 +2502,12 @@
       "cut_off": "La respuesta quedó cortada. Intenta de nuevo con menos texto.",
       "network": "No se pudo conectar con Claude. Revisa la conexión e intenta de nuevo.",
       "bad_answer": "Claude respondió en un formato que la app no pudo leer. Intenta de nuevo."
-    }
+    },
+    "changedBy": "cambiado por {{player}}",
+    "undoOf": "Deshacer el cambio de {{player}}",
+    "removedBy": "{{player}} quitó: {{what}}",
+    "removedAfter": "Ya no encaja tras una corrección de {{player}}: {{what}}",
+    "putBack": "Volver a ponerlo"
   },
   "rulesCheck": {
     "title": "Debates de reglas",
@@ -2403,12 +2522,67 @@
     "check": "Revisar con las reglas",
     "checking": "Revisando…",
     "unavailable": "No se pudieron cargar las reglas oficiales. Intenta de nuevo en un momento.",
+    "moreArgued": "Qué se discutió",
+    "whichCard": "¿Qué carta era?",
+    "whatHappened": "¿Qué pasó?",
+    "cardPlaceholder": "Nombre de la carta",
+    "factPlaceholder": "Dilo en una línea",
+    "again": "Revisar otra vez",
+    "youSaid": "Dijiste:",
     "verdict": {
       "table_right": "La mesa tenía razón",
       "table_wrong": "La mesa se equivocó",
       "unsettled": "Las reglas sí lo resuelven",
       "unconfirmed": "No se pudo confirmar con las reglas"
     }
+  },
+  "ground": {
+    "understoodWhere": "Esto fue lo que entendí, y dónde lo escuché",
+    "looking": "Buscándolo en la grabación…",
+    "heardAt": "Se escuchó en {{time}}: “{{quote}}”",
+    "heard": "Se escuchó: “{{quote}}”",
+    "status": {
+      "compatible": "Nada en la grabación dice lo contrario.",
+      "contradicted": "Esto no es lo que quedó grabado.",
+      "refused": "Esta parte no se va a guardar.",
+      "memory": "De memoria: el texto de la grabación ya se borró, así que no se puede comparar.",
+      "unchecked": "No se comparó con la grabación."
+    },
+    "reason": {
+      "logCommander": "El registro dice que ese daño fue de {{card}}.",
+      "winner": "{{player}} ganó esta partida, así que no concedió.",
+      "wasOut": "Según el registro, {{player}} quedó fuera desde {{time}}.",
+      "deck": "{{card}} está en el mazo de {{players}}.",
+      "noDeck": "Ningún mazo de esta partida tiene {{card}}.",
+      "notHeard": "Nadie menciona {{card}} en la grabación."
+    },
+    "tag": {
+      "insisted": "no es lo que se escuchó",
+      "memory": "de memoria, sin comparar con la grabación"
+    },
+    "insist": "Aplicar de todos modos",
+    "insistNote": "Si lo aplicas de todos modos, todos verán que lo cambiaste y que no es lo que se escuchó.",
+    "alertTitle": "Eso no es lo que quedó grabado",
+    "asTyped": "Guardar sin comparar",
+    "asTypedHint": "No se pudo buscar en la grabación. Puedes guardarlo como lo escribiste; va a decir que no se comparó."
+  },
+  "debateFix": {
+    "open": "Eso no fue lo que discutimos",
+    "title": "¿Qué discutieron en realidad?",
+    "addTitle": "¿Qué discutieron?",
+    "add": "Agregar un debate que falta",
+    "was": "El resumen decía: {{question}} → {{outcome}}",
+    "hint": "Escríbelo con tus palabras, en español o inglés: cuál era la duda, qué dijo cada quien y qué decidieron.",
+    "placeholder": "Discutimos si el removal ya se había resuelto. Si seguía en el stack, Swan Song lo podía contrarrestar.",
+    "notUnderstood": "No se encontró una duda de reglas en ese texto. Di de qué no estaban seguros.",
+    "then": "Cuando lo confirmes, Claude lo revisa con las reglas oficiales.",
+    "accept": "Eso fue",
+    "saving": "Guardando…",
+    "never": "Este debate nunca pasó",
+    "undo": "Deshacer este cambio",
+    "addedBy": "agregado por {{player}}",
+    "followed": "actualizado tras una corrección de {{player}}",
+    "stale": "Se corrigió una jugada de este debate, así que la respuesta anterior ya no cuenta. Revísalo otra vez con las reglas."
   },
   "tell": {
     "open": "Cuenta qué pasó de verdad",
@@ -2466,6 +2640,13 @@
     "nothing": "Ninguna línea ni entrada del registro coincide con esta parte. Es el resumen de la propia IA.",
     "partEditedBy": "{{player}} cambió esta parte.",
     "partEdited": "Un jugador cambió esta parte.",
-    "partWas": "La IA había escrito: {{text}}"
+    "partWas": "La IA había escrito: {{text}}",
+    "basis": {
+      "heard": "Eso se escuchó en la grabación.",
+      "fits": "Nada en la grabación decía lo contrario.",
+      "insisted": "No es lo que se escuchó: el jugador insistió.",
+      "memory": "De memoria: no se comparó con la grabación.",
+      "unchecked": "No se comparó con la grabación."
+    }
   }
 }

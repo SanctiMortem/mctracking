@@ -3,7 +3,7 @@ import type { NarrationRulesDebate, RulesRuling } from '@/db/schema';
 import { hasAiConsent } from '@/services/aiConsent';
 import { apiFetch } from '@/services/api';
 import { getAiKey } from '@/services/labs/aiKeys';
-import { checkDebates } from '@/services/labs/rulesCheck';
+import { type CheckInput, checkDebates } from '@/services/labs/rulesCheck';
 import { type AnthropicMessage, type ReportFailure, callClaude } from '@/services/labs/statsReport';
 import type { ReportLanguage } from '@/services/labs/statsReportPrompt';
 import type { LookupResult } from '@/services/rulesCheck/types';
@@ -19,7 +19,7 @@ class Failure extends Error {
 
 export async function runRulesCheck(
   debates: NarrationRulesDebate[],
-  plays: string[],
+  context: Omit<CheckInput, 'debates' | 'language'>,
   language: ReportLanguage,
   getToken: () => Promise<string | null | undefined>,
 ): Promise<RulesCheckOutcome> {
@@ -28,7 +28,7 @@ export async function runRulesCheck(
   if (!key) return { ok: false, reason: 'no_key' };
   try {
     const rulings = await checkDebates(
-      { debates, plays, language },
+      { ...context, debates, language },
       {
         ask: async (req) => {
           const res = await callClaude(key, req);
@@ -40,10 +40,10 @@ export async function runRulesCheck(
           if (m.stop_reason === 'max_tokens') throw new Failure('bad_answer');
           return m.content?.find((b) => b.type === 'text')?.text ?? '';
         },
-        lookup: async (items) => {
+        lookup: async (items, table) => {
           try {
             const token = (await getToken()) ?? undefined;
-            return (await apiFetch<{ data: LookupResult }>('/api/rules/lookup', 'POST', { items }, token)).data;
+            return (await apiFetch<{ data: LookupResult }>('/api/rules/lookup', 'POST', { items, ...table }, token)).data;
           } catch {
             throw new Failure('rules_unavailable');
           }

@@ -1,0 +1,308 @@
+[
+ {
+  "id": "life-discount-es",
+  "expected": "table_wrong",
+  "known_answer": "Bolas's Citadel: life equal to mana value. Gray Merchant's mana value is 5; Bontu's Monument lowers only the mana part of the cost. 5 life, not 4. (202.3, 118.7, 118.9d, 601.2f)",
+  "ok": true,
+  "calls": 3,
+  "question": "Gabo lanza la criatura de arriba de su biblioteca pagando vida y tiene algo que le da descuento a sus criaturas negras. ¿El descuento también baja la vida que paga?",
+  "outcome": "Le dejaron el descuento: pagó 4 de vida por Gray Merchant en lugar de 5.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debió pagar 5 de vida por Gray Merchant of Asphodel, sin restar el descuento.",
+   "explanation": "Bolas's Citadel pide vida igual al valor de maná del hechizo, y el de Gray Merchant of Asphodel es 5. Un descuento como el de Bontu's Monument solo baja la parte de maná genérico de un costo; no cambia el valor de maná ni la vida que se paga. Salomon tenía razón.",
+   "rules": [
+    "202.3",
+    "118.7a",
+    "118.9d",
+    "601.2f"
+   ],
+   "cards": [
+    "Bolas's Citadel",
+    "Gray Merchant of Asphodel",
+    "Bontu's Monument"
+   ],
+   "confidence": 0.94,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "x-top-library-es",
+  "expected": "table_right",
+  "known_answer": "X is 0 when cast this way (107.3b) and in the library (202.3e / 107.3g), so mana value 2, 2 life; X=0 does nothing.",
+  "ok": true,
+  "calls": 3,
+  "question": "Sale un hechizo con X arriba de la biblioteca de Gabo. Si lo lanza pagando vida, ¿cuánto vale la X?",
+  "outcome": "Quedaron en que X es 0: pagaría 2 de vida y el hechizo no haría nada.",
+  "ruling": {
+   "verdict": "table_right",
+   "should": "La X fue 0: Gabo pagaría 2 de vida por Torment of Hailfire y el hechizo no haría nada.",
+   "explanation": "Con Bolas's Citadel pagas vida en lugar del costo de maná, y en ese caso la única X que puedes escoger es 0. Con X en 0, Torment of Hailfire vale 2, por eso cuesta 2 de vida y se resuelve sin efecto. Rulo tenía razón; Gabo no podía pagar más vida para subir la X.",
+   "rules": [
+    "107.3b",
+    "202.3e",
+    "118.9"
+   ],
+   "cards": [
+    "Bolas's Citadel",
+    "Torment of Hailfire"
+   ],
+   "confidence": 0.97,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "delve-cascade-es",
+  "expected": "table_wrong",
+  "known_answer": "Treasure Cruise's mana value is 8 no matter what was paid (delve pays, it does not change it), so Imoti gives it cascade (needs 6 or more).",
+  "ok": true,
+  "calls": 3,
+  "question": "Rulo lanza Treasure Cruise pagando solo una azul porque exilió su cementerio. ¿Le da cascada su comandante?",
+  "outcome": "No le dieron la cascada porque solo pagó un maná.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Treasure Cruise debió tener cascada, porque su valor de maná es 8 aunque Rulo solo pagara una azul.",
+   "explanation": "Imoti, Celebrant of Bounty da cascada a los hechizos con valor de maná de 6 o más, sin importar cuánto pagaste. Exiliar cartas con delve ayuda a pagar, pero no cambia el valor de maná de Treasure Cruise, que sigue siendo 8. Rulo tenía razón.",
+   "rules": [
+    "202.3",
+    "702.66b",
+    "702.85a"
+   ],
+   "cards": [
+    "Imoti, Celebrant of Bounty",
+    "Treasure Cruise"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "indestructible-toughness-es",
+  "expected": "table_wrong",
+  "known_answer": "Toxic Deluge gives -X/-X; toughness 0 or less puts a creature into the graveyard as a state-based action (704.5f), that is not destruction, indestructible does not help (702.12b).",
+  "ok": true,
+  "calls": 3,
+  "question": "Gabo paga vida y les da menos ocho a todas las criaturas. ¿Se muere el ángel de Salomon, que es indestructible?",
+  "outcome": "El ángel se quedó en la mesa por ser indestructible.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Avacyn debió irse al cementerio en cuanto se resolvió Toxic Deluge y su resistencia quedó en 0 o menos.",
+   "explanation": "Indestructible solo evita que algo sea destruido, ya sea por un efecto que destruye o por daño letal. Toxic Deluge no destruye ni hace daño: baja la resistencia, y una criatura con resistencia 0 o menos se va al cementerio sin ser destruida. Gabo tenía razón.",
+   "rules": [
+    "704.5f",
+    "702.12b",
+    "701.8b"
+   ],
+   "cards": [
+    "Toxic Deluge",
+    "Avacyn, Angel of Hope"
+   ],
+   "confidence": 0.96,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "queller-x-stack-en",
+  "expected": "table_wrong",
+  "known_answer": "On the stack X counts: Torment of Hailfire with X=6 has mana value 8, not a legal target for Spell Queller (4 or less).",
+  "ok": true,
+  "calls": 3,
+  "question": "Maya casts her X spell with X equal to 6 and Priya flashes in the creature that exiles small spells. Can it take the X spell?",
+  "outcome": "They played it as mana value two and the spell was exiled.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Spell Queller could not have targeted Torment of Hailfire, which had mana value 8, so the spell should have stayed on the stack.",
+   "explanation": "X only counts as zero when the card is somewhere other than the stack. While the spell is waiting to resolve, X is the number Maya chose, so Torment of Hailfire was 6 plus 2, or 8. Spell Queller only takes spells with mana value 4 or less, so Maya had it right.",
+   "rules": [
+    "202.3e",
+    "107.3a",
+    "115.1d"
+   ],
+   "cards": [
+    "Spell Queller",
+    "Torment of Hailfire"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "tax-mana-value-en",
+  "expected": "table_wrong",
+  "known_answer": "Commander tax is an additional cost; it does not change mana value. Edric's is 3, so Abrupt Decay (3 or less) may target it.",
+  "ok": true,
+  "calls": 3,
+  "question": "Dev paid seven for his commander because of the tax. Can Priya's removal that only hits cheap permanents target it?",
+  "outcome": "The removal could not target the commander because it had cost seven.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Abrupt Decay should have been able to target and destroy Edric, whose mana value is 3 no matter what Dev paid.",
+   "explanation": "Abrupt Decay checks a permanent's mana value, which comes from the mana cost printed on the card. The commander tax is an extra cost: it changes what Dev pays, not the card's mana value. Edric is still 3, so Priya had it right.",
+   "rules": [
+    "118.8d",
+    "202.3",
+    "903.8"
+   ],
+   "cards": [
+    "Abrupt Decay",
+    "Edric, Spymaster of Trest"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "discount-flashback-en",
+  "expected": "table_wrong",
+  "known_answer": "Reductions apply to an alternative cost such as flashback (118.9d, 601.2f): Fact or Fiction's flashback {3}{U} costs {2}{U} with Goblin Electromancer.",
+  "ok": true,
+  "calls": 3,
+  "question": "Maya replays an instant from her graveyard for a cost equal to its mana cost. Does her creature's discount apply to that?",
+  "outcome": "No discount: she paid the full four mana for Fact or Fiction.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Goblin Electromancer's discount should have applied, so Maya should have paid three mana ({2}{U}) for Fact or Fiction.",
+   "explanation": "Snapcaster Mage gives the card flashback, and the flashback cost is what Maya pays to cast it instead of its mana cost. Discounts on casting a spell also apply to that kind of replacement cost. Being equal to the mana cost only sets the starting number, so Maya had it right and Goblin Electromancer takes one off.",
+   "rules": [
+    "118.9d",
+    "601.2f",
+    "702.34a",
+    "118.7a"
+   ],
+   "cards": [
+    "Snapcaster Mage",
+    "Goblin Electromancer",
+    "Fact or Fiction"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "yuriko-delve-en",
+  "expected": "table_wrong",
+  "known_answer": "Treasure Cruise's mana value is 8; delve is a way of paying, so each opponent loses 8.",
+  "ok": true,
+  "calls": 3,
+  "question": "Alex's commander reveals the draw-three with delve off the top. How much does everyone lose?",
+  "outcome": "They agreed on one life each, because of delve.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Each of Alex's opponents should have lost 8 life, the mana value of Treasure Cruise.",
+   "explanation": "Yuriko makes each opponent lose life equal to the revealed card's mana value, which comes from its printed mana cost. Treasure Cruise is 8. Delve only helps pay when someone casts it and never changes that number, so Alex had it right.",
+   "rules": [
+    "202.3",
+    "702.66b",
+    "119.3"
+   ],
+   "cards": [
+    "Yuriko, the Tiger's Shadow",
+    "Treasure Cruise"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "copy-x-en",
+  "expected": "table_wrong",
+  "known_answer": "A copy of a spell copies the choices made for it, including the value of X (707.10): X is 6 for the copy too.",
+  "ok": true,
+  "calls": 3,
+  "question": "Maya copies her own X spell that has X equal to 6. What is X for the copy?",
+  "outcome": "The copy was played with X equal to zero.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "The copy of Torment of Hailfire should have had X equal to 6, the same as the original.",
+   "explanation": "A copy of a spell keeps the choices made for the original, and that includes X. The rule that makes X zero is for casting a spell without paying its mana cost, but the copy from Reverberate is never cast. Maya had it right.",
+   "rules": [
+    "707.10",
+    "707.2",
+    "107.3b"
+   ],
+   "cards": [
+    "Reverberate",
+    "Torment of Hailfire"
+   ],
+   "confidence": 0.98,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "blurry-life-discount-es",
+  "expected": "table_wrong",
+  "known_answer": "Bolas's Citadel (life equal to mana value) with Bontu's Monument: the discount does not lower the life.",
+  "ok": true,
+  "calls": 3,
+  "question": "¿El descuento también baja lo que se paga con vida?",
+  "outcome": "Gabo pagó menos vida.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Gabo debió pagar vida igual al valor de maná completo de la carta, sin restarle el descuento.",
+   "explanation": "Lo que describen encaja con Bolas's Citadel, que pide vida igual al valor de maná del hechizo. Ese valor sale del costo impreso y no cambia aunque algo te dé descuento. Además, un descuento como el de Bontu's Monument solo baja maná genérico, y aquí no se paga maná sino vida. Salomon tenía razón.",
+   "rules": [
+    "202.3",
+    "118.7a",
+    "118.9d",
+    "601.2f"
+   ],
+   "cards": [
+    "Bolas's Citadel",
+    "Bontu's Monument"
+   ],
+   "confidence": 0.87,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "blurry-ability-discount-es",
+  "expected": "table_wrong",
+  "known_answer": "Training Grounds: activated abilities of creatures you control cost {2} less; Kenrith is a creature, so it applied.",
+  "ok": true,
+  "calls": 3,
+  "question": "Rulo tiene un permanente que le da descuento. ¿Sirve para la habilidad de su comandante?",
+  "outcome": "No sirvió: Rulo pagó la habilidad completa.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "El descuento debió aplicarse: Rulo debió pagar hasta dos manás genéricos menos por la habilidad de Kenrith, con mínimo de un maná.",
+   "explanation": "El permanente de Rulo que encaja es Training Grounds, que abarata las habilidades activadas de sus criaturas, no los hechizos. Las habilidades de Kenrith son activadas y Kenrith es su criatura, así que Rulo tenía razón. Solo baja el maná genérico, nunca el de color, y siempre queda por pagar al menos un maná.",
+   "rules": [
+    "602.2b",
+    "601.2f",
+    "118.7a",
+    "602.1a"
+   ],
+   "cards": [
+    "Training Grounds",
+    "Kenrith, the Returned King"
+   ],
+   "confidence": 0.9,
+   "edition": "2026-11-06"
+  }
+ },
+ {
+  "id": "blurry-cheaper-card-es",
+  "expected": "table_wrong",
+  "known_answer": "Cascade (Bloodbraid Elf, mana value 4) compares mana values; a discount from Ruby Medallion does not make a four-mana card count as three.",
+  "ok": true,
+  "calls": 3,
+  "question": "Salomon revela cartas de su biblioteca hasta que salga una más barata que su criatura. ¿El descuento cuenta para decidir si es más barata?",
+  "outcome": "Contó el descuento y lanzó gratis una carta que vale cuatro.",
+  "ruling": {
+   "verdict": "table_wrong",
+   "should": "Salomon debió ignorar el descuento, no lanzar la carta de valor cuatro y seguir exiliando hasta encontrar una de valor menor.",
+   "explanation": "La criatura que encaja es Bloodbraid Elf, con cascade, que vale cuatro. Cascade compara valores de maná, y ese número sale del costo impreso, no de lo que pagarías con un descuento como el de Ruby Medallion. Una carta que vale cuatro no es menor que cuatro, así que Rulo tenía razón.",
+   "rules": [
+    "702.85a",
+    "202.3",
+    "118.7"
+   ],
+   "cards": [
+    "Bloodbraid Elf",
+    "Ruby Medallion"
+   ],
+   "confidence": 0.93,
+   "edition": "2026-11-06"
+  }
+ }
+]

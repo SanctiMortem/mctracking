@@ -6,6 +6,7 @@
  * (publishQuotes.ts) holds here without another check. Pure.
  */
 import type { Narration } from '@/services/narration';
+import { namesCard } from '@/services/recording/debates';
 import { type Play, type PlayAction, type ShownPlay, normalizeCard } from '@/services/recording/plays';
 
 export type Reason = { key: string; params?: Record<string, string | number> };
@@ -17,6 +18,7 @@ export function whyLine(p: ShownPlay, n: Voices): Reason[] {
   const out: Reason[] = [];
   if (p.added) out.push(p.fixed_by ? { key: 'addedBy', params: { player: p.fixed_by } } : { key: 'added' });
   else if (p.corrected) out.push(p.fixed_by ? { key: 'fixedBy', params: { player: p.fixed_by } } : { key: 'fixed' });
+  if (p.basis) out.push({ key: `basis.${p.basis}` });
   if (p.added) return out;
 
   if (p.source === 'recap') out.push({ key: 'fromRecap' });
@@ -100,20 +102,13 @@ export function stackOf<P extends Play>(plays: P[], id: string): StackLine<P>[] 
 
 // ─── A paragraph or key moment ───────────────────────────────────────────────
 
-/** Whole words only: "Path" is not "Pathway". */
-function mentions(text: string, name: string | null | undefined): boolean {
-  if (!name) return false;
-  const n = normalizeCard(name);
-  return n.length > 2 && ` ${normalizeCard(text)} `.includes(` ${n} `);
-}
-
 /**
  * The lines and log causes a part of the recap tells: those read from it, those whose card it names
  * (or the card's name before the comma: "Prossh"), and the rest of their stacks.
  */
 export function behindPart(partId: string, text: string, n: Pick<Narration, 'plays' | 'annotations'>) {
   const plays = n.plays ?? [];
-  const named = (card: string | null) => !!card && card.split('//').some((f) => mentions(text, f) || (f.includes(',') && mentions(text, f.split(',')[0])));
+  const named = (card: string | null) => namesCard(text, card);
   const hit = new Set(plays.filter((p) => p.part === partId || named(p.card)).map((p) => p.id));
   const groups = groupStacks(plays).filter((g) => g.some((l) => hit.has(l.play.id)));
   return { groups, causes: n.annotations.filter((a) => named(a.source_card)) };

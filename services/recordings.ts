@@ -17,7 +17,7 @@
  * Logging: ids and status codes only. Never transcript text, quotes or keys (R-S3).
  * Neon HTTP has no transactions: every write is one statement or a re-runnable sequence.
  */
-import { and, eq, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, ne, sql } from 'drizzle-orm';
 
 import {
   type NarrationRulesDebate,
@@ -226,6 +226,19 @@ export async function getMatchTranscript(
     .from(matchTranscripts)
     .where(eq(matchTranscripts.matchId, matchId));
   return { data: { utterances: mergeUtterances(rows), segments: rows.length } };
+}
+
+/** The transcript for the server's own check of a fix (services/recording/grounding.ts). Never returned whole. */
+export async function transcriptForCheck(matchId: string): Promise<TranscriptUtterance[]> {
+  try {
+    const rows = await db
+      .select({ utterances: matchTranscripts.utterances })
+      .from(matchTranscripts)
+      .where(and(eq(matchTranscripts.matchId, matchId), gt(matchTranscripts.deleteAfter, new Date())));
+    return mergeUtterances(rows);
+  } catch {
+    return []; // No transcript table (migration 0020).
+  }
 }
 
 /** The recording player may delete the transcript at any time (and does, after publish). */

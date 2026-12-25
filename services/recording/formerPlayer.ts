@@ -10,7 +10,7 @@
  * Their name in the headline, narrative, key moments, rules debates, speaker list and roast is
  * replaced with "Former player". Re-running on an already scrubbed recap changes nothing.
  */
-import type { NarrationRulesDebate, NarrationSpeaker } from '@/db/schema';
+import type { NarrationRulesDebate, NarrationSpeaker, RulesRuling } from '@/db/schema';
 import { mapDebateText } from '@/services/rulesCheck/types';
 
 export const FORMER_PLAYER = 'Former player';
@@ -87,7 +87,8 @@ export function scrubPatch(patch: Record<string, unknown>, name: string): Record
   const out: Record<string, unknown> = { ...patch };
   for (const k of ['actor', 'result_owner', 'player', 'source_player']) if (k in out) out[k] = swap(out[k]);
   // Words a player or the rewrite wrote: a recap part, or a card described by hand.
-  for (const k of ['text', 'card', 'target_card', 'source_card']) if (typeof out[k] === 'string') out[k] = replaceName(out[k] as string, name);
+  for (const k of ['text', 'card', 'target_card', 'source_card', 'question', 'argued', 'outcome']) if (typeof out[k] === 'string') out[k] = replaceName(out[k] as string, name);
+  if (out.ruling) out.ruling = mapDebateText({ question: '', outcome: '', ruling: out.ruling as RulesRuling }, (s) => replaceName(s, name)).ruling;
   if (Array.isArray(out.target_players)) out.target_players = out.target_players.map(swap);
   return out;
 }

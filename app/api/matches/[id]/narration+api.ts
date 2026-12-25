@@ -12,8 +12,11 @@
  *             { action: 'report', kind, key }  M2 (R-A4): tell the developer; no text sent
  *             { action: 'correct', correction }  fix facts and recap text (overlay; services/recording/plays.ts),
  *                                                one or a list; works on a published recap
+ *                                                insist: true = the player saw what contradicts it;
+ *                                                asks: true = this version can show it (409 CONTRADICTED)
+ *             { action: 'check_fixes', correction }  what each fix rests on; stores nothing
  *             { action: 'derive', plays }        lines read out of an older recap that has none
- *             { action: 'undo_correction' }      undo my last fix
+ *             { action: 'undo_correction', target? }  undo my last fix, or the newest one of that line / debate
  *             { action: 'rewrite', headline, narrative, key_moments }  older app versions only (draft)
  *             { action: 'rulings', rulings: [{ id, question, ruling }] }  what the rules say per debate
  *   PUT   → M2: the recording player's phone stores the draft it just wrote
@@ -27,6 +30,7 @@ import {
   type FlagKind,
   REPORT_KINDS,
   type ReportKind,
+  checkFixes,
   correctNarration,
   publishNarrationEarly,
   rewriteNarrationText,
@@ -66,7 +70,7 @@ export async function POST(req: Request) {
   const id = getRouteParam(req, 'id');
   if (!id) return Response.json({ error: 'BAD_REQUEST', message: 'Missing id' }, { status: 400 });
 
-  let body: { action?: unknown; kind?: unknown; key?: unknown; correction?: unknown; plays?: unknown; headline?: unknown; narrative?: unknown; key_moments?: unknown; rulings?: unknown };
+  let body: { action?: unknown; kind?: unknown; key?: unknown; correction?: unknown; plays?: unknown; headline?: unknown; narrative?: unknown; key_moments?: unknown; rulings?: unknown; insist?: unknown; asks?: unknown; target?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -96,11 +100,15 @@ export async function POST(req: Request) {
       return narrationWriteResponse(await publishNarrationEarly(userId, id));
     // Fix a fact of the recap (docs/ROAST_ACCURACY_DEC24.md): one correction or a list.
     case 'correct':
-      return narrationWriteResponse(await correctNarration(userId, id, body.correction));
+      return narrationWriteResponse(await correctNarration(userId, id, body.correction, { insist: body.insist === true, asks: body.asks === true }));
+    case 'check_fixes': {
+      const result = await checkFixes(userId, id, body.correction);
+      return 'checks' in result ? Response.json({ success: true, data: { checks: result.checks } }) : narrationWriteResponse(result);
+    }
     case 'derive':
       return narrationWriteResponse(await saveLinesFromRecap(userId, id, body.plays));
     case 'undo_correction':
-      return narrationWriteResponse(await undoNarrationCorrection(userId, id));
+      return narrationWriteResponse(await undoNarrationCorrection(userId, id, typeof body.target === 'string' && body.target ? body.target.slice(0, 64) : undefined));
     // What the rules say about the debates, checked on a phone against /api/rules/lookup.
     case 'rulings':
       return narrationWriteResponse(await saveRulings(userId, id, body.rulings));
