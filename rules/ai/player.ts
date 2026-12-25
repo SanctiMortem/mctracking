@@ -2971,10 +2971,18 @@ export class AiPlayer implements Opponent {
           set(`give up ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'} (devour)`);
           return pick;
         }
+        // What isn't chosen is lost ("…, then sacrifices the rest"): the best that may be kept.
+        if (q.keep) {
+          const best = [...q.among].sort((a, b) => val(b) - val(a));
+          const pick = q.total ? pickWithinTotal(best, q.total, q.max, (i) => Math.max(0.01, val(i))) : best.slice(0, q.max);
+          set(`keep ${pick.map((p) => this.nameOf(view, p)).join(', ') || 'none'}`);
+          return pick;
+        }
         // Creatures tapped as a price: those that do least untapped (can't attack anyway, then the least valuable).
         if (/\btap\b/i.test(ask) && q.among.every((i) => ctl(i) === this.seat)) {
           const use = (i: string) => val(i) + (view.activeSeat === this.seat && view.step !== 'main2' && this.attackReady(view, chars, i) ? 10 : 0);
-          const pick = [...q.among].sort((a, b) => use(a) - use(b)).slice(0, Math.max(q.min, Math.min(1, q.max)));
+          const least = [...q.among].sort((a, b) => use(a) - use(b));
+          const pick = q.total ? pickWithinTotal(least, q.total, q.max, use) : least.slice(0, Math.max(q.min, Math.min(1, q.max)));
           set(`tap ${pick.map((p) => this.nameOf(view, p)).join(', ')}`);
           return pick;
         }

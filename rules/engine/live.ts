@@ -25,7 +25,7 @@ import type { CastInfo, SeatId, Step, TableEvent, TableState, ZoneId } from '@/g
 import { applyOverlay, currentPT, emptyOverlay, modesUsedThisTurn, withModesUsed, type CombatState, type MayPlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import {
   orPlayerCovers, resolveItem, stackAlts, stackItemFits, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems,
-  isPaidFact, type Answer, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
+  isPaidFact, sameTwice, type Answer, type ChoiceDistinct, type ChoiceTotal, type ManaAsk, type PaidFact, type PayAnswer, type Question, type Resolution, type TargetSlot, type TaxAsk,
   sourceName,
 } from '../stack/resolve';
 import { afterTiedMana, autoPayment, manaCover, strictSources, usableSource, withoutPhyrexian } from './manaSources';
@@ -856,12 +856,41 @@ class Live {
     return null;
   }
 
+  /** The limits on a whole choice of targets that the question carries as data, so the phone can hold to them: a total, or all different. */
+  private groupLimits(spec: ObjectSpec | undefined, among: string[], item: StackItem): { total?: ChoiceTotal; distinct?: ChoiceDistinct } {
+    if (!spec) return {};
+    const info = this.infoNow();
+    const cards = among.filter((x) => this.table.cards[x]);
+    const each = <T>(f: (x: string) => T) => Object.fromEntries(cards.map((x) => [x, f(x)]));
+    const mv = spec.totalManaValue ? Live.totalLimit(spec, item) : null;
+    const pw = !spec.totalManaValue && typeof spec.totalPower?.value === 'number' ? spec.totalPower.value : null;
+    return {
+      ...(mv !== null ? { total: { stat: 'mana_value' as const, op: spec.totalManaValue!.op, value: mv, of: each((x) => info(x)?.manaValue ?? null) } } : pw !== null ? { total: { stat: 'power' as const, op: spec.totalPower!.op, value: pw, of: each((x) => info(x)?.power ?? null) } } : {}),
+      ...(spec.differentNames ? { distinct: { by: 'name' as const, of: each((x) => info(x)?.name || x) } } : spec.differentControllers ? { distinct: { by: 'player' as const, of: each((x) => String(this.table.cards[x].controller)) } } : {}),
+    };
+  }
+  /** "That share a creature type", with a number to choose: the first `n` that do, null when no such group exists (there is no legal choice then, 601.2c). */
+  private sharingGroup(among: string[], n: number): string[] | null {
+    const info = this.infoNow();
+    const kinds = new Map(among.map((x) => { const o = info(x); return [x, o ? creatureTypes(o) : []]; }));
+    const every = among.filter((x) => kinds.get(x)!.length);
+    for (const t of new Set(every.flatMap((x) => kinds.get(x)!))) {
+      const group = every.filter((x) => kinds.get(x)!.includes('*') || kinds.get(x)!.includes(t));
+      if (group.length >= n) return group.slice(0, n);
+    }
+    return null;
+  }
+  /** A card's characteristics where it is now: the layered ones on the battlefield, the card's own elsewhere. */
+  private infoNow() {
+    const chars = charsFor(this.view, this.behaviourOf);
+    return (x: string) => (this.zoneOf(x) === 'battlefield' ? chars(x) : null) ?? objInfo(this.table, x);
+  }
+
   /** Why these chosen objects break a limit on the whole choice (a shared creature type, a total mana value), or null. */
   private groupProblem(spec: ObjectSpec, ids: string[], item: StackItem): string | null {
     const cards = ids.filter((x) => this.table.cards[x]);
     if (cards.length < 1) return null;
-    const chars = charsFor(this.view, this.behaviourOf);
-    const info = (x: string) => (this.zoneOf(x) === 'battlefield' ? chars(x) : null) ?? objInfo(this.table, x);
+    const info = this.infoNow();
     if (spec.shareCreatureType && cards.length > 1) {
       const sets = cards.map((x) => { const o = info(x); return o ? creatureTypes(o) : []; });
       const named = sets.filter((s) => !s.includes('*'));
@@ -870,6 +899,12 @@ class Live {
     }
     // "For each opponent, up to one target permanent that player controls": no two with the same controller.
     if (spec.differentControllers && new Set(cards.map((x) => this.table.cards[x].controller)).size !== cards.length) return 'choose at most one for each player';
+    const { total: limits, distinct } = this.groupLimits(spec, cards, item);
+    if (distinct?.by === 'name' && sameTwice(cards, distinct)) return `they must all have different names, and two of those are ${sameTwice(cards, distinct)}`;
+    if (limits?.stat === 'power') {
+      const sum = cards.reduce((n, x) => n + (limits.of[x] ?? 0), 0);
+      if (!compareNumbers(sum, limits.op, limits.value)) return `their powers add up to ${sum}; it must be ${limits.op} ${limits.value}`;
+    }
     if (spec.totalManaValue) {
       const limit = Live.totalLimit(spec, item);
       const total = cards.reduce((n, x) => n + (info(x)?.manaValue ?? 0), 0);
@@ -1097,6 +1132,12 @@ class Live {
    * 601.2c / 603.3d: the next item on the stack with an object target slot nobody chose yet (unset,
    * not "chose none") gets asked. A required target with no legal choice removes a trigger.
    */
+  /** The targets still to be chosen are asked again, on the table as it is now (603.3d: a trigger with no legal target left is removed). */
+  reaskTargets() {
+    if (this.snap.pending?.kind === 'targets') delete this.snap.pending;
+    this.askNextTargets();
+  }
+
   askNextTargets() {
     // Bottom up (603.3b with 603.3d): a batch of triggers goes on the stack in APNAP order, each player's in the
     // order they chose, and each one's targets are chosen as it goes there: the active player chooses first.
@@ -1132,12 +1173,6 @@ class Live {
    */
   private announceDivision(item: StackItem) {
     if (this.snap.pending) return;
-  /** The targets still to be chosen are asked again, on the table as it is now (603.3d: a trigger with no legal target left is removed). */
-  reaskTargets() {
-    if (this.snap.pending?.kind === 'targets') delete this.snap.pending;
-    this.askNextTargets();
-  }
-
     for (const slot of targetSlots(item.effects)) {
       const ts = item.targets[slot.slot];
       if (!ts || ts.length < 2 || item.division?.[slot.slot]) continue;
@@ -1490,6 +1525,7 @@ class Live {
       }
       // 601.2c: every "target" needs its number of legal targets ("two target creatures" with one creature can't be cast).
       if (among.length < slot.min) throw new Error(among.length ? `${item.source.name}: it needs ${slot.min} legal targets and there ${among.length === 1 ? 'is' : 'are'} only ${among.length} (601.2c)` : `${item.source.name}: no legal target for it (601.2c)`);
+      if (slot.spec?.shareCreatureType && slot.min > 1 && !this.sharingGroup(among, slot.min)) throw new Error(`${item.source.name}: no ${slot.min} of its legal targets share a creature type (601.2c)`);
     }
   }
 
@@ -1603,7 +1639,9 @@ class Live {
     const item = this.stack.items.find((i) => i.id === itemId);
     if (!item) return;
     const slot = this.sized(item, given);
-    const among = slot.max === 0 ? [] : this.candidates(itemId, slot);
+    const offered = slot.max === 0 ? [] : this.candidates(itemId, slot);
+    const group = slot.spec?.shareCreatureType && slot.min > 1 ? this.sharingGroup(offered, slot.min) : undefined;
+    const among = group === null ? [] : offered;
     if (!among.length) {
       // 603.3d: a trigger with a required target and none legal is removed; "up to" just has none.
       if (slot.min > 0 && item.kind === 'triggered') {
@@ -1628,7 +1666,7 @@ class Live {
     const text = `${this.table.players[item.controller]?.name}: choose a target for ${sourceName(this.table, item.source)}${aim.text}`;
     const ask = askKey('target', { card: sourceName(this.table, item.source), for: { said: aim.ask } });
     this.snap.pending = { kind: 'targets', seat: item.controller, itemId, slot: slot.slot, text, ask };
-    this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, text, ask } };
+    this.snap.private[String(item.controller)] = { question: { kind: 'choose_objects', seat: item.controller, among, min: slot.min, max: slot.max, ...this.groupLimits(slot.spec, among, item), ...(group ? { plain: group } : {}), text, ask } };
   }
 
   private ask(p: Pending, q: Question) {
@@ -2598,6 +2636,8 @@ class Live {
     // in exile, in everyone's sight, until it resolves or is countered.
     if (zone === 'library') this.settleWith([{ type: 'move', seat: card.owner, iids: [iid], to: 'exile' }], []);
     if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
+    // 716.3d, 400.7: cast from there, it isn't "on an adventure" any more (nor if an effect exiles the spell again).
+    this.pruneAdventures(iid);
     if (lifeCost) { this.settleCosts([{ type: 'life', seat, delta: -lifeCost }]); this.note(`${def.name}: ${who} paid ${lifeCost} life rather than its mana cost`); }
     this.stack = applyStack(this.stack, { type: 'push', seat, item, ...(duringResolution ? { during: true, ...(this.duringAt !== null ? { at: this.duringAt++ } : {}) } : {}) });
     // 601.2c: every required target has a legal choice, judged before the costs are paid (601.2h comes later).
@@ -2642,8 +2682,6 @@ class Live {
     // 702.94a: miracle isn't run by the engine (which card was drawn is hidden from the table): said as the card is cast
     // from the hand for its mana cost, the public moment the cheaper cast was passed over.
     if (!duringResolution && !cast.free && !cast.alt && (cast.from ?? 'hand') === 'hand') {
-    // 716.3d, 400.7: cast from there, it isn't "on an adventure" any more (nor if an effect exiles the spell again).
-    this.pruneAdventures(iid);
       const miracle = b?.faces[0]?.abilities.find((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'miracle');
       if (miracle && miracle.kind === 'keyword') this.note(`${def.name}: the engine doesn't run miracle${miracle.param ? ` ${miracle.param}` : ''} — it is charged its mana cost here. If it was the first card you drew this turn, you may reveal it as you draw it and, when that trigger resolves, cast it for its miracle cost: to do that, undo this, pay the miracle cost yourself and cast it as paid by hand (702.94a)`);
     }
@@ -2976,7 +3014,8 @@ class Live {
     const pick = (spec: ObjectSpec, zone: ZoneId, n: number, verb: string, ask?: Ask): string[] => {
       const among = fitting(spec, zone);
       if (among.length <= n) return among;
-      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, text: `${who}: ${verb} for ${name}`, ask }) as string[];
+      const distinct = spec.differentNames ? { distinct: { by: 'name' as const, of: Object.fromEntries(among.map((y) => [y, chars(y)?.name || y])) } } : {};
+      const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, ...distinct, text: `${who}: ${verb} for ${name}`, ask }) as string[];
       return a.filter((x) => among.includes(x)).slice(0, n);
     };
     const manual: string[] = [];
@@ -3198,7 +3237,7 @@ class Live {
           };
           const need = crewLike ? Number(c.param ?? 0) : 0;
           if (!can.length || can.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: ${crewLike ? `you need untapped creatures with total power ${need} or more to ${c.name} it (${c.name === 'crew' ? '702.122a' : '702.171a'})` : 'you need another untapped creature to tap (702.184a)'}`);
-          const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 1, max: crewLike ? can.length : 1, text: `${who}: ${crewLike ? `${c.name} ${need} — tap creatures with total power ${need} or more` : 'station — tap which creature? (charge counters equal to its power)'} for ${name}`, ask: askKey(crewLike ? 'crew' : 'station', { card: name, how: c.name, x: need }) }) as string[];
+          const a = this.choose({ kind: 'choose_objects', seat, among: can, min: 1, max: crewLike ? can.length : 1, ...(crewLike ? { total: { stat: 'power' as const, op: '>=' as const, value: need, of: Object.fromEntries(can.map((x) => [x, power(x)])) } } : {}), text: `${who}: ${crewLike ? `${c.name} ${need} — tap creatures with total power ${need} or more` : 'station — tap which creature? (charge counters equal to its power)'} for ${name}`, ask: askKey(crewLike ? 'crew' : 'station', { card: name, how: c.name, x: need }) }) as string[];
           const ids = [...new Set(a.filter((x) => can.includes(x)))].slice(0, crewLike ? can.length : 1);
           if (!crewLike && !ids.length) throw new Error(`${name}: station — tap one other untapped creature you control (702.184a)`);
           if (!ids.length || ids.reduce((n, x) => n + power(x), 0) < need) throw new Error(`${name}: those creatures have total power ${ids.reduce((n, x) => n + power(x), 0)}, ${c.name} needs ${need} (${c.name === 'crew' ? '702.122a' : '702.171a'})`);
@@ -4137,6 +4176,7 @@ class Live {
     if ('problems' in r) throw new Error(r.problems.join('; '));
     this.note(...r.advance.warnings, ...r.advance.manual, ...r.notes, ...r.pendingSba.map((p) => `${p.rule}: ${p.reason}`));
     this.table = r.table;
+    this.pruneAdventures();
     this.sayUnsure(r.unsure);
     // 106.4: mana pools empty at the end of each step and phase …
     // … unless something says that player doesn't lose it ("if you would lose unspent mana, that mana becomes
@@ -4182,7 +4222,6 @@ class Live {
     }
     this.snap = { ...this.snap, overlay: r.overlay, cleanupAgain: false, ...(r.advance.newTurn ? { casts: {} } : {}) };
     this.stack = r.stack;
-    this.pruneAdventures();
     for (const seat of r.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
     // The costs whose sources were named with the answer: all tapped, then the whole paid at once (508.1h-j).
     const named = attackCosts.filter((p) => p.sources);
@@ -4951,6 +4990,8 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   if (current && table.players.length && (table.players.every((p) => p.lost) || (table.players.length > 1 && table.players.filter((p) => !p.lost).length <= 1)) && action.kind !== 'manual' && action.kind !== 'start') return { events: [], error: 'The game is over' };
   if (action.kind === 'cancel') {
     const p = current?.pending;
+    // Whose choice it is: nobody drops another player's question for them (the host acts for one who is away with act_for).
+    if (p && p.seat !== action.seat) return { events: [], error: 'That question is for another player' };
     // A question asked while something resolves (or in combat) can't be dropped on its own: skipping
     // it pauses the engine, and the players carry on by hand.
     // 601.2, 730.1: a spell (or ability) abandoned while its targets are being chosen is taken back: it leaves
@@ -4959,6 +5000,18 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
       const words = `${current.stack.items.find((i) => i.id === p.back!.id)?.source.name ?? 'The spell'}: no target chosen, so it is taken back; what was paid for it is returned (601.2, 730.1)`;
       const snap: RulesSnapshot = { ...p.back.state, private: {}, notes: [...(current.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
       return { events: [...p.back.undo, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
+    }
+    // 603.3d, 601.2c: the targets of a triggered ability (or of a spell whose costs can't be put back) have to be chosen:
+    // there is nothing to take back, and the ability is never lost. It is asked again, on the table as it is now.
+    if (current && p?.kind === 'targets') {
+      const q = current.private?.[String(p.seat)]?.question;
+      const r = runStep(table, action, behaviourOf, [], current, rng);
+      const next = r.events[r.events.length - 1];
+      const now = next?.type === 'rules' ? (next.state as unknown as RulesSnapshot | null) : null;
+      const again = now?.pending?.kind === 'targets' && now.pending.itemId === p.itemId ? now.private[String(p.seat)]?.question : undefined;
+      const item = current.stack.items.find((i) => i.id === p.itemId);
+      if (r.error || !q || !again || JSON.stringify(again) !== JSON.stringify(q)) return r;
+      return { events: [], error: `${item?.source.name ?? 'It'}: ${q.kind === 'choose_objects' && !q.min ? 'choose its targets, or none' : 'its target has to be chosen'}; ${item?.kind === 'triggered' ? "a triggered ability can't be taken back (603.3d)" : "what was paid for it can't be put back (601.2)"}` };
     }
     if (current && p && p.kind !== 'replay') return stuckStep(table, current, action, `the question "${p.text}"`);
     if (!current || p?.kind !== 'replay') return { events: [], error: 'Nothing to cancel' };
@@ -4990,8 +5043,6 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   }
   // What became of a payment is written by the engine, never sent.
   if (action.kind === 'answer' && isPaidFact(action.answer)) return { events: [], error: 'That is not an answer' };
-    // Whose choice it is: nobody drops another player's question for them (the host acts for one who is away with act_for).
-    if (p && p.seat !== action.seat) return { events: [], error: 'That question is for another player' };
   // While a player is being asked mid-action, only answers, hand moves, stack fixes and stop go through.
   // (A hand may be raised while attackers, blockers or combat damage are being asked: it is for the priority that follows, 510.3.)
   if ((current?.pending?.kind === 'replay' || current?.pending?.kind === 'combat') && !['manual', 'by_hand', 'fix', 'start', 'answer'].includes(action.kind) && !((action.kind === 'hold' || action.kind === 'pass_level') && current.pending.kind === 'combat')) return { events: [], error: 'Answer the question first' };
@@ -5001,18 +5052,6 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
 function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, answers: Answer[], asked: RulesSnapshot | null, rng: Rng = defaultRng): RulesStepResult {
   if (action.kind === 'stop') return { events: [{ type: 'rules', seat: table.activeSeat, state: null }] };
   const prior = action.kind === 'start' ? startSnapshot(table, action.flow) : snapshotOf(table);
-    // 603.3d, 601.2c: the targets of a triggered ability (or of a spell whose costs can't be put back) have to be chosen:
-    // there is nothing to take back, and the ability is never lost. It is asked again, on the table as it is now.
-    if (current && p?.kind === 'targets') {
-      const q = current.private?.[String(p.seat)]?.question;
-      const r = runStep(table, action, behaviourOf, [], current, rng);
-      const next = r.events[r.events.length - 1];
-      const now = next?.type === 'rules' ? (next.state as unknown as RulesSnapshot | null) : null;
-      const again = now?.pending?.kind === 'targets' && now.pending.itemId === p.itemId ? now.private[String(p.seat)]?.question : undefined;
-      const item = current.stack.items.find((i) => i.id === p.itemId);
-      if (r.error || !q || !again || JSON.stringify(again) !== JSON.stringify(q)) return r;
-      return { events: [], error: `${item?.source.name ?? 'It'}: ${q.kind === 'choose_objects' && !q.min ? 'choose its targets, or none' : 'its target has to be chosen'}; ${item?.kind === 'triggered' ? "a triggered ability can't be taken back (603.3d)" : "what was paid for it can't be put back (601.2)"}` };
-    }
   if (!prior) return { events: [], error: 'The rules engine is off at this table' };
   const live = new Live(table, prior, behaviourOf, [...answers], rng);
   const lead: TableEvent[] = [];

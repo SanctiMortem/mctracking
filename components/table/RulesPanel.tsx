@@ -1149,6 +1149,7 @@ export function AbilityPicker({ state, rules }: { state: TableState; rules: Rule
  */
 /** A choice's total against its limit ("6 or less", "4 or more"). */
 const totalOk = (n: number, op: string, v: number) => (op === '<=' ? n <= v : op === '<' ? n < v : op === '>=' ? n >= v : op === '>' ? n > v : op === '==' ? n === v : n !== v);
+const LIMIT_KEY: Record<string, string> = { '<=': 'most', '<': 'under', '>=': 'least', '>': 'above' };
 const totalLimitWords = (op: string, v: number) => (op === '<=' ? `${v} or less` : op === '<' ? `less than ${v}` : op === '>=' ? `${v} or more` : op === '>' ? `more than ${v}` : `${op} ${v}`);
 
 function CardChoices({ ids, state, picked, onToggle, label, hintOf, disabledOf, engine }: {
@@ -1510,7 +1511,10 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
       const total = q.total;
       const sum = total ? picked.reduce((n, id) => n + (total.of[id] ?? 0), 0) : 0;
       const capped = total && (total.op === '<=' || total.op === '<');
-      const over = (id: string) => !!capped && !picked.includes(id) && !totalOk(sum + (total!.of[id] ?? 0), total!.op, total!.value);
+      const over = (id: string) => !!capped && !picked.includes(id) && (total!.of[id] ?? 0) > 0 && !totalOk(sum + (total!.of[id] ?? 0), total!.op, total!.value);
+      const power = total?.stat === 'power';
+      // "With different names", "at most one for each player": one like it is picked already.
+      const twin = (id: string) => !!q.distinct && !picked.includes(id) && picked.some((x) => q.distinct!.of[x] !== undefined && q.distinct!.of[x] === q.distinct!.of[id]);
       const totalBad = !!total && picked.length > 0 && !totalOk(sum, total.op, total.value);
       // Shown greyed out, with why they can't be chosen (creatures that can't block).
       const left = (q.kind === 'choose_objects' && q.left) || {};
@@ -1525,12 +1529,12 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
             </View>
           ) : null}
           <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? 'Only cards that fit can be revealed. Every player sees the card you pick; it stays in your hand.' : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
-          {total ? <Text style={styles.hint} testID="choice-total">{`Total mana value: ${sum} (${totalLimitWords(total.op, total.value)})`}</Text> : null}
+          {total ? <Text style={styles.hint} testID="choice-total">{power ? tw('ask.totalPower', { n: sum, limit: tw(`ask.limit.${LIMIT_KEY[total.op] ?? 'exact'}`, { n: total.value }) }) : `Total mana value: ${sum} (${totalLimitWords(total.op, total.value)})`}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
             onToggle={(id) => (left[id] ? undefined : pileOf(id).length > 1 ? setPileOpen((o) => (o === id ? null : id)) : toggle(id, max))}
             label={(id) => (pileOf(id).length > 1 ? `${label(id)} ×${pileOf(id).length}` : label(id))}
-            {...(capped || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) } : {})}
-            hintOf={(id) => (left[id] ? left[id] : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
+            {...(capped || q.distinct || Object.keys(left).length ? { disabledOf: (id: string) => !!left[id] || over(id) || twin(id) } : {})}
+            hintOf={(id) => (left[id] ? left[id] : forced[id] ? tw(picked.includes(id) ? 'duty.required' : 'duty.requiredOff') : pileOf(id).length > 1 ? tw('ask.pileOf', { n: inPile(id), total: pileOf(id).length }) : twin(id) ? tw(q.distinct!.by === 'name' ? 'ask.sameName' : 'ask.samePlayer') : power && total.of[id] !== undefined ? tw(over(id) ? 'ask.powerOver' : 'ask.power', { n: total.of[id] ?? '?' }) : total && total.of[id] !== undefined ? `mana value ${total.of[id] ?? '?'}${over(id) ? ' · over the total' : ''}${q.kind === 'search' && q.unsure.includes(id) ? ' · the engine is not sure it fits' : ''}` : q.kind === 'search' && q.unsure.includes(id) ? 'the engine is not sure it fits' : undefined)} />
           {pile ? (
             // The same "how many" stepper as Sacrifice some… / Activate ×N.
             <View style={styles.stepper} testID="pile-stepper">
