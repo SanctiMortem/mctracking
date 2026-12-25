@@ -1,51 +1,74 @@
 /**
- * The engine's questions as data (docs/ASK_DATA_DESIGN.md): a key and its values beside the English sentence, so the
- * phone writes the question in the player's language. The engine does not send them yet; until it does, `askOf` reads the
- * key and values back out of the sentences it can recognise. A question with no key is shown in the engine's English.
+ * The engine's questions as data (rules/stack/ask.ts, docs/ASK_DATA_DESIGN.md): a key and its values beside the English
+ * sentence, so the phone writes the question in the player's language. A question from an engine that sent none (an
+ * older table, a game saved before) is read back out of its sentence where this phone recognises it (`askOf`). A
+ * question with no words here is shown in the engine's English.
  */
-import { tw, twHas } from './words';
+import type { Ask, AskParam, EffectsParam } from '@/rules/stack/ask';
+import { conditionEs, costsEs, effectsEs, specEs } from './askSpanish';
+import { spanish, tw, twHas } from './words';
 
-/**
- * A value in a question: a number or a name as it is (card names and mana stay as they are), a word with a translation
- * (`w`: "table.askq.w.<w>"), or several joined ("a, b and c").
- */
-export type AskParam = string | number | { w: string } | { all: AskParam[]; or?: boolean };
+export type { Ask, AskParam };
 
-export interface Ask {
-  /** "table.askq.<key>"; with `n` = 1, "<key>_one" when there is one. */
-  key: string;
-  p?: Record<string, AskParam>;
-  /** The seat asked, when it isn't simply the seat the question is for. */
-  who?: string;
-  /** The card that asks, in front ("Lab Looter — discard a card"). */
-  src?: string;
-}
-
-function valueWords(v: AskParam): string | null {
+/** `half`: words of the engine's this phone can't translate are left in English inside the sentence (what a target is for). */
+function valueWords(v: AskParam, half = false): string | null {
   if (typeof v === 'string' || typeof v === 'number') return String(v);
   if ('w' in v) return twHas(`askq.w.${v.w}`) ? tw(`askq.w.${v.w}`) : null;
-  const all = v.all.map(valueWords);
+  if ('cost' in v) return costInWords(v.cost).words;
+  if ('said' in v) {
+    const all = v.said.map((a) => renderAsk(a, half));
+    return all.some((x) => x === null) ? null : v.sep === undefined ? all.map((x) => ` ${x}`).join('') : all.join(v.sep);
+  }
+  if ('en' in v) {
+    if (!spanish()) return v.en;
+    const said = 'spec' in v ? specEs(v.spec, v.many, v.bare) : 'costs' in v ? costsEs(v.costs) : 'cond' in v ? conditionEs(v.cond) : effectsEs(v);
+    return said ?? (half ? v.en : null);
+  }
+  const all = v.all.map((x) => valueWords(x, half));
   if (!all.length || all.some((x) => x === null)) return null;
   const last = tw(v.or ? 'askq.or' : 'askq.and');
   return all.length === 1 ? all[0] : `${all.slice(0, -1).join(', ')} ${last} ${all[all.length - 1]}`;
 }
 
+const upper = (s: string) => s.replace(/^(¿?)(\p{Ll})/u, (_, q: string, l: string) => q + l.toUpperCase());
+
+/** A question whose last part (what the target is for) may stay in English when the rest can be said. */
+const HALF = new Set(['target', 'targetFirst']);
+
 /** The question in the app's language, or null when this phone doesn't know the key or one of its words (an older app, a newer engine): then the English is shown. */
-export function renderAsk(ask: Ask): string | null {
-  const vars: Record<string, string> = {};
+export function renderAsk(ask: Ask, half = HALF.has(ask.key)): string | null {
+  // (The parts a question may go without: what more there is to it, whom it is aimed at, what it is for, where a card found goes.)
+  const vars: Record<string, string> = { more: '', aimed: '', for: '', goes: '', kind: '' };
   for (const [k, v] of Object.entries(ask.p ?? {})) {
-    const s = valueWords(v);
+    const s = valueWords(v, half);
     if (s === null) return null;
-    vars[k] = s;
+    // ("¿Puedes poner …?" would ask something else.)
+    vars[k] = k === 'do' ? s.replace(/^puedes /, '') : s;
   }
-  const one = `askq.${ask.key}_one`;
-  const key = Number(ask.p?.n) === 1 && twHas(one) ? one : `askq.${ask.key}`;
-  if (!twHas(key)) return null;
+  // (The combat questions and a few more have had their words under `table.ask` all along.)
+  const key = [...(Number(ask.p?.n) === 1 ? [`askq.${ask.key}_one`] : []), `askq.${ask.key}`, `ask.${ask.key}`].find(twHas);
+  if (!key) return null;
   const own = tw(key, vars);
   // (After the card's name the sentence goes on in small letters, unless it begins with a name itself.)
-  const s = !ask.src ? own : tw('askq.from', { card: ask.src, ask: Object.values(vars).some((v) => v && own.startsWith(v)) ? own : own.replace(/^(¿?)(\p{Lu})/u, (_, q: string, l: string) => q + l.toLowerCase()) });
+  const named = Object.values(ask.p ?? {}).some((v) => typeof v === 'string' && v && own.startsWith(v));
+  let s = !ask.src ? own : tw('askq.from', { card: ask.src, ask: named ? own : own.replace(/^(¿?)(\p{Lu})(?!\p{Lu})/u, (_, q: string, l: string) => q + l.toLowerCase()) });
+  if (ask.for) s = tw('askq.forPlayer', { ask: s, name: ask.for });
+  if (ask.told) s = `${withoutRules(ask.told)}. ${s}`;
+  if (ask.refused) s = `${tw('pick.refused', { why: withoutRules(ask.refused) })}. ${s}`;
   return ask.who ? `${ask.who}: ${s}` : s;
 }
+
+/** What effects do, in the app's language when it isn't the engine's; null: the engine's own words. */
+export const doingWords = (v: EffectsParam): string | null => (spanish() ? effectsEs(v) : null);
+
+/** The question as the title of its sheet: its first letter a capital. */
+export const askTitle = (ask: Ask): string | null => { const s = renderAsk(ask); return s && upper(s); };
+/** "(603.3b)", "508.1h": rule numbers are for us, not for the player. */
+function withoutRules(s: string): string {
+  const N = '\\d{3}(?:\\.\\d+[a-z]*)?';
+  return s.replace(new RegExp(`\\s*\\((?:${N})(?:,\\s*${N})*\\)`, 'g'), '').replace(new RegExp(`,\\s*${N}(?=[,)])`, 'g'), '').trim();
+}
+export { withoutRules as plainWords };
 
 /** Each: the engine's sentence (rule numbers and the player's name already off), its key, and what the brackets hold. */
 const SHAPES: [RegExp, string, string[]][] = [
@@ -157,7 +180,7 @@ export function optionWords(label: string, ask?: Ask | null): string {
   const known = ask ?? read(label, OPTIONS);
   const words = known && renderAsk(known);
   if (!words) return label;
-  return /^[A-Z]/.test(label) ? words.charAt(0).toUpperCase() + words.slice(1) : words;
+  return /^[A-Z]/.test(label) ? upper(words) : words;
 }
 
 /** What a cost asks besides mana, piece by piece ("2 life", "discard a card"), as the engine words it. */

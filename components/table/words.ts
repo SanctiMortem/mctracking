@@ -28,3 +28,6 @@ export function tw(key: string, vars?: Vars): string {
   if (i18n.isInitialized && i18n.exists(full)) return i18n.t(full, vars as never) as unknown as string;
   return fill(lookup(key) ?? key, vars);
 }
+
+/** Whether the app is in Spanish: what the engine describes as data then has words of its own (askSpanish.ts). */
+export const spanish = (): boolean => i18n.isInitialized && /^es\b/.test(i18n.language ?? '');

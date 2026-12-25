@@ -447,6 +447,23 @@ function sequence(effects: Effect[] | undefined, st: WordsState): string {
   }
   return out;
 }
+/**
+ * The effects behind `effectsWords`, for a phone that says them in its own language (rules/stack/ask.ts): with the
+ * numbers known now where the words have them, and for how many of them "it" is still the object `env.it` names.
+ */
+export function effectsData(effects: Effect[], env: WordsEnv = {}): { effects: Effect[]; fresh: number } {
+  const st: WordsState = { ...env, fresh: false, stale: false };
+  let fresh = 0;
+  const out = effects.map((e) => {
+    // (An effect with effects of its own keeps its numbers in words: they are known only one inner effect at a time.)
+    const said = st.known && !st.fresh && !st.stale && !HOLDS.has(e.kind) ? st.known(e) : e;
+    if (!st.fresh) fresh++;
+    sequence([e], st);
+    return said;
+  });
+  return { effects: out, fresh };
+}
+const HOLDS = new Set(['may', 'if', 'for_each', 'delayed', 'reflexive', 'repeat', 'choose_one', 'choose_modes', 'unparsed']);
 /** Objects picked only as the effect happens. */
 const UNCHOSEN = new Set<string>(['a', 'chosen', 'up_to', 'any_number', 'one_or_more', 'another', 'one_of_those']);
 

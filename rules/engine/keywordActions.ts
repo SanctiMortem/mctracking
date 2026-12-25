@@ -8,6 +8,7 @@
  * explores". Anything it can't do exactly goes to `manual`.
  */
 import { publicName } from '@/game/faceDown';
+import { askKey } from '../stack/ask';
 import type { SeatId } from '@/game/types';
 import type { Effect, ObjectSpec } from '../behaviour/types';
 import { customTokenDef } from '@/game/actions';
@@ -49,7 +50,7 @@ function inChosenOrder(h: KeywordHelpers, iids: string[], verb: string): string[
   return seats.flatMap((seat) => {
     const mine = iids.filter((x) => (h.table.cards[x]?.controller ?? h.me) === seat);
     if (mine.length < 2) return mine;
-    const a = h.ask({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x, label: nameOf(h, x) })), text: `${seatName(h, seat)}: ${verb} — in which order? (the first goes first)` });
+    const a = h.ask({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x, label: nameOf(h, x) })), text: `${seatName(h, seat)}: ${verb} — in which order? (the first goes first)`, ask: askKey('orderCards', { verb }) });
     const order = Array.isArray(a) ? (a as string[]).filter((x) => mine.includes(x)) : [];
     return [...order, ...mine.filter((x) => !order.includes(x))];
   });
@@ -114,7 +115,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       for (const extra of name === 'cascade' ? h.ctx.rules?.cascadePuts?.(h.me) ?? [] : []) {
         const lands = exiled.filter((x) => !put.includes(x) && x !== hit && h.fits(x, { ...extra.put, quantifier: 'a', noun: undefined, zone: 'exile', controller: undefined }, h.me));
         if (!lands.length) continue;
-        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: lands, min: 0, max: 1, none: 'No land', text: `${seatName(h, h.me)}: ${extra.source} — cascade exiled ${lands.length === 1 ? nameOf(h, lands[0]) : `${lands.length} land cards`}: put one onto the battlefield${extra.tapped ? ' tapped' : ''}?` });
+        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: lands, min: 0, max: 1, none: 'No land', text: `${seatName(h, h.me)}: ${extra.source} — cascade exiled ${lands.length === 1 ? nameOf(h, lands[0]) : `${lands.length} land cards`}: put one onto the battlefield${extra.tapped ? ' tapped' : ''}?`, ask: askKey(`${lands.length === 1 ? 'cascadeLand' : 'cascadeLands'}${extra.tapped ? 'Tapped' : ''}`, { source: extra.source, x: lands.length === 1 ? nameOf(h, lands[0]) : lands.length }) });
         if (a === undefined) { h.manual(`${extra.source}: you may put a land card from among the exiled cards onto the battlefield${extra.tapped ? ' tapped' : ''}`); continue; }
         const land = (a as string[]).find((x) => lands.includes(x));
         if (!land) continue;
@@ -126,7 +127,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (hit) {
         const others = exiled.filter((x) => x !== hit && !put.includes(x)).map((x) => nameOf(h, x));
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: "Don't cast it",
-          text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.` });
+          text: `${seatName(h, h.me)}: ${label} (mana value less than ${mv}) exiled ${exiled.length} card${exiled.length > 1 ? 's' : ''}${others.length ? ` (${others.join(', ')}, then ${nameOf(h, hit)})` : ''}: cast ${nameOf(h, hit)} without paying its mana cost? The rest go to the bottom of your library in a random order.`, ask: askKey(others.length ? 'cascadeThen' : 'cascade', { source: label, mv, n: exiled.length, card: nameOf(h, hit), ...(others.length ? { others: others.join(', ') } : {}) }) });
         if (a === undefined) return h.manual(`${label}: you may cast ${nameOf(h, hit)} without paying its mana cost; the other exiled cards go to the bottom in a random order`);
         cast = (a as string[]).includes(hit);
         if (cast) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'bottom_random', mvMax: mv - 1 });
@@ -145,7 +146,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       if (!top.length) return;
       let pick = top[0];
       if (top.length > 1) {
-        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: top, min: 1, max: 1, text: `${seatName(h, h.me)}: hideaway — exile one face down under ${src ? nameOf(h, src) : 'it'} (the rest go to the bottom in a random order)` });
+        const a = h.ask({ kind: 'choose_objects', seat: h.me, among: top, min: 1, max: 1, text: `${seatName(h, h.me)}: hideaway — exile one face down under ${src ? nameOf(h, src) : 'it'} (the rest go to the bottom in a random order)`, ask: askKey(src ? 'hideaway' : 'hideawayIt', src ? { card: nameOf(h, src) } : undefined) });
         if (a === undefined) return h.manual(`hideaway ${times}: look at the top ${times}, exile one face down, the rest on the bottom in a random order`);
         pick = (a as string[]).find((x) => top.includes(x)) ?? top[0];
       }
@@ -192,7 +193,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (!tokens.length) return; // 701.36b: nothing to copy, nothing happens
         let pick = tokens[0];
         if (tokens.length > 1) {
-          const a = h.ask({ kind: 'choose_objects', seat: h.me, among: tokens, min: 1, max: 1, text: `${seatName(h, h.me)}: populate — choose a creature token to copy` });
+          const a = h.ask({ kind: 'choose_objects', seat: h.me, among: tokens, min: 1, max: 1, text: `${seatName(h, h.me)}: populate — choose a creature token to copy`, ask: askKey('populate') });
           if (a === undefined) return h.manual('populate: choose a creature token you control and copy it');
           pick = (a as string[]).find((x) => tokens.includes(x)) ?? tokens[0];
         }
@@ -255,7 +256,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (!armies.length) { army = h.mintTokens(seat, armyTokenDef(type), 1)[0]; armiesMade.set(h.out, [...made, { seat, iid: army, type }]); }
         else if (armies.length === 1) army = armies[0];
         else {
-          const a = h.ask({ kind: 'choose_objects', seat, among: armies, min: 1, max: 1, text: `${seatName(h, seat)}: amass — choose an Army` });
+          const a = h.ask({ kind: 'choose_objects', seat, among: armies, min: 1, max: 1, text: `${seatName(h, seat)}: amass — choose an Army`, ask: askKey('amassArmy') });
           if (a === undefined) { h.manual(`amass ${type}s ${times}: put the counters on an Army you control`); continue; }
           army = (a as string[]).find((x) => armies.includes(x)) ?? armies[0];
         }
@@ -338,7 +339,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         for (const seat of who) for (let k = 0; k < (times ?? 1); k++) {
           const hand = h.cardsIn(seat, 'hand');
           if (!hand.length) break;
-          const a = hand.length === 1 ? hand : h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: manifest a card from your hand${(times ?? 1) > 1 ? ` (${k + 1} of ${times})` : ''} (it enters face down as a 2/2 creature)` });
+          const a = hand.length === 1 ? hand : h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: manifest a card from your hand${(times ?? 1) > 1 ? ` (${k + 1} of ${times})` : ''} (it enters face down as a 2/2 creature)`, ask: askKey((times ?? 1) > 1 ? 'manifestHandOf' : 'manifestHand', (times ?? 1) > 1 ? { k: k + 1, of: times ?? 1 } : undefined) });
           if (a === undefined) { h.manual('manifest a card from your hand: put it onto the battlefield face down'); break; }
           const pick = (a as string[]).find((x) => hand.includes(x)) ?? hand[0];
           h.out.tableEvents.push({ type: 'move', seat, iids: [pick], to: 'battlefield', faceDown: true });
@@ -399,7 +400,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         if (!mine.length) continue;
         let pick = mine[0];
         if (mine.length > 1) {
-          const a = h.ask({ kind: 'choose_objects', seat, among: mine, min: 1, max: 1, text: `${seatName(h, seat)}: blight ${times} — put ${times} -1/-1 counter${times === 1 ? '' : 's'} on a creature you control` });
+          const a = h.ask({ kind: 'choose_objects', seat, among: mine, min: 1, max: 1, text: `${seatName(h, seat)}: blight ${times} — put ${times} -1/-1 counter${times === 1 ? '' : 's'} on a creature you control`, ask: askKey('blight', { n: times }) });
           if (a === undefined) { h.manual(`${seatName(h, seat)} blights ${times}: -1/-1 counters on a creature they control`); continue; }
           pick = (a as string[]).find((x) => mine.includes(x)) ?? mine[0];
         }
@@ -429,7 +430,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
       h.moveEach(exiled, 'exile');
       if (hit) {
         const a = h.ask({ kind: 'choose_objects', seat: h.me, among: [hit], min: 0, max: 1, none: 'Put it into your hand',
-          text: `${seatName(h, h.me)}: discover ${times} found ${nameOf(h, hit)}: cast it without paying its mana cost? (Otherwise it goes to your hand.)` });
+          text: `${seatName(h, h.me)}: discover ${times} found ${nameOf(h, hit)}: cast it without paying its mana cost? (Otherwise it goes to your hand.)`, ask: askKey('discover', { x: times, card: nameOf(h, hit) }) });
         if (a === undefined) return h.manual(`discover ${times}: cast ${nameOf(h, hit)} without paying its mana cost, or put it into your hand; the other exiled cards go to the bottom in a random order`);
         if ((a as string[]).includes(hit)) (h.out.casts ??= []).push({ seat: h.me, iid: hit, info: { free: true, from: 'exile' }, otherwise: 'hand', mvMax: times });
         else h.moveEach([hit], 'hand');
@@ -452,7 +453,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
           if (!hand.length) continue;
           let gone = hand[0];
           if (hand.length > 1) {
-            const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: recruit — discard a card (a nonland card makes a 1/1 Human Soldier)` });
+            const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: 1, max: 1, text: `${seatName(h, seat)}: recruit — discard a card (a nonland card makes a 1/1 Human Soldier)`, ask: askKey('recruit') });
             if (a === undefined) { h.manual(`${seatName(h, seat)} recruits: discard a card; if it's a nonland card, create a 1/1 white Human Soldier`); continue; }
             gone = (a as string[]).find((x) => hand.includes(x)) ?? hand[0];
           }
@@ -475,7 +476,7 @@ export function keywordAction(e: KeywordEffect, i: number, h: KeywordHelpers): v
         const lowest = mine.filter((x) => tough(x) === least);
         let pick = lowest[0];
         if (lowest.length > 1) {
-          const a = h.ask({ kind: 'choose_objects', seat, among: lowest, min: 1, max: 1, text: `${seatName(h, seat)}: bolster ${times} — which of your creatures with the least toughness?` });
+          const a = h.ask({ kind: 'choose_objects', seat, among: lowest, min: 1, max: 1, text: `${seatName(h, seat)}: bolster ${times} — which of your creatures with the least toughness?`, ask: askKey('bolster', { x: times }) });
           if (a === undefined) { h.manual(`bolster ${times}: counters on your creature with the least toughness`); continue; }
           pick = (a as string[]).find((x) => lowest.includes(x)) ?? lowest[0];
         }
@@ -592,7 +593,7 @@ function proliferate(h: KeywordHelpers) {
   const among = [...permanents, ...poisoned];
   h.keywordEvent(h.me, 'proliferate');
   if (!among.length) return;
-  const a = h.ask({ kind: 'choose_objects', seat: h.me, among, min: 0, max: among.length, text: `${seatName(h, h.me)}: proliferate — choose any number of permanents and players with counters` });
+  const a = h.ask({ kind: 'choose_objects', seat: h.me, among, min: 0, max: among.length, text: `${seatName(h, h.me)}: proliferate — choose any number of permanents and players with counters`, ask: askKey('proliferate') });
   if (a === undefined) return h.manual('proliferate: choose permanents and players with counters; each gets one more of each kind');
   for (const x of a as string[]) {
     if (!among.includes(x)) continue;
@@ -615,7 +616,7 @@ function connive(h: KeywordHelpers, iid: string, n: number) {
   let gone: string[];
   if (hand.length <= n) gone = hand;
   else {
-    const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, text: `${seatName(h, seat)}: connive — discard ${n}` });
+    const a = h.ask({ kind: 'choose_objects', seat, among: hand, min: n, max: n, text: `${seatName(h, seat)}: connive — discard ${n}`, ask: askKey('connive', { n }) });
     if (a === undefined) {
       h.manual(`${seatName(h, seat)} connives: discard ${n}, then put a +1/+1 counter on ${nameOf(h, iid)} for each nonland card discarded`);
       h.keywordEvent(seat, 'connive', iid);
@@ -641,7 +642,7 @@ function explore(h: KeywordHelpers, iid: string) {
     // Nothing revealed (empty library) counts as "not a land" (701.44a).
     if (onField()) h.out.tableEvents.push({ type: 'counter', seat, iid, kind: '+1/+1', delta: 1 });
     if (top) {
-      const a = h.ask({ kind: 'may', seat, text: `${seatName(h, seat)}: explore — put ${nameOf(h, top)} into your graveyard?` });
+      const a = h.ask({ kind: 'may', seat, text: `${seatName(h, seat)}: explore — put ${nameOf(h, top)} into your graveyard?`, ask: askKey('explore', { card: nameOf(h, top) }) });
       if (a === undefined) h.manual(`explore: you may put ${nameOf(h, top)} into your graveyard`);
       else if (a) { h.moveEach([top], 'graveyard'); h.library[seat] = h.library[seat].slice(1); }
     }
@@ -664,7 +665,7 @@ function venture(h: KeywordHelpers, seat: SeatId, undercity: boolean) {
     if (!room) return h.manual(`venture: move on in ${at.name} by hand`);
     let next = room.leadsTo[0];
     if (room.leadsTo.length > 1) {
-      const a = h.ask({ kind: 'choose_option', seat, options: room.leadsTo, text: `${seatName(h, seat)}: venture — which room next in ${at.name}?` });
+      const a = h.ask({ kind: 'choose_option', seat, options: room.leadsTo, text: `${seatName(h, seat)}: venture — which room next in ${at.name}?`, ask: askKey('ventureRoom', { dungeon: at.name }) });
       if (a === undefined) return h.manual(`venture: choose the next room of ${at.name} (${room.leadsTo.join(' or ')})`);
       next = room.leadsTo[a as number] ?? next;
     }
@@ -675,7 +676,7 @@ function venture(h: KeywordHelpers, seat: SeatId, undercity: boolean) {
   const choices = dungeons.filter((d) => (undercity ? d.undercityOnly : !d.undercityOnly));
   let pick = choices[0];
   if (choices.length > 1) {
-    const a = h.ask({ kind: 'choose_option', seat, options: choices.map((d) => d.name), text: `${seatName(h, seat)}: venture — choose a dungeon` });
+    const a = h.ask({ kind: 'choose_option', seat, options: choices.map((d) => d.name), text: `${seatName(h, seat)}: venture — choose a dungeon`, ask: askKey('ventureDungeon') });
     if (a === undefined) return h.manual(`venture: choose a dungeon (${choices.map((d) => d.name).join(', ')}) and enter its first room`);
     pick = choices[a as number] ?? pick;
   }
@@ -687,7 +688,7 @@ function manifest(h: KeywordHelpers, seat: SeatId, dread: boolean, as: 'manifest
   if (!top.length) { if (dread) h.keywordEvent(seat, 'manifest dread'); return; } // 701.62b: done, even with nothing to do
   let pick = top[0];
   if (dread && top.length > 1) {
-    const a = h.ask({ kind: 'choose_objects', seat, among: top, min: 1, max: 1, text: `${seatName(h, seat)}: manifest dread — choose the card to manifest (the other goes to your graveyard)` });
+    const a = h.ask({ kind: 'choose_objects', seat, among: top, min: 1, max: 1, text: `${seatName(h, seat)}: manifest dread — choose the card to manifest (the other goes to your graveyard)`, ask: askKey('manifestDread') });
     if (a === undefined) return h.manual('manifest dread: look at the top two cards, put one onto the battlefield face down as a 2/2 creature and the other into your graveyard');
     pick = (a as string[]).find((x) => top.includes(x)) ?? top[0];
   }

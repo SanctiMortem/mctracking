@@ -48,7 +48,7 @@ import { LinkedCards } from './LinkedCards';
 import { seesFace } from './linked';
 import { attackOnMe } from './attackOnMe';
 import { creatureNow, type CreatureNow, creatureWords, isLandNow, stateWords } from './creatureNow';
-import { costInWords, optionWords } from './askData';
+import { type Ask, costInWords, doingWords, optionWords } from './askData';
 import { askKind, askSub, askWords, plainWords } from './askWords';
 import { nextStepSub, stepName } from './steps';
 
@@ -680,18 +680,19 @@ export function payTitle(q: PayQuestion): string {
     if (s?.do === 'draw') return tw(n === 1 ? 'resolvePay.toDraw' : 'resolvePay.toDrawMany', { cost, n });
     if (s?.do === 'cast') return tw('resolvePay.toCast', { cost, name });
     if (s?.do === 'token') return tw('resolvePay.toToken', { cost, name });
-    return tw('resolvePay.to', { cost, words: b.words });
+    const does = b.data && doingWords(b.data);
+    return does ? tw('resolvePay.toDo', { cost, words: does }) : tw('resolvePay.to', { cost, words: b.words });
   }
   if (s?.do === 'draw') return tw(n === 1 ? 'resolvePay.orDraw' : 'resolvePay.orDrawMany', { cost, n });
   if (s?.do === 'token') return s.by ? tw('resolvePay.orTheirToken', { cost, name, by: s.by }) : tw('resolvePay.orToken', { cost, name });
   if (s?.do === 'countered') return tw('resolvePay.orCountered', { cost, name });
   if (s?.do === 'sacrificed') return tw('resolvePay.orSacrificed', { cost, name });
   if (s?.do === 'lose_life') return tw('resolvePay.orLoseLife', { cost, n });
-  return tw('resolvePay.or', { cost, words: b.words });
+  return tw('resolvePay.or', { cost, words: (b.data && doingWords(b.data)) || b.words });
 }
 
 /** A question's line wherever it is drawn (its sheet, the call bar, the plain answers): one asking for mana says what the payment is for. */
-const questionTitle = (q: Question | undefined, text: string, me?: string) => (q?.kind === 'pay' && q.mana ? payTitle(q) : askWords(q?.text ?? text, me));
+const questionTitle = (q: Question | undefined, text: string, me?: string, ask?: Ask) => (q?.kind === 'pay' && q.mana ? payTitle(q) : askWords(q?.text ?? text, me, q ? q.ask : ask));
 
 /**
  * A cost asked for while a spell or ability resolves (118.12), inside the question: tap the sources (floating mana is
@@ -1291,11 +1292,11 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
       {ctx.sourceIid ? <Text style={styles.hint}>{tw('ask.see', { name: ctx.source })}</Text> : null}
     </Pressable>
   ) : null;
-  if (visible && lost) return <PlainAnswers state={state} q={q} text={questionTitle(q, pending.text, me)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
+  if (visible && lost) return <PlainAnswers state={state} q={q} text={questionTitle(q, pending.text, me, pending.ask)} about={about} answer={answer} cancel={cancel} replay={pending.kind === 'replay'} onSee={(iid) => rules.showPeek({ iid })} onAside={() => rules.showPrompt(false)} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} />;
   // Waiting on this phone with nothing to ask (no question reached it): never a dead end, it can be dropped.
   if (!q) {
     return (
-      <Panel key={rules.promptNonce} minimise visible={visible} title={pending.text ? askWords(pending.text, me) : tw('ask.waiting')} subtitle={tw('ask.nothing')} onClose={() => rules.showPrompt(false)}>
+      <Panel key={rules.promptNonce} minimise visible={visible} title={pending.text ? askWords(pending.text, me, pending.ask) : tw('ask.waiting')} subtitle={tw('ask.nothing')} onClose={() => rules.showPrompt(false)}>
         {about}
         <Row guard label={tw('ask.byHand')} hint={tw('ask.byHandHint')} onPress={cancel} />
       </Panel>
@@ -1350,7 +1351,7 @@ function plainOptions(state: TableState, q: Question | undefined): PlainOption[]
     // A-15: kicker, ward, "pay or …": the same two answers as the sheet.
     // (With mana to pay, yes lets the engine pick the sources.)
     case 'pay': return [{ label: payWords(q.costs), answer: true }, { label: tw('ask.dontPay'), answer: false }];
-    case 'choose_option': return q.options.map((o, i) => ({ label: o, answer: i }));
+    case 'choose_option': return q.options.map((o, i) => ({ label: optionWords(o, q.optionAsks?.[i]), answer: i }));
     case 'choose_objects': return [
       ...(q.min <= 1 && q.max >= 1 ? q.among.map((id) => ({ label: name(id), answer: [id] as string[], ...(player(id) || !state.cards[id] ? {} : { iid: id }) })) : []),
       ...(q.min === 0 ? [{ label: 'None', answer: [] as string[] }] : []),
@@ -1456,7 +1457,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     case 'pay':
       return (<><Row primary label={payWords(q.costs)} onPress={() => answer(true)} /><Row label={tw('ask.dontPay')} onPress={() => answer(false)} /></>);
     case 'choose_option':
-      return <OptionList options={q.options} state={state} answer={answer} />;
+      return <OptionList options={q.options} asks={q.optionAsks} state={state} answer={answer} />;
     case 'roll':
       return <RollBody sides={q.sides} then={q.then} answer={answer} />;
     case 'choose_modes': {
@@ -1603,7 +1604,7 @@ export function orderedOptions(options: string[], state: TableState, search: str
 }
 
 /** "Choose one": plain rows; a long list (creature types) gets a search box, the types in your own deck first, and scrolls. */
-export function OptionList({ options, state, answer }: { options: string[]; state: TableState; answer: (a: Answer) => void }) {
+export function OptionList({ options, asks, state, answer }: { options: string[]; /** The same as data, where the engine sent it. */ asks?: (Ask | null)[]; state: TableState; answer: (a: Answer) => void }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const [search, setSearch] = useState('');
@@ -1616,7 +1617,7 @@ export function OptionList({ options, state, answer }: { options: string[]; stat
         <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={`Search ${options.length} options`} placeholderTextColor={theme.colors.text.muted}
           autoCorrect={false} autoCapitalize="none" accessibilityLabel="Search the options" testID="option-search" />
       ) : null}
-      {shown.map((o) => <Row key={`${o.index}`} label={optionWords(o.option)} hint={long && o.mine ? 'in your deck' : undefined} onPress={() => answer(o.index)} />)}
+      {shown.map((o) => <Row key={`${o.index}`} label={optionWords(o.option, asks?.[o.index])} hint={long && o.mine ? 'in your deck' : undefined} onPress={() => answer(o.index)} />)}
       {long && !list.length ? <Text style={styles.hint}>Nothing matches. Check the spelling.</Text> : null}
       {long && list.length > shown.length ? <Text style={styles.hint}>{`${list.length - shown.length} more: type to find one`}</Text> : null}
     </>
