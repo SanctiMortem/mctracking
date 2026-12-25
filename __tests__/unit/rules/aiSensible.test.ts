@@ -967,3 +967,64 @@ describe('The decision log: what the computer weighed', () => {
     expect(r.text).toBeNull();
   });
 });
+
+describe('PC-62: ninjutsu, the swap weighed for what it gives and gives up', () => {
+  const nin = (name: string, more: Ability[] = [], cost = '{G}') => rec(name, [act([{ kind: 'mana', mana: cost }], [], { zone: 'hand', keyword: 'ninjutsu' } as never), ...more]);
+  const onHit = (what: ObjectSpec, effects: Effect[]): Ability => ({ kind: 'triggered', event: { on: 'deals_combat_damage_to_player', what }, effects } as Ability);
+  const draw = (n: number): Effect[] => [{ kind: 'draw', who: 'you', amount: n }];
+  const extra: Record<string, CardSpec> = {
+    Whelp: ['Creature — Dragon', 'Flying', ['5', '5'], 0, ''], Sneak: ['Creature — Rogue', 'Flying', ['1', '1'], 1, '{G}'],
+    Shade: ['Creature — Human Ninja', '', ['2', '2'], 4, '{3}{G}'], 'Great Shade': ['Creature — Human Ninja', '', ['2', '2'], 4, '{3}{G}'],
+    Warlord: ['Legendary Creature — Goblin', '', ['3', '4'], 4, '{3}{G}'],
+  };
+  const recs = {
+    Shade: nin('Shade', [onHit({ quantifier: 'this' }, draw(1))]), 'Great Shade': nin('Great Shade', [onHit({ quantifier: 'this' }, draw(3))]),
+    // Whenever one or more creatures you control that entered this turn deal combat damage to a player, create a 5/5 token with flying.
+    Warlord: rec('Warlord', [onHit({ quantifier: 'one_or_more', types: ['creature'], controller: 'you', enteredThisTurn: true } as ObjectSpec, [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'Whelp', power: '5', toughness: '5', colors: ['red'], types: ['creature', 'Dragon'], keywords: ['flying'] } } as Effect])]),
+  };
+  const at = (hand: string[], field: string[], theirs: string[] = []) => {
+    const g = scene(hand, field, theirs, extra, recs);
+    g.t = { ...g.t, cards: Object.fromEntries(Object.entries(g.t.cards).map(([k, c]) => [k, g.field('Whelp').includes(k) ? { ...c, isToken: true } : c])) };
+    return g;
+  };
+  /** Attack with `who`, nobody blocks, and the computer's decision after blocks. */
+  const swap = (g: LiveTable, who: string[]) => {
+    toAttack(g);
+    g.act({ kind: 'answer', seat: 0, answer: who.map((n) => g.field(n)[0]) });
+    for (let i = 0; i < 20 && !(g.t.step === 'declare_blockers' && g.snap.stack.priority === 0 && !g.snap.pending); i++) g.act(g.snap.pending ? { kind: 'answer', seat: g.snap.pending.seat, answer: [] } : { kind: 'pass', seat: g.snap.stack.priority! });
+    const p = ai(g);
+    const a = decide(g, p);
+    return { a, p, ninja: a?.kind === 'activate' };
+  };
+  it('a 5/5 token isn\'t given up for a 2/2 that draws a card, and the reason is in the log', () => {
+    const r = swap(at(['Shade'], ['Forest', 'Whelp']), ['Whelp']);
+    expect(r.a?.kind).toBe('pass');
+    expect(r.p.considered).toContainEqual({ what: 'ninjutsu Shade', value: expect.any(Number), why: 'giving up Whelp costs more than it brings' });
+  });
+  it('it is for a trigger worth more than the token, with a permanent that rewards creatures that just entered, and when lethal', () => {
+    expect(swap(at(['Great Shade'], ['Forest', 'Whelp']), ['Whelp']).ninja).toBe(true);
+    expect(swap(at(['Shade'], ['Forest', 'Whelp', 'Warlord']), ['Whelp']).ninja).toBe(true);
+    const more = { ...recs, Shade: nin('Shade', []) }, big = { ...extra, Shade: ['Creature — Human Ninja', '', ['6', '1'], 4, '{3}{G}'] as CardSpec };
+    for (const [life, yes] of [[6, true], [40, false]] as const) {
+      const g = withLife(scene(['Shade'], ['Forest', 'Whelp'], [], big, more), 1, life);
+      g.t = { ...g.t, cards: { ...g.t.cards, [g.field('Whelp')[0]]: { ...g.t.cards[g.field('Whelp')[0]], isToken: true } } };
+      expect([life, swap(g, ['Whelp']).ninja]).toEqual([life, yes]);
+    }
+  });
+  it('a lethal attack is not undone', () => {
+    expect(swap(withLife(at(['Great Shade'], ['Forest', 'Whelp']), 1, 5), ['Whelp']).ninja).toBe(false);
+  });
+  it('the small attacker goes back, not the token', () => {
+    const g = at(['Shade'], ['Forest', 'Whelp', 'Sneak']);
+    const r = swap(g, ['Whelp', 'Sneak']);
+    expect(r.p.why).toBe('ninjutsu: Shade in for Sneak');
+  });
+  it('main 1 keeps the mana for it: a spell beside it is cast, one in its place waits for main 2, a far bigger one doesn\'t', () => {
+    const say = (hand: string[], forests: number, field = ['Sneak'], theirs: string[] = ['Pup']) => { const g = at(hand, [...Array(forests).fill('Forest'), ...field], theirs); const p = ai(g); const a = decide(g, p); return a?.kind === 'cast' ? p.why : `${a?.kind}: ${p.considered.find((x) => /main 2/.test(x.why ?? ''))?.what}`; };
+    expect(say(['Shade', 'Pup'], 2)).toBe('pass: cast Pup');
+    expect(say(['Shade', 'Pup'], 3)).toMatch(/^cast Pup/);
+    expect(say(['Shade', 'Colossus'], 7)).toMatch(/^cast Colossus/);
+    // Nothing that gets through: nothing to keep it for.
+    expect(say(['Shade', 'Pup'], 2, ['Pup'], ['Colossus'])).toMatch(/^cast Pup/);
+  });
+});

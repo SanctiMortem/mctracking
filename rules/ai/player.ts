@@ -127,6 +127,9 @@ export interface AiOptions {
 }
 
 
+/** The ninjutsu main 1 keeps mana for: the card, the sources to leave untapped, what the swap brings and costs. */
+interface NinjaPlan { iid: string; keep: string[]; gain: number; cost: number }
+
 /** "Search for a card …; this becomes a copy of that card" (Scion of the Ur-Dragon): a search followed by a copy of what was found. */
 export function copiesFound(effects: unknown): boolean {
   const j = JSON.stringify(effects ?? []);
@@ -519,7 +522,9 @@ export class AiPlayer implements Opponent {
     this.notes = new Map(this.memo?.view === view ? this.memo.cast?.notes : undefined);
     this.notedOn = view;
     this.picked = null;
+    this.keepBack = new Set();
     const act = this.decideNow(view);
+    this.keepBack = new Set();
     if (act) {
       const key = act.kind === 'answer' ? `pick:${Array.isArray(act.answer) ? String(act.answer[0]) : ''}` : refusalKey(act);
       const what = act.kind === 'answer' ? 'answer' : act.kind === 'cast' ? `cast ${this.nameOf(view, act.iid)}` : act.kind === 'activate' ? `activate ${this.nameOf(view, act.iid)}`
@@ -588,6 +593,10 @@ export class AiPlayer implements Opponent {
     // 2. Abilities of lands and other noncreature permanents (fetch lands first: mana before spells). A permanent
     //    that taps for mana keeps its other {T} abilities (Oran-Rief's counters) for step 5: its mana may be wanted
     //    for a spell first; once nothing is left to cast, step 5 uses them (main 1 or main 2).
+    // (With a Ninja to bring in during combat, the mana for it is left alone until main 2.)
+    const nj = view.step === 'main1' ? this.ninjaPlan(view, chars) : null;
+    const base = nj?.keep ?? [];
+    this.keepBack = new Set(base);
     const early = this.activations(view, s, chars, false, 'noncreature', true);
     if (early) return early;
     // (A land whose attack, once it is a creature, makes this combat lethal comes before any spell.)
@@ -596,17 +605,17 @@ export class AiPlayer implements Opponent {
       try {
         const anim = this.activations(view, s, chars, false, 'lethal');
         if (anim) return anim;
-      } finally { this.keepBack = new Set(); }
+      } finally { this.keepBack = new Set(base); }
     }
     // 3. The best spell it can pay for; 4. with none, Equipment, before combat.
-    const cast = this.bestCast(view, s, chars);
+    const cast = nj ? this.castBeside(view, s, chars, nj) : this.bestCast(view, s, chars);
     // (With an attack to pay for, "creatures can't attack you unless …", a spell it can't afford besides waits for main 2.)
     if (cast && view.step === 'main1' && this.keepManaToAttack(view, chars, cast)) return null;
-    if (cast) { this.lastWhy = this.memoFor(view).cast!.why; return cast; }
+    if (cast) { if (!nj) this.lastWhy = this.memoFor(view).cast!.why; return cast; }
     const eq = this.activations(view, s, chars, true);
     if (eq) return eq;
     // From here on mana goes to abilities: a land that is a creature and can attack isn't tapped for them before combat.
-    this.keepBack = new Set(view.step === 'main1' ? this.myCreatures(view, chars).filter((i) => landCard(view, i) && this.attackReady(view, chars, i)) : []);
+    this.keepBack = new Set(view.step === 'main1' ? [...base, ...this.myCreatures(view, chars).filter((i) => landCard(view, i) && this.attackReady(view, chars, i))] : []);
     try { return this.afterCasting(view, s, chars); } finally { this.keepBack = new Set(); }
   }
 
@@ -629,53 +638,162 @@ export class AiPlayer implements Opponent {
 
   /**
    * Ninjutsu (702.49a): with an unblocked attacker of its own, the computer swaps in a Ninja from its hand (or a
-   * commander ninjutsu card from the command zone) when it can pay for it and the Ninja is worth more in this combat:
-   * more power, or a combat-damage trigger of its own. It returns its least valuable unblocked attacker, never a
-   * commander and never a token worth keeping. Once per card and turn (the activation cap stops loops).
+   * commander ninjutsu card from the command zone) when it can pay for it and the swap is worth it (`swapGain`), for the
+   * attacker it does best without; never a commander. Once per card and turn (the activation cap stops loops).
    */
   private ninjaBack: string | null = null;
   private ninjutsu(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
     const combat = s.overlay.combat;
     const me = view.players[this.seat];
     if (!combat || !me) return null;
-    const unblocked = combat.attackers.filter((a) => !a.blocked && view.cards[a.iid]?.controller === this.seat && me.zones.battlefield.includes(a.iid) && !view.cards[a.iid].commander);
-    if (!unblocked.length) return null;
+    // Combat damage is about to be (or was just) dealt: a Ninja that comes in after the regular damage deals none.
+    if (view.step === 'combat_damage' && !(combat.damageSteps === 1 && combat.struckFirst.length)) return null;
+    const unblocked = combat.attackers.filter((a) => !a.blocked && view.cards[a.iid]?.controller === this.seat && me.zones.battlefield.includes(a.iid));
+    if (!unblocked.some((a) => !view.cards[a.iid].commander)) return null;
     const ev = this.ev(view);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
-    const power = (iid: string) => chars(iid)?.power ?? 0;
-    const keep = (iid: string) => this.value(view, chars, iid) + (view.cards[iid].isToken && power(iid) >= 3 ? 4 : 0);
-    const back = [...unblocked].sort((a, b) => keep(a.iid) - keep(b.iid))[0];
-    let best: { action: RulesAction; gain: number; name: string } | null = null;
-    for (const zone of ['hand', 'command'] as const) {
-      for (const iid of me.zones[zone]) {
-        const c = view.cards[iid];
-        if (!c) continue;
-        const b = this.bOf(view, iid);
-        const abilities = b?.faces[0]?.abilities ?? [];
-        const index = abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && (a.zone ?? 'hand') === zone);
-        const a = abilities[index];
-        if (!a || a.kind !== 'activated') continue;
-        const key = `act:${iid}:${index}`;
-        if (this.activated.has(key) || this.refused.has(key)) continue;
-        if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: 0 })) continue;
-        const mana = a.costs.filter((x): x is Extract<typeof x, { kind: 'mana' }> => x.kind === 'mana').map((x) => x.mana).join('');
-        const pay = this.payForAbility(view, iid, mana);
-        if (pay === null) continue;
-        const def = view.defs[c.defId];
-        const ninjaPower = Number(def?.power) || 0;
-        const onHit = abilities.some((x) => x.kind === 'triggered' && (x.event as { on?: string }).on === 'deals_combat_damage_to_player');
-        // Combat damage is about to be (or was just) dealt: a Ninja that comes in after the regular damage deals none.
-        if (view.step === 'combat_damage' && !(combat.damageSteps === 1 && combat.struckFirst.length)) continue;
-        const gain = ninjaPower - power(back.iid) + (onHit ? 3 : 0) + (zone === 'command' ? 1 : 0);
-        if (gain <= 0) continue;
-        if (!best || gain > best.gain) best = { action: { kind: 'activate', seat: this.seat, iid, index, face: 0, ...(pay !== 'none' ? { pay } : {}) }, gain, name: def?.name ?? 'a Ninja' };
+    let best: { action: RulesAction & { kind: 'activate' }; gain: number; name: string; back: string } | null = null;
+    for (const { iid, index, mana } of this.ninjas(view)) {
+      const key = `act:${iid}:${index}`;
+      if (this.activated.has(key) || this.refused.has(key)) continue;
+      if (timingProblem(ev, timing, this.behaviourOf, this.seat, iid, { kind: 'activate', index, face: 0 })) continue;
+      const swaps = unblocked.filter((a) => !view.cards[a.iid].commander).map((a) => {
+        const same = unblocked.filter((x) => x.defender === a.defender && !x.planeswalker).map((x) => x.iid);
+        return { back: a.iid, gain: this.swapGain(view, chars, iid, a.iid, same, a.planeswalker ? null : a.defender) };
+      }).sort((x, y) => y.gain - x.gain);
+      const pay = this.payForAbility(view, iid, mana);
+      const top = swaps[0];
+      this.note(key, 'ninjutsu', iid, pay === null ? "can't pay" : top.gain <= 1 ? `giving up ${this.nameOf(view, top.back)} costs more than it brings` : `in for ${this.nameOf(view, top.back)}`, pay === null ? undefined : top.gain);
+      if (pay === null || top.gain <= 1) continue;
+      if (!best || top.gain > best.gain) best = { action: { kind: 'activate', seat: this.seat, iid, index, face: 0, ...(pay !== 'none' ? { pay } : {}) }, gain: top.gain, name: this.nameOf(view, iid), back: top.back };
+    }
+    if (!best) return null;
+    this.activated.add(`act:${best.action.iid}:${best.action.index}`);
+    this.ninjaBack = best.back;
+    this.lastWhy = `ninjutsu: ${best.name} in for ${this.nameOf(view, best.back)}`;
+    return best.action;
+  }
+
+  /** Its cards with ninjutsu where it works from (the hand; the command zone for commander ninjutsu), and what it costs. */
+  private ninjas(view: TableState): { iid: string; index: number; mana: string }[] {
+    const me = view.players[this.seat];
+    return (['hand', 'command'] as const).flatMap((zone) => me.zones[zone].flatMap((iid) => {
+      if (!view.cards[iid]) return [];
+      const abilities = this.bOf(view, iid)?.faces[0]?.abilities ?? [];
+      const index = abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'ninjutsu' && (a.zone ?? 'hand') === zone);
+      const a = abilities[index];
+      return a?.kind === 'activated' ? [{ iid, index, mana: a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('') }] : [];
+    }));
+  }
+
+  /**
+   * What swapping `ninja` in for the unblocked attacker `back` brings, on the scale of worth.ts: the damage more or less,
+   * the combat-damage triggers it gains or loses (its own, the returned creature's, and those of its other permanents:
+   * "creatures that entered this turn", "a Ninja you control"), part of the Ninja's body, less what is given up: a token
+   * for good, a card only its recast (its enters trigger comes again). A swap that is lethal is worth everything, one
+   * that undoes a lethal attack nothing. `unblocked`: all that will hit `defender` (null: a planeswalker, no triggers).
+   */
+  private swapGain(view: TableState, chars: CharsOf, ninja: string, back: string, unblocked: string[], defender: SeatId | null): number {
+    const def = view.defs[view.cards[ninja].defId];
+    let from: string | null = null;
+    let power = Number(def?.power) || 0, tough = Number(def?.toughness) || 0;
+    const own = this.bOf(view, ninja)?.faces[0]?.abilities ?? [];
+    // "You may have this enter as a copy of a creature": the best one there (the one returned is gone by then).
+    if (own.some((a) => a.kind === 'replacement' && a.effect.kind === 'enters_as_copy')) {
+      from = view.players.flatMap((p) => p.zones.battlefield).filter((i) => i !== back && this.isCreature(chars, i) && !(/\bLegendary\b/.test(chars(i)?.typeLine ?? '') && view.cards[i].controller === this.seat))
+        .sort((a, b) => this.P(chars, b) + this.T(chars, b) - this.P(chars, a) - this.T(chars, a))[0] ?? null;
+      if (from) { power = this.P(chars, from); tough = this.T(chars, from); }
+    }
+    const P = (i: string) => (i === ninja ? power : this.P(chars, i));
+    const after = [...unblocked.filter((i) => i !== back), ninja];
+    let gain = 0.5 * (power - P(back)) + 0.25 * (power + tough);
+    if (defender !== null) {
+      const life = view.players[defender]?.life ?? 99;
+      const hit = (who: string[]) => who.reduce((n, i) => n + Math.max(0, P(i)), 0);
+      if (hit(unblocked) >= life) return hit(after) >= life ? 0 : -100;
+      if (hit(after) >= life) return 100;
+      gain += this.hitTriggers(view, chars, after, ninja, from, back) - this.hitTriggers(view, chars, unblocked, null, null);
+    }
+    const c = view.cards[back];
+    if (c.isToken) return gain - 0.7 * (this.P(chars, back) + this.T(chars, back));
+    const enters = (this.bOf(view, back)?.faces[c.faceIndex]?.abilities ?? []).filter((a) => a.kind === 'triggered' && a.event.on === 'enters' && (a.event as { what?: ObjectSpec }).what?.quantifier === 'this');
+    const again = enters.reduce((n, a) => n + (a.kind === 'triggered' ? Math.max(0, Math.min(3, worthOf(a.effects, this.wctx(view, back)))) : 0), 0);
+    return gain - 0.5 * (view.defs[c.defId]?.manaValue ?? 0) + again;
+  }
+
+  /** What "deals combat damage to a player" triggers bring when these creatures connect (`ninja`: in hand now, entering this turn, as a copy of `from`). */
+  private hitTriggers(view: TableState, chars: CharsOf, hitters: string[], ninja: string | null, from: string | null, gone: string | null = null): number {
+    const fits = (spec: ObjectSpec, i: string, source: string): boolean => {
+      if (this.isCreature(chars, i) && this.P(chars, i) <= 0 && i !== ninja) return false;
+      if (spec.quantifier === 'this') return i === source;
+      if (spec.quantifier === 'equipped' || spec.quantifier === 'enchanted') return view.cards[source]?.attachedTo === i;
+      if (spec.controller === 'opponent' || spec.is) return false;
+      if (i !== ninja) { try { return fitting(spec, this.uctx(view, source)).includes(i); } catch { return false; } }
+      const line = `${(from && chars(from)?.typeLine) || view.defs[view.cards[i].defId]?.typeLine || ''} Ninja`.toLowerCase().split(/[^a-z'-]+/);
+      return (!spec.types?.length || spec.types.some((t) => line.includes(t.toLowerCase()))) && (!spec.subtypes?.length || spec.subtypes.some((t) => line.includes(t.toLowerCase()))) && !spec.hasKeyword;
+    };
+    let n = 0;
+    const sources = [...view.players[this.seat].zones.battlefield.filter((i) => i !== gone), ...(ninja ? [ninja] : [])];
+    for (const src of sources) {
+      const card = view.cards[src === ninja && from ? from : src];
+      for (const a of this.behaviourOf(card.defId)?.faces[card.faceIndex ?? 0]?.abilities ?? []) {
+        if (a.kind !== 'triggered' || a.event.on !== 'deals_combat_damage_to_player') continue;
+        const spec = (a.event as { what?: ObjectSpec }).what;
+        if (!spec) continue;
+        const times = hitters.filter((i) => fits(spec, i, src)).length;
+        if (!times) continue;
+        // (What it does to "that player" isn't known yet: at least 2. Several cards to play for free: each counts.)
+        const free = flat(a.effects).reduce((m, e) => m + (e.kind === 'impulse' && e.free && typeof e.amount === 'number' ? 3 * (e.amount - 1) : 0), 0);
+        n += Math.min(10, Math.max(2, worthOf(a.effects, this.wctx(view, src)) + free)) * (spec.quantifier === 'one_or_more' ? 1 : times);
       }
     }
-    if (!best || best.action.kind !== 'activate') return null;
-    this.activated.add(`act:${best.action.iid}:${best.action.index}`);
-    this.ninjaBack = back.iid;
-    this.lastWhy = `ninjutsu: ${best.name} in for ${this.nameOf(view, back.iid)}`;
-    return best.action;
+    return n;
+  }
+
+  /**
+   * Main 1 with a Ninja it can pay for and an attack in which one of its creatures will likely get through (nothing of
+   * theirs can block it, or they are two blockers short): the mana sources to leave untapped for the ninjutsu.
+   */
+  private ninjaPlan(view: TableState, chars: CharsOf): NinjaPlan | null {
+    const mine = this.myCreatures(view, chars).filter((i) => this.attackReady(view, chars, i));
+    if (!mine.length) return null;
+    const able = this.ninjas(view).flatMap((n) => { const pay = this.payForAbility(view, n.iid, n.mana); return pay === null ? [] : [{ ...n, keep: pay === 'none' ? [] : pay.sources.map((x) => x.iid) }]; });
+    if (!able.length) return null;
+    const was = { at: this.attackAt, why: this.lastWhy };
+    this.combatMaths(view);
+    const go = this.attackers(view, { kind: 'choose_objects', seat: this.seat, among: mine, min: 0, max: mine.length, text: '' }, chars);
+    const at = this.attackAt;
+    this.attackAt = was.at; this.lastWhy = was.why;
+    if (!go.length || at === null || at === undefined) return null;
+    const walls = this.opponentsCreatures(view, chars).filter((b) => view.cards[b].controller === at && !view.cards[b].tapped);
+    let through = go.filter((a) => !walls.some((b) => this.canBlock(chars, b, a)));
+    if (!through.length && go.length >= walls.length + 2) through = [...go].sort((a, b) => this.value(view, chars, a) - this.value(view, chars, b)).slice(0, 1);
+    let best: NinjaPlan | null = null;
+    for (const n of able) for (const back of through) {
+      if (view.cards[back].commander || n.keep.includes(back)) continue;
+      const gain = this.swapGain(view, chars, n.iid, back, through, at);
+      if (gain > 1 && (!best || gain > best.gain)) best = { iid: n.iid, keep: n.keep, gain, cost: costTotal(parseCost(n.mana)) };
+    }
+    return best;
+  }
+
+  /** The Ninja that comes in by ninjutsu this combat (a commander in the command zone too): not cast in main 1. */
+  private ninjaWaits: string | null = null;
+
+  /** The best spell that leaves the ninjutsu's mana alone; the best of all only when it is worth more than the swap and what it costs. */
+  private castBeside(view: TableState, s: RulesSnapshot, chars: CharsOf, nj: NinjaPlan): RulesAction | null {
+    this.keepBack = new Set();
+    const any = this.bestCast(view, s, chars);
+    const why = this.lastWhy;
+    this.keepBack = new Set(nj.keep);
+    if (!any) return null;
+    this.ninjaWaits = nj.iid;
+    let beside: RulesAction | null;
+    try { beside = this.findCast(view, s, chars); } finally { this.ninjaWaits = null; }
+    const mv = (a: RulesAction | null) => (a?.kind === 'cast' ? (view.defs[view.cards[a.iid].defId]?.manaValue ?? 0) + (view.cards[a.iid].commander ? 4 : 0) : 0);
+    if (any.kind === 'cast' && any.iid !== nj.iid && mv(any) - mv(beside) > nj.cost + nj.gain) { this.lastWhy = why; return any; }
+    if (any.kind === 'cast' && any.iid !== nj.iid && !(beside?.kind === 'cast' && beside.iid === any.iid)) this.notes.set(`cast:${any.iid}`, { verb: 'cast', iid: any.iid, why: 'waits for main 2: mana kept for ninjutsu' });
+    return beside;
   }
 
   /** A card with ninjutsu, and a creature of its own that can attack this turn (untapped, not summoning sick). */
@@ -1064,7 +1182,7 @@ export class AiPlayer implements Opponent {
       if (permanent && !this.canChampion(view, chars, iid, ours)) { no('nothing to champion'); continue; }
       if (permanent && this.skipThisTurn) { no('not developing this turn'); continue; }
       // A Ninja is kept for combat in main 1 while a creature of its own can attack (it comes in by ninjutsu instead).
-      if (view.step === 'main1' && me.zones.hand.includes(iid) && this.holdForNinjutsu(view, chars, iid, ours)) { no('held for ninjutsu'); continue; }
+      if (view.step === 'main1' && (iid === this.ninjaWaits || (me.zones.hand.includes(iid) && this.holdForNinjutsu(view, chars, iid, ours)))) { no('held for ninjutsu'); continue; }
       const inYard = yard.includes(iid);
       // Alternative costs: the ones that cast a card from the graveyard (the plain cost otherwise); with a plan,
       // also overload and dash where the plan says so (when it can pay, else the plain cost).
