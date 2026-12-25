@@ -111,6 +111,7 @@ import { validatePlan } from '../ai/plan';
 import { rngOf, type Opponent } from '../ai/types';
 import { charsFor } from '@/rules/engine/characteristics';
 import { attackChoices, blockChoices, combatDamageOf } from '@/rules/engine/combat';
+import { playerCant } from '@/rules/engine/restrictions';
 import { landsLeft, timingProblem } from '@/rules/engine/timing';
 import { costTotal, manaCostValue, parseCost, poolTotal } from '@/rules/engine/mana';
 import { tableRules } from '@/rules/engine/restrictions';
@@ -484,7 +485,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
     if (!ti.landPlayed) {
       const land = hand.find((i) => isLandDef(L, i));
       let left = 0;
-      try { left = landsLeft(ev, bO, ti.seat); } catch { left = 0; }
+      try { left = playerCant(ev, bO, ti.seat, ['play_lands']) ? 0 : landsLeft(ev, bO, ti.seat); } catch { left = 0; }
       if (land && left > 0) find('missed_land_drop', L, ti.seat, nameOf(L, land), `${hand.filter((i) => isLandDef(L, i)).length} land(s) in hand, ${left} land play(s) left, none played`);
     }
     const payable = (iid: string) => {

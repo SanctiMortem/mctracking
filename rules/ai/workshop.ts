@@ -3,7 +3,7 @@
  * token, moves an Equipment, turns a card up, takes a land, brings a commander back or untaps a land, each with what it is
  * worth now (engines.ts). The player (rules/ai/player.ts) chooses among them and its spells; nothing here changes anything.
  */
-import type { Ability, Cost, Effect } from '@/rules/behaviour/types';
+import type { Ability, Cost, Effect, ObjectSpec } from '@/rules/behaviour/types';
 import type { ManaSource } from '@/rules/engine/mana';
 import type { CharsOf } from '@/rules/engine/characteristics';
 import { LETHAL, type Fighter } from './combat';
@@ -27,6 +27,8 @@ export interface Play {
   /** What the cost gives up, and what the target or choice should be. */
   food?: string;
   aim?: string;
+  /** Equipment: what moving it does this turn (engines.ts); null: nothing yet. */
+  now?: 'death' | 'attack' | null;
 }
 
 /** What the player lends: its readings of the table. */
@@ -42,6 +44,13 @@ export interface Host extends EngineCx {
   /** Why these effects would do nothing good. */
   idle: (effects: Effect[], iid: string, costs?: readonly Cost[]) => string | null;
   sick: (iid: string) => boolean;
+  /** Its {T} abilities can't be used yet (sick, and nothing lets it use them all the same). */
+  cantTap: (iid: string) => boolean;
+  /** The engine refused it this turn. */
+  refused: (key: string) => boolean;
+  /** The card in hand it would miss least for a discard cost, and how much; and the mana value it can cast by next turn. */
+  discards: (what: ObjectSpec | undefined) => { iid: string; keep: number } | null;
+  wants: number;
   evades: (iid: string) => boolean;
   /** What a creature that entered this turn brings when it connects. */
   fresh: (iid: string) => number;
@@ -52,7 +61,7 @@ export interface Host extends EngineCx {
   name: (iid: string) => string;
   note: (key: string, verb: string, iid: string, why?: string, value?: number) => void;
   /** The best card this much more mana would let it cast, less what it can cast without; and the mana its abilities make. */
-  unlocks: (extra: ManaSource[]) => { name: string; gain: number } | null;
+  unlocks: (extra: ManaSource[], /** What is paid and tapped for that extra mana first. */ first?: { iid: string; mana: string }) => { name: string; gain: number } | null;
   makes: (iid: string, index: number, effects: Effect[]) => ManaSource | null;
   /** Its tapped lands' best mana, by land. */
   landMana: (iid: string) => ManaSource | null;
@@ -68,7 +77,7 @@ const only = (a: Activated, kinds: string[]) => a.costs.every((x) => kinds.inclu
 export function plays(h: Host): Play[] {
   const out: Play[] = [];
   const upCost = (i: string) => { const u = h.up(i); return u === null ? null : h.total(u); };
-  const usable = (iid: string, a: Activated) => !(taps(a) && (h.view.cards[iid]?.tapped || (isCreature(h, iid) && h.sick(iid))));
+  const usable = (iid: string, a: Activated) => !(taps(a) && (h.view.cards[iid]?.tapped || (isCreature(h, iid) && h.cantTap(iid))));
   for (const iid of h.mine) {
     const c = h.view.cards[iid];
     if (!c) continue;
@@ -94,7 +103,7 @@ export function plays(h: Host): Play[] {
         if (own && (c.attachedTo || !a.effects.some((e) => e.kind === 'attach'))) return;
         const best = bestWearer(h, iid, h.early, h.sick)[0];
         if (best && own) best.gain -= 0.6 * h.threat(iid) + swing(h, iid);
-        if (best) add({ worth: best.gain, why: `equip ${h.name(iid)} to ${h.name(best.iid)}`, aim: best.iid }, 0.1, 0.1);
+        if (best) add({ worth: best.gain, why: `equip ${h.name(iid)} to ${h.name(best.iid)}`, aim: best.iid, now: best.now }, 0.1, 0.1);
         return;
       }
       if (a.kind !== 'activated') return;
@@ -145,6 +154,13 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
       if (buys && own && buys.gain + food.net > 2) return { worth: food.net + buys.gain, why: `tap ${h.name(food.iid)}, then give it up to ${name} for the mana of ${buys.name}`, tap: { iid: food.iid, index: own.index } };
       return { worth: food.net + (buys && buys.gain + food.net > 2 ? buys.gain : 0), why: `give up ${h.name(food.iid)} to ${name}${buys ? ` for the mana of ${buys.name}` : ''}`, food: food.iid };
     }
+    // A copy to make: worth what that copy does (one that goes at the end of the turn, nothing after the attack but its entering).
+    const copy = /\{X\}/.test(manaCost(a)) ? undefined : copyWorth(h, iid, a);
+    if (copy !== undefined) {
+      const food = bestFood(h, { costs: a.costs, effects: [] }, iid, upCost);
+      if (food && copy && copy.iid !== food.iid && copy.worth > 0) return { worth: food.worth + copy.worth, why: `give up ${h.name(food.iid)} to ${name}: a copy of ${h.name(copy.iid)}`, food: food.iid, aim: copy.iid };
+      return food && food.net > 0 ? { worth: food.net, why: `give up ${h.name(food.iid)} to ${name}`, food: food.iid } : null;
+    }
     const idle = h.idle(a.effects, iid, a.costs);
     const food = bestFood(h, { costs: a.costs, effects: idle ? [] : a.effects }, iid, upCost);
     // (A land of theirs is worth what it does, not its cost: Dust Bowl, Wasteland.)
@@ -171,6 +187,16 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
     }
     return null;
   }
+  // A card in hand given up for another one, or for something else.
+  const thrown = a.costs.filter((x): x is Extract<Cost, { kind: 'discard' }> => x.kind === 'discard');
+  if (thrown.length === 1 && thrown[0].amount === 1 && thrown[0].what?.quantifier !== 'this' && only(a, ['mana', 'tap', 'discard']) && !/X/.test(manaCost(a))) {
+    const give = a.isManaAbility || boostOf(a.effects, { ...h, sourceIid: iid }) || h.idle(a.effects, iid, a.costs) ? null : h.discards(thrown[0].what);
+    if (!give) return null;
+    // (Any creature, any card: the best one it can cast soon.)
+    const got = a.effects.reduce((n, e) => n + (e.kind === 'search_library' && e.to === 'hand' && !e.what.stat && !e.what.supertypes?.length && !e.what.subtypes?.length && !e.what.types?.includes('land') ? 2 + h.wants : h.worth([e], iid, null)), 0);
+    const w = got - give.keep - (taps(a) ? swing(h, iid) : 0);
+    return w > 1 ? { worth: w, why: `discard ${h.name(give.iid)} to ${name}`, food: give.iid } : null;
+  }
   if (!only(a, ['mana', 'tap', 'loyalty'])) return null;
   const mana = manaCost(a);
   // "Creatures you control have base power and toughness X/X" with X = 0: all of them die at once.
@@ -185,14 +211,8 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
     return dying.length && got > 0 ? { x: 0, worth: got - dying.reduce((n, i) => n + lossOf(h, i), 0), why: `${name} with X=0: ${dying.length} of mine die` } : null;
   }
   if (/\{X\}/.test(mana)) return null;
-  const copy = a.effects.find((e) => e.kind === 'create_token' && !!e.token.copyOf);
-  if (copy?.kind === 'create_token') {
-    const ex = copy.token.exceptions as { keywords?: string[]; notLegendary?: boolean } | undefined;
-    const stays = !a.effects.some((e) => e.kind === 'delayed');
-    const haste = !!ex?.keywords?.includes('haste') || a.effects.some((e) => e.kind === 'grant' && e.keywords.some((k) => /^haste$/i.test(k)));
-    const best = bestCopy(h, copy.token.copyOf as never, iid, { haste, stays, canSwing: h.early, keepsLegend: !!ex?.notLegendary, fresh: h.fresh, evades: h.evades });
-    return best && { worth: best.worth - (taps(a) ? swing(h, iid) : 0), why: `${name} copies ${h.name(best.iid)}`, aim: best.iid };
-  }
+  const best = copyWorth(h, iid, a);
+  if (best !== undefined) return best && { worth: best.worth, why: `${name} copies ${h.name(best.iid)}`, aim: best.iid };
   // A land untapped for mana it has a card for.
   const untap = a.effects.length === 1 && a.effects[0].kind === 'untap' ? a.effects[0] : null;
   if (untap && taps(a) && !a.isManaAbility) {
@@ -200,16 +220,17 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
     // (All its lands untapped: one of them is tapped first, for mana that waits, when the two together buy something.)
     const idle = lands.length ? [] : fitting(untap.what, { ...h, sourceIid: iid }).filter((i) => h.view.cards[i].controller === h.seat);
     const first = idle.flatMap((i) => { const m = isCreature(h, i) && h.sick(i) ? null : h.landMana(i); return m ? [m] : []; }).sort((x, y) => sum(y) - sum(x))[0]; // (302.6)
-    const later = first && h.pay(iid, manaCost(a)) !== null && h.legal(iid, index) ? h.unlocks([first]) : null;
+    const later = first && h.pay(iid, manaCost(a)) !== null && h.legal(iid, index) ? h.unlocks([first], { iid, mana }) : null;
     if (first && later) return { worth: later.gain, why: `tap ${h.name(first.iid)}, to untap it with ${name} for ${later.name}`, tap: { iid: first.iid, index: first.index } };
     const best = lands.flatMap((i) => { const m = h.landMana(i); return m ? [m] : []; }).sort((x, y) => sum(y) - sum(x))[0];
-    const buys = best && h.unlocks([best]);
+    const buys = best && h.unlocks([best], { iid, mana });
     return buys ? { worth: buys.gain, why: `untap ${h.name(best.iid)} with ${name} for ${buys.name}`, aim: best.iid } : null;
   }
   // A creature's {T} ability that brings more than its attack; a token made to be given up.
   const made = a.effects.filter((e) => e.kind === 'create_token' && (e.who ?? 'you') === 'you');
   if (a.isManaAbility || (!made.length && !(taps(a) && isCreature(h, iid)))) return null;
-  if (h.idle(a.effects, iid, a.costs)) return null;
+  // (A boost for the turn is for combat: once the blocks are known, combatPlays.)
+  if (boostOf(a.effects, { ...h, sourceIid: iid }) || h.idle(a.effects, iid, a.costs)) return null;
   const left = h.mana - h.total(mana);
   const later = made.reduce((n, e) => {
     if (e.kind !== 'create_token') return n;
@@ -223,6 +244,16 @@ function use(h: Host, iid: string, a: Activated, index: number, upCost: (i: stri
   // (What it could bring by attacking, and nothing to use it for but that: the attack.)
   const cost = taps(a) && h.early ? swing(h, iid) : 0;
   return w > cost + 0.5 ? { worth: w - cost, why: `activate ${name}` } : null;
+}
+/** The best thing this ability could make a token copy of, less the attack its {T} costs; undefined: it makes no such copy. */
+function copyWorth(h: Host, iid: string, a: Activated): { iid: string; worth: number } | null | undefined {
+  const copy = a.effects.find((e) => e.kind === 'create_token' && !!e.token.copyOf);
+  if (copy?.kind !== 'create_token') return undefined;
+  const ex = copy.token.exceptions as { keywords?: string[]; notLegendary?: boolean } | undefined;
+  const stays = !a.effects.some((e) => e.kind === 'delayed');
+  const haste = !!ex?.keywords?.includes('haste') || a.effects.some((e) => e.kind === 'grant' && e.keywords.some((k) => /^haste$/i.test(k)));
+  const best = bestCopy(h, copy.token.copyOf as never, iid, { haste, stays, canSwing: h.early, keepsLegend: !!ex?.notLegendary, fresh: h.fresh, evades: h.evades, sick: h.sick });
+  return best && { iid: best.iid, worth: best.worth - (taps(a) ? swing(h, iid) : 0) };
 }
 const sum = (m: ManaSource) => Object.values(m.makes).reduce((n: number, v) => n + (v ?? 0), 0);
 
@@ -246,6 +277,18 @@ export interface CombatHost extends Host {
 
 const EVADES = new Set(['unblockable', 'flying', 'menace', 'shadow', 'fear', 'intimidate', 'horsemanship', 'skulk', 'haste']);
 
+/** What could untap this permanent now, each paid for by itself; the cheapest first. */
+function wakers(h: Host, iid: string): { iid: string; index: number; mana: string }[] {
+  return h.mine.flatMap((s) => (s === iid || h.view.cards[s]?.faceDown ? [] : h.abilities(s).flatMap((a, index) => {
+    if (a.kind !== 'activated' || a.isManaAbility || (a.zone ?? 'battlefield') !== 'battlefield' || a.effects.length !== 1 || a.effects[0].kind !== 'untap' || !only(a, ['mana', 'tap']) || a.timing === 'sorcery') return [];
+    if (h.refused(`act:${s}:${index}`) || (taps(a) && (h.view.cards[s]?.tapped || (isCreature(h, s) && h.cantTap(s))))) return [];
+    const mana = manaCost(a);
+    // (Itself as the mana for it: no.)
+    if (/X/.test(mana) || !/target$/.test(a.effects[0].what.quantifier) || !fitting(a.effects[0].what, { ...h, sourceIid: s }).includes(iid) || h.pay(s, mana) === null) return [];
+    return [{ iid: s, index, mana }];
+  }))).sort((x, y) => h.total(x.mana) - h.total(y.mana)).filter((x, k, l) => l.findIndex((y) => y.iid === x.iid) === k);
+}
+
 /** Boosts worth paying for now, and creatures better given up than left in their fight. `times`: how often in a row. */
 export function combatPlays(h: CombatHost, blocks: boolean): (Play & { times: number })[] {
   const out: (Play & { times: number })[] = [];
@@ -258,13 +301,21 @@ export function combatPlays(h: CombatHost, blocks: boolean): (Play & { times: nu
     h.abilities(iid).forEach((a, index) => {
       if (a.kind !== 'activated' || a.isManaAbility || (a.zone ?? 'battlefield') !== 'battlefield' || h.skip(iid, a)) return;
       const key = `act:${iid}:${index}`;
-      if (h.spent(key) || (taps(a) && (c.tapped || (isCreature(h, iid) && h.sick(iid))))) return;
+      // (One that taps is held back by its being tapped alone: untapped again, it is used again.)
+      const again = blocks && taps(a) ? wakers(h, iid) : [];
+      if ((taps(a) ? h.refused(key) : h.spent(key)) || (taps(a) && ((c.tapped && !again.length) || (isCreature(h, iid) && h.cantTap(iid))))) return;
       const mana = manaCost(a);
       const add = (worth: number, why: string, o: { x?: number; times?: number; food?: string; aim?: string } = {}) => {
         const n = h.total(mana.replace(/\{X\}/g, '')) + (o.x ?? 0);
         const net = worth - 0.4 * n * (o.times ?? 1);
         // (Free, any gain will do.)
         if (net < (n ? 1 : 0.2) && worth < LETHAL / 2) return;
+        // It is tapped: untapped first, by what is left for that.
+        if (taps(a) && c.tapped) {
+          const u = again[0], price = h.pay(u.iid, u.mana);
+          if (price !== null && net - 0.4 * h.total(u.mana) >= 1) out.push({ key: `act:${u.iid}:${u.index}`, iid: u.iid, index: u.index, pay: price, mana: h.total(u.mana), worth: net, why: `untap ${h.name(iid)} with ${h.name(u.iid)}, to use it again`, times: 1, aim: iid });
+          return;
+        }
         const pay = h.pay(iid, mana, o.x);
         if (pay === null || !h.legal(iid, index)) return;
         h.note(key, 'activate', iid, undefined, net);
@@ -288,7 +339,7 @@ export function combatPlays(h: CombatHost, blocks: boolean): (Play & { times: nu
       if (!first || (!blocks && !first.kws.some((k) => EVADES.has(k)) && a.timing !== 'sorcery')) return;
       if (h.pay(iid, mana, x ? 1 : undefined) === null) return;
       const each = h.total(mana.replace(/\{X\}/g, ''));
-      const most = x ? Math.max(1, h.mana - each) : taps(a) || !each || !(first.p || first.t) ? 1 : Math.min(12, Math.floor(h.mana / each));
+      const most = x ? Math.max(1, h.mana - each) : taps(a) ? (c.tapped ? 0 : 1) + again.length : !each || !(first.p || first.t) ? 1 : Math.min(12, Math.floor(h.mana / each));
       const spec = first.what;
       const mineIn = (i: string) => h.view.cards[i]?.controller === h.seat;
       const all = spec.quantifier === 'this' ? [iid] : fitting(spec, { ...h, sourceIid: iid }).filter(mineIn);
@@ -308,7 +359,7 @@ export function combatPlays(h: CombatHost, blocks: boolean): (Play & { times: nu
           if (after >= LETHAL) break;
         }
       }
-      if (best && best.gain >= (each || x ? 1 : 0.2)) add(best.gain + 0.4 * each * best.n + (x ? 0.4 * best.n : 0), `${h.name(iid)}: it wins the fight or the damage`, { ...(x ? { x: best.n } : { times: best.n }), ...(single ? { aim: best.who[0] } : {}) });
+      if (best && best.gain >= (each || x ? 1 : 0.2)) add(best.gain + 0.4 * each * best.n + (x ? 0.4 * best.n : 0), `${h.name(iid)}: it wins the fight or the damage`, { ...(x ? { x: best.n } : { times: taps(a) ? 1 : best.n }), ...(single ? { aim: best.who[0] } : {}) });
     });
   }
   return out.sort((a, b) => b.worth - a.worth);

@@ -24,11 +24,27 @@ const MAX_BIG = 4;
 const LIGHT = 1.25;
 
 /**
+ * The same payment with what is dearer to tap swapped for a source left over that does as well: a coloured symbol is
+ * otherwise paid by whatever makes just that colour, a mana creature before a land that makes two.
+ */
+function lighter(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[], got: ManaSource[] | null): ManaSource[] | null {
+  if (!got?.length || got.length === sources.length) return got;
+  const out = [...got];
+  for (const s of got.filter((x) => x.rank > 0).sort((a, b) => b.rank - a.rank)) {
+    const at = out.indexOf(s);
+    const free = sources.filter((x) => !out.includes(x) && x.rank < s.rank - 0.3 && poolTotal(x.makes) === poolTotal(s.makes)).sort((a, b) => a.rank - b.rank);
+    const to = free.find((x) => sourcesCover(pool, parts, out.map((y, i) => (i === at ? x : y))));
+    if (to) out[at] = to;
+  }
+  return out;
+}
+
+/**
  * The sources to tap for this cost from plain sources only: the fewest mana wasted, then the fewest sources (the
  * creature that makes three pays the {3}, and three lands are left for the next spell), then the least to give up.
  */
 function plain(pool: ManaPool | undefined, parts: CostParts, sources: ManaSource[]): ManaSource[] | null {
-  const first = suggestSources(pool, parts, sources);
+  const first = lighter(pool, parts, sources, suggestSources(pool, parts, sources));
   if (!first || first.length < 2 && made(first) <= costTotal(parts) - poolTotal(pool)) return first;
   const need = costTotal(parts) - poolTotal(pool);
   // (Exact already: one that makes more than the cost can't do better.)

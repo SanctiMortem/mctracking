@@ -8,7 +8,8 @@
  */
 import type { Ability, Cost, Effect, ObjectSpec } from '@/rules/behaviour/types';
 import { amountNow, type UsefulCtx } from './useful';
-import { fitting, flat } from './worth';
+import { boostOf } from './tricks';
+import { faceDamage, fitting, flat } from './worth';
 
 /** The type line's front face, card types only: is it a land? */
 export const landLine = (tl: string | null | undefined): boolean => /\bLand\b/i.test((tl ?? '').split(' // ')[0].split(' — ')[0]);
@@ -212,14 +213,28 @@ export function tokenWorth(token: { types?: string[] }, life: number): number {
 
 // ── Equipment ──
 
-export interface Wear { iid: string; gain: number }
+export interface Wear { iid: string; gain: number; /** What it does there this very turn: a death it pays for, an attack that wearer could make; null: nothing yet. */ now: 'death' | 'attack' | null }
+
+/** "For each other creature that has a … attached": how many that is, put into the effects; those that count nobody left out. */
+function counted(effects: Effect[], n: number): Effect[] {
+  const has = (x: unknown): boolean => !!x && typeof x === 'object' && ('countOf' in x ? !!(x as { countOf: ObjectSpec }).countOf.attachedWith : Object.values(x).some(has));
+  const put = (x: unknown): unknown => (Array.isArray(x) ? x.map(put) : !x || typeof x !== 'object' ? x : 'countOf' in x && (x as { countOf: ObjectSpec }).countOf.attachedWith ? n : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, put(v)])));
+  return effects.flatMap((e) => (!has(e) ? [e] : n ? [put(e) as Effect] : []));
+}
 
 /** What this Equipment does for each creature of its own, less what it does where it is; best first. */
-export function bestWearer(cx: EngineCx, eq: string, /** Before its attack this turn. */ early: boolean, sick: (iid: string) => boolean): Wear[] {
+export function bestWearer(cx: EngineCx, eq: string, /** Before its attack this turn. */ early: boolean, sick: (iid: string) => boolean, /** Another one just like it, on nobody yet. */ another = false): Wear[] {
   const list = cx.abilities(eq);
-  const at = cx.view.cards[eq]?.attachedTo ?? null;
+  const at = another ? null : cx.view.cards[eq]?.attachedTo ?? null;
   let p = 0, t = 0, own = 0, hitting = 0;
   const kws = new Set<string>();
+  // What it gives its wearer to do as it attacks or connects; and whether that counts the others who wear one.
+  const given = list.flatMap((a) => (a.kind === 'static' && a.effect.kind === 'grant_all' && a.effect.what.quantifier === 'equipped' ? (a.effect.abilities ?? []) as Ability[] : []));
+  const onSwing = given.flatMap((a) => (a.kind === 'triggered' && /^(attacks|deals_combat_damage)/.test(a.event.on) ? [a.effects] : []));
+  const mate = JSON.stringify(onSwing).includes('"attachedWith"');
+  const alike = (i: string) => cx.view.cards[i]?.defId === cx.view.cards[eq]?.defId;
+  const wears = (i: string) => cx.mine.some((e) => (e !== eq || another) && alike(e) && cx.view.cards[e].attachedTo === i);
+  const swingWorth = (i: string, n: number) => onSwing.reduce((sum, e) => { const l = counted(e, n); return sum + (l.length ? Math.max(0, cx.worth(l, i, i)) : 0); }, 0);
   for (const a of list) {
     if (a.kind === 'static' && a.effect.kind === 'pump_all' && a.effect.what.quantifier === 'equipped') { p += amountNow(a.effect.power as never, cx) ?? 1; t += amountNow(a.effect.toughness as never, cx) ?? 1; }
     if (a.kind === 'static' && a.effect.kind === 'grant_all' && a.effect.what.quantifier === 'equipped') for (const k of a.effect.keywords) kws.add(k.toLowerCase());
@@ -250,20 +265,30 @@ export function bestWearer(cx: EngineCx, eq: string, /** Before its attack this 
     if (quick && early) n += 0.6 * power + (trig.onAttack ?? 0) + 0.7 * (trig.onHit ?? 0);
     if (kws.has('haste') && sick(i) && !quick && early && cx.abilities(i).some((a) => a.kind === 'activated' && a.costs.some((c) => c.kind === 'tap')) && !cx.view.cards[i]?.tapped && !mine('haste')) n += 4;
     if (['hexproof', 'shroud', 'indestructible', 'protection'].some((k) => kws.has(k))) n += 0.12 * cx.threat(i);
+    if (onSwing.length) {
+      const others = mate ? cx.mine.filter((j) => j !== i && isCreature(cx, j) && wears(j)) : [];
+      if (swings) n += swingWorth(i, others.length);
+      // The others count one more with it on a creature that had none; a second one on the same creature adds nobody.
+      if (early && mate && !wears(i)) n += others.filter((j) => cx.ready(j)).reduce((sum, j) => sum + swingWorth(j, others.length) - swingWorth(j, others.length - 1), 0);
+      // The first of a pair: only with a second one, and a second attacker for it.
+      if (swings && mate && !others.length && cx.mine.some((e) => e !== eq && alike(e) && !cx.view.cards[e].attachedTo) && cx.mine.some((j) => j !== i && isCreature(cx, j) && cx.ready(j))) n += 0.5 * swingWorth(i, 1);
+    }
     // (What it does isn't known: on somebody, the best of them.)
-    if (!p && !t && !kws.size && !own && !hitting) n += 1 + 0.02 * cx.threat(i);
+    if (!p && !t && !kws.size && !own && !hitting && !given.length) n += 1 + 0.02 * cx.threat(i);
     // The one that dies first keeps its card drawing.
-    if (own > 0) n += own * (0.35 - 0.02 * Math.min(10, cx.threat(i)));
+    // (Sacrificed at the end of the turn in any case: all of it, for certain.)
+    if (own > 0) n += leaving(cx, i) === 'gone' ? own : own * (0.35 - 0.02 * Math.min(10, cx.threat(i)));
     return n;
   };
   const now = at && cx.view.cards[at]?.controller === cx.seat && isCreature(cx, at) ? onIt(at) : 0;
-  return cx.mine.filter((i) => i !== at && i !== eq && isCreature(cx, i)).map((i) => ({ iid: i, gain: onIt(i) - now })).sort((a, b) => b.gain - a.gain);
+  const does = (i: string): Wear['now'] => (own > 0 || (cx.chars(i)?.toughness ?? 1) + t <= 0 ? 'death' : early && !has(cx, i, 'defender') && (cx.ready(i) || (kws.has('haste') && sick(i) && !cx.view.cards[i]?.tapped)) ? 'attack' : null);
+  return cx.mine.filter((i) => i !== at && i !== eq && isCreature(cx, i)).map((i) => ({ iid: i, gain: onIt(i) - now, now: does(i) })).sort((a, b) => b.gain - a.gain);
 }
 
 // ── Copies ──
 
 /** The best thing to make a token copy of, and what the copy is worth: its enters triggers, its attack this turn (haste), its body if it stays. */
-export function bestCopy(cx: EngineCx, of: ObjectSpec, source: string, o: { haste: boolean; stays: boolean; canSwing: boolean; keepsLegend?: boolean; fresh: (iid: string) => number; evades: (iid: string) => boolean }): { iid: string; worth: number } | null {
+export function bestCopy(cx: EngineCx, of: ObjectSpec, source: string, o: { haste: boolean; stays: boolean; canSwing: boolean; keepsLegend?: boolean; fresh: (iid: string) => number; evades: (iid: string) => boolean; sick: (iid: string) => boolean }): { iid: string; worth: number } | null {
   let best: { iid: string; worth: number } | null = null;
   for (const i of fitting({ ...of, quantifier: /another/.test(of.quantifier) ? 'another' : 'a', count: undefined } as ObjectSpec, { ...cx, sourceIid: source })) {
     const ch = cx.chars(i);
@@ -276,7 +301,8 @@ export function bestCopy(cx: EngineCx, of: ObjectSpec, source: string, o: { hast
       const p = Math.max(0, ch.power ?? 0);
       if (o.stays) n += 0.7 * cx.threat(i);
       if (o.haste && o.canSwing && p > 0 && !has(cx, i, 'defender')) n += (o.evades(i) ? 1 : 0.4) * (0.5 * p + o.fresh(i)) + (cx.triggers(i).onAttack ?? 0);
-    } else if (!legend && o.stays) n += cx.threat(i);
+    // Equipment: what its best wearer makes of one more, nothing with nobody to wear it.
+    } else if (!legend && o.stays) n += /\bEquipment\b/.test(ch.typeLine) ? Math.max(0, bestWearer(cx, i, o.canSwing, o.sick, true)[0]?.gain ?? 0) : cx.threat(i);
     if (!best || n > best.worth) best = { iid: i, worth: n };
   }
   return best;
@@ -301,6 +327,116 @@ export function landImportance(cx: EngineCx, iid: string, abilities: Ability[]):
   // Short of lands, each one is a turn.
   if (theirs.length <= 3) n += 1.5;
   return Math.min(n, 14);
+}
+
+// ── Endless mana: a mana maker, what untaps it for less than it makes, and what the mana then wins ──
+
+/** One ability paid with mana (and {T}) alone. */
+interface Tool { iid: string; index: number; mana: string; cost: number; taps: boolean; effects: Effect[] }
+export interface ManaLoop {
+  maker: { iid: string; index: number }; makes: number; colours: Set<string>;
+  untap: Tool; /** What untaps the untapper, when it taps itself for it. */ reset: Tool | null;
+  /** Mana gained each time round, and what it takes from elsewhere to begin. */
+  net: number; start: number;
+}
+/** What the mana is for: a use paid `times` times (with a way to untap it again when it taps), or the cards in hand. */
+export interface LoopUse { kind: 'attack' | 'drain' | 'draw' | 'cast'; tool: Tool | null; reset: Tool | null; times: number; goal: number; why: string }
+
+/** The most mana a loop makes, and the most times it goes round, for one use. */
+const MOST_MANA = 160, MOST_ROUNDS = 60;
+
+const tool = (cx: EngineCx, iid: string, a: Ability, index: number): Tool | null => {
+  if (a.kind !== 'activated' || a.isManaAbility || a.oncePerTurn || a.restriction || a.keyword === 'exhaust' || (a.zone ?? 'battlefield') !== 'battlefield' || !a.costs.every((c) => c.kind === 'mana' || c.kind === 'tap')) return null;
+  const mana = a.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('');
+  return /X/.test(mana) ? null : { iid, index, mana, cost: manaOf(a.costs), taps: a.costs.some((c) => c.kind === 'tap'), effects: a.effects };
+};
+const payableWith = (t: Tool | null, colours: Set<string>) => !t || (t.mana.match(/\{[^}]+\}/g) ?? []).every((s) => /^\{\d+\}$/.test(s) || colours.has('any') || s.slice(1, -1).split('/').some((k) => colours.has(k)));
+
+export interface LoopCx extends EngineCx {
+  /** The mana one of its abilities makes now, by colour ('any': whichever). */
+  yields: (iid: string, index: number, effects: Effect[]) => { n: number; colours: string[] } | null;
+  sick: (iid: string) => boolean;
+  /** Refused by the engine this turn. */
+  refused: (key: string) => boolean;
+  /** What this many of a boost make of the attack: does it kill? */
+  kills: (t: { iid: string; effects: Effect[] }, times: number) => boolean;
+  /** Mana for the cards in its hand and command zone together. */
+  handCost: number;
+}
+
+/** The loop that gains the most mana each time round (null: none on its side of the table). */
+export function manaLoop(cx: LoopCx): ManaLoop | null {
+  const tools = cx.mine.flatMap((i) => cx.abilities(i).flatMap((a, k) => { const t = tool(cx, i, a, k); return t && t.effects.length === 1 && t.effects[0].kind === 'untap' && !cx.refused(`act:${i}:${k}`) ? [t] : []; }));
+  if (!tools.length) return null;
+  const idle = (i: string) => isCreature(cx, i) && cx.sick(i);
+  const self = (t: Tool) => (t.effects[0] as { what: ObjectSpec }).what.quantifier === 'this';
+  const makers = cx.mine.flatMap((i) => (idle(i) ? [] : cx.abilities(i).flatMap((a, index) => {
+    if (a.kind !== 'activated' || !a.isManaAbility || a.oncePerTurn || a.costs.length !== 1 || a.costs[0].kind !== 'tap' || cx.refused(`act:${i}:${index}`)) return [];
+    const y = cx.yields(i, index, a.effects);
+    return y && y.n > 1 ? [{ iid: i, index, ...y }] : [];
+  })));
+  let best: ManaLoop | null = null;
+  for (const m of makers) for (const t of tools) {
+    const what = (t.effects[0] as { what: ObjectSpec }).what;
+    const reaches = self(t) ? t.iid === m.iid : /^(enchanted|equipped)$/.test(what.quantifier) ? cx.view.cards[t.iid]?.attachedTo === m.iid
+      : /target$|^each$|^all$|^a$/.test(what.quantifier) && fitting(what, { ...cx, sourceIid: t.iid }).includes(m.iid);
+    if (!reaches || (t.taps && (t.iid === m.iid || idle(t.iid)))) continue;
+    const reset = t.taps ? tools.filter((r) => r.iid === t.iid && self(r) && !r.taps).sort((a, b) => a.cost - b.cost)[0] ?? null : null;
+    if (t.taps && !reset) continue;
+    const colours = new Set(m.colours), net = m.n - t.cost - (reset?.cost ?? 0);
+    if (net <= 0 || !payableWith(t, colours) || !payableWith(reset, colours)) continue;
+    const start = cx.view.cards[m.iid].tapped ? t.cost + (t.taps && cx.view.cards[t.iid].tapped ? reset!.cost : 0) : 0;
+    if (!best || net > best.net) best = { maker: { iid: m.iid, index: m.index }, makes: m.n, colours, untap: t, reset, net, start };
+  }
+  return best;
+}
+
+/** Would this creature be given up again and again for nothing (it comes back as good as it was, 603.6), to something that takes their life or library, or draws? */
+export function deathLoop(cx: EngineCx, iid: string, upCost: (iid: string) => number | null): boolean {
+  const outlet = cx.mine.some((s) => s !== iid && cx.abilities(s).some((a) => a.kind === 'activated' && !a.isManaAbility && !a.oncePerTurn && a.costs.length === 1 && !!sacCost(a.costs)
+    && flat(a.effects).some((e) => (e.kind === 'draw' && (e.who ?? 'you') === 'you') || ((e.kind === 'mill' || e.kind === 'lose_life' || e.kind === 'damage') && (e as { who?: unknown }).who !== 'you' && (e as { to?: unknown }).to !== 'you'))
+    && fitting({ ...sacCost(a.costs)!.what, controller: 'you' } as ObjectSpec, { ...cx, sourceIid: s }).includes(iid)));
+  return outlet && comesBack(cx, iid, upCost);
+}
+
+/** The best thing to do with a loop's mana now; null when nothing on the table or in hand has a use for it. */
+export function loopUse(cx: LoopCx, loop: ManaLoop, early: boolean): LoopUse | null {
+  const foes = cx.view.players.filter((p) => p.seat !== cx.seat && !p.lost), me = cx.view.players[cx.seat];
+  const library = me.zones.library.length;
+  let draws: LoopUse | null = null;
+  const fits = (n: number) => n <= MOST_MANA && n / loop.net <= MOST_ROUNDS;
+  let attack: LoopUse | null = null;
+  for (const iid of cx.mine) for (const [index, a] of cx.abilities(iid).entries()) {
+    const t = tool(cx, iid, a, index);
+    if (!t || cx.refused(`act:${iid}:${index}`) || !payableWith(t, loop.colours) || (t.taps && isCreature(cx, iid) && cx.sick(iid))) continue;
+    // (One that taps itself needs its own way to untap.)
+    const reset = t.taps ? cx.abilities(iid).flatMap((r, k) => { const u = tool(cx, iid, r, k); return u && !u.taps && u.effects.length === 1 && u.effects[0].kind === 'untap' && (u.effects[0] as { what: ObjectSpec }).what.quantifier === 'this' && payableWith(u, loop.colours) ? [u] : []; })[0] ?? null : null;
+    if (t.taps && !reset) continue;
+    const each = t.cost + (reset?.cost ?? 0);
+    const use = (kind: LoopUse['kind'], times: number, why: string): LoopUse | null => (fits(times * each) ? { kind, tool: t, reset, times, goal: times * each, why } : null);
+    // Life taken from them, as often as it needs.
+    const hits = a.kind === 'activated' ? faceDamage(a.effects, { ...cx, sourceIid: iid }) : 0;
+    if (hits > 0) {
+      const all = flat(t.effects).some((e) => /each_opponent|each_player/.test(String((e as { who?: unknown }).who ?? (e as { to?: unknown }).to)));
+      const lives = foes.map((p) => Math.ceil(p.life / hits));
+      const u = use('drain', all ? Math.max(...lives) : lives.reduce((x, y) => x + y, 0), 'it takes all their life') ?? use('drain', Math.min(...lives), 'it takes all the life of one of them');
+      if (u) return u;
+    }
+    // A boost for the attack, as often as makes it kill.
+    if (early && !attack && !t.taps && boostOf(t.effects, { ...cx, sourceIid: iid })) {
+      for (const n of [1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 26]) {
+        if (!fits(n * each)) break;
+        if (cx.kills(t, n)) { attack = use('attack', n, 'the attack kills'); break; }
+      }
+    }
+    if (!draws && t.effects.length === 1 && t.effects[0].kind === 'draw' && (t.effects[0].who ?? 'you') === 'you') {
+      const k = Math.max(1, amountNow(t.effects[0].amount, cx) ?? 1), n = Math.floor(Math.min(12 - me.zones.hand.length, library - 8) / k);
+      if (n > 0) { draws = use('draw', n, 'cards'); if (draws) draws.goal += 14; }
+    }
+  }
+  if (attack || draws) return attack ?? draws;
+  // Everything in hand at once.
+  return cx.handCost > cx.mana && fits(cx.handCost) ? { kind: 'cast', tool: null, reset: null, times: 0, goal: cx.handCost, why: 'the cards in hand' } : null;
 }
 
 // ── Loops ──

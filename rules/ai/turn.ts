@@ -21,6 +21,10 @@ export interface Play {
   cuts?: { ids: string[]; by: number };
   /** What it brings each time one of these comes after it: a land, a creature, any spell. */
   feeds?: { on: 'land' | 'creature' | 'spell'; worth: number; mana: number };
+  /** What it brings more for each of these that is there before it ("a token for each Elf you control"). */
+  grows?: { ids: string[]; worth: number };
+  /** It chooses the card the others draw: before them. */
+  leads?: boolean;
   creature?: boolean;
   spell?: boolean;
   /** Mana to keep, not to spend: the card stays in hand. */
@@ -54,7 +58,7 @@ function best(plays: Play[], mana: number): number {
 }
 
 /** Rank in the order of play: mana first, then what makes others cheaper, then what others feed, then the rest by worth. */
-const rank = (p: Play) => ((p.mana ?? 0) >= p.cost && p.mana ? 0 : p.mana ? 1 : p.cuts?.ids.length ? 2 : p.feeds ? 3 : p.hold ? 9 : 5);
+const rank = (p: Play) => (p.leads ? -1 : (p.mana ?? 0) >= p.cost && p.mana ? 0 : p.mana ? 1 : p.cuts?.ids.length ? 2 : p.feeds ? 3 : p.hold ? 9 : p.grows ? 6 : 5);
 
 /** The set and the order: every set of plays that can be paid, best first (the caller checks colours). */
 export function turnPlans(q: TurnAsk): TurnPlan[] {
@@ -79,6 +83,40 @@ export function turnPlans(q: TurnAsk): TurnPlan[] {
   return out.sort((a, b) => b.score - a.score || b.order.length - a.order.length);
 }
 
+/** A card as part of a kill without combat damage: what it costs this way, the life it takes by itself, and from each creature cast after it. */
+export interface Burn { id: string; way: string | null; cost: number; own: number; /** Taken for each creature that enters later, by that creature's power or a fixed number. */ each?: { power: number; flat: number }; creature: boolean; power: number }
+
+/** The fewest of these that take `life` for `mana` (the caller checks the colours), in the order to play them; null: they can't. */
+export function burnOut(cards: Burn[], mana: number, life: number, pays: (set: Burn[]) => boolean): Burn[] | null {
+  // What makes the others hurt comes first.
+  const list = [...cards].sort((a, b) => Number(!!b.each) - Number(!!a.each) || b.own - a.own || a.cost - b.cost).slice(0, 8);
+  const sets: { set: Burn[]; cost: number }[] = [];
+  for (let m = 1; m < 1 << list.length; m++) {
+    const set = list.filter((_, i) => m & (1 << i));
+    const cost = set.reduce((n, x) => n + x.cost, 0);
+    if (cost > mana || new Set(set.map((x) => x.id)).size < set.length) continue;
+    let taken = 0;
+    set.forEach((x, i) => { taken += x.own; if (x.creature) for (const y of set.slice(0, i)) if (y.each) taken += y.each.flat + y.each.power * x.power; });
+    if (taken >= life) sets.push({ set, cost });
+  }
+  return sets.sort((a, b) => a.set.length - b.set.length || a.cost - b.cost).find((x) => pays(x.set))?.set ?? null;
+}
+
+/**
+ * Damage divided among targets: the creatures it kills that are worth most together, at most `most` of them. What is left
+ * over is the caller's (a player, when one can be chosen).
+ */
+export function divided(total: number, most: number, kills: { id: string; need: number; worth: number }[]): { ids: string[]; left: number } {
+  const list = kills.filter((k) => k.need <= total).sort((a, b) => b.worth - a.worth).slice(0, 8);
+  let best = { ids: [] as string[], left: total, worth: 0 };
+  for (let m = 1; m < 1 << list.length; m++) {
+    const set = list.filter((_, i) => m & (1 << i));
+    const need = set.reduce((n, x) => n + x.need, 0), worth = set.reduce((n, x) => n + x.worth, 0);
+    if (set.length <= most && need <= total && (worth > best.worth || (worth === best.worth && total - need > best.left))) best = { ids: set.map((x) => x.id), left: total - need, worth };
+  }
+  return { ids: best.ids, left: best.left };
+}
+
 /** These plays one after the other, the land among them: null when the mana doesn't reach. */
 function run(chosen: Play[], q: TurnAsk): { order: string[]; worth: number } | null {
   let mana = q.mana, worth = 0, landed = !q.land;
@@ -90,6 +128,7 @@ function run(chosen: Play[], q: TurnAsk): { order: string[]; worth: number } | n
     mana += q.land!.mana;
     for (const p of out) if (p.feeds?.on === 'land') { worth += p.feeds.worth; mana += p.feeds.mana; }
   };
+  const idle = q.plays.some((p) => !p.hold && !p.short) && !chosen.some((p) => !p.hold);
   const costOf = (p: Play) => Math.max(0, p.cost - out.reduce((n, c) => n + (c.cuts?.ids.includes(p.id) ? c.cuts.by : 0), 0));
   // Before the land: only what the land feeds (and the rocks that pay for it).
   const first = q.land && chosen.some((p) => p.feeds?.on === 'land') ? chosen.filter((p) => p.feeds?.on === 'land' || (p.mana ?? 0) > 0) : [];
@@ -98,7 +137,9 @@ function run(chosen: Play[], q: TurnAsk): { order: string[]; worth: number } | n
     const c = costOf(p);
     if (c > mana) return false;
     mana -= c;
-    if (p.hold) { worth += p.worth; return true; }
+    // (Mana held while nothing at all is played: the opponent may never do anything worth it, and the turn is gone.)
+    if (p.hold) { worth += p.worth * (idle ? 0.6 : 1); return true; }
+    if (p.grows) worth += p.grows.worth * out.filter((o) => p.grows!.ids.includes(o.id)).length;
     for (const o of out) if (o.feeds && ((o.feeds.on === 'creature' && p.creature) || (o.feeds.on === 'spell' && p.spell))) { worth += o.feeds.worth; mana += o.feeds.mana; }
     out.push(p); order.push(p.id);
     mana += p.mana ?? 0;
