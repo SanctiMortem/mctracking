@@ -663,6 +663,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'may_play': return `${mayDo(e.who)} ${e.mode} ${what}${e.free ? ' without paying its mana cost' : ''}${FOR_NOW[e.until] ?? ''}`;
       case 'cast_free': return `${e.optional ? mayDo(e.who) : (e.who ?? 'you') === addressed ? '' : mayDo(e.who)} ${e.mode ?? 'cast'} ${what} without paying its mana cost`.trim();
       case 'next_spell': return `the next spell ${(e.who ?? 'you') === 'you' ? 'you cast' : `${whoWords(e.who)} casts`} has ${e.keywords.join(', ')}`;
+      case 'exile_not_graveyard': return `exile ${specWords(e.what)} instead if it would be put into a graveyard${FOR_NOW[e.duration] ?? ''}`;
       case 'enter_tapped': return `${specWords(e.what)} enter tapped${FOR_NOW[e.duration] ?? ''}`;
       case 'roll_die': return `${by(e.who, 'roll')} a d${e.sides}`;
       // "This can't be blocked except by creatures with haste this turn" (Gingerbrute): the exception is part of the rule.

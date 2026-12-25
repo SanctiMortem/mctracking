@@ -4466,6 +4466,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         for (const seat of who) out.overlayEvents.push({ type: 'player_effect', effect: { seat, damageFactor: e.factor, ...(e.permanentsToo ? { damagePermanentsToo: true } : {}), until: e.duration, by: me, turn: table.turn, source: item.source.name } });
         return;
       }
+      case 'exile_not_graveyard': {
+        // 614.1a, 614.6: for a while, those cards are exiled instead of going to the graveyard.
+        out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, exiledInstead: e.what, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+        return;
+      }
       case 'enter_tapped': {
         // 614.1c, 614.12: for a while, those permanents enter tapped ("you control" is this effect's controller).
         out.overlayEvents.push({ type: 'player_effect', effect: { seat: me, entersTapped: e.what, until: e.duration, by: me, turn: table.turn, source: item.source.name } });

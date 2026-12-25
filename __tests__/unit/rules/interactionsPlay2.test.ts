@@ -325,3 +325,33 @@ describe('P2-07: "if mana from a Treasure was spent to cast it" is known (603.4,
     expect(conditionEs({ kind: 'mana_spent_from', what: { quantifier: 'a', subtypes: ['Treasure'] } })).toMatch(/^se gastó maná de un .*Treasure para lanzarlo$/);
   });
 });
+
+describe('"if a card would be put into your graveyard this turn, exile it instead" (614.1a, 614.6)', () => {
+  const CARDS = { ...BASE, Seal: ['Sorcery', '', undefined, 1, '{B}'] as CardSpec, Zap: ['Instant', '', undefined, 1, '{G}'] as CardSpec };
+  const sealed = () => {
+    const g = table(CARDS, [['Seal', 'Zap', 'Bear', 'Forest'], ['Bear']], [], {
+      Seal: [{ kind: 'spell', effects: [{ kind: 'exile_not_graveyard', what: { quantifier: 'a', noun: 'card', owner: 'you' }, duration: 'end_of_turn' }] } as Ability],
+      Zap: [{ kind: 'spell', effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] } as Ability],
+    }).put(0, 'Bear').put(1, 'Bear').act({ kind: 'start' });
+    return settle(g.act({ kind: 'cast', seat: 0, iid: g.hand('Seal'), pay: { self: true } }));
+  };
+
+  it('a creature that dies, a spell that resolves, a card discarded: yours only, and this turn only', () => {
+    const g = sealed();
+    settle(dies(g, 0, g.field('Bear')[0]));
+    settle(dies(g, 1, g.field('Bear', 1)[0]));
+    settle(g.act({ kind: 'cast', seat: 0, iid: g.hand('Zap'), pay: { self: true } }));
+    expect(names(g, 0, 'graveyard').filter((n) => n !== 'Seal')).toEqual([]);
+    expect(names(g, 0, 'exile')).toEqual(expect.arrayContaining(['Bear', 'Zap']));
+    expect(names(g, 1, 'graveyard')).toEqual(['Bear']);
+    g.act({ kind: 'advance', seat: 0, until: 'next_turn' } as never);
+    settle(g);
+    by(g, 0, { type: 'move', seat: 0, iids: [g.hand('Forest')], to: 'graveyard' });
+    expect(names(g, 0, 'graveyard')).toContain('Forest');
+  });
+
+  it('the council\'s record of the Room door that says it has nothing left by hand', () => {
+    const cellar = Object.values(RECORDS).find((r) => r.faces.some((f) => f.name === 'Forgotten Cellar'))!;
+    expect(JSON.stringify(cellar.faces)).not.toContain('unparsed');
+  });
+});

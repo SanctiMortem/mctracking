@@ -226,6 +226,8 @@ export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): 
   }
   // 614.1c: "lands you control enter tapped this turn": a replacement effect a resolved spell or ability made, with no source permanent.
   for (const e of overlay.playerEffects ?? []) if (e.entersTapped) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'enters_tapped', what: e.entersTapped }, timestamp: effectTimestamp(e.seq) });
+  // 614.1a: "if a card would be put into your graveyard from anywhere this turn, exile it instead" (Forgotten Cellar).
+  for (const e of overlay.playerEffects ?? []) if (e.exiledInstead) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'instead', event: { on: 'put_into_graveyard', what: e.exiledInstead, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }] }, timestamp: effectTimestamp(e.seq) });
   return out;
 }
 

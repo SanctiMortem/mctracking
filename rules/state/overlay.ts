@@ -239,6 +239,8 @@ export interface PlayerEffect {
   nextSpell?: string[];
   /** "Lands you control enter tapped this turn": permanents fitting this (seen from this player) enter tapped while the effect lasts. */
   entersTapped?: import('../behaviour/types').ObjectSpec;
+  /** "If a card would be put into your graveyard this turn, exile it instead": cards fitting this (seen from this player). */
+  exiledInstead?: import('../behaviour/types').ObjectSpec;
 }
 
 /** "You may play / cast that card this turn" (impulse draw): a permission the table shows next to the card. */

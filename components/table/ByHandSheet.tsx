@@ -294,7 +294,7 @@ export function PlayerByHandSheet({ state, rules, seat, onClose }: { state: Tabl
   const commanders = [...new Set(Object.values(state.cards).filter((c) => c.commander && c.owner === seat).map((c) => c.defId))];
   const blessed = !!ov.cityBlessing?.[String(seat)];
   const who = playerName(state, seat);
-  const effectWords = (e: PlayerEffect) => [e.keywords?.join(', '), e.extraLands ? tw('byHand.extraLands', { n: e.extraLands }) : '', e.damageFactor ? tw('byHand.damageFactor', { n: e.damageFactor }) : '', e.nextSpell?.length ? tw('byHand.nextSpell', { what: e.nextSpell.join(', ') }) : '', e.rule ? tw('byHand.aRule') : '', e.entersTapped ? tw('byHand.entersTapped') : ''].filter(Boolean).join(' · ') || tw('byHand.anEffect');
+  const effectWords = (e: PlayerEffect) => [e.keywords?.join(', '), e.extraLands ? tw('byHand.extraLands', { n: e.extraLands }) : '', e.damageFactor ? tw('byHand.damageFactor', { n: e.damageFactor }) : '', e.nextSpell?.length ? tw('byHand.nextSpell', { what: e.nextSpell.join(', ') }) : '', e.rule ? tw('byHand.aRule') : '', e.entersTapped ? tw('byHand.entersTapped') : '', e.exiledInstead ? tw('byHand.exiledInstead') : ''].filter(Boolean).join(' · ') || tw('byHand.anEffect');
   return (
     <Sheet visible title={tw('byHand.playerTitle', { name: p.name })} subtitle={tw('byHand.logged')} onClose={onClose}>
       <SectionLabel>{tw('byHand.lifePoison')}</SectionLabel>
