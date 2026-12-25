@@ -6,12 +6,16 @@
  */
 import { describe } from './describe';
 import type { SeatId, TableEvent, TableState } from './types';
-import { redact, viewFor } from './view';
+import { bothViews, redact, viewFor } from './view';
+
+/** The view after the last line written: the next event of the same step starts from it (one kept, not one per table). */
+let last: { state: TableState; viewer: SeatId; view: TableState } | null = null;
 
 export function logTextFor(before: TableState, next: TableState, event: TableEvent, viewer: SeatId): string {
-  const vb = viewFor(before, viewer);
+  const vb = last?.state === before && last.viewer === viewer ? last.view : viewFor(before, viewer);
   const va = viewFor(next, viewer);
-  const known = { ...vb, cards: { ...va.cards, ...vb.cards }, defs: { ...va.defs, ...vb.defs } };
+  last = { state: next, viewer, view: va };
+  const known = bothViews(vb, va);
   const name = (iid: string) => {
     const c = before.cards[iid];
     if (c && !c.faceDown) { known.cards = { ...known.cards, [iid]: c }; if (before.defs[c.defId]) known.defs = { ...known.defs, [c.defId]: before.defs[c.defId] }; }

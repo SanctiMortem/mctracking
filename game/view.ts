@@ -217,6 +217,24 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
   return { ...state, defs, cards, players, ...(state.rules ? { rules: rulesFor(state.rules, viewer) } : {}) };
 }
 
+/**
+ * One viewer's table around one event, for its log line: the view before it, with the cards seen only after it too
+ * (a card played from a hand). `cards` and `defs` are put together when first read: most lines name one card or none.
+ */
+export function bothViews(before: TableState, after: TableState): TableState {
+  const out = { ...before };
+  for (const key of ['cards', 'defs'] as const) {
+    const put = (value: unknown) => Object.defineProperty(out, key, { value, writable: true, enumerable: true, configurable: true });
+    Object.defineProperty(out, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => { const both = { ...after[key], ...before[key] }; put(both); return both; },
+      set: put,
+    });
+  }
+  return out;
+}
+
 /** Card ids a question shows its seat (rules/stack/resolve.ts `Question`: the cards looked at, searched, ordered or chosen among). */
 function questionCardIds(q: unknown): string[] {
   if (!q || typeof q !== 'object') return [];

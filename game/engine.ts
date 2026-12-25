@@ -16,7 +16,7 @@ import { apply, createTable, OPENING_HAND, replay, TableError } from './core';
 import { describe } from './describe';
 import type { SeatId, TableDeck, TableEvent, TableState } from './types';
 import { validate } from './validate';
-import { diffView, redact, viewFor, type Viewer, type ViewPatch } from './view';
+import { bothViews, diffView, redact, viewFor, type Viewer, type ViewPatch } from './view';
 
 // ─── Protocol ─────────────────────────────────────────────────────────────────
 
@@ -279,6 +279,9 @@ export class TableEngine {
     const entries: LogEntry[] = [];
     const group = this.logSeq + 1;
     const viewers = this.viewers();
+    // What each viewer saw after the event before this one: the same table, so the same view (a step of 500 events
+    // on a crowded table spent most of its time making each view twice). Dropped when what they may peek at changes.
+    let after = new Map<Viewer, TableState>();
     for (const raw of requested) {
       // Events the rules engine made on the server are taken as they are.
       const event = extra.trusted ? raw : this.normalize(state, actor, raw);
@@ -288,11 +291,13 @@ export class TableEngine {
       }
       const next = apply(state, event);
       const text: Record<string, string> = {};
+      const views = new Map<Viewer, TableState>();
       for (const v of viewers) {
         // Name cards the viewer sees before or after (a card played from a hand).
-        const vb = viewFor(state, v, this.peekFor(v));
+        const vb = after.get(v) ?? viewFor(state, v, this.peekFor(v));
         const va = viewFor(next, v, this.peekFor(v));
-        const known = { ...vb, cards: { ...va.cards, ...vb.cards }, defs: { ...va.defs, ...vb.defs } };
+        views.set(v, va);
+        const known = bothViews(vb, va);
         // A revealed card is named to everyone (701.20), though it stays in a hand or library.
         if (event.type === 'reveal') {
           for (const iid of event.iids) {
@@ -329,7 +334,9 @@ export class TableEngine {
         text,
         ...(extra.seen ? { seen: extra.seen } : {}),
       });
+      const peeked = this.peeksData;
       this.afterEvent(event, next);
+      after = JSON.stringify(peeked) === JSON.stringify(this.peeksData) ? views : new Map();
       state = next;
     }
     this.state = state;
