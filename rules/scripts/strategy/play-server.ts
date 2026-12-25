@@ -32,7 +32,7 @@ import type { AiStep } from '../../ai/driver';
 import type { GamePlan } from '../../ai/plan';
 import type { AiPlayer } from '../../ai/player';
 import type { Opponent, Rng } from '../../ai/types';
-import { altCosts, type AltCost } from '../../engine/altCosts';
+import { altCosts, paidWithLife, type AltCost } from '../../engine/altCosts';
 import { buildCatalog, type CouncilRecords } from '../../engine/catalog';
 import { charsFor, summoningSick, type CharsOf } from '../../engine/characteristics';
 import { applyPayHelp, costChoiceOf, modalCostsOf, modeExtras, optionalCosts, optionalExtras, optionalInfo, payHelps, spellCost, spellPart, unlockCost, type ExtraCost, type OptionalCost } from '../../engine/costs';
@@ -644,7 +644,7 @@ class Game {
     const halves = halvesOf(def), layout = layoutOf(def);
     const back = def.faces?.[1];
     const away = (this.snap?.adventures ?? []).includes(iid);
-    const free = (ev.overlay.mayPlay ?? []).some((m) => m.seat === ME && m.free && m.iids.includes(iid));
+    const free = paidWithLife(ev, this.behaviourOf, ME, iid) || (ev.overlay.mayPlay ?? []).some((m) => m.seat === ME && m.free && m.iids.includes(iid));
     if (halves && layout) {
       halves.forEach((h, k) => {
         if (away && k === 1) return;

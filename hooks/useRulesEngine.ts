@@ -23,7 +23,7 @@ import { creatureNow } from '@/components/table/creatureNow';
 import { groupOf } from '@/components/table/tokenGroups';
 import { tiedLabel, tiedOf } from '@/components/table/tiedMana';
 import { tw } from '@/components/table/words';
-import { altCosts, emergeChoices, type AltCost } from '@/rules/engine/altCosts';
+import { altCosts, emergeChoices, paidWithLife, type AltCost } from '@/rules/engine/altCosts';
 import { withGrantedAbilities } from '@/rules/engine/statics';
 import { keywordLabel, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { doorLocked, halvesOf, isModalDfc, isOmen, layoutOf, ownTypeLine } from '@/rules/engine/halves';
@@ -581,7 +581,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // A spell: its whole cost again (reductions apply to the generic part, X included, 601.2f); an ability: its mana cost with X.
     const askDef = g.state.defs[g.state.cards[ask.iid]?.defId ?? ''];
     const halfNow = ask.half === undefined ? null : halvesOf(askDef);
-    const instead = ask.alt ?? (ask.backFace ? { mana: ask.cost, label: ask.backFace.name } : halfNow ? { mana: (ask.half === 'fuse' ? halfNow.map((h) => h.manaCost ?? '').join('') : halfNow[ask.half as 0 | 1].manaCost) || '{0}', label: askDef?.name ?? '' }
+    const byLife = ask.kind === 'cast' && paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid);
+    const instead = byLife ? { mana: '{0}', label: '' } : ask.alt ?? (ask.backFace ? { mana: ask.cost, label: ask.backFace.name } : halfNow ? { mana: (ask.half === 'fuse' ? halfNow.map((h) => h.manaCost ?? '').join('') : halfNow[ask.half as 0 | 1].manaCost) || '{0}', label: askDef?.name ?? '' }
       : (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(ask.iid)) ? { mana: '{0}', label: '' } : undefined);
     const part = spellPart(askDef, { back: !!ask.backFace, half: ask.half, alt: ask.alt?.alt });
     const sc = ask.kind === 'cast' ? spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, ask.iid, x ?? 0, instead, sheetExtras(ask, extras), part ? { spell: part } : {}) : (() => {
@@ -682,15 +683,16 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       if (!back?.manaCost) { go(); return; }
       const payFor: PayFor = { kind: 'spell', iid: a.iid, typeLine: back.typeLine ?? '' };
       // 601.2f, 712.6e: with commander tax and every cost change that fits that face.
-      const xBack = /\{X\}/.test(back.manaCost) ? 0 : undefined;
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, { mana: back.manaCost, label: back.name }, [], { spell: spellPart(def, { back: true }) });
+      const backCost = paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid) ? '{0}' : back.manaCost;
+      const xBack = /\{X\}/.test(backCost) ? 0 : undefined;
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, 0, { mana: backCost, label: back.name }, [], { spell: spellPart(def, { back: true }) });
       const taxes = taxesOf(sc?.ifTargets, catalog.behaviourOf(card.copyOf ?? card.defId), 1);
       const sources = manaSources(undefined, payFor);
-      const left = afterTied(sc?.parts ?? parseCost(back.manaCost), payFor, sources);
-      const lines = [...(sc?.lines ?? [back.manaCost]), ...left.lines];
+      const left = afterTied(sc?.parts ?? parseCost(backCost), payFor, sources);
+      const lines = [...(sc?.lines ?? [backCost]), ...left.lines];
       if (xBack === undefined && !taxes?.some((t) => t.mana) && (!costTotal(left.parts) || payFromPool(s.pool?.[String(SEAT)], left.parts))) { go(); return; }
       const suggested = suggestSources(s.pool?.[String(SEAT)], left.parts, sources);
-      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, ...(taxes ? { ifTargets: taxes } : {}), ...(xBack !== undefined ? { x: xBack } : {}), cost: back.manaCost, parts: left.parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
+      setPayAsk({ kind: 'cast', iid: a.iid, backFace: { name: back.name }, ...(taxes ? { ifTargets: taxes } : {}), ...(xBack !== undefined ? { x: xBack } : {}), cost: backCost, parts: left.parts, sources, suggested: suggested ? suggested.map((x) => x.iid) : null, total: costTotal(left.parts), lines, ...(left.tied.length ? { tied: left.tied } : {}) });
       return;
     }
     const go = (pay?: { sources?: { iid: string; index: number }[]; self?: boolean }) => (a.kind === 'cast'
@@ -711,13 +713,15 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
       return ab?.kind === 'activated' ? ab.costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') : '';
     })() : '';
     // "Without paying its mana cost" (a plotted card, 702.170d; a free grant, 118.9): only its mana cost is waived (X is 0, 107.3b).
-    const freeGrant = a.kind === 'cast' && !a.alt && a.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(a.iid));
+    // ("Pay life equal to its mana value rather than its mana cost": no mana for it either, whichever half is cast.)
+    const byLife = a.kind === 'cast' && paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid);
+    const freeGrant = byLife || (a.kind === 'cast' && !a.alt && a.half === undefined && (s.overlay.mayPlay ?? []).some((m) => m.seat === SEAT && m.free && m.iids.includes(a.iid)));
     const hasX = a.kind === 'cast' ? !a.alt && !freeGrant && /\{X\}/.test(def?.manaCost ?? '') : /\{X\}/.test(abilityCost);
     const xMin = hasX && xCantBeZero(def) ? 1 : 0;
     if (a.kind === 'cast') {
       const halves = a.half !== undefined ? halvesOf(def) : null;
       const halfCost = halves ? (a.half === 'fuse' ? halves.map((h) => h.manaCost ?? '').join('') : halves[a.half as 0 | 1].manaCost) : null;
-      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost ? { mana: halfCost, label: def.name } : freeGrant ? { mana: '{0}', label: def.name } : null), [], (() => { const part = spellPart(def, { half: a.half, alt: a.alt?.alt }); return part ? { spell: part } : {}; })());
+      const sc = spellCost({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, a.iid, xMin, a.alt ?? (halfCost && !byLife ? { mana: halfCost, label: def.name } : freeGrant ? { mana: '{0}', label: def.name } : null), [], (() => { const part = spellPart(def, { half: a.half, alt: a.alt?.alt }); return part ? { spell: part } : {}; })());
       if (!sc) { go(); return; }
       ifTargets = taxesOf(sc.ifTargets, catalog.behaviourOf(card.copyOf ?? card.defId), typeof a.half === 'number' && layoutOf(def) !== 'room' ? a.half : 0);
       // 601.2b: optional additional costs (kicker, squad, …) are announced on the sheet, so it opens even when nothing else is due.
@@ -910,6 +914,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
         }
       }
     }
+    // 118.9: "pay life equal to its mana value rather than pay its mana cost": what every way of casting it costs here.
+    if (paidWithLife({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, SEAT, iid)) out.forEach((x, k) => { if (x.label.startsWith('Cast') && !x.disabled) out[k] = { ...x, hint: tw('cast.payLife') }; });
     // 702.143a: a foretold card (face down in your exile): its foretell cost is the way to cast it, so it comes first
     // (never the plain "Cast · needs permission"); on the turn it was foretold it is greyed out with why.
     if (zone === 'exile' && card.faceDown && card.owner === SEAT && card.chosen?.foretoldTurn !== undefined && !grant && !onStack) {

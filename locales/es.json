@@ -944,6 +944,7 @@
       "plotHint": "exíliala boca arriba; lánzala gratis en un turno posterior, en tu fase principal",
       "plotted": "Tramada (gratis)",
       "plottedFree": "sin pagar su costo de maná",
+      "payLife": "pagas tanta vida como su valor de maná, sin maná",
       "plottedWait": "Tramada este turno: lánzala gratis desde tu próximo turno",
       "plottedTiming": "Solo en tu propia fase principal con la pila vacía"
     },

@@ -168,3 +168,110 @@ describe('S1-2: a modal spell with a kicker and not enough mana (Inscription of 
     expect([s.t.players[0].life, s.t.cards[bear].counters['+1/+1'], s.snap!.overlay.damage[brute], s.snap!.overlay.damage[bear]]).toEqual([44, 2, 4, 2]);
   });
 });
+
+describe('S1-3: the strategy council\'s questions for the judges', () => {
+  it('Ilharg costs {3}{R}{R} in the data as it came, and nothing on the way changes it', () => {
+    const s = scene([{ hand: ['Ilharg, the Raze-Boar'] }, {}]);
+    const def = s.t.defs[s.t.cards[s.find('Ilharg, the Raze-Boar')].defId];
+    expect([def.manaCost, def.manaValue, def.colors, spellCost(view(s), s.behaviourOf, 0, s.find('Ilharg, the Raze-Boar'))!.total]).toEqual(['{3}{R}{R}', 5, ['R'], 5]);
+  });
+
+  it('608.2c: Insidious Fungus, third mode: the card is drawn first, and the land put in may be that card', () => {
+    const s = scene([{ battlefield: ['Insidious Fungus', ...F(2)], library: ['Island', ...F(3)] }, {}]);
+    const island = s.find('Island', 0, 'library');
+    expect(s.act({ kind: 'activate', seat: 0, iid: s.find('Insidious Fungus'), index: 0, pay: lands(s, 2) })).toBe(true);
+    answers(s, (q) => (q.kind === 'choose_modes' ? ['2'] : undefined));
+    expect(s.zoneOf(island)).toBe('library');
+    pass(s); pass(s);
+    expect(s.question).toMatchObject({ kind: 'choose_objects', among: [island] });
+    answer(s, [island]);
+    expect([s.zoneOf(island), hand(s), stack(s)]).toEqual(['battlefield', 0, []]);
+  });
+
+  describe('118.9: Nashi, Moon Sage\'s Scion: life equal to the mana value instead of the mana cost', () => {
+    const NASHI = 'Nashi, Moon Sage\'s Scion';
+    const TOLL = made('Lab Toll', 'Artifact');
+    const hit = (top: string, more: string[] = []) => {
+      const s = scene([{ battlefield: [NASHI, ...F(4), ...more] }, { library: [top, ...LIB] }], [TOLL], record('Lab Toll', [{ kind: 'static', effect: { kind: 'cost_change', what: { quantifier: 'each', noun: 'spell' }, delta: '+{1}', who: 'any' } }]));
+      s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: s.find(NASHI), defender: 1 }] } as never);
+      for (let i = 0; i < 40 && s.t.step !== 'main2'; i++) { if (s.question) answers(s); else pass(s); }
+      return { s, card: s.find(top, 1, 'exile') };
+    };
+    it('no mana, the life is paid; the lands stay untapped and no other way of casting it is offered', () => {
+      const { s, card } = hit('Ragavan, Nimble Pilferer');
+      expect(altCosts(view(s), s.behaviourOf, 0, card)).toEqual([]);
+      expect(s.act({ kind: 'cast', seat: 0, iid: card })).toBe(true);
+      expect([s.t.players[0].life, tappedLands(s), stack(s)]).toEqual([39, 0, ['Ragavan, Nimble Pilferer']]);
+    });
+    it('118.9a: its dash cost can\'t replace the life', () => {
+      const { s, card } = hit('Ragavan, Nimble Pilferer');
+      expect(s.act({ kind: 'cast', seat: 0, iid: card, info: { alt: 'dash' }, pay: lands(s, 2) })).toBe(false);
+      expect(errorOf(s)).toMatch(/118\.9a/);
+      expect([s.zoneOf(card), s.t.players[0].life, tappedLands(s)]).toEqual(['exile', 40, 0]);
+    });
+    it('118.9d: a cost increase is still paid with mana', () => {
+      const { s, card } = hit('Ragavan, Nimble Pilferer', ['Lab Toll']);
+      expect(s.act({ kind: 'cast', seat: 0, iid: card, pay: lands(s, 1) })).toBe(true);
+      expect([s.t.players[0].life, tappedLands(s), stack(s)]).toEqual([39, 1, ['Ragavan, Nimble Pilferer']]);
+    });
+    it('202.3: the half that is cast says how much life', () => {
+      for (const [half, life] of [[0, 37], [1, 38]] as const) {
+        const { s, card } = hit('Bonecrusher Giant // Stomp');
+        expect(s.act({ kind: 'cast', seat: 0, iid: card, info: { half } })).toBe(true);
+        answers(s);
+        expect(stack(s)).toHaveLength(1);
+        expect(s.t.players[0].life).toBe(life);
+      }
+    });
+  });
+
+  describe('601.3, 118.9: an alternative cost says what is paid, not from where', () => {
+    const board = (zone: 'graveyard' | 'exile' | 'hand') => {
+      const s = scene([{ command: ['Lab Dragon'], battlefield: F(4), [zone]: ['Deadly Rollick', 'Ragavan, Nimble Pilferer'] }, { battlefield: ['Lab Bear'] }]);
+      s.setup({ type: 'move', seat: 0, iids: [s.find('Lab Dragon')], to: 'battlefield' });
+      return s;
+    };
+    const alts = (s: Scene, name: string) => altCosts(view(s), s.behaviourOf, 0, s.find(name)).map((a) => a.alt);
+    it('free with a commander out, and dash: offered in the hand, not in the graveyard or exile', () => {
+      expect([alts(board('hand'), 'Deadly Rollick'), alts(board('hand'), 'Ragavan, Nimble Pilferer')]).toEqual([['other'], ['dash']]);
+      for (const z of ['graveyard', 'exile'] as const) expect([alts(board(z), 'Deadly Rollick'), alts(board(z), 'Ragavan, Nimble Pilferer')]).toEqual([[], []]);
+    });
+    it('with a card letting it be cast from there, they are offered again', () => {
+      const s = board('graveyard');
+      const iid = s.find('Deadly Rollick');
+      const v = view(s);
+      const may = { ...v, overlay: { ...v.overlay, mayPlay: [{ iids: [iid], seat: 0, mode: 'cast', until: 'end_of_turn', by: 0, turn: 3 }] } } as never;
+      expect(altCosts(may, s.behaviourOf, 0, iid).map((a) => a.alt)).toEqual(['other']);
+    });
+    it('sent anyway: nothing is cast until the player says a card lets them; "no" leaves it there', () => {
+      const s = board('graveyard');
+      const iid = s.find('Deadly Rollick');
+      s.act({ kind: 'cast', seat: 0, iid, info: { alt: 'other' } });
+      expect([s.question?.kind, stack(s)]).toEqual(['may', []]);
+      answer(s, false);
+      expect([s.zoneOf(iid), stack(s)]).toEqual(['graveyard', []]);
+    });
+  });
+
+  describe('603.3b, 117.3b: Blasting Station\'s untap goes on the stack; the choice waits for its resolution', () => {
+    const station = (flow?: 'auto') => { const s = new Scene([{ battlefield: ['Blasting Station', 'Lab Elf'], hand: ['Lab Bear'], library: LIB }, { battlefield: ['Mountain'], hand: ['Lab Bolt'], library: LIB }], { extra: LANDS }); s.act({ kind: 'start', ...(flow ? { flow } : {}) } as never); return s; };
+    const top = (s: Scene) => stack(s)[stack(s).length - 1];
+    /** Whoever gets priority with the untap trigger on the stack, before anything is asked. */
+    const stops = (s: Scene) => {
+      s.act({ kind: 'cast', seat: 0, iid: s.find('Lab Bear'), pay: { self: true } });
+      const who: number[] = [];
+      for (let i = 0; i < 12 && !s.snap!.pending && s.snap!.stack.items.length; i++) { if (top(s) === 'Blasting Station') who.push(s.snap!.stack.priority!); pass(s); }
+      expect(s.question).toMatchObject({ kind: 'may', seat: 0 });
+      return who;
+    };
+    it('each player passes by hand: both get priority first', () => { expect(stops(station())).toEqual([0, 1]); });
+    it('automatic passing: an opponent who asked to respond gets the stop, and so does the owner holding priority', () => {
+      const s = station('auto');
+      s.act({ kind: 'pass_level', seat: 1, level: 'respond' });
+      expect(stops(s)).toEqual([1]);
+      const t = station('auto');
+      t.act({ kind: 'hold', seat: 0, mode: 'all' });
+      expect(stops(t)).toContain(0);
+    });
+  });
+});
