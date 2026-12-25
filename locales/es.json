@@ -1129,7 +1129,10 @@
       "youAll": "Reteniendo cada prioridad"
     },
     "bar": {
-      "passTurn": "Pasar turno", "passingTurn": "Pasando", "passTurnA11y": "Pasar el resto de este turno. Se detiene si te atacan, te apuntan o te preguntan algo", "passingTurnA11y": "Pasando este turno. Toca para dejar de pasar",
+      "passTurn": "Pasar turno",
+      "passingTurn": "Pasando",
+      "passTurnA11y": "Pasar el resto de este turno. Se detiene si te atacan, te apuntan o te preguntan algo",
+      "passingTurnA11y": "Pasando este turno. Toca para dejar de pasar",
       "undo": "Deshacer",
       "all": "Las {{n}}",
       "endTurn": "Fin de turno",
@@ -2033,6 +2036,24 @@
       "blockedBy": "bloqueo · {{n}}",
       "tapAttack": "Toca tus atacantes",
       "tapBlock": "Toca tus bloqueadores"
+    },
+    "list": {
+      "show": "Ver la mesa como lista",
+      "showHint": "nombres en filas, más fácil de leer; se recuerda en este teléfono",
+      "showTable": "Ver la mesa con cartas",
+      "showTableHint": "la vista normal",
+      "back": "Cartas",
+      "tableA11y": "Volver a la mesa con cartas",
+      "yours": "Tu mesa",
+      "theirs": "Mesa de {{name}}",
+      "creature": "Criaturas",
+      "other": "Otros permanentes",
+      "land": "Tierras",
+      "tapped": "Girada",
+      "sick": "Aún no puede atacar",
+      "counters": "{{n}} {{kind}}",
+      "on": "En {{name}}",
+      "canPick": "puedes elegirla"
     }
   },
   "aiKeys": {
