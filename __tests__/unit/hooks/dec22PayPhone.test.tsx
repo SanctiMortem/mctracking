@@ -108,7 +108,7 @@ it('kicker on the pay sheet: the total includes it, the lands pay it, and the sp
   expect(t.r().payAsk?.extras).toEqual([expect.objectContaining({ key: 'kicker', label: 'Kicker {2}', count: 0 })]);
   expect(t.r().payAsk?.total).toBe(1);
   render(<PaySheet state={t.g().state} rules={t.r()} />);
-  fireEvent.press(screen.getByText('Kicker {2}'));
+  fireEvent.press(screen.getByLabelText('Kicker {2}'));
   screen.unmount();
   const ask = t.r().payAsk!;
   expect(ask.total).toBe(3);

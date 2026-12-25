@@ -47,8 +47,8 @@ it('graveyard: flashback and unearth show in the graveyard browser for the picke
   const onClose = jest.fn();
   render(<ZoneBrowser state={t.g().state} zone="graveyard" dispatch={(e) => t.g().dispatch(e)} onClose={onClose} commanderDefIds={new Set()} engineActions={t.r().cardActions} />);
   fireEvent.press(screen.getByLabelText('Grave Hound'));
-  expect(screen.getByText('Unearth {B}')).toBeTruthy();
-  act(() => { fireEvent.press(screen.getByText('Unearth {B}')); });
+  expect(screen.getByLabelText('Unearth {B}')).toBeTruthy();
+  act(() => { fireEvent.press(screen.getByLabelText('Unearth {B}')); });
   expect(onClose).toHaveBeenCalled();
   // It needs {B}: the pay sheet opens for it (or it's already on the stack when the pool covers it).
   expect(t.r().payAsk?.iid === hound || t.r().snap.stack.items.some((i) => i.source.iid === hound)).toBe(true);

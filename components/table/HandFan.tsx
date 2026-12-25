@@ -19,7 +19,7 @@ import { BoardCard, CARD_RATIO } from './BoardCard';
 import { DraggableCard, useDrag } from './DragLayer';
 import { HandTrack, useHandScroll } from './HandTrack';
 import { tableStyles } from './Sheet';
-import { fanCardWidth, liftScale } from './tableLayout';
+import { fanCardWidth, liftScale, openingCardWidth } from './tableLayout';
 import { Z } from './layers';
 
 /** How much of each covered card shows. */
@@ -47,6 +47,8 @@ interface Props {
   width?: number;
   /** Landscape: the cards follow the screen's height a little more. */
   wide?: boolean;
+  /** Deciding to keep: the table behind is empty, so the cards come as big as this height allows, to be read. */
+  bigIn?: number;
   /** A question or sheet is up: the lifted card goes back to the size of the others (it would cover them). */
   rest?: boolean;
   /**
@@ -60,7 +62,7 @@ interface Props {
 
 export { fanCardWidth };
 
-export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false, rest = false, others = [], barred }: Props) {
+export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick, onMore, width, wide = false, bigIn, rest = false, others = [], barred }: Props) {
   const styles = useThemedStyles(createStyles);
   const { width: winW, height: screenH } = useWindowDimensions();
   const screenW = width ?? winW;
@@ -74,11 +76,12 @@ export function HandFan({ state, seat, selected, picks, locked, onSelect, onPick
   const ids = [...handIds, ...extra0.map((o) => o.iid)];
   const tags = new Map(extra0.map((o) => [o.iid, o.tag]));
   const tablet = Math.min(winW, screenH) >= 600;
-  const cardW = fanCardWidth(screenW, screenH, wide, tablet);
+  const usual = fanCardWidth(screenW, screenH, wide, tablet);
+  const cardW = bigIn ? openingCardWidth(usual, screenW, bigIn) : usual;
   const cardH = cardW * CARD_RATIO;
   // The lifted card is drawn bigger on a tablet, growing upward from where it sits; the fan makes room above.
   const sel0 = selected && ids.includes(selected) ? selected : null;
-  const scale = sel0 && !rest ? liftScale(tablet) : 1;
+  const scale = sel0 && !rest && !bigIn ? liftScale(tablet) : 1;
   const bigW = Math.round(cardW * scale);
   const extra = Math.round(cardW * CARD_RATIO * (scale - 1));
   const step = Math.round(cardW * SHOW);

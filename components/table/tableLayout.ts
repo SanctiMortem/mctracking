@@ -82,6 +82,10 @@ export function fanCardWidth(width: number, screenH: number, wide: boolean, tabl
 /** How much bigger the lifted card of the hand is: on a tablet enough to read its name, cost and text. */
 export const liftScale = (tablet: boolean) => (tablet ? TABLET_LIFT_SCALE : 1);
 
+/** The opening hand's card width: big enough to read its rules, two and a bit across, in the table's height. */
+export const openingCardWidth = (usual: number, screenW: number, height: number) =>
+  Math.round(Math.max(usual, Math.min(screenW * 0.58, (height - 60) / CARD_RATIO, 260)));
+
 /** One card of the closed hand's fan: where it sits (top-left, before turning) and how far it turns. */
 export interface ArcSlot {
   left: number;

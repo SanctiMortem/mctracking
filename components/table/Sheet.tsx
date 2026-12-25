@@ -6,6 +6,7 @@ import { type ReactNode, useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ManaText } from './ManaText';
 import { tw } from './words';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -148,10 +149,8 @@ export function SheetAction({ label, onPress, hint, primary, danger, disabled }:
         disabled && styles.actionDisabled,
       ]}
     >
-      <Text style={[styles.actionText, primary && styles.actionTextPrimary, danger && styles.actionTextDanger]}>
-        {label}
-      </Text>
-      {hint ? <Text style={[styles.actionHint, primary && styles.actionTextPrimary]}>{hint}</Text> : null}
+      <ManaText style={[styles.actionText, primary && styles.actionTextPrimary, danger && styles.actionTextDanger]}>{label}</ManaText>
+      {hint ? <ManaText style={[styles.actionHint, primary && styles.actionTextPrimary]}>{hint}</ManaText> : null}
     </Pressable>
   );
 }

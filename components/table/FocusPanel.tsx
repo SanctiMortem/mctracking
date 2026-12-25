@@ -19,6 +19,7 @@ import { tw } from './words';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 
 import { BoardCard, CARD_RATIO, faceOf } from './BoardCard';
+import { ManaText } from './ManaText';
 import { MANA_FONT, splitGlyph } from './cardIcons';
 import { tableStyles, useTableColors } from './Sheet';
 import { zoneName } from './TableSheets';
@@ -199,7 +200,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
       <Pressable key={a.label} onPress={a.run} accessibilityRole="button" accessibilityLabel={words} accessibilityState={{ disabled: !!a.disabled }}
         style={({ pressed }) => [styles.action, gold && styles.actionPrimary, pressed && styles.pressed]}>
         <Feather name={a.icon} size={15} color={gold ? T.onAccent : a.disabled ? T.muted : a.danger ? T.danger : T.text} />
-        <Text style={[styles.actionText, gold && styles.actionTextPrimary, a.disabled && { color: T.muted }, a.danger && { color: T.danger }]} numberOfLines={2}>{words}</Text>
+        <ManaText style={[styles.actionText, gold && styles.actionTextPrimary, a.disabled && { color: T.muted }, a.danger && { color: T.danger }]} numberOfLines={2}>{words}</ManaText>
       </Pressable>
     );
   };

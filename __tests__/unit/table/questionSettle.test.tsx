@@ -69,7 +69,7 @@ describe('the plain answers on the table (A-15)', () => {
 
   it('pay: Pay {2}{B} and Don\'t pay', () => {
     const rules = plain({ kind: 'pay', seat: 0, costs: '{2}{B}', text: 'Kick it?' });
-    fireEvent.press(screen.getByText('Pay {2}{B}'));
+    fireEvent.press(screen.getByLabelText('Pay {2}{B}'));
     expect(rules.act).toHaveBeenLastCalledWith({ kind: 'answer', seat: 0, answer: true });
     fireEvent.press(screen.getByText("Don't pay"));
     expect(rules.act).toHaveBeenLastCalledWith({ kind: 'answer', seat: 0, answer: false });

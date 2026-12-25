@@ -1917,6 +1917,7 @@
       "leaveHint": "come back later",
       "manaHint": "tap your sources for mana"
     },
+    "undo": {"of": "Undo: {{what}}", "more": "{{name}} +{{n}}", "turn": "turn {{n}}", "life": "life"},
     "net": { "waiting": "Something is waiting", "show": "Show it" },
     "newGame": {
       "title": "Start a new game?",

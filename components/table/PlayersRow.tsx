@@ -54,7 +54,7 @@ interface Props {
   onDetails: (seat: number) => void;
   onLife: () => void;
   /** Undo here (the rules engine's step line holds it when the engine is on). */
-  undo?: { can: boolean; onPress: () => void };
+  undo?: { can: boolean; onPress: () => void; /** What it takes back ("Bolt"), when known. */ what?: string | null };
   /** Landscape: the narrow right column, one player to a line, no top inset (the column has its own). */
   column?: boolean;
 }
@@ -128,8 +128,9 @@ export const PlayersRow = memo(function PlayersRow({ state, deckName, seats, wat
         {cmdr.length && others.length > 0 ? <Feather name="shield" size={13} color={T.danger} /> : null}
       </Pressable>
       {undo ? (
-        <Pressable onPress={undo.onPress} disabled={!undo.can} accessibilityRole="button" accessibilityLabel={tw('bar.undo')} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed, !undo.can && styles.disabled]}>
+        <Pressable onPress={undo.onPress} disabled={!undo.can} accessibilityRole="button" accessibilityLabel={undo.can && undo.what ? tw('undo.of', { what: undo.what }) : tw('bar.undo')} style={({ pressed }) => [styles.iconBtn, undo.can && !!undo.what && !column && styles.undoNamed, pressed && styles.pressed, !undo.can && styles.disabled]}>
           <Feather name="rotate-ccw" size={20} color={T.text} />
+          {undo.can && undo.what ? <Text style={styles.undoWhat} numberOfLines={1} maxFontSizeMultiplier={1.2} testID="undo-what">{undo.what}</Text> : null}
         </Pressable>
       ) : null}
     </View>
@@ -243,6 +244,8 @@ const createStyles = tableStyles((T) => ({
   readCard: { alignItems: 'center' as const, marginBottom: 8 },
   readText: { fontFamily: T.font, color: T.text, fontSize: 14, lineHeight: 20 },
   iconBtn: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  undoNamed: { width: 58 },
+  undoWhat: { fontFamily: T.font, color: T.muted, fontSize: 11, marginTop: 1, maxWidth: 58, textAlign: 'center' as const },
   disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
 }));
