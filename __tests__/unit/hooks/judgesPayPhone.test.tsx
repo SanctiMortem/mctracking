@@ -74,7 +74,7 @@ it('pay-01 phone: the question says what is paid and why; paying taps the Forest
   t.show();
   expect(screen.getByText('Pay {G} to draw a card?')).toBeTruthy();
   expect(screen.queryByText(/anyway/)).toBeNull();
-  fireEvent.press(screen.getByText('Pay {G}: tap Forest'));
+  fireEvent.press(screen.getByLabelText('Pay {G}: tap Forest'));
   expect([t.hand(), t.tapped(t.land), t.q()]).toEqual([before + 1, true, undefined]);
   act(() => { t.g().undo(); });
   expect([t.hand(), t.tapped(t.land), t.q()?.kind]).toEqual([before, false, 'pay']);
@@ -120,7 +120,7 @@ it('pay-08 phone: mana made first in the Mana sheet: the question comes back and
   await waitFor(() => expect(t.r().promptBlocked).toBe(false));
   // (The same shape as before: a press on a tree whose root changed is ignored by the test renderer.)
   v.rerender(<><QuestionPrompt state={t.g().state} rules={t.r()} /><ManaSheet state={t.g().state} rules={t.r()} /></>);
-  fireEvent.press(screen.getByText('Pay {G}'));
+  fireEvent.press(screen.getByLabelText('Pay {G}'));
   expect([t.hand(), t.r().snap.pool?.['0']?.G ?? 0, t.g().state.players[0].life]).toEqual([before + 1, 0, 39]);
 });
 

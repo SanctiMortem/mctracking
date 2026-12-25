@@ -69,7 +69,7 @@ it('casting-02: the sheet asks which additional cost is paid; the mana option is
   const t = table(['Helper', ...Array(5).fill('Wastes')], ['Axe']);
   act(() => { t.r().castOrActivate({ kind: 'cast', iid: t.inHand[0] }); });
   render(<PaySheet state={t.g().state} rules={t.r()} />);
-  fireEvent.press(screen.getByText('pay {5}'));
+  fireEvent.press(screen.getByLabelText('pay {5}'));
   screen.unmount();
   const ask = t.r().payAsk!;
   expect(ask.total).toBe(5);
