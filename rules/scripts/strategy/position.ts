@@ -16,7 +16,6 @@ import { AiPlayer } from '../../ai/player';
 import { rngOf, type Opponent } from '../../ai/types';
 import type { RulesAction } from '../../engine/live';
 import type { BehaviourOf } from '../../engine/run';
-import type { Target } from '../../stack/types';
 import { appDecks, defOf, oracleCards } from '../judge-sim/decks';
 import { eagerAnswer, Scene, type Placement } from '../judge-sim/scene';
 
@@ -286,7 +285,6 @@ export function play(p: Position, bot: Bot = CURRENT, plan: GamePlan | null = nu
   } catch (e) { r.error = (e as Error).message; } finally { Math.random = real; }
   return r;
 }
-export type { Target };
 
 /** Does the bot keep this hand? */
 export function keeps(h: HandTest, plan: GamePlan | null, decide: typeof keepable = keepable): boolean {

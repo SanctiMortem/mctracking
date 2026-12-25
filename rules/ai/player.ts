@@ -45,6 +45,7 @@ import { isModalDfc } from '@/rules/engine/halves';
 import { activeStatics, levelOf } from '@/rules/engine/statics';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
+import { bestAttack, bestBlocks, LETHAL, type Fighter } from './combat';
 import { normName, type GamePlan, type TargetKind } from './plan';
 import { turnMeta } from '@/rules/state/overlay';
 import { actsOn, attachPolarity, costProblem, amountNow, ownLifeLoss, polarity, targetSideProblem, usefulNow, type UsefulCtx } from './useful';
@@ -293,7 +294,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean> } | null = null;
+  private memo: { view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -2357,96 +2358,127 @@ export class AiPlayer implements Opponent {
       return cands;
     }
 
-    const sound = every.filter((a) => {
-      // (Who can block it is asked last: that check costs the most.)
-      const blocks = (b: string) => this.canBlock(chars, b, a) && !(this.kw(chars, a, 'menace') && blockers.length < 2);
-      const killers = blockers.filter((b) => this.kills(chars, b, a) && blocks(b));
-      if (!killers.length) {
-        // Two blockers that kill it together (their damage adds up), unless it takes one worth as much with it.
-        if (this.kw(chars, a, 'indestructible')) return true;
-        const top = blockers.map(P).sort((x, y) => y - x);
-        if (blockers.length < 2 || top[0] + top[1] < this.T(chars, a)) return true;
-        const able = blockers.filter(blocks);
-        const pair = able.length >= 2 && [...able].sort((x, y) => P(y) - P(x)).slice(0, 2).reduce((n, b) => n + P(b), 0) >= this.T(chars, a);
-        return !pair || able.some((b) => this.kills(chars, a, b) && val(a) <= val(b) * w.tradeRatio);
-      }
-      // Every block that kills it loses the blocker too, and that blocker is worth about as much.
-      return killers.every((b) => this.kills(chars, a, b) && val(a) <= val(b) * w.tradeRatio);
+    // Not lethal: the attack worth most (combat.ts): what it brings through their best blocks, its triggers included, less
+    // what their swing back does to a side with fewer blockers at home.
+    const home = this.myCreatures(view, chars).filter((i) => !cands.includes(i) && !view.cards[i]?.tapped);
+    const f = (i: string) => this.fighter(view, chars, i, i !== undefined && view.cards[i]?.controller === this.seat ? at : this.seat);
+    const them = theirs.map((i) => ({ i, f: f(i) }));
+    const plan = bestAttack({
+      ready: cands.map(f), home: home.map(f),
+      blockers: them.filter((x) => blockers.includes(x.i)).map((x) => x.f), others: them.filter((x) => !blockers.includes(x.i)).map((x) => x.f),
+      me: { life: me.life - w.safetyLife, poison: me.poison }, them: { life: target.life, poison: target.poison },
+      canBlock: (b, a) => this.canBlock(chars, b.id, a.id),
+      dials: { press: this.press(view, chars, at) },
+      unseen: this.unseen(view, at),
     });
-    const good = taxes ? this.payable(view, sound, taxes, target.seat) : sound;
-    // Judged as a set: each blocker stops one attacker at most. With more than twice as many attackers as they have
-    // blockers, the wide attack goes (what gets through is real damage), the swing-back guard below still applies. Its
-    // commander, and anything whose loss would cost more than the attack brings, stays out of it.
-    let wide: string[] | null = null;
-    if (good.length < cands.length && cands.length >= 2 * blockers.length + 1) {
-      const set = [...cands];
-      // The damage weighs more the closer it brings them to the end.
-      const press = Math.max(1, 20 / Math.max(1, target.life));
-      for (;;) {
-        const risky = set.filter((a) => !good.includes(a)).sort((a, b) => val(b) - val(a));
-        const free = new Set(blockers);
-        let lost = 0, taken = 0;
-        for (const a of risky) {
-          const b = [...free].find((x) => this.canBlock(chars, x, a) && this.kills(chars, x, a));
-          if (!b) continue;
-          free.delete(b);
-          lost += val(a);
-          if (this.kills(chars, a, b)) taken += val(b);
-        }
-        if (!risky.length || (!view.cards[risky[0]].commander && lost <= through(set) * press + taken)) break;
-        set.splice(set.indexOf(risky[0]), 1);
-      }
-      // One by one: a creature that a blocker (or two together) would kill for nothing stays home, unless the damage it
-      // stands for is worth the chance of losing it: the more of them there are for each such blocker, the smaller that is.
-      const risk = new Map(set.filter((a) => !good.includes(a)).map((a) => {
-        const able = blockers.filter((b) => this.canBlock(chars, b, a));
-        const clean = able.filter((b) => this.kills(chars, b, a) && !this.kills(chars, a, b)).length;
-        const pairs = able.some((b) => this.kills(chars, b, a)) ? 0 : Math.floor(able.length / 2);
-        const back = pairs ? Math.max(0, ...able.filter((b) => this.kills(chars, a, b)).map(val)) : 0;
-        return [a, { by: clean + pairs, loss: Math.max(0, val(a) - back) }] as const;
-      }));
-      for (;;) {
-        const left = set.filter((a) => risk.has(a));
-        const worst = left.map((a) => ({ a, bad: risk.get(a)!.loss * Math.min(1, risk.get(a)!.by / left.length) - P(a) * press })).sort((x, y) => y.bad - x.bad)[0];
-        if (!worst || worst.bad <= 0) break;
-        set.splice(set.indexOf(worst.a), 1);
-      }
-      if (set.length > good.length && through(set) >= Math.min(target.life, 4)) wide = set;
-    }
-
-    // The swing back: their creatures (all untap) against my life, minus what stays home to block.
-    const vigilant = (i: string) => this.kw(chars, i, 'vigilance');
-    const home = (attacking: string[]) => this.myCreatures(view, chars).filter((i) => (!attacking.includes(i) || vigilant(i)) && !this.fleeting(view, i));
-    // Each creature at home stops one of theirs it can block (flying needs flying or reach); trample gets past it.
-    const crackBack = (attacking: string[]) => {
-      const free = home(attacking);
-      let n = 0;
-      for (const t of [...theirs].sort((a, b) => P(b) - P(a))) {
-        const b = free.find((x) => this.canBlock(chars, x, t));
-        if (!b) { n += P(t); continue; }
-        free.splice(free.indexOf(b), 1);
-        if (this.kw(chars, t, 'trample')) n += Math.max(0, P(t) - this.T(chars, b));
-      }
-      return n;
-    };
-    const out = [...(wide ?? good)];
-    for (const i of every) if (!out.includes(i)) this.stayed.set(i, sound.includes(i) ? "can't pay to attack" : 'a block would kill it for too little');
-    while (out.length && me.life - crackBack(out) <= w.safetyLife) {
-      // Keep home the one that lowers the swing back most (then the toughest). When none does (they fly, it can't block
-      // them), staying home saves nothing: it attacks.
-      const now = crackBack(out);
-      const keep = [...out].filter((i) => !vigilant(i) && !this.fleeting(view, i)).map((i) => ({ i, saves: now - crackBack(out.filter((x) => x !== i)) })).sort((a, b) => b.saves - a.saves || this.T(chars, b.i) - this.T(chars, a.i))[0];
-      if (!keep || (keep.saves <= 0 && crackBack(out.filter((i) => vigilant(i))) >= now)) break;
-      out.splice(out.indexOf(keep.i), 1);
-      this.stayed.set(keep.i, 'kept home against the swing back');
-    }
+    const out = plan.attack.map((x) => x.id);
+    for (const i of every) if (!out.includes(i)) this.stayed.set(i, !cands.includes(i) ? "can't pay to attack" : plan.back.lethal || plan.back.dmg > me.life / 3 ? 'kept home against the swing back' : 'a block would kill it for too little');
     // A poison deck goes for the player closest to ten poison counters (704.5c); otherwise damage, and the lowest life.
     const got = reach(out);
-    this.attackScore = got.dmg + got.poison + (poisons ? (target.poison ?? 0) * 3 : 0) + (out.length ? Math.max(0, 40 - target.life) * 0.2 : 0);
+    this.attackScore = plan.score >= LETHAL ? 1000 : got.dmg + got.poison + (poisons ? (target.poison ?? 0) * 3 : 0) + (out.length ? Math.max(0, 40 - target.life) * 0.2 : 0);
     this.lastWhy = out.length
-      ? `attack with ${out.map((i) => `${this.nameOf(view, i)} ${P(i)}/${this.T(chars, i)}`).join(', ')}`
-      : `no attack (${good.length ? 'kept home against the swing back' : 'every attack loses a creature for nothing'})`;
+      ? `attack with ${out.map((i) => `${this.nameOf(view, i)} ${P(i)}/${this.T(chars, i)}`).join(', ')} (worth ${plan.score.toFixed(1)}; their swing back ${plan.back.dmg})`
+      : `no attack (${plan.weighed.some((x) => x.who.length && x.gross > 0) ? 'kept home against the swing back' : 'every attack loses a creature for nothing'})`;
     return out;
+  }
+
+  /** A creature as the combat arithmetic sees it, attacking `at` (or blocking). */
+  private fighter(view: TableState, chars: CharsOf, i: string, at: SeatId | null): Fighter {
+    const m = this.memoFor(view);
+    m.fighters ??= new Map();
+    const key = `${i}|${at}`;
+    const hit = m.fighters.get(key);
+    if (hit) return hit;
+    const kw = (k: string) => this.kw(chars, i, k);
+    const fleeting = this.fleeting(view, i);
+    const f: Fighter = {
+      id: i, p: Math.max(0, this.P(chars, i)), t: this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0),
+      value: this.value(view, chars, i) * (fleeting ? 0.3 : 1),
+      first: kw('first strike'), double: kw('double strike'), trample: kw('trample'), deathtouch: kw('deathtouch'), lifelink: kw('lifelink'),
+      menace: kw('menace'), indestructible: kw('indestructible'), vigilance: kw('vigilance'), infect: kw('infect'), fleeting,
+      poison: this.poisonOf(view, chars, i) - (kw('infect') ? this.P(chars, i) : 0),
+      ...(at !== null ? { cmd: this.cmdSoFar(view, i, at) ?? undefined } : {}),
+      ...this.combatTriggers(view, chars, i),
+    };
+    m.fighters.set(key, f);
+    return f;
+  }
+
+  /**
+   * What a creature's own triggers, and those of its controller's other permanents about it, are worth when it attacks,
+   * when it connects with a player and when it dies, on the scale of worth.ts and counted for its controller. Read from the
+   * card records (the event and what it is about), never from names.
+   */
+  private combatTriggers(view: TableState, chars: CharsOf, i: string): { onAttack?: number; onHit?: number; onDeath?: number } {
+    const seat = view.cards[i]?.controller;
+    if (seat === undefined) return {};
+    let onAttack = 0, onHit = 0, onDeath = 0;
+    const about = (spec: ObjectSpec | undefined, src: string): number => {
+      if (!spec) return 0;
+      if (spec.quantifier === 'this') return i === src ? 1 : 0;
+      if (spec.quantifier === 'equipped' || spec.quantifier === 'enchanted') return view.cards[src]?.attachedTo === i ? 1 : 0;
+      if (/another/.test(spec.quantifier) && i === src) return 0;
+      if (spec.is?.includes('nontoken' as never) && view.cards[i]?.isToken) return 0;
+      let fits = false;
+      try { fits = fitting({ ...spec, quantifier: 'a', is: spec.is?.filter((x) => (x as string) !== 'nontoken') } as ObjectSpec, this.uctx(view, src, undefined, seat)).includes(i); } catch { /* not judged */ }
+      // "One or more": the whole attack makes it once; a share for each creature that could.
+      return fits ? (spec.quantifier === 'one_or_more' ? 0.6 : 1) : 0;
+    };
+    for (const src of view.players.flatMap((p) => p.zones.battlefield)) {
+      const c = view.cards[src];
+      if (!c || c.controller !== seat || c.faceDown) continue;
+      for (const a of this.now(view, src)?.faces[c.faceIndex]?.abilities ?? []) {
+        if (a.kind !== 'triggered') continue;
+        for (const e of a.event.on === 'any_of' ? a.event.events : [a.event]) {
+          const spec = (e as { what?: ObjectSpec }).what;
+          if (e.on !== 'attacks' && e.on !== 'dies' && e.on !== 'deals_combat_damage_to_player' && e.on !== 'deals_damage' && !(e.on === 'leaves' && !e.withoutDying)) continue;
+          if (e.on === 'deals_damage' && !/player|opponent/.test(String(e.to))) continue;
+          const n = about(spec, src);
+          if (!n) continue;
+          const cx = { ...this.wctx(view, src), seat, value: (x: string) => this.value(view, chars, x) };
+          const w = n * Math.max(0, Math.min(14, Math.max(this.payoff(view, a.effects, i), worthOf(a.effects, cx))));
+          if (e.on === 'attacks') onAttack += w; else if (e.on === 'dies' || e.on === 'leaves') onDeath += w; else onHit += w;
+        }
+      }
+    }
+    return { ...(onAttack ? { onAttack } : {}), ...(onHit ? { onHit } : {}), ...(onDeath ? { onDeath } : {}) };
+  }
+
+  /** Rewards worth.ts counts low because they depend on what turns up: a creature put onto the battlefield, the dead one coming back. */
+  private payoff(view: TableState, effects: Effect[], about: string): number {
+    return flat(effects).reduce((n, e) => {
+      if ((e.kind === 'reveal_until' || e.kind === 'dig') && (e.kind === 'dig' ? e.take?.to : e.to) === 'battlefield') return n + 9 + ((e as { attacking?: unknown }).attacking ? 3 : 0);
+      if (e.kind === 'move' && e.to === 'battlefield' && (e.from === 'hand' || e.what.zone === 'hand')) {
+        const best = Math.max(0, ...view.players[this.seat].zones.hand.filter((i) => view.cards[i] && (!e.what.types?.length || e.what.types.some((t) => new RegExp(`\\b${t}\\b`, 'i').test(frontType(view.defs[view.cards[i].defId]?.typeLine))))).map((i) => { const d = view.defs[view.cards[i].defId]; return (d?.manaValue ?? 0) + (Number(d?.power) || 0); }));
+        return n + Math.min(12, best);
+      }
+      if (e.kind === 'return_from_graveyard' && e.to === 'battlefield' && (e.what.quantifier === 'that' || e.what.quantifier === 'this')) return n + (e.faceDown ? 4 : 0.8 * this.value(view, this.charsOf(view), about));
+      if (e.kind === 'extra_combat') return n + 7;
+      return n;
+    }, 0);
+  }
+
+  /**
+   * How hard it presses: more when it wins the race, when its board is the bigger one (an advantage not used is given
+   * back) and as the game grows long; less when it is the one with time. A plan's posture leans on it.
+   */
+  private press(view: TableState, chars: CharsOf, at: SeatId): number {
+    const posture = this.plan?.attack === 'aggressive' ? 1.35 : this.plan?.attack === 'defensive' ? 0.85 : 1.1;
+    const clock = (of: string[], life: number) => { const n = of.filter((i) => !this.kw(chars, i, 'defender')).reduce((x, i) => x + this.P(chars, i), 0); return n > 0 ? life / n : 99; };
+    const mineAll = this.myCreatures(view, chars), theirAll = this.opponentsCreatures(view, chars).filter((i) => view.cards[i]?.controller === at);
+    const mine = clock(mineAll, view.players[at]?.life ?? 40), theirs = clock(theirAll, view.players[this.seat].life);
+    const sum = (l: string[]) => l.reduce((n, i) => n + this.value(view, chars, i), 0);
+    const board = Math.max(0.85, Math.min(1.7, Math.sqrt((sum(mineAll) + 6) / (sum(theirAll) + 6))));
+    const late = 1 + Math.max(0, view.turn - 16) * 0.03;
+    return posture * (mine <= theirs ? 1.15 : mine > 2 * theirs ? 0.9 : 1) * board * late;
+  }
+
+  /** Damage an opponent may add to a swing back that the table doesn't show (a haste creature, burn), from cards and mana anyone can count. */
+  private unseen(view: TableState, at: SeatId): number {
+    const p = view.players[at];
+    if (!p) return 0;
+    const lands = p.zones.battlefield.filter((i) => landCard(view, i)).length;
+    return Math.min(4, p.zones.hand.length, Math.floor(lands / 2));
   }
 
   /** What each of its creatures has to pay to attack each opponent, when anything on the table asks for it; null: nothing does. */
@@ -2517,94 +2549,15 @@ export class AiPlayer implements Opponent {
     this.combatMaths(view);
     const me = view.players[this.seat];
     const attackers = (combat?.attackers ?? []).filter((a) => a.defender === this.seat && view.cards[a.iid]).map((a) => a.iid);
-    const P = (i: string) => this.P(chars, i);
-    /** What an attacker deals in the whole combat: twice with double strike (702.4b). */
-    const D = (i: string) => P(i) * (kw(i, 'double strike') ? 2 : 1);
-    const T = (i: string) => this.T(chars, i);
     const kw = (i: string, k: string) => this.kw(chars, i, k);
-    const val = (i: string) => this.value(view, chars, i);
-    const incoming = attackers.reduce((n, a) => n + D(a), 0);
-    const free = new Set(q.among);
+    const incoming = attackers.reduce((n, a) => n + this.P(chars, a) * (kw(a, 'double strike') ? 2 : 1), 0);
     const plan = new Map<string, string>();
-    let left = incoming;
-    const block = (b: string, a: string) => { plan.set(b, a); free.delete(b); };
-    for (const a of [...attackers].sort((x, y) => D(y) - D(x))) {
-      const able = [...free].filter((b) => this.canBlock(chars, b, a)).sort((x, y) => val(x) - val(y));
-      const survive = able.find((b) => T(b) > D(a) && !kw(a, 'deathtouch'));
-      const kill = able.find((b) => this.kills(chars, b, a) && val(b) <= val(a));
-      const pair = able.length >= 2 && (kw(a, 'menace') || !(survive ?? kill)) ? (() => {
-        for (let i = 0; i < able.length; i++) for (let j = i + 1; j < able.length; j++) {
-          if (P(able[i]) + P(able[j]) >= T(a) && val(able[i]) + val(able[j]) <= val(a) * 2 + 2) return [able[i], able[j]];
-        }
-        return null;
-      })() : null;
-      if (pair) { for (const b of pair) block(b, a); if (!kw(a, 'trample')) left -= D(a); continue; }
-      if (kw(a, 'menace')) continue;
-      const b = survive ?? kill;
-      if (!b) continue;
-      block(b, a);
-      left -= kw(a, 'trample') ? Math.min(D(a), T(b)) : D(a);
-    }
-    // 903.10a: a commander whose damage would reach 21 is chumped first, whatever the life total.
-    for (const a of attackers.filter((x) => ![...plan.values()].includes(x))) {
-      const so = this.cmdSoFar(view, a, this.seat);
-      if (so === null || so + D(a) < 21 || kw(a, 'menace')) continue;
-      const b = [...free].filter((x) => this.canBlock(chars, x, a)).sort((x, y) => val(x) - val(y))[0];
-      if (!b) continue;
-      block(b, a);
-      left -= kw(a, 'trample') ? Math.min(D(a), T(b)) : D(a);
-    }
-    // Chump blocks: the biggest unblocked attackers first, with the least valuable creatures.
-    const unblocked = attackers.filter((a) => ![...plan.values()].includes(a)).sort((x, y) => D(y) - D(x));
-    for (const a of unblocked) {
-      if (me.life - left > this.weights.chumpLife) break;
-      if (kw(a, 'menace')) continue;
-      const b = [...free].filter((x) => this.canBlock(chars, x, a)).sort((x, y) => val(x) - val(y))[0];
-      if (!b) continue;
-      block(b, a);
-      left -= kw(a, 'trample') ? Math.min(D(a), T(b)) : D(a);
-    }
-    // Still dead after all that (a pair of blockers on one attacker, menace left alone): every blocker counts now. Each
-    // of the biggest attackers gets the blocker that can block the fewest of the others (two against menace).
-    if (left >= me.life && attackers.length) {
-      const pool = new Set(q.among), alt = new Map<string, string>();
-      let rest = incoming;
-      const reachOf = new Map([...pool].map((b) => [b, attackers.filter((a) => this.canBlock(chars, b, a)).length]));
-      for (const a of [...attackers].sort((x, y) => D(y) - D(x))) {
-        const able = [...pool].filter((b) => this.canBlock(chars, b, a)).sort((x, y) => (kw(a, 'trample') ? T(y) - T(x) : 0) || reachOf.get(x)! - reachOf.get(y)! || val(x) - val(y));
-        const need = kw(a, 'menace') ? 2 : 1;
-        if (able.length < need) continue;
-        const use = able.slice(0, need);
-        for (const b of use) { alt.set(b, a); pool.delete(b); }
-        rest -= kw(a, 'trample') ? Math.min(D(a), use.reduce((n, b) => n + T(b), 0)) : D(a);
-      }
-      if (rest < left) { plan.clear(); free.clear(); for (const [b, a] of alt) plan.set(b, a); for (const b of pool) free.add(b); left = rest; }
-    }
-    // Damage tramples over them all the same: the creatures still free join those blocks, when together that saves it (702.19b).
-    if (left >= me.life && free.size) {
-      const more = new Map<string, string>();
-      let rest = left;
-      for (const a of attackers.filter((x) => kw(x, 'trample') && !kw(x, 'deathtouch'))) {
-        let over = D(a) - [...plan].filter(([, y]) => y === a).reduce((n, [b]) => n + T(b), 0);
-        for (const b of [...free].filter((x) => !more.has(x) && this.canBlock(chars, x, a)).sort((x, y) => T(y) - T(x))) {
-          if (over <= 0 || rest < me.life) break;
-          more.set(b, a);
-          rest -= Math.min(over, T(b));
-          over -= T(b);
-        }
-      }
-      if (rest < me.life) { for (const [b, a] of more) block(b, a); left = rest; }
-    }
-    // Poison (704.5c): chump the attackers that would bring this player to ten poison counters, most poison first.
-    const poisonIn = (a: string) => this.poisonOf(view, chars, a);
-    let poisonLeft = attackers.filter((a) => ![...plan.values()].includes(a) || kw(a, 'trample')).reduce((n, a) => n + poisonIn(a), 0);
-    for (const a of attackers.filter((x) => ![...plan.values()].includes(x) && poisonIn(x) > 0).sort((x, y) => poisonIn(y) - poisonIn(x))) {
-      if ((me.poison ?? 0) + poisonLeft < 10) break;
-      if (kw(a, 'menace')) continue;
-      const b = [...free].filter((x) => this.canBlock(chars, x, a)).sort((x, y) => val(x) - val(y))[0];
-      if (!b) continue;
-      block(b, a);
-      if (!kw(a, 'trample')) poisonLeft -= poisonIn(a);
+    if (attackers.length) {
+      const foe = view.cards[attackers[0]].controller;
+      const swinging = attackers.map((a) => this.fighter(view, chars, a, this.seat));
+      const mine = q.among.map((b) => this.fighter(view, chars, b, foe));
+      const best = bestBlocks(swinging, mine, { life: me.life, poison: me.poison }, { life: view.players[foe]?.life ?? 40 }, (b, a) => this.canBlock(chars, b.id, a.id), { press: this.plan?.attack === 'aggressive' ? 0.85 : this.plan?.attack === 'defensive' ? 1.2 : 1 });
+      for (const [a, bs] of best.blocks) for (const b of bs) plan.set(b, a);
     }
     this.plannedBlocks = plan;
     this.lastWhy = plan.size ? `block: ${[...plan].map(([b, a]) => `${this.nameOf(view, b)} → ${this.nameOf(view, a)}`).join(', ')} (incoming ${incoming}, life ${me.life})` : `no blocks (incoming ${incoming}, life ${me.life})`;

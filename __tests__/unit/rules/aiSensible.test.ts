@@ -335,9 +335,9 @@ describe('PC-36: damage that does more than kill', () => {
 });
 
 describe('PC-27: the wide attack keeps what is worth more than the damage at home', () => {
-  it('six 2/2s and a 3/2 commander against one 3/3: the 2/2s go, the commander stays', () => {
+  it('six 2/2s and a 3/2 commander against one 4/4: the 2/2s go, the commander stays', () => {
     const six = ['Pup', 'Pup', 'Pup', 'Pup', 'Pup', 'Pup'];
-    const g = game([[...six, 'Chief'], ['Wall']], [[...six, 'Chief'], ['Wall']], { Chief: ['Legendary Creature — Dog', '', ['3', '2'], 3, '{2}{G}'] });
+    const g = game([[...six, 'Chief'], ['Brute']], [[...six, 'Chief'], ['Brute']], { Chief: ['Legendary Creature — Dog', '', ['3', '2'], 3, '{2}{G}'] });
     asCommander(g, g.field('Chief')[0]);
     toAttack(g);
     const got = attackAnswer(g);
@@ -1200,10 +1200,11 @@ describe('PC-66: double strike counts twice when it decides its blocks', () => {
       expect([words, got.length > 0]).toEqual([words, blocks]);
     }
   });
+  // (At 2 life three Walls don't save it: none is thrown away.)
   it('a lethal trampler: as many blockers as it takes together, when that saves it', () => {
     const extra: Record<string, CardSpec> = { Rex: ['Creature — Dinosaur', 'Trample', ['12', '12'], 8, '{7}{G}'] };
     const recs = { Rex: rec('Rex', [kw('trample')]) };
-    for (const [life, n] of [[4, 3], [2, 1]] as const) {
+    for (const [life, n] of [[4, 3], [2, 0]] as const) {
       const walls = ['Wall', 'Wall', 'Wall'];
       const g = withLife(game([['Rex'], walls], [['Rex'], walls], extra, recs), 1, life);
       toAttack(g);
