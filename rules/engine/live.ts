@@ -65,7 +65,7 @@ import { attackChoices, blockChoices, blockDuties, blockersLeftOut, mustBlockAtt
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { STEPS } from '@/game/types';
-import { EngineStuck, tick, withBudget } from './budget';
+import { EngineStuck, tick, tired, withBudget } from './budget';
 import { manaFromTapping, manaYields, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
@@ -4259,6 +4259,7 @@ class Live {
 
   skipIdle() {
     this.settleHeldSba();
+    let resolved = false;
     for (let guard = 0; guard < 600; guard++) {
       tick('passing priority');
       if (this.over) return;
@@ -4273,7 +4274,11 @@ class Live {
         if (!this.flowOn() || this.stopsOnStack(seat)) return;
         // "Resolve one": this player passed for the top item only; this is their next priority with more to come.
         if ((this.snap.stopAfter ?? []).includes(seat)) return;
+        // A long pile (dozens of landfall triggers): stop between two of them before the step runs out of time.
+        if (resolved && tired()) return;
+        const waiting = this.stack.items;
         this.pass(seat);
+        resolved ||= waiting.some((x) => !this.stack.items.some((y) => y.id === x.id));
         continue;
       }
       // 116.3 / 117.3c: who just took a special action (or cast) keeps this priority.

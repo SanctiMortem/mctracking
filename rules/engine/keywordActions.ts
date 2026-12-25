@@ -592,7 +592,7 @@ function proliferate(h: KeywordHelpers) {
   const among = [...permanents, ...poisoned];
   h.keywordEvent(h.me, 'proliferate');
   if (!among.length) return;
-  const a = h.ask({ kind: 'choose_objects', seat: h.me, among, min: 0, max: among.length, text: `${seatName(h, h.me)}: proliferate — choose any number of permanents and players with counters (players are p0, p1, …)` });
+  const a = h.ask({ kind: 'choose_objects', seat: h.me, among, min: 0, max: among.length, text: `${seatName(h, h.me)}: proliferate — choose any number of permanents and players with counters` });
   if (a === undefined) return h.manual('proliferate: choose permanents and players with counters; each gets one more of each kind');
   for (const x of a as string[]) {
     if (!among.includes(x)) continue;

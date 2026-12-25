@@ -117,3 +117,12 @@ test('J-117 (400.4a): a sorcery card told to return tapped with a counter stays,
   expect(s.t.players[0].life).toBe(42);
   expect(s.snap!.stack.items).toHaveLength(0);
 });
+
+test('J-120: the proliferate question names no internal ids', () => {
+  const s = scene([{ hand: ['Grow'], library: lib }, { library: lib }], [made('Grow', 'Sorcery')], beh('Grow', [{ kind: 'spell', effects: [{ kind: 'add_counters', what: { quantifier: 'each', noun: 'player' }, counter: 'poison', amount: 1 }, { kind: 'keyword_action', name: 'proliferate', rule: '701.34' }] }]));
+  const asked: string[] = [];
+  s.t.players[1].poison = 1;
+  s.cast('Grow'); s.drain('g', (q) => { asked.push(q.text); return eagerAnswer(q) as never; });
+  const text = asked.find((x) => /proliferate/.test(x));
+  expect(text).toMatch(/players with counters$/);
+});

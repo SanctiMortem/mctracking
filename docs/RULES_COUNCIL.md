@@ -537,6 +537,8 @@ One defect is one row. When two areas reported the same defect, both ids are on 
 | J-116 | sims-11 | 205.3i | 5 | Other players read "a a card or a card card" for "a Swamp or Forest card", because hidden card names are blanked. Found by the referee; older than this council. | fixed | judgesReview: J-116 |
 | J-117 | sims-12 | 400.4a | 1 | An instant or sorcery card told to come back tapped stayed in the graveyard, as it should, but the engine then tried to tap it, refused the whole step and the game could not go on (an earthbended land that is the back of a sorcery card). Found by a computer game that stalled; older than this council. | fixed | judgesReview: J-117 |
 | J-118 | sims-13 | 613.8a | 1 | This council's own fix for keyword dependencies compared every pair of effects on a big board, so some steps ran about five times slower and hit the 8 second limit ("the engine got stuck"). Now only effects that name the same keyword are compared. | fixed | ai-sim seeds 122 and 138; judgesLayers |
+| J-119 | sims-14 | 117.4 | 1 | A long pile of triggers (dozens of Scute Swarms and one land) resolved inside one step, ran past the 8 second limit and stopped the engine. The auto-pass now gives priority back after 4 seconds, between two triggers, and the next pass goes on. Older than this council. | fixed | liveStuck: J-119 |
+| J-120 | sims-15 | 701.34 | 5 | The proliferate question showed internal ids ("players are p0, p1"). Found by the referee; older than this council. | fixed | judgesReview: J-120 |
 
 ### Counts
 
@@ -544,13 +546,13 @@ Counted from the table above by a script. A defect counts once, in the area of i
 
 | Severity | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|
-| 1 | 73 | 71 | 2 | 0 |
+| 1 | 74 | 72 | 2 | 0 |
 | 2 | 11 | 11 | 0 | 0 |
 | 3 | 6 | 6 | 0 | 0 |
 | 4 | 9 | 9 | 0 | 0 |
-| 5 | 13 | 12 | 1 | 0 |
+| 5 | 14 | 13 | 1 | 0 |
 | – | 6 | 0 | 0 | 6 |
-| **All** | **118** | **109** | **3** | **6** |
+| **All** | **120** | **111** | **3** | **6** |
 
 | Area | Sev | Found | Fixed | Partly or open | Rejected |
 |---|---|---|---|---|---|
@@ -578,9 +580,9 @@ Counted from the table above by a script. A defect counts once, in the area of i
 | Earlier open findings | 4 | 3 | 3 | 0 | 0 |
 | Earlier open findings | 5 | 3 | 2 | 1 | 0 |
 | Earlier open findings | – | 1 | 0 | 0 | 1 |
-| Simulations | 1 | 6 | 6 | 0 | 0 |
+| Simulations | 1 | 7 | 7 | 0 | 0 |
 | Simulations | 4 | 2 | 2 | 0 | 0 |
-| Simulations | 5 | 4 | 4 | 0 | 0 |
+| Simulations | 5 | 5 | 5 | 0 | 0 |
 | Simulations | – | 4 | 0 | 0 | 4 |
 | Payments | 1 | 11 | 11 | 0 | 0 |
 | Payments | 3 | 1 | 1 | 0 | 0 |
