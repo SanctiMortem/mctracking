@@ -47,7 +47,7 @@ const PLAN = validatePlan(RAW, DECK)!.plan;
 
 describe('the plan: schema and validation against the deck', () => {
   it('the schema asks for every part, strict', () => {
-    expect(PLAN_SCHEMA.required).toEqual(['strategy', 'cards', 'rules', 'mulligan', 'targets', 'attack', 'ways']);
+    expect(PLAN_SCHEMA.required).toEqual(['strategy', 'role', 'combos', 'cards', 'rules', 'commander', 'fetch', 'deaths', 'threats', 'mulligan', 'targets', 'attack', 'ways']);
     expect(PLAN_SCHEMA.additionalProperties).toBe(false);
   });
 

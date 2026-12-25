@@ -1,0 +1,1320 @@
+{
+ "Yedora": {
+  "strategy": "The computer ramps with elves and extra lands into Yedora, who turns every creature of its own that dies into an untapped Forest. Then it puts a creature that turns itself face up for free beside a sacrifice outlet and repeats that until the opponent has no library, no life or no way back. Without the combo it grows with landfall creatures and finishes with a huge Finale of Devastation.",
+  "role": "combo",
+  "combos": [
+   {
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Proteus Machine"
+    ],
+    "oneOf": [
+     "Altar of Dementia"
+    ],
+    "payoff": "win",
+    "damage": 0,
+    "note": "sacrifice, returns as a Forest, turn it up for nothing, repeat: their library is gone"
+   },
+   {
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Temur Charger"
+    ],
+    "oneOf": [
+     "Altar of Dementia"
+    ],
+    "payoff": "win",
+    "damage": 0,
+    "note": "the same while a green card is in hand"
+   },
+   {
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Life and Limb"
+    ],
+    "oneOf": [
+     "Blasting Station"
+    ],
+    "payoff": "win",
+    "damage": 0,
+    "note": "each Forest sacrificed returns as a creature and untaps the Station"
+   },
+   {
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Ambush Commander"
+    ],
+    "oneOf": [
+     "Blasting Station",
+     "Altar of Dementia"
+    ],
+    "payoff": "win",
+    "damage": 0,
+    "note": "the Forests are the endless fodder"
+   },
+   {
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Proteus Machine"
+    ],
+    "oneOf": [
+     "Phyrexian Altar",
+     "Ashnod's Altar"
+    ],
+    "payoff": "mana",
+    "damage": 0,
+    "note": "endless mana; tap the Forest before turning it up"
+   },
+   {
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Proteus Machine"
+    ],
+    "oneOf": [
+     "Evolutionary Leap"
+    ],
+    "payoff": "cards",
+    "damage": 0,
+    "note": "every creature of the library to hand"
+   },
+   {
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Temur Charger",
+     "Skullclamp"
+    ],
+    "oneOf": [],
+    "payoff": "cards",
+    "damage": 0,
+    "note": "equip, it dies, two cards, turn it up and equip again"
+   },
+   {
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Skullclamp"
+    ],
+    "oneOf": [
+     "Elvish Mystic",
+     "Fyndhorn Elves",
+     "Arbor Elf",
+     "Quirion Ranger",
+     "Lotus Cobra"
+    ],
+    "payoff": "cards",
+    "damage": 0,
+    "note": "one mana: two cards and a land"
+   },
+   {
+    "cards": [
+     "Ashaya, Soul of the Wild",
+     "Quirion Ranger"
+    ],
+    "oneOf": [
+     "Elvish Mystic",
+     "Fyndhorn Elves",
+     "Arbor Elf"
+    ],
+    "payoff": "tokens",
+    "damage": 0,
+    "note": "the Ranger returns itself and untaps the elf: endless landfall"
+   }
+  ],
+  "cards": [
+   {
+    "name": "Yedora, Grave Gardener",
+    "role": "engine",
+    "priority": 10
+   },
+   {
+    "name": "Tireless Tracker",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Tireless Provisioner",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Ashaya, Soul of the Wild",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Skullclamp",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Embodiment of Insight",
+    "role": "engine",
+    "priority": 5
+   },
+   {
+    "name": "Sol Ring",
+    "role": "ramp",
+    "priority": 10
+   },
+   {
+    "name": "Elvish Mystic",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Fyndhorn Elves",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Arbor Elf",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Lotus Cobra",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Arcane Signet",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Llanowar Druid",
+    "role": "ramp",
+    "priority": 6
+   },
+   {
+    "name": "Exploration",
+    "role": "ramp",
+    "priority": 6
+   },
+   {
+    "name": "Emerald Medallion",
+    "role": "ramp",
+    "priority": 6
+   },
+   {
+    "name": "Altar of Dementia",
+    "role": "outlet",
+    "priority": 7
+   },
+   {
+    "name": "Phyrexian Altar",
+    "role": "outlet",
+    "priority": 7
+   },
+   {
+    "name": "Ashnod's Altar",
+    "role": "outlet",
+    "priority": 7
+   },
+   {
+    "name": "Blasting Station",
+    "role": "outlet",
+    "priority": 6
+   },
+   {
+    "name": "Evolutionary Leap",
+    "role": "outlet",
+    "priority": 6
+   },
+   {
+    "name": "Claws of Gix",
+    "role": "outlet",
+    "priority": 4
+   },
+   {
+    "name": "Zuran Orb",
+    "role": "outlet",
+    "priority": 2
+   },
+   {
+    "name": "Culling Dais",
+    "role": "outlet",
+    "priority": 4
+   },
+   {
+    "name": "Proteus Machine",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Temur Charger",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Life and Limb",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Ambush Commander",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Rampaging Baloths",
+    "role": "payoff",
+    "priority": 8
+   },
+   {
+    "name": "Avenger of Zendikar",
+    "role": "payoff",
+    "priority": 7
+   },
+   {
+    "name": "Scute Swarm",
+    "role": "payoff",
+    "priority": 6
+   },
+   {
+    "name": "Worldly Tutor",
+    "role": "tutor",
+    "priority": 5
+   },
+   {
+    "name": "Crop Rotation",
+    "role": "tutor",
+    "priority": 3
+   },
+   {
+    "name": "Finale of Devastation",
+    "role": "finisher",
+    "priority": 6
+   },
+   {
+    "name": "Concordant Crossroads",
+    "role": "finisher",
+    "priority": 2
+   },
+   {
+    "name": "Beast Within",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Khalni Ambush // Khalni Territory",
+    "role": "removal",
+    "priority": 5
+   },
+   {
+    "name": "Heroic Intervention",
+    "role": "protection",
+    "priority": 7
+   },
+   {
+    "name": "Spore Frog",
+    "role": "protection",
+    "priority": 4
+   },
+   {
+    "name": "Eternal Witness",
+    "role": "utility",
+    "priority": 5
+   },
+   {
+    "name": "Caustic Caterpillar",
+    "role": "utility",
+    "priority": 5
+   }
+  ],
+  "rules": [
+   {
+    "kind": "only_with",
+    "card": "Life and Limb",
+    "other": "Yedora, Grave Gardener"
+   },
+   {
+    "kind": "only_with",
+    "card": "Ambush Commander",
+    "other": "Yedora, Grave Gardener"
+   },
+   {
+    "kind": "only_with",
+    "card": "Life's Legacy",
+    "other": "Yedora, Grave Gardener"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Sol Ring",
+    "other": "Yedora, Grave Gardener"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Yedora, Grave Gardener",
+    "other": "Embodiment of Insight"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Yedora, Grave Gardener",
+    "other": "Badgermole"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Life and Limb",
+    "other": "Ashaya, Soul of the Wild"
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Heroic Intervention",
+    "other": null
+   }
+  ],
+  "commander": "early",
+  "fetch": [
+   "Proteus Machine",
+   "Temur Charger",
+   "Tireless Tracker",
+   "Ashaya, Soul of the Wild",
+   "Rampaging Baloths",
+   "Avenger of Zendikar"
+  ],
+  "deaths": {
+   "good": "nontoken",
+   "cards": [],
+   "needs": "Yedora, Grave Gardener"
+  },
+  "threats": [
+   {
+    "against": "any",
+    "cards": [
+     "Dauthi Voidwalker",
+     "Rest in Peace",
+     "Leyline of the Void",
+     "Grafdigger's Cage",
+     "Torpor Orb",
+     "Cursed Totem"
+    ],
+    "note": "what exiles its dead or stops its abilities; ignore mana rocks"
+   },
+   {
+    "against": "creatures",
+    "cards": [
+     "Elesh Norn, Grand Cenobite",
+     "Massacre Girl",
+     "Goro-Goro and Satoru",
+     "Atla Palani, Nest Tender"
+    ],
+    "note": "what kills the elves or snowballs faster; ignore lone small creatures"
+   },
+   {
+    "against": "combo",
+    "cards": [
+     "Defense of the Heart",
+     "Vorinclex, Voice of Hunger",
+     "It That Betrays"
+    ],
+    "note": "what punishes many creatures, lands or sacrifices"
+   }
+  ],
+  "mulligan": {
+   "minLands": 2,
+   "maxLands": 4,
+   "wants": [
+    "Sol Ring",
+    "Lotus Cobra",
+    "Proteus Machine",
+    "Skullclamp"
+   ],
+   "needs": [
+    "ramp",
+    "engine",
+    "outlet",
+    "tutor"
+   ]
+  },
+  "targets": [
+   "commander",
+   "creature",
+   "enchantment",
+   "artifact",
+   "planeswalker",
+   "land"
+  ],
+  "attack": "balanced",
+  "ways": [
+   {
+    "card": "Khalni Ambush // Khalni Territory",
+    "way": "other",
+    "needs": null
+   }
+  ]
+ },
+ "Atla": {
+  "strategy": "The computer ramps into Atla Palani by turn three or four, makes an Egg every turn and breaks it with a sacrifice outlet, so that a giant comes straight from the library each time. Defense of the Heart, Ilharg, Elvish Piper and Monster Manual are the other ways to cheat the giants in. Then it attacks, and keeps its protection for the engine or the finishing attack.",
+  "role": "midrange",
+  "combos": [
+   {
+    "cards": [
+     "Atla Palani, Nest Tender"
+    ],
+    "oneOf": [
+     "Goblin Bombardment",
+     "Skullclamp",
+     "Ashnod's Altar",
+     "High Market",
+     "Greater Gargadon",
+     "Ravenous Amulet"
+    ],
+    "payoff": "board",
+    "damage": 0,
+    "note": "an Egg each turn, broken: a giant from the library"
+   },
+   {
+    "cards": [
+     "Terror of the Peaks",
+     "Worldspine Wurm"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 15,
+    "note": "they arrive together: fifteen damage to any target"
+   },
+   {
+    "cards": [
+     "Urabrask the Hidden",
+     "Blightsteel Colossus"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "haste and eleven poison into an empty board"
+   },
+   {
+    "cards": [
+     "Elesh Norn, Grand Cenobite",
+     "Blightsteel Colossus"
+    ],
+    "oneOf": [],
+    "payoff": "board",
+    "damage": 0,
+    "note": "their small creatures die and the Colossus follows"
+   },
+   {
+    "cards": [
+     "Atla Palani, Nest Tender",
+     "Mirror Entity"
+    ],
+    "oneOf": [],
+    "payoff": "board",
+    "damage": 0,
+    "note": "X = 0: everything is an Egg and dies, a giant for each"
+   },
+   {
+    "cards": [
+     "Atla Palani, Nest Tender",
+     "Annie Joins Up"
+    ],
+    "oneOf": [],
+    "payoff": "board",
+    "damage": 0,
+    "note": "two giants for every Egg"
+   },
+   {
+    "cards": [
+     "Atla Palani, Nest Tender",
+     "Aurelia, the Warleader"
+    ],
+    "oneOf": [],
+    "payoff": "tokens",
+    "damage": 0,
+    "note": "the extra untap is a second Egg"
+   },
+   {
+    "cards": [
+     "Vorinclex, Voice of Hunger",
+     "Elesh Norn, Grand Cenobite"
+    ],
+    "oneOf": [],
+    "payoff": "board",
+    "damage": 0,
+    "note": "their lands stay tapped and their creatures small"
+   }
+  ],
+  "cards": [
+   {
+    "name": "Atla Palani, Nest Tender",
+    "role": "engine",
+    "priority": 10
+   },
+   {
+    "name": "Defense of the Heart",
+    "role": "engine",
+    "priority": 9
+   },
+   {
+    "name": "Rhythm of the Wild",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Annie Joins Up",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Lurking Predators",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Elvish Piper",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Monster Manual // Zoological Study",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Ilharg, the Raze-Boar",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Sol Ring",
+    "role": "ramp",
+    "priority": 10
+   },
+   {
+    "name": "Arcane Signet",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Three Visits",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Nature's Lore",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Farseek",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Rampant Growth",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Fellwar Stone",
+    "role": "ramp",
+    "priority": 8
+   },
+   {
+    "name": "Cultivate",
+    "role": "ramp",
+    "priority": 7
+   },
+   {
+    "name": "Skullclamp",
+    "role": "outlet",
+    "priority": 8
+   },
+   {
+    "name": "Goblin Bombardment",
+    "role": "outlet",
+    "priority": 8
+   },
+   {
+    "name": "Ashnod's Altar",
+    "role": "outlet",
+    "priority": 7
+   },
+   {
+    "name": "Ravenous Amulet",
+    "role": "outlet",
+    "priority": 5
+   },
+   {
+    "name": "Mirror Entity",
+    "role": "payoff",
+    "priority": 5
+   },
+   {
+    "name": "Elesh Norn, Grand Cenobite",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Avacyn, Angel of Hope",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Terror of the Peaks",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Aurelia, the Warleader",
+    "role": "finisher",
+    "priority": 7
+   },
+   {
+    "name": "Raph & Mikey, Troublemakers",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Etali, Primal Conqueror // Etali, Primal Sickness",
+    "role": "finisher",
+    "priority": 7
+   },
+   {
+    "name": "Dragonlord Dromoka",
+    "role": "finisher",
+    "priority": 7
+   },
+   {
+    "name": "Swords to Plowshares",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Path to Exile",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Volcanic Spite",
+    "role": "removal",
+    "priority": 5
+   },
+   {
+    "name": "Wrath of God",
+    "role": "wipe",
+    "priority": 5
+   },
+   {
+    "name": "Blasphemous Act",
+    "role": "wipe",
+    "priority": 5
+   },
+   {
+    "name": "Lightning Greaves",
+    "role": "protection",
+    "priority": 7
+   },
+   {
+    "name": "Heroic Intervention",
+    "role": "protection",
+    "priority": 6
+   },
+   {
+    "name": "Teferi's Protection",
+    "role": "protection",
+    "priority": 6
+   },
+   {
+    "name": "Deflecting Swat",
+    "role": "protection",
+    "priority": 6
+   },
+   {
+    "name": "Legolas's Quick Reflexes",
+    "role": "protection",
+    "priority": 6
+   },
+   {
+    "name": "Boros Charm",
+    "role": "protection",
+    "priority": 5
+   }
+  ],
+  "rules": [
+   {
+    "kind": "cast_before",
+    "card": "Sol Ring",
+    "other": "Atla Palani, Nest Tender"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Three Visits",
+    "other": "Lightning Greaves"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Nature's Lore",
+    "other": "Lightning Greaves"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Atla Palani, Nest Tender",
+    "other": "Annie Joins Up"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Atla Palani, Nest Tender",
+    "other": "Ravenous Amulet"
+   },
+   {
+    "kind": "only_with",
+    "card": "Mirror Entity",
+    "other": "Atla Palani, Nest Tender"
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Teferi's Protection",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Heroic Intervention",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Deflecting Swat",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Legolas's Quick Reflexes",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Bilbo's Gambit",
+    "other": null
+   }
+  ],
+  "commander": "early",
+  "fetch": [
+   "Elesh Norn, Grand Cenobite",
+   "Terror of the Peaks",
+   "Avacyn, Angel of Hope",
+   "Blightsteel Colossus",
+   "Vorinclex, Voice of Hunger",
+   "Urabrask the Hidden"
+  ],
+  "deaths": {
+   "good": "listed",
+   "cards": [
+    "Mirror Entity",
+    "Mutavault"
+   ],
+   "needs": "Atla Palani, Nest Tender"
+  },
+  "threats": [
+   {
+    "against": "any",
+    "cards": [
+     "Containment Priest",
+     "Hushbringer",
+     "Torpor Orb",
+     "Grafdigger's Cage",
+     "Dauthi Voidwalker",
+     "Leyline of the Void"
+    ],
+    "note": "what stops creatures from arriving; ignore mana rocks and mana elves later on"
+   },
+   {
+    "against": "creatures",
+    "cards": [
+     "Goro-Goro and Satoru",
+     "Terror of the Peaks",
+     "Karlach, Fury of Avernus",
+     "Yuriko, the Tiger's Shadow"
+    ],
+    "note": "what grows every attack; ignore creatures an Egg can block"
+   },
+   {
+    "against": "combo",
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Life and Limb",
+     "Ambush Commander",
+     "Ashaya, Soul of the Wild",
+     "Phyrexian Altar",
+     "Blasting Station"
+    ],
+    "note": "break the loop before its last piece"
+   }
+  ],
+  "mulligan": {
+   "minLands": 3,
+   "maxLands": 5,
+   "wants": [
+    "Sol Ring",
+    "Arcane Signet",
+    "Three Visits",
+    "Nature's Lore",
+    "Farseek",
+    "Rampant Growth",
+    "Skullclamp",
+    "Goblin Bombardment",
+    "Defense of the Heart"
+   ],
+   "needs": [
+    "ramp",
+    "outlet",
+    "engine",
+    "removal"
+   ]
+  },
+  "targets": [
+   "commander",
+   "creature",
+   "enchantment",
+   "artifact",
+   "planeswalker",
+   "land"
+  ],
+  "attack": "balanced",
+  "ways": [
+   {
+    "card": "Primal Growth",
+    "way": "kicker",
+    "needs": "Atla Palani, Nest Tender"
+   }
+  ]
+ },
+ "Goro-Goro": {
+  "strategy": "The computer attacks from the first turns with cheap hasty and evasive creatures, then casts Goro-Goro and Satoru on turn three. From then on it makes one fresh creature connect every turn, by haste, ninjutsu or a token engine, for a 5/5 flying Dragon each time. It holds its few counterspells for sweepers and finishes with extra combats or double strike.",
+  "role": "beatdown",
+  "combos": [
+   {
+    "cards": [
+     "Goro-Goro and Satoru"
+    ],
+    "oneOf": [
+     "Loyal Apprentice",
+     "Daring Piracy",
+     "Urabrask's Forge"
+    ],
+    "payoff": "tokens",
+    "damage": 0,
+    "note": "a fresh attacker every turn without a card: a Dragon a turn"
+   },
+   {
+    "cards": [
+     "Goro-Goro and Satoru",
+     "Lightning Greaves"
+    ],
+    "oneOf": [],
+    "payoff": "tokens",
+    "damage": 0,
+    "note": "every new creature attacks at once"
+   },
+   {
+    "cards": [
+     "Goro-Goro and Satoru",
+     "Baleful Strix",
+     "Saheeli, the Sun's Brilliance"
+    ],
+    "oneOf": [],
+    "payoff": "tokens",
+    "damage": 0,
+    "note": "a hasty flying copy: a card and a Dragon"
+   },
+   {
+    "cards": [
+     "Goro-Goro and Satoru",
+     "Determined Iteration"
+    ],
+    "oneOf": [],
+    "payoff": "tokens",
+    "damage": 0,
+    "note": "a copy of a Dragon token every turn"
+   },
+   {
+    "cards": [
+     "Saheeli, the Sun's Brilliance",
+     "Combat Celebrant"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "each copy untaps Saheeli and gives another combat"
+   },
+   {
+    "cards": [
+     "Goro-Goro and Satoru",
+     "Terror of the Peaks"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "every Dragon that arrives deals five more"
+   },
+   {
+    "cards": [
+     "Goro-Goro and Satoru",
+     "Raphael, the Nightwatcher"
+    ],
+    "oneOf": [],
+    "payoff": "damage",
+    "damage": 0,
+    "note": "double strike: twice the damage and two Dragons"
+   },
+   {
+    "cards": [
+     "Yuriko, the Tiger's Shadow",
+     "Changeling Outcast"
+    ],
+    "oneOf": [],
+    "payoff": "cards",
+    "damage": 0,
+    "note": "an unblockable Ninja"
+   }
+  ],
+  "cards": [
+   {
+    "name": "Goro-Goro and Satoru",
+    "role": "engine",
+    "priority": 10
+   },
+   {
+    "name": "Loyal Apprentice",
+    "role": "engine",
+    "priority": 9
+   },
+   {
+    "name": "Daring Piracy",
+    "role": "engine",
+    "priority": 8
+   },
+   {
+    "name": "Urabrask's Forge",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Determined Iteration",
+    "role": "engine",
+    "priority": 4
+   },
+   {
+    "name": "Ingenious Infiltrator",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Grazilaxx, Illithid Scholar",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Professional Face-Breaker",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Gix, Yawgmoth Praetor",
+    "role": "engine",
+    "priority": 7
+   },
+   {
+    "name": "Saheeli, the Sun's Brilliance",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Yuriko, the Tiger's Shadow",
+    "role": "engine",
+    "priority": 6
+   },
+   {
+    "name": "Sol Ring",
+    "role": "ramp",
+    "priority": 10
+   },
+   {
+    "name": "Arcane Signet",
+    "role": "ramp",
+    "priority": 9
+   },
+   {
+    "name": "Curse of Opulence",
+    "role": "ramp",
+    "priority": 6
+   },
+   {
+    "name": "Ragavan, Nimble Pilferer",
+    "role": "utility",
+    "priority": 8
+   },
+   {
+    "name": "Phoenix Chick",
+    "role": "utility",
+    "priority": 7
+   },
+   {
+    "name": "Rabbit Battery",
+    "role": "utility",
+    "priority": 7
+   },
+   {
+    "name": "Changeling Outcast",
+    "role": "utility",
+    "priority": 7
+   },
+   {
+    "name": "Gingerbrute",
+    "role": "utility",
+    "priority": 6
+   },
+   {
+    "name": "Reckless Imp",
+    "role": "utility",
+    "priority": 7
+   },
+   {
+    "name": "Moon-Circuit Hacker",
+    "role": "utility",
+    "priority": 7
+   },
+   {
+    "name": "Dauthi Voidwalker",
+    "role": "utility",
+    "priority": 8
+   },
+   {
+    "name": "Baleful Strix",
+    "role": "utility",
+    "priority": 7
+   },
+   {
+    "name": "Siren Stormtamer",
+    "role": "utility",
+    "priority": 6
+   },
+   {
+    "name": "Lightning Greaves",
+    "role": "utility",
+    "priority": 7
+   },
+   {
+    "name": "Terror of the Peaks",
+    "role": "payoff",
+    "priority": 8
+   },
+   {
+    "name": "Karlach, Fury of Avernus",
+    "role": "finisher",
+    "priority": 9
+   },
+   {
+    "name": "Raphael, the Nightwatcher",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Goldspan Dragon",
+    "role": "finisher",
+    "priority": 8
+   },
+   {
+    "name": "Great Train Heist",
+    "role": "finisher",
+    "priority": 5
+   },
+   {
+    "name": "Final Fortune",
+    "role": "finisher",
+    "priority": 3
+   },
+   {
+    "name": "Lightning Bolt",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Deadly Rollick",
+    "role": "removal",
+    "priority": 7
+   },
+   {
+    "name": "Fatal Push",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Vendetta",
+    "role": "removal",
+    "priority": 6
+   },
+   {
+    "name": "Crux of Fate",
+    "role": "wipe",
+    "priority": 4
+   },
+   {
+    "name": "Cyclonic Rift",
+    "role": "wipe",
+    "priority": 6
+   },
+   {
+    "name": "Fierce Guardianship",
+    "role": "protection",
+    "priority": 7
+   },
+   {
+    "name": "Swan Song",
+    "role": "protection",
+    "priority": 7
+   },
+   {
+    "name": "Untimely Malfunction",
+    "role": "protection",
+    "priority": 5
+   }
+  ],
+  "rules": [
+   {
+    "kind": "cast_before",
+    "card": "Sol Ring",
+    "other": "Goro-Goro and Satoru"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Arcane Signet",
+    "other": "Goro-Goro and Satoru"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Goro-Goro and Satoru",
+    "other": "Professional Face-Breaker"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Goro-Goro and Satoru",
+    "other": "Determined Iteration"
+   },
+   {
+    "kind": "cast_before",
+    "card": "Goro-Goro and Satoru",
+    "other": "Saheeli, the Sun's Brilliance"
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Fierce Guardianship",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Swan Song",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Untimely Malfunction",
+    "other": null
+   },
+   {
+    "kind": "hold_for_response",
+    "card": "Final Fortune",
+    "other": null
+   }
+  ],
+  "commander": "early",
+  "fetch": [],
+  "deaths": {
+   "good": "none",
+   "cards": [],
+   "needs": ""
+  },
+  "threats": [
+   {
+    "against": "any",
+    "cards": [
+     "Wrath of God",
+     "Blasphemous Act",
+     "Damnation",
+     "Toxic Deluge",
+     "Ghostly Prison",
+     "Propaganda",
+     "Blind Obedience"
+    ],
+    "note": "sweepers and attack taxes; ignore ramp and card draw"
+   },
+   {
+    "against": "creatures",
+    "cards": [
+     "Atla Palani, Nest Tender",
+     "Elesh Norn, Grand Cenobite",
+     "Defense of the Heart",
+     "Aura Shards",
+     "Lurking Predators",
+     "Urabrask the Hidden"
+    ],
+    "note": "kill the engine before its first use"
+   },
+   {
+    "against": "combo",
+    "cards": [
+     "Yedora, Grave Gardener",
+     "Life and Limb",
+     "Ambush Commander",
+     "Spore Frog",
+     "Blasting Station",
+     "Altar of Dementia"
+    ],
+    "note": "the piece that makes the loop"
+   }
+  ],
+  "mulligan": {
+   "minLands": 2,
+   "maxLands": 4,
+   "wants": [
+    "Sol Ring",
+    "Arcane Signet",
+    "Ragavan, Nimble Pilferer",
+    "Loyal Apprentice",
+    "Phoenix Chick",
+    "Dauthi Voidwalker"
+   ],
+   "needs": [
+    "ramp",
+    "engine",
+    "utility"
+   ]
+  },
+  "targets": [
+   "commander",
+   "creature",
+   "enchantment",
+   "artifact",
+   "planeswalker",
+   "land"
+  ],
+  "attack": "aggressive",
+  "ways": [
+   {
+    "card": "Reckless Imp",
+    "way": "dash",
+    "needs": null
+   },
+   {
+    "card": "Ragavan, Nimble Pilferer",
+    "way": "dash",
+    "needs": null
+   },
+   {
+    "card": "Cyclonic Rift",
+    "way": "overload",
+    "needs": null
+   },
+   {
+    "card": "Vandalblast",
+    "way": "overload",
+    "needs": null
+   },
+   {
+    "card": "Raphael, the Nightwatcher",
+    "way": "other",
+    "needs": null
+   }
+  ]
+ }
+}

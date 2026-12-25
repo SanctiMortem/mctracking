@@ -114,8 +114,8 @@ function tryRun(state: TableState, action: RulesAction, behaviourOf: BehaviourOf
 export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourOf: BehaviourOf, rng?: Rng): AiStep | null {
   if (!aiToMove(state, seat)) return null;
   if (state.phase === 'mulligan') {
-    const m = mulliganStep(state, seat, rng, (ai as { plan?: GamePlan | null }).plan);
-    return m ? { events: m.events, action: null, text: m.text, why: m.text, shown: true, refused: 0, considered: [], refusals: [] } : null;
+    const m = mulliganStep(state, seat, rng, (ai as { plan?: GamePlan | null }).plan, behaviourOf);
+    return m ? { events: m.events, action: null, text: m.text, why: m.why, shown: true, refused: 0, considered: [], refusals: [] } : null;
   }
   const s = snapshotOf(state)!;
   const q = s.pending?.seat === seat ? s.private[String(seat)]?.question : undefined;
@@ -190,7 +190,7 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
 export function aiFallback(state: TableState, seat: SeatId, behaviourOf: BehaviourOf, rng?: Rng): AiStep | null {
   if (ended(state) || state.players[seat]?.lost) return null;
   if (state.phase === 'mulligan') {
-    const m = mulliganStep(state, seat, rng);
+    const m = mulliganStep(state, seat, rng, null, behaviourOf);
     return m ? { events: m.events, action: null, text: m.text, why: 'watchdog: mulligan', shown: false, refused: 0, considered: [], refusals: [] } : null;
   }
   const s = snapshotOf(state);

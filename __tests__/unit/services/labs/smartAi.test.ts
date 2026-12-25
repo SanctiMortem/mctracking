@@ -129,6 +129,23 @@ describe('the cache: on this phone, per deck version', () => {
     expect(a).toHaveBeenCalledTimes(2);
   });
 
+  it('a plan from before the format grew: studied again, still used when that study fails, and by a game being resumed', async () => {
+    const a = f();
+    await planFor(DECK, { fetchImpl: a as unknown as typeof fetch });
+    files.set('deck-1', JSON.stringify({ ...JSON.parse(files.get('deck-1')!), v: 1 }));
+    expect(await loadPlan(DECK)).toBeNull();
+    const offline = jest.fn(async () => { throw new Error('offline'); });
+    expect(await planFor(DECK, { fetchImpl: offline as unknown as typeof fetch })).toMatchObject({ ok: true, cached: true, plan: { ways: [{ card: 'Lurker' }] } });
+    expect(offline).toHaveBeenCalled();
+    await planFor(DECK, { fetchImpl: a as unknown as typeof fetch });
+    expect(a).toHaveBeenCalledTimes(2);
+    expect(await loadPlan(DECK)).not.toBeNull();
+    files.set('game-mine', JSON.stringify({ v: 1, plan: PLAN }));
+    expect((await loadGamePlan('mine'))?.strategy).toMatch(/face down/);
+    files.set('game-mine', JSON.stringify({ v: 99, plan: PLAN }));
+    expect(await loadGamePlan('mine')).toBeNull();
+  });
+
   it('an unreadable or tampered file: no plan, never a crash', async () => {
     files.set('deck-1', '{oops');
     expect(await loadPlan(DECK)).toBeNull();
