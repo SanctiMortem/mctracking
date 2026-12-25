@@ -70,6 +70,24 @@ describe('the game won with what is there comes before any spell', () => {
   test('so does the Equipment that makes it kill', () => {
     expect(first(['Bear'], [...many('Forest', 3), 'Axe', 'Bear'], [], [20, 7])).toEqual({ kind: 'activate', card: 'Axe', on: 'Bear' });
   });
+  test('a free Equipment is not carried from one creature to the next when the attack kills one of several opponents', () => {
+    const free = { ...RECS, Axe: rec('Axe', [RECS.Axe.faces[0].abilities[0], { ...(RECS.Axe.faces[0].abilities[1] as object), costs: [{ kind: 'mana', mana: '{0}' }] }] as never) };
+    const g = table(CARDS, [['Bear', 'Bear', 'Bear', 'Axe'], ['Giant'], ['Giant']], free, false);
+    g.put(0, 'Bear', 'Bear', 'Bear', 'Axe');
+    g.act({ kind: 'start', flow: 'auto' });
+    g.t = { ...g.t, players: g.t.players.map((p, i) => ({ ...p, life: [20, 6, 40][i] })) };
+    const p = new AiPlayer(0, g.behaviourOf);
+    let moved = 0;
+    for (let i = 0; i < 40 && g.t.step === 'main1'; i++) {
+      if (g.question && g.question.seat !== 0) break;
+      const a = !g.question && (g.snap.stack.priority ?? 0) !== 0 ? ({ kind: 'pass', seat: g.snap.stack.priority } as RulesAction) : (p.decide(viewFor(g.t, 0)) as RulesAction);
+      if (!a) break;
+      if (a.kind === 'activate') moved++;
+      g.act(a);
+    }
+    expect(g.t.step).not.toBe('main1');
+    expect(moved).toBeLessThanOrEqual(1);
+  });
   test('what becomes creatures at combat counts: with a kill there, nothing is cast first', () => {
     expect(first(['Bear'], [...many('Forest', 3), 'Forge', 'Scrap', 'Scrap'], [], [20, 6]).kind).toBe('pass');
     expect(first(['Bear'], [...many('Forest', 3), 'Forge', 'Scrap', 'Scrap'], [], [20, 9])).toMatchObject({ kind: 'cast', card: 'Bear' });

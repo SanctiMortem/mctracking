@@ -811,7 +811,10 @@ export class AiPlayer implements Opponent {
     // An ability that ends the game, or mana without end that does.
     const ends = this.lethalAbility(view, s, chars) ?? this.loopStep(view, s, chars);
     if (ends) return ends;
-    const win = this.finishNow(view, s, chars);
+    // (However sure it is of the kill: a turn ends.)
+    if (this.finishing.turn !== view.turn) this.finishing = { turn: view.turn, n: 0 };
+    const win = this.finishing.n < 30 ? this.finishNow(view, s, chars) : null;
+    if (win && win !== 'attack') this.finishing.n++;
     if (win) return win === 'attack' ? null : win;
     // 2. Abilities of lands and other noncreature permanents (fetch lands first: mana before spells). A permanent
     //    that taps for mana keeps its other {T} abilities (Oran-Rief's counters) for step 5: its mana may be wanted
@@ -2768,6 +2771,10 @@ export class AiPlayer implements Opponent {
   private loopSteps = { turn: -1, n: 0, /** The table on which no use was found. */ none: '' };
   /** The turn whose attack was made lethal in main 1: straight to combat. */
   private goNow = -1;
+  /** Equipment moved for a lethal attack, by turn. */
+  private movedToWin = new Set<string>();
+  /** Steps of finishNow this turn. */
+  private finishing = { turn: -1, n: 0 };
 
   /** What the loop finder reads (engines.ts). */
   private loopCx(view: TableState, s: RulesSnapshot, chars: CharsOf): LoopCx {
@@ -2974,7 +2981,7 @@ export class AiPlayer implements Opponent {
     const ready = [...team.filter((i) => this.attackReady(view, chars, i)), ...woken.who];
     const kills = (v: TableState, c: CharsOf, who: string[]) => this.trial(v, c, who).best >= 1000;
     // (With others left in the game it goes on after this attack: the turn is planned as always.)
-    if (foes.length === 1 && ready.length && kills(view, woken.chars, ready)) { this.goNow = view.turn; return 'attack'; }
+    if (ready.length && kills(view, woken.chars, ready)) { if (foes.length > 1) return null; this.goNow = view.turn; return 'attack'; }
     // Far from it: not looked at. (Poison and commander damage need no life total.)
     const power = team.reduce((n, i) => n + this.P(chars, i) + Object.values(view.cards[i].counters).reduce((k, c) => k + (c ?? 0), 0), 0);
     if (!team.length || (power + 2 * h.mana < life && !foes.some((p) => (p.poison ?? 0) >= 4) && !team.some((i) => view.cards[i].commander))) return null;
@@ -2984,7 +2991,8 @@ export class AiPlayer implements Opponent {
     try {
       for (const eq of h.mine) for (const [index, a] of h.abilities(eq).entries()) {
         if (!(a.kind === 'keyword' ? a.name.toLowerCase() === 'equip' : a.kind === 'activated' && a.keyword === 'equip' && a.costs.every((x) => x.kind === 'mana'))) continue;
-        const key = `act:${eq}:${index}`, pay = this.refused.has(key) ? null : h.pay(eq, manaText(a));
+        // (Each Equipment once a turn: what it was moved for didn't come true, and moving it back doesn't help.)
+        const key = `act:${eq}:${index}`, moved = `${view.turn}:${eq}`, pay = this.refused.has(key) || this.movedToWin.has(moved) ? null : h.pay(eq, manaText(a));
         if (pay === null || !h.legal(eq, index)) continue;
         const to = a.kind === 'activated' ? a.effects.flatMap((e) => (e.kind === 'attach' && typeof e.to === 'object' ? [e.to as ObjectSpec] : []))[0] : undefined;
         const fits = to ? new Set(fitting({ ...to, quantifier: 'a' } as ObjectSpec, this.uctx(view, eq))) : null;
@@ -2994,6 +3002,7 @@ export class AiPlayer implements Opponent {
           const there = this.charsOf(after);
           const won = kills(after, there, this.myCreatures(after, there).filter((x) => this.attackReady(after, there, x)));
           this.memo = memo;
+          if (won) this.movedToWin.add(moved);
           if (won) return this.play(view, { key, iid: eq, index, pay, mana: 0, worth: LETHAL, aim: i, why: `equip ${this.nameOf(view, eq)} to ${this.nameOf(view, i)}: the attack kills with it` });
         }
       }
