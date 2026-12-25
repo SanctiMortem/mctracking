@@ -3532,6 +3532,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const onceKey = e.oncePerTurn ? `may:${item.source.iid ?? item.source.name}:${item.ability ? `${item.ability.face}:${item.ability.index}` : 'x'}` : null;
         if (onceKey && ctx.memory?.turn === table.turn && (ctx.memory.seen[onceKey] ?? 0) > 0) { tally.did = false; return; }
         if (onceKey && !ctx.memory && !ctx.overlay) return manual('may (once each turn: check whether it was used)');
+        // "You may cast it without paying its mana cost. If you don't, …": casting is the one thing decided, asked once, by the
+        // cast itself, and only when the card can be cast at all (a land or too great a mana value: not cast, 608.2d).
+        if (e.effects.length === 1 && e.effects[0].kind === 'cast_free' && !e.ifDo && !onceKey) {
+          const casts = out.casts?.length ?? 0, byHand = out.manual.length;
+          run(e.effects, false);
+          tally.did = (out.casts?.length ?? 0) > casts;
+          if (!tally.did && out.manual.length === byHand) ifNot(e, i);
+          return;
+        }
         // 608.2d: an impossible option can't be chosen: nothing to discard, nothing to sacrifice. Not asked; "if you don't" applies.
         const first = e.effects[0];
         const doer = first && (first.kind === 'discard' || first.kind === 'sacrifice') ? players(first.who, i) : null;
