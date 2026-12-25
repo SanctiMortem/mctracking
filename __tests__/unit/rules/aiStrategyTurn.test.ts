@@ -28,6 +28,10 @@ const CARDS: Record<string, CardSpec> = {
   'Fog Frog': ['Creature — Frog', '', ['1', '1'], 1, '{G}'],
   'Blood Altar': ['Artifact', '', undefined, 3, '{3}'],
   'Card Beast': ['Creature — Beast', '', ['3', '3'], 3, '{2}{G}'],
+  'Dread Queen': ['Creature — Praetor', '', ['4', '7'], 7, '{6}{G}'],
+  'Wide Wurm': ['Creature — Wurm', '', ['15', '15'], 11, '{10}{G}'],
+  Hexer: ['Instant', '', undefined, 1, '{G}'],
+  'Stone Idol': ['Creature — Golem', '', ['3', '3'], 3, '{3}'],
   'Shield All': ['Instant', '', undefined, 2, '{1}{G}'],
 };
 const RECS: Record<string, CardBehaviour> = {
@@ -46,6 +50,11 @@ const RECS: Record<string, CardBehaviour> = {
   'Fog Frog': rec('Fog Frog', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'this' } }], effects: [{ kind: 'prevent_damage', amount: 'all', combatOnly: true, duration: 'end_of_turn' }], isManaAbility: false }]),
   // Sacrifice a creature: add {C}{C}.
   'Blood Altar': rec('Blood Altar', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] } as Effect], isManaAbility: true }]),
+  // Creatures your opponents control get -2/-2.
+  'Dread Queen': rec('Dread Queen', [{ kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'each', types: ['creature'], controller: 'opponent' }, power: -2, toughness: -2, layer: '7c' } } as Ability]),
+  // Target creature gains hexproof until end of turn.
+  Hexer: spell('Hexer', [{ kind: 'grant', what: creature, keywords: ['hexproof'], duration: 'end_of_turn' }]),
+  'Stone Idol': rec('Stone Idol', [{ kind: 'keyword', name: 'indestructible' }]),
   // Permanents you control gain hexproof and indestructible until end of turn.
   'Shield All': spell('Shield All', [{ kind: 'grant', what: { quantifier: 'each', noun: 'permanent', controller: 'you' }, keywords: ['hexproof', 'indestructible'], duration: 'end_of_turn' }]),
 };
@@ -137,5 +146,26 @@ describe('the computer', () => {
     const p = ai(g);
     expect(decide(g, p)).not.toMatchObject({ kind: 'cast' });
     expect(p.reserved).toMatchObject({ mana: 2, cards: [g.hand('Shield All')] });
+  });
+  it('burn does not go to an indestructible creature', () => {
+    expect(decide(game(['Small Ray'], F(1), ['Stone Idol']))).not.toMatchObject({ kind: 'cast' });
+  });
+  it('a spell that protects one creature waits for something to protect it from', () => {
+    expect(decide(game(['Hexer'], [...F(1), 'Ogre'], ['Bear']))).not.toMatchObject({ kind: 'cast' });
+  });
+  it('a creature put in from the hand: the one that stops the attack, not the biggest', () => {
+    const g = game(['Wide Wurm', 'Dread Queen'], F(3), ['Bear', 'Bear', 'Bear', 'Bear'], [6, 40]);
+    const q = { kind: 'choose_objects', seat: 0, among: [g.hand('Wide Wurm'), g.hand('Dread Queen')], min: 0, max: 1, text: 'put a creature card from your hand onto the battlefield' } as never;
+    expect(ai(g).answer(viewFor(g.t, 0), q, g.snap)).toEqual([g.hand('Dread Queen')]);
+  });
+  it('cards going back on top: the one it can use next ends on top', () => {
+    const g = game(['Wide Wurm', 'Card Beast', 'Forest'], F(3));
+    const [wurm, beast] = [g.hand('Wide Wurm'), g.hand('Card Beast')];
+    const q = { kind: 'order_items', seat: 0, top: true, items: [{ id: wurm, label: 'a' }, { id: beast, label: 'b' }], text: 'order' } as never;
+    expect(ai(g).answer(viewFor(g.t, 0), q, g.snap)).toEqual([beast, wurm]);
+  });
+  it('a creature that would die as it arrives is kept', () => {
+    expect(decide(game(['Bear'], F(2), ['Dread Queen']))).not.toMatchObject({ kind: 'cast' });
+    expect(decide(game(['Card Beast'], F(3), ['Dread Queen']))).toMatchObject({ kind: 'cast' });
   });
 });

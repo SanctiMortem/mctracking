@@ -1333,6 +1333,12 @@ export class AiPlayer implements Opponent {
         score += 0.5 * this.engine(view, iid);
         const even = this.helpsThemMore(view, chars, iid);
         if (even) { no(even); continue; }
+        // Their "-2/-2 to your creatures" kills it as it arrives: only what it does on the way counts.
+        if (this.diesOnArrival(view, iid)) {
+          if (!this.entersEffects(view, iid).length) { no('it would die as it arrives'); continue; }
+          score -= (Number(def.power) || 0) * w.body + (Number(def.toughness) || 0) * w.body + 0.5 * (def.manaValue ?? 0) * w.manaValue + 0.5 * this.engine(view, iid);
+          why = `${why}, for what it does as it enters`;
+        }
         if (this.enough(view, chars, iid)) { no('kept: the board wins already, and a sweeper would take it too'); continue; }
       }
       // "Take an extra turn; you lose the game at its end": only when that turn wins, and once this turn's attack is over.
@@ -2719,6 +2725,13 @@ export class AiPlayer implements Opponent {
   /** How much a permanent takes off the toughness of the others' creatures, all the time. */
   private shrinks(view: TableState, iid: string): number {
     return (this.bOf(view, iid)?.faces[0]?.abilities ?? []).reduce((n, a) => n + (a.kind === 'static' && a.effect.kind === 'pump_all' && a.effect.what.controller === 'opponent' && !a.effect.what.subtypes?.length && typeof a.effect.toughness === 'number' ? Math.max(0, -a.effect.toughness) : 0), 0);
+  }
+
+  /** Is its toughness no more than what the others' permanents take off my creatures? */
+  private diesOnArrival(view: TableState, iid: string): boolean {
+    const def = view.defs[view.cards[iid]?.defId], t = Number(def?.toughness);
+    if (!/\bCreature\b/.test(frontType(def?.typeLine)) || !(t > 0)) return false;
+    return t <= view.players.flatMap((p) => p.zones.battlefield).reduce((n, i) => n + (view.cards[i] && !view.cards[i].faceDown && view.cards[i].controller !== this.seat ? this.shrinks(view, i) : 0), 0);
   }
 
   /** Would an opponent's attack next turn kill, with these more blockers of mine, these of theirs gone and the others smaller? */
