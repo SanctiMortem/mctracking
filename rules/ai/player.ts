@@ -601,7 +601,7 @@ export class AiPlayer implements Opponent {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat || !c.faceDown || this.refused.has(`up:${iid}`)) continue;
       const cost = faceUpCost(view, this.behaviourOf, iid, snapOf(view)?.overlay.castOf?.[iid]?.faceDown);
-      if (!cost || !/^(\{[^}]+\})+$/.test(cost.cost)) continue; // a mana cost only (not "reveal…", not "pay life")
+      if (!cost || cost.costs || !/^(\{[^}]+\})+$/.test(cost.cost)) continue; // a mana cost only (not "reveal…", not "pay life")
       const pay = this.payForAbility(view, iid, cost.cost);
       if (pay === null) continue;
       this.refused.add(`up:${iid}`); // once a turn

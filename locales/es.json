@@ -1816,6 +1816,8 @@
       "mana": "Maná",
       "castFused": "Lanzar ambas mitades",
       "faceUp": "Poner boca arriba",
+      "faceUpFree": "Poner boca arriba sin pagar",
+      "faceUpFreeHint": "sin coste ni contador de megamorph; sus habilidades «cuando se pone boca arriba» se disparan igual",
       "faceDown": "Poner boca abajo",
       "useTap": "Usar habilidad {T}",
       "tap": "Girar",

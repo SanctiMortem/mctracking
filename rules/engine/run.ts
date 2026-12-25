@@ -813,6 +813,14 @@ export function settle(
     const enteredBefore = out.overlay.entered;
     const lookBack = grantedListeners({ table: before, overlay: out.overlay }, behaviourOf, listenersOf(before, behaviourOf))
       .map((l) => (l.zone === 'battlefield' && enteredBefore?.[l.iid]?.seq !== overlay.entered?.[l.iid]?.seq ? { ...l, entered: enteredBefore?.[l.iid]?.seq ?? 0 } : l));
+    // 708.8, 603.6: a face-down permanent turned face up, by whatever route (its own cost, an effect, or by hand):
+    // "when this is turned face up" sees it once, as the card it now is.
+    for (const e of replaced) {
+      if (e.type !== 'flip' || e.faceDown !== false || !out.table.cards[e.iid]?.faceDown || synced.cards[e.iid]?.faceDown !== false) continue;
+      const obj = objInfo(synced, e.iid);
+      if (!obj || !synced.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
+      extra = [...extra.filter((x) => !(x.kind === 'turned_face_up' && x.obj.iid === e.iid)), { kind: 'turned_face_up', obj }];
+    }
     const d = detectAndRemember({ table: synced, overlay }, [...extra, ...happened], 
       lookBack, grantedListeners({ table: synced, overlay }, behaviourOf, listenersOf(synced, behaviourOf)), behaviourOf, undefined, since);
     out.table = synced;

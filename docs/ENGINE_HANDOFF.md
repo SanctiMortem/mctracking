@@ -154,7 +154,7 @@ The engine was compared with the Comprehensive Rules section by section: see `do
 
 ## Judges' council, 2026-12-24
 
-A second council, by area. The record is the section of that name in `docs/RULES_COUNCIL.md`: 123 findings (J-01 to J-123), the payment audit, the decisions, and what is still open. Tests: `__tests__/unit/rules/judges*.test.ts` and `__tests__/unit/hooks/judges*Phone.test.tsx`. Not tried on real phones.
+A second council, by area. The record is the section of that name in `docs/RULES_COUNCIL.md`: 125 findings (J-01 to J-125), the payment audit, the decisions, and what is still open. Tests: `__tests__/unit/rules/judges*.test.ts` and `__tests__/unit/hooks/judges*Phone.test.tsx`. Not tried on real phones.
 
 ## Copies, MDFC lands, table auto-pass (2026-12-11)
 

@@ -1816,6 +1816,8 @@
       "mana": "Mana",
       "castFused": "Cast fused",
       "faceUp": "Turn face up",
+      "faceUpFree": "Turn face up without paying",
+      "faceUpFreeHint": "no cost, no megamorph counter; its “when turned face up” abilities still trigger",
       "faceDown": "Turn face down",
       "useTap": "Use {T} ability",
       "tap": "Tap",

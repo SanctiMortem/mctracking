@@ -129,7 +129,8 @@ export function CardMenu({ state, iid, commanderDefIds, dispatch, onClose, onCou
         <>
           <SheetAction primary label={tw(card.tapped ? 'card.untap' : 'card.tap')} onPress={() => run({ type: 'tap', seat: SEAT, iids: [iid], tapped: !card.tapped })} />
           <SheetAction label={tw('card.counters')} onPress={() => { onClose(); onCounters(iid); }} />
-          <SheetAction label={tw(card.faceDown ? 'card.faceUp' : 'card.faceDown')} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: !card.faceDown })} />
+          {/* The engine's own "Turn face up" (with its cost) is above; this one is the free way, and says so. */}
+          <SheetAction label={tw(card.faceDown ? (engineActions ? 'card.faceUpFree' : 'card.faceUp') : 'card.faceDown')} hint={card.faceDown && engineActions ? tw('card.faceUpFreeHint') : undefined} onPress={() => run({ type: 'flip', seat: SEAT, iid, faceDown: !card.faceDown })} />
           {def?.faces && def.faces.length > 1 ? (
             <SheetAction label="Transform" hint={faceOf(def, (card.faceIndex + 1) % def.faces.length).name} onPress={() => run({ type: 'transform', seat: SEAT, iid })} />
           ) : null}
