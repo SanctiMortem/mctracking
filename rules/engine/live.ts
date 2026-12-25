@@ -2767,7 +2767,8 @@ class Live {
     // 701.40c-d, 701.58c-d: a manifested or cloaked card with morph or disguise: either way, its controller's choice.
     const up = ways.other && ways.other.cost !== ways.cost && Number(this.choose({ kind: 'choose_option', seat, options: [`Its ${ways.how} cost ${faceUpWords(ways)}`, `Its mana cost ${ways.other.cost}`], text: `${this.table.players[seat]?.name}: turn ${was} face up — pay which cost?` })) === 1 ? ways.other : ways;
     // A cost that isn't mana is paid first: one that can't be paid refuses the whole action (118.3).
-    const others = 'costs' in up && up.costs?.length ? this.payCosts(seat, iid, up.costs, was, pay) : [];
+    const otherCosts = up === ways ? ways.costs : undefined;
+    const others = otherCosts?.length ? this.payCosts(seat, iid, otherCosts, was, pay) : [];
     if (others.length) this.settleCosts(others);
     this.tapSources(seat, pay);
     this.payMana(seat, up.cost, manaCostValue(up.cost), was, { self: pay?.self, short: pay?.short, for: { kind: 'face_up', iid } });

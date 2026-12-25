@@ -34,7 +34,7 @@ const field = (s: Scene, name: string, seat: number) => s.find(name, seat, 'batt
 /** Every word drawn on the card, as the board draws it for `viewer` on a narrow card. */
 function words(s: Scene, iid: string, viewer: number): string[] {
   const r = render(<BoardCard def={s.t.defs[s.t.cards[iid].defId]} card={s.t.cards[iid]} width={48} types={permanentStatus(s.t, iid, viewer)} />);
-  const out = r.UNSAFE_root.findAll((n) => typeof n.type === 'string' && n.children.some((c) => typeof c === 'string')).map((n) => n.children.filter((c) => typeof c === 'string').join(''));
+  const out = r.UNSAFE_root.findAll((n: { type: unknown; children: unknown[] }) => typeof n.type === 'string' && n.children.some((c: unknown) => typeof c === 'string')).map((n: { children: unknown[] }) => n.children.filter((c: unknown) => typeof c === 'string').join(''));
   r.unmount();
   return out;
 }

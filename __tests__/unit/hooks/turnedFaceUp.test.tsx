@@ -11,7 +11,7 @@ import { act } from '@testing-library/react-native';
 
 import { extraEngineActions } from '@/components/table/focusActions';
 import { notesToDo } from '@/components/table/askWords';
-import type { Answer } from '@/rules/engine/live';
+import type { Answer } from '@/rules/stack/resolve';
 import { faceUpCost, faceUpWords } from '@/rules/engine/faceDown';
 import { Scene, eagerAnswer, type Placement } from '@/rules/scripts/judge-sim/scene';
 import { def, game } from './countedManaTable';
@@ -148,8 +148,8 @@ it('a permanent already face up, and one turned face down, trigger nothing', () 
 });
 
 it('the phone: "Turn face up" with its cost is on the card\'s first buttons, and puts the trigger on the stack', async () => {
-  const YEDORA = def('Yedora, Grave Gardener', 'Legendary Creature — Treefolk Druid', '');
-  const DEN = def('Den Protector', 'Creature — Human Warrior', '');
+  const YEDORA = def('Yedora, Grave Gardener', 'Legendary Creature — Treefolk Druid', '', ['5', '5'], '{4}{G}');
+  const DEN = def('Den Protector', 'Creature — Human Warrior', '', ['2', '1'], '{1}{G}');
   const t = await game([YEDORA, DEN]);
   t.onto('Yedora, Grave Gardener', 'Den Protector', 'Forest', 'Forest', 'Forest', 'Forest');
   t.nextTurn();
