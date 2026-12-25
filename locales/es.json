@@ -3104,7 +3104,7 @@
       "cantAttackSeat": "No puede atacar a {{name}}"
     },
     "sp": {
-      "choosing": "{{name}} está eligiendo: {{what}}",
+      "choosing": "{{name}} está eligiendo: «{{what}}»",
       "extraTurn": "turno extra",
       "blockedBy": "Bloqueada por {{names}}",
       "blocked": "Bloqueada",

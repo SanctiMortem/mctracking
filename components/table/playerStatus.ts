@@ -97,9 +97,9 @@ function standingRules(state: TableState, seat: SeatId, behaviourOf: BehaviourOf
   if (!overlay) return [];
   const view = { table: state, overlay };
   const out: PlayerBadge[] = [];
-  const say = (key: string, icon: string, what: string, source: string, iid: string, when = '') => {
+  const say = (key: string, icon: string, what: string, source: string, iid: string, when = '', chip = what) => {
     const line = [what, fromWords(source), when].filter(Boolean).join(' · ');
-    if (!out.some((b) => b.line === line)) out.push({ key: `r:${key}:${iid}:${out.length}`, chip: `${icon} ${what.length > 20 ? `${what.slice(0, 19)}…` : what}`, line, ...(iid && state.cards[iid] ? { iid } : {}) });
+    if (!out.some((b) => b.line === line)) out.push({ key: `r:${key}:${iid}:${out.length}`, chip: `${icon} ${chip.length > 20 ? `${chip.slice(0, 19)}…` : chip}`, line, ...(iid && state.cards[iid] ? { iid } : {}) });
   };
   try {
     for (const s of liveStatics(view, behaviourOf)) {
@@ -111,12 +111,12 @@ function standingRules(state: TableState, seat: SeatId, behaviourOf: BehaviourOf
       else if (e.kind === 'skip' && whoCoversSeat(e.who, seat, s.controller)) say('skip', '⏭', tw('sp.skipsAlways', { what: twHas(`st.skip.${e.step}`) ? tw(`st.skip.${e.step}`) : e.step }), src, s.sourceIid);
       else if (e.kind === 'cant' && e.action === 'attack_you' && s.controller === seat) {
         const when = duringWords(state, e.during, s.controller);
-        if (e.limit !== undefined) { say('cap', '⚔', tw(e.limit === 1 ? 'sp.capThemOne' : 'sp.capThem', { n: e.limit }), src, s.sourceIid, when); continue; }
+        if (e.limit !== undefined) { say('cap', '⚔', tw(e.limit === 1 ? 'sp.capThemOne' : 'sp.capThem', { n: e.limit }), src, s.sourceIid, when, `≤${e.limit}`); continue; }
         if (!e.unless) { say('noattack', '⚔', tw('sp.cantAttackThem'), src, s.sourceIid, when); continue; }
         const costs = e.unless.costs;
         const x = costs.length === 1 && costs[0].kind === 'mana_amount' ? evalAmount(costs[0].amount, { table: state, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory }) : null;
         const cost = x !== null && x !== undefined ? `{${x}}` : costs.length && costs.every((c) => c.kind === 'mana') ? costs.map((c) => (c.kind === 'mana' ? c.mana : '')).join('') : tw('sp.aCost');
-        say('tax', '⚔', tw(seat === 0 ? 'sp.costsToAttackYou' : 'sp.costsToAttack', { cost }), src, s.sourceIid, when);
+        say('tax', '⚔', tw(seat === 0 ? 'sp.costsToAttackYou' : 'sp.costsToAttack', { cost }), src, s.sourceIid, when, cost);
       } else if (e.kind === 'cant' && e.who && whoCoversSeat(e.who, seat, s.controller) && twHas(`st.cantPlayer.${e.action}`)) {
         const named = (e.what as { named?: string[] } | undefined)?.named?.length;
         const what = e.what && !named && e.action === 'cast_spells' ? tw('sp.someSpells') : e.what && e.action === 'activate_abilities' ? tw('sp.someAbilities') : ruleWords(e, 'player');

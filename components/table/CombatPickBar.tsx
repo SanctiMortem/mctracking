@@ -16,6 +16,7 @@ import { plainWords } from './askWords';
 import { whyWords } from './refusalWords';
 import { BoardCard } from './BoardCard';
 import { cardName } from './combatMarks';
+import { ManaText } from './ManaText';
 import type { PtView } from './pt';
 import { TurnButton } from './RulesPanel';
 import { tableStyles } from './Sheet';
@@ -46,7 +47,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
       {ask.problem ? <Text style={styles.problem} numberOfLines={4} accessibilityRole="alert">{tw('pick.refused', { why: ask.problem })}</Text> : null}
       {!ask.problem && reasons.length ? <Text style={styles.why} numberOfLines={3} testID="pick-forced">{[...reasons.slice(0, 2), ...(reasons.length > 2 ? [tw('pick.more', { n: reasons.length - 2 })] : [])].map((r) => `⚔ ${r}`).join('\n')}</Text> : null}
       {pick.why ? <Text style={styles.problem} numberOfLines={3} accessibilityRole="alert" testID="pick-why">{pick.why}</Text> : null}
-      {!several && ask.targets[0]?.tax ? <Text style={styles.why} numberOfLines={2} testID="pick-tax">{ask.targets[0].tax}</Text> : null}
+      {!several && ask.targets[0]?.tax ? <ManaText style={styles.why} numberOfLines={2} testID="pick-tax">{ask.targets[0].tax}</ManaText> : null}
       {several ? (
         <View style={styles.chips}>
           {ask.targets.map((t) => {
@@ -55,7 +56,7 @@ export const CombatPickBar = memo(function CombatPickBar({ pick, state, ptFor, o
             return (
               <Pressable key={t.key} onPress={() => pick.target(t.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${tw('pick.targetA11y', { name: t.name, n })}${t.tax ? `. ${t.tax}` : ''}`} testID={`pick-target-${t.key}`} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}>
                 <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>{n ? `${t.name} · ${n}` : t.name}</Text>
-                {t.tax ? <Text style={[styles.tax, on && styles.chipTextOn]} numberOfLines={2}>{t.tax}</Text> : null}
+                {t.tax ? <ManaText style={[styles.tax, on && styles.chipTextOn]} numberOfLines={2}>{t.tax}</ManaText> : null}
               </Pressable>
             );
           })}

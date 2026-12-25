@@ -17,6 +17,8 @@ jest.mock('react-native-gesture-handler', () => {
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+
 import i18n from '@/constants/i18n';
 import { apply, type TableState } from '@/game';
 import { CardByHandSheet } from '@/components/table/ByHandSheet';
@@ -152,6 +154,16 @@ it("F9: \"can't attack you\" says whom on the other phones, and nothing on that 
   expect(on(owl, 1)).toEqual([`Can't attack ${g.t.players[0].name} · from Jail`]);
   await es();
   expect(on(owl, 1)).toEqual([`No puede atacar a ${g.t.players[0].name} · de Jail`]);
+});
+
+it('a short phone: the panel fits its height, so the main button is never under the bottom bar', () => {
+  const g = table(['Bear']);
+  const height = (id: string, k: 'height' | 'maxHeight') => Number(StyleSheet.flatten(screen.getByTestId(id).props.style)[k]);
+  for (const maxHeight of [300, 330, 360]) {
+    const r = render(panel(g, g.field('Bear')[0], { maxHeight, engineMore: () => ['One', 'Two', 'Three'].map((label) => ({ label, onPress: () => {} })) }));
+    expect(height('focus-top', 'height') + height('focus-actions', 'maxHeight') + 32).toBeLessThanOrEqual(maxHeight);
+    r.unmount();
+  }
 });
 
 it('F4: a creature that came this turn says why it cannot attack yet', async () => {

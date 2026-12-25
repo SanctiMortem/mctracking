@@ -11,6 +11,7 @@ import type { TableEvent, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { BehaviourOf } from '@/rules/engine/run';
 
+import { ManaText } from './ManaText';
 import { playerBadges } from './playerStatus';
 import { SectionLabel, Sheet, SheetAction, tableStyles } from './Sheet';
 import { tw } from './words';
@@ -39,7 +40,7 @@ export const PlayerBadges = memo(function PlayerBadges({ state, seat, behaviourO
   if (!player || !badges.length) return null;
   const chips = badges.map((b) => (
     <View key={b.key} style={styles.chip}>
-      <Text style={styles.chipText} numberOfLines={1}>{b.chip}</Text>
+      <ManaText style={styles.chipText} numberOfLines={1}>{b.chip}</ManaText>
     </View>
   ));
   const label = `${player.name}: ${badges.map((b) => b.line).join('; ')}`;
@@ -65,8 +66,8 @@ export function PlayerBadgeSheet({ visible, state, seat, behaviourOf, dispatch, 
     <Sheet visible={visible} title={seat === 0 ? tw('st.sheetMine') : player.name} subtitle={`${tw('st.lifeLine', { n: player.life })}${player.poison ? ` · ${tw('st.poisonLine', { n: player.poison })}` : ''}`} onClose={onClose}>
       {badges.map((b) => (
         <View key={b.key} style={styles.line} accessibilityLabel={b.line}>
-          <Text style={styles.lineChip}>{b.chip}</Text>
-          <Text style={styles.lineText}>{b.line}</Text>
+          <ManaText style={styles.lineChip}>{b.chip}</ManaText>
+          <ManaText style={styles.lineText}>{b.line}</ManaText>
           {b.counter && dispatch ? (
             <>
               <Pressable onPress={() => bump(b.counter!, -1)} hitSlop={6} accessibilityRole="button" accessibilityLabel={tw('st.minus', { kind: b.counter })} style={styles.step}><Text style={styles.stepText}>−</Text></Pressable>

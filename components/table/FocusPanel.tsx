@@ -240,7 +240,8 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   const rows = (main ? 1 : 0) + (three ? 1 : Math.ceil(count / 2));
   // Portrait: the card takes what the buttons leave (at most half the screen's width); the buttons scroll when there are many.
   const buttonsMax = Math.max(2.5 * ROW_H, maxHeight - MIN_CARD_H - 32);
-  const cardH = wide ? Math.min(maxHeight - 20, 420) : Math.min(420, Math.max(MIN_CARD_H, maxHeight - Math.min(rows * ROW_H, buttonsMax) - 32));
+  // On a short phone the card gives way, never the main button: with MIN_CARD_H and two rows the panel ran under the bottom bar.
+  const cardH = wide ? Math.min(maxHeight - 20, 420) : Math.min(420, Math.max(120, maxHeight - Math.min(rows * ROW_H, buttonsMax) - 32));
   const cardW = Math.min(cardH / CARD_RATIO, wide ? screenW * 0.3 : Math.min(screenW * 0.48, 300));
 
   const cell = wide ? styles.cellFull : three ? styles.cellThird : styles.cell;
@@ -266,7 +267,7 @@ export function FocusPanel({ state, iid, mySeat, locked, maxHeight, dispatch, on
   return (
     // At the bottom of the table, above the bar: the card on top, its buttons by the thumb, the battlefield above it all.
     <View style={[styles.panel, wide && styles.panelWide, { maxHeight }]} testID="focus-panel" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)} {...outside}>
-      <View style={[styles.top, wide && styles.topWide, { height: cardW * CARD_RATIO }]}>
+      <View style={[styles.top, wide && styles.topWide, { height: cardW * CARD_RATIO }]} testID="focus-top">
         <GestureDetector gesture={swipe}>
           <View style={{ width: cardW, height: cardW * CARD_RATIO }}>
             {hidden ? (

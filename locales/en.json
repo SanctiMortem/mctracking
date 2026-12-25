@@ -3104,7 +3104,7 @@
       "cantAttackSeat": "Can't attack {{name}}"
     },
     "sp": {
-      "choosing": "{{name}} is choosing: {{what}}",
+      "choosing": "{{name}} is choosing: “{{what}}”",
       "extraTurn": "extra turn",
       "blockedBy": "Blocked by {{names}}",
       "blocked": "Blocked",

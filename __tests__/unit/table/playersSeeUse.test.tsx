@@ -14,6 +14,8 @@ import { combatLines, combatMarks } from '@/components/table/combatMarks';
 import { readCombat } from '@/components/table/combatPick';
 import { forecast } from '@/components/table/combatTable';
 import { OpponentStrip } from '@/components/table/OpponentStrip';
+import { PlayerBadges } from '@/components/table/PlayerBadges';
+import { shortChip } from '@/components/table/playerInfo';
 import { PlayerTurnRow } from '@/components/table/PlayerTurnRow';
 import { playerBadges } from '@/components/table/playerStatus';
 import { whyWords } from '@/components/table/refusalWords';
@@ -44,12 +46,12 @@ const toAttack = (g: LiveTable) => { for (let i = 0; i < 30 && !(g.snap.pending?
 it('P2, P14: who is choosing what, and that this is an extra turn', async () => {
   const g = started(['Bear'], []);
   const t = withOverlay(g.t, { orderFrom: 0 }, { pending: { kind: 'step', seat: 1, answers: [], text: 'Scry 2' } });
-  expect(choosingWords(t)).toMatch(/^Ana is choosing: /);
+  expect(choosingWords(t)).toMatch(/^Ana is choosing: “/);
   render(<TurnLabel state={t} />);
   expect(screen.getByText(/ · extra turn/)).toBeTruthy();
-  expect(screen.getByText(/^Ana is choosing: /)).toBeTruthy();
+  expect(screen.getByText(/^Ana is choosing: “/)).toBeTruthy();
   await es();
-  expect(choosingWords(t)).toMatch(/^Ana está eligiendo: /);
+  expect(choosingWords(t)).toMatch(/^Ana está eligiendo: «/);
   expect(choosingWords(withOverlay(g.t, {}, { pending: { kind: 'step', seat: 0, answers: [], text: 'Scry 2' } }))).toBeNull();
 });
 
@@ -140,6 +142,11 @@ it('P5: the rules permanents put on a player, with the card and when', async () 
   await es();
   expect(said(0)).toMatch(/de Grand Abolisher.*en los turnos de Ana/);
   expect(said(1)).toContain('Atacarle cuesta {2} por criatura · de Propaganda');
+  // On the board: the chip opens the whole sentence; on the player's chip the cost is never cut ("⚔ 2").
+  render(<PlayerBadges state={g.view(0)} seat={1} behaviourOf={g.catalog.behaviourOf} />);
+  fireEvent.press(screen.getAllByRole('button')[0]);
+  expect(screen.getAllByLabelText(/Atacarle cuesta \{2\} por criatura · de Propaganda/).length).toBeGreaterThan(0);
+  expect(playerBadges(g.view(0), 1, g.catalog.behaviourOf).map(shortChip)).toContain('⚔ 2');
 });
 
 it('P11: what the engine changed or skipped is said; chores stay chores', async () => {

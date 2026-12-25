@@ -66,7 +66,7 @@ export function chipBadges(badges: PlayerBadge[], max = 3): { shown: PlayerBadge
 }
 
 /** A badge's chip, short enough for a player chip: the glyph and a number, no long words. */
-export const shortChip = (b: PlayerBadge) => (b.chip.length > 6 ? `${b.chip.slice(0, 5)}…` : b.chip);
+export const shortChip = (b: PlayerBadge) => (b.chip.includes('{') ? b.chip.replace(/\}\{|[{}]/g, '') : b.chip.length > 6 ? `${b.chip.slice(0, 5)}…` : b.chip);
 
 export interface LandsInfo {
   /** Lands still to play this turn. */
