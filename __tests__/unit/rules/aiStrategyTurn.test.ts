@@ -32,6 +32,7 @@ const CARDS: Record<string, CardSpec> = {
   'Dread Queen': ['Creature — Praetor', '', ['4', '7'], 7, '{6}{G}'],
   'Wide Wurm': ['Creature — Wurm', '', ['15', '15'], 11, '{10}{G}'],
   'Sky Terror': ['Creature — Dragon', '', ['5', '4'], 5, '{4}{G}'],
+  Brawl: ['Sorcery', '', undefined, 1, '{G}'],
   Hexer: ['Instant', '', undefined, 1, '{G}'],
   'Stone Idol': ['Creature — Golem', '', ['3', '3'], 3, '{3}'],
   'Shield All': ['Instant', '', undefined, 2, '{1}{G}'],
@@ -54,6 +55,8 @@ const RECS: Record<string, CardBehaviour> = {
   'Blood Altar': rec('Blood Altar', [{ kind: 'activated', costs: [{ kind: 'sacrifice', what: { quantifier: 'a', types: ['creature'] } }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] } as Effect], isManaAbility: true }]),
   // Creatures your opponents control get -2/-2.
   'Dread Queen': rec('Dread Queen', [{ kind: 'static', effect: { kind: 'pump_all', what: { quantifier: 'each', types: ['creature'], controller: 'opponent' }, power: -2, toughness: -2, layer: '7c' } } as Ability]),
+  // Target creature you control fights target creature an opponent controls.
+  Brawl: spell('Brawl', [{ kind: 'fight', a: target({ types: ['creature'], controller: 'you' }), b: target({ types: ['creature'], controller: 'opponent' }) }]),
   // Target creature gains hexproof until end of turn.
   Hexer: spell('Hexer', [{ kind: 'grant', what: creature, keywords: ['hexproof'], duration: 'end_of_turn' }]),
   // Whenever another creature enters under your control, this deals damage equal to that creature's power to any target.
@@ -193,5 +196,18 @@ describe('the computer', () => {
     const said = Array.from({ length: 70 }, () => p.answer(viewFor(g.t, 0), q, g.snap));
     expect(said[0]).toBe(true);
     expect(said[69]).toBe(false);
+  });
+  it('a fight is chosen as a pair: the creature that kills and lives; no even trade of a card for nothing', () => {
+    const g = game(['Brawl'], [...F(1), 'Giant', 'Bear'], ['Ogre', 'Elf']);
+    const p = ai(g);
+    const said: unknown[] = [];
+    for (let i = 0; i < 4; i++) {
+      const a = p.decide(viewFor(g.t, 0));
+      if (a?.kind === 'answer') said.push(a.answer);
+      if (!a || a.kind === 'pass') break;
+      g.act(a);
+    }
+    expect(said.slice(0, 2)).toEqual([g.field('Giant'), g.t.players[1].zones.battlefield.concat(g.t.players[1].zones.graveyard).filter((i) => g.t.defs[g.t.cards[i].defId].name === 'Ogre')]);
+    expect(decide(game(['Brawl'], [...F(1), 'Ogre'], ['Ogre']))).not.toMatchObject({ kind: 'cast' });
   });
 });

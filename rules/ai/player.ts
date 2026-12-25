@@ -964,7 +964,7 @@ export class AiPlayer implements Opponent {
   private killsSomething(view: TableState, chars: CharsOf, effects: Effect[], theirs: string[], ours: string[]): boolean {
     const left = (i: string) => this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0);
     const kinds = this.kinds(effects);
-    if (kinds.includes('fight')) return ours.some((m) => theirs.some((t) => this.P(chars, m) >= left(t) || this.kw(chars, m, 'deathtouch')));
+    if (kinds.includes('fight')) return (this.bestFight(view, chars, ours, theirs)?.score ?? 0) >= 3;
     const n = this.damageAmount(effects);
     if (n === null) return true;
     const pws = view.players.filter((p) => p.seat !== this.seat).flatMap((p) => p.zones.battlefield).filter((i) => /\bPlaneswalker\b/.test(chars(i)?.typeLine ?? ''));
@@ -975,6 +975,18 @@ export class AiPlayer implements Opponent {
   private finishes(view: TableState, effects: Effect[], source: string | null): SeatId | null {
     const n = faceDamage(effects, this.uctx(view, source));
     return n > 0 ? view.players.find((p) => p.seat !== this.seat && !p.lost && p.life <= n)?.seat ?? null : null;
+  }
+
+  /** The best fight: what mine kills less what I lose, damage already marked counted. */
+  private bestFight(view: TableState, chars: CharsOf, ours: string[], theirs: string[]): { mine: string; theirs: string; score: number } | null {
+    const left = (i: string) => this.T(chars, i) - (snapOf(view)?.overlay.damage?.[i] ?? 0);
+    const dies = (i: string, by: string) => !this.kw(chars, i, 'indestructible') && this.P(chars, by) > 0 && (this.P(chars, by) >= left(i) || this.kw(chars, by, 'deathtouch'));
+    let best: { mine: string; theirs: string; score: number } | null = null;
+    for (const m of ours) for (const t of theirs) {
+      const score = (dies(t, m) ? this.threat(view, chars, t) : 0) - (dies(m, t) ? this.threat(view, chars, m) : 0.1 * Math.max(0, this.P(chars, t)));
+      if (!best || score > best.score) best = { mine: m, theirs: t, score };
+    }
+    return best;
   }
 
   /** Something these effects do for it besides damage and fights (a card, a token, another permanent destroyed). */
@@ -2147,6 +2159,14 @@ export class AiPlayer implements Opponent {
           // Known damage: the most valuable target it kills first (a 3-damage spell takes the 3/3, not the 7/7).
           const item = this.announced(view, s);
           const eff = item ? withX(item.effects, item.x ?? this.pendingX) : [];
+          // A fight: the pair that is best for me, not my best creature against theirs.
+          if (item && q.max === 1 && this.kinds(eff).includes('fight') && q.among.every((i) => this.isCreature(chars, i))) {
+            const side = (mine: boolean) => (q.among.some((i) => (ctl(i) === this.seat) === mine) ? q.among.filter((i) => (ctl(i) === this.seat) === mine) : mine ? this.myCreatures(view, chars) : this.opponentsCreatures(view, chars));
+            const own = q.among.every((i) => ctl(i) === this.seat);
+            const pair = own || q.among.every((i) => ctl(i) !== this.seat) ? this.bestFight(view, chars, side(true), side(false)) : null;
+            if (pair && q.min === 0 && pair.score <= 0) { set('no fight: I would lose more than I kill'); return []; }
+            if (pair) { set(`${this.nameOf(view, pair.mine)} fights ${this.nameOf(view, pair.theirs)}`); return [own ? pair.mine : pair.theirs]; }
+          }
           const dmg = harmful && item ? this.damageAmount(eff) ?? this.damageNow(view, eff, item.iid, item.context) : null;
           const killable = (i: string) => dmg !== null && view.cards[i] && this.T(chars, i) - (s.overlay.damage?.[i] ?? 0) <= dmg;
           // "Destroy" does nothing to an indestructible permanent (702.12b): the last choice.
