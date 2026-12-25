@@ -16,6 +16,8 @@ import { useGroups } from '@/hooks/useGroups';
 import { usePodDecks } from '@/hooks/usePodDecks';
 import { usePodMembers } from '@/hooks/usePodMembers';
 import { apiFetch } from '@/services/api';
+import { playableDecks } from '@/services/playableDeck';
+import { tw } from '@/components/table/words';
 import type { OpenTable } from '@/services/tables';
 
 export default function TableGamesScreen() {
@@ -56,7 +58,7 @@ export default function TableGamesScreen() {
     if (!groupId && groups.length > 0) setGroupId(groups[0].group.id);
   }, [groups, groupId]);
   const { members } = usePodMembers(groupId);
-  const { podDecks } = usePodDecks(groupId);
+  const { podDecks, loading: loadingDecks, error: decksError } = usePodDecks(groupId);
   /** player id → chosen deck id; a player is seated when present. */
   const [seats, setSeats] = useState<Record<string, string | null>>({});
   const [creating, setCreating] = useState(false);
@@ -70,7 +72,7 @@ export default function TableGamesScreen() {
   }, [meMember, seats]);
 
   const decksOf = useCallback(
-    (accountUserId: string | null) => podDecks.filter((d) => d.ownerUserId === accountUserId && !d.archivedAt),
+    (accountUserId: string | null) => playableDecks(podDecks).filter((d) => d.ownerUserId === accountUserId && !d.archivedAt),
     [podDecks],
   );
   const seated = Object.keys(seats);
@@ -167,7 +169,16 @@ export default function TableGamesScreen() {
                 </Pressable>
                 {isSeated ? (
                   <View style={styles.wrap}>
-                    {decks.length === 0 ? <Text style={styles.muted}>No decks in this pod.</Text> : null}
+                    {decks.length > 0 ? null : loadingDecks ? (
+                      <ActivityIndicator color={T.accent} />
+                    ) : decksError ? (
+                      <Text style={styles.error}>{decksError}</Text>
+                    ) : (
+                      <>
+                        <Text style={styles.muted}>{isMe ? tw('pickDeck.noneYours') : tw('pickDeck.noneTheirs', { name: m.player.name })}</Text>
+                        {isMe ? <Chip label={tw('pickDeck.goToDecks')} on={false} onPress={() => router.push('/(tabs)/decks' as never)} /> : null}
+                      </>
+                    )}
                     {decks.map((d) => (
                       <Chip key={d.id} label={d.name} on={seats[id] === d.id} onPress={() => setSeats((s) => ({ ...s, [id]: d.id }))} />
                     ))}
