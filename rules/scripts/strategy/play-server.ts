@@ -497,7 +497,11 @@ class Game {
     if (q.kind === 'choose_objects' && !q.among.length) return [];
     if (q.kind === 'search' && !q.among.length && !q.unsure.length) return [];
     // Playing on past its own combat: no attack, but for the creatures that must (508.1d).
-    if (this.attackAsked(q) && goal.kind !== 'next' && !(goal.kind === 'step' && goal.step === 'declare_attackers')) return defaultAnswer(q);
+    if (this.attackAsked(q) && goal.kind !== 'next' && !(goal.kind === 'step' && goal.step === 'declare_attackers')) {
+      // (An additional combat, after an attack of its own this turn: asked again.)
+      if (this.attackedIn === this.s.state.turn) return undefined;
+      return defaultAnswer(q);
+    }
     if (q.kind === 'may' && this.aimed && /\((target|targets): /.test(q.text)) return true;
     if (!this.queue.length) return undefined;
     const got = this.fromQueue(q);
@@ -900,6 +904,8 @@ class Game {
 
   // ── Combat ──
 
+  /** The turn of its last attack. */
+  private attackedIn = -1;
   private attack(rest: string, quiet: boolean) {
     this.needGame();
     const t = this.s.state;
@@ -917,6 +923,7 @@ class Game {
     const [, who, at] = /^(.*?)(?:\s+at\s+(.*))?$/i.exec(rest)!;
     const ids = [...new Set([...(q.preset ?? []), ...(this.read(q, who || 'all') as string[])])];
     this.act({ kind: 'answer', seat: ME, answer: ids });
+    if (ids.length) this.attackedIn = t.turn;
     // Whom each attacks: the player, or the planeswalker named.
     for (let guard = 0; guard < 20; guard++) {
       const w = this.question;

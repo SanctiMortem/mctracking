@@ -61,6 +61,8 @@ export interface Board {
   spent: (key: string) => boolean;
   /** Answers it already gave (by the stack item or the target they were for). */
   given: Map<string, number>;
+  /** Removal it would have cast in its own turn, and kept for this one. */
+  waited?: Set<string>;
 }
 
 export interface Play { action: RulesAction; why: string; gain: number; /** What it answers: not answered again in the same way. */ marks: string[]; /** A permanent with flash: what its trigger is for (a stack item or a permanent), chosen once it has entered. */ aim?: string }
@@ -955,5 +957,5 @@ export function atEndStep(b: Board): Play | null {
   const eager = me.zones.hand.length >= 6 ? 2 : 4;
   // (A spell that takes anything is kept for something that matters, as in its own turn: badRemoval in player.ts.)
   const least = me.life <= 12 ? 5 : me.zones.hand.length >= 7 ? 7 : 9;
-  return best(removals(b, answersOf(b).filter((x) => !x.good.has('counter')), (i) => (land(b, i) && !creature(b, i) ? 0 : b.prey(i))).filter((p) => p.gain >= eager && (p.grade < 2.5 || p.action.kind !== 'cast' || p.prey >= least)).map((p) => ({ ...p, why: `${p.why} at the end of their turn` })));
+  return best(removals(b, answersOf(b).filter((x) => !x.good.has('counter')), (i) => (land(b, i) && !creature(b, i) ? 0 : b.prey(i))).filter((p) => (p.action.kind === 'cast' && b.waited?.has(p.action.iid) && p.gain >= 1) || p.gain >= eager && (p.grade < 2.5 || p.action.kind !== 'cast' || p.prey >= least)).map((p) => ({ ...p, why: `${p.why} at the end of their turn` })));
 }

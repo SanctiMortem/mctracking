@@ -29,6 +29,8 @@ export interface Play {
   spell?: boolean;
   /** Mana to keep, not to spend: the card stays in hand. */
   hold?: boolean;
+  /** Held although nothing else is played: the board wins already, and what is held keeps it. */
+  firm?: boolean;
   /** Not castable at the moment for want of mana (it may be once the land or a rock is there). */
   short?: boolean;
   /** Counted next turn when it isn't done now (a card in hand; an ability too). */
@@ -138,7 +140,7 @@ function run(chosen: Play[], q: TurnAsk): { order: string[]; worth: number } | n
     if (c > mana) return false;
     mana -= c;
     // (Mana held while nothing at all is played: the opponent may never do anything worth it, and the turn is gone.)
-    if (p.hold) { worth += p.worth * (idle ? 0.6 : 1); return true; }
+    if (p.hold) { worth += p.worth * (idle && !p.firm ? 0.6 : 1); return true; }
     if (p.grows) worth += p.grows.worth * out.filter((o) => p.grows!.ids.includes(o.id)).length;
     for (const o of out) if (o.feeds && ((o.feeds.on === 'creature' && p.creature) || (o.feeds.on === 'spell' && p.spell))) { worth += o.feeds.worth; mana += o.feeds.mana; }
     out.push(p); order.push(p.id);

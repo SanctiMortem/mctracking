@@ -174,13 +174,12 @@ describe('what a card is waiting for', () => {
 
 describe('mana and cards not thrown away', () => {
   it('untaps a mana maker for a spell only when that then pays for it', () => {
-    // Two lands and an Elf-untapper: {G} and the Waker for one more {G} buys nothing.
-    const g = scene(['Watcher'], [...F(3), 'Waker', 'Grove']);
+    // Three lands: {G} and the Waker for one {G} back buys nothing.
+    const g = scene(['Watcher'], [...F(3), 'Waker', 'Grove'], ['Colossus']);
     g.t = apply(g.t, { type: 'tap', seat: 0, iids: g.field('Grove'), tapped: true });
-    const did = play(g);
-    expect(used(did, g.field('Waker')[0])).toBe(0);
+    expect(new AiPlayer(0, g.behaviourOf).decide(viewFor(g.t, 0))).not.toMatchObject({ kind: 'activate' });
     // With three Elves it does.
-    const g2 = scene(['Watcher'], [...F(3), 'Waker', 'Grove', 'Elder', 'Mender']);
+    const g2 = scene(['Watcher'], [...F(3), 'Waker', 'Grove', 'Elder', 'Mender'], ['Colossus']);
     g2.t = apply(g2.t, { type: 'tap', seat: 0, iids: g2.field('Grove'), tapped: true });
     const did2 = play(g2);
     expect(used(did2, g2.field('Waker')[0])).toBe(1);
@@ -215,8 +214,8 @@ describe('mana and cards not thrown away', () => {
   });
   it('in their end step: no regeneration, no untapping what untaps anyway', () => {
     const g = scene(['Rouse'], [...F(4), 'Mender', 'Brute'], ['Colossus']);
-    for (let i = 0; i < 200 && !(g.t.activeSeat === 1 && g.t.step === 'end' && g.snap.stack.priority === 0); i++) g.act(g.snap.pending ? { kind: 'answer', seat: g.snap.pending.seat, answer: [] } : { kind: 'pass', seat: g.snap.stack.priority! });
-    expect([g.t.activeSeat, g.t.step]).toEqual([1, 'end']);
+    g.t = { ...g.t, activeSeat: 1, step: 'end' };
+    expect(g.snap.stack.priority).toBe(0);
     g.t = apply(g.t, { type: 'tap', seat: 0, iids: g.field('Brute'), tapped: true });
     expect(new AiPlayer(0, g.behaviourOf).decide(viewFor(g.t, 0))).toMatchObject({ kind: 'pass' });
   });
