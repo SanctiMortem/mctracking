@@ -8,6 +8,7 @@
  *
  * TRACK-007 (EPIC-03)
  */
+import { useTranslation } from 'react-i18next';
 import {
   FlatList,
   Pressable,
@@ -26,20 +27,24 @@ import type { AppTheme } from '@/styles/themes/types';
 interface EventLogPanelProps {
   events: LocalEvent[];
   participations: TrackerParticipation[];
-  onUndo: () => Promise<void>;
+  /** "↩ Ana −7": what Undo takes back. */
+  undoText: string;
+  canUndo: boolean;
+  onUndo: () => void;
   onClose: () => void;
 }
 
-export function EventLogPanel({ events, participations, onUndo, onClose }: EventLogPanelProps) {
+export function EventLogPanel({ events, participations, undoText, canUndo, onUndo, onClose }: EventLogPanelProps) {
   const styles = useThemedStyles(createStyles);
 
-  const { formatted, hasUndoable } = useEventLog(events, participations);
+  const { t } = useTranslation();
+  const { formatted } = useEventLog(events, participations);
 
   return (
     <View style={styles.panel}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Event Log</Text>
+        <Text style={styles.title}>{t('tracker.eventLog')}</Text>
         <Pressable onPress={onClose} style={styles.closeBtn} accessibilityRole="button">
           <Text style={styles.closeBtnText}>✕</Text>
         </Pressable>
@@ -48,7 +53,7 @@ export function EventLogPanel({ events, participations, onUndo, onClose }: Event
       {/* Event list */}
       {formatted.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyText}>No events yet — start tracking!</Text>
+          <Text style={styles.emptyText}>{t('tracker.noEventsYet')}</Text>
         </View>
       ) : (
         <FlatList
@@ -65,18 +70,18 @@ export function EventLogPanel({ events, participations, onUndo, onClose }: Event
       <View style={styles.footer}>
         <Pressable
           onPress={onUndo}
-          disabled={!hasUndoable}
-          style={[styles.undoBtn, !hasUndoable && styles.undoBtnDisabled]}
+          disabled={!canUndo}
+          style={[styles.undoBtn, !canUndo && styles.undoBtnDisabled]}
           accessibilityRole="button"
-          accessibilityLabel="Undo last action"
-          accessibilityState={{ disabled: !hasUndoable }}
+          accessibilityLabel={t('tracker.undoLastAction')}
+          accessibilityState={{ disabled: !canUndo }}
         >
-          <Text style={[styles.undoBtnText, !hasUndoable && styles.undoBtnTextDisabled]}>
-            ↩  Undo
+          <Text style={[styles.undoBtnText, !canUndo && styles.undoBtnTextDisabled]}>
+            {undoText}
           </Text>
         </Pressable>
-        {!hasUndoable && (
-          <Text style={styles.noUndoHint}>No actions to undo</Text>
+        {!canUndo && (
+          <Text style={styles.noUndoHint}>{t('tracker.noActionsToUndo')}</Text>
         )}
       </View>
     </View>
@@ -165,7 +170,7 @@ const createStyles = (t: AppTheme) => ({
     backgroundColor: t.colors.background.surface,
   },
   undoBtnText: {
-    color: '#fff',
+    color: t.colors.accent.onPrimary,
     fontFamily: t.typography.fontFamily.headline,
     fontSize: t.typography.size['body-lg'],
     fontWeight: t.typography.weight.semibold,

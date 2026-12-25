@@ -57,7 +57,7 @@ export const dragonfireHoard: AppTheme = {
       medium: '#ffb224',          // caution — molten gold
       low: '#ff9a3d',             // danger — ember orange
       critical: '#ff7480',        // critical — hot coral
-      zero: '#8f1d24',            // dead — dried crimson
+      zero: '#e5484f',            // dead — crimson, readable over dark art
     },
     status: {
       success: '#62bd82',

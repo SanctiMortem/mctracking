@@ -1,178 +1,92 @@
 /**
- * MatchCard — compact history row for SCR-005 (and Home match list).
- *
- * Header: winner (or status) player · deck on the left, date+time on the right.
- * Body: other participants with deck names.
- * Footer: outcome badge + win condition.
+ * MatchCard — one finished match in History and on Home: who won and with what deck, how long it
+ * took, how it ended and who else played. The line at the left edge is gold when you won and silver
+ * when you lost (components/ui/ResultEdge).
  *
  * CMP-008 (design doc) · HIST-002 (EPIC-04)
  */
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 
-import type { MatchSummary } from '@/services/matches';
-import { formatMatchDuration, winConditionLabel } from '@/hooks/useMatchResults';
-import { spacing } from '@/styles/tokens';
-import { useThemedStyles } from '@/hooks/useThemedStyles';
-import type { AppTheme } from '@/styles/themes/types';
-import { useTheme } from '@/contexts/ThemeContext';
+import { imageSource } from '@/components/ui/imageSource';
+import { ResultEdge } from '@/components/ui/ResultEdge';
 import { useAccountPlayer } from '@/contexts/AccountPlayerContext';
-
-const LEFT_STRIPE_WIDTH = 4;
-
-function didAccountPlayerWin(summary: MatchSummary, accountPlayerId: string | null): boolean {
-  if (!accountPlayerId) return false;
-  const winnerId = summary.result && !summary.result.isDraw ? summary.result.winnerParticipationId : null;
-  if (!winnerId) return false;
-  const winner = summary.participations.find((p) => p.id === winnerId);
-  return winner?.playerId === accountPlayerId;
-}
-
-// ─── Outcome helpers ──────────────────────────────────────────────────────────
-
-type Outcome = 'win' | 'draw' | 'abandoned';
-
-function deriveOutcome(summary: MatchSummary): Outcome {
-  if (summary.match.status === 'abandoned') return 'abandoned';
-  if (summary.result?.isDraw) return 'draw';
-  return 'win';
-}
-
-type OutcomeStyle = { label: string; bg: string; fg: string };
-
-function getOutcomeStyles(theme: AppTheme): Record<Outcome, OutcomeStyle> {
-  const accentPrimary = theme.colors.accent.primary;
-  const info = theme.colors.status.info;
-  return {
-    win:       { label: 'Win',       bg: accentPrimary + '33', fg: accentPrimary },
-    draw:      { label: 'Draw',      bg: info + '22', fg: info },
-    abandoned: { label: 'Abandoned', bg: theme.colors.surfaceVariant, fg: theme.colors.onSurfaceVariant },
-  };
-}
-
-// ─── Header helpers ───────────────────────────────────────────────────────────
-
-/** The subject of the match — the winner, or the first participant on draw/abandoned. */
-function headerSubject(summary: MatchSummary): { name: string; deck: string; isWinner: boolean } | null {
-  const { result, participations, match } = summary;
-  const winnerId = result && !result.isDraw ? result.winnerParticipationId : null;
-  if (winnerId) {
-    const p = participations.find((pp) => pp.id === winnerId);
-    if (p) return { name: p.player.name, deck: p.deck.name, isWinner: true };
-  }
-  const first = participations[0];
-  if (first) return { name: first.player.name, deck: first.deck.name, isWinner: false };
-  // Fallback label if we somehow have no participations
-  const status = match.status === 'abandoned' ? 'Abandoned' : result?.isDraw ? 'Draw' : 'Match';
-  return { name: status, deck: '', isWinner: false };
-}
-
-function otherParticipants(summary: MatchSummary, subjectName: string | null): string {
-  const parts = summary.participations;
-  const rest = subjectName
-    ? parts.filter((p) => p.player.name !== subjectName)
-    : parts;
-  if (rest.length === 0) return '';
-  return rest.map((p) => `${p.player.name} (${p.deck.name})`).join(' · ');
-}
-
-// ─── Date+time formatter ──────────────────────────────────────────────────────
-
-function formatDateTime(dateStr: string | Date | null): string {
-  if (!dateStr) return '—';
-  const d = new Date(dateStr);
-  const date = d.toLocaleDateString('es-MX', {
-    day: '2-digit', month: 'short', year: '2-digit',
-  });
-  const time = d.toLocaleTimeString('es-MX', {
-    hour: '2-digit', minute: '2-digit', hour12: false,
-  });
-  return `${date} · ${time}`;
-}
-
-// ─── Component ────────────────────────────────────────────────────────────────
+import { useTheme } from '@/contexts/ThemeContext';
+import { formatMatchDuration } from '@/hooks/useMatchResults';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { dayLabel, edgeTone, headlineOf, headlineText } from '@/services/matchHistory';
+import type { MatchSummary } from '@/services/matches';
+import { spacing } from '@/styles/tokens';
+import type { AppTheme } from '@/styles/themes/types';
 
 interface MatchCardProps {
   summary: MatchSummary;
   onPress: () => void;
+  /** Long press. Leave it out when the user may not delete this match. */
   onDelete?: () => void;
+  /** Which game of its night this was. Shown in place of the other players. */
+  gameNumber?: number;
+  /** False under a night header, which already says the day. Default true. */
+  showDate?: boolean;
 }
 
-export function MatchCard({ summary, onPress, onDelete }: MatchCardProps) {
+export function MatchCard({ summary, onPress, onDelete, gameNumber, showDate = true }: MatchCardProps) {
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const { t, i18n } = useTranslation();
   const { accountPlayer } = useAccountPlayer();
+  const { match, participations, result } = summary;
 
-  const outcome = deriveOutcome(summary);
-  const OUTCOME_STYLES = getOutcomeStyles(theme);
-  const style = OUTCOME_STYLES[outcome];
-  const stripeColor = didAccountPlayerWin(summary, accountPlayer?.id ?? null)
-    ? theme.colors.accent.primary
-    : theme.colors.text.tertiary;
-  const duration = formatMatchDuration(summary.match.createdAt, summary.match.endedAt);
-  const dateTime = formatDateTime(summary.match.endedAt ?? summary.match.createdAt);
-  const subject = headerSubject(summary);
-  const others = otherParticipants(summary, subject?.name ?? null);
-  const condition = summary.result && !summary.result.isDraw
-    ? winConditionLabel(summary.result.winCondition)
-    : null;
+  const headline = headlineOf(summary, accountPlayer?.id);
+  const title = headlineText(headline, t);
+  const me = participations.find((p) => p.playerId === accountPlayer?.id);
+  // Without a winner the card shows your own deck.
+  const shown = headline.winner ?? me ?? participations[0];
+  const duration = formatMatchDuration(match.createdAt, match.endedAt);
+  const others = participations
+    .filter((p) => p.id !== headline.winner?.id && p.id !== me?.id)
+    .map((p) => p.player.name)
+    .join(', ');
+  const line = [
+    showDate ? dayLabel(match.createdAt, t, i18n.language) : null,
+    gameNumber ? t('nights.gameNumber', { number: gameNumber }) : null,
+    duration === '–' ? null : duration,
+    result && !result.isDraw ? t(`nights.reason.${result.winCondition}`) : null,
+    !gameNumber && others ? t('nights.with', { names: others }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Pressable
       onPress={onPress}
       onLongPress={onDelete}
       delayLongPress={600}
-      style={({ pressed }) => [
-        styles.card,
-        pressed && styles.cardPressed,
-        { borderLeftWidth: LEFT_STRIPE_WIDTH, borderLeftColor: stripeColor },
-      ]}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       accessibilityRole="button"
-      accessibilityLabel={`Match ${dateTime} — ${style.label}`}
+      accessibilityLabel={[title, shown?.deck.name, line].filter(Boolean).join(', ')}
+      accessibilityActions={onDelete ? [{ name: 'delete', label: t('nights.deleteMatch') }] : undefined}
+      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete?.()}
     >
-      {/* Header — subject player · deck on the left, date/time on the right */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          {subject && (
-            <>
-              <View style={styles.subjectLine}>
-                {subject.isWinner && <Text style={styles.crown}>👑</Text>}
-                <Text
-                  style={[styles.subjectName, subject.isWinner && styles.subjectNameWinner]}
-                  numberOfLines={1}
-                >
-                  {subject.name}
-                </Text>
-              </View>
-              {subject.deck ? (
-                <Text style={styles.subjectDeck} numberOfLines={1}>
-                  {subject.deck}
-                </Text>
-              ) : null}
-            </>
-          )}
-        </View>
-        <View style={styles.headerRight}>
-          <Text style={styles.dateTime}>{dateTime}</Text>
-          {duration !== '–' && (
-            <Text style={styles.duration}>{duration}</Text>
-          )}
-        </View>
+      <ResultEdge tone={edgeTone(headline, participations, accountPlayer?.id)} />
+      <View style={styles.art}>
+        {shown?.commander.artCrop ? (
+          <Image source={imageSource(shown.commander.artCrop)} style={styles.artImage} resizeMode="cover" />
+        ) : null}
       </View>
-
-      {/* Other participants */}
-      {others.length > 0 && (
-        <Text style={styles.others} numberOfLines={2}>
-          {others}
+      <View style={styles.words}>
+        <Text style={styles.title} numberOfLines={2}>
+          <Text style={headline.kind === 'you' && styles.titleMine}>{title}</Text>
+          {shown ? <Text style={styles.deck}>{`   ${shown.deck.name}`}</Text> : null}
         </Text>
-      )}
-
-      {/* Footer — outcome + win condition */}
-      <View style={styles.footer}>
-        <View style={[styles.badge, { backgroundColor: style.bg }]}>
-          <Text style={[styles.badgeText, { color: style.fg }]}>{style.label}</Text>
-        </View>
-        {condition && <Text style={styles.condition}>{condition}</Text>}
+        {line ? (
+          <Text style={styles.line} numberOfLines={2}>
+            {line}
+          </Text>
+        ) : null}
       </View>
+      <Feather name="chevron-right" size={18} color={theme.colors.onSurfaceVariant} />
     </Pressable>
   );
 }
@@ -180,18 +94,15 @@ export function MatchCard({ summary, onPress, onDelete }: MatchCardProps) {
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
 export function MatchCardSkeleton() {
-  const { theme } = useTheme();
-
   const styles = useThemedStyles(createStyles);
 
   return (
     <View style={[styles.card, styles.skeleton]}>
-      <View style={styles.header}>
-        <View style={[styles.skeletonBar, { width: 160 }]} />
-        <View style={[styles.skeletonBar, { width: 90, height: 14 }]} />
+      <View style={styles.art} />
+      <View style={[styles.words, { gap: spacing[2] }]}>
+        <View style={[styles.skeletonBar, { width: '70%' }]} />
+        <View style={[styles.skeletonBar, { width: '45%' }]} />
       </View>
-      <View style={[styles.skeletonBar, { width: '80%', marginTop: spacing[2] }]} />
-      <View style={[styles.skeletonBar, { width: 56, height: 20, borderRadius: theme.radius.sm, marginTop: spacing[2] }]} />
     </View>
   );
 }
@@ -200,108 +111,44 @@ export function MatchCardSkeleton() {
 
 const createStyles = (t: AppTheme) => ({
   card: {
-    backgroundColor: t.colors.background.elevated,
-    borderRadius: t.radius.lg,
-    padding: spacing[4],
-    gap: spacing[2],
-    borderWidth: 1,
-    borderColor: t.colors.border.default,
-  },
-  cardPressed: {
-    opacity: 0.75,
-    borderColor: t.colors.border.strong,
-  },
-
-  header: {
     flexDirection: 'row' as const,
-    alignItems: 'flex-start' as const,
-    justifyContent: 'space-between' as const,
+    alignItems: 'center' as const,
     gap: spacing[3],
+    minHeight: 60,
+    backgroundColor: t.colors.background.surface,
+    borderRadius: t.radius.md,
+    paddingVertical: spacing[2],
+    paddingLeft: spacing[3],
+    paddingRight: spacing[3],
   },
-  headerLeft: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0,
-  },
-  subjectLine: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: spacing[1] + 2,
-  },
-  crown: {
-    fontSize: 14,
-  },
-  subjectName: {
-    color: t.colors.text.primary,
-    fontSize: t.typography.size['body-lg'],
-    fontFamily: t.typography.fontFamily.headline,
-    fontWeight: t.typography.weight.semibold,
-    flexShrink: 1,
-  },
-  subjectNameWinner: {
-    color: t.colors.accent.primary,
-  },
-  subjectDeck: {
-    color: t.colors.text.secondary,
-    fontSize: t.typography.size['body-sm'],
-    fontFamily: t.typography.fontFamily.body,
-  },
-
-  headerRight: {
-    alignItems: 'flex-end' as const,
-    flexShrink: 0,
-    gap: 2,
-  },
-  dateTime: {
-    color: t.colors.text.tertiary,
-    fontSize: t.typography.size['body-sm'],
-    fontFamily: t.typography.fontFamily.bodyMedium,
-    fontWeight: t.typography.weight.medium,
-  },
-  duration: {
-    color: t.colors.text.muted,
-    fontSize: t.typography.size.caption,
-    fontFamily: t.typography.fontFamily.body,
-  },
-
-  others: {
-    color: t.colors.text.secondary,
-    fontSize: t.typography.size['body-sm'],
-    fontFamily: t.typography.fontFamily.body,
-    lineHeight: t.typography.size['body-sm'] * t.typography.lineHeight.normal,
-  },
-
-  footer: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: spacing[2],
-    marginTop: spacing[1],
-  },
-  badge: {
-    paddingHorizontal: spacing[2],
-    paddingVertical: 3,
+  cardPressed: { opacity: 0.75 },
+  art: {
+    width: 50,
+    height: 42,
     borderRadius: t.radius.sm,
-    flexShrink: 0,
-  },
-  badgeText: {
-    fontSize: t.typography.size.caption,
-    fontFamily: t.typography.fontFamily.bodyMedium,
-    fontWeight: t.typography.weight.semibold,
-    letterSpacing: 0.5,
-  },
-  condition: {
-    color: t.colors.text.muted,
-    fontSize: t.typography.size.caption,
-    fontFamily: t.typography.fontFamily.body,
-  },
-
-  // Skeleton
-  skeleton: {
-    opacity: 0.5,
-  },
-  skeletonBar: {
-    height: 14,
-    borderRadius: t.radius.xs,
+    overflow: 'hidden' as const,
     backgroundColor: t.colors.background.elevated,
   },
-})
+  artImage: { width: '100%' as const, height: '100%' as const },
+  words: { flex: 1, minWidth: 0, gap: 2 },
+  title: {
+    color: t.colors.text.primary,
+    fontSize: t.typography.size['body-md'],
+    fontFamily: t.typography.fontFamily.bodyMedium,
+    fontWeight: t.typography.weight.semibold,
+  },
+  titleMine: { color: t.colors.accent.primary },
+  deck: {
+    color: t.colors.text.secondary,
+    fontFamily: t.typography.fontFamily.body,
+    fontWeight: t.typography.weight.regular,
+  },
+  line: {
+    color: t.colors.onSurfaceVariant,
+    fontSize: t.typography.size['body-sm'],
+    fontFamily: t.typography.fontFamily.body,
+  },
+
+  skeleton: { opacity: 0.5 },
+  skeletonBar: { height: 12, borderRadius: t.radius.xs, backgroundColor: t.colors.background.elevated },
+});

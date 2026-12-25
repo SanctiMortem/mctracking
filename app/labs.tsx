@@ -1,6 +1,6 @@
 /**
  * LABS — hidden screen for experimental features: the virtual table (solo and table games), its
- * rules engine, game notifications and the theme's Gold shine choice.
+ * rules engine, game notifications, the new match setup and the theme's Gold shine choice.
  *
  * Reached by long-pressing the version line on the About screen. English only. Since build 1.1.0
  * the other former Labs switches (new player frames, new stats, Killed by, AI features and the API
@@ -18,9 +18,11 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import {
   isRulesEngineEnabled,
   isAiOpponentEnabled,
+  isNewSetupEnabled,
   isVirtualTableEnabled,
   setRulesEngineEnabled,
   setAiOpponentEnabled,
+  setNewSetupEnabled,
   setVirtualTableEnabled,
 } from '@/services/labs/aiKeys';
 import { getCombatDamageDisplay, setCombatDamageDisplay } from '@/services/labs/combatDisplay';
@@ -159,6 +161,15 @@ export default function LabsScreen() {
     setAiOpponentEnabled(value).catch(() => setAiOpponent(!value));
   }, []);
 
+  const [newSetup, setNewSetup] = useState(false);
+  useEffect(() => {
+    isNewSetupEnabled().then(setNewSetup);
+  }, []);
+  const onToggleNewSetup = useCallback((value: boolean) => {
+    setNewSetup(value);
+    setNewSetupEnabled(value).catch(() => setNewSetup(!value));
+  }, []);
+
   const [classicDamage, setClassicDamage] = useState(false);
   useEffect(() => {
     getCombatDamageDisplay().then((d) => setClassicDamage(d === 'classic'));
@@ -289,6 +300,25 @@ export default function LabsScreen() {
               />
             </View>
           ) : null}
+        </View>
+
+        <View style={styles.card}>
+          <View style={styles.toggleRow}>
+            <View style={styles.toggleText}>
+              <Text style={styles.cardTitle}>New match setup</Text>
+              <Text style={styles.muted}>
+                One row per seat: type a player and a commander, and anything new is created when you press Start.
+                Off, setup is as before.
+              </Text>
+            </View>
+            <Switch
+              value={newSetup}
+              onValueChange={onToggleNewSetup}
+              accessibilityLabel="New match setup"
+              trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
+              thumbColor={newSetup ? theme.colors.accent.primary : theme.colors.text.muted}
+            />
+          </View>
         </View>
 
         <GoldShineCard />

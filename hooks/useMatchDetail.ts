@@ -7,7 +7,7 @@
  *
  * HIST-003 (EPIC-04)
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
@@ -17,6 +17,8 @@ import type { ParticipationDetail } from '@/services/matches';
 import type { FormattedEvent } from '@/hooks/useEventLog';
 import type { MatchOutcome } from '@/hooks/useMatchResults';
 import { formatMatchDuration, winConditionLabel } from '@/hooks/useMatchResults';
+import { effectiveDurationSeconds } from '@/services/matchDuration';
+import { type LogEntry, type MatchStory, buildStory, logEntries } from '@/services/matchStory';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -25,7 +27,12 @@ export type MatchDetailData = {
   participations: ParticipationDetail[];
   result: MatchResult | null;
   events: MatchEvent[];
+  /** Newest first, in English: what the roast and the recap are told. The screen shows `log`. */
   formattedEvents: FormattedEvent[];
+  /** Newest first, as data: the screen writes each line in the app's language. */
+  log: LogEntry[];
+  /** Life totals over time, or why there is no chart. */
+  story: MatchStory;
   outcome: MatchOutcome;
   winner: ParticipationDetail | null;
   winConditionDisplay: string | null;
@@ -44,7 +51,9 @@ export type MatchDetailData = {
 export type UseMatchDetailReturn = {
   data: MatchDetailData | null;
   loading: boolean;
-  error: string | null;
+  /** 'not_found' = deleted, or not yours to see. */
+  error: 'failed' | 'not_found' | null;
+  reload: () => void;
 };
 
 type ApiResponse = {
@@ -101,16 +110,24 @@ function formatEventReadOnly(
 
 export function useMatchDetail(matchId: string): UseMatchDetailReturn {
   const { getToken } = useAuth();
+  // Clerk's getToken identity is unstable: hold it in a ref, never in deps.
+  const getTokenRef = useRef(getToken);
+  getTokenRef.current = getToken;
   const [data, setData] = useState<MatchDetailData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UseMatchDetailReturn['error']>(null);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setVersion((v) => v + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
       try {
-        const token = await getToken();
+        const token = await getTokenRef.current();
         const res = await apiFetch<ApiResponse>(
           `/api/matches/${matchId}`,
           'GET',
@@ -184,10 +201,19 @@ export function useMatchDetail(matchId: string): UseMatchDetailReturn {
           prevTurnPassed = e;
         }
 
-        setData({ match, participations, result, events, formattedEvents, outcome, winner, winConditionDisplay, duration, turnCounts, turnTimes });
+        const log = logEntries(participations, events).reverse();
+        const story = buildStory({
+          createdAt: match.createdAt,
+          seconds: effectiveDurationSeconds(match.createdAt, match.endedAt, lastEventAt),
+          seats: participations,
+          events,
+          winnerId: winner?.id,
+        });
+
+        setData({ match, participations, result, events, formattedEvents, log, story, outcome, winner, winConditionDisplay, duration, turnCounts, turnTimes });
         setError(null);
       } catch (e) {
-        if (!cancelled) setError((e as Error).message ?? 'Failed to load match detail.');
+        if (!cancelled) setError((e as { status?: number }).status === 404 ? 'not_found' : 'failed');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -195,7 +221,7 @@ export function useMatchDetail(matchId: string): UseMatchDetailReturn {
 
     load();
     return () => { cancelled = true; };
-  }, [matchId, getToken]);
+  }, [matchId, version]);
 
-  return { data, loading, error };
+  return { data, loading, error, reload };
 }

@@ -24,6 +24,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useTranslation } from 'react-i18next';
 
 import { CommanderDamagePanel } from '@/components/tracker/CommanderDamagePanel';
+import { HitDragLayer } from '@/components/tracker/HitDragLayer';
 import { LifeCounter } from '@/components/tracker/LifeCounter';
 import { PlayerDashboard } from '@/components/tracker/PlayerDashboard';
 import { PoisonCounter } from '@/components/tracker/PoisonCounter';
@@ -32,6 +33,7 @@ import { FrameExperimentBoundary } from '@/components/match/frameExperiment';
 import { LayoutPreview } from '@/components/match/LayoutPreview';
 import { useGuestTracker } from '@/hooks/useGuestTracker';
 import { DEFAULT_SLOT_ROTATIONS, LAYOUT_VARIANTS } from '@/hooks/useMatchSetup';
+import { undoLabel } from '@/services/undoLabel';
 import { spacing } from '@/styles/tokens';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -310,6 +312,7 @@ interface TrackerProps {
   applyPoisonChange: ReturnType<typeof useGuestTracker>['applyPoisonChange'];
   applyCommanderDamage: ReturnType<typeof useGuestTracker>['applyCommanderDamage'];
   undoLastEvent: ReturnType<typeof useGuestTracker>['undoLastEvent'];
+  nextUndo: ReturnType<typeof useGuestTracker>['nextUndo'];
   onExit: () => void;
 }
 
@@ -322,6 +325,7 @@ function CasualTrackerView({
   applyPoisonChange,
   applyCommanderDamage,
   undoLastEvent,
+  nextUndo,
   onExit,
 }: TrackerProps) {
   // Keep the device awake while the casual / guest tracker is live. Mounted
@@ -397,6 +401,7 @@ function CasualTrackerView({
               commanderDamage={p.commanderDamage}
               enemyCommanders={enemyCommanders}
               participationId={p.id}
+              lifeTotal={p.lifeTotal}
               onDelta={applyCommanderDamage}
             />
           }
@@ -406,6 +411,17 @@ function CasualTrackerView({
       ),
     };
   });
+
+  const nameOf = (id: string) => participations.find((p) => p.id === id)?.name;
+  const undoWhat = undoLabel(nextUndo, { player: nameOf, commander: nameOf, t });
+  const hitPlayers = participations.map((p, idx) => ({
+    id: p.id,
+    name: p.name,
+    life: p.lifeTotal,
+    rotation: slotRotations[idx] ?? 0,
+    commanders: [{ id: p.id, name: t('trackerPlus.theirCommander') }],
+    commanderDamage: p.commanderDamage,
+  }));
 
   return (
     <SafeAreaView style={styles.root} edges={['left', 'right', 'bottom']}>
@@ -422,18 +438,28 @@ function CasualTrackerView({
         <Text style={styles.trackerTitle}>{t('guest.title')}</Text>
         <Pressable
           onPress={undoLastEvent}
-          style={styles.undoBtn}
+          disabled={!undoWhat}
+          style={[styles.undoBtn, !undoWhat && { opacity: 0.4 }]}
           accessibilityRole="button"
-          accessibilityLabel="Undo last action"
+          accessibilityLabel={undoWhat ? t('trackerPlus.undoNamed', { what: undoWhat }) : t('tracker.undoLastAction')}
         >
-          <Text style={styles.undoText}>↩</Text>
+          <Text style={styles.undoText} numberOfLines={1}>{undoWhat ? `↩ ${undoWhat}` : '↩'}</Text>
         </Pressable>
       </View>
 
       <View style={styles.trackerBody}>
-        <FrameExperimentBoundary>
-          <TrackerLayout sections={sections} layoutVariant={layoutVariant} />
-        </FrameExperimentBoundary>
+        <HitDragLayer
+          players={hitPlayers}
+          deadIds={deadIds}
+          onHit={(_attacker, victim, amount, commanderId) => {
+            if (commanderId) applyCommanderDamage(victim, commanderId, amount);
+            else applyLifeChange(victim, -amount);
+          }}
+        >
+          <FrameExperimentBoundary>
+            <TrackerLayout sections={sections} layoutVariant={layoutVariant} />
+          </FrameExperimentBoundary>
+        </HitDragLayer>
       </View>
     </SafeAreaView>
   );
@@ -457,6 +483,7 @@ export function CasualMatch({ onExit }: CasualMatchProps) {
     applyPoisonChange,
     applyCommanderDamage,
     undoLastEvent,
+    nextUndo,
   } = useGuestTracker();
 
   const [phase, setPhase] = useState<'setup' | 'tracking'>('setup');
@@ -526,6 +553,7 @@ export function CasualMatch({ onExit }: CasualMatchProps) {
       applyPoisonChange={applyPoisonChange}
       applyCommanderDamage={applyCommanderDamage}
       undoLastEvent={undoLastEvent}
+      nextUndo={nextUndo}
       onExit={handleTrackerExit}
     />
   );
@@ -675,14 +703,15 @@ const createStyles = (t: AppTheme) => ({
     fontSize: t.typography.size['heading-md'],
   },
   undoBtn: {
-    width: 36,
-    height: 36,
+    minWidth: 44,
+    maxWidth: 170,
+    height: 44,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   undoText: {
-    color: t.colors.text.secondary,
-    fontSize: t.typography.size['heading-md'],
+    color: t.colors.text.primary,
+    fontSize: t.typography.size['body-sm'],
   },
   trackerBody: {
     flex: 1,

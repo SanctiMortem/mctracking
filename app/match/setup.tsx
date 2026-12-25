@@ -2,14 +2,23 @@
  * SCR-007 — Match Setup
  * Modal full-screen. Player selection + deck assignment → POST /api/matches.
  *
+ * Labs "New match setup" shows components/match/setup/QuickSetupForm instead of
+ * the current form. Both open filled in with ?again=<matchId>.
+ *
  * MATCH-005 (EPIC-02)
  */
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, SafeAreaView, Text, View } from 'react-native';
 
-import { router } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { MatchSetupForm } from '@/components/match/MatchSetupForm';
+import { QuickSetupForm } from '@/components/match/setup/QuickSetupForm';
+import { useAgainMatch } from '@/components/match/setup/useAgainMatch';
+import { useGroupContext } from '@/contexts/GroupContext';
+import { useTheme } from '@/contexts/ThemeContext';
+import { isNewSetupEnabled } from '@/services/labs/aiKeys';
 import { saveMatchLayout } from '@/services/matchLayout';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -17,8 +26,25 @@ import type { AppTheme } from '@/styles/themes/types';
 
 export default function MatchSetupScreen() {
   const styles = useThemedStyles(createStyles);
-
+  const { theme } = useTheme();
   const { t } = useTranslation();
+
+  const params = useLocalSearchParams<{ again?: string }>();
+  const again = useAgainMatch(typeof params.again === 'string' && params.again ? params.again : undefined);
+  const { contextReady } = useGroupContext();
+
+  // Labs switch; null until read.
+  const [newSetup, setNewSetup] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    isNewSetupEnabled().then((on) => alive && setNewSetup(on));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const ready = newSetup !== null && contextReady && (again.state === 'none' || again.state === 'ready');
+  const againMatch = again.state === 'ready' ? again.match : null;
+
   function handleSubmit(
     matchId: string,
     rotations: Record<string, number>,
@@ -48,6 +74,20 @@ export default function MatchSetupScreen() {
     }
   }
 
+  if (newSetup && ready) {
+    return (
+      <>
+        {/* The new form has its own header. */}
+        <Stack.Screen options={{ headerShown: false }} />
+        <QuickSetupForm
+          again={againMatch}
+          onStarted={(m, consentedAt) => handleSubmit(m.matchId, m.rotations, m.playerOrder, m.layoutVariant, consentedAt)}
+          onCancel={handleCancel}
+        />
+      </>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Modal header */}
@@ -65,7 +105,27 @@ export default function MatchSetupScreen() {
         <View style={styles.headerEnd} />
       </View>
 
-      <MatchSetupForm onSubmit={handleSubmit} />
+      {ready ? (
+        <MatchSetupForm onSubmit={handleSubmit} again={againMatch} />
+      ) : again.state === 'error' ? (
+        <View style={styles.centered}>
+          <Text style={styles.message}>{t('quickSetup.againError')}</Text>
+          {(
+            [
+              ['common.retry', again.retry],
+              ['quickSetup.startEmpty', again.skip],
+            ] as const
+          ).map(([label, onPress]) => (
+            <Pressable key={label} onPress={onPress} style={styles.messageBtn} accessibilityRole="button" accessibilityLabel={t(label)}>
+              <Text style={styles.messageBtnText}>{t(label)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : (
+        <View style={styles.centered}>
+          <ActivityIndicator color={theme.colors.accent.primary} accessibilityLabel={t('common.loading')} />
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -104,5 +164,33 @@ const createStyles = (t: AppTheme) => ({
   },
   headerEnd: {
     width: 36,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing[8],
+    gap: spacing[3],
+  },
+  message: {
+    color: t.colors.text.secondary,
+    fontFamily: t.typography.fontFamily.body,
+    fontSize: t.typography.size['body-md'],
+    textAlign: 'center',
+  },
+  messageBtn: {
+    minHeight: 48,
+    minWidth: 180,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing[4],
+    borderWidth: 1,
+    borderColor: t.colors.border.strong,
+    borderRadius: t.radius.lg,
+  },
+  messageBtnText: {
+    color: t.colors.text.primary,
+    fontFamily: t.typography.fontFamily.bodyMedium,
+    fontSize: t.typography.size['body-md'],
   },
 })

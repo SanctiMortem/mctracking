@@ -1,20 +1,19 @@
 /**
  * CommanderDamageRow — one row per enemy commander in CommanderDamagePanel.
  *
- * The counter is the damage of the hit being entered (starts at 0); the
- * running total is shown beside the name as "total / 21". Alert when the
- * total plus this hit reaches 21 (BR-TRACK-04). The panel owns the hit
- * state and applies it when the overlay closes.
+ * Name and running total on the left, always both readable; the hit being
+ * entered between two 44-point buttons on the right. Below 0 the hit is a
+ * correction: it lowers the total and gives the life back. Alert when the
+ * total plus this hit reaches 21 (BR-TRACK-04). The panel owns the hit state.
  *
  * TRACK-005 (EPIC-03)
  */
-import { useCallback } from 'react';
 import { Text, View } from 'react-native';
-import { GHPressable } from '@/components/ui/GHPressable';
+import { useTranslation } from 'react-i18next';
 
-import { useResponsive } from '@/hooks/useResponsive';
+import { GHPressable } from '@/components/ui/GHPressable';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { useTheme } from '@/contexts/ThemeContext';
+import { shortName } from '@/services/hitDrag';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
@@ -27,146 +26,89 @@ interface CommanderDamageRowProps {
   totalDamage: number;
   /** Damage entered for the hit in progress (not applied yet). */
   hit: number;
+  height: number;
   /** Called on every tap with +1 or −1 to adjust the hit in progress. */
   onAdjust: (commanderId: string, delta: number) => void;
 }
 
-export function CommanderDamageRow({
-  commanderName,
-  commanderId,
-  totalDamage,
-  hit,
-  onAdjust,
-}: CommanderDamageRowProps) {
-  const { scale, isTablet } = useResponsive();
+export function CommanderDamageRow({ commanderName, commanderId, totalDamage, hit, height, onAdjust }: CommanderDamageRowProps) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
-  const { theme: t } = useTheme();
-  const displayDamage = hit;
+  const total = totalDamage + hit;
   // Lethal once this hit lands, not only after it has been saved.
-  const isAtLimit = totalDamage + hit >= COMMANDER_DAMAGE_LIMIT;
-
-  const applyDelta = useCallback((d: number) => {
-    onAdjust(commanderId, d);
-  }, [onAdjust, commanderId]);
-
-  const btnSize = isTablet ? scale(28) : 28;
-  const fontSize = isTablet ? scale(t.typography.size['body-lg']) : t.typography.size['body-lg'];
-  const nameSize = isTablet ? scale(t.typography.size.caption) : t.typography.size.caption;
+  const lethal = total >= COMMANDER_DAMAGE_LIMIT;
+  const canLower = total > 0;
 
   return (
-    <View style={[styles.row, isAtLimit && styles.rowAlert, isTablet && { gap: scale(spacing[2]), paddingVertical: scale(spacing[1]) }]}>
-      <Text
-        style={[styles.name, isAtLimit && styles.nameAlert, isTablet && { fontSize: nameSize }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-      >
-        {commanderName}
-        <Text style={[styles.total, isAtLimit && styles.nameAlert]}>
-          {`  ${totalDamage} / ${COMMANDER_DAMAGE_LIMIT}`}
+    <View style={[styles.row, { height }]}>
+      <View style={styles.who}>
+        <Text style={styles.name} numberOfLines={1}>{shortName(commanderName)}</Text>
+        <Text style={[styles.total, lethal && styles.alert]} numberOfLines={1}>
+          {total} / {COMMANDER_DAMAGE_LIMIT}{lethal ? ' ☠' : ''}
         </Text>
-      </Text>
-
-      <View style={styles.controls}>
-        <GHPressable
-          onPress={() => applyDelta(-1)}
-          disabled={displayDamage <= 0}
-          style={[styles.btn, displayDamage <= 0 && styles.btnDisabled, isTablet && { width: btnSize, height: btnSize }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Decrease damage from ${commanderName}`}
-        >
-          <Text style={[styles.btnText, isTablet && { fontSize, lineHeight: fontSize * 1.1 }]}>−</Text>
-        </GHPressable>
-
-        <View style={styles.damageWrap}>
-          <Text style={[styles.damage, isAtLimit && styles.damageAlert, isTablet && { fontSize, minWidth: scale(28) }]}>
-            {displayDamage > 0 ? `+${displayDamage}` : '0'}
-          </Text>
-          {isAtLimit && <Text style={styles.limitBadge}>21!</Text>}
-        </View>
-
-        <GHPressable
-          onPress={() => applyDelta(1)}
-          style={[styles.btn, isTablet && { width: btnSize, height: btnSize }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Increase damage from ${commanderName}`}
-        >
-          <Text style={[styles.btnText, isTablet && { fontSize, lineHeight: fontSize * 1.1 }]}>+</Text>
-        </GHPressable>
       </View>
+      <GHPressable
+        onPress={() => onAdjust(commanderId, -1)}
+        disabled={!canLower}
+        style={[styles.btn, { height }, !canLower && styles.btnOff]}
+        accessibilityRole="button"
+        accessibilityLabel={t('trackerPlus.lessFrom', { name: commanderName })}
+      >
+        <Text style={styles.btnText}>−</Text>
+      </GHPressable>
+      <Text style={[styles.hit, hit !== 0 && styles.hitOn, lethal && styles.alert]}>
+        {hit > 0 ? `+${hit}` : hit < 0 ? `−${-hit}` : '0'}
+      </Text>
+      <GHPressable
+        onPress={() => onAdjust(commanderId, 1)}
+        style={[styles.btn, { height }]}
+        accessibilityRole="button"
+        accessibilityLabel={t('trackerPlus.moreFrom', { name: commanderName })}
+      >
+        <Text style={styles.btnText}>+</Text>
+      </GHPressable>
     </View>
   );
 }
 
 const createStyles = (t: AppTheme) => ({
-  row: {
-    alignItems: 'center' as const,
-    gap: 0,
-    paddingVertical: 1,
-    marginBottom: 2,
-  },
-  rowAlert: {
-    // Just tint the text, no background box
-  },
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const },
+  who: { flex: 1, minWidth: 0, paddingRight: spacing[1] },
   name: {
     color: t.colors.text.primary,
     fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size.label,
+    fontSize: t.typography.size['body-sm'],
     fontWeight: t.typography.weight.semibold,
-    letterSpacing: t.typography.letterSpacing.wide,
-    textTransform: 'uppercase' as const,
-    textAlign: 'center' as const,
-  },
-  nameAlert: {
-    color: t.colors.status.error,
   },
   total: {
-    // The running total is the number players read most on this panel, so it
-    // gets the accent colour; `text.muted` was close to invisible here.
-    color: t.colors.accent.primary,
+    color: t.colors.text.secondary,
+    fontSize: t.typography.size.caption,
     fontVariant: ['tabular-nums' as const],
   },
-  controls: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    justifyContent: 'space-evenly' as const,
-    width: '100%' as const,
-  },
   btn: {
-    width: 32,
-    height: 28,
+    width: 46,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: t.colors.border.strong,
+    backgroundColor: t.colors.background.elevated,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
-  btnDisabled: {
-    opacity: 0.3,
-  },
+  btnOff: { opacity: 0.3 },
   btnText: {
     color: t.colors.text.primary,
-    fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size['body-lg'],
+    fontSize: t.typography.size['heading-md'],
     fontWeight: t.typography.weight.semibold,
   },
-  damageWrap: {
-    alignItems: 'center' as const,
-    minWidth: 20,
-  },
-  damage: {
-    color: t.colors.text.primary,
-    fontFamily: t.typography.fontFamily.lifeTotalBold,
+  hit: {
+    width: 38,
+    textAlign: 'center' as const,
+    color: t.colors.text.muted,
+    fontFamily: t.typography.fontFamily.headline,
     fontSize: t.typography.size['body-lg'],
     fontWeight: t.typography.weight.bold,
-    minWidth: 20,
-    textAlign: 'center' as const,
+    fontVariant: ['tabular-nums' as const],
   },
-  damageAlert: {
-    color: t.colors.status.error,
-  },
-  limitBadge: {
-    color: t.colors.status.error,
-    fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size.label - 2,
-    fontWeight: t.typography.weight.semibold,
-    marginTop: 0,
-  },
+  hitOn: { color: t.colors.accent.primary },
+  alert: { color: t.colors.status.error },
 });

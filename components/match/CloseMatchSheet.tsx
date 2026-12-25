@@ -2,27 +2,23 @@
  * CloseMatchSheet — SCR-009 bottom sheet content.
  *
  * Modes:
- *  - win:     player winner list + win condition picker
- *  - draw:    confirmation card
- *  - abandon: warning card
+ *  - win:     "Ana won?", winner tiles + optional reason
+ *  - draw:    confirmation
+ *  - abandon: confirmation ("Don't save this game")
  *
  * Stateless — all state managed by useCloseMatch in the parent screen.
  *
  * MATCH-006 (EPIC-02)
  */
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { CloseMode } from '@/hooks/useCloseMatch';
+import { GoldFill, useGoldHalo } from '@/components/ui/GoldFinish';
+import type { CloseMatchError, CloseMode } from '@/hooks/useCloseMatch';
 import type { ParticipationDetail } from '@/services/matches';
+import { tableTime } from '@/services/playNight';
 import { spacing } from '@/styles/tokens';
 
 import { WinConditionPicker } from './WinConditionPicker';
@@ -33,28 +29,41 @@ import { useTheme } from '@/contexts/ThemeContext';
 interface CloseMatchSheetProps {
   participations: ParticipationDetail[];
   loading: boolean;
+  loadFailed: boolean;
+  onRetry: () => void;
   mode: CloseMode;
   onModeChange: (mode: CloseMode) => void;
   selectedWinnerId: string | null;
   onSelectWinner: (id: string | null) => void;
+  /** The only player alive, when there is exactly one. */
+  lastStandingId: string | null;
+  elapsedSeconds: number | null;
   selectedWinCondition: string | null;
   onSelectWinCondition: (cond: string | null) => void;
   isValid: boolean;
   isSubmitting: boolean;
-  error: string | null;
+  error: CloseMatchError | null;
   onConfirm: () => void;
   onCancel: () => void;
-  /** Hide the abandon option (e.g. in edit mode) */
+  /** Editing a saved result: no "Don't save this game". */
   hideAbandon?: boolean;
+}
+
+function initialsOf(name: string): string {
+  return name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 }
 
 export function CloseMatchSheet({
   participations,
   loading,
+  loadFailed,
+  onRetry,
   mode,
   onModeChange,
   selectedWinnerId,
   onSelectWinner,
+  lastStandingId,
+  elapsedSeconds,
   selectedWinCondition,
   onSelectWinCondition,
   isValid,
@@ -65,355 +74,336 @@ export function CloseMatchSheet({
   hideAbandon = false,
 }: CloseMatchSheetProps) {
   const { theme } = useTheme();
-
   const styles = useThemedStyles(createStyles);
-
+  const halo = useGoldHalo('soft', true);
+  const insets = useSafeAreaInsets();
   const { t } = useTranslation();
 
-  return (
-    <View style={styles.sheet}>
-      {/* Drag handle */}
-      <View style={styles.handleRow}>
-        <View style={styles.handle} />
-      </View>
+  const winner = participations.find((p) => p.id === selectedWinnerId) ?? null;
+  const ready = !loading && !loadFailed;
+  const canSave = isValid && !isSubmitting && !loading && (mode !== 'win' || !!winner);
 
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>{t('match.result')}</Text>
-        <Pressable onPress={onCancel} style={styles.cancelBtn} accessibilityRole="button">
-          <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
+  const title =
+    mode === 'draw' ? t('finish.drawQuestion')
+    : mode === 'abandon' ? t('finish.dontSaveQuestion')
+    : winner ? t('finish.wonQuestion', { name: winner.player.name })
+    : t('match.whoWon');
+
+  const subtitle =
+    mode === 'draw' ? t('match.drawDescription')
+    : mode === 'abandon' ? t('match.abandonDescription')
+    : !ready || hideAbandon ? null
+    : winner && winner.id === lastStandingId && elapsedSeconds !== null
+      ? t('finish.lastStanding', { time: tableTime(elapsedSeconds) })
+    : winner ? null
+    : t('finish.pickWinner');
+
+  const saveLabel =
+    mode === 'draw' ? t('finish.saveDraw')
+    : mode === 'abandon' ? t('finish.dontSave')
+    : winner ? t('finish.saveWon', { name: winner.player.name })
+    : t('common.save');
+
+  // Up to four in one row; five and six in rows of three.
+  const tileWidth = participations.length > 4 ? '31%' : undefined;
+
+  return (
+    <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing[2] }]}>
+      <View style={styles.topRow}>
+        <View style={styles.handle} />
+        <Pressable
+          onPress={onCancel}
+          disabled={isSubmitting}
+          style={styles.cancelBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel')}
+        >
+          <Text style={styles.linkText}>{t('common.cancel')}</Text>
         </Pressable>
       </View>
 
-      {/* Scrollable body */}
       <ScrollView
         style={styles.body}
         contentContainerStyle={styles.bodyContent}
         showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
       >
-        {loading ? (
-          <ActivityIndicator color={theme.colors.accent.primary} style={styles.loader} />
-        ) : (
+        <Text style={styles.title} numberOfLines={2} accessibilityRole="header">{title}</Text>
+        {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+
+        {loading && <ActivityIndicator color={theme.colors.accent.primary} style={styles.loader} />}
+
+        {loadFailed && !loading && mode === 'win' && (
+          <View style={styles.failed}>
+            <Text style={styles.subtitle}>{t('finish.loadFailed')}</Text>
+            <Pressable
+              onPress={onRetry}
+              style={styles.retryBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.retry')}
+            >
+              <Text style={styles.retryText}>{t('common.retry')}</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {ready && mode === 'win' && (
           <>
-            {/* ── Win mode ── */}
-            {mode === 'win' && (
-              <>
-                <Text style={styles.sectionLabel}>{t('match.whoWon')}</Text>
-                {participations.map((p) => {
-                  const isSelected = selectedWinnerId === p.id;
-                  const initials = p.player.name
-                    .split(' ')
-                    .map((w) => w[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase();
-                  return (
-                    <Pressable
-                      key={p.id}
-                      onPress={() => onSelectWinner(isSelected ? null : p.id)}
-                      style={[styles.playerRow, isSelected && styles.playerRowSelected]}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: isSelected }}
+            <View style={styles.tiles} accessibilityRole="radiogroup">
+              {participations.map((p) => {
+                const isSelected = selectedWinnerId === p.id;
+                return (
+                  <Pressable
+                    key={p.id}
+                    onPress={() => onSelectWinner(p.id)}
+                    style={[
+                      styles.tile,
+                      tileWidth ? { flexBasis: tileWidth } : styles.tileInOneRow,
+                      isSelected && styles.tileSelected,
+                      isSelected && halo,
+                    ]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected, checked: isSelected }}
+                    accessibilityLabel={`${p.player.name}, ${p.deck.name}`}
+                  >
+                    <View style={styles.avatar}>
+                      <Text style={styles.avatarText}>{initialsOf(p.player.name)}</Text>
+                    </View>
+                    <Text
+                      style={styles.tileName}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
                     >
-                      <View style={[styles.avatar, isSelected && styles.avatarSelected]}>
-                        <Text style={[styles.avatarText, isSelected && styles.avatarTextSelected]}>
-                          {initials}
-                        </Text>
-                      </View>
-                      <Text style={[styles.playerName, isSelected && styles.playerNameSelected]}>
-                        {p.player.name}
-                      </Text>
-                      {isSelected && <Text style={styles.check}>✓</Text>}
-                    </Pressable>
-                  );
-                })}
-
-                {/* Win condition — revealed after winner is chosen */}
-                {selectedWinnerId !== null && (
-                  <View style={styles.winConditionSection}>
-                    <Text style={styles.sectionLabel}>{t('match.howWin')}</Text>
-                    <WinConditionPicker
-                      selected={selectedWinCondition}
-                      onSelect={onSelectWinCondition}
-                    />
-                  </View>
-                )}
-              </>
-            )}
-
-            {/* ── Draw mode ── */}
-            {mode === 'draw' && (
-              <View style={styles.modeCard}>
-                <Text style={styles.modeIcon}>🤝</Text>
-                <Text style={styles.modeTitle}>{t('match.draw')}</Text>
-                <Text style={styles.modeBody}>{t('match.drawDescription')}</Text>
-              </View>
-            )}
-
-            {/* ── Abandon mode ── */}
-            {mode === 'abandon' && (
-              <View style={styles.modeCard}>
-                <Text style={styles.modeIcon}>⚠️</Text>
-                <Text style={styles.modeTitle}>{t('match.abandon')}</Text>
-                <Text style={styles.modeBody}>{t('match.abandonDescription')}</Text>
-              </View>
-            )}
-
-            {/* ── Secondary: Draw / Abandon toggles ── */}
-            <View style={styles.secondaryRow}>
-              <Pressable
-                onPress={() => onModeChange(mode === 'draw' ? 'win' : 'draw')}
-                style={[styles.secondaryBtn, mode === 'draw' && styles.secondaryBtnActive]}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.secondaryBtnText, mode === 'draw' && styles.secondaryBtnTextActive]}>
-                  {t('match.draw')}
-                </Text>
-              </Pressable>
-              {!hideAbandon && (
-                <Pressable
-                  onPress={() => onModeChange(mode === 'abandon' ? 'win' : 'abandon')}
-                  style={[styles.secondaryBtn, mode === 'abandon' && styles.secondaryBtnActive]}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.secondaryBtnText, mode === 'abandon' && styles.secondaryBtnTextActive]}>
-                    {t('match.abandon')}
-                  </Text>
-                </Pressable>
-              )}
+                      {p.player.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
-            {error && <Text style={styles.errorText}>{error}</Text>}
-
-            {/* Bottom spacer so confirm button doesn't overlap last row */}
-            <View style={styles.scrollSpacer} />
+            <View style={styles.howRow}>
+              <Text style={styles.howLabel}>{t('finish.how')}</Text>
+              <Text style={styles.optional}>{t('finish.optional')}</Text>
+            </View>
+            <WinConditionPicker selected={selectedWinCondition} onSelect={onSelectWinCondition} />
           </>
         )}
       </ScrollView>
 
-      {/* ── Sticky confirm footer ── */}
       <View style={styles.footer}>
+        {error && (
+          <Text style={styles.errorText} accessibilityRole="alert">{t(`finish.error.${error}`)}</Text>
+        )}
         <Pressable
           onPress={onConfirm}
-          disabled={!isValid || isSubmitting}
-          style={[styles.confirmBtn, (!isValid || isSubmitting) && styles.confirmBtnDisabled]}
+          disabled={!canSave}
+          style={[styles.confirmBtn, !canSave && styles.confirmBtnDisabled]}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !isValid || isSubmitting }}
+          accessibilityLabel={saveLabel}
+          accessibilityState={{ disabled: !canSave, busy: isSubmitting }}
         >
           {isSubmitting ? (
-            <ActivityIndicator color="#fff" size="small" />
+            <ActivityIndicator color={theme.colors.accent.primary} size="small" />
           ) : (
-            <Text style={[styles.confirmBtnText, (!isValid || isSubmitting) && styles.confirmBtnTextDisabled]}>
-              {t('match.confirmResult')}
+            <Text
+              style={[styles.confirmBtnText, !canSave && styles.confirmBtnTextDisabled]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+            >
+              {saveLabel}
             </Text>
           )}
+          {canSave && <GoldFill borderRadius={theme.radius.lg} />}
         </Pressable>
+
+        <View style={styles.links}>
+          {mode !== 'win' ? (
+            <SheetLink label={t('common.back')} onPress={() => onModeChange('win')} disabled={isSubmitting} />
+          ) : (
+            <>
+              <SheetLink label={t('finish.draw')} onPress={() => onModeChange('draw')} disabled={isSubmitting} />
+              {!hideAbandon && (
+                <SheetLink label={t('finish.dontSave')} onPress={() => onModeChange('abandon')} disabled={isSubmitting} />
+              )}
+            </>
+          )}
+        </View>
       </View>
     </View>
   );
 }
 
+function SheetLink({ label, onPress, disabled }: { label: string; onPress: () => void; disabled: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={styles.link}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Text style={styles.linkText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const createStyles = (t: AppTheme) => ({
   sheet: {
-    backgroundColor: t.colors.background.elevated,
+    backgroundColor: t.colors.background.surface,
     borderTopLeftRadius: t.radius.xxl,
     borderTopRightRadius: t.radius.xxl,
-    maxHeight: '88%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 24,
+    borderTopWidth: 1,
+    borderTopColor: t.colors.border.strong,
+    maxHeight: '92%',
   },
 
-  // Handle
-  handleRow: {
-    alignItems: 'center',
-    paddingTop: spacing[3],
-    paddingBottom: spacing[1],
+  topRow: {
+    minHeight: 44,
+    justifyContent: 'center',
   },
   handle: {
-    width: 36,
+    position: 'absolute',
+    top: 10,
+    alignSelf: 'center',
+    width: 42,
     height: 4,
     borderRadius: t.radius.round,
-    backgroundColor: t.colors.border?.default ?? '#2A2A45',
+    backgroundColor: t.colors.border.strong,
+  },
+  cancelBtn: {
+    alignSelf: 'flex-end',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[4],
   },
 
-  // Header
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  body: { flexShrink: 1 },
+  bodyContent: {
     paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: t.colors.border.subtle,
+    paddingBottom: spacing[3],
+    gap: spacing[3],
   },
   title: {
     color: t.colors.text.primary,
-    fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size['heading-md'],
-    fontWeight: t.typography.weight.semibold,
+    fontFamily: t.typography.fontFamily.display,
+    fontSize: 29,
+    lineHeight: 38,
+    textAlign: 'center',
   },
-  cancelBtn: {
-    padding: spacing[2],
-  },
-  cancelBtnText: {
-    color: t.colors.text.link,
+  subtitle: {
+    color: t.colors.text.secondary,
     fontFamily: t.typography.fontFamily.body,
-    fontSize: t.typography.size['body-sm'],
-    fontWeight: t.typography.weight.medium,
+    fontSize: t.typography.size['body-md'],
+    lineHeight: t.typography.size['body-md'] * 1.4,
+    textAlign: 'center',
+    marginTop: -spacing[1],
   },
-
-  // Body
-  body: { flexShrink: 1 },
-  bodyContent: { padding: spacing[4], gap: spacing[2] },
-  loader: { marginTop: spacing[8] },
-  scrollSpacer: { height: spacing[4] },
-
-  // Section label
-  sectionLabel: {
-    color: t.colors.text.tertiary,
-    fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size['body-sm'],
-    fontWeight: t.typography.weight.semibold,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    marginBottom: spacing[2],
-  },
-
-  // Player rows
-  playerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[3],
-    borderRadius: t.radius.md,
-    backgroundColor: t.colors.background.surface,
-    marginBottom: spacing[2],
-    gap: spacing[3],
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  playerRowSelected: {
-    backgroundColor: t.colors.accent.primary + '14',
-    borderColor: t.colors.accent.primary,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: t.radius.round,
-    backgroundColor: t.colors.background.elevated,
-    alignItems: 'center',
+  loader: { marginVertical: spacing[8] },
+  failed: { alignItems: 'center', gap: spacing[3], paddingVertical: spacing[4] },
+  retryBtn: {
+    minHeight: 44,
     justifyContent: 'center',
+    paddingHorizontal: spacing[6],
+    borderRadius: t.radius.lg,
+    borderWidth: 1,
+    borderColor: t.colors.border.strong,
   },
-  avatarSelected: { backgroundColor: t.colors.accent.primary + '33' },
-  avatarText: {
-    color: t.colors.text.tertiary,
-    fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size.caption,
-    fontWeight: t.typography.weight.bold,
-  },
-  avatarTextSelected: { color: t.colors.accent.primary },
-  playerName: {
-    flex: 1,
+  retryText: {
     color: t.colors.text.primary,
-    fontFamily: t.typography.fontFamily.body,
-    fontSize: t.typography.size['body-lg'],
-    fontWeight: t.typography.weight.medium,
-  },
-  playerNameSelected: { fontWeight: t.typography.weight.semibold },
-  check: {
-    color: t.colors.accent.primary,
-    fontSize: t.typography.size['body-lg'],
-    fontWeight: t.typography.weight.bold,
+    fontFamily: t.typography.fontFamily.bodyMedium,
+    fontSize: t.typography.size['body-md'],
   },
 
-  winConditionSection: { marginTop: spacing[4] },
-
-  // Draw / Abandon mode cards
-  modeCard: {
+  // Winner tiles
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
+  tile: {
     alignItems: 'center',
     gap: spacing[2],
-    paddingVertical: spacing[6],
-  },
-  modeIcon: { fontSize: 40 },
-  modeTitle: {
-    color: t.colors.text.primary,
-    fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size['heading-md'],
-    fontWeight: t.typography.weight.semibold,
-  },
-  modeBody: {
-    color: t.colors.text.tertiary,
-    fontFamily: t.typography.fontFamily.body,
-    fontSize: t.typography.size['body-sm'],
-    textAlign: 'center',
-    lineHeight: t.typography.size['body-sm'] * 1.6,
-    paddingHorizontal: spacing[4],
-  },
-
-  // Draw / Abandon toggle row
-  secondaryRow: {
-    flexDirection: 'row',
-    gap: spacing[3],
-    marginTop: spacing[4],
-  },
-  secondaryBtn: {
-    flex: 1,
-    height: 44,
-    borderRadius: t.radius.md,
+    paddingVertical: spacing[3],
+    paddingHorizontal: spacing[1],
+    borderRadius: t.radius.xl,
+    borderWidth: 2,
+    borderColor: t.colors.border.default,
     backgroundColor: t.colors.background.surface,
-    borderWidth: 1,
-    borderColor: t.colors.border?.default ?? '#2A2A45',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexGrow: 1,
   },
-  secondaryBtnActive: {
+  tileInOneRow: { flexBasis: 0, minWidth: 0 },
+  tileSelected: {
     borderColor: t.colors.accent.primary,
     backgroundColor: t.colors.accent.primary + '1A',
   },
-  secondaryBtnText: {
-    color: t.colors.text.secondary,
-    fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size['body-sm'],
-    fontWeight: t.typography.weight.medium,
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: t.radius.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.colors.accent.primary + '26',
   },
-  secondaryBtnTextActive: {
+  avatarText: {
     color: t.colors.accent.primary,
-    fontWeight: t.typography.weight.semibold,
+    fontFamily: t.typography.fontFamily.headline,
+    fontSize: t.typography.size['body-lg'],
+  },
+  tileName: {
+    color: t.colors.text.primary,
+    fontFamily: t.typography.fontFamily.body,
+    fontSize: t.typography.size['body-md'],
+    maxWidth: '100%',
   },
 
-  errorText: {
-    color: t.colors.status.error,
+  howRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    marginTop: spacing[1],
+  },
+  howLabel: {
+    color: t.colors.text.secondary,
+    fontFamily: t.typography.fontFamily.headline,
+    fontSize: t.typography.size['body-md'],
+  },
+  optional: {
+    color: t.colors.text.muted,
     fontFamily: t.typography.fontFamily.body,
     fontSize: t.typography.size['body-sm'],
-    marginTop: spacing[3],
   },
 
   // Footer
   footer: {
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[3],
-    paddingBottom: spacing[8],
-    borderTopWidth: 1,
-    borderTopColor: t.colors.border.subtle,
+    paddingTop: spacing[1],
+    gap: spacing[2],
+  },
+  errorText: {
+    color: t.colors.status.error,
+    fontFamily: t.typography.fontFamily.body,
+    fontSize: t.typography.size['body-sm'],
+    textAlign: 'center',
   },
   confirmBtn: {
     backgroundColor: t.colors.accent.primary,
-    borderRadius: t.radius.xl,
-    height: 52,
+    borderRadius: t.radius.lg,
+    height: 54,
+    paddingHorizontal: spacing[3],
     alignItems: 'center',
     justifyContent: 'center',
   },
-  confirmBtnDisabled: { backgroundColor: t.colors.background.surface },
+  confirmBtnDisabled: { backgroundColor: t.colors.background.elevated },
   confirmBtnText: {
-    color: '#fff',
-    fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size['body-lg'],
-    fontWeight: t.typography.weight.semibold,
-    letterSpacing: 0.5,
+    color: t.colors.accent.onPrimary,
+    fontFamily: t.typography.fontFamily.display,
+    fontSize: 18,
   },
   confirmBtnTextDisabled: { color: t.colors.text.muted },
+
+  links: { flexDirection: 'row', justifyContent: 'space-around', flexWrap: 'wrap' },
+  link: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing[2] },
+  linkText: {
+    color: t.colors.text.secondary,
+    fontFamily: t.typography.fontFamily.bodyMedium,
+    fontSize: t.typography.size['body-md'],
+  },
 })

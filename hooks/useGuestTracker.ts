@@ -9,6 +9,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { EventType } from '@/services/matchEvents';
+import { flushChanges } from '@/services/undoGroups';
+import type { UndoPreviewEvent } from '@/services/undoLabel';
 
 const COMMIT_DEBOUNCE_MS = 600;
 
@@ -32,6 +34,8 @@ interface GuestEvent {
   delta: number;
   commanderIdSource?: string;
   isUndone: boolean;
+  /** Changes of one burst share it and are undone together. */
+  burstId?: string;
 }
 
 export interface UseGuestTrackerReturn {
@@ -57,8 +61,10 @@ export interface UseGuestTrackerReturn {
     commanderIdSource: string,
     delta: number,
   ) => void;
-  /** Undo the last non-undone event. */
+  /** Undo the last burst of taps (or event). */
   undoLastEvent: () => Promise<void>;
+  /** What the next Undo takes back, for its button. Empty = nothing. */
+  nextUndo: UndoPreviewEvent[];
 }
 
 // ─────────────────────────────────────────────
@@ -88,17 +94,20 @@ export function useGuestTracker(): UseGuestTrackerReturn {
   const [participations, setParticipations] = useState<GuestParticipation[]>([]);
   const [events, setEvents] = useState<GuestEvent[]>([]);
 
-  // Ref for use inside async callbacks without stale closure
+  // Kept in a ref written in the same breath, so Undo right after a tap sees it.
   const eventsRef = useRef<GuestEvent[]>([]);
-  eventsRef.current = events;
+  const updateEvents = useCallback((fn: (prev: GuestEvent[]) => GuestEvent[]) => {
+    eventsRef.current = fn(eventsRef.current);
+    setEvents(eventsRef.current);
+  }, []);
 
   const init = useCallback((count: number, startingLife: number) => {
     const safeCount = Math.max(1, Math.min(4, Math.floor(count)));
     setParticipations(
       Array.from({ length: safeCount }, (_, i) => buildParticipation(i, startingLife)),
     );
-    setEvents([]);
-  }, []);
+    updateEvents(() => []);
+  }, [updateEvents]);
 
   const recordEvent = useCallback(async (input: {
     participationId: string;
@@ -131,7 +140,7 @@ export function useGuestTracker(): UseGuestTrackerReturn {
       }),
     );
 
-    setEvents((prev) => [
+    updateEvents((prev) => [
       ...prev,
       {
         id: localId(),
@@ -142,39 +151,7 @@ export function useGuestTracker(): UseGuestTrackerReturn {
         isUndone: false,
       },
     ]);
-  }, []);
-
-  const undoLastEvent = useCallback(async () => {
-    const last = [...eventsRef.current].reverse().find((e) => !e.isUndone);
-    if (!last) return;
-
-    setParticipations((parts) =>
-      parts.map((p) => {
-        if (p.id !== last.participationId) return p;
-        if (last.eventType === 'life_change') {
-          return { ...p, lifeTotal: p.lifeTotal - last.delta };
-        }
-        if (last.eventType === 'poison_change') {
-          return { ...p, poisonCounters: Math.max(0, p.poisonCounters - last.delta) };
-        }
-        if (last.eventType === 'commander_damage' && last.commanderIdSource) {
-          const current = p.commanderDamage[last.commanderIdSource] ?? 0;
-          return {
-            ...p,
-            commanderDamage: {
-              ...p.commanderDamage,
-              [last.commanderIdSource]: Math.max(0, current - last.delta),
-            },
-          };
-        }
-        return p;
-      }),
-    );
-
-    setEvents((evts) =>
-      evts.map((e) => (e.id === last.id ? { ...e, isUndone: true } : e)),
-    );
-  }, []);
+  }, [updateEvents]);
 
   // ── Batched per-tap apply (parity with useTracker) ──────────────────
   type PendingCommit = {
@@ -182,13 +159,17 @@ export function useGuestTracker(): UseGuestTrackerReturn {
     poison: number;
     cmdDamage: Map<string, number>;
     timer: ReturnType<typeof setTimeout> | null;
+    /** Order of the last tap: the newest burst is the one Undo takes back. */
+    order: number;
   };
   const pendingRef = useRef<Map<string, PendingCommit>>(new Map());
+
+  const tapOrderRef = useRef(0);
 
   const getPending = useCallback((pid: string): PendingCommit => {
     let p = pendingRef.current.get(pid);
     if (!p) {
-      p = { life: 0, poison: 0, cmdDamage: new Map(), timer: null };
+      p = { life: 0, poison: 0, cmdDamage: new Map(), timer: null, order: 0 };
       pendingRef.current.set(pid, p);
     }
     return p;
@@ -201,53 +182,57 @@ export function useGuestTracker(): UseGuestTrackerReturn {
       clearTimeout(p.timer);
       p.timer = null;
     }
-    const lifeDelta = p.life;
-    const poisonDelta = p.poison;
-    const cmdEntries = Array.from(p.cmdDamage.entries()).filter(
-      ([, v]) => v !== 0,
-    );
+    const changes = flushChanges(p);
     p.life = 0;
     p.poison = 0;
     p.cmdDamage.clear();
+    if (changes.length === 0) return;
+    // One log entry per counter type; the burst is undone as a whole.
+    const burstId = localId();
+    updateEvents((prev) => [
+      ...prev,
+      ...changes.map((c) => ({ id: localId(), participationId: pid, ...c, burstId, isUndone: false })),
+    ]);
+  }, [updateEvents]);
 
-    // Record one log entry per counter-type burst.
-    const newEntries: GuestEvent[] = [];
-    if (lifeDelta !== 0) {
-      newEntries.push({
-        id: localId(),
-        participationId: pid,
-        eventType: 'life_change',
-        delta: lifeDelta,
-        isUndone: false,
-      });
-    }
-    if (poisonDelta !== 0) {
-      newEntries.push({
-        id: localId(),
-        participationId: pid,
-        eventType: 'poison_change',
-        delta: poisonDelta,
-        isUndone: false,
-      });
-    }
-    for (const [cmdId, delta] of cmdEntries) {
-      newEntries.push({
-        id: localId(),
-        participationId: pid,
-        eventType: 'commander_damage',
-        delta,
-        commanderIdSource: cmdId,
-        isUndone: false,
-      });
-    }
-    if (newEntries.length > 0) {
-      setEvents((prev) => [...prev, ...newEntries]);
-    }
-  }, []);
+  const undoLastEvent = useCallback(async () => {
+    [...pendingRef.current.entries()]
+      .sort(([, a], [, b]) => a.order - b.order)
+      .forEach(([pid]) => flushPending(pid));
+    const last = [...eventsRef.current].reverse().find((e) => !e.isUndone);
+    if (!last) return;
+    const group = last.burstId
+      ? eventsRef.current.filter((e) => e.burstId === last.burstId && !e.isUndone)
+      : [last];
+
+    setParticipations((parts) =>
+      parts.map((p) => {
+        if (p.id !== last.participationId) return p;
+        const next = { ...p, commanderDamage: { ...p.commanderDamage } };
+        for (const e of group) {
+          if (e.eventType === 'life_change') next.lifeTotal -= e.delta;
+          if (e.eventType === 'poison_change') {
+            next.poisonCounters = Math.max(0, next.poisonCounters - e.delta);
+          }
+          if (e.eventType === 'commander_damage' && e.commanderIdSource) {
+            const current = next.commanderDamage[e.commanderIdSource] ?? 0;
+            next.commanderDamage[e.commanderIdSource] = Math.max(0, current - e.delta);
+            // Damage entered in the panel also took life (recordEvent does not).
+            if (e.burstId) next.lifeTotal += e.delta;
+          }
+        }
+        return next;
+      }),
+    );
+
+    const ids = new Set(group.map((e) => e.id));
+    updateEvents((evts) => evts.map((e) => (ids.has(e.id) ? { ...e, isUndone: true } : e)));
+  }, [flushPending, updateEvents]);
 
   const scheduleCommit = useCallback(
     (pid: string) => {
       const p = getPending(pid);
+      p.order = ++tapOrderRef.current;
       if (p.timer) clearTimeout(p.timer);
       p.timer = setTimeout(() => flushPending(pid), COMMIT_DEBOUNCE_MS);
     },
@@ -294,6 +279,8 @@ export function useGuestTracker(): UseGuestTrackerReturn {
   const applyCommanderDamage = useCallback(
     (pid: string, commanderIdSource: string, delta: number) => {
       if (delta === 0) return;
+      // The panel never asks for less than minus the running total, so this
+      // is what gets applied and logged.
       setParticipations((parts) =>
         parts.map((p) => {
           if (p.id !== pid) return p;
@@ -326,6 +313,21 @@ export function useGuestTracker(): UseGuestTrackerReturn {
     };
   }, [flushPending]);
 
+  // Taps still accumulating come first: Undo flushes them and takes them back.
+  const nextUndo = ((): UndoPreviewEvent[] => {
+    let last: { pid: string; pend: PendingCommit } | null = null;
+    for (const [pid, pend] of pendingRef.current) {
+      if (flushChanges(pend).length > 0 && (!last || pend.order > last.pend.order)) last = { pid, pend };
+    }
+    if (last) {
+      const { pid, pend } = last;
+      return flushChanges(pend).map((c) => ({ participationId: pid, ...c }));
+    }
+    const newest = [...events].reverse().find((e) => !e.isUndone);
+    if (!newest) return [];
+    return newest.burstId ? events.filter((e) => e.burstId === newest.burstId && !e.isUndone) : [newest];
+  })();
+
   const isDirty = useMemo(() => events.some((e) => !e.isUndone), [events]);
 
   return {
@@ -337,5 +339,6 @@ export function useGuestTracker(): UseGuestTrackerReturn {
     applyPoisonChange,
     applyCommanderDamage,
     undoLastEvent,
+    nextUndo,
   };
 }

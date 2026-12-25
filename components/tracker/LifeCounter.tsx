@@ -58,6 +58,8 @@ interface LifeCounterProps {
   onSetAbsolute?: (participationId: string, nextLifeTotal: number) => void;
   /** The player is dead: the total is shown but taps and holds do nothing. */
   disabled?: boolean;
+  /** Share of the width the number may use; the centre design keeps the sides for its − and + signs. */
+  widthShare?: number;
 }
 
 // Big Shoulders Display is a condensed font — narrower character widths.
@@ -82,7 +84,7 @@ function computeFontSize(text: string, w: number, h: number): number {
   return Math.floor(Math.min(byWidth, byHeight));
 }
 
-export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute, disabled = false }: LifeCounterProps) {
+export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute, disabled = false, widthShare = 1 }: LifeCounterProps) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -135,11 +137,15 @@ export function LifeCounter({ lifeTotal, participationId, onDelta, onSetAbsolute
   const { enabled: expEnabled, lifeBox } = useFrameExperiment();
 
   const dynamicFontSize = useMemo(() => {
+    const text = String(displayValue);
+    const width = containerSize.w * widthShare;
     if (expEnabled && lifeBox) {
-      return Math.min(MAX_LIFE_FONT_SIZE, computeFontSize('88', lifeBox.w, lifeBox.h));
+      const shared = Math.min(MAX_LIFE_FONT_SIZE, computeFontSize('88', lifeBox.w, lifeBox.h));
+      if (widthShare === 1 || width <= 0) return shared;
+      return Math.min(shared, computeFontSize(text.length > 2 ? text : '88', width, containerSize.h));
     }
-    return computeFontSize(String(displayValue), containerSize.w, containerSize.h);
-  }, [expEnabled, lifeBox, displayValue, containerSize.w, containerSize.h]);
+    return computeFontSize(text, width, containerSize.h);
+  }, [expEnabled, lifeBox, displayValue, containerSize.w, containerSize.h, widthShare]);
 
   // The counter sits above the footer buttons, so a number centred in it
   // looks high in the frame. Nudge it down toward the frame's middle (half

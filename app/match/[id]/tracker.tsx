@@ -27,22 +27,31 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { CentreControls } from '@/components/tracker/CentreControls';
+import { CentreDashboard } from '@/components/tracker/CentreDashboard';
 import { CommanderDamagePanel } from '@/components/tracker/CommanderDamagePanel';
 import { EventLogPanel } from '@/components/tracker/EventLogPanel';
 import { FrameExperimentBoundary, FrameExperimentProvider } from '@/components/match/frameExperiment';
 import { JoinLayoutPicker, type JoinLayoutPickerResult } from '@/components/match/JoinLayoutPicker';
+import { HitDragLayer } from '@/components/tracker/HitDragLayer';
 import { KilledByPanel } from '@/components/tracker/KilledByPanel';
 import { LifeCounter } from '@/components/tracker/LifeCounter';
 import { PlayerDashboard } from '@/components/tracker/PlayerDashboard';
 import { PoisonCounter } from '@/components/tracker/PoisonCounter';
 import { TrackerLayout } from '@/components/match/TrackerLayout';
+import { TrackerMenu } from '@/components/tracker/TrackerMenu';
+import { UnsavedStrip } from '@/components/tracker/UnsavedStrip';
 import { RecordingControl } from '@/components/recording/RecordingControl';
 import { RecordingStartBanner } from '@/components/recording/RecordingStartBanner';
 import { useKilledBy } from '@/hooks/useKilledBy';
+import { useRecorder } from '@/hooks/useRecorder';
 import { useTracker } from '@/hooks/useTracker';
+import { centreSpot, nameOnTop } from '@/services/centreSpot';
 import { deadBefore, killerOptionsForDeath, type KillerParticipant } from '@/services/killedBy';
 import { isFrameExperimentEnabled, isKilledByEnabled } from '@/services/labs/aiKeys';
 import { loadMatchLayout, saveMatchLayout } from '@/services/matchLayout';
+import { loadTrackerDesign, saveTrackerDesign, type TrackerDesign } from '@/services/trackerDesign';
+import { undoLabel } from '@/services/undoLabel';
 import { clockwiseParticipationIds, nextAliveClockwise } from '@/services/clockwiseOrder';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -85,10 +94,6 @@ function useMatchTimer(startedAt: string | Date | null | undefined) {
   }
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
-
-/** Longest a single in-flight `turn_passed` write may hold off adoption of
- *  remote turn state. See `turnWriteDeadlineRef`. */
-const TURN_WRITE_GUARD_MAX_MS = 15000;
 
 // ─── Per-Player Turn Timers ─────────────────────
 
@@ -154,35 +159,10 @@ function useTurnTimers(
   // would otherwise land a 0-second turn in the stats and drag averages down.
   const resumedTurnUnmeasuredRef = useRef(false);
   /**
-   * ms timestamp of the last turn this device authored. The server derives
-   * `lastActorId` from the last non-undone `turn_passed` event, so a poll
-   * issued before our own turn_passed committed reports the PREVIOUS actor.
-   * Adopting that rewinds the rotation pointer and restarts the turn clock —
-   * compare against the snapshot's `syncedAt` and ignore anything older.
+   * Who took each turn, oldest first, as far as this device knows. Undoing a
+   * turn gives it back to the one before.
    */
-  const lastLocalTurnAtRef = useRef(0);
-  /**
-   * `turn_passed` writes fired from this device that haven't settled yet.
-   *
-   * The timestamp above is NOT sufficient on its own. Between taking a turn
-   * (stamped) and its POST landing, the server is still building snapshots
-   * that legitimately predate the write — those carry `syncedAt` values
-   * NEWER than the stamp while still reporting the previous actor, so they
-   * sail past the timestamp check and rewind the rotation. The user then sees
-   * their turn bounce back, taps again believing it never registered, and the
-   * second tap IS the expected clockwise successor — so it counts a second
-   * turn. This counter blocks the whole window regardless of timestamps,
-   * mirroring `PendingCommit.inFlight` on the life/poison path.
-   */
-  const turnWriteInFlightRef = useRef(0);
-  /**
-   * Safety valve. `apiFetch` sets no timeout, so a wedged request would never
-   * settle, `.finally` would never run, and the counter above would pin this
-   * guard open — leaving the device permanently unable to adopt turn changes
-   * from anyone else. Well clear of a normal round trip (<1s) and of the 4s
-   * poll, while bounding the damage from a request that never returns.
-   */
-  const turnWriteDeadlineRef = useRef(0);
+  const actorsRef = useRef<string[]>([]);
 
   // Tick the active player's timer every second
   useEffect(() => {
@@ -228,7 +208,7 @@ function useTurnTimers(
     // Snapshot the incoming player's cumulative elapsed as their turn start.
     turnStartSnapshotRef.current[id] = elapsedRef.current[id] ?? 0;
     lastCorrectActorRef.current = id;
-    lastLocalTurnAtRef.current = Date.now();
+    actorsRef.current = [...actorsRef.current, id];
   }, []);
 
   const toggle = useCallback((id: string) => {
@@ -283,78 +263,90 @@ function useTurnTimers(
   const hydrate = useCallback((snapshot: {
     elapsed: Record<string, number>;
     turnCounts: Record<string, number>;
-    lastActorId: string | null;
+    /** Every turn taken so far, oldest first. */
+    actors: string[];
   }) => {
+    const lastActorId = snapshot.actors[snapshot.actors.length - 1] ?? null;
+    actorsRef.current = snapshot.actors;
     setElapsed(snapshot.elapsed);
     elapsedRef.current = snapshot.elapsed;
     setTurnCounts(snapshot.turnCounts);
     turnCountsRef.current = snapshot.turnCounts;
-    lastCorrectActorRef.current = snapshot.lastActorId;
+    lastCorrectActorRef.current = lastActorId;
     // Snapshot == cumulative, so the in-flight turn measures from zero here.
     turnStartSnapshotRef.current = { ...snapshot.elapsed };
-    if (snapshot.lastActorId) resumedTurnUnmeasuredRef.current = true;
+    if (lastActorId) resumedTurnUnmeasuredRef.current = true;
+  }, []);
+
+  /** The turn goes back to `previous` (null = nobody has started), whose clock carries on. */
+  const rewindTo = useCallback((previous: string | null, startedAtSeconds: number | null) => {
+    lastCorrectActorRef.current = previous;
+    if (previous) {
+      turnStartSnapshotRef.current[previous] = startedAtSeconds ?? elapsedRef.current[previous] ?? 0;
+      resumedTurnUnmeasuredRef.current = startedAtSeconds === null;
+    }
+    // A paused table stays paused.
+    setActiveId((prev) => (prev === null ? null : previous));
   }, []);
 
   /**
-   * Converge on the server's turn state (live sync). Called on every poll.
+   * Undo of `incoming`'s turn. `outgoingSeconds` is what the undone event had
+   * recorded for the player before: their turn is open again and still
+   * includes it. The seconds `incoming` ran up by mistake are dropped.
+   */
+  const giveTurnBack = useCallback((incoming: string, outgoingSeconds: number | null) => {
+    const actors = actorsRef.current;
+    // Another phone's turn this one has not seen yet: the next poll settles it.
+    if (actors[actors.length - 1] !== incoming) return;
+    actorsRef.current = actors.slice(0, -1);
+    const previous = actors[actors.length - 2] ?? null;
+    const counts = {
+      ...turnCountsRef.current,
+      [incoming]: Math.max(0, (turnCountsRef.current[incoming] ?? 0) - 1),
+    };
+    turnCountsRef.current = counts;
+    setTurnCounts(counts);
+    if (incoming !== previous) {
+      const kept = { ...elapsedRef.current, [incoming]: turnStartSnapshotRef.current[incoming] ?? 0 };
+      elapsedRef.current = kept;
+      setElapsed(kept);
+    }
+    rewindTo(
+      previous,
+      previous && outgoingSeconds !== null
+        ? Math.max(0, (elapsedRef.current[previous] ?? 0) - outgoingSeconds)
+        : null,
+    );
+  }, [rewindTo]);
+
+  /**
+   * Converge on the server's turn state (live sync). Only called for a
+   * snapshot that covers every turn and undo of ours (`syncCovers`), so its
+   * counts and whose turn it is are simply right, including when they went
+   * back because another phone undid a turn.
    *
-   * The server only knows about COMPLETED turns — the turn currently in flight
-   * hasn't produced a `turn_passed` event yet, so its seconds exist nowhere but
-   * on the device running the clock. That's why the locally-active player is
-   * exempt from the elapsed overwrite: adopting the server's lower number would
-   * visibly rewind their timer on every poll.
+   * The server only knows COMPLETED turns' seconds; the running turn's exist
+   * only on the device showing it, so elapsed merges by max.
    */
   const applyRemote = useCallback((remote: {
     elapsed: Record<string, number>;
     turnCounts: Record<string, number>;
     lastActorId: string | null;
     turnStartedAtMs: number | null;
-    syncedAtMs: number;
   }) => {
-    // Built before our own last turn committed, so its `lastActorId` is one
-    // rotation behind reality. The monotonic merges below are still safe (a
-    // stale snapshot only ever carries lower counters, which max discards),
-    // but the rotation pointer must not move.
-    // Primary guard, and the only timing-independent one: turns only ever
-    // climb on a device, so a snapshot carrying FEWER total turns than we
-    // already know about was built before our write and cannot speak for the
-    // rotation — no matter what its clock says. Two earlier attempts at this
-    // reasoned about wall clocks and in-flight windows instead, and both
-    // missed cases where the snapshot's syncedAt was newer than our stamp
-    // while the write itself still hadn't committed.
-    const total = (c: Record<string, number>) =>
-      Object.values(c).reduce((a, b) => a + b, 0);
-    const serverBehind = total(remote.turnCounts) < total(turnCountsRef.current);
-
-    const stale =
-      serverBehind ||
-      (turnWriteInFlightRef.current > 0 && Date.now() < turnWriteDeadlineRef.current) ||
-      remote.syncedAtMs < lastLocalTurnAtRef.current;
-    // Merge by max, never by replace. Both counters only ever climb, and a
-    // poll can easily be older than a local write that hasn't committed yet —
-    // replacing would visibly rewind a turn we just took, then restore it a
-    // few seconds later. Max converges either way: a higher local value wins
-    // until the server catches up, a higher remote value (another device took
-    // a turn) is adopted immediately.
-    const mergedCounts = { ...turnCountsRef.current };
-    let countsChanged = false;
-    for (const [pid, remoteCount] of Object.entries(remote.turnCounts)) {
-      if (remoteCount > (mergedCounts[pid] ?? 0)) {
-        mergedCounts[pid] = remoteCount;
-        countsChanged = true;
-      }
-    }
-    if (countsChanged) {
-      turnCountsRef.current = mergedCounts;
-      setTurnCounts(mergedCounts);
+    const total = (c: Record<string, number>) => Object.values(c).reduce((a, b) => a + b, 0);
+    const wentBack = total(remote.turnCounts) < total(turnCountsRef.current);
+    const local = turnCountsRef.current;
+    const ids = new Set([...Object.keys(local), ...Object.keys(remote.turnCounts)]);
+    if ([...ids].some((pid) => (local[pid] ?? 0) !== (remote.turnCounts[pid] ?? 0))) {
+      turnCountsRef.current = remote.turnCounts;
+      setTurnCounts(remote.turnCounts);
     }
 
     setElapsed((prev) => {
       const next = { ...prev };
       let changed = false;
       for (const [pid, remoteSeconds] of Object.entries(remote.elapsed)) {
-        // The locally-active player is exempt: their local value legitimately
-        // exceeds the server's by the in-flight turn, and max already keeps it.
         if (remoteSeconds > (next[pid] ?? 0)) {
           next[pid] = remoteSeconds;
           changed = true;
@@ -365,58 +357,59 @@ function useTurnTimers(
       return next;
     });
 
+    const incoming = remote.lastActorId;
+    if (incoming === lastCorrectActorRef.current) return;
+    if (wentBack || incoming === null) {
+      const at = incoming ? actorsRef.current.lastIndexOf(incoming) : -1;
+      actorsRef.current = at >= 0 ? actorsRef.current.slice(0, at + 1) : incoming ? [incoming] : [];
+      rewindTo(incoming, incoming ? remote.elapsed[incoming] ?? 0 : null);
+      return;
+    }
+
     // A turn started that this device didn't author. We're watching it happen,
     // so — unlike a cold resume — we legitimately know when it began and can
     // run the clock from there. This is what makes the "tick from the moment
     // you observe the turn start" rule hold for synced devices too.
-    const incoming = remote.lastActorId;
-    if (!stale && incoming && incoming !== lastCorrectActorRef.current) {
-      lastCorrectActorRef.current = incoming;
-      const base = remote.elapsed[incoming] ?? 0;
-      turnStartSnapshotRef.current[incoming] = base;
-      const inFlight = remote.turnStartedAtMs
-        ? Math.max(0, Math.floor((Date.now() - remote.turnStartedAtMs) / 1000))
-        : 0;
-      const candidate = base + inFlight;
-      setElapsed((prev) => {
-        // The one assignment here that bypasses the merge-by-max above, so it
-        // needs its own floor: elapsed is cumulative across turns, and a
-        // snapshot trailing our local clock must never wind it backwards.
-        if (candidate <= (prev[incoming] ?? 0)) return prev;
-        const next = { ...prev, [incoming]: candidate };
-        elapsedRef.current = next;
-        return next;
-      });
-      setActiveId(incoming);
-      // We observed this turn begin, so its duration IS measurable.
-      resumedTurnUnmeasuredRef.current = false;
-    }
-  }, []);
+    lastCorrectActorRef.current = incoming;
+    actorsRef.current = [...actorsRef.current, incoming];
+    const base = remote.elapsed[incoming] ?? 0;
+    turnStartSnapshotRef.current[incoming] = base;
+    const inFlight = remote.turnStartedAtMs
+      ? Math.max(0, Math.floor((Date.now() - remote.turnStartedAtMs) / 1000))
+      : 0;
+    const candidate = base + inFlight;
+    setElapsed((prev) => {
+      // Elapsed is cumulative across turns, and a snapshot trailing our local
+      // clock must never wind it backwards.
+      if (candidate <= (prev[incoming] ?? 0)) return prev;
+      const next = { ...prev, [incoming]: candidate };
+      elapsedRef.current = next;
+      return next;
+    });
+    setActiveId(incoming);
+    // We observed this turn begin, so its duration IS measurable.
+    resumedTurnUnmeasuredRef.current = false;
+  }, [rewindTo]);
 
-  /**
-   * Re-stamp the local-turn clock once a `turn_passed` write has actually
-   * settled. `incrementTurn` stamps when the turn is TAKEN, but the POST lands
-   * later — a snapshot built in between is newer than that stamp while still
-   * predating the write, so it would slip past the staleness check and rewind
-   * the rotation anyway. Called from the write's settle handler.
-   */
-  const beginLocalTurnWrite = useCallback(() => {
-    turnWriteInFlightRef.current += 1;
-    const now = Date.now();
-    lastLocalTurnAtRef.current = now;
-    turnWriteDeadlineRef.current = now + TURN_WRITE_GUARD_MAX_MS;
-  }, []);
+  /** Whose turn it is, running or paused. */
+  const turnId = activeId ?? lastCorrectActorRef.current;
 
-  const endLocalTurnWrite = useCallback(() => {
-    turnWriteInFlightRef.current = Math.max(0, turnWriteInFlightRef.current - 1);
-    // Only now can a snapshot legitimately speak for the rotation again.
-    lastLocalTurnAtRef.current = Date.now();
-  }, []);
+  /** Hand the turn to the next living player. */
+  const pass = useCallback(() => {
+    const last = lastCorrectActorRef.current;
+    const next = last ? nextAliveClockwise(last, orderRef.current, deadRef.current) : null;
+    if (next && next !== last) toggle(next);
+  }, [toggle]);
+
+  /** Seconds of the turn in progress. */
+  const turnSeconds = turnId
+    ? Math.max(0, (elapsed[turnId] ?? 0) - (turnStartSnapshotRef.current[turnId] ?? 0))
+    : 0;
 
   return {
     elapsed, activeId, toggle, turnCounts,
-    seedActivePlayer, hydrate, applyRemote,
-    beginLocalTurnWrite, endLocalTurnWrite,
+    seedActivePlayer, hydrate, applyRemote, giveTurnBack,
+    pass, turnId, turnSeconds,
   };
 }
 
@@ -554,7 +547,9 @@ export default function MatchTrackerScreen() {
     applyPoisonChange,
     applyCommanderDamage,
     undoLastEvent,
-    addLocalEvent,
+    nextUndo,
+    unsavedCount,
+    syncCovers,
     remoteSync,
     remoteSyncRequestedAtMs,
     initialDeathKillers,
@@ -584,25 +579,14 @@ export default function MatchTrackerScreen() {
   // with the duration of the just-ended turn so per-player time stats can
   // pair consecutive turn_passed events to attribute the duration to the
   // outgoing player.
-  // Ref-held because `recordTurnPassed` is passed INTO useTurnTimers, so it
-  // cannot close over the hook's return value directly. Same pattern as
-  // `onTurnPassedRef` / `flushPendingRef` elsewhere in this file.
-  const markTurnWriteRef = useRef<{ begin: () => void; end: () => void } | null>(null);
-
   const recordTurnPassed = useCallback(
     (participationId: string, outgoingDurationSeconds: number | null) => {
-      markTurnWriteRef.current?.begin();
       void recordEvent({
         participationId,
         eventType: 'turn_passed',
-        delta: 0,
         ...(outgoingDurationSeconds !== null
           ? { turnDurationSeconds: outgoingDurationSeconds }
           : {}),
-      }).finally(() => {
-        // The server has it now, so snapshots built from here on may speak
-        // for the rotation again.
-        markTurnWriteRef.current?.end();
       });
     },
     [recordEvent],
@@ -629,6 +613,7 @@ export default function MatchTrackerScreen() {
   // created before the option) means on, exactly as before.
   const tracksTurns = match?.tracksTurns !== false;
   const turnTimers = useTurnTimers(clockwiseIds, deadPlayerIds, recordTurnPassed, tracksTurns);
+  const { giveTurnBack } = turnTimers;
 
   // LABS — "Killed by". Reads the dead set and the sync snapshot; writes
   // nothing back into either. Its own state (who killed whom) lives beside
@@ -642,10 +627,26 @@ export default function MatchTrackerScreen() {
     remoteSyncRequestedAtMs,
     deadIds: deadPlayerIds,
   });
-  markTurnWriteRef.current = {
-    begin: turnTimers.beginLocalTurnWrite,
-    end: turnTimers.endLocalTurnWrite,
-  };
+
+  // Which design this phone shows. Classic unless the player chose otherwise.
+  const [design, setDesign] = useState<TrackerDesign>('classic');
+  useEffect(() => {
+    let cancelled = false;
+    loadTrackerDesign().then((d) => {
+      if (!cancelled) setDesign(d);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const chooseDesign = useCallback((next: TrackerDesign) => {
+    setDesign(next);
+    void saveTrackerDesign(next);
+  }, []);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [tableSize, setTableSize] = useState({ w: 0, h: 0 });
+  const recorder = useRecorder();
+  const recordingHere = recorder.matchId === id && recorder.phase !== 'idle';
 
   // Clear toast after 3s
   useEffect(() => {
@@ -671,16 +672,19 @@ export default function MatchTrackerScreen() {
     router.push(`/match/${id}/close`);
   }, [id, router]);
 
-  const handleUndo = useCallback(async () => {
-    const undoneEvent = await undoLastEvent();
-    if (undoneEvent && (undoneEvent.eventType as string) === 'player_died') {
-      setDeadPlayerIds((prev) => {
-        const next = new Set(prev);
-        next.delete(undoneEvent.participationId);
-        return next;
-      });
+  const handleUndo = useCallback(() => {
+    for (const e of undoLastEvent()) {
+      if (e.eventType === 'player_died') {
+        setDeadPlayerIds((prev) => {
+          const next = new Set(prev);
+          next.delete(e.participationId);
+          return next;
+        });
+      } else if (e.eventType === 'turn_passed') {
+        giveTurnBack(e.participationId, e.turnDurationSeconds ?? null);
+      }
     }
-  }, [undoLastEvent]);
+  }, [undoLastEvent, giveTurnBack]);
 
   const [hasRolled, setHasRolled] = useState(false);
 
@@ -700,7 +704,7 @@ export default function MatchTrackerScreen() {
     const dead = new Set<string>();
     const turnCounts: Record<string, number> = {};
     const elapsed: Record<string, number> = {};
-    let lastActorId: string | null = null;
+    const actors: string[] = [];
     // Duration on a turn_passed event belongs to the OUTGOING player — the
     // participation on the *previous* non-undone turn_passed. Same pairing
     // rule as the read-only match detail screen (hooks/useMatchDetail.ts).
@@ -719,14 +723,14 @@ export default function MatchTrackerScreen() {
         elapsed[prevTurnPassedBy] = (elapsed[prevTurnPassedBy] ?? 0) + e.turnDurationSeconds;
       }
       prevTurnPassedBy = e.participationId;
-      lastActorId = e.participationId;
+      actors.push(e.participationId);
     }
 
     if (dead.size > 0) setDeadPlayerIds(dead);
     // A turn has been taken, so the dice roll is spent — offering it again
     // would reseed the rotation onto a random player mid-match.
-    if (lastActorId) setHasRolled(true);
-    turnTimers.hydrate({ elapsed, turnCounts, lastActorId });
+    if (actors.length > 0) setHasRolled(true);
+    turnTimers.hydrate({ elapsed, turnCounts, actors });
     // `events` is intentionally not a dep: it grows on every local action and
     // this must run exactly once, off the initial load. hydratedRef guards it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -738,35 +742,27 @@ export default function MatchTrackerScreen() {
   useEffect(() => {
     if (!remoteSync || !hydratedRef.current) return;
 
-    turnTimers.applyRemote({
-      elapsed: remoteSync.elapsed,
-      turnCounts: remoteSync.turnCounts,
-      lastActorId: remoteSync.lastActorId,
-      turnStartedAtMs: remoteSync.lastTurnPassedAt
-        ? new Date(remoteSync.lastTurnPassedAt).getTime()
-        : null,
-      syncedAtMs: new Date(remoteSync.syncedAt).getTime(),
-    });
-
-    const nextDead = new Set(remoteSync.deadParticipationIds);
-    // A death we recorded after the server built this snapshot isn't missing —
-    // it just hasn't been seen yet. Without this, marking a player dead makes
-    // them flicker back to alive until the following poll. Comparing against
-    // the server's own clock keeps that distinct from "undone on another
-    // device", which SHOULD revive them.
-    const syncedAtMs = new Date(remoteSync.syncedAt).getTime();
-    for (const e of events) {
-      if ((e.eventType as string) !== 'player_died' || e.isUndone) continue;
-      if (new Date(e.createdAt).getTime() > syncedAtMs) nextDead.add(e.participationId);
+    // A snapshot says nothing about turns or deaths while one of ours is still
+    // on its way (or was answered after that poll left): adopting it would
+    // undo on screen what was just entered.
+    if (syncCovers('turn_passed')) {
+      turnTimers.applyRemote({
+        elapsed: remoteSync.elapsed,
+        turnCounts: remoteSync.turnCounts,
+        lastActorId: remoteSync.lastActorId,
+        turnStartedAtMs: remoteSync.lastTurnPassedAt
+          ? new Date(remoteSync.lastTurnPassedAt).getTime()
+          : null,
+      });
     }
-
-    setDeadPlayerIds((prev) => {
-      if (prev.size === nextDead.size && [...prev].every((pid) => nextDead.has(pid))) return prev;
-      return nextDead;
-    });
-    // `turnTimers` is stable (all useCallback with [] deps); `events` is read
-    // only to reconcile in-flight writes, and re-running on its identity would
-    // fire this on every local tap.
+    if (syncCovers('player_died')) {
+      const nextDead = new Set(remoteSync.deadParticipationIds);
+      setDeadPlayerIds((prev) => {
+        if (prev.size === nextDead.size && [...prev].every((pid) => nextDead.has(pid))) return prev;
+        return nextDead;
+      });
+    }
+    // Once per snapshot: `turnTimers`' callbacks are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remoteSync]);
 
@@ -855,6 +851,8 @@ export default function MatchTrackerScreen() {
       }))
     : [];
 
+  const centre = design === 'centre';
+
   // Build sections: Level 1 (Grid) gets Level 2 (Frame) wrapping Level 3 (Dashboard)
   const sections = sortedParticipations.map((p) => {
     const enemyCommanders = sortedParticipations
@@ -874,87 +872,128 @@ export default function MatchTrackerScreen() {
       0,
     );
 
+    const isDead = deadPlayerIds.has(p.id);
+    // The same parts in either design.
+    const shared = {
+      playerName: p.player.name,
+      artCrop: p.commander.artCrop ?? p.commander2?.artCrop ?? null,
+      isDead,
+      onMarkDead: () => {
+        setDeadPlayerIds((prev) => new Set(prev).add(p.id));
+        const deathWrite = recordEvent({ participationId: p.id, eventType: 'player_died' });
+        // A killer tapped before this save comes back waits for it.
+        killedBy.trackDeathWrite(p.id, deathWrite);
+      },
+      killedByPanel:
+        killedBy.available && isDead ? (
+          <KilledByPanel
+            options={killerOptionsForDeath({
+              deadParticipationId: p.id,
+              participants: killerParticipants,
+              deadBefore: deadBefore(killedBy.deathOrder, p.id),
+              selection: killedBy.selections[p.id],
+            })}
+            selection={killedBy.selections[p.id]}
+            onSelect={(next) => killedBy.select(p.id, next)}
+          />
+        ) : undefined,
+      lifeCounter: (
+        <LifeCounter
+          lifeTotal={p.lifeTotal}
+          participationId={p.id}
+          onDelta={applyLifeChange}
+          disabled={isDead}
+          widthShare={centre ? 0.62 : 1}
+        />
+      ),
+      poisonOverlay: (
+        <PoisonCounter
+          poisonCounters={p.poisonCounters}
+          participationId={p.id}
+          onDelta={applyPoisonChange}
+        />
+      ),
+      cmdDamageOverlay: (
+        <CommanderDamagePanel
+          commanderDamage={p.commanderDamage}
+          enemyCommanders={enemyCommanders}
+          participationId={p.id}
+          lifeTotal={p.lifeTotal}
+          onDelta={applyCommanderDamage}
+        />
+      ),
+      poisonCount: p.poisonCounters,
+      cmdDamageTotal,
+    };
+    const isTurn = tracksTurns && turnTimers.turnId === p.id;
+
     return {
       id: p.id,
       rotation: rotationMap[p.playerId] ?? 0,
-      isActive: tracksTurns && turnTimers.activeId === p.id,
-      content: (
+      isActive: centre ? isTurn && !isDead : tracksTurns && turnTimers.activeId === p.id,
+      content: centre ? (
+        <CentreDashboard
+          {...shared}
+          isTurn={isTurn}
+          nameOnTop={nameOnTop(resolvedLayoutVariant, sortedParticipations.length)}
+          onPressName={() => turnTimers.toggle(p.id)}
+        />
+      ) : (
         <PlayerDashboard
-          playerName={p.player.name}
+          {...shared}
           tracksTurns={tracksTurns}
-          artCrop={p.commander.artCrop ?? p.commander2?.artCrop ?? null}
           timerSeconds={turnTimers.elapsed[p.id] ?? 0}
           timerActive={turnTimers.activeId === p.id}
           turnCount={turnTimers.turnCounts[p.id] ?? 0}
           onToggleTimer={() => turnTimers.toggle(p.id)}
-          isDead={deadPlayerIds.has(p.id)}
-          onMarkDead={() => {
-            setDeadPlayerIds((prev) => new Set(prev).add(p.id));
-            const deathWrite = recordEvent({ participationId: p.id, eventType: 'player_died', delta: 0 });
-            // A killer tapped before this save comes back waits for it.
-            killedBy.trackDeathWrite(p.id, deathWrite);
-          }}
-          killedByPanel={
-            killedBy.available && deadPlayerIds.has(p.id) ? (
-              <KilledByPanel
-                options={killerOptionsForDeath({
-                  deadParticipationId: p.id,
-                  participants: killerParticipants,
-                  deadBefore: deadBefore(killedBy.deathOrder, p.id),
-                  selection: killedBy.selections[p.id],
-                })}
-                selection={killedBy.selections[p.id]}
-                onSelect={(next) => killedBy.select(p.id, next)}
-              />
-            ) : undefined
-          }
-          lifeCounter={
-            <LifeCounter
-              lifeTotal={p.lifeTotal}
-              participationId={p.id}
-              onDelta={applyLifeChange}
-              disabled={deadPlayerIds.has(p.id)}
-            />
-          }
-          poisonOverlay={
-            <PoisonCounter
-              poisonCounters={p.poisonCounters}
-              participationId={p.id}
-              onDelta={applyPoisonChange}
-            />
-          }
-          cmdDamageOverlay={
-            <CommanderDamagePanel
-              commanderDamage={p.commanderDamage}
-              enemyCommanders={enemyCommanders}
-              participationId={p.id}
-              onDelta={applyCommanderDamage}
-            />
-          }
-          poisonCount={p.poisonCounters}
-          cmdDamageTotal={cmdDamageTotal}
         />
       ),
     };
   });
 
-  // Undo is enabled if EITHER this session recorded something or the server
-  // reports undoable history — the latter covers a resumed match and events
-  // another device recorded while this one was watching.
-  const hasUndoableEvents =
-    events.some((e) => !e.isUndone) || (remoteSync?.undoableEventCount ?? 0) > 0;
+  const commanderNames = new Map(
+    participations.flatMap((p) =>
+      [p.commander, p.commander2].flatMap((c) => (c ? [[c.id, c.name] as const] : [])),
+    ),
+  );
+  const undoWhat = undoLabel(nextUndo, {
+    player: (pid) => partById.get(pid)?.player.name,
+    commander: (cid) => commanderNames.get(cid),
+    t,
+  });
+  const undoText = undoWhat ? `↩ ${undoWhat}` : t('tracker.undoBtn');
+
+  const hitPlayers = sortedParticipations.map((p) => ({
+    id: p.id,
+    name: p.player.name,
+    life: p.lifeTotal,
+    rotation: rotationMap[p.playerId] ?? 0,
+    commanders: [p.commander, p.commander2].flatMap((c) => (c ? [{ id: c.id, name: c.name }] : [])),
+    commanderDamage: p.commanderDamage,
+  }));
+  const handleHit = (_attacker: string, victim: string, amount: number, commanderId: string | null) => {
+    if (commanderId) applyCommanderDamage(victim, commanderId, amount);
+    else applyLifeChange(victim, -amount);
+  };
+
+  // Back to Home: the match stays in progress and can be resumed.
+  const leave = () => router.dismissAll();
+  const recordingControl = <RecordingControl matchId={id} matchStatus={match?.status} />;
 
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
       {/* Header — explicit insets.top so it sits below the notch on
           fullScreenModal presentations where SafeAreaView's top inset
           doesn't reliably apply. */}
+      {centre ? (
+        // No bars in this design; a recording still shows the whole time.
+        <View style={[styles.centreTop, { paddingTop: insets.top }]}>
+          {recordingHere ? recordingControl : null}
+        </View>
+      ) : (
       <View style={[styles.header, { paddingTop: insets.top + spacing[2] }]}>
         <Pressable
-          onPress={() => {
-            // Go back to home — match stays in_progress and can be resumed from detail
-            router.dismissAll();
-          }}
+          onPress={leave}
           style={styles.backBtn}
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
@@ -964,7 +1003,7 @@ export default function MatchTrackerScreen() {
         <Text style={styles.timer}>{timer}</Text>
         <View style={styles.headerActions}>
           {/* M2: "Record" (when allowed) or the recording indicator, visible the whole time. */}
-          <RecordingControl matchId={id} matchStatus={match?.status} />
+          {recordingControl}
           {/* The dice picks who takes turn 1 — meaningless without turns. */}
           {!hasRolled && tracksTurns && (
             <Pressable
@@ -986,18 +1025,46 @@ export default function MatchTrackerScreen() {
           </Pressable>
         </View>
       </View>
+      )}
 
       {/* Tracker layout (Level 1 → Level 2 → Level 3) */}
       {/* The provider is always mounted, so the async read of the Labs switch
           (and the in-match switch) never remounts the layout. The boundary
           falls back to the classic frames if the new ones throw. */}
-      <View style={styles.layoutContainer}>
-        <FrameExperimentProvider enabled={framesOn}>
-          <FrameExperimentBoundary>
-            <TrackerLayout sections={sections} layoutVariant={resolvedLayoutVariant} />
-          </FrameExperimentBoundary>
-        </FrameExperimentProvider>
+      <View
+        style={styles.layoutContainer}
+        onLayout={(e) => setTableSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      >
+        <HitDragLayer players={hitPlayers} deadIds={deadPlayerIds} onHit={handleHit}>
+          <FrameExperimentProvider enabled={framesOn && !centre}>
+            <FrameExperimentBoundary>
+              <TrackerLayout sections={sections} layoutVariant={resolvedLayoutVariant} />
+            </FrameExperimentBoundary>
+          </FrameExperimentProvider>
+          {centre && (
+            <CentreControls
+              spot={centreSpot(resolvedLayoutVariant, sortedParticipations.length)}
+              size={tableSize}
+              undoLabel={undoWhat}
+              onUndo={handleUndo}
+              onMenu={() => setMenuVisible(true)}
+              pass={
+                tracksTurns
+                  ? {
+                      started: turnTimers.turnId !== null,
+                      paused: turnTimers.activeId === null,
+                      turn: turnTimers.turnId ? turnTimers.turnCounts[turnTimers.turnId] ?? 0 : 0,
+                      time: `${String(Math.floor(turnTimers.turnSeconds / 60)).padStart(2, '0')}:${String(turnTimers.turnSeconds % 60).padStart(2, '0')}`,
+                      onPress: turnTimers.turnId !== null ? turnTimers.pass : handleRandomStart,
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </HitDragLayer>
       </View>
+
+      <UnsavedStrip count={unsavedCount} />
 
       {/* Toast error */}
       {toastError && (
@@ -1007,16 +1074,17 @@ export default function MatchTrackerScreen() {
       )}
 
       {/* Floating controls */}
+      {!centre && (
       <View style={styles.floatingRow}>
         <Pressable
           onPress={handleUndo}
-          disabled={!hasUndoableEvents}
-          style={[styles.floatingBtn, !hasUndoableEvents && styles.floatingBtnDisabled]}
+          disabled={!undoWhat}
+          style={[styles.floatingBtn, styles.undoBtn, !undoWhat && styles.floatingBtnDisabled]}
           accessibilityRole="button"
-          accessibilityLabel={t('tracker.undoLastAction')}
+          accessibilityLabel={undoWhat ? t('trackerPlus.undoNamed', { what: undoWhat }) : t('tracker.undoLastAction')}
         >
-          <Text style={[styles.floatingBtnText, !hasUndoableEvents && styles.floatingBtnTextDisabled]}>
-            {t('tracker.undoBtn')}
+          <Text style={[styles.floatingBtnText, !undoWhat && styles.floatingBtnTextDisabled]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {undoText}
           </Text>
         </Pressable>
 
@@ -1038,12 +1106,28 @@ export default function MatchTrackerScreen() {
           <Text style={styles.floatingBtnText}>{t('tracker.layoutBtn')}</Text>
         </Pressable>
       </View>
+      )}
+
+      {centre && (
+        <TrackerMenu
+          visible={menuVisible}
+          time={timer}
+          onClose={() => setMenuVisible(false)}
+          onLog={() => setLogVisible(true)}
+          onLayout={() => setLayoutEditorVisible(true)}
+          onLeave={leave}
+          onFinish={handleCloseMatch}
+          recording={recordingHere ? null : recordingControl}
+        />
+      )}
 
       {/* Event log panel */}
       {logVisible && (
         <EventLogPanel
           events={events}
           participations={participations}
+          undoText={undoText}
+          canUndo={!!undoWhat}
           onUndo={handleUndo}
           onClose={() => setLogVisible(false)}
         />
@@ -1068,7 +1152,27 @@ export default function MatchTrackerScreen() {
           initialPlayerOrder={playerOrder}
           confirmLabel={t('tracker.saveLayout')}
           extraSection={
-            framesAvailable ? (
+            <>
+            <View style={styles.designBlock}>
+              <Text style={styles.framesRowTitle}>{t('trackerPlus.design')}</Text>
+              <View style={styles.designRow}>
+                {(['classic', 'centre'] as const).map((d) => (
+                  <Pressable
+                    key={d}
+                    onPress={() => chooseDesign(d)}
+                    style={[styles.designBtn, design === d && styles.designBtnOn]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: design === d }}
+                  >
+                    <Text style={[styles.designBtnText, design === d && styles.designBtnTextOn]}>
+                      {t(d === 'classic' ? 'trackerPlus.designClassic' : 'trackerPlus.designCentre')}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={styles.framesRowHint}>{t('trackerPlus.designHint')}</Text>
+            </View>
+            {framesAvailable && !centre ? (
               <View style={styles.framesRow}>
                 <View style={styles.framesRowText}>
                   <Text style={styles.framesRowTitle}>New frames</Text>
@@ -1083,7 +1187,8 @@ export default function MatchTrackerScreen() {
                   thumbColor={framesOn ? theme.colors.accent.primary : theme.colors.text.muted}
                 />
               </View>
-            ) : null
+            ) : null}
+            </>
           }
           onCancel={() => setLayoutEditorVisible(false)}
           onConfirm={(result) => {
@@ -1234,6 +1339,36 @@ const createStyles = (t: AppTheme) => ({
   floatingBtnTextDisabled: {
     color: t.colors.text.muted,
   },
+
+  centreTop: {
+    alignItems: 'flex-end',
+    paddingHorizontal: spacing[3],
+  },
+  undoBtn: { flexShrink: 1, minWidth: 0 },
+
+  // Design choice inside the Layout sheet.
+  designBlock: {
+    gap: spacing[2],
+    marginTop: spacing[4],
+    padding: spacing[4],
+    backgroundColor: t.colors.background.surface,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: t.colors.border.default,
+  },
+  designRow: { flexDirection: 'row', gap: spacing[2] },
+  designBtn: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: t.colors.border.strong,
+  },
+  designBtnOn: { borderColor: t.colors.accent.primary, backgroundColor: t.colors.accent.primary + '22' },
+  designBtnText: { color: t.colors.text.secondary, fontSize: t.typography.size['body-sm'] },
+  designBtnTextOn: { color: t.colors.accent.primary, fontWeight: t.typography.weight.semibold },
 
   // LABS — frame switch inside the Layout sheet.
   framesRow: {

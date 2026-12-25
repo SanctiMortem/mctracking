@@ -41,6 +41,11 @@ export type RecordEventInput = {
    * Stored as null when omitted — time-based stats silently exclude null rows.
    */
   turnDurationSeconds?: number;
+  /**
+   * Client-generated id of this one event. Sending the same id again returns
+   * the event already written, so the phone can retry until it gets an answer.
+   */
+  debounceGroupId?: string;
 };
 
 export type RecordEventResult =
@@ -95,7 +100,7 @@ export type UndoEventsResult =
  * The API client sends the debounce-accumulated delta — no debounce logic here.
  */
 export async function recordEvent(input: RecordEventInput): Promise<RecordEventResult> {
-  const { matchId, participationId, eventType, delta, commanderIdSource, turnDurationSeconds } = input;
+  const { matchId, participationId, eventType, delta, commanderIdSource, turnDurationSeconds, debounceGroupId } = input;
 
   // Validate: commander_damage requires commanderIdSource
   if (eventType === 'commander_damage' && !commanderIdSource) {
@@ -121,7 +126,12 @@ export async function recordEvent(input: RecordEventInput): Promise<RecordEventR
 
   if (!part) return { forbidden: true };
 
-  // 1. Insert MatchEvent (exactly the pre-0018 SQL: no group column)
+  if (debounceGroupId) {
+    const [existing] = await findGroupEvents(matchId, debounceGroupId);
+    if (existing) return { data: existing };
+  }
+
+  // 1. Insert MatchEvent (without a group id: exactly the pre-0018 SQL)
   const [inserted] = await insertEventRows(
     [
       {
@@ -136,7 +146,7 @@ export async function recordEvent(input: RecordEventInput): Promise<RecordEventR
           : null,
       },
     ],
-    null,
+    debounceGroupId ?? null,
   );
 
   // 2. Update participation snapshot (player_died and turn_passed have no snapshot effect)

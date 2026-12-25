@@ -6,12 +6,14 @@
  *
  * MATCH-005 (EPIC-02)
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
 
 import { apiFetch } from '@/services/api';
 import type { Match, Participation } from '@/db/index';
+import type { Prefill } from '@/services/quickSetup';
+import type { MatchLayout } from '@/db/schema';
 
 /**
  * Available layout variants per player count.
@@ -68,6 +70,32 @@ export const DEFAULT_SLOT_ROTATIONS: Record<string, number[]> = {
   '4p-pod':          [180, 90, 270, 0],
 };
 
+export type NewMatch = {
+  participants: { player_id: string; deck_id: string }[];
+  groupId?: string | null;
+  startingLife: number;
+  tracksTurns: boolean;
+  layout: MatchLayout | null;
+};
+
+/** POST /api/matches; returns the new match's id. Shared by both setup forms. */
+export async function postMatch(input: NewMatch, token?: string): Promise<string> {
+  const body: Record<string, unknown> = { participants: input.participants };
+  if (input.groupId) body.group_id = input.groupId;
+  body.starting_life_total = input.startingLife;
+  body.tracks_turns = input.tracksTurns;
+  // Persist the seat arrangement with the match so any other device that
+  // opens it reproduces this table instead of prompting for a layout.
+  if (input.layout) body.layout = input.layout;
+  const res = await apiFetch<{ success: true; data: { match: Match; participations: Participation[] } }>(
+    '/api/matches',
+    'POST',
+    body,
+    token,
+  );
+  return res.data.match.id;
+}
+
 export type UseMatchSetupReturn = {
   selectedPlayerIds: string[];
   deckAssignments: Record<string, string>; // playerId → deckId
@@ -86,6 +114,8 @@ export type UseMatchSetupReturn = {
   setRotation: (playerId: string, degrees: number) => void;
   /** Set the layout variant for the current player count. */
   setLayoutVariant: (variant: string) => void;
+  /** Fill the form from an earlier match (/match/setup?again=). Seats without a player are left out. */
+  prefill: (p: Prefill) => void;
   duplicateDeckIds: Set<string>;
   isValid: boolean;
   isSubmitting: boolean;
@@ -119,6 +149,22 @@ export function useMatchSetup(
     setStartingLifeTouched(true);
     setStartingLifeState(value);
   }, []);
+
+  // Rotations of the match being repeated; used once, in place of the layout's defaults.
+  const prefillRotationsRef = useRef<number[] | null>(null);
+
+  const prefill = useCallback((p: Prefill) => {
+    const seats = p.seats.filter((s) => s.playerId !== null);
+    const decks: Record<string, string> = {};
+    for (const s of seats) if (s.deckId) decks[s.playerId!] = s.deckId;
+    // A missing player changes the table's shape, so its rotations no longer apply.
+    prefillRotationsRef.current = seats.length === p.seats.length && seats.length >= 2 ? p.slotRotations : null;
+    setSelectedPlayerIds(seats.map((s) => s.playerId!));
+    setDeckAssignments(decks);
+    setLayoutVariant(p.layoutVariant ?? '');
+    setTracksTurns(p.tracksTurns);
+    if (p.startingLife !== null) setStartingLife(p.startingLife);
+  }, [setStartingLife]);
 
   const togglePlayer = useCallback((playerId: string) => {
     setApiError(null);
@@ -209,26 +255,18 @@ export function useMatchSetup(
         player_id: playerId,
         deck_id: deckAssignments[playerId],
       }));
-      const body: Record<string, unknown> = { participants };
-      if (groupId) body.group_id = groupId;
-      body.starting_life_total = startingLife;
-      body.tracks_turns = tracksTurns;
-      // Persist the seat arrangement with the match so any other device that
-      // opens it reproduces this table instead of prompting for a layout.
-      if (effectiveLayout) {
-        body.layout = {
-          rotations,
-          playerOrder: selectedPlayerIds,
-          layoutVariant: effectiveLayout,
-        };
-      }
-      const res = await apiFetch<{ success: true; data: { match: Match; participations: Participation[] } }>(
-        '/api/matches',
-        'POST',
-        body,
+      return await postMatch(
+        {
+          participants,
+          groupId,
+          startingLife,
+          tracksTurns,
+          layout: effectiveLayout
+            ? { rotations, playerOrder: selectedPlayerIds, layoutVariant: effectiveLayout }
+            : null,
+        },
         token ?? undefined,
       );
-      return res.data.match.id;
     } catch (e) {
       const err = e as Error & { code?: string };
       if (err.code === 'DECK_IN_ACTIVE_MATCH') {
@@ -251,9 +289,11 @@ export function useMatchSetup(
     if (!effectiveLayout || selectedPlayerIds.length < 2) return;
     const defaults = DEFAULT_SLOT_ROTATIONS[effectiveLayout];
     if (!defaults) return;
+    const kept = prefillRotationsRef.current;
+    prefillRotationsRef.current = null;
     const newRotations: Record<string, number> = {};
     selectedPlayerIds.forEach((id, idx) => {
-      newRotations[id] = defaults[idx] ?? 0;
+      newRotations[id] = kept?.[idx] ?? defaults[idx] ?? 0;
     });
     setRotations(newRotations);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -273,6 +313,7 @@ export function useMatchSetup(
     reorderPlayers,
     setRotation,
     setLayoutVariant,
+    prefill,
     duplicateDeckIds,
     isValid,
     isSubmitting,

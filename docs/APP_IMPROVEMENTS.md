@@ -1,6 +1,27 @@
 # App improvements: proposals to choose from
 
-25 December 2026. Covers everything except the Labs virtual table. **Nothing here is built.** Pick by letter ("Home A, Tracker A, all the quick wins").
+25 December 2026. Covers everything except the Labs virtual table. **The ten ideas below were chosen and built the same day; the quick wins and the bigger work were not.** The text under each idea is the original proposal.
+
+## What was chosen and built
+
+| Idea | Built | Where to find it |
+|---|---|---|
+| 1. Home | A, "Tonight", plus the virtual table | Home. The virtual table button and your open tables show with the Labs switch on |
+| 2. Tracker | The current design stays the default; A ("Centre button") can be chosen; drag a hit in both | Layout sheet > Tracker design, remembered on this phone. The casual and guest tracker has the drag, in the classic design only |
+| 3. Never lose a change | Yes, and Undo says what it takes back, in both designs | `services/matchOutbox.ts`, `hooks/useTracker.ts` |
+| 4. Commander damage | A | Tap CMD on a player |
+| 5. Match setup | The new one, off by default | Labs > New match setup |
+| 6. Finishing | New Finish sheet, the winner card on top of the current results, and the Night Card | Close Match; Results > Night Card; the night headers in History |
+| 7. Match story | Chart, moments, and tabs for Players, Recap and Full log. Recap keeps the roast, highlights and fixes | A match in History. Player opens the profile, deck opens the deck |
+| 8. Pod page | Yes | My pods |
+| 9. History | By night, with the thin edge line glowing gold for a win and silver for a loss | History |
+| 10. Readable text | Yes | `styles/themes/` |
+
+Good to know:
+
+- A single event can now carry its own id (`debounce_group_id` on `POST /api/match-events`), so a retry never counts twice. No database change. **The server goes out before the app update.**
+- A normal hit made by dragging changes the life total but does not store who dealt it; that needs a new column. Commander damage does store it.
+- An unsent change is kept on the phone and sent when the signal is back. A match cannot be finished until its changes are sent.
 
 **See every option side by side: open [app-improvements/board.html](app-improvements/board.html) in a browser.** Pictures are in [app-improvements/](app-improvements/).
 

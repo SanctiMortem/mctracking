@@ -5,9 +5,10 @@
  *
  * MATCH-007 (EPIC-02)
  */
+import { useCallback, useRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 // Note: the native Stack header already handles the top safe-area inset on
@@ -31,7 +32,16 @@ export default function MatchResultsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const { data, loading, error } = useMatchResults(id);
+  const { data, loading, reload } = useMatchResults(id);
+
+  // Coming back from "Edit Result" shows the new result.
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current) reload();
+      seen.current = true;
+    }, [reload]),
+  );
 
   // ─── Loading ────────────────────────────────────────────────────────────────
   if (loading) {
@@ -43,18 +53,21 @@ export default function MatchResultsScreen() {
   }
 
   // ─── Error ──────────────────────────────────────────────────────────────────
-  if (error || !data) {
+  if (!data) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>{error ?? t('match.cannotLoadResult')}</Text>
-        <TouchableOpacity style={styles.ctaOutline} onPress={() => router.replace('/(tabs)')}>
+        <Text style={styles.errorText}>{t('match.cannotLoadResult')}</Text>
+        <TouchableOpacity style={styles.ctaOutlineInline} onPress={reload} accessibilityRole="button">
+          <Text style={styles.ctaOutlineText}>{t('common.retry')}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.ctaOutlineInline} onPress={() => router.replace('/(tabs)')} accessibilityRole="button">
           <Text style={styles.ctaOutlineText}>{t('match.goHome')}</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  const { match, outcome, winner, winConditionDisplay, participations, duration, turnTimes } = data;
+  const { match, outcome, winner, result, participations, duration, turnTimes } = data;
 
   // 15-min edit window
   const canEdit = outcome !== 'abandoned' && match.endedAt &&
@@ -71,7 +84,8 @@ export default function MatchResultsScreen() {
         <MatchResultCard
           outcome={outcome}
           winner={winner}
-          winConditionDisplay={winConditionDisplay}
+          winCondition={result?.winCondition ?? null}
+          duration={duration}
         />
 
         {/* M2: transcription + AI recap of a recorded match starts here. */}
@@ -129,6 +143,19 @@ export default function MatchResultsScreen() {
           >
             <Text style={styles.ctaPrimaryText}>{t('match.newMatch')}</Text>
           </TouchableOpacity>
+
+          {/* This game counts, so tonight has at least one. Table games are kept out of nights. */}
+          {outcome !== 'abandoned' && match.mode !== 'table' && (
+            <TouchableOpacity
+              style={styles.ctaOutline}
+              onPress={() => router.push(`/match/night?matchId=${id}` as never)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={t('night.open')}
+            >
+              <Text style={styles.ctaOutlineText}>{t('night.open')}</Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             style={styles.ctaGhost}
@@ -225,6 +252,14 @@ const createStyles = (t: AppTheme) => ({
     borderRadius: t.radius.lg,
     paddingVertical: spacing[4],
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: t.colors.border.default,
+  },
+  ctaOutlineInline: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: t.radius.lg,
+    paddingHorizontal: spacing[6],
     borderWidth: 1,
     borderColor: t.colors.border.default,
   },

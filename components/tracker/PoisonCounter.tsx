@@ -11,11 +11,15 @@
  */
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
 import { GHPressable } from '@/components/ui/GHPressable';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
+
+import { useOverlayClose } from './frameOverlay';
 
 const POISON_LIMIT = 10;
 
@@ -28,6 +32,8 @@ interface PoisonCounterProps {
 
 export function PoisonCounter({ poisonCounters, participationId, onDelta }: PoisonCounterProps) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
+  const close = useOverlayClose();
 
   // Single source of truth — no local arithmetic on the displayed value.
   const displayValue = poisonCounters;
@@ -40,7 +46,7 @@ export function PoisonCounter({ poisonCounters, participationId, onDelta }: Pois
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Poison Counters</Text>
+      <Text style={styles.title}>{t('trackerPlus.poisonTitle')}</Text>
 
       <View style={styles.controls}>
         <GHPressable
@@ -48,7 +54,7 @@ export function PoisonCounter({ poisonCounters, participationId, onDelta }: Pois
           disabled={!canDecrement}
           style={[styles.btn, !canDecrement && styles.btnDisabled]}
           accessibilityRole="button"
-          accessibilityLabel="Remove poison counter"
+          accessibilityLabel={t('trackerPlus.lessPoison')}
         >
           <Text style={styles.btnText}>−</Text>
         </GHPressable>
@@ -61,13 +67,17 @@ export function PoisonCounter({ poisonCounters, participationId, onDelta }: Pois
           onPress={() => applyDelta(1)}
           style={styles.btn}
           accessibilityRole="button"
-          accessibilityLabel="Add poison counter"
+          accessibilityLabel={t('trackerPlus.morePoison')}
         >
           <Text style={styles.btnText}>+</Text>
         </GHPressable>
       </View>
 
-      {isAtLimit && <Text style={styles.limitText}>Lethal!</Text>}
+      {close && (
+        <GHPressable onPress={close} style={styles.done} accessibilityRole="button">
+          <Text style={styles.doneText}>{isAtLimit ? `☠ ${t('trackerPlus.done')}` : t('trackerPlus.done')}</Text>
+        </GHPressable>
+      )}
     </View>
   );
 }
@@ -91,8 +101,8 @@ const createStyles = (t: AppTheme) => ({
     gap: spacing[4],
   },
   btn: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 44,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
@@ -116,10 +126,18 @@ const createStyles = (t: AppTheme) => ({
   countAlert: {
     color: t.colors.accent.green,
   },
-  limitText: {
-    color: t.colors.accent.green,
+  done: {
+    height: 36,
+    paddingHorizontal: spacing[6],
+    borderRadius: 8,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: t.colors.accent.primary,
+  },
+  doneText: {
+    color: t.colors.accent.onPrimary,
     fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size.caption,
-    fontWeight: t.typography.weight.semibold,
+    fontSize: t.typography.size['body-sm'],
+    fontWeight: t.typography.weight.bold,
   },
 });

@@ -490,6 +490,7 @@ export function NarrationRecap({
   log,
   seats = [],
   players = [],
+  showRoast = true,
 }: {
   narration: Narration | null;
   review: NarrationReview;
@@ -499,6 +500,8 @@ export function NarrationRecap({
   seats?: RoastSeat[];
   /** Everyone seated, guests included: the choices when fixing who did something. */
   players?: string[];
+  /** Off where the screen shows the roast itself. */
+  showRoast?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
@@ -653,7 +656,8 @@ export function NarrationRecap({
           </View>
         )}
 
-        {/* ── Roast ── */}
+        {/* ── Roast ── (the match page shows it on its own, above the recap) */}
+        {showRoast && (
         <View style={[styles.block, styles.divided]}>
           <Text style={styles.blockTitle}>Roast</Text>
           {narration.roast ? (
@@ -706,8 +710,9 @@ export function NarrationRecap({
               )}
             </View>
           )}
-          {review.error ? <Text style={styles.error}>{review.error}</Text> : null}
         </View>
+        )}
+        {showRoast && review.error ? <Text style={styles.error}>{review.error}</Text> : null}
       </View>
       <FixSheet
         target={sheet}
