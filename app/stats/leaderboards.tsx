@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { StatsAllScreenHeader } from '@/components/stats/StatsAllScreenHeader';
 import { StatsScopePicker } from '@/components/stats/StatsScopePicker';
 import { imageSource } from '@/components/ui/imageSource';
+import { LoadError } from '@/components/ui/LoadError';
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useGroups } from '@/hooks/useGroups';
@@ -90,7 +91,7 @@ export default function LeaderboardsScreen() {
   const [picking, setPicking] = useState(false);
 
   const path = `/api/stats/leaderboards${scopeGroupId ? `?group_id=${encodeURIComponent(scopeGroupId)}` : ''}`;
-  const { data, loading, failed } = useStatsV2<LeaderboardsPayload>(path);
+  const { data, loading, failed, retry } = useStatsV2<LeaderboardsPayload>(path);
 
   const def: BoardDef | undefined = data?.boards.find((b) => b.id === boardId);
   const rows = useMemo(() => (data ? data[kind][boardId] ?? [] : []), [data, kind, boardId]);
@@ -169,9 +170,7 @@ export default function LeaderboardsScreen() {
           <ActivityIndicator color={theme.colors.accent.primary} />
         </View>
       ) : failed || !data ? (
-        <View style={styles.center}>
-          <Text style={styles.error}>{t('leaderboards.failed')}</Text>
-        </View>
+        <LoadError onRetry={retry} />
       ) : rows.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.empty}>{boardId === 'most_kills'
@@ -320,7 +319,6 @@ const createStyles = (t: AppTheme) => ({
     fontStyle: 'italic' as const,
     textAlign: 'center' as const,
   },
-  error: { color: t.colors.status.error, fontSize: t.typography.size['body-sm'], fontFamily: t.typography.fontFamily.body, textAlign: 'center' as const },
   list: { paddingHorizontal: spacing[4], paddingBottom: spacing[8] },
   separator: { height: 1, backgroundColor: t.colors.border.subtle, opacity: 0.6 },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing[3], paddingVertical: spacing[3] },

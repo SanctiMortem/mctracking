@@ -1,7 +1,7 @@
 /**
  * useGuestTracker — in-memory state manager for SCR-019 Guest Tracker.
  *
- * Zero API calls. All state lives in memory and is discarded on unmount (BR-AUTH-01).
+ * Zero API calls. State lives in memory; CasualMatch keeps the game in play on the phone.
  * Supports unlimited undo via a local event history array.
  *
  * PLAT-004 (EPIC-05)
@@ -27,7 +27,7 @@ export interface GuestParticipation {
   commanderDamage: Record<string, number>;
 }
 
-interface GuestEvent {
+export interface GuestEvent {
   id: string;
   participationId: string;
   eventType: EventType;
@@ -42,8 +42,11 @@ export interface UseGuestTrackerReturn {
   participations: GuestParticipation[];
   /** True if any non-undone event exists — used for confirm-before-exit dialog. */
   isDirty: boolean;
-  /** Initialize `count` participations labeled P1..PN with the given starting life total. */
-  init: (count: number, startingLife: number) => void;
+  events: GuestEvent[];
+  /** Start a game: one player per name, an empty name becoming P1..PN. */
+  init: (names: readonly string[], startingLife: number) => void;
+  /** Carry on a game kept on the phone. */
+  restore: (participations: GuestParticipation[], events: GuestEvent[]) => void;
   /** Apply a state change in-memory. Signature matches useTracker.recordEvent for component reuse. */
   recordEvent: (input: {
     participationId: string;
@@ -76,10 +79,10 @@ function localId(): string {
   return `g-${Date.now()}-${++_counter}`;
 }
 
-function buildParticipation(index: number, startingLife: number): GuestParticipation {
+function buildParticipation(name: string, index: number, startingLife: number): GuestParticipation {
   return {
     id: localId(),
-    name: `P${index + 1}`,
+    name: name.trim() || `P${index + 1}`,
     lifeTotal: startingLife,
     poisonCounters: 0,
     commanderDamage: {},
@@ -101,12 +104,28 @@ export function useGuestTracker(): UseGuestTrackerReturn {
     setEvents(eventsRef.current);
   }, []);
 
-  const init = useCallback((count: number, startingLife: number) => {
-    const safeCount = Math.max(1, Math.min(4, Math.floor(count)));
-    setParticipations(
-      Array.from({ length: safeCount }, (_, i) => buildParticipation(i, startingLife)),
-    );
+  // ── Batched per-tap apply (parity with useTracker) ──────────────────
+  type PendingCommit = {
+    life: number;
+    poison: number;
+    cmdDamage: Map<string, number>;
+    timer: ReturnType<typeof setTimeout> | null;
+    /** Order of the last tap: the newest burst is the one Undo takes back. */
+    order: number;
+  };
+  const pendingRef = useRef<Map<string, PendingCommit>>(new Map());
+
+  const init = useCallback((names: readonly string[], startingLife: number) => {
+    // Taps of the last game still being counted must not land in the new one's log.
+    for (const p of pendingRef.current.values()) if (p.timer) clearTimeout(p.timer);
+    pendingRef.current.clear();
+    setParticipations(names.slice(0, 4).map((name, i) => buildParticipation(name, i, startingLife)));
     updateEvents(() => []);
+  }, [updateEvents]);
+
+  const restore = useCallback((saved: GuestParticipation[], log: GuestEvent[]) => {
+    setParticipations(saved);
+    updateEvents(() => log);
   }, [updateEvents]);
 
   const recordEvent = useCallback(async (input: {
@@ -152,17 +171,6 @@ export function useGuestTracker(): UseGuestTrackerReturn {
       },
     ]);
   }, [updateEvents]);
-
-  // ── Batched per-tap apply (parity with useTracker) ──────────────────
-  type PendingCommit = {
-    life: number;
-    poison: number;
-    cmdDamage: Map<string, number>;
-    timer: ReturnType<typeof setTimeout> | null;
-    /** Order of the last tap: the newest burst is the one Undo takes back. */
-    order: number;
-  };
-  const pendingRef = useRef<Map<string, PendingCommit>>(new Map());
 
   const tapOrderRef = useRef(0);
 
@@ -332,8 +340,10 @@ export function useGuestTracker(): UseGuestTrackerReturn {
 
   return {
     participations,
+    events,
     isDirty,
     init,
+    restore,
     recordEvent,
     applyLifeChange,
     applyPoisonChange,

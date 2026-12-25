@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
@@ -42,6 +43,8 @@ import i18n, { resolveLanguage } from '../constants/i18n';
 import { useTableNotificationRouting } from '@/hooks/useTableNotificationRouting';
 import { usePushDeviceSync } from '@/hooks/usePushDeviceSync';
 import { TermsGate } from '@/components/legal/TermsGate';
+import { UpdateBar } from '@/components/UpdateBar';
+import { noteTouch } from '@/services/appUpdate';
 import { RecordingLaunchSweep } from '@/components/recording/RecordingLaunchSweep';
 import { GuestProvider, useGuest } from '@/contexts/GuestContext';
 import { GroupProvider } from '@/contexts/GroupContext';
@@ -347,7 +350,7 @@ function AuthGate() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="auth" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="guest" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-      <Stack.Screen name="match/setup" options={{ title: t('match.setup'), presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="match/setup" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="match/casual" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="match/[id]/tracker" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen
@@ -371,7 +374,7 @@ function AuthGate() {
       <Stack.Screen name="table/games" options={{ headerShown: false }} />
       <Stack.Screen name="table/live/[matchId]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="commanders/[id]" options={{ headerShown: false }} />
-      <Stack.Screen name="commanders/index" options={{ title: t('commanders.title') }} />
+      <Stack.Screen name="commanders/index" options={titled(t('commanders.title'))} />
       <Stack.Screen name="stats/matchup" options={{ title: t('stats.viewMatchup') }} />
       {/* ALL-list screens for the redesigned Stats dashboard — render their
           own in-body header (italic-serif title + scope picker), so the
@@ -380,14 +383,37 @@ function AuthGate() {
       <Stack.Screen name="stats/players" options={{ headerShown: false }} />
       <Stack.Screen name="stats/commanders" options={{ headerShown: false }} />
       <Stack.Screen name="stats/leaderboards" options={{ headerShown: false }} />
-      <Stack.Screen name="groups/index" options={{ title: t('groups.title') }} />
+      <Stack.Screen name="groups/index" options={titled(t('groups.title'))} />
       <Stack.Screen name="groups/[id]" options={{ title: t('groups.podDetail') }} />
-      <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
+      <Stack.Screen name="claim" options={titled(t('seat.title'))} />
+      <Stack.Screen name="settings" options={titled(t('settings.title'))} />
       <Stack.Screen name="ai-consent" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="about" options={{ title: t('about.title') }} />
       <Stack.Screen name="report" options={{ title: t('report.title') }} />
     </Stack>
     </GroupProvider>
+  );
+}
+
+/** The native header is these screens' only title. With nothing to go back to (deep link, replace) it offers Home. */
+const titled = (title: string) => ({ navigation }: { navigation: { canGoBack: () => boolean } }) => ({
+  title,
+  ...(navigation.canGoBack() ? null : { headerLeft: () => <HomeButton /> }),
+});
+
+function HomeButton() {
+  const { theme } = useTheme();
+  const { t } = useTranslation();
+  const router = useRouter();
+  return (
+    <Pressable
+      onPress={() => router.replace('/(tabs)')}
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+      accessibilityRole="button"
+      accessibilityLabel={t('common.back')}
+    >
+      <Feather name="arrow-left" size={22} color={theme.colors.text.primary} />
+    </Pressable>
   );
 }
 
@@ -405,27 +431,6 @@ function ThemedStatusBar() {
 
 export default function RootLayout() {
   const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
-
-  // OTA updates — check on launch in release builds.
-  // Lazy dynamic import: the expo-updates native module isn't present in
-  // Expo Go or in a dev client built without it, and a top-level import
-  // would crash the whole module load. No-op when native module is absent.
-  useEffect(() => {
-    if (__DEV__) return;
-    (async () => {
-      try {
-        const Updates = await import('expo-updates');
-        if (!Updates.isEnabled) return;
-        const result = await Updates.checkForUpdateAsync();
-        if (result.isAvailable) {
-          await Updates.fetchUpdateAsync();
-          await Updates.reloadAsync();
-        }
-      } catch {
-        // Native module not linked (Expo Go / bare dev client) — silently skip.
-      }
-    })();
-  }, []);
 
   const [fontsLoaded, fontError] = useFonts({
     // Sans families (bundled; no current theme uses them)
@@ -468,7 +473,7 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }} onLayout={onLayoutRootView}>
+    <GestureHandlerRootView style={{ flex: 1 }} onLayout={onLayoutRootView} onTouchStart={noteTouch}>
       <SafeAreaProvider>
         <ThemeProvider>
           <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
@@ -476,6 +481,7 @@ export default function RootLayout() {
               <AccountPlayerProvider>
                 <ThemedStatusBar />
                 <AuthGate />
+                <UpdateBar />
               </AccountPlayerProvider>
             </GuestProvider>
           </ClerkProvider>

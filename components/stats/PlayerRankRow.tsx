@@ -84,7 +84,7 @@ export function PlayerRankRow({
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={1}>{player.name}</Text>
         <Text style={styles.sub} numberOfLines={1}>
-          {total_matches} matches{topCommanderName ? ` · often ${topCommanderName}` : ''}
+          {t('nights.games', { count: total_matches })}{topCommanderName ? ` · ${t('stats.oftenWith', { name: topCommanderName })}` : ''}
         </Text>
       </View>
 

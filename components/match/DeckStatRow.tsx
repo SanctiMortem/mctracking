@@ -6,6 +6,7 @@
  * HIST-005 (EPIC-04)
  */
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
 import type { Commander, Deck } from '@/db/index';
@@ -23,6 +24,7 @@ interface DeckStatRowProps {
 
 export function DeckStatRow({ deck, commanders, matches, win_rate_pct, onPress }: DeckStatRowProps) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
 
   const isPartner = commanders.length > 1;
   const allColors = Array.from(new Set(commanders.flatMap((c) => c.colorIdentity ?? [])));
@@ -41,7 +43,7 @@ export function DeckStatRow({ deck, commanders, matches, win_rate_pct, onPress }
           <Text style={styles.deckName} numberOfLines={1}>{deck.name}</Text>
           {isPartner && (
             <View style={styles.partnerBadge}>
-              <Text style={styles.partnerText}>Partner</Text>
+              <Text style={styles.partnerText}>{t('deck.partnerBadge')}</Text>
             </View>
           )}
         </View>
@@ -50,7 +52,7 @@ export function DeckStatRow({ deck, commanders, matches, win_rate_pct, onPress }
 
       {/* Right: stats */}
       <View style={styles.stats}>
-        <Text style={styles.matchCount}>{matches}p</Text>
+        <Text style={styles.matchCount}>{t('stats.gamesShort', { n: matches })}</Text>
         <View style={[styles.wrBadge, win_rate_pct !== null && styles.wrBadgeActive]}>
           <Text style={[styles.wrText, win_rate_pct !== null && styles.wrTextActive]}>
             {winRateText}

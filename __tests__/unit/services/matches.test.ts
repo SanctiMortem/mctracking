@@ -864,6 +864,7 @@ describe('isDeckInActiveMatch (integration only)', () => {
 // ─── formatMatchDuration (pure helper — hooks/useMatchResults.ts) ─────────────
 
 import { formatMatchDuration, winConditionLabel } from '@/hooks/useMatchResults';
+import '@/services/i18n';
 
 describe('formatMatchDuration', () => {
   it('returns "–" when endedAt is null', () => {

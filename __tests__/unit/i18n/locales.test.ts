@@ -73,8 +73,6 @@ describe('i18n locale files', () => {
 
   describe('MTG terms — identical in EN and ES (BR-I18N-02)', () => {
     const mtgTermKeys = [
-      'game.commander',
-      'game.commanderDamage',
       'game.lifeTotal',
       'game.poison',
       'game.infect',
@@ -83,16 +81,12 @@ describe('i18n locale files', () => {
       'game.concede',
       'game.partner',
       'game.wubrg',
-      'match.winCondition.commander_damage',
       'match.winCondition.infect',
       'match.winCondition.combo',
       'match.winCondition.mill',
-      'match.winCondition.concede',
-      'match.winCondition.commander_damage_short',
       'match.winCondition.infect_short',
       'match.winCondition.combo_short',
       'match.winCondition.mill_short',
-      'match.winCondition.concede_short',
     ];
 
     it.each(mtgTermKeys)('%s is identical in EN and ES', (key) => {

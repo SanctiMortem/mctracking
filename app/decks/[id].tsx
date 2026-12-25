@@ -72,7 +72,7 @@ function CommanderCard({
         <Text style={styles.commanderName} numberOfLines={1}>{name}</Text>
         {isPartner && (
           <View style={styles.partnerBadge}>
-            <Text style={styles.partnerBadgeText}>Partner</Text>
+            <Text style={styles.partnerBadgeText}>{t('deck.partnerBadge')}</Text>
           </View>
         )}
       </View>
@@ -129,7 +129,7 @@ export default function DeckDetailScreen() {
     return (
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.center}>
-          <Text style={styles.errorText}>{error ?? t('deck.nameRequired')}</Text>
+          <Text style={styles.errorText}>{error ?? t('errors.notFound')}</Text>
           <TouchableOpacity onPress={() => router.back()}>
             <Text style={styles.linkText}>{t('common.back')}</Text>
           </TouchableOpacity>
@@ -314,7 +314,7 @@ export default function DeckDetailScreen() {
                   <View style={styles.matchupInfo}>
                     <Text style={styles.matchupDeckName} numberOfLines={1}>{m.deck.name}</Text>
                     <Text style={styles.matchupMeta}>
-                      {m.wins}–{m.matches - m.wins} · {m.matches}p
+                      {m.wins}–{m.matches - m.wins} · {t('stats.gamesShort', { n: m.matches })}
                     </Text>
                   </View>
                   <View style={[styles.wrBadge, styles.wrBadgeWin]}>
@@ -344,7 +344,7 @@ export default function DeckDetailScreen() {
                   <View style={styles.matchupInfo}>
                     <Text style={styles.matchupDeckName} numberOfLines={1}>{m.deck.name}</Text>
                     <Text style={styles.matchupMeta}>
-                      {m.wins}–{m.matches - m.wins} · {m.matches}p
+                      {m.wins}–{m.matches - m.wins} · {t('stats.gamesShort', { n: m.matches })}
                     </Text>
                   </View>
                   <View style={[styles.wrBadge, styles.wrBadgeLose]}>
@@ -385,7 +385,7 @@ export default function DeckDetailScreen() {
                     <Text style={styles.playerName} numberOfLines={1}>
                       {pu.player.name}
                     </Text>
-                    <Text style={styles.playerMatches}>{pu.matches}p</Text>
+                    <Text style={styles.playerMatches}>{t('stats.gamesShort', { n: pu.matches })}</Text>
                     <View style={[styles.wrBadge, pu.win_rate_pct !== null && styles.wrBadgeActive]}>
                       <Text style={[styles.wrText, pu.win_rate_pct !== null && styles.wrTextActive]}>
                         {wr}

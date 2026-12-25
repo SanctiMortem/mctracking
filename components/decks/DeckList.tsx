@@ -2,8 +2,8 @@
  * DeckList — Simple FlatList of decks with commander + color identity display.
  * DATA-007 (EPIC-01)
  */
+import { useState } from 'react';
 import {
-  Alert,
   FlatList,
   Image,
   Pressable,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import type { DeckWithCommanders } from '@/services/decks';
@@ -21,6 +22,8 @@ import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
 import { imageSource } from '@/components/ui/imageSource';
+
+import { DeckMenu } from './DeckMenu';
 
 interface DeckListProps {
   decks: DeckWithCommanders[];
@@ -35,48 +38,18 @@ function DeckRow({
   deck,
   onTap,
   onEdit,
-  onDelete,
-  onArchiveToggle,
+  onMore,
 }: {
   deck: DeckWithCommanders;
   onTap: () => void;
   onEdit: () => void;
-  onDelete: () => void;
-  onArchiveToggle?: () => void;
+  onMore: () => void;
 }) {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
 
   const isArchived = !!deck.archivedAt;
-
-  function confirmDelete() {
-    Alert.alert(
-      t('deck.removeDeckTitle'),
-      t('deck.removeDeckMessage', { name: deck.name }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('common.remove'), style: 'destructive', onPress: onDelete },
-      ],
-    );
-  }
-
-  function confirmArchiveToggle() {
-    if (!onArchiveToggle) return;
-    Alert.alert(
-      isArchived ? t('deck.unarchiveDeckTitle') : t('deck.archiveDeckTitle'),
-      isArchived
-        ? t('deck.unarchiveDeckMessage', { name: deck.name })
-        : t('deck.archiveDeckMessage', { name: deck.name }),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: isArchived ? t('deck.unarchive') : t('deck.archive'),
-          onPress: onArchiveToggle,
-        },
-      ],
-    );
-  }
 
   const hasPartner = !!deck.commander2;
   const allColors = hasPartner
@@ -126,22 +99,16 @@ function DeckRow({
       </View>
 
       <View style={styles.rowActions}>
-        <Pressable onPress={onEdit} style={styles.actionBtn} accessibilityLabel={`${t('common.edit')} ${deck.name}`}>
+        <Pressable onPress={onEdit} style={styles.actionBtn} accessibilityRole="button" accessibilityLabel={`${t('common.edit')} ${deck.name}`}>
           <Text style={styles.actionEdit}>{t('common.edit')}</Text>
         </Pressable>
-        {onArchiveToggle && (
-          <Pressable
-            onPress={confirmArchiveToggle}
-            style={styles.actionBtn}
-            accessibilityLabel={`${isArchived ? t('deck.unarchive') : t('deck.archive')} ${deck.name}`}
-          >
-            <Text style={styles.actionArchive}>
-              {isArchived ? t('deck.unarchive') : t('deck.archive')}
-            </Text>
-          </Pressable>
-        )}
-        <Pressable onPress={confirmDelete} style={styles.actionBtn} accessibilityLabel={`${t('common.remove')} ${deck.name}`}>
-          <Text style={styles.actionDelete}>{t('common.remove')}</Text>
+        <Pressable
+          onPress={onMore}
+          style={styles.moreBtn}
+          accessibilityRole="button"
+          accessibilityLabel={t('quickFixes.moreFor', { name: deck.name })}
+        >
+          <Feather name="more-horizontal" size={20} color={theme.colors.text.secondary} />
         </Pressable>
       </View>
     </Pressable>
@@ -168,28 +135,39 @@ export function DeckList({ decks, onTap, onEdit, onDelete, onArchiveToggle, show
   const styles = useThemedStyles(createStyles);
 
   const { contentMaxWidth } = useResponsive();
+  const [menuDeck, setMenuDeck] = useState<DeckWithCommanders | null>(null);
 
   return (
-    <FlatList
-      data={decks}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item }) => (
-        <DeckRow
-          deck={item}
-          onTap={() => onTap(item)}
-          onEdit={() => onEdit(item)}
-          onDelete={() => onDelete(item)}
-          onArchiveToggle={onArchiveToggle ? () => onArchiveToggle(item) : undefined}
+    <>
+      <FlatList
+        data={decks}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <DeckRow
+            deck={item}
+            onTap={() => onTap(item)}
+            onEdit={() => onEdit(item)}
+            onMore={() => setMenuDeck(item)}
+          />
+        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListEmptyComponent={<EmptyState archived={showArchivedEmpty} />}
+        contentContainerStyle={[
+          decks.length === 0 ? styles.emptyContainer : undefined,
+          contentMaxWidth ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as unknown as number } : undefined,
+        ]}
+        keyboardShouldPersistTaps="handled"
+      />
+      {menuDeck && (
+        <DeckMenu
+          key={menuDeck.id}
+          deck={menuDeck}
+          onClose={() => setMenuDeck(null)}
+          onDelete={() => onDelete(menuDeck)}
+          onArchiveToggle={onArchiveToggle ? () => onArchiveToggle(menuDeck) : undefined}
         />
       )}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
-      ListEmptyComponent={<EmptyState archived={showArchivedEmpty} />}
-      contentContainerStyle={[
-        decks.length === 0 ? styles.emptyContainer : undefined,
-        contentMaxWidth ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as unknown as number } : undefined,
-      ]}
-      keyboardShouldPersistTaps="handled"
-    />
+    </>
   );
 }
 
@@ -222,7 +200,7 @@ const createStyles = (t: AppTheme) => ({
   thumbFallback: {
     backgroundColor: t.colors.border.subtle,
   },
-  rowInfo: { flex: 1, gap: spacing[1] },
+  rowInfo: { flex: 1, minWidth: 0, gap: spacing[1] },
   deckNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -256,20 +234,11 @@ const createStyles = (t: AppTheme) => ({
     color: t.colors.text.secondary,
     fontSize: t.typography.size['body-sm'],
   },
-  rowActions: { flexDirection: 'row', gap: spacing[3] },
-  actionBtn: { padding: spacing[2] },
+  rowActions: { flexDirection: 'row', alignItems: 'center' },
+  actionBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  moreBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   actionEdit: {
     color: t.colors.text.link,
-    fontSize: t.typography.size['body-sm'],
-    fontWeight: t.typography.weight.medium,
-  },
-  actionArchive: {
-    color: t.colors.text.secondary,
-    fontSize: t.typography.size['body-sm'],
-    fontWeight: t.typography.weight.medium,
-  },
-  actionDelete: {
-    color: t.colors.status.error,
     fontSize: t.typography.size['body-sm'],
     fontWeight: t.typography.weight.medium,
   },

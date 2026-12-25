@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -28,11 +29,13 @@ import {
 } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
+import { errorText } from '@/services/errorText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { DeckWithCommanders } from '@/services/decks';
 import { findCommander, type ScryfallCommander } from '@/services/scryfall';
 import { useScryfallAutocomplete } from '@/hooks/useScryfallAutocomplete';
+import { ConfirmPanel } from '@/components/ui/ConfirmPanel';
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -40,16 +43,21 @@ import type { AppTheme } from '@/styles/themes/types';
 import { useTheme } from '@/contexts/ThemeContext';
 import { imageSource } from '@/components/ui/imageSource';
 
+import { deckFormChanged, EMPTY_DECK_FORM, type DeckFormValues } from './deckFormChanges';
+
 // ─── Scryfall autocomplete input ──────────────────────────────────────────────
 
 interface CommanderPickerProps {
   label: string;
   selected: ScryfallCommander | null;
   onSelect: (c: ScryfallCommander | null) => void;
+  /** What is typed in the field, picked or not. */
+  onType: (text: string) => void;
   placeholder: string;
 }
 
-function CommanderPicker({ label, selected, onSelect, placeholder }: CommanderPickerProps) {
+function CommanderPicker({ label, selected, onSelect, onType, placeholder }: CommanderPickerProps) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
   const pickerStyles = useThemedStyles(createPickerStyles);
@@ -66,9 +74,10 @@ function CommanderPicker({ label, selected, onSelect, placeholder }: CommanderPi
 
   const onChangeText = useCallback((v: string) => {
     setQuery(v);
+    onType(v);
     // Clear the selected commander as soon as the user edits the text away
     if (selected && v !== selected.name) onSelect(null);
-  }, [selected, onSelect]);
+  }, [selected, onSelect, onType]);
 
   const pickSuggestion = useCallback(async (name: string) => {
     setResolving(true);
@@ -77,7 +86,7 @@ function CommanderPicker({ label, selected, onSelect, placeholder }: CommanderPi
     try {
       const card = await findCommander(name);
       if (!card) {
-        Alert.alert('Not a commander', `${name} is not a legal commander.`);
+        Alert.alert(t('deck.notCommanderTitle'), t('deck.notCommanderBody', { name }));
         onSelect(null);
         return;
       }
@@ -85,7 +94,7 @@ function CommanderPicker({ label, selected, onSelect, placeholder }: CommanderPi
     } finally {
       setResolving(false);
     }
-  }, [onSelect]);
+  }, [onSelect, t]);
 
   const showDropdown = focused && query.trim().length >= 2 && !selected;
 
@@ -115,7 +124,7 @@ function CommanderPicker({ label, selected, onSelect, placeholder }: CommanderPi
             </View>
           )}
           {!loading && suggestions.length === 0 && (
-            <Text style={pickerStyles.dropdownEmpty}>No matches</Text>
+            <Text style={pickerStyles.dropdownEmpty}>{t('deck.noCardMatches')}</Text>
           )}
           <ScrollView keyboardShouldPersistTaps="always" style={{ maxHeight: 220 }}>
             {suggestions.map((name) => (
@@ -156,7 +165,7 @@ function CommanderPicker({ label, selected, onSelect, placeholder }: CommanderPi
       {resolving && (
         <View style={pickerStyles.resolvingRow}>
           <ActivityIndicator color={theme.colors.accent.primary} size="small" />
-          <Text style={pickerStyles.resolvingText}>Loading card…</Text>
+          <Text style={pickerStyles.resolvingText}>{t('deck.loadingCard')}</Text>
         </View>
       )}
     </View>
@@ -291,11 +300,19 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
   // Partner toggle
   const [hasPartner, setHasPartner] = useState(false);
 
+  // Commander text typed but not picked yet: only asked about when closing.
+  const [cmd1Text, setCmd1Text] = useState('');
+  const [cmd2Text, setCmd2Text] = useState('');
+
   const [saving, setSaving] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
 
   // Hydrate when opening the form (editing or creating)
   useEffect(() => {
     if (!visible) return;
+    setAskDiscard(false);
+    setCmd1Text('');
+    setCmd2Text('');
     if (deck) {
       setDeckName(deck.name);
       setDescription(deck.description ?? '');
@@ -320,17 +337,43 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
     }
   }, [deck, visible]);
 
+  /** Outside tap, Cancel and Android back: ask first when something would be lost. */
+  function requestClose() {
+    if (saving) return;
+    if (askDiscard) {
+      setAskDiscard(false);
+      return;
+    }
+    const now: DeckFormValues = {
+      name: deckName,
+      description,
+      moxfieldUrl,
+      decklist: decklistText,
+      commander: cmd1?.id ?? null,
+      partner: cmd2?.id ?? null,
+      hasPartner,
+      commanderText: cmd1 ? '' : cmd1Text,
+      partnerText: cmd2 || !hasPartner ? '' : cmd2Text,
+    };
+    if (!deckFormChanged(now, deck ? deckValues(deck) : EMPTY_DECK_FORM)) {
+      onClose();
+      return;
+    }
+    Keyboard.dismiss();
+    setAskDiscard(true);
+  }
+
   async function handleSave() {
     if (!deckName.trim()) {
       Alert.alert(t('deck.nameRequired'), t('deck.nameRequiredMessage'));
       return;
     }
     if (!cmd1) {
-      Alert.alert(t('common.error'), 'Select a commander from the search results.');
+      Alert.alert(t('common.error'), t('deck.pickCommander'));
       return;
     }
     if (hasPartner && !cmd2) {
-      Alert.alert(t('common.error'), 'Select a partner commander from the search results.');
+      Alert.alert(t('common.error'), t('deck.pickPartner'));
       return;
     }
 
@@ -372,8 +415,7 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
       });
       onClose();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : t('common.error');
-      Alert.alert(t('common.error'), msg);
+      Alert.alert(t('common.error'), errorText(e, t));
     } finally {
       setSaving(false);
     }
@@ -383,8 +425,8 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
   const partnerHint = useMemo(() => cmd1?.hasPartner ?? false, [cmd1]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={requestClose} statusBarTranslucent>
+      <Pressable style={styles.backdrop} onPress={requestClose} testID="deck-form-backdrop" />
       <KeyboardAvoidingView
         behavior="padding"
         style={styles.sheet}
@@ -394,7 +436,7 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
 
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* Deck Name */}
-          <Text style={styles.label}>{t('deck.deckName', { defaultValue: 'Deck Name' })}</Text>
+          <Text style={styles.label}>{t('deck.deckName')}</Text>
           <TextInput
             style={styles.input}
             value={deckName}
@@ -412,22 +454,26 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
               setCmd1(c);
               if (c && !deckName.trim()) setDeckName(c.name);
             }}
-            placeholder="e.g. Atraxa, Praetors' Voice"
+            onType={setCmd1Text}
+            placeholder={t('commanders.namePlaceholder')}
           />
 
           {/* Partner toggle */}
           <View style={styles.partnerRow}>
             <Text style={styles.partnerLabel}>
-              Partner Commander
+              {t('deck.partnerCommander')}
               {partnerHint && !hasPartner && (
-                <Text style={{ color: theme.colors.accent.primary }}>  ·  has Partner</Text>
+                <Text style={{ color: theme.colors.accent.primary }}>  ·  {t('deck.hasPartner')}</Text>
               )}
             </Text>
             <Switch
               value={hasPartner}
               onValueChange={(v) => {
                 setHasPartner(v);
-                if (!v) setCmd2(null);
+                if (!v) {
+                  setCmd2(null);
+                  setCmd2Text('');
+                }
               }}
               trackColor={{ false: theme.colors.border.strong, true: theme.colors.accent.primary + '88' }}
               thumbColor={hasPartner ? theme.colors.accent.primary : theme.colors.text.muted}
@@ -437,10 +483,11 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
           {/* Partner Commander */}
           {hasPartner && (
             <CommanderPicker
-              label="Partner Commander"
+              label={t('deck.partnerCommander')}
               selected={cmd2}
               onSelect={setCmd2}
-              placeholder="e.g. Thrasios, Triton Hero"
+              onType={setCmd2Text}
+              placeholder={t('deck.partnerPlaceholder')}
             />
           )}
 
@@ -501,7 +548,7 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
 
         {/* Actions */}
         <View style={[styles.actions, { marginBottom: actionsBottomGap }]}>
-          <Pressable style={styles.btnCancel} onPress={onClose}>
+          <Pressable style={styles.btnCancel} onPress={requestClose}>
             <Text style={styles.btnCancelText}>{t('common.cancel')}</Text>
           </Pressable>
           <Pressable
@@ -519,6 +566,17 @@ export function DeckForm({ visible, deck, onSave, onClose, onCreateCommander }: 
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+      {askDiscard && (
+        <ConfirmPanel
+          title={t(deck ? 'quickFixes.discardChangesTitle' : 'quickFixes.discardDeckTitle')}
+          message={t('quickFixes.discardBody')}
+          cancelLabel={t('quickFixes.keepEditing')}
+          confirmLabel={t('quickFixes.discard')}
+          destructive
+          onCancel={() => setAskDiscard(false)}
+          onConfirm={onClose}
+        />
+      )}
     </Modal>
   );
 }
@@ -531,6 +589,19 @@ function commanderToScryfall(c: { id: string; scryfallId: string | null; name: s
     colorIdentity: c.colorIdentity ?? [],
     artCrop: c.artCrop,
     hasPartner: c.isPartner,
+  };
+}
+
+/** The form as it opens for this deck, to tell what changed. */
+function deckValues(deck: DeckWithCommanders): DeckFormValues {
+  return {
+    ...EMPTY_DECK_FORM,
+    name: deck.name,
+    description: deck.description ?? '',
+    moxfieldUrl: deck.moxfieldUrl ?? '',
+    commander: commanderToScryfall(deck.commander).id,
+    partner: deck.commander2 ? commanderToScryfall(deck.commander2).id : null,
+    hasPartner: !!deck.commander2,
   };
 }
 

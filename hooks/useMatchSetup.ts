@@ -9,8 +9,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { Match, Participation } from '@/db/index';
 import type { Prefill } from '@/services/quickSetup';
 import type { MatchLayout } from '@/db/schema';
@@ -268,14 +270,7 @@ export function useMatchSetup(
         token ?? undefined,
       );
     } catch (e) {
-      const err = e as Error & { code?: string };
-      if (err.code === 'DECK_IN_ACTIVE_MATCH') {
-        setApiError('One of the selected decks is already in an active match.');
-      } else if (err.code === 'DECK_DUPLICATE') {
-        setApiError('Each deck can only be used once per match.');
-      } else {
-        setApiError(err.message ?? 'Failed to create match. Please try again.');
-      }
+      setApiError(errorText(e, i18n.t, { fallback: i18n.t('errors.startMatch') }));
       return null;
     } finally {
       setIsSubmitting(false);

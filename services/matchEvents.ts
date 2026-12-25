@@ -158,6 +158,45 @@ export async function recordEvent(input: RecordEventInput): Promise<RecordEventR
 }
 
 // ─────────────────────────────────────────────
+// revivePlayer
+// ─────────────────────────────────────────────
+
+/**
+ * A dead player is back in the game: their death no longer counts, and the log
+ * says so (services/comeback.ts). The log line is written last, so a retry of a
+ * request that got half way finishes it, and one of a finished request does nothing.
+ */
+export async function revivePlayer(
+  input: Pick<RecordEventInput, 'matchId' | 'participationId'> & { debounceGroupId: string },
+): Promise<RecordEventResult> {
+  const { matchId, participationId, debounceGroupId } = input;
+  const [match] = await db
+    .select({ status: matches.status })
+    .from(matches)
+    .where(eq(matches.id, matchId))
+    .limit(1);
+  if (!match) return { notFound: true };
+  if (match.status !== 'in_progress') return { notInProgress: true };
+
+  const [existing] = await findGroupEvents(matchId, debounceGroupId);
+  if (existing) return { data: existing };
+
+  const deaths = await db
+    .select({ id: matchEventsCore.id })
+    .from(matchEventsCore)
+    .where(
+      and(
+        eq(matchEventsCore.matchId, matchId),
+        eq(matchEventsCore.participationId, participationId),
+        eq(matchEventsCore.eventType, 'player_died'),
+        eq(matchEventsCore.isUndone, false),
+      ),
+    );
+  if (deaths.length > 0) await undoEvents(matchId, deaths.map((d) => d.id));
+  return recordEvent({ matchId, participationId, eventType: 'life_change', delta: 0, debounceGroupId });
+}
+
+// ─────────────────────────────────────────────
 // Counter snapshot updates
 // ─────────────────────────────────────────────
 

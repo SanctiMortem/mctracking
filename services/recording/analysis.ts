@@ -160,6 +160,7 @@ function describeEvent(e: RecapInput['events'][number]): string {
   const n = Math.abs(e.delta);
   switch (e.type) {
     case 'life_change':
+      if (e.delta === 0) return `${e.player} comes back into the game after being eliminated`;
       return `${e.player} ${sign}${n} life`;
     case 'poison_change':
       return `${e.player} ${sign}${n} poison`;

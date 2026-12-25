@@ -6,7 +6,7 @@ jest.mock('@/services/groups', () => ({ getMembership: jest.fn() }));
 jest.mock('@/services/tables', () => ({ createTableGame: jest.fn(), listOpenTables: jest.fn(async () => []), listPodTables: jest.fn(async () => []) }));
 jest.mock('@/services/api', () => ({ apiFetch: jest.fn() }));
 jest.mock('@/services/labs/aiKeys', () => ({ isVirtualTableEnabled: jest.fn() }));
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }) }));
 jest.mock('@clerk/clerk-expo', () => ({ useAuth: () => ({ getToken: jest.fn(async () => 'tok') }) }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));

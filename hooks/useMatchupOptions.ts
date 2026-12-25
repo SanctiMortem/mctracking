@@ -9,8 +9,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { Commander, Deck, Player } from '@/db/index';
 
 export type MatchupOptions = {
@@ -51,7 +53,7 @@ export function useMatchupOptions(scopeGroupId: string | null) {
       );
       setData(res.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load matchup options.');
+      setError(errorText(e, i18n.t));
       setData(EMPTY);
     } finally {
       setLoading(false);

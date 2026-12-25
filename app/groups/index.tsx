@@ -20,6 +20,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTranslation } from 'react-i18next';
+import { errorText } from '@/services/errorText';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { InviteSheet, type InvitePod } from '@/components/pod/InviteSheet';
@@ -87,7 +88,7 @@ export default function GroupsScreen() {
       // Show invite link for the newly created group
       setInvitePod({ id: entry.group.id, name: entry.group.name });
     } catch (e: unknown) {
-      Alert.alert(t('common.error'), e instanceof Error ? e.message : t('groups.createError'));
+      Alert.alert(t('common.error'), errorText(e, t, { fallback: t('groups.createError') }));
     } finally {
       setCreating(false);
     }
@@ -105,16 +106,7 @@ export default function GroupsScreen() {
       setJoinVisible(false);
       setJoinCode('');
     } catch (e: unknown) {
-      const code = (e as { code?: string }).code;
-      if (code === 'GROUP_INVITE_EXPIRED') {
-        setJoinError(t('groups.inviteExpired'));
-      } else if (code === 'ALREADY_A_MEMBER') {
-        setJoinError(t('groups.alreadyMember'));
-      } else if (code === 'NOT_FOUND') {
-        setJoinError(t('groups.inviteNotFound'));
-      } else {
-        setJoinError(e instanceof Error ? e.message : t('groups.joinError'));
-      }
+      setJoinError(errorText(e, t, { fallback: t('groups.joinError'), notFound: t('groups.inviteNotFound') }));
     } finally {
       setJoining(false);
     }
@@ -142,10 +134,9 @@ export default function GroupsScreen() {
   // ─────────────────────────────────────────────
 
   return (
-    <SafeAreaView style={styles.safe}>
-      {/* Header */}
+    <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
+      {/* Actions — the title is the native header's */}
       <View style={styles.header}>
-        <Text style={styles.title}>{t('groups.title')}</Text>
         <View style={styles.headerActions}>
           <Pressable accessibilityRole="button" style={styles.btnSecondary} onPress={() => setJoinVisible(true)} accessibilityLabel={t('groups.joinGroupLabel')}>
             <Text style={styles.btnSecondaryText}>{t('groups.join')}</Text>
@@ -217,7 +208,7 @@ export default function GroupsScreen() {
             style={styles.input}
             value={groupName}
             onChangeText={setGroupName}
-            placeholder="e.g. MTG Martes"
+            placeholder={t('groups.namePlaceholder')}
             placeholderTextColor={theme.colors.text.muted}
             autoFocus
             maxLength={100}
@@ -254,7 +245,7 @@ export default function GroupsScreen() {
             style={[styles.input, joinError ? styles.inputError : undefined]}
             value={joinCode}
             onChangeText={(v) => { setJoinCode(v); setJoinError(null); }}
-            placeholder="e.g. aB3xYz12"
+            placeholder={t('groups.codePlaceholder')}
             placeholderTextColor={theme.colors.text.muted}
             autoCapitalize="none"
             autoCorrect={false}
@@ -340,16 +331,11 @@ const createStyles = (t: AppTheme) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: spacing[4],
-    paddingVertical: spacing[4],
+    paddingVertical: spacing[2],
     borderBottomWidth: 1,
     borderBottomColor: t.colors.border.subtle,
-  },
-  title: {
-    color: t.colors.text.primary,
-    fontSize: t.typography.size['heading-lg'],
-    fontWeight: t.typography.weight.bold,
   },
   headerActions: { flexDirection: 'row', gap: spacing[2] },
 

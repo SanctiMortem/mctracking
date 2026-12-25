@@ -38,7 +38,7 @@ export function PodTableGames({ groupId }: { groupId: string }) {
 function PodTableGamesList({ groupId }: { groupId: string }) {
   const { theme } = useTheme();
   const styles = useThemedStyles(createStyles);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { getToken } = useAuth();
   // Clerk's getToken identity is unstable — hold it in a ref, never in deps.
@@ -89,7 +89,7 @@ function PodTableGamesList({ groupId }: { groupId: string }) {
           <Text style={styles.rowTitle} numberOfLines={1}>{tbl.seats.map((s) => s.name).join(' · ')}</Text>
           {turnLine(tbl)}
           <Text style={styles.rowSub} numberOfLines={1}>
-            {tbl.seats.map((s) => s.deckName).join(' · ')} · {new Date(tbl.endedAt ?? tbl.createdAt).toLocaleDateString()}
+            {tbl.seats.map((s) => s.deckName).join(' · ')} · {new Date(tbl.endedAt ?? tbl.createdAt).toLocaleDateString(i18n.language)}
           </Text>
         </View>
         {canOpen ? (

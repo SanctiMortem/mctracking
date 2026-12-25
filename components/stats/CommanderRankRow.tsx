@@ -7,6 +7,7 @@
  */
 import { useGoldHalo } from '@/components/ui/GoldFinish';
 import { Image, Pressable, View, Text } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { ManaIdentityRow } from '@/components/ui/ManaSymbol';
 import type { Commander } from '@/db/index';
@@ -25,6 +26,7 @@ interface CommanderRankRowProps {
 
 export function CommanderRankRow({ rank, commander, matches, win_rate_pct, onPress }: CommanderRankRowProps) {
   const styles = useThemedStyles(createStyles);
+  const { t } = useTranslation();
 
   const isPodium = rank >= 1 && rank <= 3;
   // Labs Gold shine, Feathered: a faint glow on the podium's gold ring (stronger on #1).
@@ -57,7 +59,7 @@ export function CommanderRankRow({ rank, commander, matches, win_rate_pct, onPre
       </View>
       <View style={styles.stats}>
         <Text style={[styles.wr, isPodium && styles.wrPodium]}>{winRateText}</Text>
-        <Text style={styles.matches}>{matches} m</Text>
+        <Text style={styles.matches}>{t('stats.gamesShort', { n: matches })}</Text>
       </View>
     </Pressable>
   );

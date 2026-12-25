@@ -2,6 +2,8 @@
  * undoLabel — what the next press of Undo takes back, in a few words: "Ana −7", "Ana: turn".
  * Pure; the words come from the caller's `t`.
  */
+import { isComeback } from '@/services/comeback';
+
 export type UndoPreviewEvent = {
   participationId: string;
   eventType: string;
@@ -23,6 +25,7 @@ export function undoLabel(
   const { t } = names;
   const name = names.player(events[0].participationId) ?? '?';
   if (events.some((e) => e.eventType === 'player_died')) return t('trackerPlus.undoDeath', { name });
+  if (events.every(isComeback)) return t('trackerPlus.undoComeback', { name });
   if (events.some((e) => e.eventType === 'turn_passed')) return t('trackerPlus.undoTurn', { name });
 
   // Commander damage already lowers life, so the life figure holds both.

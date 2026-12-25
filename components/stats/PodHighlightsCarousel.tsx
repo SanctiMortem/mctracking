@@ -10,7 +10,8 @@
  * line, and the dot row that sits below the frame.
  *
  * UX:
- *  - 6 s auto-advance, loops, no pause.
+ *  - 6 s auto-advance, loops. Stops for good at the first touch, and never
+ *    runs with Reduce Motion on.
  *  - Native FlatList horizontal paging for swipe.
  *  - Dots below the frame (small enough to read clean even at ~13 slides).
  *  - Compact "n / total" tag aligned with the value row, inside the frame.
@@ -27,6 +28,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { HighlightMedallion } from '@/components/stats/HighlightMedallion';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useResponsive } from '@/hooks/useResponsive';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -99,6 +101,9 @@ export function PodHighlightsCarousel({ data, loading }: Props) {
   const listRef = useRef<FlatList<Highlight>>(null);
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
+  const reduceMotion = useReduceMotion();
+  const [touched, setTouched] = useState(false);
+  const stopTurning = () => setTouched(true);
 
   const slides = useMemo<Highlight[]>(() => {
     if (!data) return [];
@@ -276,9 +281,9 @@ export function PodHighlightsCarousel({ data, loading }: Props) {
     return out;
   }, [data, t]);
 
-  // Auto-rotate — unconditional.
+  // Auto-rotate until touched.
   useEffect(() => {
-    if (slides.length <= 1 || width === 0) return;
+    if (touched || reduceMotion || slides.length <= 1 || width === 0) return;
     const id = setInterval(() => {
       setIndex((prev) => {
         const next = (prev + 1) % slides.length;
@@ -287,7 +292,7 @@ export function PodHighlightsCarousel({ data, loading }: Props) {
       });
     }, ROTATE_INTERVAL_MS);
     return () => clearInterval(id);
-  }, [slides.length, width]);
+  }, [slides.length, width, touched, reduceMotion]);
 
   // Snap to a valid index if the slide set shrinks.
   useEffect(() => {
@@ -320,6 +325,9 @@ export function PodHighlightsCarousel({ data, loading }: Props) {
 
   return (
     <View
+      testID="highlights-carousel"
+      onTouchStart={stopTurning}
+      onPointerDown={stopTurning}
       style={[
         styles.outer,
         contentMaxWidth ? { maxWidth: contentMaxWidth, alignSelf: 'center' as const, width: '100%' as unknown as number } : undefined,
@@ -336,6 +344,7 @@ export function PodHighlightsCarousel({ data, loading }: Props) {
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          onScrollBeginDrag={stopTurning}
           onMomentumScrollEnd={handleScrollEnd}
           decelerationRate="fast"
           renderItem={({ item, index: i }) => (
@@ -533,19 +542,22 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.bold,
     lineHeight: 48,
     flexShrink: 1,
+    minWidth: 40,
   },
   valueUnit: {
+    flexShrink: 1000, // a long unit gives way before the value does
     color: t.colors.accent.primary,
     fontSize: 14,
     fontFamily: t.typography.fontFamily.headline,
     fontWeight: t.typography.weight.semibold,
-    letterSpacing: 1.6,
+    letterSpacing: 0.8,
     textTransform: 'uppercase' as const,
   },
   spacer: {
     flex: 1,
   },
   positionText: {
+    flexShrink: 0,
     color: t.colors.text.muted,
     fontSize: 12,
     fontVariant: ['tabular-nums'] as const,

@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
+import { errorText } from '@/services/errorText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Commander } from '@/db/index';
@@ -73,8 +74,7 @@ export function CommanderForm({ visible, commander, onSave, onClose }: Commander
       await onSave({ name: name.trim(), is_partner: isPartner });
       onClose();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : t('common.error');
-      Alert.alert(t('common.error'), msg);
+      Alert.alert(t('common.error'), errorText(e, t));
     } finally {
       setSaving(false);
     }

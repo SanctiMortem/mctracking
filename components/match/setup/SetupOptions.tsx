@@ -5,10 +5,10 @@ import { Feather } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 
 import { LayoutPreview } from '@/components/match/LayoutPreview';
+import { LifePicker } from '@/components/match/LifePicker';
 import { RecordSetupToggle } from '@/components/recording/RecordSetupToggle';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { lifeOptions } from '@/services/quickSetup';
 import { spacing } from '@/styles/tokens';
 import type { AppTheme } from '@/styles/themes/types';
 
@@ -72,12 +72,7 @@ export function SetupOptions({ form }: { form: ReturnType<typeof useQuickSetup> 
         <View style={styles.body}>
           <View>
             <Text style={styles.label}>{t('match.startingLifeSection')}</Text>
-            {chips(
-              t('match.startingLifeSection'),
-              lifeOptions(form.life).map((value) => ({ value, text: String(value) })),
-              form.life,
-              form.setLife,
-            )}
+            <LifePicker value={form.life} onChange={form.setLife} />
           </View>
           <View>
             <Text style={styles.label}>{t('match.turnTimersSection')}</Text>

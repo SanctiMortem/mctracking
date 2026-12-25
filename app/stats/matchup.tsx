@@ -22,6 +22,7 @@ import { useGroups } from '@/hooks/useGroups';
 import { useMatchupOptions } from '@/hooks/useMatchupOptions';
 import { useMatchupStats } from '@/hooks/useMatchupStats';
 import { useMatchupV2, useNewStatsEnabled } from '@/hooks/useStatsV2';
+import { LoadError } from '@/components/ui/LoadError';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
@@ -101,7 +102,7 @@ export default function MatchupStatsScreen() {
   const [scopeGroupId, setScopeGroupId] = useState<string | null>(null);
 
   const { groups } = useGroups();
-  const { data: optionsData } = useMatchupOptions(scopeGroupId);
+  const { data: optionsData, error: optionsError, refresh: refreshOptions } = useMatchupOptions(scopeGroupId);
   const { players, decks, commanders } = optionsData;
 
   const scopeOptions: Array<{ id: string | null; label: string }> = [
@@ -152,7 +153,7 @@ export default function MatchupStatsScreen() {
   const entityAName = entityAId ? (options.find((o) => o.id === entityAId)?.label ?? null) : null;
   const entityBName = entityBId ? (options.find((o) => o.id === entityBId)?.label ?? null) : null;
 
-  const { data: matchupData, loading: matchupLoading } = useMatchupStats(
+  const { data: matchupData, loading: matchupLoading, error: matchupError, refresh: refreshMatchup } = useMatchupStats(
     entityType,
     entityAId,
     entityBId,
@@ -222,29 +223,36 @@ export default function MatchupStatsScreen() {
           />
         </View>
 
-        {/* Entity A selector */}
-        <View style={styles.section}>
-          <Text style={styles.label}>{t('stats.entityA')}</Text>
-          <EntitySelector
-            entities={options}
-            selected={entityAId}
-            onSelect={setEntityAId}
-            placeholder={t('stats.noOptions')}
-            searchPlaceholder={t('stats.searchPlaceholder')}
-          />
-        </View>
+        {/* A failed load is not "nothing to choose from". */}
+        {optionsError ? (
+          <LoadError onRetry={refreshOptions} />
+        ) : (
+          <>
+            {/* Entity A selector */}
+            <View style={styles.section}>
+              <Text style={styles.label}>{t('stats.entityA')}</Text>
+              <EntitySelector
+                entities={options}
+                selected={entityAId}
+                onSelect={setEntityAId}
+                placeholder={t('stats.noOptions')}
+                searchPlaceholder={t('stats.searchPlaceholder')}
+              />
+            </View>
 
-        {/* Entity B selector */}
-        <View style={styles.section}>
-          <Text style={styles.label}>{t('stats.entityB')}</Text>
-          <EntitySelector
-            entities={options.filter((o) => o.id !== entityAId)}
-            selected={entityBId}
-            onSelect={setEntityBId}
-            placeholder={t('stats.noOptions')}
-            searchPlaceholder={t('stats.searchPlaceholder')}
-          />
-        </View>
+            {/* Entity B selector */}
+            <View style={styles.section}>
+              <Text style={styles.label}>{t('stats.entityB')}</Text>
+              <EntitySelector
+                entities={options.filter((o) => o.id !== entityAId)}
+                selected={entityBId}
+                onSelect={setEntityBId}
+                placeholder={t('stats.noOptions')}
+                searchPlaceholder={t('stats.searchPlaceholder')}
+              />
+            </View>
+          </>
+        )}
 
         {/* Scope toggle */}
         <View style={styles.section}>
@@ -257,13 +265,17 @@ export default function MatchupStatsScreen() {
         </View>
 
         {/* Result card */}
-        <MatchupCard
-          entityAName={entityAName}
-          entityBName={entityBName}
-          data={cardData}
-          loading={matchupLoading || matchupV2.loading}
-          undecidedMatches={matchupV2.data?.undecided_matches ?? null}
-        />
+        {matchupError && !cardData && !matchupV2.loading ? (
+          <LoadError onRetry={refreshMatchup} />
+        ) : (
+          <MatchupCard
+            entityAName={entityAName}
+            entityBName={entityBName}
+            data={cardData}
+            loading={matchupLoading || matchupV2.loading}
+            undecidedMatches={matchupV2.data?.undecided_matches ?? null}
+          />
+        )}
       </ScrollView>
     </View>
   );

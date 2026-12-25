@@ -11,8 +11,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { PodHighlights } from '@/services/stats';
 
 export type StatsHighlights = PodHighlights;
@@ -45,7 +47,7 @@ export function useStatsHighlights(scopeGroupId: string | null) {
       );
       setData(res.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load highlights.');
+      setError(errorText(e, i18n.t));
       setData(null);
     } finally {
       setLoading(false);

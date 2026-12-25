@@ -5,18 +5,22 @@
  * so it works identically for the unauthenticated guest screen (SCR-019) and
  * the authenticated "casual / untracked match" route (/match/casual).
  *
+ * The game in play is kept on the phone (services/casualSave.ts), so closing
+ * the app or leaving does not lose it; the setup offers to go on with it.
+ *
  * The host decides what "exit" means via the `onExit` callback (e.g. go back
- * to the guest home phase, or to the tabs Home for an account user). A
- * confirmation dialog is shown if the tracker has any unsaved life/poison/
- * commander damage changes (BR-AUTH-01).
+ * to the guest home phase, or to the tabs Home for an account user). Only
+ * a phone that could not keep the game asks before leaving (BR-AUTH-01).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  AppState,
   BackHandler,
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,9 +34,19 @@ import { PlayerDashboard } from '@/components/tracker/PlayerDashboard';
 import { PoisonCounter } from '@/components/tracker/PoisonCounter';
 import { TrackerLayout } from '@/components/match/TrackerLayout';
 import { FrameExperimentBoundary } from '@/components/match/frameExperiment';
+import { LifePicker } from '@/components/match/LifePicker';
 import { LayoutPreview } from '@/components/match/LayoutPreview';
 import { useGuestTracker } from '@/hooks/useGuestTracker';
 import { DEFAULT_SLOT_ROTATIONS, LAYOUT_VARIANTS } from '@/hooks/useMatchSetup';
+import {
+  type CasualSetupChoice,
+  type CasualTable,
+  clearCasual,
+  loadCasual,
+  type SavedCasual,
+  saveCasual,
+} from '@/services/casualSave';
+import { QUIET_REVIVE_MS } from '@/services/comeback';
 import { undoLabel } from '@/services/undoLabel';
 import { spacing } from '@/styles/tokens';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -45,19 +59,14 @@ import type { AppTheme } from '@/styles/themes/types';
 const PLAYER_COUNT_OPTIONS = [1, 2, 3, 4] as const;
 type PlayerCount = (typeof PLAYER_COUNT_OPTIONS)[number];
 
-const STARTING_LIFE_OPTIONS = [25, 30, 40] as const;
-type StartingLife = (typeof STARTING_LIFE_OPTIONS)[number];
 
 // ─── Setup Phase ─────────────────────────────────────────────────────────────
 
 interface SetupProps {
-  onStart: (
-    count: PlayerCount,
-    startingLife: StartingLife,
-    layoutVariant: string,
-    slotRotations: number[],
-    tracksTurns: boolean,
-  ) => void;
+  onStart: (choice: CasualSetupChoice) => void;
+  /** The game kept on this phone, and what going on with it does. */
+  saved: SavedCasual | null;
+  onResume: () => void;
   onBack: () => void;
 }
 
@@ -65,7 +74,7 @@ function defaultRotationsFor(variant: string): number[] {
   return [...(DEFAULT_SLOT_ROTATIONS[variant] ?? [])];
 }
 
-function CasualSetup({ onStart, onBack }: SetupProps) {
+function CasualSetup({ onStart, saved, onResume, onBack }: SetupProps) {
   const { theme } = useTheme();
   const goldGlow = useGoldGlow();
   const styles = useThemedStyles(createStyles);
@@ -73,7 +82,8 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
   const insets = useSafeAreaInsets();
 
   const [count, setCount] = useState<PlayerCount>(4);
-  const [startingLife, setStartingLife] = useState<StartingLife>(40);
+  const [startingLife, setStartingLife] = useState(40);
+  const [names, setNames] = useState(['', '', '', '']);
   const [tracksTurns, setTracksTurns] = useState(true);
 
   const initialVariant = LAYOUT_VARIANTS[4]?.[0] ?? '';
@@ -86,9 +96,9 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
     () =>
       Array.from({ length: count }, (_, i) => ({
         id: `slot-${i}`,
-        name: `P${i + 1}`,
+        name: names[i].trim() || `P${i + 1}`,
       })),
-    [count],
+    [count, names],
   );
 
   const rotationsById = useMemo(() => {
@@ -132,12 +142,21 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
         });
         return next;
       });
+      // The names move with their players.
+      setNames((prev) => {
+        const next = [...prev];
+        reordered.forEach((p, newIdx) => {
+          const oldIdx = Number.parseInt(p.id.replace('slot-', ''), 10);
+          if (!Number.isNaN(oldIdx)) next[newIdx] = prev[oldIdx] ?? '';
+        });
+        return next;
+      });
     },
     [],
   );
 
   function handleStart() {
-    onStart(count, startingLife, layoutVariant, slotRotations, tracksTurns);
+    onStart({ names: names.slice(0, count), startingLife, layoutVariant, slotRotations, tracksTurns });
   }
 
   return (
@@ -162,6 +181,17 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {saved && (
+          <Pressable onPress={onResume} style={styles.resume} accessibilityRole="button">
+            <View style={styles.resumeText}>
+              <Text style={styles.resumeTitle}>{t('guest.resume')}</Text>
+              <Text style={styles.resumeWho} numberOfLines={2}>
+                {saved.participations.map((p) => `${p.name} ${p.lifeTotal}`).join(' · ')}
+              </Text>
+            </View>
+            <Text style={styles.resumeTitle}>›</Text>
+          </Pressable>
+        )}
         <Text style={styles.sectionLabel}>{t('guest.players')}</Text>
         <View style={styles.pickerRow}>
           {PLAYER_COUNT_OPTIONS.map((n) => {
@@ -173,7 +203,7 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
                 style={[styles.pickerChip, selected && styles.pickerChipSelected]}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                accessibilityLabel={`${n} players`}
+                accessibilityLabel={t('guest.nPlayers', { count: n })}
               >
                 <Text style={[styles.pickerChipText, selected && styles.pickerChipTextSelected]}>
                   {n}
@@ -183,27 +213,27 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
           })}
         </View>
 
+        <Text style={[styles.sectionLabel, styles.namesLabel]}>{t('guest.namesOptional')}</Text>
+        <View style={styles.names}>
+          {names.slice(0, count).map((name, i) => (
+            <TextInput
+              key={i}
+              value={name}
+              onChangeText={(text) => setNames((prev) => prev.map((n, j) => (j === i ? text : n)))}
+              placeholder={t('guest.playerN', { n: i + 1 })}
+              placeholderTextColor={theme.colors.text.tertiary}
+              maxLength={20}
+              autoCapitalize="words"
+              autoCorrect={false}
+              style={styles.nameInput}
+              accessibilityLabel={t('guest.playerN', { n: i + 1 })}
+            />
+          ))}
+        </View>
+
         <View style={styles.divider} />
         <Text style={styles.sectionLabel}>{t('guest.startingHp')}</Text>
-        <View style={styles.pickerRow}>
-          {STARTING_LIFE_OPTIONS.map((value) => {
-            const selected = startingLife === value;
-            return (
-              <Pressable
-                key={value}
-                onPress={() => setStartingLife(value)}
-                style={[styles.pickerChip, selected && styles.pickerChipSelected]}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${value} life`}
-              >
-                <Text style={[styles.pickerChipText, selected && styles.pickerChipTextSelected]}>
-                  {value}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <LifePicker value={startingLife} onChange={setStartingLife} />
 
         <View style={styles.divider} />
         <Text style={styles.sectionLabel}>{t('match.turnTimersSection')}</Text>
@@ -260,11 +290,13 @@ function CasualSetup({ onStart, onBack }: SetupProps) {
 
 // `enabled` false ("Turn timers: Off") keeps activeId null for good, so the
 // per-second interval below is never created — not merely hidden.
-function useCasualTurnTimers(participationIds: string[], enabled: boolean) {
-  const [elapsed, setElapsed] = useState<Record<string, number>>({});
-  const [turnCounts, setTurnCounts] = useState<Record<string, number>>({});
+function useCasualTurnTimers(initial: CasualTable | null, enabled: boolean) {
+  const [elapsed, setElapsed] = useState<Record<string, number>>(initial?.elapsed ?? {});
+  const [turnCounts, setTurnCounts] = useState<Record<string, number>>(initial?.turnCounts ?? {});
+  // Whose turn it is, also while the clock is stopped.
+  const [turnId, setTurnId] = useState<string | null>(initial?.turnId ?? null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const lastNonNullActiveIdRef = useRef<string | null>(null);
+  const lastNonNullActiveIdRef = useRef<string | null>(initial?.turnId ?? null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -278,13 +310,6 @@ function useCasualTurnTimers(participationIds: string[], enabled: boolean) {
     };
   }, [activeId, enabled]);
 
-  useEffect(() => {
-    setElapsed({});
-    setTurnCounts({});
-    setActiveId(null);
-    lastNonNullActiveIdRef.current = null;
-  }, [participationIds.join('|')]);
-
   const toggle = useCallback((id: string) => {
     if (!enabled) return;
     setActiveId((prev) => {
@@ -292,12 +317,13 @@ function useCasualTurnTimers(participationIds: string[], enabled: boolean) {
       if (lastNonNullActiveIdRef.current !== id) {
         setTurnCounts((counts) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }));
         lastNonNullActiveIdRef.current = id;
+        setTurnId(id);
       }
       return id;
     });
   }, [enabled]);
 
-  return { elapsed, activeId, toggle, turnCounts };
+  return { elapsed, activeId, turnId, toggle, turnCounts };
 }
 
 // ─── Tracking Phase ──────────────────────────────────────────────────────────
@@ -313,6 +339,12 @@ interface TrackerProps {
   applyCommanderDamage: ReturnType<typeof useGuestTracker>['applyCommanderDamage'];
   undoLastEvent: ReturnType<typeof useGuestTracker>['undoLastEvent'];
   nextUndo: ReturnType<typeof useGuestTracker>['nextUndo'];
+  startingLife: number;
+  /** The rest of a resumed game; null for a new one. */
+  initial: CasualTable | null;
+  /** Anything but the running clock changed, or the app is going to the background. */
+  onTable: (table: CasualTable) => void;
+  onPlayAgain: () => void;
   onExit: () => void;
 }
 
@@ -326,6 +358,10 @@ function CasualTrackerView({
   applyCommanderDamage,
   undoLastEvent,
   nextUndo,
+  startingLife,
+  initial,
+  onTable,
+  onPlayAgain,
   onExit,
 }: TrackerProps) {
   // Keep the device awake while the casual / guest tracker is live. Mounted
@@ -337,9 +373,45 @@ function CasualTrackerView({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  const participationIds = useMemo(() => participations.map((p) => p.id), [participations]);
-  const turnTimers = useCasualTurnTimers(participationIds, tracksTurns);
-  const [deadIds, setDeadIds] = useState<Set<string>>(new Set());
+  const turnTimers = useCasualTurnTimers(initial, tracksTurns);
+  const [deadIds, setDeadIds] = useState<Set<string>>(() => new Set(initial?.deadIds));
+  const [cameBack, setCameBack] = useState<Set<string>>(() => new Set(initial?.cameBackIds));
+  const diedAtRef = useRef(new Map<string, number>());
+
+  const { elapsed, turnCounts, turnId } = turnTimers;
+  const table: CasualTable = { deadIds: [...deadIds], cameBackIds: [...cameBack], elapsed, turnCounts, turnId };
+  const tableRef = useRef(table);
+  tableRef.current = table;
+  useEffect(() => {
+    onTable(tableRef.current);
+  }, [onTable, deadIds, cameBack, turnCounts, turnId]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') onTable(tableRef.current);
+    });
+    return () => sub.remove();
+  }, [onTable]);
+
+  const revive = (id: string) => {
+    setDeadIds((prev) => new Set([...prev].filter((d) => d !== id)));
+    // Right after the tap it was a mistake; later, a comeback.
+    if (Date.now() - (diedAtRef.current.get(id) ?? 0) >= QUIET_REVIVE_MS) {
+      setCameBack((prev) => new Set(prev).add(id));
+    }
+  };
+
+  const alive = participations.filter((p) => !deadIds.has(p.id));
+  const winner = participations.length > 1 && alive.length === 1 ? alive[0] : null;
+  const playAgain = () => {
+    if (winner || (!undoWhat && deadIds.size === 0)) {
+      onPlayAgain();
+      return;
+    }
+    Alert.alert(t('guest.playAgain'), t('guest.playAgainAsk', { life: startingLife }), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('guest.playAgain'), style: 'destructive', onPress: onPlayAgain },
+    ]);
+  };
 
   const sections = participations.map((p, idx) => {
     const enemyCommanders = participations
@@ -354,10 +426,12 @@ function CasualTrackerView({
       0,
     );
 
+    const turnPaused = turnTimers.activeId === null && turnTimers.turnId === p.id && !deadIds.has(p.id);
+
     return {
       id: p.id,
       rotation: slotRotations[idx] ?? 0,
-      isActive: tracksTurns && turnTimers.activeId === p.id,
+      isActive: tracksTurns && (turnTimers.activeId === p.id || turnPaused),
       content: (
         <PlayerDashboard
           playerName={p.name}
@@ -365,22 +439,19 @@ function CasualTrackerView({
           artCrop={null}
           timerSeconds={turnTimers.elapsed[p.id] ?? 0}
           timerActive={turnTimers.activeId === p.id}
+          turnPaused={turnPaused}
+          cameBack={cameBack.has(p.id)}
           turnCount={turnTimers.turnCounts[p.id] ?? 0}
           onToggleTimer={() => {
             // A dead player cannot take the turn.
             if (!deadIds.has(p.id)) turnTimers.toggle(p.id);
           }}
           isDead={deadIds.has(p.id)}
-          onMarkDead={() => setDeadIds((prev) => new Set(prev).add(p.id))}
-          // Death is not part of this tracker's Undo, so the ☠ badge itself
-          // brings the player back after a mis-tap.
-          onRevive={() =>
-            setDeadIds((prev) => {
-              const next = new Set(prev);
-              next.delete(p.id);
-              return next;
-            })
-          }
+          onMarkDead={() => {
+            diedAtRef.current.set(p.id, Date.now());
+            setDeadIds((prev) => new Set(prev).add(p.id));
+          }}
+          onRevive={() => revive(p.id)}
           lifeCounter={
             <LifeCounter
               lifeTotal={p.lifeTotal}
@@ -435,7 +506,9 @@ function CasualTrackerView({
         >
           <Text style={styles.exitText}>✕</Text>
         </Pressable>
-        <Text style={styles.trackerTitle}>{t('guest.title')}</Text>
+        <Pressable onPress={playAgain} style={styles.againBtn} hitSlop={8} accessibilityRole="button">
+          <Text style={styles.againText} numberOfLines={1}>↻ {t('guest.playAgain')}</Text>
+        </Pressable>
         <Pressable
           onPress={undoLastEvent}
           disabled={!undoWhat}
@@ -447,6 +520,15 @@ function CasualTrackerView({
         </Pressable>
       </View>
 
+      {winner && (
+        <View style={styles.winner}>
+          <Text style={styles.winnerText} numberOfLines={1}>🏆 {t('guest.wins', { name: winner.name })}</Text>
+          <Pressable onPress={onPlayAgain} style={styles.winnerBtn} accessibilityRole="button">
+            <Text style={styles.winnerBtnText}>{t('guest.playAgain')}</Text>
+          </Pressable>
+        </View>
+      )}
+
       <View style={styles.trackerBody}>
         <HitDragLayer
           players={hitPlayers}
@@ -454,6 +536,10 @@ function CasualTrackerView({
           onHit={(_attacker, victim, amount, commanderId) => {
             if (commanderId) applyCommanderDamage(victim, commanderId, amount);
             else applyLifeChange(victim, -amount);
+          }}
+          onSetLife={(id, life) => {
+            const now = participations.find((p) => p.id === id)?.lifeTotal;
+            if (now !== undefined) applyLifeChange(id, life - now);
           }}
         >
           <FrameExperimentBoundary>
@@ -472,13 +558,18 @@ export interface CasualMatchProps {
    *  tracker ✕ after confirming discard). The host route picks the
    *  destination — guest home phase, signed-in tabs Home, etc. */
   onExit: () => void;
+  /** Go straight on with the game kept on this phone. */
+  resume?: boolean;
 }
 
-export function CasualMatch({ onExit }: CasualMatchProps) {
+export function CasualMatch({ onExit, resume = false }: CasualMatchProps) {
+  const { t } = useTranslation();
   const {
     participations,
+    events,
     isDirty,
     init,
+    restore,
     applyLifeChange,
     applyPoisonChange,
     applyCommanderDamage,
@@ -486,42 +577,76 @@ export function CasualMatch({ onExit }: CasualMatchProps) {
     nextUndo,
   } = useGuestTracker();
 
-  const [phase, setPhase] = useState<'setup' | 'tracking'>('setup');
-  const [layoutVariant, setLayoutVariant] = useState<string>('');
-  const [slotRotations, setSlotRotations] = useState<number[]>([]);
-  const [tracksTurns, setTracksTurns] = useState(true);
+  const [phase, setPhase] = useState<'loading' | 'setup' | 'tracking'>(resume ? 'loading' : 'setup');
+  const [setup, setSetup] = useState<CasualSetupChoice | null>(null);
+  const [initial, setInitial] = useState<CasualTable | null>(null);
+  /** Changes with every game, so the tracker starts clean. */
+  const [game, setGame] = useState(0);
+  const [saved, setSaved] = useState<SavedCasual | null>(null);
+  const [table, setTable] = useState<CasualTable | null>(null);
+  const keptRef = useRef(false);
 
-  const handleStart = useCallback(
-    (
-      count: PlayerCount,
-      startingLife: StartingLife,
-      variant: string,
-      rotations: number[],
-      turns: boolean,
-    ) => {
-      init(count, startingLife);
-      setLayoutVariant(variant);
-      setSlotRotations(rotations);
-      setTracksTurns(turns);
+  const start = useCallback(
+    (choice: CasualSetupChoice) => {
+      init(choice.names, choice.startingLife);
+      setSetup(choice);
+      setInitial(null);
+      setTable(null);
+      setGame((g) => g + 1);
       setPhase('tracking');
     },
     [init],
   );
 
+  const goOn = useCallback(
+    (kept: SavedCasual) => {
+      restore(kept.participations, kept.events);
+      setSetup(kept.setup);
+      setInitial(kept.table);
+      setTable(kept.table);
+      setGame((g) => g + 1);
+      setPhase('tracking');
+    },
+    [restore],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    loadCasual().then((kept) => {
+      if (cancelled) return;
+      setSaved(kept);
+      if (!resume) return;
+      if (kept) goOn(kept);
+      else setPhase('setup');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [resume, goOn]);
+
+  // Keep the game as it goes. A finished one is not offered again.
+  const finished = !!table && participations.length > 1 && participations.length - table.deadIds.length <= 1;
+  useEffect(() => {
+    if (phase !== 'tracking' || !setup || !table) return;
+    if (finished) {
+      clearCasual();
+      return;
+    }
+    if (isDirty || table.turnId || table.deadIds.length > 0) {
+      keptRef.current = saveCasual({ setup, participations, events, table });
+    }
+  }, [phase, setup, participations, events, table, isDirty, finished]);
+
   const handleTrackerExit = useCallback(() => {
-    if (!isDirty) {
+    if (!isDirty || keptRef.current || finished) {
       onExit();
       return;
     }
-    Alert.alert(
-      'Exit match?',
-      'All tracking data will be lost.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Discard', style: 'destructive', onPress: onExit },
-      ],
-    );
-  }, [isDirty, onExit]);
+    Alert.alert(t('guest.exitTitle'), t('guest.exitAsk'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('guest.discard'), style: 'destructive', onPress: onExit },
+    ]);
+  }, [isDirty, finished, onExit, t]);
 
   // Android hardware back. In setup we exit straight to the host's onExit;
   // in tracking we re-use handleTrackerExit so the user gets the discard
@@ -539,16 +664,22 @@ export function CasualMatch({ onExit }: CasualMatchProps) {
     return () => sub.remove();
   }, [phase, onExit, handleTrackerExit]);
 
-  if (phase === 'setup') {
-    return <CasualSetup onStart={handleStart} onBack={onExit} />;
+  if (phase === 'loading') return null;
+  if (phase === 'setup' || !setup) {
+    return <CasualSetup onStart={start} saved={saved} onResume={() => saved && goOn(saved)} onBack={onExit} />;
   }
 
   return (
     <CasualTrackerView
+      key={game}
       participations={participations}
-      layoutVariant={layoutVariant}
-      slotRotations={slotRotations}
-      tracksTurns={tracksTurns}
+      layoutVariant={setup.layoutVariant}
+      slotRotations={setup.slotRotations}
+      tracksTurns={setup.tracksTurns}
+      startingLife={setup.startingLife}
+      initial={initial}
+      onTable={setTable}
+      onPlayAgain={() => start(setup)}
       applyLifeChange={applyLifeChange}
       applyPoisonChange={applyPoisonChange}
       applyCommanderDamage={applyCommanderDamage}
@@ -684,13 +815,74 @@ const createStyles = (t: AppTheme) => ({
     borderBottomWidth: 1,
     borderBottomColor: t.colors.border.subtle,
   },
-  trackerTitle: {
-    color: t.colors.text.secondary,
+  againBtn: { minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: spacing[3] },
+  againText: {
+    color: t.colors.accent.primary,
     fontFamily: t.typography.fontFamily.headline,
-    fontSize: t.typography.size.caption,
+    fontSize: t.typography.size['body-sm'],
     fontWeight: t.typography.weight.semibold,
-    letterSpacing: t.typography.letterSpacing.wider,
-    textTransform: 'uppercase' as const,
+  },
+  winner: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: spacing[3],
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[2],
+    backgroundColor: t.colors.background.elevated,
+  },
+  winnerText: {
+    flex: 1,
+    color: t.colors.text.primary,
+    fontFamily: t.typography.fontFamily.headline,
+    fontSize: t.typography.size['body-lg'],
+    fontWeight: t.typography.weight.semibold,
+  },
+  winnerBtn: {
+    minHeight: 44,
+    justifyContent: 'center' as const,
+    paddingHorizontal: spacing[4],
+    borderRadius: t.radius.lg,
+    backgroundColor: t.colors.accent.primary,
+  },
+  winnerBtnText: {
+    color: t.colors.accent.onPrimary,
+    fontFamily: t.typography.fontFamily.headline,
+    fontSize: t.typography.size['body-sm'],
+    fontWeight: t.typography.weight.bold,
+  },
+  resume: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: spacing[3],
+    marginBottom: spacing[6],
+    padding: spacing[4],
+    borderRadius: t.radius.lg,
+    borderWidth: 1,
+    borderColor: t.colors.accent.primary,
+    backgroundColor: t.colors.background.surface,
+  },
+  resumeText: { flex: 1, gap: 2 },
+  resumeTitle: {
+    color: t.colors.accent.primary,
+    fontFamily: t.typography.fontFamily.headline,
+    fontSize: t.typography.size['body-lg'],
+    fontWeight: t.typography.weight.semibold,
+  },
+  resumeWho: { color: t.colors.text.secondary, fontSize: t.typography.size['body-sm'] },
+  namesLabel: { marginTop: spacing[4] },
+  names: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing[2] },
+  nameInput: {
+    flexGrow: 1,
+    flexBasis: '45%' as const,
+    minWidth: 0,
+    minHeight: 48,
+    paddingHorizontal: spacing[3],
+    borderRadius: t.radius.lg,
+    borderWidth: 1,
+    borderColor: t.colors.border.strong,
+    backgroundColor: t.colors.background.surface,
+    color: t.colors.text.primary,
+    fontSize: t.typography.size['body-md'],
   },
   exitBtn: {
     width: 36,

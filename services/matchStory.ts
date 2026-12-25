@@ -5,6 +5,7 @@
  * The starting life is not stored. It is worked back from the recorded final life, and every seat
  * must give the same number: when they disagree the events do not add up and there is no chart.
  */
+import { isComeback } from '@/services/comeback';
 import { type OrderedEvent, sortEvents } from '@/services/undoGroups';
 
 type StoryCommander = { id: string; name: string };
@@ -21,7 +22,8 @@ export type LogEntry = {
   id: string;
   participationId: string;
   name: string;
-  kind: 'life' | 'commander' | 'poison' | 'died' | 'turn' | 'other';
+  /** 'back': came back into the game after dying. */
+  kind: 'life' | 'commander' | 'poison' | 'died' | 'back' | 'turn' | 'other';
   /** What it did to the counter it is about: life, or poison for kind 'poison'. */
   delta: number;
   /** Life before and after. Null when undone, not about life, or when the match does not add up. */
@@ -38,7 +40,7 @@ export type StoryMoment = {
   at: number;
   participationId: string;
   name: string;
-  kind: 'life' | 'died';
+  kind: 'life' | 'died' | 'back';
   delta: number;
   before: number;
   after: number;
@@ -94,8 +96,8 @@ export function logEntries(seats: readonly StorySeat[], events: readonly Ordered
     seats.flatMap((s) => [s.commander, s.commander2]).flatMap((c) => (c ? [[c.id, c.name] as const] : [])),
   );
 
-  return sortEvents([...events]).map((e) => {
-    const kind = KINDS[e.eventType] ?? 'other';
+  const entries = sortEvents([...events]).map((e): LogEntry => {
+    const kind = isComeback(e) ? 'back' : KINDS[e.eventType] ?? 'other';
     const isLife = kind === 'life' || kind === 'commander';
     const before = e.isUndone ? null : (life.get(e.participationId) ?? null);
     const after = before === null ? null : before + lifeEffect(e);
@@ -106,13 +108,20 @@ export function logEntries(seats: readonly StorySeat[], events: readonly Ordered
       name: names.get(e.participationId) ?? '?',
       kind,
       delta: isLife ? lifeEffect(e) : e.delta,
-      before: isLife || kind === 'died' ? before : null,
-      after: isLife || kind === 'died' ? after : null,
+      before: isLife || kind === 'died' || kind === 'back' ? before : null,
+      after: isLife || kind === 'died' || kind === 'back' ? after : null,
       source: kind === 'commander' ? (commanders.get(e.commanderIdSource ?? '') ?? null) : null,
       isUndone: e.isUndone,
       createdAt: new Date(e.createdAt),
     };
   });
+  // A death somebody came back from did happen: it is not crossed out like a mistake.
+  entries.forEach((e, i) => {
+    if (e.kind !== 'back' || e.isUndone) return;
+    const death = entries.slice(0, i).reverse().find((d) => d.kind === 'died' && d.participationId === e.participationId);
+    if (death) death.isUndone = false;
+  });
+  return entries;
 }
 
 export function buildStory(input: {
@@ -138,6 +147,10 @@ export function buildStory(input: {
       const again = moments.findIndex((m) => m.kind === 'died' && m.participationId === e.participationId);
       if (again >= 0) moments.splice(again, 1);
       moments.push({ ...momentOf(e, at), kind: 'died' });
+      continue;
+    }
+    if (e.kind === 'back') {
+      moments.push({ ...momentOf(e, at), kind: 'back' });
       continue;
     }
     // One save of one player can hold several events: they happened together.

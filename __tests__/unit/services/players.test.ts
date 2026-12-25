@@ -31,12 +31,17 @@ jest.mock('@/services/matches', () => ({
 jest.mock('drizzle-orm', () => ({
   and: jest.fn((...args: any[]) => args),
   eq: jest.fn((a: any, b: any) => ({ eq: [a, b] })),
+  inArray: jest.fn((a: any, b: any) => ({ inArray: [a, b] })),
+  isNotNull: jest.fn((a: any) => ({ isNotNull: a })),
   isNull: jest.fn((a: any) => ({ isNull: a })),
   ne: jest.fn((a: any, b: any) => ({ ne: [a, b] })),
+  or: jest.fn((...args: any[]) => ({ or: args })),
   sql: jest.fn(),
 }));
 
 jest.mock('@/db/schema', () => ({
+  matches: {},
+  participations: {},
   players: {
     id: 'players.id', name: 'players.name', createdBy: 'players.createdBy',
     deletedAt: 'players.deletedAt', createdAt: 'players.createdAt',
@@ -202,7 +207,8 @@ describe('listPlayers (integration only)', () => {
       { id: 'p2', name: 'Bob', createdBy: 'u1', deletedAt: null },
     ];
     const chain = mockChainResolves(players);
-    mockDb.select.mockReturnValueOnce(chain);
+    // The first select is the subquery for people met in your own matches.
+    mockDb.select.mockReturnValueOnce(mockChainResolves([])).mockReturnValueOnce(chain);
 
     const result = await listPlayers('u1');
     expect(result).toHaveLength(2);
@@ -210,8 +216,7 @@ describe('listPlayers (integration only)', () => {
   });
 
   it('returns empty array when user has no players', async () => {
-    const chain = mockChainResolves([]);
-    mockDb.select.mockReturnValueOnce(chain);
+    mockDb.select.mockReturnValueOnce(mockChainResolves([])).mockReturnValueOnce(mockChainResolves([]));
 
     const result = await listPlayers('u1');
     expect(result).toEqual([]);

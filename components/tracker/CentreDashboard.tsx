@@ -32,6 +32,9 @@ interface CentreDashboardProps {
   cmdDamageTotal: number;
   onPressName: () => void;
   onMarkDead: () => void;
+  onRevive: () => void;
+  /** Died and came back into the game: a ghost follows the name. */
+  cameBack: boolean;
   lifeCounter: React.ReactNode;
   poisonOverlay: React.ReactNode;
   cmdDamageOverlay: React.ReactNode;
@@ -62,7 +65,7 @@ export function CentreDashboard(props: CentreDashboardProps) {
       accessibilityLabel={playerName}
     >
       <Text style={[styles.name, isDead && styles.dim]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-        {playerName}
+        {playerName}{props.cameBack && !isDead ? ' 👻' : ''}
       </Text>
       {isTurn && !isDead && (
         <View style={styles.badge}>
@@ -116,21 +119,27 @@ export function CentreDashboard(props: CentreDashboardProps) {
               disabled={isDead}
               style={[styles.chip, isDead && styles.dim]}
               accessibilityRole="button"
-              accessibilityLabel={t('tracker.poison', { defaultValue: 'Poison' })}
+              accessibilityLabel={t('tracker.poison')}
             >
               <Text style={[styles.chipText, poisonCount >= 10 && styles.alert]} numberOfLines={1}>☣ {poisonCount}</Text>
             </GHPressable>
             {nameOnTop ? <View style={styles.spacer} /> : name}
             {isDead ? (
-              <View style={[styles.chip, styles.deadChip]}>
+              <GHPressable
+                onPress={props.onRevive}
+                style={[styles.chip, styles.deadChip]}
+                accessibilityRole="button"
+                accessibilityLabel={t('tracker.reviveLabel', { name: playerName })}
+              >
                 <Text style={[styles.chipText, styles.alert]} numberOfLines={1}>☠ {t('trackerPlus.out')}</Text>
-              </View>
+                <Text style={styles.reviveText} numberOfLines={1}>{t('tracker.tapToRevive')}</Text>
+              </GHPressable>
             ) : (
               <GHPressable
                 onPress={props.onMarkDead}
                 style={styles.chip}
                 accessibilityRole="button"
-                accessibilityLabel={t('tracker.dead', { defaultValue: 'Dead' })}
+                accessibilityLabel={t('tracker.dead')}
               >
                 <Text style={styles.chipText}>☠</Text>
               </GHPressable>
@@ -207,6 +216,7 @@ const createStyles = (t: AppTheme) => ({
     backgroundColor: t.colors.background.primary + 'b3',
   },
   deadChip: { backgroundColor: 'transparent' },
+  reviveText: { color: t.colors.accent.primary, fontSize: t.typography.size.label, fontWeight: t.typography.weight.semibold },
   chipText: {
     color: t.colors.text.primary,
     fontFamily: t.typography.fontFamily.body,

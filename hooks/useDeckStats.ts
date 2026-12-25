@@ -9,8 +9,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { DeckWithCommanders as DeckApiResponse } from '@/services/decks';
 import type { DeckStats, DeckWithCommanders } from '@/services/stats';
 
@@ -51,7 +53,7 @@ export function useDeckStats(deckId: string): UseDeckStatsReturn {
         setData(res.data);
         setError(null);
       } catch (e) {
-        if (!cancelled) setError((e as Error).message ?? 'Failed to load deck stats.');
+        if (!cancelled) setError(errorText(e, i18n.t));
       } finally {
         if (!cancelled) setLoading(false);
       }

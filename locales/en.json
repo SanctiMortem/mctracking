@@ -47,10 +47,7 @@
     "continueWithEmail": "Continue with Email",
     "emailLabel": "Email",
     "signInOrCreate": "Sign in / Create account",
-    "sendMagicLink": "Send magic link by email",
-    "magicLinkSent": "Magic link sent! Check your email and tap the link to sign in.",
     "emailAndPasswordRequired": "Email and password are required.",
-    "enterEmailFirst": "Enter your email above, then tap \"Send magic link\".",
     "guestNote": "Guest mode: basic tracker only. No cloud save.",
     "codeSent": "We emailed a 6-digit code to {{email}}. Enter it to continue.",
     "verifyCode": "Verify",
@@ -67,7 +64,31 @@
       "codeExpired": "That code expired. Tap \"Resend code\" for a new one.",
       "tooMany": "Too many attempts. Wait a minute and try again.",
       "enterCode": "Enter the 6-digit code from the email.",
-      "unsupportedStep": "This account needs a step the app can't do yet. Try Google or Apple, or contact us."
+      "unsupportedStep": "This account needs a step the app can't do yet. Try Google or Apple, or contact us.",
+      "passwordWeak": "That password is too easy to guess. Try a longer one.",
+      "noSignal": "No connection. Check your signal and try again.",
+      "useProvider": "This account signs in with {{provider}}. Use that button instead.",
+      "codeUnavailable": "This account can't sign in with an emailed code. Use the way you signed up.",
+      "passwordMustChange": "That password is no longer safe to use. Tap \"Forgot your password?\" to choose a new one.",
+      "noPassword": "This account has no password. Use the Google or Apple button instead."
+    },
+    "emailMeCode": "Email me a code instead",
+    "enterEmailForCode": "Enter your email above, then tap \"Email me a code instead\".",
+    "codeSentMaybe": "If {{email}} has an account, a 6-digit code is on its way. Nothing after a minute? Check spam and the spelling.",
+    "codeLabel": "6-digit code",
+    "resendIn": "Resend in {{seconds}} s",
+    "reset": {
+      "link": "Forgot your password?",
+      "title": "Choose a new password",
+      "emailHint": "We'll email you a 6-digit code.",
+      "sendCode": "Email me the code",
+      "newPassword": "New password (8 or more characters)",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "save": "Save and sign in",
+      "codeAccepted": "Code accepted. Now choose your new password.",
+      "back": "Back to sign in",
+      "secondStep": "Your new password is saved, but this account asks for a second step the app can't do yet. Try Google or Apple, or contact us."
     }
   },
   "game": {
@@ -166,7 +187,7 @@
       "infect": "Infect",
       "combo": "Combo",
       "mill": "Mill",
-      "scoop": "Scoop",
+      "scoop": "Concede",
       "concede": "Concede",
       "other": "Other",
       "combat_short": "Combat",
@@ -197,14 +218,28 @@
       "Judged, and found insufficient.",
       "The trial has consumed them.",
       "Their legacy ends where the challenge began."
-    ]
+    ],
+    "lifeOption": "{{life}} life",
+    "lifeOther": "Other",
+    "lifeOtherLabel": "Another starting life",
+    "chooseLayout": "Choose layout",
+    "seatA11y": "Seat {{number}}: {{name}}. Tap to select for swap.",
+    "rotateA11y": "Rotate {{name}}'s text. Currently {{degrees}} degrees",
+    "selectA11y": "Select {{name}}",
+    "deselectA11y": "Deselect {{name}}",
+    "badge": {
+      "win": "WIN",
+      "draw": "DRAW",
+      "loss": "LOSS"
+    },
+    "turnTimes": "{{average}} avg · {{longest}} max"
   },
   "tracker": {
     "closeMatch": "Close Match",
     "undoLastAction": "Undo last action",
     "toggleEventLog": "Toggle event log",
     "undoBtn": "↩ Undo",
-    "tapToRevive": "Tap to undo",
+    "tapToRevive": "Bring back",
     "logBtn": "📋 Log",
     "layoutBtn": "⤧ Layout",
     "adjustLayoutLabel": "Adjust seat layout",
@@ -219,10 +254,18 @@
     "undoAction": "↩  Undo",
     "dead": "Dead",
     "activePlayer": "Active player",
-    "pushForTurn": "Push for turn",
+    "pushForTurn": "Start turn",
     "saveAndClose": "Save & close",
     "killedBy": "Killed by",
-    "selfInflicted": "Self-inflicted"
+    "selfInflicted": "Self-inflicted",
+    "reviveLabel": "Bring {{name}} back into the game",
+    "turnPaused": "Paused",
+    "poison": "Poison",
+    "turnAbbrev": "T",
+    "cmd": "CMD",
+    "newFrames": "New frames",
+    "newFramesHint": "Applies right away, for this match only. Switch off if a frame looks wrong.",
+    "newFramesFailed": "The new frames failed and are off for this match."
   },
   "player": {
     "howItWins": "How they win",
@@ -260,7 +303,8 @@
     "allDecksTitle": "{{name}}'s decks",
     "deckCount_one": "{{count}} deck",
     "deckCount_other": "{{count}} decks",
-    "noOwnedDecks": "This player has no decks of their own yet."
+    "noOwnedDecks": "This player has no decks of their own yet.",
+    "guestsSubtitle": "Where your guests rest. Gather more to join you in battle."
   },
   "deck": {
     "howItWins": "How this deck wins",
@@ -316,7 +360,17 @@
     "unarchiveDeckMessage": "Unarchive \"{{name}}\"? It will reappear in your decks and be available for new matches.",
     "archiveError": "Could not archive deck",
     "archivedEmpty": "No archived decks",
-    "archivedEmptyBody": "Archived decks appear here. Their history is kept, but they are hidden from match setup."
+    "archivedEmptyBody": "Archived decks appear here. Their history is kept, but they are hidden from match setup.",
+    "subtitle": "Your arsenal — the blades and bindings you bring to the duel.",
+    "deckName": "Deck Name",
+    "notCommanderTitle": "Not a commander",
+    "notCommanderBody": "We couldn't confirm {{name}} as a commander. Check the card and your connection.",
+    "noCardMatches": "No matches",
+    "loadingCard": "Loading card…",
+    "pickCommander": "Select a commander from the search results.",
+    "pickPartner": "Select a partner commander from the search results.",
+    "hasPartner": "has Partner",
+    "partnerPlaceholder": "e.g. Thrasios, Triton Hero"
   },
   "commanders": {
     "howItWins": "How this commander wins",
@@ -409,7 +463,9 @@
     "tableGamesError": "Could not load the table games.",
     "tableGamesYourTurn": "Your turn",
     "tableGamesTheirTurn": "{{name}}'s turn",
-    "tableGamesTurnNumber": "Turn {{number}}"
+    "tableGamesTurnNumber": "Turn {{number}}",
+    "namePlaceholder": "e.g. MTG Tuesdays",
+    "codePlaceholder": "e.g. aB3xYz12"
   },
   "settings": {
     "title": "Settings",
@@ -606,7 +662,10 @@
       "commanderDamage": "commander damage"
     },
     "leaderboards": "Leaderboards",
-    "leaderboardsHint": "Fastest win, most kills, biggest hits and more"
+    "leaderboardsHint": "Fastest win, most kills, biggest hits and more",
+    "gamesShort": "{{n}} m",
+    "oftenWith": "often {{name}}",
+    "allLink": "ALL"
   },
   "joinLayout": {
     "title": "Set up your view",
@@ -620,7 +679,7 @@
     "newMatch": "New Match",
     "signIn": "Sign In",
     "players": "Players",
-    "startingHp": "Starting HP",
+    "startingHp": "Starting life",
     "layout": "Layout",
     "namesOptional": "Names (optional)",
     "startTracking": "Start Tracking",
@@ -628,7 +687,16 @@
     "cancelSetupLabel": "Cancel guest setup",
     "createAccountBanner": "Create an account to save your history",
     "playerN": "Player {{n}}",
-    "exitLabel": "Exit guest tracker"
+    "exitLabel": "Exit guest tracker",
+    "resume": "Resume the game",
+    "playAgain": "Play again",
+    "playAgainAsk": "Same players, back to {{life}} life. This game is erased.",
+    "wins": "{{name}} wins",
+    "exitTitle": "Leave the game?",
+    "exitAsk": "This game could not be kept on the phone and will be lost.",
+    "discard": "Leave",
+    "nPlayers_one": "{{count}} player",
+    "nPlayers_other": "{{count}} players"
   },
   "alerts": {
     "commanderDamageThreshold": "⚔️ 21 Commander Damage!",
@@ -727,6 +795,17 @@
       "unknownVersion": "Unknown version",
       "unknownVersionHint": "Matches played before list history was recorded.",
       "loadFailed": "Could not load the history."
+    },
+    "type": {
+      "Creature": "Creature",
+      "Planeswalker": "Planeswalker",
+      "Battle": "Battle",
+      "Instant": "Instant",
+      "Sorcery": "Sorcery",
+      "Artifact": "Artifact",
+      "Enchantment": "Enchantment",
+      "Land": "Land",
+      "Other": "Other"
     }
   },
   "report": {
@@ -3102,7 +3181,9 @@
         "long": "New long roast"
       },
       "delete": "Delete the roast"
-    }
+    },
+    "backLine": "👻 {{name}} came back from the dead",
+    "back": "{{name}} came back from the dead, at {{life}} life."
   },
   "nights": {
     "today": "Today",
@@ -3199,7 +3280,8 @@
       "3p-left1-right2": "One left, two right",
       "3p-top2-bot1": "Two and one",
       "4p-grid": "Two by two",
-      "4p-pod": "Around the table"
+      "4p-pod": "Around the table",
+      "1p-solo": "Solo"
     },
     "start": "Start match",
     "missing": {
@@ -3256,6 +3338,174 @@
     "logLife": "{{name}}: {{amount}} life",
     "logPoison": "{{name}}: {{amount}} poison",
     "logTurn": "{{name}}'s turn",
-    "logCommander": "{{name}}: {{amount}} from {{commander}}"
+    "logCommander": "{{name}}: {{amount}} from {{commander}}",
+    "undoComeback": "{{name}}'s comeback",
+    "lifeOf": "{{name}}'s life",
+    "typeLife": "Type the new total",
+    "setLife": "Set to {{life}} ({{change}})",
+    "negative": "Below zero",
+    "deathLines": [
+      "has died",
+      "has perished",
+      "will be missed",
+      "won't really be missed",
+      "tripped and is no longer with us",
+      "has been vanquished",
+      "met an untimely end",
+      "has shuffled off this mortal coil",
+      "forgot to pay the life insurance",
+      "has left the battlefield… permanently",
+      "was sent to the shadow realm",
+      "may rest in pieces",
+      "has been exiled from existence",
+      "took a dirt nap",
+      "just got wrecked",
+      "has fallen",
+      "is no more",
+      "conceded to the void",
+      "returned to the command zone",
+      "lost the will to fight",
+      "faded into legend",
+      "was consumed by shadow",
+      "shuffled into oblivion",
+      "took a permanent mulligan",
+      "ascended beyond this plane",
+      "perished gloriously",
+      "was outpaced",
+      "fell to the last sword",
+      "answered the final call",
+      "passed into history",
+      "couldn't withstand the storm",
+      "exited stage left, permanently",
+      "became part of the lore",
+      "was outplayed",
+      "rested… forever",
+      "ran out of resources",
+      "got bolted to zero",
+      "could not weather the tide",
+      "left for Phyrexia",
+      "was compleated",
+      "suffered lethal damage",
+      "walked into the blind eternities",
+      "conceded like a champ",
+      "couldn't stop the combo",
+      "was answered by the game state",
+      "is now merely a memory"
+    ],
+    "comebackLines": [
+      "came back from the beyond",
+      "is back from the dead",
+      "climbed out of the graveyard",
+      "was reanimated",
+      "cheated death",
+      "refused to stay dead"
+    ]
+  },
+  "quickFixes": {
+    "loadError": "Couldn't load. Check your connection.",
+    "tryAgain": "Try again",
+    "swipeHint": "Drag from your panel to another player's to hit them.",
+    "discardDeckTitle": "Discard this deck?",
+    "discardChangesTitle": "Discard your changes?",
+    "discardBody": "What you filled in will be lost.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard",
+    "moreFor": "More options for {{name}}"
+  },
+  "seat": {
+    "title": "Take your seat",
+    "giveTitle": "Is {{name}} on the app now?",
+    "giveHint": "Give them their seat: every game becomes theirs.",
+    "sheetTitle": "{{name}}'s seat",
+    "sheetBody": "Send this code to {{name}}. With it, all their games move to their own account. You keep seeing every match and can still add them to new ones.",
+    "expires": "Works once, until {{date}}.",
+    "send": "Send the code",
+    "codeError": "Couldn't make the code. Try again",
+    "shareMessage": "{{name}}, your games are waiting for you in MTG Commander Tracker. In the app, open Settings → I have a seat code, and paste this:\n\n{{code}}\n\nOr open this link on your phone: mtgslivertracker://claim?code={{code}}",
+    "settingsRow": "I have a seat code",
+    "settingsHint": "Take over the games somebody recorded for you as a guest.",
+    "intro": "Did somebody record your games before you had the app? Paste the code they sent you.",
+    "codePlaceholder": "Seat code",
+    "look": "Continue",
+    "record_one": "{{count}} finished match, {{wins}} won",
+    "record_other": "{{count}} finished matches, {{wins}} won",
+    "addedBy": "Added by {{name}}",
+    "confirmBody": "Are you {{name}}? These games will join your own history and statistics. This cannot be undone.",
+    "take": "Yes, these are my games",
+    "notMe": "That's not me",
+    "doneTitle": "They're yours",
+    "doneBody_one": "{{count}} match is now in your history.",
+    "doneBody_other": "{{count}} matches are now in your history.",
+    "seeGames": "See my profile",
+    "errors": {
+      "CLAIM_INVALID": "That code is not right. Paste it exactly as you received it.",
+      "CLAIM_EXPIRED": "This code has expired. Ask for a new one.",
+      "CLAIM_GONE": "This seat was already taken, or the player was removed.",
+      "CLAIM_OWN_GUEST": "You added this player yourself. Send the code to the person it is for.",
+      "CLAIM_SHARED_MATCH": "You and this player were in the same match, so you can't be the same person.",
+      "ACTIVE_MATCH": "This player is in a match that is still open. Finish it first, then try again.",
+      "other": "It didn't work. Check your connection and try again."
+    }
+  },
+  "errors": {
+    "offline": "No connection. Check your signal and try again.",
+    "server": "Our server didn't answer. Try again in a moment.",
+    "busy": "Too many tries at once. Wait a minute and try again.",
+    "signedOut": "Your session ended. Sign in again.",
+    "notAllowed": "You don't have permission to do that.",
+    "notFound": "We couldn't find it. It may have been deleted.",
+    "general": "That didn't work. Try again in a moment.",
+    "nameTaken": "There is already a player with this name. Use another one.",
+    "nameRequired": "Write a name.",
+    "nameTooLong": "That name is too long. Use 100 characters or fewer.",
+    "ownerCannotLeave": "You own this pod, so you can't leave it. You can delete it instead.",
+    "deckBusy": "One of these decks is already in a match that has not finished.",
+    "playerCount": "A match needs 2 to 4 players.",
+    "startingLife": "Starting life must be between 1 and 999.",
+    "matchOver": "This match is already finished.",
+    "matchOpen": "This match is still going. Finish it first.",
+    "cards": "The card database didn't answer. Try again in a moment.",
+    "listEmpty": "No cards were found in that text.",
+    "listTooLong": "That list is too long.",
+    "listTooManyCards": "A list can have at most {{max}} different cards.",
+    "lastChange": "The last change could not be saved.",
+    "startMatch": "Couldn't start the match. Try again."
+  },
+  "recap": {
+    "title": "AI recap",
+    "draft": "draft",
+    "keyMoments": "Key moments",
+    "explained_one": "{{count}} log entry explained",
+    "explained_other": "{{count}} log entries explained",
+    "showHeard": "Show who was heard",
+    "hideHeard": "Hide who was heard",
+    "unknownVoice": "unknown",
+    "review": "Review",
+    "reviewHint": "Press and hold a paragraph, a key moment, a rules debate or a log cause to hide it for everyone.",
+    "hidden_one": "{{count}} part hidden",
+    "hidden_other": "{{count}} parts hidden",
+    "bringBack": "Bring back the {{n}} I hid",
+    "approve": "Approve this recap",
+    "approved": "Approved — tap to take it back",
+    "draftNote": "Only the players can see a draft. It is published to the pod when everyone has approved.",
+    "hideTitle": "Hide this part?",
+    "hideBody": "It disappears from the recap for everyone, and any roast is deleted. You can bring back what you hid.",
+    "hide": "Hide",
+    "roastCutOff": "The roast was cut off. Try the short one.",
+    "damage": {
+      "combat": "combat",
+      "commander": "commander damage",
+      "spell": "spell",
+      "ability": "ability",
+      "lifegain": "life gain",
+      "other": "other"
+    }
+  },
+  "updateBar": {
+    "downloading": "Downloading update…",
+    "ready": "Update ready",
+    "restart": "Restart",
+    "restarting": "Restarting…",
+    "later": "Later"
   }
 }

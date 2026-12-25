@@ -142,7 +142,7 @@ export function KilledByPanel({ options, selection, onSelect }: KilledByPanelPro
   return (
     <Animated.View style={[styles.container, { opacity }]}>
       <Text style={[styles.title, compact && styles.titleCompact]} numberOfLines={1}>
-        {t('tracker.killedBy', { defaultValue: 'Killed by' })}
+        {t('tracker.killedBy')}
       </Text>
 
       <ScrollView
@@ -197,10 +197,10 @@ export function KilledByPanel({ options, selection, onSelect }: KilledByPanelPro
                 selfSelected && styles.optionSelected,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={t('tracker.selfInflicted', { defaultValue: 'Self-inflicted' })}
+              accessibilityLabel={t('tracker.selfInflicted')}
             >
               <Text style={[styles.selfText, selfSelected && styles.textSelected]} numberOfLines={1}>
-                {t('tracker.selfInflicted', { defaultValue: 'Self-inflicted' })}
+                {t('tracker.selfInflicted')}
               </Text>
             </GHPressable>
           </>

@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { errorText } from '@/services/errorText';
 
 import type { DeckWithCommanders } from '@/services/decks';
 import { DeckForm } from '@/components/decks/DeckForm';
@@ -23,6 +24,7 @@ import { DeckList } from '@/components/decks/DeckList';
 import { useCommanders } from '@/hooks/useCommanders';
 import { useDecks } from '@/hooks/useDecks';
 import { useResponsive } from '@/hooks/useResponsive';
+import { LoadError } from '@/components/ui/LoadError';
 import { spacing } from '@/styles/tokens';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { AppTheme } from '@/styles/themes/types';
@@ -100,7 +102,7 @@ export default function DecksScreen() {
     } catch (e: unknown) {
       Alert.alert(
         t('decklist.importFailed'),
-        `${e instanceof Error ? e.message : ''}\n${t('decklist.importRetryHint')}`.trim(),
+        `${errorText(e, t)}\n${t('decklist.importRetryHint')}`,
       );
     }
   }
@@ -114,7 +116,7 @@ export default function DecksScreen() {
         isActiveMatch ? t('deck.deckInMatchTitle') : t('common.error'),
         isActiveMatch
           ? t('deck.deckInMatchMessage')
-          : (e instanceof Error ? e.message : t('deck.removeError')),
+          : errorText(e, t, { fallback: t('deck.removeError') }),
       );
     }
   }
@@ -125,7 +127,7 @@ export default function DecksScreen() {
     } catch (e: unknown) {
       Alert.alert(
         t('common.error'),
-        e instanceof Error ? e.message : t('deck.archiveError'),
+        errorText(e, t, { fallback: t('deck.archiveError') }),
       );
     }
   }
@@ -137,7 +139,7 @@ export default function DecksScreen() {
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{t('deck.decks')}</Text>
           <Text style={styles.subtitle}>
-            Your arsenal — the blades and bindings you bring to the duel.
+            {t('deck.subtitle')}
           </Text>
         </View>
         <Pressable style={styles.fab} onPress={openCreate} accessibilityLabel={t('deck.addDeckLabel')}>
@@ -160,17 +162,13 @@ export default function DecksScreen() {
       </View>
 
       {/* Body */}
-      {loading ? (
+      {error && decks.length > 0 && <LoadError banner onRetry={refresh} />}
+      {loading && decks.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator color={theme.colors.accent.primary} size="large" />
         </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Pressable style={styles.retryBtn} onPress={refresh}>
-            <Text style={styles.retryText}>{t('common.retry')}</Text>
-          </Pressable>
-        </View>
+      ) : error && decks.length === 0 ? (
+        <LoadError onRetry={refresh} />
       ) : (
         <DeckList
           decks={decks}
@@ -263,18 +261,4 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.semibold,
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[4] },
-  errorText: {
-    color: t.colors.status.error,
-    fontSize: t.typography.size['body-lg'],
-    textAlign: 'center',
-    paddingHorizontal: spacing[6],
-  },
-  retryBtn: {
-    paddingHorizontal: spacing[6],
-    paddingVertical: spacing[3],
-    borderRadius: t.radius.md,
-    borderWidth: 1,
-    borderColor: t.colors.border.default,
-  },
-  retryText: { color: t.colors.text.secondary, fontSize: t.typography.size['body-lg'] },
 })

@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
+import { errorText } from '@/services/errorText';
 
 import type { Player } from '@/db/index';
 import { spacing } from '@/styles/tokens';
@@ -57,7 +58,7 @@ export function PlayerForm({ visible, player, onSave, onClose }: PlayerFormProps
       const isConflict = (e as { code?: string }).code === 'CONFLICT';
       Alert.alert(
         isConflict ? t('player.nameExists') : t('common.error'),
-        e instanceof Error ? e.message : t('common.error'),
+        errorText(e, t),
       );
     } finally {
       setSaving(false);

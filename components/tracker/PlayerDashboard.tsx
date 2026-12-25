@@ -46,50 +46,9 @@ import type { AppTheme } from '@/styles/themes/types';
 import { imageSource } from '@/components/ui/imageSource';
 
 import { OverlayCloseProvider } from './frameOverlay';
+import { sentence, seededLine } from '@/services/deathLines';
+
 import { useBlockHitDrag } from './HitDragLayer';
-
-// ─── Death messages — 30+ flavour variants ─────────────────────────────────────
-const DEATH_MESSAGES = [
-  'Has fallen',
-  'No more',
-  'Was no more',
-  'Conceded to the void',
-  'Returned to the command zone',
-  'Lost the will to fight',
-  'Faded into legend',
-  'Was consumed by shadow',
-  'Shuffled into oblivion',
-  'Took a permanent mulligan',
-  'Left the battlefield',
-  'Ascended beyond this plane',
-  'Met their end here',
-  'Perished gloriously',
-  'Was outpaced',
-  'Fell to the last sword',
-  'Answered the final call',
-  'Passed into history',
-  'Couldn\'t withstand the storm',
-  'Exited stage left, permanently',
-  'Became part of the lore',
-  'Was outplayed',
-  'Rested… forever',
-  'Ran out of resources',
-  'Got bolted to zero',
-  'Could not weather the tide',
-  'Left for Phyrexia',
-  'Was compleated',
-  'Suffered lethal damage',
-  'Walked into the blind eternities',
-  'Conceded like a champ',
-  'Couldn\'t stop the combo',
-  'Was answered by the game state',
-  'Is now merely a memory',
-];
-
-function pickDeathMessage(): string {
-  return DEATH_MESSAGES[Math.floor(Math.random() * DEATH_MESSAGES.length)];
-}
-
 
 /** Fixed size for the Dead button (high-risk, always hittable). Zone B
  *  (counter footer) matches this exact height. */
@@ -111,6 +70,10 @@ interface PlayerDashboardProps {
   playerName: string;
   timerSeconds: number;
   timerActive: boolean;
+  /** It is this player's turn and the clock is stopped. */
+  turnPaused?: boolean;
+  /** Died and came back into the game: a ghost follows the name. */
+  cameBack?: boolean;
   /** How many turns this player has taken (rotations to them as active). */
   turnCount?: number;
   onToggleTimer: () => void;
@@ -129,9 +92,7 @@ interface PlayerDashboardProps {
   isDead?: boolean;
   onMarkDead?: () => void;
   /**
-   * Bring a dead player back by tapping the ☠ badge. For trackers where
-   * death is not an undoable event (casual / guest); the account tracker
-   * revives through Undo instead and leaves this unset.
+   * Bring a dead player back by tapping the ☠ badge, whenever it was.
    */
   onRevive?: () => void;
   /** The LifeCounter component — rendered in Zone A. */
@@ -165,6 +126,8 @@ export function PlayerDashboard({
   playerName,
   timerSeconds,
   timerActive,
+  turnPaused = false,
+  cameBack = false,
   turnCount = 0,
   onToggleTimer,
   tracksTurns = true,
@@ -187,7 +150,8 @@ export function PlayerDashboard({
   const [mode, setMode] = useState<DisplayMode>('life');
   const [dashSize, setDashSize] = useState({ w: 0, h: 0 });
   // Stable random message — picked once when player dies
-  const deathMessage = useMemo(pickDeathMessage, []);
+  const [deathSeed] = useState(() => String(Math.random()));
+  const deathMessage = sentence(seededLine(t, 'deathLines', deathSeed));
 
   // Frame experiment: brighter look. The art is shown stronger and without
   // the grey wash; the small text keeps its contrast because the art is
@@ -242,8 +206,8 @@ export function PlayerDashboard({
   }, []);
 
   const exitLabel = mode === 'cmd'
-    ? t('tracker.saveAndClose', { defaultValue: 'Save & close' })
-    : t('common.close', { defaultValue: 'Close' });
+    ? t('tracker.saveAndClose')
+    : t('common.close');
 
   // Responsive sidebar typography.
   const sidebarFontScale = isUltraCompact ? 0.72 : isCompact ? 0.86 : 1;
@@ -290,7 +254,7 @@ export function PlayerDashboard({
             adjustsFontSizeToFit
             minimumFontScale={0.5}
           >
-            {playerName}
+            {playerName}{cameBack && !isDead ? ' 👻' : ''}
           </Text>
           {mode !== 'life' ? (
             // While an overlay is open the turn area is an exit control:
@@ -317,7 +281,7 @@ export function PlayerDashboard({
             style={[
               styles.timer,
               bright && styles.sidebarTextBright,
-              timerActive && styles.timerActive,
+              (timerActive || turnPaused) && styles.timerActive,
               { fontSize: baseTimerSize * sidebarFontScale },
             ]}
             numberOfLines={1}
@@ -333,17 +297,25 @@ export function PlayerDashboard({
               adjustsFontSizeToFit
               minimumFontScale={0.6}
             >
-              {t('tracker.turnAbbrev', { defaultValue: 'T' })}{turnCount}
+              {t('tracker.turnAbbrev')}{turnCount}
             </Text>
           )}
           {!isCompact && (
             timerActive ? (
               <Text style={styles.turnHintActive} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                {t('tracker.activePlayer', { defaultValue: 'Active player' })}
+                {t('tracker.activePlayer')}
               </Text>
-            ) : isDead ? null : (
-              <Text style={[styles.turnHint, bright && styles.sidebarTextBright]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                {t('tracker.pushForTurn', { defaultValue: 'Push for turn' })}
+            ) : isDead ? (
+              <Text style={styles.deadMessageText} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.6}>
+                {deathMessage}
+              </Text>
+            ) : turnPaused ? (
+              <Text style={styles.turnHintActive} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6}>
+                {t('tracker.turnPaused')}
+              </Text>
+            ) : (
+              <Text style={[styles.turnHint, bright && styles.sidebarTextBright]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6}>
+                {t('tracker.pushForTurn')}
               </Text>
             )
           )}
@@ -358,7 +330,7 @@ export function PlayerDashboard({
         <View style={styles.sidebarDeadSlot}>
           {onMarkDead && !isDead && (
             <GHPressable onPress={onMarkDead} style={styles.deadBtn}>
-              <Text style={styles.deadBtnText}>{t('tracker.dead', { defaultValue: 'Dead' })}</Text>
+              <Text style={styles.deadBtnText}>{t('tracker.dead')}</Text>
             </GHPressable>
           )}
           {isDead && !onRevive && (
@@ -376,12 +348,12 @@ export function PlayerDashboard({
               onPress={onRevive}
               style={styles.deadBadge}
               accessibilityRole="button"
-              accessibilityLabel={t('tracker.tapToRevive', { defaultValue: 'Tap to undo' })}
+              accessibilityLabel={t('tracker.reviveLabel', { name: playerName })}
             >
               <Text style={styles.deadBadgeText}>☠</Text>
               {!isUltraCompact && (
-                <Text style={styles.deadMessageText} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5}>
-                  {t('tracker.tapToRevive', { defaultValue: 'Tap to undo' })}
+                <Text style={styles.reviveText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                  {t('tracker.tapToRevive')}
                 </Text>
               )}
             </GHPressable>
@@ -421,8 +393,10 @@ export function PlayerDashboard({
                     poisonCount >= 10 && styles.footerCounterTextAlert,
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
                 >
-                  ☣ {t('tracker.poison', { defaultValue: 'Poison' })} {poisonCount}
+                  ☣ {t('tracker.poison')} {poisonCount}
                 </Text>
               </GHPressable>
               <GHPressable
@@ -430,8 +404,17 @@ export function PlayerDashboard({
                 disabled={isDead}
                 style={styles.footerCounter}
               >
-                <Text style={[styles.footerCounterText, bright && styles.footerCounterTextBright]} numberOfLines={1}>
-                  ⚔ {t('tracker.cmd', { defaultValue: 'CMD' })} {cmdDamageTotal}
+                <Text
+                  style={[
+                    styles.footerCounterText,
+                    bright && styles.footerCounterTextBright,
+                    cmdDamageTotal >= 21 && styles.footerCounterTextAlert,
+                  ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}
+                >
+                  ⚔ {t('tracker.cmd')} {cmdDamageTotal}
                 </Text>
               </GHPressable>
             </View>
@@ -674,6 +657,14 @@ const createStyles = (t: AppTheme) => ({
     fontWeight: t.typography.weight.medium,
     textAlign: 'center' as const,
     letterSpacing: 0.2,
+  },
+
+  reviveText: {
+    color: t.colors.accent.primary,
+    fontFamily: t.typography.fontFamily.body,
+    fontSize: t.typography.size.label,
+    fontWeight: t.typography.weight.bold,
+    textAlign: 'center' as const,
   },
 
   // ── Divider ──

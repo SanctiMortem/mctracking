@@ -168,7 +168,7 @@ export default function CommanderDetailScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.deckName} numberOfLines={1}>{du.deck.name}</Text>
-                  <Text style={styles.deckMatches}>{du.matches}p</Text>
+                  <Text style={styles.deckMatches}>{t('stats.gamesShort', { n: du.matches })}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -193,7 +193,7 @@ export default function CommanderDetailScreen() {
                       <Text style={styles.playerAvatarText}>{initials}</Text>
                     </View>
                     <Text style={styles.playerName} numberOfLines={1}>{pu.player.name}</Text>
-                    <Text style={styles.playerMatches}>{pu.matches}p</Text>
+                    <Text style={styles.playerMatches}>{t('stats.gamesShort', { n: pu.matches })}</Text>
                   </View>
                 );
               })}

@@ -3,8 +3,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { PodDeck } from '@/services/pods';
 
 export function usePodDecks(groupId: string | null) {
@@ -29,7 +31,7 @@ export function usePodDecks(groupId: string | null) {
       );
       setPodDecks(res.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unknown error');
+      setError(errorText(e, i18n.t));
     } finally {
       setLoading(false);
     }

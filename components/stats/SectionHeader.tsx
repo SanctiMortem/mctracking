@@ -10,6 +10,7 @@
  * component still renders the title row.
  */
 import { TouchableOpacity, View, Text } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Feather } from '@expo/vector-icons';
 
 import { useThemedStyles } from '@/hooks/useThemedStyles';
@@ -26,7 +27,8 @@ interface SectionHeaderProps {
   allLabel?: string;
 }
 
-export function SectionHeader({ eyebrow, title, onAllPress, allLabel = 'ALL' }: SectionHeaderProps) {
+export function SectionHeader({ eyebrow, title, onAllPress, allLabel }: SectionHeaderProps) {
+  const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
 
   return (
@@ -38,7 +40,7 @@ export function SectionHeader({ eyebrow, title, onAllPress, allLabel = 'ALL' }: 
         </Text>
         {onAllPress && (
           <TouchableOpacity onPress={onAllPress} activeOpacity={0.7} style={styles.allBtn} hitSlop={8}>
-            <Text style={styles.allText}>{allLabel}</Text>
+            <Text style={styles.allText}>{allLabel ?? t('stats.allLink')}</Text>
             <Feather name="chevron-right" size={16} style={styles.allIcon} />
           </TouchableOpacity>
         )}

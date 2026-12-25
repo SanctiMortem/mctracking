@@ -4,8 +4,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@clerk/clerk-expo';
+import i18n from 'i18next';
 
 import { apiFetch } from '@/services/api';
+import { errorText } from '@/services/errorText';
 import type { Decklist } from '@/services/decklists';
 import type { DeckWithCommanders } from '@/services/decks';
 
@@ -47,7 +49,7 @@ export function useDecks(
       );
       setDecks(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unknown error');
+      setError(errorText(e, i18n.t));
     } finally {
       setLoading(false);
     }

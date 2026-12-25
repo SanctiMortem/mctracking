@@ -108,7 +108,7 @@ export function ParticipantResultRow({ participation, isWinner, turnCount, turnT
             </View>
             <View style={styles.badgeRow}>
               <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-                <Text style={[styles.badgeText, { color: badge.fg }]}>{final?.result ?? badge.label}</Text>
+                <Text style={[styles.badgeText, { color: badge.fg }]}>{final?.result ?? (badge.label ? t(`match.badge.${badge.label}`) : '–')}</Text>
               </View>
               {final && <Text style={[styles.finalLife, isWinner && styles.finalLifeWinner]}>♥ {final.life}</Text>}
             </View>
@@ -152,9 +152,10 @@ export function ParticipantResultRow({ participation, isWinner, turnCount, turnT
             {hasTurnTime && (
               <View style={styles.turnChip}>
                 <Text style={styles.turnChipText}>
-                  ⏱ {formatTurnTime(Math.round(turnTimeStats!.totalSeconds / turnTimeStats!.turns))}
-                  {' avg · '}
-                  {formatTurnTime(turnTimeStats!.longestSeconds)} max
+                  ⏱ {t('match.turnTimes', {
+                    average: formatTurnTime(Math.round(turnTimeStats!.totalSeconds / turnTimeStats!.turns)),
+                    longest: formatTurnTime(turnTimeStats!.longestSeconds),
+                  })}
                 </Text>
               </View>
             )}
@@ -230,14 +231,14 @@ function pickFlavor(
 
 // ─── Badge helper ─────────────────────────────────────────────────────────────
 
-type BadgeStyle = { label: string; bg: string; fg: string };
+type BadgeStyle = { label: 'win' | 'draw' | 'loss' | null; bg: string; fg: string };
 
 function resolveBadge(result: ParticipationDetail['result'], isWinner: boolean, theme: AppTheme): BadgeStyle {
-  if (isWinner || result === 'win') return { label: 'WIN',  bg: theme.colors.accent.primary + '33',                        fg: theme.colors.accent.primary };
-  if (result === 'draw')           return { label: 'DRAW', bg: theme.colors.accent.primary + '33',         fg: theme.colors.accent.primary };
-  if (result === 'lose')           return { label: 'LOSS', bg: theme.colors.background.surface,            fg: theme.colors.text.muted };
+  if (isWinner || result === 'win') return { label: 'win',  bg: theme.colors.accent.primary + '33',                        fg: theme.colors.accent.primary };
+  if (result === 'draw')           return { label: 'draw', bg: theme.colors.accent.primary + '33',         fg: theme.colors.accent.primary };
+  if (result === 'lose')           return { label: 'loss', bg: theme.colors.background.surface,            fg: theme.colors.text.muted };
   // null = abandoned
-                                    return { label: '–',    bg: theme.colors.background.surface,            fg: theme.colors.text.muted };
+                                    return { label: null,   bg: theme.colors.background.surface,            fg: theme.colors.text.muted };
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────

@@ -15,6 +15,9 @@
  *   same group id returns what was already written (safe retry).
  *   event_type here is life_change | poison_change | commander_damage.
  *
+ * Body (a dead player comes back): { match_id, participation_id, debounce_group_id, event_type: 'player_revived' }
+ *   → 201 { success, data: MatchEvent } — takes their death back and logs it (services/comeback.ts).
+ *
  * `turn_duration_seconds` is only meaningful on event_type = 'turn_passed' events;
  * it's the wall-time the outgoing player spent on their turn (excluding paused
  * intervals). Ignored on every other event type.
@@ -26,8 +29,8 @@
  */
 import { getAuth } from '@/services/auth';
 
-import { recordEvent, recordEventGroup } from '@/services/matchEvents';
-import type { EventType } from '@/services/matchEvents';
+import { recordEvent, recordEventGroup, revivePlayer } from '@/services/matchEvents';
+import type { EventType, RecordEventResult } from '@/services/matchEvents';
 import { isUuid, type FlushChange } from '@/services/undoGroups';
 
 const GROUP_EVENT_TYPES = new Set(['life_change', 'poison_change', 'commander_damage']);
@@ -121,6 +124,14 @@ export async function POST(req: Request) {
     return Response.json({ success: true, data: result.data }, { status: 201 });
   }
 
+  // ── A dead player comes back ──
+  if (event_type === 'player_revived') {
+    if (!isUuid(debounce_group_id)) return validationError('debounce_group_id must be a UUID');
+    return eventResponse(
+      await revivePlayer({ matchId: match_id, participationId: participation_id, debounceGroupId: debounce_group_id }),
+    );
+  }
+
   // ── One event (every bundle) ──
   if (typeof event_type !== 'string' || !VALID_EVENT_TYPES.has(event_type as EventType)) {
     return Response.json(
@@ -158,7 +169,7 @@ export async function POST(req: Request) {
     return validationError('debounce_group_id must be a UUID');
   }
 
-  const result = await recordEvent({
+  return eventResponse(await recordEvent({
     matchId: match_id,
     participationId: participation_id,
     eventType: event_type as EventType,
@@ -166,8 +177,11 @@ export async function POST(req: Request) {
     commanderIdSource: typeof commander_id_source === 'string' ? commander_id_source : undefined,
     turnDurationSeconds: turnDuration,
     ...(typeof debounce_group_id === 'string' ? { debounceGroupId: debounce_group_id } : {}),
-  });
+  }));
+}
 
+/** The answer to one recorded event. */
+function eventResponse(result: RecordEventResult): Response {
   if ('notFound' in result) {
     return Response.json({ error: 'NOT_FOUND', message: 'Match not found' }, { status: 404 });
   }

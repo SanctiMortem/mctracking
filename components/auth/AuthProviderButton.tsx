@@ -2,7 +2,7 @@
  * CMP-016 — AuthProviderButton
  *
  * Reusable auth provider button: default / loading / disabled states.
- * Used in SCR-001 for Email, Google, Apple, and Magic Link flows.
+ * Used in SCR-001 for the Email, Google, Apple and password reset flows.
  * Loading state: active button shows activity indicator; all others dim to opacity 0.38.
  *
  * PLAT-003 (EPIC-05)
@@ -52,7 +52,7 @@ export function AuthProviderButton({
       activeOpacity={0.75}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={theme.colors.text.primary} />
+        <ActivityIndicator size="small" color={variant === 'primary' ? theme.colors.accent.onPrimary : theme.colors.text.primary} />
       ) : (
         <View style={styles.inner}>
           {icon && <View style={styles.icon}>{icon}</View>}
@@ -101,6 +101,7 @@ const createStyles = (t: AppTheme) => ({
     letterSpacing: t.typography.letterSpacing.normal,
   },
   labelPrimary: {
+    color: t.colors.accent.onPrimary,
     fontWeight: t.typography.weight.semibold,
   },
 })

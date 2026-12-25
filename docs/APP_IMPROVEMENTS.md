@@ -17,6 +17,26 @@
 | 9. History | By night, with the thin edge line glowing gold for a win and silver for a loss | History |
 | 10. Readable text | Yes | `styles/themes/` |
 
+### Quick wins (Part 2) and bigger work (Part 3)
+
+| What | Built | Where |
+|---|---|---|
+| 6. Back from the dead | "Bring back" on a dead player. Within 10 seconds of the tap it is a slip and leaves no mark. Later it is logged as a comeback, with a ghost by the name | Both trackers, the log, the match story |
+| 7. Life by hand | Holding + or − moves by 1, and by 5 after 2 seconds. Holding the number itself opens a pad to type the new total; the app logs the difference | Both trackers |
+| 8, 10 to 16, 19 to 22, 24, 25 | As described in Part 2 | |
+| 14. Commander required, swipe switch | A deck saves without a commander. The switch turns the drag line on and off | Deck form, Settings |
+| 17, 18 | Not wanted; left as they were | |
+| Guest games survive closing | One game is kept on the phone, with a Resume card | Guest and casual matches |
+| Updates | Downloads with a progress bar on the five tabs; restarts when you tap Restart, or quietly in the first 3 seconds of a launch | `components/UpdateBar.tsx` |
+| Password reset | A code by email, sent by Clerk (no Resend needed). The broken magic link is gone; a sign-in code takes its place | Sign-in |
+| Readable errors | Yes | `services/errorText.ts` |
+| Claim your seat | The person who added a guest sends a code; the guest takes over their games. No database change | Guest's page; Settings > I have a seat code; `services/seatClaims.ts` |
+| One header, button and icon style | **To pick:** [16-one-style.png](app-improvements/16-one-style.png) | |
+| iPad layout | **To pick:** [17-ipad.png](app-improvements/17-ipad.png) | |
+| Screen reader, Play first and save later | Waiting for a yes or no | |
+
+Seat codes last 7 days and work once. Taking a seat cannot be undone in the app; the server log keeps the match ids. A code is refused while the guest is in an open match, and when both people sat in the same match. Decks stay with the person who made them.
+
 Good to know:
 
 - A single event can now carry its own id (`debounce_group_id` on `POST /api/match-events`), so a retry never counts twice. No database change. **The server goes out before the app update.**
