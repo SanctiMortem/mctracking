@@ -145,3 +145,46 @@ describe('P2-02: "you may … . If you do" (118.12, 608.2d)', () => {
     expect(effectsEs({ effects: [{ kind: 'remove_counters', what, counter: 'hit', amount: 1 }] })).toBe('quitar un contador hit de una carta del exilio propiedad de ese jugador con un contador hit');
   });
 });
+
+describe('P2-03: a replacement effect is there or it isn\'t, instruction by instruction (608.2c, 614.4)', () => {
+  const CARDS = {
+    ...BASE, 'Blood Money': ['Sorcery', '', undefined, 7, '{5}{B}{B}'] as CardSpec, Xorn: ['Creature — Elemental', '', ['3', '2'], 3, '{2}{R}'] as CardSpec,
+    'Mondrak, Glory Dominus': ['Legendary Creature — Phyrexian Horror', '', ['4', '4'], 4, '{2}{W}{W}'] as CardSpec,
+    Ring: ['Artifact', '', undefined, 3, '{3}'] as CardSpec, Sweep: ['Sorcery', '', undefined, 4, '{2}{R}{R}'] as CardSpec,
+  };
+  const doubler = (what: string): Ability[] => [{ kind: 'replacement', effect: { kind: 'multiply', what, factor: 2, who: 'you' } } as Ability];
+  const cast = (g: LiveTable, name: string) => settle(g.act({ kind: 'cast', seat: 0, iid: g.hand(name), pay: { self: true } }));
+  const treasures = (g: LiveTable) => names(g, 0, 'battlefield').filter((n) => n === 'Treasure').length;
+
+  it.each([['Xorn', 2], ['Mondrak, Glory Dominus', 2]])('%s destroyed by the spell doesn\'t change the tokens it makes next', (name, n) => {
+    const g = table(CARDS, [[name, 'Blood Money'], ['Bear']], [name, 'Blood Money']).put(0, name).put(1, 'Bear').act({ kind: 'start' });
+    cast(g, 'Blood Money');
+    expect(treasures(g)).toBe(n);
+  });
+
+  it('one that stays there still does', () => {
+    const g = table(CARDS, [['Ring', 'Blood Money'], ['Bear']], ['Blood Money'], { Ring: doubler('tokens') }).put(0, 'Ring').put(1, 'Bear').act({ kind: 'start' });
+    cast(g, 'Blood Money');
+    expect(treasures(g)).toBe(2);
+  });
+
+  const sweep = (...then: object[]): Ability[] => [{ kind: 'spell', effects: [{ kind: 'destroy', what: { quantifier: 'each', types: ['creature'] } }, ...then] } as Ability];
+  it.each([
+    ['life', { kind: 'gain_life', who: 'you', amount: 3 }, (g: LiveTable) => g.t.players[0].life, 43, 'life_gain'],
+    ['damage', { kind: 'damage', to: 'each_opponent', amount: 3 }, (g: LiveTable) => g.t.players[1].life, 37, 'damage'],
+    ['counters', { kind: 'add_counters', what: { quantifier: 'each', types: ['land'], controller: 'you' }, counter: '+1/+1', amount: 1 }, (g: LiveTable) => g.t.cards[g.field('Forest')[0]].counters['+1/+1'], 1, 'counters'],
+  ] as [string, object, (g: LiveTable) => number, number, string][])('%s: what a doubler that just died would have changed', (_, effect, read, expected, what) => {
+    const g = table(CARDS, [['Forest', 'Xorn', 'Sweep'], ['Bear']], [], { Xorn: doubler(what), Sweep: sweep(effect) }).put(0, 'Forest', 'Xorn').put(1, 'Bear').act({ kind: 'start' });
+    cast(g, 'Sweep');
+    expect(read(g)).toBe(expected);
+  });
+
+  it('and the other way round: a doubler this spell put there first counts for what it makes next', () => {
+    const effects = [{ kind: 'move', what: { quantifier: 'each', types: ['creature'], zone: 'graveyard', controller: 'you' }, from: 'graveyard', to: 'battlefield' }, { kind: 'create_token', who: 'you', amount: 1, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } }];
+    const g = table(CARDS, [['Xorn', 'Sweep'], []], [], { Xorn: doubler('tokens'), Sweep: [{ kind: 'spell', effects } as Ability] }).act({ kind: 'start' });
+    by(g, 0, { type: 'move', seat: 0, iids: [g.hand('Xorn')], to: 'graveyard' });
+    cast(g, 'Sweep');
+    expect(names(g, 0, 'battlefield')).toContain('Xorn');
+    expect(treasures(g)).toBe(2);
+  });
+});

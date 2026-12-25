@@ -540,7 +540,7 @@ export interface ResolveContext {
   /** Characteristics on the board as this resolution's own table and overlay events so far leave it (608.2c: counters put, pumps given by an earlier instruction). */
   boardSoFar?: (tableEvents: TableEvent[], overlayEvents: OverlayEvent[]) => { table: TableState; overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
   /** Damage after prevention and doubling (rules/engine/replace.ts `modifyDamage`). */
-  damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number) => number;
+  damageMod?: (source: ObjInfo, to: { seat: SeatId } | { iid: string }, amount: number, /** The table as this resolution's earlier instructions left it, when they moved something (608.2c, 614.4). */ now?: TableState) => number;
   /** "Can't" rules in force (can't be countered, can't be sacrificed, hexproof players, search limits): rules/engine/restrictions.ts. */
   rules?: import('../engine/restrictions').TableRules;
   /** "As this transforms into …, you get an emblem": what the face a permanent is about to turn to says happens as it does. */
@@ -1613,6 +1613,17 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (nowKey !== nowAt.join('/') || !nowChars) { nowChars = ctx.boardSoFar(out.tableEvents.slice(0, nowAt[0]), out.overlayEvents.slice(0, nowAt[1])).charsOf; nowKey = nowAt.join('/'); }
     return nowChars(iid) ?? was;
   };
+  let boardAt = -1, board: TableState | undefined;
+  /** The table this instruction finds: without what the ones before it destroyed, with what they put there. Undefined while nothing has moved. */
+  const boardBefore = (): TableState | undefined => {
+    if (!ctx.boardSoFar || !nowAt[0]) return undefined;
+    if (boardAt !== nowAt[0]) {
+      const done = out.tableEvents.slice(0, nowAt[0]);
+      board = done.some((ev) => MOVES_CARDS.has(ev.type) || ev.type === 'control') ? ctx.boardSoFar(done, out.overlayEvents.slice(0, nowAt[1])).table : undefined;
+      boardAt = nowAt[0];
+    }
+    return board;
+  };
   /** While "for each opponent, … target … that player controls" runs: the player whose turn in the loop it is. */
   let eachPlayerNow: SeatId | undefined;
   /** The effect being carried out. */
@@ -1975,7 +1986,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const lastKw = !was && !from && src && item.kind !== 'spell' && (sourceReplaced || zoneNow(src) !== 'battlefield') ? context.srcLki?.keywords ?? (context.iid === src ? context.lki?.keywords : undefined) : undefined;
     const srcKw = was ? was.keywords ?? [] : lastKw ?? kw(src);
     const srcInfo = was || (src && objInfo(table, src, { keywords: srcKw })) || { controller: me, typeLine: '', name: from ? table.defs[table.cards[from]?.defId]?.name ?? '' : item.source.name };
-    if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n);
+    if (ctx.damageMod) n = ctx.damageMod(srcInfo, 'seat' in t ? { seat: t.seat } : { iid: t.iid }, n, boardBefore());
     if (n <= 0) return;
     // 120.4a / 120.10: how much of it is excess, from the state as it is dealt (damage and counters this resolution already dealt counted).
     let excess = 0;
