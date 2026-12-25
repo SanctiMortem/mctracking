@@ -4652,6 +4652,8 @@ function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction,
 /** What moving the game on got stuck on: an item of the stack ("s12"), or the step itself ("step:4:upkeep"). Null for what a player chose to do (a cast): they can just not do it. */
 function jamOf(table: TableState, prior: RulesSnapshot, action: RulesAction, top?: string): string | null {
   if (!['pass', 'answer', 'advance', 'resolve_all', 'cancel'].includes(action.kind)) return null;
+  // At a table game, skipping a question is no jam: anybody could skip "sacrifice a creature" twice and the spell would be gone.
+  if (action.kind === 'cancel' && table.hiddenIds) return null;
   const items = prior.stack.items;
   if (items.length) return items.find((i) => i.id === top)?.id ?? items[items.length - 1].id;
   // (A question of a step the player skipped themselves is no jam: skipping two must not cost them their turn.)
@@ -4677,10 +4679,13 @@ function resumeStep(table: TableState, current: RulesSnapshot, seat: SeatId): Ru
     stack = applyStack(stack, { type: 'fix_remove', seat, id: item.id, reason: "the engine can't resolve it" });
     const iid = item.kind === 'spell' && !item.copy ? item.source.iid : null;
     const at = iid ? table.players.flatMap((p) => Object.entries(p.zones).filter(([, ids]) => ids.includes(iid)).map(([z]) => z))[0] : undefined;
-    if (iid && at && at !== 'battlefield' && at !== 'graveyard') {
+    // (Moved by hand while the engine was stopped, countered into exile or the like: it stays where they put it.)
+    if (iid && at && at !== 'battlefield' && at !== 'graveyard' && (!item.cast?.from || item.cast.from === at)) {
       const def = table.defs[table.cards[iid].defId];
       const front = (def?.faces?.[item.cast?.face ?? 0]?.typeLine ?? def?.typeLine ?? '').split(' — ')[0];
-      events.push({ type: 'move', seat: item.controller, iids: [iid], to: /\b(Instant|Sorcery)\b/.test(front) ? 'graveyard' : 'battlefield' });
+      events.push({ type: 'move', seat: item.controller, iids: [iid], ...(item.cast?.faceDown
+        ? { to: 'battlefield', faceDown: true } // 708.4: cast face down, it stays face down
+        : { to: /\b(Instant|Sorcery)\b/.test(front) ? 'graveyard' : 'battlefield' }), resolved: true });
     }
     recent.push(`${item.text}: the engine can't work it out, so it left the stack — do it by hand`);
   } else if (left?.startsWith('step:') && left === `step:${table.turn}:${table.step}`) {
