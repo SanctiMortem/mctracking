@@ -1390,7 +1390,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     case 'may':
       return (<><Row primary label={tw('common.yes')} onPress={() => answer(true)} /><Row label={tw('common.no')} onPress={() => answer(false)} /></>);
     case 'pay':
-      return (<><Row primary label={payWords(q.costs)} onPress={() => answer(true)} /><Row label=tw('ask.dontPay') onPress={() => answer(false)} /></>);
+      return (<><Row primary label={payWords(q.costs)} onPress={() => answer(true)} /><Row label={tw('ask.dontPay')} onPress={() => answer(false)} /></>);
     case 'choose_option':
       return <OptionList options={q.options} state={state} answer={answer} />;
     case 'roll':
