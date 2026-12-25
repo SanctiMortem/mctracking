@@ -2467,12 +2467,12 @@ export class AiPlayer implements Opponent {
     }
 
     const safe = every.filter((a) => {
+      if (this.kw(chars, a, 'indestructible')) return true; // (damage doesn't destroy it, 702.12b)
       // (Who can block it is asked last: that check costs the most.)
       const blocks = (b: string) => this.canBlock(chars, b, a) && !(this.kw(chars, a, 'menace') && blockers.length < 2);
       const killers = blockers.filter((b) => this.kills(chars, b, a) && blocks(b));
       if (!killers.length) {
         // Two blockers that kill it together (their damage adds up), unless it takes one worth as much with it.
-        if (this.kw(chars, a, 'indestructible')) return true;
         const top = blockers.map(P).sort((x, y) => y - x);
         if (blockers.length < 2 || top[0] + top[1] < this.T(chars, a)) return true;
         const able = blockers.filter(blocks);

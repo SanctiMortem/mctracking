@@ -26,12 +26,14 @@ const CARDS: Record<string, CardSpec> = {
   Titan: ['Creature — Giant', '', ['9', '9'], 8, '{7}{G}'],
   Hawk: ['Creature — Bird', '', ['2', '3'], 3, '{2}{G}'],
   Charger: ['Creature — Beast', '', ['6', '6'], 6, '{5}{G}'],
+  Idol: ['Creature — Golem', '', ['4', '4'], 6, '{5}{G}'],
   Slug: ['Creature — Beast', '', ['5', '6'], 7, '{6}{G}'],
 };
 const RECS: Record<string, CardBehaviour> = {
   ...Object.fromEntries([RAPH, KAALIA, WARLEADER, RHYTHM].map((n) => [n, record(n)])),
   Hawk: rec('Hawk', [kw('flying')]),
   Charger: rec('Charger', [kw('haste')]),
+  Idol: rec('Idol', [kw('indestructible')]),
 };
 const many = (n: string, k: number) => Array<string>(k).fill(n);
 const ai = (g: LiveTable, opts: AiOptions = {}, seat = 0) => new AiPlayer(seat, g.behaviourOf, opts);
@@ -62,6 +64,10 @@ describe('PC-69: a creature whose attack brings something attacks', () => {
   it('1/1s alone are no reason to stay home for a big creature', () => {
     const g = scene([], ['Charger'], many('Sprout', 15));
     expect(attack(g)).toEqual(g.field('Charger'));
+  });
+  it('an indestructible one, past a blocker bigger than it is', () => {
+    const g = scene([], ['Idol'], ['Titan']);
+    expect(attack(g)).toEqual(g.field('Idol'));
   });
   it('a flyer that puts a creature from hand onto the battlefield attacking: past a flyer that would kill it, only with one in hand', () => {
     const withAngel = scene(['Big Angel'], [KAALIA], ['Hawk']);
