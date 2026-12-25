@@ -32,7 +32,7 @@ export const Pip = memo(function Pip({ k, size = 22, dim }: { k: string; size?: 
   const generic = /^\d+$/.test(k) || k === 'X';
   const p = generic ? PIP.generic : PIP[k] ?? PIP.generic;
   // The Mana font's symbol (sun, drop, skull, fire, tree, diamond, X, 0–20); "any" and odd numbers stay text.
-  const font = k === 'any' ? undefined : MANA_GLYPHS[k.toLowerCase()];
+  const font = k === 'any' ? undefined : MANA_GLYPHS[k === 'T' ? 'tap' : k === 'Q' ? 'untap' : k.toLowerCase()];
   const glyph = font ?? (k === 'any' ? '✶' : k);
   return (
     <View accessibilityLabel={generic ? `${k} generic` : p.name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: p.bg, alignItems: 'center', justifyContent: 'center', opacity: dim ? 0.35 : 1, borderWidth: 1, borderColor: 'rgba(0,0,0,0.25)' }}>

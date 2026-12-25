@@ -63,6 +63,7 @@ import { NinjutsuBar, useNinjutsuReady } from './NinjutsuBar';
 import { graveyardCastables, permissionLabel, permissionsFor, untilText, whereText } from './mayPlay';
 import { AwaySeatBar } from './AwaySeatBar';
 import { useSheetSettle } from './sheetSettle';
+import { useUndoName } from './undoName';
 import { useTouchNet } from './useTouchNet';
 import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
 import { extraEngineActions, FOCUS_EXTRA, fromElsewhereFirst, mainEngineAction } from './focusActions';
@@ -524,7 +525,16 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   }, [onBattlefieldTap, toggleTap]); // eslint-disable-line react-hooks/exhaustive-deps
   const [tableH, setTableH] = useState(0);
   // The zoomed-in hand (HandFan) and the card lifted in it.
-  const [handOpen, setHandOpen] = useState(false);
+  // Deciding to keep: the hand is open, its cards big enough to read; it closes when the game starts.
+  const deciding = mulligan && !(me.kept && me.toBottom === 0);
+  const [handOpen, setHandOpen] = useState(deciding);
+  const wasDeciding = useRef(deciding);
+  useEffect(() => {
+    if (wasDeciding.current === deciding) return;
+    wasDeciding.current = deciding;
+    setHandOpen(deciding);
+    setHandSel(null);
+  }, [deciding]);
   const [rollRead, setRollRead] = useState(false);
   const [handSel, setHandSel] = useState<string | null>(null);
   const togglePick = useCallback(
@@ -561,6 +571,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
     }
   };
 
+  const undoWhat = useUndoName(state);
   const playersRow = (column: boolean) => (
     <PlayersRow
       state={state}
@@ -571,7 +582,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
       onDetails={(seat) => setSheet({ kind: 'player', seat })}
       onLife={() => setSheet({ kind: 'life' })}
       // Top right in portrait (Gabo); in the landscape column beside your life.
-      undo={{ can: game.canUndo, onPress: game.undo }}
+      undo={{ can: game.canUndo, onPress: game.undo, what: undoWhat }}
       column={column}
     />
   );
@@ -742,6 +753,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               onMore={openCard}
               width={handW}
               wide={wide}
+              bigIn={deciding && tableH > 0 ? tableH : undefined}
               rest={sheet.kind !== 'none' || !!(rules && (rules.snap.pending?.seat === SEAT || rules.promptBlocked))}
               others={handOthers}
               barred={barred}
@@ -1160,7 +1172,8 @@ function Table({ state, table, camera, fields, view, oneTap, onRead, focused, ch
       {watching !== null && watching !== undefined && onRailZone && onRailCommander ? (
         <ZoneRail state={state} seat={watching} onZone={onRailZone} onCommander={onRailCommander} />
       ) : null}
-      <View style={[styles.cameraButtons, buttonsBottom ? { bottom: buttonsBottom } : null]} pointerEvents="box-none">
+      {/* (Nothing to look at yet while deciding on the opening hand.) */}
+      {state.phase !== 'mulligan' ? <View style={[styles.cameraButtons, buttonsBottom ? { bottom: buttonsBottom } : null]} pointerEvents="box-none">
         {Platform.OS === 'web' ? (
           <>
             <CameraButton icon="plus" label={tw('board.zoomIn')} onPress={() => camera.zoomBy(1.4)} />
@@ -1169,7 +1182,7 @@ function Table({ state, table, camera, fields, view, oneTap, onRead, focused, ch
         ) : null}
         {others.length > 0 ? <CameraButton icon="maximize" label={tw('board.whole')} onPress={() => { camera.fit(everything); onHome?.(); }} /> : null}
         <CameraButton icon="crosshair" label={tw('board.home')} onPress={() => { camera.fit(home, true, undefined, true); onHome?.(); }} />
-      </View>
+      </View> : null}
     </>
   );
 

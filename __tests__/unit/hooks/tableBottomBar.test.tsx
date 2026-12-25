@@ -57,6 +57,13 @@ const catalog = () => buildCatalog([{ seat: 0, defs: [BEAR, CHIEF] }], {});
 const at = (needle: string) => JSON.stringify(screen.toJSON()).indexOf(needle);
 
 describe('the table screen: one bar at the bottom', () => {
+  it('the opening hand is open while you decide, and closes when the game starts', () => {
+    render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
+    expect(screen.getByTestId('hand-fan')).toBeTruthy();
+    fireEvent.press(screen.getByText('Keep'));
+    expect(screen.queryByTestId('hand-fan')).toBeNull();
+  });
+
   it('engine off: Draw and Next turn by the thumb, Undo in the players row, no step line; Leave the table is in More', () => {
     const onExit = jest.fn();
     render(<GoldfishTable deck={deck} playerName="You" onExit={onExit} searchTokens={async () => []} />);
@@ -65,7 +72,7 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByText('Bears')).toBeTruthy();
     expect(screen.getByText('Turn 1')).toBeTruthy();
     expect(screen.getByLabelText('Life 40, poison 0. Change')).toBeTruthy();
-    expect(screen.getByLabelText('Undo')).toBeTruthy();
+    expect(screen.getByLabelText(/^Undo/)).toBeTruthy();
     // No engine: no step line, and the bar's two buttons are the by-hand ones.
     expect(screen.queryByText(/^Stack · /)).toBeNull();
     expect(screen.queryByLabelText('Next step')).toBeNull();
@@ -106,7 +113,7 @@ describe('the table screen: one bar at the bottom', () => {
     expect(screen.getByText('Mana')).toBeTruthy();
     expect(at('bottom-bar')).toBeLessThan(at('mana-button'));
     expect(screen.queryByText(/^Stack · /)).toBeNull();
-    expect(screen.getAllByLabelText('Undo')).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^Undo/)).toHaveLength(1);
     // Undo is in the players row, before the table.
     expect(at('Undo')).toBeLessThan(at('table-wrap'));
     expect(screen.getByLabelText('End turn')).toBeTruthy();
@@ -302,7 +309,7 @@ describe('the table screen: one bar at the bottom', () => {
     render(<GoldfishTable deck={deck} playerName="You" onExit={() => {}} searchTokens={async () => []} />);
     fireEvent.press(screen.getByText('Keep'));
     expect(at('right-column')).toBeLessThan(at('Next turn'));
-    expect(screen.getByLabelText('Undo')).toBeTruthy();
+    expect(screen.getByLabelText(/^Undo/)).toBeTruthy();
     expect(screen.getByLabelText('Draw')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Next turn: untap, draw'));
     expect(screen.getByText('Turn 2')).toBeTruthy();

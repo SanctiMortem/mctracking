@@ -32,6 +32,7 @@ import type { AppTheme } from '@/styles/themes/types';
 import { BoardCard } from './BoardCard';
 import { ptOf, type PtEngine } from './pt';
 import { CostPips, manaName, Pip, PoolPips, SourcePips } from './ManaPips';
+import { ManaText } from './ManaText';
 import { tiedLabel, tiedOf } from './tiedMana';
 import { stackCardWidth } from './tableLayout';
 import { tw } from './words';
@@ -396,8 +397,8 @@ function Row({ label, hint, onPress, selected, danger, primary, disabled, guard 
   return (
     <Pressable onPress={press} disabled={disabled || !onPress} accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }}
       style={({ pressed }) => [styles.row, selected && styles.rowSelected, primary && styles.btnPrimary, pressed && styles.pressed, disabled && styles.disabled]}>
-      <Text style={[styles.rowText, danger && styles.danger, primary && styles.btnTextPrimary]}>{label}</Text>
-      {hint ? <Text style={[styles.hint, selected && styles.hintOn, primary && styles.btnTextPrimary]}>{hint}</Text> : null}
+      <ManaText style={[styles.rowText, danger && styles.danger, primary && styles.btnTextPrimary]}>{label}</ManaText>
+      {hint ? <ManaText style={[styles.hint, selected && styles.hintOn, primary && styles.btnTextPrimary]}>{hint}</ManaText> : null}
     </Pressable>
   );
 }
