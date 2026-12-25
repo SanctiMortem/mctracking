@@ -62,7 +62,7 @@ it('renders the rules bar, opens the stack, casts from the card menu and asks th
   const handCards = screen.getAllByTestId(/^hand-c[0-9]+$/);
   fireEvent.press(handCards[handCards.length - 1]);
   fireEvent.press(screen.getByText('Cast'));
-  expect(screen.getByLabelText('Opt. You cast it · Waiting to resolve. Show the card.')).toBeTruthy();
+  expect(await screen.findByLabelText('Opt. You cast it · Waiting to resolve. Show the card.')).toBeTruthy();
   fireEvent.press(screen.getByText('Resolve'));
   // The question's sheet, and under it the bar that brings it back if it is ever lost.
   expect(screen.getAllByText(/scry 1/i).length).toBeGreaterThan(0);
@@ -127,7 +127,7 @@ describe('tokens and spells through the real board (engine on)', () => {
   });
 });
 
-it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the life before it goes on the stack', () => {
+it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the life before it goes on the stack', async () => {
   const ALTAR = card('Blood Pact Altar', 'Artifact', 'Pay 2 life: Draw a card.');
   const adeck: TableDeck = { deckId: 'a', name: 'A', commanders: [], library: [{ def: ALTAR, quantity: 40 }] };
   render(<GoldfishTable deck={adeck} playerName="You" onExit={() => {}} searchTokens={async () => []} catalog={buildCatalog([{ seat: 0, defs: [ALTAR] }], {})} />);
@@ -145,7 +145,7 @@ it('"Put a trigger on the stack" → an activated "Pay 2 life" ability pays the 
   const rows = screen.getAllByText('Pay 2 life: Draw a card.');
   fireEvent.press(rows[rows.length - 1]);
   expect(screen.getByLabelText(/^Life 38/)).toBeTruthy();
-  expect(screen.getByTestId('event-stack-item')).toBeTruthy();
+  expect(await screen.findByTestId('event-stack-item')).toBeTruthy();
 });
 
 it('engine on: one tap on a basic land taps it for mana; a long press opens it', () => {

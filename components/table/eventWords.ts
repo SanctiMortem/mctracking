@@ -3,7 +3,11 @@
  * at the table right now, as a title, a detail and the card behind it. Pure. One thing at a time, in this order:
  *
  *   a question for this phone · the top of the stack · a spell that was stopped · an attack on you ·
- *   what just resolved · what another player just played · a combat · whose turn it is
+ *   what just resolved · what the others did, as your turn begins · what another player just played · a combat ·
+ *   your priority in somebody's turn · what somebody else is choosing
+ *
+ * With none of these there is no line, and the table has the whole screen. `hold`: it stays while it is so (it waits
+ * for you, or it is going on); the rest is news, which EventLine shows for a moment and lets go.
  *
  * Violet: the table waits for you. Red: you are attacked. Grey: nothing is asked of you.
  *
@@ -27,18 +31,25 @@ import { isCalled, questionTitle } from './RulesPanel';
 import { itemDefId, stackInfo, stackInfoLine, stackTargetName } from './stackInfo';
 import { choosingWords } from './TurnLabel';
 import { turnMarks } from './turnMarks';
+import type { Recap } from './turnRecap';
 import { tw } from './words';
 
 const SEAT = 0;
 
 export type EventTone = 'act' | 'attack' | 'calm';
-export type EventKind = 'ask' | 'stack' | 'attack' | 'gone' | 'play' | 'combat' | 'turn';
+export type EventKind = 'ask' | 'stack' | 'attack' | 'gone' | 'recap' | 'play' | 'combat' | 'turn';
 
 export interface TableEvent {
   kind: EventKind;
   tone: EventTone;
   title: string;
   detail: string;
+  /** It stays as long as it is true; without it, it is news: a moment, then gone. */
+  hold?: boolean;
+  /** Your own spell or ability on its way with nobody to wait for: only worth a line if it is still there in a moment. */
+  soon?: boolean;
+  /** Which news it is: the same one is shown once. */
+  key?: string;
   /** The card drawn beside the words (null: none, or one this phone may not name). */
   iid: string | null;
   /** Several attackers coming at you: each name is a button to its card; `after` is what follows them (the detail is all of it in words). */
@@ -46,7 +57,7 @@ export interface TableEvent {
 }
 
 /** What just left the stack ("Lightning Bolt", "Countered by Ana's Counterspell"). */
-export interface Gone { text: string; outcome: string; iid: string | null; stopped: boolean }
+export interface Gone { text: string; outcome: string; iid: string | null; stopped: boolean; /** Yours, and it resolved as you meant it to: the table shows that, no line comes up for it. */ mine?: boolean }
 
 const join = (...bits: (string | null | undefined | false)[]) => bits.filter(Boolean).join(' · ');
 const nameOf = (state: TableState, seat: SeatId) => state.players[seat]?.name ?? '';
@@ -152,7 +163,7 @@ function stackEvent(state: TableState, rules: RulesControls, item: StackItem, ca
   try { info = stackInfo(state, snap, rules.catalog.behaviourOf, item); } catch { info = null; }
   const how = info ? stackInfoLine(info) : '';
   const aim = aimWords(state, item);
-  const base = { kind: 'stack' as const, tone: called ? 'act' as const : 'calm' as const, title: itemName(state, item), iid: item.source.iid && state.cards[item.source.iid] ? item.source.iid : null };
+  const base = { kind: 'stack' as const, hold: true, ...(mine && !choosing && (acting === null || acting === SEAT) && !snap.pending && snap.stack.items.length === 1 ? { soon: true } : {}), tone: called ? 'act' as const : 'calm' as const, title: itemName(state, item), iid: item.source.iid && state.cards[item.source.iid] ? item.source.iid : null };
   if (item.kind === 'spell') {
     const cast = mine ? tw('event.youCast') : tw('event.theyCast', { name: who });
     return { ...base, detail: join(aim ? `${cast} ${aim}` : cast, choosing, how, !choosing && next) };
@@ -171,7 +182,9 @@ function combatEvent(state: TableState, rules: RulesControls): TableEvent | null
   // Who it takes out first, then you, then whoever is hit.
   const hit = table?.totals.find((t) => t.lethal) ?? table?.totals.find((t) => t.seat === SEAT && t.took > 0) ?? table?.totals.find((t) => t.took > 0);
   const chip = hit ? join(tw(table!.planned ? 'combat.chip' : 'combat.chipDone', { n: hit.took, name: hit.name, from: hit.lifeBefore, to: hit.life }), !!hit.poison && tw('sq.poison', { n: hit.poison }), hit.lethal && tw('sp.lethal')) : '';
-  if (table) return { kind: 'combat', tone: 'calm', title: table.title, detail: chip || tw('event.tapCombat'), iid: table.rows.map((r) => r.iids[0]).find((id) => state.cards[id]) ?? null };
+  // An earlier turn's is in the recap (and a tap away in the log).
+  if (table?.earlier) return null;
+  if (table) return { kind: 'combat', hold: !!combat, key: `combat:${state.turn}:${table.rows.map((r) => r.key).join()}`, tone: 'calm', title: table.title, detail: chip || tw('event.tapCombat'), iid: table.rows.map((r) => r.iids[0]).find((id) => state.cards[id]) ?? null };
   const live = combat?.attackers.filter((a) => state.cards[a.iid]) ?? [];
   if (!combat || !live.length) return null;
   const mine = combat.attackingSeat === SEAT;
@@ -179,7 +192,7 @@ function combatEvent(state: TableState, rules: RulesControls): TableEvent | null
   const at = live[0];
   const whom = at.planeswalker ? attackTarget(state, at, SEAT) : at.defender === SEAT ? tw('combat.you') : state.players[at.defender] ? nameOf(state, at.defender) : '';
   const title = mine ? tw('combat.titleYou') : tw('combat.titleThem', { name: nameOf(state, combat.attackingSeat) });
-  return { kind: 'combat', tone: 'calm', title, detail: join(live.length > 3 ? tw('event.andMore', { names, n: live.length - 3 }) : names, whom && `→ ${whom}`), iid: live[0].iid };
+  return { kind: 'combat', hold: true, tone: 'calm', title, detail: join(live.length > 3 ? tw('event.andMore', { names, n: live.length - 3 }) : names, whom && `→ ${whom}`), iid: live[0].iid };
 }
 
 /** The attack on this phone's player: who with, and what gets through once blocks are known. */
@@ -188,7 +201,7 @@ function attackEvent(state: TableState, rules: RulesControls): TableEvent | null
   if (!attack) return null;
   const table = combatTable(state, rules.catalog.behaviourOf, SEAT);
   const hit = table?.planned ? table.totals.find((t) => t.seat === SEAT) : undefined;
-  const base = { kind: 'attack' as const, tone: 'attack' as const, title: attack.title, iid: attack.named[0]?.iid ?? null };
+  const base = { kind: 'attack' as const, hold: true, tone: 'attack' as const, title: attack.title, iid: attack.named[0]?.iid ?? null };
   if (!table?.planned) {
     const names = attack.named.length > 1 ? { before: `${attack.amount} · `, cards: attack.named, after: attack.more } : undefined;
     return { ...base, detail: attack.detail, ...(names ? { names } : {}) };
@@ -200,39 +213,37 @@ function attackEvent(state: TableState, rules: RulesControls): TableEvent | null
   return { ...base, detail };
 }
 
-/**
- * The line now. `steady`: a table that keeps the line's place all game (so no board jumps as it comes and goes);
- * then there is always something to say. Null: nothing to show.
- */
-export function tableEvent(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; steady?: boolean; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean } = {}): TableEvent | null {
+/** The line now. Null: nothing to say, no line. */
+export function tableEvent(state: TableState, rules: RulesControls | undefined, news: { play?: Play | null; gone?: Gone | null; recap?: Recap | null; /** "Pass this turn" is on: the phone answers by itself, nothing waits for you. */ passing?: boolean } = {}): TableEvent | null {
   if (state.phase !== 'playing') return null;
-  const { play, gone, steady, passing } = news;
+  const { play, gone, recap, passing } = news;
   const others = state.players.length > 1;
   const called = !!rules && !passing && isCalled(state, rules.snap);
   if (rules) {
     const { snap } = rules;
     if (snap.pending?.seat === SEAT) {
       const title = questionTitle(snap.private[String(SEAT)]?.question as Question | undefined, snap.pending.text, state.players[SEAT]?.name, snap.pending.ask);
-      return { kind: 'ask', tone: 'act', title, detail: tw('bar.tapAnswer'), iid: null };
+      return { kind: 'ask', hold: true, tone: 'act', title, detail: tw('bar.tapAnswer'), iid: null };
     }
     const top = snap.stack.items[snap.stack.items.length - 1];
     if (top) return stackEvent(state, rules, top, called);
   }
-  const goneEvent: TableEvent | null = gone ? { kind: 'gone', tone: 'calm', title: gone.text, detail: gone.outcome, iid: gone.iid && state.cards[gone.iid] ? gone.iid : null } : null;
+  const goneEvent: TableEvent | null = gone && !(gone.mine && !gone.stopped) ? { kind: 'gone', hold: true, tone: 'calm', title: gone.text, detail: gone.outcome, iid: gone.iid && state.cards[gone.iid] ? gone.iid : null } : null;
   if (goneEvent && gone!.stopped) return goneEvent;
   const attack = rules ? attackEvent(state, rules) : null;
   if (attack) return attack;
   if (goneEvent) return goneEvent;
+  // (No card beside it: one picture would read as the one thing they did.)
+  if (recap && state.activeSeat === SEAT) return { kind: 'recap', key: `recap:${recap.key}`, tone: 'calm', title: recap.title, detail: recap.detail, iid: null };
   const theirs = others && state.activeSeat !== SEAT;
   const turn = theirs ? tw('bar.theirTurn', { name: nameOf(state, state.activeSeat) }) : '';
   const tone: EventTone = called ? 'act' : 'calm';
   const choosing = choosingWords(state);
   const ask = called ? tw('event.answerOrPass') : choosing ?? '';
-  if (play) return { kind: 'play', tone, title: play.caption, detail: choosing ?? join(turn, ask), iid: play.iid && state.cards[play.iid] ? play.iid : null };
+  if (play) return { kind: 'play', hold: true, tone, title: play.caption, detail: choosing ?? join(turn, ask), iid: play.iid && state.cards[play.iid] ? play.iid : null };
   const combat = rules ? combatEvent(state, rules) : null;
-  if (combat) return { ...combat, tone, detail: choosing ? join(choosing, combat.detail) : join(combat.detail, ask) };
-  if (called) return { kind: 'turn', tone, title: tw('bar.yourPriority'), detail: turn, iid: null };
-  if ((!steady && !choosing) || !others) return null;
-  const acting = turnMarks(state).acting;
-  return { kind: 'turn', tone, title: turn || tw('label.yourTurn'), detail: choosing ? choosing : acting !== null && acting !== SEAT ? tw('event.waitingFor', { name: nameOf(state, acting) }) : tw(theirs ? 'event.quiet' : 'event.quietMine'), iid: null };
+  if (combat) return { ...combat, tone, hold: combat.hold || called || !!choosing, detail: choosing ? join(choosing, combat.detail) : join(combat.detail, ask) };
+  if (called) return { kind: 'turn', hold: true, tone, title: tw('bar.yourPriority'), detail: turn, iid: null };
+  if (!choosing || !others) return null;
+  return { kind: 'turn', hold: true, tone, title: turn || tw('label.yourTurn'), detail: choosing, iid: null };
 }

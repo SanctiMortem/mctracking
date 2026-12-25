@@ -80,11 +80,14 @@ it('the attacked player reads it after that turn is over, until their own combat
   const { g } = blocked();
   until(g, () => g.t.activeSeat === 1 && g.t.step === 'main1');
   expect(g.snap.overlay.lastCombat ?? null).toBeNull();
-  // Cara was hit by the Ogre: on her phone the line above the buttons says it, and a tap opens it whole.
+  // Cara was hit by the Ogre: on her phone the recap of that turn has it one tap away (and the log, after).
   const cara = phoneOf(g.t, 2);
   const onCombat = jest.fn();
   const line = render(<EventLine {...lineProps} state={cara} rules={controls(cara, g)} onCombat={onCombat} />);
-  fireEvent.press(screen.getByTestId('event-combat'));
+  // (By itself it isn't left standing on the line in the turns after it.)
+  expect(screen.queryByTestId('event-combat')).toBeNull();
+  line.rerender(<EventLine {...lineProps} state={{ ...cara, activeSeat: 0, step: 'upkeep' }} rules={controls(cara, g)} onCombat={onCombat} recap={{ from: 1, key: '1', title: 'What Gabo did', detail: 'Attacked you', players: 1 }} />);
+  fireEvent.press(screen.getByTestId('event-fight'));
   expect(onCombat).toHaveBeenCalledWith(true);
   line.unmount();
   // It never covers the turn being played by itself, not even where the panel starts open.

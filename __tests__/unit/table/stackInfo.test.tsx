@@ -26,7 +26,7 @@ const controls = (g: LiveTable, snap = g.snap) => ({ snap, act: jest.fn(), showP
 /** The line above the buttons, on its own. */
 const Line = ({ state, rules }: { state: TableState; rules: RulesControls }) => <EventLine state={state} rules={rules} plays={[]} onPlayDone={() => {}} onStack={() => {}} onLog={() => {}} onCard={() => {}} onCombat={() => {}} />;
 
-it('keeps the chosen mode on the stack item and every phone reads it in the card\'s words', () => {
+it('keeps the chosen mode on the stack item and every phone reads it in the card\'s words', async () => {
   const g = new LiveTable(CARDS, [['Choice'], []]);
   g.act({ kind: 'start' });
   g.act({ kind: 'cast', seat: 0, iid: g.hand('Choice'), modes: [1], pay: { self: true } });
@@ -34,7 +34,7 @@ it('keeps the chosen mode on the stack item and every phone reads it in the card
   expect(item.modes).toEqual([1]);
   // Seen from Ana's phone too: the snapshot is public.
   render(<Line state={g.t} rules={controls(g)} />);
-  expect(screen.getByText(/• You gain 3 life\./)).toBeTruthy();
+  expect(await screen.findByText(/• You gain 3 life\./)).toBeTruthy();
   expect(screen.queryByText(/Draw a card/)).toBeNull();
 });
 
@@ -108,12 +108,12 @@ it('a fizzled spell says why, in the history and on the stack card for a few sec
   expect(screen.getByText(/Fizzled: no legal targets/)).toBeTruthy();
   act(() => { jest.advanceTimersByTime(2000); });
   expect(screen.getByText(/Fizzled: no legal targets/)).toBeTruthy();
-  act(() => { jest.advanceTimersByTime(2000); });
+  for (const ms of [2000, 800, 300]) act(() => { jest.advanceTimersByTime(ms); });
   expect(screen.queryByText(/Fizzled/)).toBeNull();
   jest.useRealTimers();
 });
 
-it('an ability another card gave shows its words and the card that gave it (A-18)', () => {
+it('an ability another card gave shows its words and the card that gave it (A-18)', async () => {
   const g = new LiveTable(CARDS, [['Pup', 'Zap'], []]);
   g.put(0, 'Pup');
   g.act({ kind: 'start' });
@@ -126,5 +126,5 @@ it('an ability another card gave shows its words and the card that gave it (A-18
   expect(info.grantedBy).toBe('Zap');
   expect(info.words).toMatch(/gain/i);
   render(<Line state={g.t} rules={controls(g, snap)} />);
-  expect(screen.getByLabelText(new RegExp('given by Zap'))).toBeTruthy();
+  expect(await screen.findByLabelText(new RegExp('given by Zap'))).toBeTruthy();
 });
