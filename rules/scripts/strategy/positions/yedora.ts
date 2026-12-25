@@ -1,0 +1,7 @@
+import { asYedoraForest, type HandTest, type Position } from '../position';
+export const POSITIONS: Position[] = [
+  { id: 'Y-00', deck: 'Yedora', against: 'Atla', topic: 'sequencing', title: 'smoke', expert: 'ramp', why: '', me: { battlefield: ['Forest', 'Forest'], hand: ['Forest', 'Elvish Mystic', 'Rampaging Baloths', 'Llanowar Druid'] }, them: { battlefield: ['Forest'] }, good: (r) => r.cast('Elvish Mystic') },
+  { id: 'Y-0B', deck: 'Yedora', against: 'Atla', topic: 'block', title: 'smoke block', expert: 'block', why: '', active: 1, me: { battlefield: ['Forest', 'Forest', 'Yedora, Grave Gardener'], hand: ['Forest'] }, them: { battlefield: ['Forest', 'Mirror Entity'] }, they: [{ attack: ['Mirror Entity'] }], good: (r) => r.blocked('Mirror Entity', 'Yedora, Grave Gardener') },
+  { id: 'Y-0C', deck: 'Yedora', against: 'Atla', topic: 'combo', title: 'smoke setup', expert: 'x', why: '', me: { battlefield: ['Forest', 'Forest', 'Forest', 'Yedora, Grave Gardener', 'Ainok Survivalist'], hand: ['Forest'] }, them: { battlefield: ['Forest', 'Sol Ring'] }, setup: (s) => asYedoraForest(s, 'Ainok Survivalist'), good: (r) => r.faceUp('Ainok Survivalist') },
+];
+export const HANDS: HandTest[] = [{ id: 'Y-H0', deck: 'Yedora', against: 'Atla', topic: 'mulligan', title: 'no lands', expert: 'ship', why: '', hand: ['Yedora, Grave Gardener', 'Sol Ring', 'Zuran Orb', 'Beast Within', 'Crop Rotation', 'Exploration', 'Regrowth'].slice(1) }];
