@@ -66,7 +66,8 @@ it("does not cast again a spell of its own that is on the stack, when the oppone
   g.act({ kind: 'start' });
   const ai = new AiPlayer(0, g.behaviourOf);
   const zap = g.hand('Zap'), hulk = g.t.players[1].zones.battlefield[0];
-  for (let i = 0; i < 6 && (g.snap.pending?.seat === 0 || !g.snap.stack.items.length); i++) g.act(ai.decide(viewFor(g.t, 0)) as RulesAction);
+  // (Cast for it: left to itself it keeps an instant that removes something for the opponent's turn.)
+  g.act({ kind: 'cast', seat: 0, iid: zap, targets: { t0: [{ iid: hulk }] }, pay: { self: true } } as RulesAction);
   if (g.snap.stack.priority === 0) g.act({ kind: 'pass', seat: 0 });
   expect(g.snap.stack.items.map((x) => x.source.iid)).toEqual([zap]);
   g.act({ kind: 'cast', seat: 1, iid: g.hand('Shell', 1), targets: { t0: [{ iid: hulk }] }, pay: { self: true } } as RulesAction);
