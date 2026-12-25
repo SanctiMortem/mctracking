@@ -42,7 +42,7 @@ export interface Chars extends ObjInfo {
   colors: string[];
   /** It lost all abilities (layer 6). */
   noAbilities?: boolean;
-  /** The timestamp of the effect that took its abilities: what it was given before that is gone too, what came later stays (613.7). */
+  /** The timestamp of the effect that took its abilities: what it was given before that is gone too, what came later stays (613.7). Always a finite number: this is kept in the table, and JSON has no -Infinity. */
   lostAbilitiesAt?: number;
 }
 
@@ -775,7 +775,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
   for (const iid of iids) {
     const w = work.get(iid)!;
     const tm = turnMeta(table, since, iid);
-    out.set(iid, { ...info(iid), iid, ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: w.lostAt } : {}) } : {}) });
+    out.set(iid, { ...info(iid), iid, ...(goaded.has(iid) ? { goaded: true } : {}), keywords: [...w.keywords], colors: w.colors, enteredThisTurn: tm.enteredThisTurn, controlledThisTurn: tm.controlledThisTurn, ...(w.noAbilities ? { noAbilities: true, ...(w.lostAt !== undefined ? { lostAbilitiesAt: Math.max(w.lostAt, -Number.MAX_SAFE_INTEGER) } : {}) } : {}) });
   }
   const keywordSources = (iid: string) => {
     const w = work.get(iid);
