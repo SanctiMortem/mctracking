@@ -44,7 +44,10 @@ const SKIP_LAYOUTS = new Set(['art_series', 'token', 'double_faced_token', 'embl
 let cache: Map<string, ScryCard> | null = null;
 export function oracleCards(): Map<string, ScryCard> {
   if (cache) return cache;
-  const text = zlib.gunzipSync(fs.readFileSync(newest('oracle-cards-'))).toString('utf8');
+  // ORACLE_CARDS: a smaller file of the same shape, one card per line (`slim-cards.ts`): many simulations at once then
+  // take a fraction of the memory.
+  const small = process.env.ORACLE_CARDS;
+  const text = small ? fs.readFileSync(small, 'utf8') : zlib.gunzipSync(fs.readFileSync(newest('oracle-cards-'))).toString('utf8');
   const by = new Map<string, ScryCard>();
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;

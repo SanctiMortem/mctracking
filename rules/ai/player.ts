@@ -50,7 +50,7 @@ import { isModalDfc } from '@/rules/engine/halves';
 import { activeStatics, levelOf } from '@/rules/engine/statics';
 import { faceUpCost } from '@/rules/engine/faceDown';
 import { pickWithinTotal } from '@/rules/engine/sandbox';
-import { bestAttack, bestBlocks, exchange, LETHAL, swingBack, type Fighter } from './combat';
+import { bestAttack, bestBlocks, exchange, KNOCKOUT, LETHAL, lifeWorth, swingBack, type Fighter } from './combat';
 import { landLine, MOST_IN_A_LOOP, progress, Rounds, tokenWorth, type EngineCx } from './engines';
 import { boostOf } from './tricks';
 import { combatPlays, plays, type CombatHost, type Play } from './workshop';
@@ -433,7 +433,7 @@ export class AiPlayer implements Opponent {
   }
 
   /** Worked out once per table seen (deciding asks the same things many times). */
-  private memo: { /** landKeep, per player. */ lands?: Map<SeatId, number>; /** My creatures that untap before an opponent's attack. */ wakes?: Set<string>; view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter>; /** What dies / attacks / connects triggers bring, by creature. */ triggers?: Map<string, { onAttack?: number; onHit?: number; onDeath?: number }>; /** Creatures' {T} plays and their worth (busyAtHome). */ busy?: Map<string, number>; /** Where a loop stands (engines.ts progress). */ progress?: number[]; sight?: PlanSight; /** What each permanent does besides its body (threats.ts). */ engines?: Map<string, number>; manaOf?: Map<string, { now: number; next: number }>; winning?: boolean; danger?: boolean; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]> } | null = null;
+  private memo: { /** landKeep, per player. */ lands?: Map<SeatId, number>; /** Opponents' creatures that may not attack me (`grounded`). */ grounded?: Set<string>; /** My creatures that untap before an opponent's attack. */ wakes?: Set<string>; view: TableState; ev: EngineView; chars?: CharsOf; dmg?: (iid: string) => number; sources: Map<string, ManaSource[]>; filters?: FilterSource[]; cast?: { action: RulesAction | null; why: string; notes?: Map<string, { verb: string; iid: string | null; value?: number; why?: string }> }; /** `now`: each permanent's abilities at the moment. */ now?: Map<string, CardBehaviour | null>; /** Does any static on the table give abilities? */ gives?: boolean; /** Permanents an effect gave abilities to, or made something else. */ touched?: Set<string>; /** payFor's answers (nothing kept back). */ pays?: Map<string, { sources: { iid: string; index: number }[] } | 'none' | null>; /** Can the engine take this activation now (timing and targets), by key? */ legal?: Map<string, boolean>; /** Colours its permanents can make (missingColours). */ colours?: Set<ManaKey>; taxes?: Map<string, Map<SeatId, string | null>> | null; specific?: Map<string, ManaSource[]>; blocks?: Map<string, boolean>; fighters?: Map<string, Fighter>; /** What dies / attacks / connects triggers bring, by creature. */ triggers?: Map<string, { onAttack?: number; onHit?: number; onDeath?: number }>; /** Creatures' {T} plays and their worth (busyAtHome). */ busy?: Map<string, number>; /** Where a loop stands (engines.ts progress). */ progress?: number[]; sight?: PlanSight; /** What each permanent does besides its body (threats.ts). */ engines?: Map<string, number>; manaOf?: Map<string, { now: number; next: number }>; winning?: boolean; danger?: boolean; /** What each player has going (`strength`). */ strength?: Map<SeatId, number>; /** Mana abilities whose mana may only be spent on certain things (106.6), by `iid|index`. */ restricted?: Map<string, Effect[]> } | null = null;
   private memoFor(view: TableState) {
     if (this.memo?.view !== view) this.memo = { view, ev: { table: withoutPlaceholders(view), overlay: snapOf(view)!.overlay }, sources: new Map() };
     return this.memo;
@@ -1009,11 +1009,11 @@ export class AiPlayer implements Opponent {
     if (!mine.length) return null;
     const able = this.ninjas(view).flatMap((n) => { const pay = this.payForAbility(view, n.iid, n.mana); return pay === null ? [] : [{ ...n, keep: pay === 'none' ? [] : pay.sources.map((x) => x.iid) }]; });
     if (!able.length) return null;
-    const was = { at: this.attackAt, why: this.lastWhy };
+    const was = { at: this.attackAt, split: this.attackSplit, why: this.lastWhy };
     this.combatMaths(view);
     const go = this.attackers(view, { kind: 'choose_objects', seat: this.seat, among: mine, min: 0, max: mine.length, text: '' }, chars);
     const at = this.attackAt;
-    this.attackAt = was.at; this.lastWhy = was.why;
+    this.attackAt = was.at; this.attackSplit = was.split; this.lastWhy = was.why;
     if (!go.length || at === null || at === undefined) return null;
     const walls = this.opponentsCreatures(view, chars).filter((b) => view.cards[b].controller === at && !view.cards[b].tapped);
     let through = go.filter((a) => !walls.some((b) => this.canBlock(chars, b, a)));
@@ -1129,7 +1129,7 @@ export class AiPlayer implements Opponent {
     const as = { ...now, typeLine: `Creature ${now.typeLine}`, power: p, toughness: t, keywords: [...now.keywords, ...(e.keywords ?? []).map((k) => k.toLowerCase())] };
     const board: CharsOf = (i) => (i === iid ? as : chars(i));
     const others = this.myCreatures(view, chars).filter((i) => i !== iid && this.attackReady(view, chars, i));
-    const was = { at: this.attackAt, why: this.lastWhy };
+    const was = { at: this.attackAt, split: this.attackSplit, why: this.lastWhy };
     this.pretend = iid;
     try {
       const plan = (among: string[]) => this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, board);
@@ -1138,7 +1138,7 @@ export class AiPlayer implements Opponent {
       if (this.attackBest < 1000) return false;
       plan(others);
       return this.attackBest < 1000;
-    } finally { this.pretend = null; this.attackAt = was.at; this.lastWhy = was.why; }
+    } finally { this.pretend = null; this.attackAt = was.at; this.attackSplit = was.split; this.lastWhy = was.why; }
   }
   /**
    * Its lands made creatures for good with counters (earthbent), with 2 power or more, that the attack it would make this
@@ -1248,7 +1248,40 @@ export class AiPlayer implements Opponent {
     const makes = !land && (this.bOf(view, iid)?.faces[c.faceIndex]?.abilities ?? []).some((a) => a.kind === 'activated' && a.isManaAbility && !a.costs.some((x) => x.kind === 'sacrifice'));
     // (A creature land of its own is already counted as the land it is.)
     // (A land that makes two mana, or does something else besides, is worth more than a plain one.)
-    return this.value(view, chars, iid) + (land && !(c.controller === this.seat && this.isCreature(chars, iid)) ? 2 + 3 * Math.max(0, this.manaOf(view, iid).next - 1) : 0) + (makes ? 3 : 0) + this.engine(view, iid);
+    const n = this.value(view, chars, iid) + (land && !(c.controller === this.seat && this.isCreature(chars, iid)) ? 2 + 3 * Math.max(0, this.manaOf(view, iid).next - 1) : 0) + (makes ? 3 : 0) + this.engine(view, iid);
+    return n * Math.max(0.75, Math.min(1.35, Math.sqrt(this.lead(view, c.controller))));
+  }
+
+  /** What a player has going: the board and what it does each turn, mana, cards in hand, and a little for life. */
+  private strength(view: TableState, seat: SeatId): number {
+    const m = (this.memoFor(view).strength ??= new Map<SeatId, number>());
+    const hit = m.get(seat);
+    if (hit !== undefined) return hit;
+    const chars = this.charsOf(view), p = view.players[seat];
+    const n = view.players.flatMap((x) => x.zones.battlefield).filter((i) => view.cards[i]?.controller === seat).reduce((k, i) => k + (landCard(view, i) ? 1.5 : this.value(view, chars, i) + this.engine(view, i)), 0) + 1.5 * p.zones.hand.length + lifeWorth(p.life) * 0.3;
+    m.set(seat, n);
+    return n;
+  }
+  /**
+   * With several opponents: how much more (above 1) or less (below) this one matters than the average of them. What the
+   * strongest has is worth more to be rid of, and hurting the one who is behind does the leader's work. One opponent: 1.
+   */
+  private lead(view: TableState, seat: SeatId): number {
+    if (seat === this.seat) return 1;
+    const opps = view.players.filter((p) => p.seat !== this.seat && !p.lost);
+    if (opps.length < 2 || !opps.some((p) => p.seat === seat)) return 1;
+    const mean = opps.reduce((n, p) => n + this.strength(view, p.seat), 0) / opps.length;
+    return Math.max(0.35, Math.min(2.2, (this.strength(view, seat) + 5) / (mean + 5)));
+  }
+  /** How likely an opponent's next attack comes my way, out of everybody it could attack: more for the one I attack, and when I am the one ahead. */
+  private share(view: TableState, seat: SeatId, attacked: SeatId): number {
+    const live = view.players.filter((p) => !p.lost);
+    if (live.length < 3) return 1;
+    const rest = live.filter((p) => p.seat !== this.seat);
+    const ahead = this.strength(view, this.seat) > Math.max(...rest.map((p) => this.strength(view, p.seat)));
+    // (The one closest to dying is the one they finish.)
+    const low = view.players[this.seat].life <= 0.6 * Math.min(...live.filter((p) => p.seat !== this.seat && p.seat !== seat).map((p) => p.life));
+    return Math.min(1, (1 / rest.length) * (ahead ? 1.4 : 1) * (low ? 1.7 : 1) + (seat === attacked ? 0.15 : 0));
   }
 
   /** What a permanent does for its controller besides its body: repeated triggers, abilities, taxes, cheaper spells (threats.ts). */
@@ -2468,11 +2501,11 @@ export class AiPlayer implements Opponent {
       fights: (board) => (combat?.attackers ?? []).filter((a) => view.cards[a.iid]?.controller === me && a.defender === at).map((a) => ({ a: this.fighter(view, board, a.iid, at), bs: a.blockedBy.filter((b) => chars(b) && view.cards[b]).map((b) => this.fighter(view, chars, b, me)), blocked: a.blocked })),
       foe: { life: view.players[at ?? 0]?.life ?? 40, poison: view.players[at ?? 0]?.poison },
       attack: (board) => {
-        const was = { at: this.attackAt, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
+        const was = { at: this.attackAt, split: this.attackSplit, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
         this.weighing = true;
         const among = this.myCreatures(view, board).filter((i) => this.attackReady(view, board, i));
         try { this.attackers(view, { kind: 'choose_objects', seat: me, among, min: 0, max: among.length, text: '' }, board); return this.planWorth; }
-        finally { this.weighing = was.weighing; this.attackAt = was.at; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; }
+        finally { this.weighing = was.weighing; this.attackAt = was.at; this.attackSplit = was.split; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; }
       },
     };
   }
@@ -2754,6 +2787,17 @@ export class AiPlayer implements Opponent {
           for (const [b] of mine) this.plannedBlocks.delete(b);
           set('the blocks as planned');
           return q.parts.map((x) => mine.filter(([, a]) => a === x.id).length);
+        }
+        // "Three Goblins attack — how many at each?": as the attack was planned.
+        if (/attack — how many at each/.test(q.text)) {
+          const at = (x: { id: string }) => { const m = /^p(\d+)#/.exec(x.id); return m ? Number(m[1]) : null; };
+          const split = [...this.attackSplit].filter(([i]) => q.text.includes(` ${publicName(view, i)} attack`)).slice(0, q.total);
+          for (const [i] of split) this.attackSplit.delete(i);
+          const main = q.parts.findIndex((x) => at(x) === this.attackAt);
+          const out = q.parts.map((x) => split.filter(([, seat]) => seat === at(x)).length);
+          out[Math.max(0, main)] += q.total - out.reduce((n, x) => n + x, 0);
+          set('the attack as planned');
+          return out;
         }
         // Its own damage divided among targets (601.2d): enough for each of theirs it can kill, cheapest first, the rest to the last one.
         if (!/ damage among its targets/.test(q.text)) { set("the engine's division"); return q.preset; }
@@ -3097,6 +3141,15 @@ export class AiPlayer implements Opponent {
   private option(view: TableState, q: Extract<Question, { kind: 'choose_option' }>, chars: CharsOf): Answer {
     const text = instruction(view, this.seat, q.text);
     if (/attack whom|attacks whom/i.test(text)) {
+      if (this.attackSplit.size) {
+        const split = q.options.findIndex((o) => /Split/.test(o));
+        if (split >= 0) { this.lastWhy = 'attack more than one player'; return split; }
+        const who = [...this.attackSplit].find(([i]) => q.text.includes(`: ${publicName(view, i)} attacks whom`)) ?? null;
+        const at = who ? view.players[who[1]]?.name : undefined;
+        const k = at === undefined ? -1 : q.options.findIndex((o) => o.endsWith(at));
+        if (who) this.attackSplit.delete(who[0]);
+        if (k >= 0) { this.lastWhy = `${this.nameOf(view, who![0])}: attack ${at}`; return k; }
+      }
       // The opponent with the lowest life and fewest blockers (never split the attack).
       const opts = q.options.map((o, i) => ({ o, i })).filter((x) => !/Split/.test(x.o));
       const seatOf = (label: string) => view.players.find((p) => label.endsWith(p.name))?.seat;
@@ -3537,18 +3590,19 @@ export class AiPlayer implements Opponent {
   private attacksFirst(view: TableState, chars: CharsOf): boolean { return this.trial(view, chars, this.myCreatures(view, chars).filter((i) => this.attackReady(view, chars, i))).go.length > 0; }
   /** With another turn right after this one (theirs stay as they are), does an attack with everything kill? */
   private nextAttackKills(view: TableState, chars: CharsOf): boolean {
+    if (view.players.filter((p) => p.seat !== this.seat && !p.lost).length > 1) return false; // (one of several: the game goes on)
     return this.trial(view, chars, this.myCreatures(view, chars).filter((i) => (chars(i)?.power ?? 0) > 0 && !this.kw(chars, i, 'defender'))).best >= 1000;
   }
   /** The attack it would make with these, without making it. */
   private trial(view: TableState, chars: CharsOf, among: string[]): { go: string[]; best: number } {
     if (!among.length) return { go: [], best: 0 };
-    const was = { at: this.attackAt, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
+    const was = { at: this.attackAt, split: this.attackSplit, why: this.lastWhy, best: this.attackBest, stayed: this.stayed, weighing: this.weighing };
     this.weighing = true;
     try {
       this.combatMaths(view);
       const go = this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, chars);
       return { go, best: this.attackBest };
-    } finally { this.attackAt = was.at; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; this.weighing = was.weighing; }
+    } finally { this.attackAt = was.at; this.attackSplit = was.split; this.lastWhy = was.why; this.attackBest = was.best; this.stayed = was.stayed; this.weighing = was.weighing; }
   }
   /**
    * Cast now, does this permanent make this turn's attack kill (haste, another combat, a boost for the attackers)?
@@ -3604,7 +3658,7 @@ export class AiPlayer implements Opponent {
     return view.players.some((p) => {
       if (p.seat === this.seat || p.lost) return false;
       const swing = this.opponentsCreatures(view, chars).filter((i) => view.cards[i].controller === p.seat && !gone.includes(i) && !this.kw(chars, i, 'defender')).map((i) => this.fighter(view, chars, i, this.seat))
-        .map((f) => (smaller ? { ...f, p: Math.max(0, f.p - smaller), t: f.t - smaller } : f)).filter((f) => f.p > 0 && f.t > 0);
+        .map((f) => (smaller ? { ...f, p: Math.max(0, f.p - smaller), t: f.t - smaller } : f)).filter((f) => f.p > 0 && f.t > 0 && !f.grounded);
       if (!swing.length) return false;
       return swingBack(swing, stay, { life: me.life, poison: me.poison }, { life: p.life, poison: p.poison }, (b, a) => (extra.has(b.id)
         ? !this.kw(chars, a.id, 'shadow') && !this.kw(chars, a.id, 'unblockable') && (!this.kw(chars, a.id, 'flying') || flies.has(b.id)) : this.canBlock(chars, b.id, a.id))).lethal;
@@ -3765,17 +3819,60 @@ export class AiPlayer implements Opponent {
    */
   attackers(view: TableState, q: Extract<Question, { kind: 'choose_objects' }>, chars: CharsOf): string[] {
     const opps = view.players.filter((p) => p.seat !== this.seat && !p.lost);
-    const plans = opps.map((p) => { const out = this.attackOn(view, q, chars, p.seat); return { seat: p.seat, out, why: this.lastWhy, score: out.length ? this.attackScore : -1, worth: this.planWorth, stayed: this.stayed }; });
+    const several = opps.length > 1;
+    const plan = (seat: SeatId, among: string[]) => {
+      const out = this.attackOn(view, { ...q, among }, chars, seat);
+      // Several opponents: what it brings over staying home, more against the one who is ahead; one it knocks out, first.
+      const rank = !several || !out.length ? 0 : this.attackScore >= 1000 ? 1000 * this.lead(view, seat) : Math.max(0.01, this.planGain) * this.lead(view, seat)
+        + (view.players[seat].poison ?? 0) * (out.some((i) => this.poisonOf(view, chars, i) > 0) ? 1.5 : 0) + 0.15 * Math.max(0, ...out.map((i) => this.cmdSoFar(view, i, seat) ?? 0));
+      return { seat, out, why: this.lastWhy, score: out.length ? this.attackScore : -1, rank, worth: this.planWorth, stayed: this.stayed };
+    };
+    const plans = opps.map((p) => plan(p.seat, q.among));
     if (!plans.length) return [];
-    // Several opponents: the one the attack does most to (a player it finishes, then damage, more the lower their life).
-    const best = plans.sort((a, b) => b.score - a.score)[0];
+    const best = plans.sort((a, b) => (several ? b.rank - a.rank || Number(b.out.length > 0) - Number(a.out.length > 0) : 0) || b.score - a.score)[0];
+    this.attackSplit = new Map();
+    // Two players dead at once, each from just as many attackers as it takes: better than one of them with damage to spare.
+    if (several && best.score >= 1000 && plans.filter((p) => p.score >= 1000).length > 1) {
+      this.bare = true;
+      try {
+        const least = plan(best.seat, q.among);
+        this.committed = new Set(least.out);
+        if (least.score >= 1000 && plans.some((p) => p !== best && p.score >= 1000 && plan(p.seat, q.among.filter((i) => !least.out.includes(i))).score >= 1000)) Object.assign(best, least);
+        else this.bare = false;
+      } finally { this.committed = new Set(); }
+    }
+    let out = best.out, why = best.out.length && several ? `${best.why} at ${view.players[best.seat]?.name}` : best.why;
+    // Those left over may go for somebody else (506.4a: each attacker its own defender): a player with nobody to block, or a second one to knock out.
+    if (several && out.length && out.length < q.among.length && !this.attackTaxes(view, chars)) {
+      for (const p of plans.slice(1).sort((a, b) => b.rank - a.rank)) {
+        const left = q.among.filter((i) => !out.includes(i));
+        if (!left.length) break;
+        this.committed = new Set(out);
+        try {
+          const more = plan(p.seat, left);
+          if (!more.out.length) continue;
+          for (const i of more.out) { this.attackSplit.set(i, p.seat); best.stayed.delete(i); }
+          out = [...out, ...more.out];
+          why = `${why}; ${more.why} at ${view.players[p.seat]?.name}`;
+        } finally { this.committed = new Set(); }
+      }
+    }
+    this.bare = false;
     this.attackAt = best.seat;
     this.attackBest = best.score;
     this.planWorth = best.worth;
     this.stayed = best.stayed;
-    this.lastWhy = opps.length > 1 && best.out.length ? `${best.why} at ${view.players[best.seat]?.name}` : best.why;
-    return best.out;
+    this.lastWhy = why;
+    return out;
   }
+  /** Attackers of this plan that go for another player than `attackAt`. */
+  private attackSplit = new Map<string, SeatId>();
+  /** Already sent at somebody else while the rest is weighed: no blockers any more. */
+  private committed = new Set<string>();
+  /** Knocking a player out with no attacker to spare (somebody else dies to the rest). */
+  private bare = false;
+  /** What the plan just worked out brings over attacking with nobody. */
+  private planGain = 0;
 
   /**
    * My creatures that untap before `next` can attack, tapped or not now: during that player's untap step ("untap all
@@ -3855,11 +3952,11 @@ export class AiPlayer implements Opponent {
     const as = { ...(chars(iid) ?? {}), typeLine: def.typeLine ?? 'Creature', power: Number(def.power) || 0, toughness: Number(def.toughness) || 0, keywords: [...kws, 'haste'], controller: this.seat } as NonNullable<ReturnType<CharsOf>>;
     const board: CharsOf = (i) => (i === iid ? as : chars(i));
     const among = [iid, ...this.myCreatures(view, chars).filter((i) => i !== iid && this.attackReady(view, chars, i))];
-    const was = { at: this.attackAt, best: this.attackBest, stayed: this.stayed, why: this.lastWhy, weighing: this.weighing };
+    const was = { at: this.attackAt, split: this.attackSplit, best: this.attackBest, stayed: this.stayed, why: this.lastWhy, weighing: this.weighing };
     this.weighing = true;
     try {
       return this.attackers(view, { kind: 'choose_objects', seat: this.seat, among, min: 0, max: among.length, text: '' }, board).includes(iid) ? this.attackGain(view, board, iid) : null;
-    } finally { this.attackAt = was.at; this.attackBest = was.best; this.stayed = was.stayed; this.lastWhy = was.why; this.weighing = was.weighing; }
+    } finally { this.attackAt = was.at; this.attackSplit = was.split; this.attackBest = was.best; this.stayed = was.stayed; this.lastWhy = was.why; this.weighing = was.weighing; }
   }
 
   /** Would this creature card have haste as it enters: its own, or from "creatures you control have haste"? */
@@ -3888,7 +3985,7 @@ export class AiPlayer implements Opponent {
 
   /** The attack it would make on this opponent: their untapped creatures block, every opponent's creatures swing back. */
   private attackOn(view: TableState, q: Extract<Question, { kind: 'choose_objects' }>, chars: CharsOf, at: SeatId): string[] {
-    this.attackScore = 0; this.planWorth = 0;
+    this.attackScore = 0; this.planWorth = 0; this.planGain = 0;
     this.stayed = new Map();
     // The candidates are the engine's legal attackers (a wall under Arcades among them); their damage is the engine's too.
     this.combatMaths(view);
@@ -3914,8 +4011,15 @@ export class AiPlayer implements Opponent {
     }
     const poisonPer = new Map(cands.map((i) => [i, this.poisonOf(view, chars, i)]));
     const poisons = [...poisonPer.values()].some((n) => n > 0);
-    const theirs = this.opponentsCreatures(view, chars);
+    const rivals = view.players.filter((p) => p.seat !== this.seat && p.seat !== at && !p.lost);
+    const everyones = this.opponentsCreatures(view, chars);
+    const theirs = rivals.length ? everyones.filter((b) => view.cards[b]?.controller === at) : everyones;
     const blockers = theirs.filter((b) => view.cards[b]?.controller === target.seat && !view.cards[b]?.tapped);
+    // Each of the others has a turn of its own before mine.
+    const foes = rivals.map((p) => ({ swing: everyones.filter((b) => view.cards[b]?.controller === p.seat && !this.kw(chars, b, 'defender')).map((b) => this.fighter(view, chars, b, this.seat)).filter((x) => x.p > 0 && !x.fleeting && !x.grounded), who: { life: p.life, poison: p.poison }, share: this.share(view, p.seat, at), unseen: this.unseen(view, p.seat) }));
+    const homeNow = (going: string[]) => this.myCreatures(view, chars).filter((i) => !going.includes(i) && !this.committed.has(i) && !view.cards[i]?.tapped).map((i) => this.fighter(view, chars, i, at));
+    /** Would one of the others kill me, with these gone to attack? */
+    const exposed = (going: string[]) => foes.some((x) => x.swing.length > 0 && swingBack(x.swing, homeNow(going), { life: me.life, poison: me.poison }, x.who, (b, a) => this.canBlock(chars, b.id, a.id)).lethal);
     // "Creatures can't attack you unless their controller pays …" (508.1h): only those whose cost it can pay, all together.
     const taxes = this.attackTaxes(view, chars);
     const every = cands;
@@ -3956,19 +4060,33 @@ export class AiPlayer implements Opponent {
     const all = reach(cands);
     // (A second combat after this one, its attackers untapped: the damage comes twice.)
     if (this.secondCombat(view, cands)) { all.dmg *= 2; all.poison *= 2; }
-    if (all.dmg >= target.life || (all.poison > 0 && (target.poison ?? 0) + all.poison >= 10) || cmdLethal) {
+    const kills = (x: { dmg: number; poison: number }) => x.dmg >= target.life || (x.poison > 0 && (target.poison ?? 0) + x.poison >= 10) || cmdLethal;
+    let allIn = kills(all);
+    if (allIn && rivals.length) {
+      // The game goes on after this one: no more than it takes (with something to spare), the rest stays free for others or at home.
+      const spare = this.bare ? 0 : Math.min(3, target.zones.hand.length + 2 * blockers.length);
+      for (const i of [...cands].reverse()) {
+        if (cands.length < 2 || this.secondCombat(view, cands)) break;
+        const fewer = cands.filter((x) => x !== i), r = reach(fewer);
+        if (kills({ dmg: r.dmg - spare, poison: r.poison })) cands = fewer;
+      }
+      Object.assign(all, reach(cands));
+      // Not when another player then kills me.
+      if (exposed(cands) && !exposed([])) allIn = false;
+    }
+    if (allIn) {
       this.lastWhy = cmdLethal && all.dmg < target.life ? `all in: 21 commander damage through the best blocks with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`
         : all.dmg >= target.life
         ? `all in: lethal through the best blocks (${all.dmg} ≥ ${target.life}) with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`
         : `all in: ten poison through the best blocks (${target.poison ?? 0} + ${all.poison}) with ${cands.map((i) => this.nameOf(view, i)).join(', ')}`;
-      this.attackScore = 1000; this.planWorth = LETHAL;
+      this.attackScore = 1000; this.planWorth = LETHAL; this.planGain = KNOCKOUT;
       return cands;
     }
 
     // Not lethal: the attack worth most (combat.ts): what it brings through their best blocks, its triggers included, less
     // what their swing back does to a side with fewer blockers at home.
     const wakes = this.untapsInTime(view, at); // (tapped now, but up again before they swing back)
-    const home = this.myCreatures(view, chars).filter((i) => !cands.includes(i) && (!view.cards[i]?.tapped || wakes.has(i)));
+    const home = this.myCreatures(view, chars).filter((i) => !cands.includes(i) && !this.committed.has(i) && (!view.cards[i]?.tapped || wakes.has(i)));
     const f = (i: string) => this.fighter(view, chars, i, i !== undefined && view.cards[i]?.controller === this.seat ? at : this.seat);
     const them = theirs.map((i) => ({ i, f: f(i) }));
     const plan = bestAttack({
@@ -3978,6 +4096,7 @@ export class AiPlayer implements Opponent {
       canBlock: (b, a) => this.canBlock(chars, b.id, a.id),
       dials: { press: this.press(view, chars, at) },
       unseen: this.unseen(view, at),
+      ...(foes.length ? { foes, backShare: this.share(view, at, at) } : {}),
       ...(team.swell ? { swell: team.swell } : {}), ...(team.again ? { again: team.again } : {}),
     });
     if (!this.weighing) this.attackedTurn = view.turn;
@@ -3991,6 +4110,7 @@ export class AiPlayer implements Opponent {
     // A poison deck goes for the player closest to ten poison counters (704.5c); otherwise damage, and the lowest life.
     const got = reach(out);
     this.planWorth = plan.score;
+    this.planGain = plan.score - plan.idle;
     this.attackScore = plan.score >= LETHAL ? 1000 : got.dmg + got.poison + (poisons ? (target.poison ?? 0) * 3 : 0) + (out.length ? Math.max(0, 40 - target.life) * 0.2 : 0);
     this.lastWhy = out.length
       ? `attack with ${out.map((i) => `${this.nameOf(view, i)} ${P(i)}/${this.T(chars, i)}`).join(', ')} (worth ${plan.score.toFixed(1)}; their swing back ${plan.back.dmg})`
@@ -4076,6 +4196,29 @@ export class AiPlayer implements Opponent {
     };
   }
 
+  /**
+   * Opponents' creatures that a rule on the table keeps from attacking me in their own turn ("creatures without flying
+   * can't attack", 508.1c): no swing back to fear from them. The engine's own check, as if it were that player's turn.
+   */
+  private grounded(view: TableState, chars: CharsOf): Set<string> {
+    const m = this.memoFor(view);
+    if (m.grounded) return m.grounded;
+    const out = m.grounded = new Set<string>();
+    const rule = view.players.flatMap((p) => p.zones.battlefield).some((i) => (this.now(view, i)?.faces[view.cards[i]?.faceIndex ?? 0]?.abilities ?? []).some((a) => a.kind === 'static' && a.effect.kind === 'cant' && /^attack/.test(a.effect.action)));
+    if (!rule) return out;
+    try {
+      const t = m.ev.table;
+      const theirs = this.opponentsCreatures(view, chars);
+      const fresh = { ...t, cards: { ...t.cards, ...Object.fromEntries(theirs.map((i) => [i, { ...t.cards[i], tapped: false }])) } };
+      const ready: CharsOf = (i) => { const c = chars(i); return c && theirs.includes(i) ? { ...c, tapped: false, keywords: c.keywords.includes('haste') ? c.keywords : [...c.keywords, 'haste'] } : c; };
+      for (const seat of new Set(theirs.map((i) => t.cards[i].controller))) {
+        const can = new Set(attackChoices({ table: { ...fresh, activeSeat: seat }, overlay: { ...m.ev.overlay, combat: null } }, this.behaviourOf, ready).filter((c) => c.options.some((o) => o.defender === this.seat && !o.taxes.length)).map((c) => c.iid));
+        for (const i of theirs) if (t.cards[i].controller === seat && !can.has(i)) out.add(i);
+      }
+    } catch { out.clear(); }
+    return out;
+  }
+
   /** A creature as the combat arithmetic sees it, attacking `at` (or blocking). */
   private fighter(view: TableState, chars: CharsOf, i: string, at: SeatId | null): Fighter {
     const m = this.memoFor(view);
@@ -4092,7 +4235,7 @@ export class AiPlayer implements Opponent {
       // (What it does for its side besides fighting is lost with it: an engine is not risked for a few points of damage.)
       value: (this.value(view, chars, i) + 0.5 * Math.min(10, Math.max(0, this.engine(view, i)))) * (fleeting ? 0.3 : 1),
       first: kw('first strike'), double: kw('double strike'), trample: kw('trample'), deathtouch: kw('deathtouch'), lifelink: kw('lifelink'),
-      menace: kw('menace'), indestructible: kw('indestructible'), vigilance: kw('vigilance') || (at !== null && view.cards[i]?.controller === this.seat && this.untapsInTime(view, at).has(i)), infect: kw('infect'), fleeting,
+      menace: kw('menace'), indestructible: kw('indestructible'), vigilance: kw('vigilance') || (at !== null && view.cards[i]?.controller === this.seat && this.untapsInTime(view, at).has(i)), infect: kw('infect'), fleeting, ...(view.cards[i]?.controller !== this.seat && this.grounded(view, chars).has(i) ? { grounded: true } : {}),
       poison: this.poisonOf(view, chars, i) - (kw('infect') ? this.P(chars, i) : 0),
       ...(at !== null ? { cmd: this.cmdSoFar(view, i, at) ?? undefined } : {}),
       ...this.combatTriggers(view, chars, i),

@@ -14,13 +14,16 @@ import { keepable } from '../../ai/mulligan';
 import type { GamePlan } from '../../ai/plan';
 import { AiPlayer } from '../../ai/player';
 import { rngOf, type Opponent } from '../../ai/types';
-import type { PassLevel, RulesAction } from '../../engine/live';
+import type { PassLevel, RulesAction, RulesSnapshot } from '../../engine/live';
 import type { BehaviourOf } from '../../engine/run';
+import { memoryFor } from '../../stack/triggers';
+import { objInfo } from '../../engine/objects';
 import { appDecks, defOf, oracleCards } from '../judge-sim/decks';
 import { eagerAnswer, Scene, type Placement } from '../judge-sim/scene';
 
-export type DeckKey = 'Yedora' | 'Atla' | 'Goro-Goro';
-export const TOPICS = ['mulligan', 'land', 'sequencing', 'hold', 'removal', 'attack', 'block', 'commander', 'combo', 'response', 'resources'] as const;
+export const DECKS = ['Yedora', 'Atla', 'Goro-Goro', 'Henzie', 'Errant', 'Tyvar'] as const;
+export type DeckKey = (typeof DECKS)[number];
+export const TOPICS = ['mulligan', 'land', 'sequencing', 'hold', 'removal', 'attack', 'block', 'commander', 'combo', 'response', 'resources', 'politics'] as const;
 export type Topic = (typeof TOPICS)[number];
 
 /** What the other side does in its own turn (or in answer), in order; then it passes. */
@@ -39,6 +42,8 @@ export interface Position {
   them: Placement;
   /** Cards in their hand the computer can't see (count only; default 4). */
   theirHand?: number;
+  /** More opponents (seats 2 and 3, "opp2:" and "opp3:" in references): they only pass, and never block. */
+  others?: { deck: DeckKey; at: Placement; life?: number; hand?: number }[];
   turn?: number;
   /** Whose turn (0: the computer's, the default; 1: theirs, with `they` as their moves). */
   active?: 0 | 1;
@@ -73,6 +78,8 @@ export class Played {
   did: Did[] = [];
   /** Attackers the computer declared, in order, per attack. */
   attacks: string[][] = [];
+  /** Whom each creature of the last attack goes for: name and the defending seat, once declared. */
+  attackedSeats: { name: string; seat: SeatId }[] = [];
   blocks: { blocker: string; attacker: string }[] = [];
   error?: string;
   constructor(readonly s: Scene) {}
@@ -86,6 +93,8 @@ export class Played {
   faceUp(name: string) { return this.did.some((d) => d.kind === 'turn_face_up' && same(d.card ?? '', name)); }
   attacked(name?: string) { return this.attacks.some((a) => a.some((n) => !name || same(n, name))); }
   attackers() { return this.attacks[0] ?? []; }
+  /** Every attacker went at this seat (and there was an attack). */
+  onlyAt(seat: SeatId) { return this.attackedSeats.length > 0 && this.attackedSeats.every((a) => a.seat === seat); }
   blocked(attacker: string, blocker?: string) { return this.blocks.some((b) => same(b.attacker, attacker) && (!blocker || same(b.blocker, blocker))); }
   /** Chosen as a target or as an answer at any point. */
   chose(name: string) { return this.did.some((d) => d.names.some((n) => same(n, name))); }
@@ -130,6 +139,8 @@ function restOf(key: DeckKey, placed: Placement, seed: number): string[] {
 /** The real basic lands (the scene's stock ones have no text, so no mana). */
 const basics = () => ['Forest', 'Mountain', 'Island', 'Swamp', 'Plains'].map((n) => defOf(oracleCards().get(n)!));
 
+const SEAT: Record<string, SeatId> = { me: 0, them: 1, opp2: 2, opp3: 3 };
+
 const seedOf = (id: string) => [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
 export type BotMaker = (seat: SeatId, behaviourOf: BehaviourOf, plan: GamePlan | null) => Opponent;
@@ -149,11 +160,13 @@ export function sceneOf(p: Position): Scene {
     for (const l of lands) rest.splice(rest.indexOf(l), 1);
     return { ...placed, hand: [...(placed.hand ?? []), ...lands], library: [...(pl.library ?? []), ...rest] };
   };
-  const s = new Scene([mk(p.deck, p.me, 0, seed), mk(p.against, p.them, p.them.hand ? 0 : p.theirHand ?? 4, seed + 1)], { turn: p.turn ?? 9, names: ['Computer', 'Rival'], extra: basics() });
+  const more = p.others ?? [];
+  const s = new Scene([mk(p.deck, p.me, 0, seed), mk(p.against, p.them, p.them.hand ? 0 : p.theirHand ?? 4, seed + 1), ...more.map((o, k) => mk(o.deck, o.at, o.at.hand ? 0 : o.hand ?? 4, seed + 2 + k))], { turn: p.turn ?? 9, names: ['Computer', 'Rival', 'Third', 'Fourth'], extra: basics() });
+  const deckAt = (seat: SeatId) => (seat === 0 ? p.deck : seat === 1 ? p.against : more[seat - 2].deck);
   const ids = (ref: string): string[] => {
     const [who, ...n] = ref.split(':');
     const name = n.join(':');
-    const seat = who === 'me' ? 0 : 1;
+    const seat = SEAT[who] ?? 1;
     const list = s.t.players[seat].zones.battlefield.filter((i) => same(s.name(i), name));
     if (!list.length) throw new Error(`${p.id}: no ${ref} on the battlefield`);
     return list;
@@ -163,8 +176,8 @@ export function sceneOf(p: Position): Scene {
   for (const [r, c] of Object.entries(p.counters ?? {})) for (const i of ids(r)) cards[i] = { ...cards[i], counters: { ...cards[i].counters, ...c } };
   for (const [r, on] of Object.entries(p.attached ?? {})) cards[ids(r)[0]] = { ...cards[ids(r)[0]], attachedTo: ids(on)[0] };
   // The commander is one wherever it was put.
-  for (const seat of [0, 1] as const) { const cmd = deckOf(seat ? p.against : p.deck).commander; for (const z of Object.values(s.t.players[seat].zones)) for (const i of z) if (same(s.name(i), cmd)) cards[i] = { ...cards[i], commander: true }; }
-  s.t = { ...s.t, cards, activeSeat: p.active ?? 0, players: s.t.players.map((x, k) => ({ ...x, life: p.life?.[k] ?? x.life })) };
+  for (const seat of s.t.players.map((x) => x.seat)) { const cmd = deckOf(deckAt(seat)).commander; for (const z of Object.values(s.t.players[seat].zones)) for (const i of z) if (same(s.name(i), cmd)) cards[i] = { ...cards[i], commander: true }; }
+  s.t = { ...s.t, cards, activeSeat: p.active ?? 0, players: s.t.players.map((x, k) => ({ ...x, life: (k < 2 ? p.life?.[k] : more[k - 2].life) ?? x.life })) };
   if (!s.act({ kind: 'start', flow: 'auto' })) throw new Error(`${p.id}: the engine did not start: ${s.errors.join('; ')}`);
   if (p.sick?.length || p.landPlayed) {
     const r = s.t.rules as unknown as { overlay: { entered?: Record<string, { turn: number; order?: number }>; landsPlayed?: unknown } };
@@ -177,14 +190,14 @@ export function sceneOf(p: Position): Scene {
   return s;
 }
 
-/** Use up this turn's land drop: a basic from the library through the hand, then away again. */
+/** This turn's land drop is made (305.2): only remembered, so nothing that watches lands enter triggers in the setup. */
 function landDropUsed(s: Scene, seat: SeatId) {
   const iid = s.t.players[seat].zones.library.find((i) => /Basic Land/.test(s.t.defs[s.t.cards[i].defId]?.typeLine ?? ''));
-  if (!iid) return;
-  s.t = apply(s.t, { type: 'move', seat, iids: [iid], to: 'hand' });
-  s.act({ kind: 'play_land', seat, iid });
-  s.drain('land drop');
-  s.t = apply(s.t, { type: 'move', seat, iids: [iid], to: 'library', where: 'bottom' });
+  const obj = iid && objInfo(s.t, iid);
+  if (!obj) return;
+  const r = s.t.rules as unknown as RulesSnapshot;
+  const m = memoryFor(r.overlay.memory, s.t.turn);
+  s.t = { ...s.t, rules: { ...r, overlay: { ...r.overlay, memory: { ...m, events: [...m.events, { kind: 'land_played', seat, obj }] } } } as never };
 }
 
 /** A card of mine on the battlefield turned face down as a Forest land that Yedora returned (for `setup`). */
@@ -198,9 +211,9 @@ export function asYedoraForest(s: Scene, name: string, seat: SeatId = 0) {
 function targetsFor(s: Scene, names: string[]): string[] {
   return names.map((n) => {
     if (n === 'me') return 'p0';
-    if (n === 'them') return 'p1';
+    if (SEAT[n] !== undefined) return `p${SEAT[n]}`;
     const [who, ...rest] = n.includes(':') ? n.split(':') : ['', n];
-    const seats = who === 'me' ? [0] : who === 'them' ? [1] : [0, 1];
+    const seats = SEAT[who] !== undefined ? [SEAT[who]] : s.t.players.map((x) => x.seat);
     for (const seat of seats) for (const z of ['battlefield', 'graveyard', 'hand'] as const) { const i = s.t.players[seat].zones[z].find((x) => same(s.name(x), rest.join(':'))); if (i) return i; }
     throw new Error(`no ${n} to target`);
   });
@@ -218,11 +231,13 @@ export function play(p: Position, bot: Bot = CURRENT, plan: GamePlan | null = nu
   const turn0 = s.t.turn;
   const real = Math.random;
   Math.random = rngOf(seedOf(p.id) + 5);
+  const alive = () => s.t.players.filter((x) => !x.lost).length;
   try {
     for (let n = 0; n < 220; n++) {
-      if (s.t.players.some((x) => x.lost)) break;
+      // (With several opponents the game goes on when one of them is out.)
+      if (s.t.players[0].lost || alive() < 2) break;
       if (s.snap?.stuck) { r.error = `engine stuck: ${s.snap.stuck.what}`; break; }
-      if (until === 'next' ? s.t.turn > turn0 + 1 : s.t.turn > turn0) break;
+      if (until === 'next' ? s.t.turn > turn0 + alive() - 1 : s.t.turn > turn0) break;
       const seat = waitingOn(s.t);
       if (seat === null) break;
       if (seat === 0) {
@@ -235,7 +250,7 @@ export function play(p: Position, bot: Bot = CURRENT, plan: GamePlan | null = nu
         const iid = a && 'iid' in a ? (a.iid as string) : null;
         const names: string[] = [];
         if (a?.kind === 'answer') {
-          const nm = (i: unknown) => (typeof i === 'string' ? (/^p\d$/.test(i) ? (i === 'p0' ? 'me' : 'them') : s.t.cards[i] ? s.name(i) : i) : String(i));
+          const nm = (i: unknown) => (typeof i === 'string' ? (/^p\d$/.test(i) ? ['me', 'them', 'opp2', 'opp3'][Number(i[1])] : s.t.cards[i] ? s.name(i) : i) : String(i));
           if (Array.isArray(a.answer)) names.push(...(q?.kind === 'choose_modes' ? (a.answer as string[]).map((i) => q.options[Number(i)]) : (a.answer as unknown[]).map(nm)));
           else if (a.answer && typeof a.answer === 'object') names.push(...Object.entries(a.answer).map(([k, v]) => `${k}:${Array.isArray(v) ? v.map(nm).join('+') : nm(v)}`));
           else names.push(q?.kind === 'choose_option' ? String((q.options as unknown[])[Number(a.answer)] ?? a.answer) : String(a.answer));
@@ -247,8 +262,11 @@ export function play(p: Position, bot: Bot = CURRENT, plan: GamePlan | null = nu
         const attackAsk = q?.kind === 'choose_objects' && /attack .*with which creatures/i.test(q.text);
         const blockAsk = q?.kind === 'choose_objects' && /block with which creatures/i.test(q.text);
         for (const e of st.events) s.t = apply(s.t, e);
-        if (attackAsk) { r.attacks.push(names); if (until === 'attack') break; }
+        if (attackAsk) r.attacks.push(names);
         const combat = s.snap?.overlay.combat;
+        if (combat?.attackers?.length && s.t.activeSeat === 0) r.attackedSeats = combat.attackers.map((x) => ({ name: s.name(x.iid), seat: x.defender }));
+        // (With several opponents, whom to attack may be asked after which creatures.)
+        if (until === 'attack' && r.attacks.length && (!names.length && attackAsk || s.t.players.length === 2 || (combat?.attackers?.length && !s.snap?.pending))) break;
         if (combat && (blockAsk || r.blocks.length === 0)) r.blocks = Object.entries(combat.blockers ?? {}).flatMap(([b, on]) => ([] as string[]).concat(on as never).map((x) => ({ blocker: s.name(b), attacker: s.name(x) })));
         if (blockAsk && until === 'block' && (!names.length || s.t.step !== 'declare_blockers' || !s.snap?.pending)) { if (names.length && !r.blocks.length) continue; break; }
         if (until === 'first' && a && !['pass', 'answer', 'advance'].includes(a.kind) && !s.snap?.pending) break;
@@ -259,18 +277,18 @@ export function play(p: Position, bot: Bot = CURRENT, plan: GamePlan | null = nu
       if (q) {
         let answer = eagerAnswer(q);
         if (q.kind === 'choose_objects' && /attack .*with which creatures/i.test(q.text)) {
-          const at = script[0] && 'attack' in script[0] ? (script.shift() as { attack: string[] }).attack : [];
+          const at = seat === 1 && script[0] && 'attack' in script[0] ? (script.shift() as { attack: string[] }).attack : [];
           const pool = [...q.among];
           answer = at.map((n) => { const k = pool.findIndex((i) => same(s.name(i), n)); if (k < 0) throw new Error(`${p.id}: ${n} can't attack`); return pool.splice(k, 1)[0]; });
         } else if (q.kind === 'choose_objects' && /block with which creatures/i.test(q.text)) answer = [];
-        else if (q.kind === 'choose_objects' && wanted.length) { const ids = targetsFor(s, wanted).filter((i) => q.among.includes(i)); if (ids.length) { answer = ids.slice(0, q.max); wanted = wanted.slice(ids.length); } }
+        else if (seat === 1 && q.kind === 'choose_objects' && wanted.length) { const ids = targetsFor(s, wanted).filter((i) => q.among.includes(i)); if (ids.length) { answer = ids.slice(0, q.max); wanted = wanted.slice(ids.length); } }
         else if (q.kind === 'may') answer = true;
-        if (!s.act({ kind: 'answer', seat: 1, answer }, 'their answer') && !s.act({ kind: 'cancel', seat: 1 }, 'their cancel')) { r.error = `the other side is stuck: ${s.errors.slice(-1)[0]}`; break; }
+        if (!s.act({ kind: 'answer', seat, answer }, 'their answer') && !s.act({ kind: 'cancel', seat }, 'their cancel')) { r.error = `the other side is stuck: ${s.errors.slice(-1)[0]}`; break; }
         continue;
       }
       const next = script[0];
       const empty = !s.snap?.stack.items.length;
-      if (next && !('attack' in next) && empty && s.t.activeSeat === 1 && /main/.test(s.t.step ?? '')) {
+      if (seat === 1 && next && !('attack' in next) && empty && s.t.activeSeat === 1 && /main/.test(s.t.step ?? '')) {
         script.shift();
         wanted = [...(next.targets ?? [])];
         const ok = 'cast' in next
@@ -280,8 +298,8 @@ export function play(p: Position, bot: Bot = CURRENT, plan: GamePlan | null = nu
         trace?.(`   they: ${JSON.stringify(next)}`);
         continue;
       }
-      if (s.snap?.stack.priority === null || s.snap?.stack.priority === undefined) { if (!s.act({ kind: 'advance', seat: 1, until: 'next_turn' })) { r.error = s.errors.slice(-1)[0]; break; } continue; }
-      if (!s.act({ kind: 'pass', seat: 1 }, 'they pass')) { r.error = s.errors.slice(-1)[0]; break; }
+      if (s.snap?.stack.priority === null || s.snap?.stack.priority === undefined) { if (!s.act({ kind: 'advance', seat, until: 'next_turn' })) { r.error = s.errors.slice(-1)[0]; break; } continue; }
+      if (!s.act({ kind: 'pass', seat }, 'they pass')) { r.error = s.errors.slice(-1)[0]; break; }
     }
   } catch (e) { r.error = (e as Error).message; } finally { Math.random = real; }
   return r;

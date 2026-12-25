@@ -13,7 +13,7 @@
  * Flags: --skip K walks past the first K games, keeping every later game's decks and seed (seed = --seed + g), so a run
  * can be split: --skip 0 --games 88 and --skip 88 --games 87. --out is rewritten every 10 games.
  * --games N (20) --turns N (30) --seed N (1) --decks "a,b" (all) --players 2|3|4 (2) --examples N (5)
- * --out file.json (none) --trace. The engine's wall-time budget is raised to 10 minutes here (BUDGET.ms; no pause for work either, BUDGET.work) so a loaded
+ * --out file.json (none) --trace --logs dir (each game's trace in its own file). The engine's wall-time budget is raised to 10 minutes here (BUDGET.ms; no pause for work either, BUDGET.work) so a loaded
  * machine doesn't end games as "engine stuck"; steps over 8 s are listed as slow_step. Two seats: the decks of ai-sim.ts (pool[g], pool[(7g+3)]); more seats: seat k of
  * game g plays pool[(g·P + k) mod pool], so the pool is walked and every deck plays.
  *
@@ -139,7 +139,11 @@ const OUT = opt('out', '');
 /** Games to walk past before the first one played: game g keeps its decks and its seed (FROM + g). */
 const SKIP = Number(opt('skip', '0'));
 const MERGE = opt('merge', '').split(',').map((s) => s.trim()).filter(Boolean);
-const TRACE = args.includes('--trace') || !!process.env.TRACE;
+/** `--logs dir`: every game's trace in dir/<seed>.txt, and the board of each finding (nothing extra on the screen). */
+const LOGS = opt('logs', '');
+if (LOGS) fs.mkdirSync(LOGS, { recursive: true });
+const SHOW = args.includes('--trace') || !!process.env.TRACE;
+const TRACE = SHOW || !!LOGS;
 /** Smart AI plans by deck name ("name=file,name=file"). */
 const PLANS = new Map(opt('plan', '').split(',').filter(Boolean).map((x) => { const i = x.lastIndexOf('='); return [x.slice(0, i).trim(), JSON.parse(fs.readFileSync(x.slice(i + 1), 'utf8')) as unknown] as const; }));
 /** Names split by "|" when there is one (a deck name may hold a comma), else by ",". */
@@ -281,7 +285,8 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
   const real = Math.random;
   let m = seed * 7919 >>> 0;
   Math.random = () => { m = (m + 0x6d2b79f5) >>> 0; let x = m; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
-  const trace = (l: string) => { if (TRACE) console.log('  ', l); };
+  const lines: string[] = [];
+  const trace = (l: string) => { if (SHOW) console.log('  ', l); if (LOGS) lines.push(l); };
 
   const find = (cat: Cat, t: TableState, seat: SeatId, card: string, why: string) => {
     const f: Finding = { cat, seed, turn: t.turn, step: t.step ?? t.phase, seat, deck: names[seat], card, why };
@@ -942,6 +947,7 @@ function runGame(seed: number, decks: ReturnType<typeof tableDeckOf>[]) {
   }
   Math.random = real;
   const alive = t.players.filter((p) => !p.lost);
+  if (LOGS) fs.writeFileSync(`${LOGS}/${seed}.txt`, lines.join('\n'));
   return { seed, decks: names, end, detail, turns: t.turn, steps, refusals, winner: alive.length === 1 ? names[alive[0].seat] : null, lost: t.players.filter((p) => p.lost).map((p) => String(p.lost)), play };
 }
 

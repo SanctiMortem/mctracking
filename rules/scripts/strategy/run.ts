@@ -4,15 +4,17 @@
  *
  *   npx tsx rules/scripts/strategy/run.ts                     # all decks, both ways
  *   npx tsx rules/scripts/strategy/run.ts --only Y-07 --trace # one position, each step
- *   … --deck Yedora --plan off|on|both --plans plans.v1.json --bot old --set dev|held --json out.json
+ *   … --file henzie (positions/henzie*.ts only) --deck Yedora --plan off|on|both --plans plans.v1.json --bot old --set dev|held --json out.json
  *
- * `--bot old`: the computer of an earlier commit, copied by old-bot.sh into scratch/ai-old.
+ * `--shards 4`: in four processes. `--bot old`: the computer of an earlier commit, copied by old-bot.sh into scratch/ai-old.
  */
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { validatePlan, type GamePlan } from '../../ai/plan';
 import { appDecks, tableDeckOf } from '../judge-sim/decks';
-import { CURRENT, keeps, play, TOPICS, type Bot, type DeckKey, type HandTest, type Position } from './position';
+import { CURRENT, DECKS, keeps, play, TOPICS, type Bot, type DeckKey, type HandTest, type Position } from './position';
 
 import { faults } from '../../ai/driver';
 const args = process.argv.slice(2);
@@ -23,7 +25,7 @@ const only = opt('only').split(',').filter(Boolean);
 async function main() {
   const dir = path.join(__dirname, 'positions');
   const all: (Position | HandTest)[] = [];
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.ts')).sort()) { const m = await import(path.join(dir, f)); all.push(...(m.POSITIONS as Position[] ?? []), ...(m.HANDS as HandTest[] ?? [])); }
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.ts') && x.startsWith(opt('file'))).sort()) { const m = await import(path.join(dir, f)); all.push(...(m.POSITIONS as Position[] ?? []), ...(m.HANDS as HandTest[] ?? [])); }
   const deck = opt('deck');
   // A third of the positions are held out: the changes to the computer were made without looking at them, so they tell
   // whether it got better or only learnt the others. (Y-03, Y-06 … and every third hand.)
@@ -41,7 +43,7 @@ async function main() {
   const planFile = path.join(__dirname, opt('plans', 'plans.json'));
   const raws = fs.existsSync(planFile) ? (JSON.parse(fs.readFileSync(planFile, 'utf8')) as Record<string, unknown>) : {};
   const plans = new Map<DeckKey, GamePlan | null>();
-  for (const k of ['Yedora', 'Atla', 'Goro-Goro'] as DeckKey[]) {
+  for (const k of DECKS) {
     const raw = raws[k];
     const v = raw ? validatePlan(raw, tableDeckOf(appDecks().find((d) => d.commanders.some((c) => c.includes(k)))!).deck) : null;
     if (raw && !v) console.log(`${k}: the plan was rejected`);
@@ -51,7 +53,20 @@ async function main() {
   const which = opt('plan', 'both');
   const modes = (which === 'both' ? ['off', 'on'] : [which]) as ('off' | 'on')[];
   const rows: { id: string; deck: string; topic: string; title: string; expert: string; off?: boolean; on?: boolean; did: Record<string, string>; ms: number[] }[] = [];
-  for (const p of list) {
+  const say = (row: (typeof rows)[number]) => console.log(`${row.id.padEnd(6)} ${modes.map((m) => `${m}:${row[m] ? 'ok ' : 'NO '}`).join(' ')} [${row.topic}] ${row.title}${modes.some((m) => /^ERROR/.test(row.did[m] ?? '')) ? `  !! ${row.did[modes.find((m) => /^ERROR/.test(row.did[m] ?? ''))!].slice(0, 200)}` : ''}`);
+  // `--shards n`: n processes, each its share of the positions.
+  const shards = Number(opt('shards', '1')), [shard, of] = opt('shard', '0/1').split('/').map(Number);
+  if (shards > 1) {
+    const dirOut = fs.mkdtempSync(path.join(os.tmpdir(), 'positions-'));
+    await Promise.all(Array.from({ length: shards }, (_, i) => new Promise<void>((ok) => {
+      const f = path.join(dirOut, `${i}.json`);
+      const c = spawn(process.execPath, [...process.execArgv, __filename, ...args.filter((x, j) => !['--shards', '--json'].includes(x) && !['--shards', '--json'].includes(args[j - 1])), '--shard', `${i}/${shards}`, '--json', f], { stdio: ['ignore', 'ignore', 'inherit'] });
+      c.on('exit', () => { if (fs.existsSync(f)) rows.push(...JSON.parse(fs.readFileSync(f, 'utf8'))); else console.log(`!! part ${i} gave no result`); ok(); });
+    })));
+    rows.sort((x, y) => all.findIndex((p) => p.id === x.id) - all.findIndex((p) => p.id === y.id));
+    rows.forEach(say);
+  }
+  for (const p of shards > 1 ? [] : list.filter((_, i) => i % of === shard)) {
     const row = { id: p.id, deck: p.deck, topic: p.topic as string, title: p.title, expert: p.expert, did: {} as Record<string, string>, ms: [] as number[] } as (typeof rows)[number];
     for (const m of modes) {
       const plan = m === 'on' ? plans.get(p.deck) ?? null : null;
@@ -66,12 +81,12 @@ async function main() {
       } catch (e) { row[m] = false; row.did[m] = `ERROR ${(e as Error).message}`; }
     }
     rows.push(row);
-    console.log(`${row.id.padEnd(6)} ${modes.map((m) => `${m}:${row[m] ? 'ok ' : 'NO '}`).join(' ')} [${row.topic}] ${row.title}${modes.some((m) => /^ERROR/.test(row.did[m] ?? '')) ? `  !! ${row.did[modes.find((m) => /^ERROR/.test(row.did[m] ?? ''))!].slice(0, 200)}` : ''}`);
+    say(row);
   }
   const pct = (xs: (boolean | undefined)[]) => { const v = xs.filter((x) => x !== undefined); return `${v.filter(Boolean).length}/${v.length}`; };
   console.log('\nby topic'.padEnd(16), modes.join('      '));
   for (const t of TOPICS) { const r = rows.filter((x) => x.topic === t); if (r.length) console.log(t.padEnd(14), modes.map((m) => pct(r.map((x) => x[m])).padEnd(8)).join(' ')); }
-  for (const d of ['Yedora', 'Atla', 'Goro-Goro']) { const r = rows.filter((x) => x.deck === d); if (r.length) console.log(d.padEnd(14), modes.map((m) => pct(r.map((x) => x[m])).padEnd(8)).join(' ')); }
+  for (const d of DECKS) { const r = rows.filter((x) => x.deck === d); if (r.length) console.log(d.padEnd(14), modes.map((m) => pct(r.map((x) => x[m])).padEnd(8)).join(' ')); }
   console.log('all'.padEnd(14), modes.map((m) => pct(rows.map((x) => x[m])).padEnd(8)).join(' '));
   const ms = rows.flatMap((r) => r.ms).sort((a, b) => a - b);
   if (ms.length) console.log(`decision and engine step, CPU ms: median ${ms[ms.length >> 1].toFixed(1)}, 95% ${ms[Math.floor(ms.length * 0.95)].toFixed(1)}, most ${ms[ms.length - 1].toFixed(0)}`);
