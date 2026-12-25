@@ -22,6 +22,7 @@ import { hasFlash } from './timing';
 import { charsFor, summoningSick } from './characteristics';
 import { activatesAsThoughHaste, exiledWithGrant, playFrom } from './restrictions';
 import { faceUpCost } from './faceDown';
+import { costTotal, parseCost, poolTotal, type ManaPool } from './mana';
 import type { BehaviourOf, EngineView } from './run';
 
 const FROM_HAND = new Set(['cycling', 'channel', 'ninjutsu', 'commander ninjutsu', 'sneak', 'forecast', 'transfigure', 'bloodrush', 'plainscycling', 'islandcycling', 'swampcycling', 'mountaincycling', 'forestcycling', 'landcycling', 'basic landcycling', 'typecycling', 'wizardcycling', 'slivercycling']);
@@ -92,6 +93,74 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
         if (a.costs.some((x) => x.kind === 'tap' || x.kind === 'untap') && summoningSick(view, chars(), iid) && !activatesAsThoughHaste(view, behaviourOf, iid)) continue;
         return true;
       }
+    }
+  }
+  return false;
+}
+
+/** Ways to cast a card for less mana than it says: its cost alone doesn't tell. */
+const CHEAPER = new Set(['convoke', 'delve', 'affinity', 'improvise', 'evoke', 'emerge', 'offering', 'spectacle', 'surge', 'cleave', 'foretell', 'blitz', 'dash']);
+
+/**
+ * The computer's own question (pass level 'computer'): is there something at instant speed it could really do now?
+ * Narrower than `canAct` (no stop is better than one with nothing in it: each costs an engine step on the phone):
+ *   - a card in hand (or a commander) at instant speed it may have the mana for, or a card that can be cheaper than it says;
+ *   - an instant with flashback and the like, a card it may play from exile or the top of its library, at instant speed;
+ *   - an ability on the battlefield it has the mana for, sacrifice outlets that make mana included, while it has
+ *     something to feed them.
+ * Mana is counted as the most its untapped permanents could make, so it errs toward yes. What the computer never uses
+ * (cycling, turning a card up, an ability the engine can't read) doesn't count.
+ */
+export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, snap: { pool?: Record<string, ManaPool> } = {}): boolean {
+  const { table } = view;
+  const me = table.players[seat];
+  if (!me || me.lost) return false;
+  const bOf = (iid: string) => { const c = table.cards[iid]; return c ? behaviourOf(c.copyOf ?? c.defId) : null; };
+  const mine = table.players.flatMap((p) => p.zones.battlefield).filter((i) => table.cards[i]?.controller === seat && !table.cards[i].faceDown);
+  let bound: number | null = null;
+  const mana = () => {
+    if (bound !== null) return bound;
+    bound = poolTotal(snap.pool?.[String(seat)]);
+    for (const i of mine) {
+      const c = table.cards[i];
+      if (c.tapped) continue;
+      let most = 0;
+      for (const a of abilitiesOf(bOf(i), c.faceIndex)) if (a.kind === 'activated' && a.isManaAbility) for (const e of a.effects) if (e.kind === 'add_mana') most = Math.max(most, typeof e.amount === 'number' ? e.amount : e.amount !== undefined ? 9 : e.choice ? 1 : Math.max(1, e.produces.reduce((n, p) => n + (p.match(/\{/g)?.length ?? 0), 0)));
+      // (A land whose mana is given by something else, "lands you control have …".)
+      bound += most || (/\bLand\b/.test(table.defs[c.defId]?.typeLine ?? '') ? 1 : 0);
+    }
+    return bound;
+  };
+  const front = (iid: string) => (table.defs[table.cards[iid]?.defId]?.typeLine ?? '').split(' // ').map((h) => h.split(' — ')[0]).join(' ');
+  const quick = (iid: string) => /\bInstant\b/.test(front(iid)) || hasFlash(view, behaviourOf, seat, iid);
+  // (The least of its halves: "Fire // Ice" is worth 4 together.)
+  const payable = (iid: string) => {
+    const def = table.defs[table.cards[iid]?.defId];
+    const costs = (def?.manaCost ?? '').split(' // ').filter(Boolean).map((c) => costTotal(parseCost(c)));
+    if (!costs.length || Math.min(...costs) <= mana()) return true;
+    return abilitiesOf(bOf(iid), 0).some((a) => (a.kind === 'static' && a.zone === 'stack') || (a.kind === 'keyword' && CHEAPER.has(a.name.toLowerCase())));
+  };
+  for (const iid of [...me.zones.hand, ...me.zones.command]) if (table.cards[iid] && quick(iid) && payable(iid)) return true;
+  for (const iid of me.zones.graveyard) if (/\bInstant\b/.test(front(iid)) && abilitiesOf(bOf(iid), 0).some((a) => a.kind === 'keyword' && FROM_GRAVEYARD.has(a.name.toLowerCase()))) return true;
+  for (const p of table.players) for (const iid of p.zones.exile) if (table.cards[iid] && ((view.overlay.mayPlay ?? []).some((m) => m.seat === seat && m.iids.includes(iid)) || !!exiledWithGrant(view, behaviourOf, seat, iid)) && quick(iid)) return true;
+  const top = me.zones.library[0];
+  if (top && table.cards[top] && playFrom(view, behaviourOf, seat, top, 'cast') && quick(top)) return true;
+  let charsMemo: ReturnType<typeof charsFor> | null = null;
+  const chars = () => (charsMemo ??= charsFor(view, behaviourOf));
+  for (const iid of mine) {
+    const c = table.cards[iid];
+    for (const a of abilitiesOf(bOf(iid), c.faceIndex)) {
+      if (a.kind !== 'activated' || a.timing === 'sorcery' || (a.zone ?? 'battlefield') !== 'battlefield') continue;
+      const taps = a.costs.some((x) => x.kind === 'tap');
+      if (taps && c.tapped) continue;
+      if (a.costs.some((x) => x.kind === 'loyalty') && !loyaltyAnyTime(view, behaviourOf, seat, iid)) continue;
+      const feeds = a.costs.flatMap((x) => (x.kind === 'sacrifice' && x.what.quantifier !== 'this' ? [x.what] : []));
+      if (a.isManaAbility && !feeds.length) continue;
+      if (costTotal(parseCost(a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join(''))) > mana()) continue;
+      const type = (w: { types?: string[]; anyTypes?: string[] }) => { const t = [...(w.types ?? []), ...(w.anyTypes ?? [])]; return (i: string) => !t.length || t.some((y) => new RegExp(`\\b${y}\\b`, 'i').test(chars()(i)?.typeLine ?? '')); };
+      if (feeds.some((w) => !mine.some(type(w)))) continue;
+      if (taps && summoningSick(view, chars(), iid) && !activatesAsThoughHaste(view, behaviourOf, iid)) continue;
+      return true;
     }
   }
   return false;

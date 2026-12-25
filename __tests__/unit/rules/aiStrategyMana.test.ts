@@ -13,6 +13,7 @@ function game(hand: string[], field: string[], mine = 40) {
   const g = table(CARDS, [[...hand, ...field], []], RECS, false);
   g.put(0, ...field);
   g.act({ kind: 'start', flow: 'auto' });
+  g.act({ kind: 'pass_level', seat: 0, level: 'computer' }); // (the driver's own first step)
   g.t = { ...g.t, players: g.t.players.map((p) => (p.seat === 0 ? { ...p, life: mine } : p)) };
   return g;
 }

@@ -235,7 +235,8 @@ type PassMode = 'respond' | 'casts' | 'targeted' | 'next' | 'all';
 export function passMode(snap: RulesControls['snap'], seat: SeatId = SEAT): PassMode {
   if ((snap.holdAll ?? []).includes(seat)) return 'all';
   if ((snap.holds ?? []).includes(seat)) return 'next';
-  return passLevelOf(snap, seat);
+  const level = passLevelOf(snap, seat);
+  return level === 'computer' ? 'respond' : level; // (the computer's own level is never a person's)
 }
 
 /**

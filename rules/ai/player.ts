@@ -10,7 +10,8 @@
  *   - a land each turn (one that adds a colour it lacks first);
  *   - spells on curve: the highest-impact card it can pay for, the commander and ramp first;
  *     removal at the opponents' best permanent; a board wipe only when well behind;
- *   - no tricks held up: it doesn't respond to spells (the engine's auto-pass passes for it);
+ *   - at instant speed (respond.ts): it answers spells, protects its things, fights after blocks and uses what is left in the
+ *     opponent's end step; the driver sets its pass level so the engine stops where it could do something;
  *   - attacks that are lethal or favourable, keeping blockers home when the swing back would kill;
  *   - blocks that prevent lethal, survive, or trade well;
  *   - targets by threat: the most valuable permanent, the player with the lowest life;
@@ -30,11 +31,12 @@ import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteri
 import { attackChoices, blockRestriction, combatDamageOf } from '@/rules/engine/combat';
 import { altCosts } from '@/rules/engine/altCosts';
 import { modalCostsOf, modeExtras, spellCost } from '@/rules/engine/costs';
-import { activationProblem, landsLeft, timingProblem } from '@/rules/engine/timing';
+import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
 import { exiledWithGrant, playerCant } from '@/rules/engine/restrictions';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { choosePayment, type FilterSource } from './pay';
+import { ambush, atEndStep, bestNewTarget, goodFor, inCombat, instantAnswers, onlyAnswers, outlook, respondToStack, type Board, type InstantAnswer, type Play as Reply } from './respond';
 import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
 import { abilityMana, manaUsableFor, manaYields, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import type { BehaviourOf, EngineView } from '@/rules/engine/run';
@@ -344,6 +346,8 @@ export class AiPlayer implements Opponent {
     this.newTurn(turn);
     this.memo = null; // what it chose for this table no longer stands
     // A question dropped mid-cast: the cast (or activation) that asked it is what failed.
+    for (const m of this.lastMarks) this.given.delete(m); // it didn't happen: not an answer given
+    this.lastMarks = [];
     if (key === 'cancelled') { if (this.lastTry) this.refused.add(this.lastTry); return; }
     this.refused.add(key);
   }
@@ -357,6 +361,7 @@ export class AiPlayer implements Opponent {
     this.activated.clear();
     this.rounds.clear();
     this.boostLeft = null;
+    this.given.clear();
     this.skipThisTurn = this.weights.skipDevelop > 0 && this.rng() < this.weights.skipDevelop;
   }
 
@@ -679,7 +684,7 @@ export class AiPlayer implements Opponent {
     const chars = this.charsOf(view);
     const mine = view.activeSeat === this.seat;
     const main = view.step === 'main1' || view.step === 'main2';
-    if (s.stack.items.length) return this.planResponse(view, s); // responses only with a plan's held counterspell
+    if (s.stack.items.length) return this.respond(view, s, chars);
     // Ninjutsu (702.49a): after blocks, swap an unblocked attacker for a better Ninja it can pay for.
     if (mine && (view.step === 'declare_blockers' || view.step === 'combat_damage')) {
       const nj = this.ninjutsu(view, s, chars);
@@ -690,9 +695,11 @@ export class AiPlayer implements Opponent {
       const trick = this.combatTrick(view, s, chars, true);
       if (trick) return trick;
     }
+    if (view.step === 'declare_blockers') { const fight = this.take(inCombat(this.board(view, s, chars))); if (fight) return fight; }
     // After blocks on its own turn: an attacker that can become a copy of a card it searches for (Scion of the Ur-Dragon).
     if (mine && view.step === 'declare_blockers') return this.combatCopy(view, s, chars);
-    if (!mine || !main) return null;
+    if (!mine) return this.onTheirTurn(view, s, chars);
+    if (!main) return null;
 
     // 1. The land drop.
     if (landsLeft(ev, this.behaviourOf, this.seat) > 0 && !playerCant(ev, this.behaviourOf, this.seat, ['play_lands'])) {
@@ -751,9 +758,9 @@ export class AiPlayer implements Opponent {
     }
     // (What is left of its mana from here on leaves alone what it keeps for an instant.)
     if (this.reserved) base.push(...this.reserved.sources);
-    this.keepBack = new Set(base);
     // From here on mana goes to abilities: a land that is a creature and can attack isn't tapped for them before combat.
-    this.keepBack = new Set(view.step === 'main1' ? [...base, ...this.myCreatures(view, chars).filter((i) => landCard(view, i) && this.attackReady(view, chars, i))] : []);
+    this.keepBack = new Set(view.step === 'main1' ? [...base, ...this.myCreatures(view, chars).filter((i) => landCard(view, i) && this.attackReady(view, chars, i))] : base);
+    for (const i of this.heldPay) this.keepBack.add(i);
     try { return this.afterCasting(view, s, chars); } finally { this.keepBack = new Set(); }
   }
 
@@ -1127,7 +1134,7 @@ export class AiPlayer implements Opponent {
 
   private wctx(view: TableState, source: string | null, costs?: Cost[]): WorthCtx {
     const chars = this.charsOf(view);
-    return { ...this.uctx(view, source, costs), value: (i) => this.threat(view, chars, i), canAttack: (i) => view.step !== 'main2' && this.attackReady(view, chars, i), wantsHaste: (i) => view.step === 'main1' && !view.cards[i]?.tapped && (chars(i)?.power ?? 0) > 0 && !this.kw(chars, i, 'defender') && summoningSick(this.ev(view), chars, i) };
+    return { ...this.uctx(view, source, costs), value: (i) => this.threat(view, chars, i), canAttack: (i) => view.activeSeat === this.seat && view.step !== 'main2' && this.attackReady(view, chars, i), wantsHaste: (i) => view.step === 'main1' && !view.cards[i]?.tapped && (chars(i)?.power ?? 0) > 0 && !this.kw(chars, i, 'defender') && summoningSick(this.ev(view), chars, i) };
   }
 
   /** What a permanent is worth to its controller: `value`, and more for a nonland that makes mana. */
@@ -1546,11 +1553,10 @@ export class AiPlayer implements Opponent {
         score += 50;
       }
       if (!permanent) {
-        // A spell that protects one creature waits for something to protect it from.
-        if (/\bInstant\b/.test(frontType(def.typeLine)) && flat(effects).some((e) => e.kind === 'grant' && e.keywords.some((k) => /^(hexproof|indestructible|shroud)$/i.test(k)) && !/opponent/.test(String(e.what.controller)))) { no('kept for removal aimed at a creature of mine'); continue; }
         // More combats, attack bonuses and rewards for connecting do nothing once combat is over.
         if (view.step === 'main2' && effects.length && flat(effects).every((e) => ['extra_combat', 'untap', 'target'].includes(e.kind) || ((e.kind === 'pump' || e.kind === 'grant') && e.duration === 'end_of_turn' && polarity(e) !== 'harm') || (e.kind === 'delayed' && /combat_damage|attack/.test(JSON.stringify(e.event))))) { no('combat is over'); continue; }
-        if (kinds.includes('counter_spell')) { no('kept for a spell to counter'); continue; } // only useful as a response, which it doesn't make
+        if (kinds.includes('counter_spell')) { no('kept for a spell to counter'); continue; }
+        if (onlyAnswers(effects)) { no('kept for when it is needed'); continue; } // a protection, a fog, a change of target
         // A spell that must target a spell or ability (bounce / redirect / copy one): nothing on the stack, no legal target (601.2c).
         if (!snapOf(view)?.stack.items.length && needsStackTarget(effects)) { no('nothing on the stack to target'); continue; }
         // 601.2c: a required target with no legal choice now (Vendetta with no nonblack creature, Vandalblast with no
@@ -1643,9 +1649,17 @@ export class AiPlayer implements Opponent {
       }
     }
     cands.sort((a, b) => b.score - a.score);
+    // (What can as well be cast at instant speed isn't cast while something else is; alone, it waits for the opponent's turn with its mana.)
+    const waits = cands.filter((c) => !c.alt && this.canWait(view, c.iid));
+    for (const c of waits) { cands.splice(cands.indexOf(c), 1); this.note(`cast:${c.iid}`, 'cast', c.iid, 'waits: it can be cast on their turn', c.score); }
+    this.heldPay = [];
     for (const c of [...cands].reverse()) this.note(`cast:${c.iid}`, 'cast', c.iid, c.why, c.score);
     const best = this.choose(view, s, chars, cands, short, freeGrant);
-    if (!best) return null;
+    if (!best) {
+      const held = waits.length ? this.payFor(view, waits[0].iid) : null;
+      if (held && held !== 'none') this.heldPay = held.sources.map((x) => x.iid);
+      return null;
+    }
     if (best.faceDown) {
       const pay = this.payForAbility(view, best.iid, '{3}');
       this.lastWhy = `cast ${this.nameOf(view, best.iid)} face down (${best.why})`;
@@ -1800,6 +1814,78 @@ export class AiPlayer implements Opponent {
     return null;
   }
 
+  // ── At instant speed (respond.ts) ──
+
+  /** Answers it gave this turn (by the stack item or the target), and the ones of the last play (taken back when it is refused). */
+  private given = new Map<string, number>();
+  private lastMarks: string[] = [];
+  /** The table as respond.ts reads it. */
+  private board(view: TableState, s: RulesSnapshot, chars: CharsOf): Board {
+    const ev = this.ev(view);
+    const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
+    this.combatMaths(view);
+    return {
+      view, s, ev, seat: this.seat, chars, behaviourOf: this.behaviourOf, given: this.given,
+      cx: (seat, source) => ({ ...this.wctx(view, source), seat }),
+      value: (i) => this.value(view, chars, i), threat: (i) => this.threat(view, chars, i),
+      fighter: (i, at) => this.fighter(view, chars, i, at), canBlock: (b, a) => this.canBlock(chars, b, a),
+      deathGain: (i, sources) => (sources ? this.combatTriggers(view, chars, i, sources) : this.fighter(view, chars, i, null)).onDeath ?? 0,
+      now: (i) => this.now(view, i),
+      payFor: (i, alt) => this.payFor(view, i, 0, alt), payAbility: (i, mana) => this.payForAbility(view, i, mana), alts: (i) => this.altsOf(view, i),
+      timely: (i, a) => !timingProblem(ev, timing, this.behaviourOf, this.seat, i, a ? { kind: 'activate', ...a } : { kind: 'cast' }),
+      warded: (i, spent) => this.warded(view, chars, i, this.available(view) - spent),
+      spent: (key) => this.refused.has(key) || this.activated.has(key),
+    };
+  }
+
+  /** Do this answer: remember what it was for, and what it feeds to an outlet. */
+  private take(p: Reply | null): RulesAction | null {
+    if (!p) return null;
+    this.lastMarks = p.marks;
+    for (const m of p.marks) this.given.set(m, (this.given.get(m) ?? 0) + 1);
+    const fed = p.marks.find((m) => m.startsWith('feed:'))?.slice(5);
+    if (fed) this.podSac = fed;
+    else if (p.action.kind === 'activate') this.activated.add(refusalKey(p.action));
+    this.lastWhy = p.why;
+    if ('iid' in p.action) this.note(refusalKey(p.action), p.action.kind, p.action.iid as string, p.why, Math.min(99, p.gain));
+    return p.action;
+  }
+
+  /** Something is on the stack: the best answer to it; else what it is about to lose is used while it is still there. */
+  private respond(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
+    const b = this.board(view, s, chars);
+    const top = s.stack.items[s.stack.items.length - 1];
+    const does = top.controller === this.seat ? undefined : outlook(b, top);
+    const act = this.take(respondToStack(b, does)) ?? this.planResponse(view, s);
+    if (act || !does) return act;
+    const lost = new Set(does.lost.filter((l) => l.how !== 'sacrifice').map((l) => l.iid));
+    return lost.size ? this.activations(view, s, chars, undefined, false, lost) : null;
+  }
+
+  /** The opponent's turn with nothing on the stack: a creature with flash to block, and the end step (removal, then what is left of the mana). */
+  private onTheirTurn(view: TableState, s: RulesSnapshot, chars: CharsOf): RulesAction | null {
+    if (view.step === 'declare_attackers') return this.take(ambush(this.board(view, s, chars)));
+    if (view.step !== 'end') return null;
+    return this.take(atEndStep(this.board(view, s, chars))) ?? this.bestCast(view, s, chars) ?? this.activations(view, s, chars);
+  }
+
+  /** The instant-speed cards in hand: what each costs now and what it is good for (respond.ts), for the main phase to leave mana for. */
+  instantAnswers(view: TableState): InstantAnswer[] {
+    return instantAnswers(view, this.seat, this.behaviourOf, (i) => this.altsOf(view, i).some((a) => a.alt === 'other' && a.mana === '{0}' && !a.costs.length));
+  }
+
+  /** Better cast in the opponent's end step than now (nothing else is waiting for the mana by then): a creature with flash, an instant that only draws or makes tokens. */
+  private heldPay: string[] = [];
+  private canWait(view: TableState, iid: string): boolean {
+    if (view.activeSeat !== this.seat || !view.players[this.seat].zones.hand.includes(iid)) return false;
+    const def = view.defs[view.cards[iid].defId];
+    if (/\{X\}/.test(def?.manaCost ?? '')) return false;
+    if (/\bCreature\b/.test(frontType(def?.typeLine))) return !(this.bOf(view, iid)?.faces[0]?.abilities ?? []).some((a) => a.kind === 'keyword' && /^haste$/i.test(a.name)) && hasFlash(this.ev(view), this.behaviourOf, this.seat, iid);
+    if (!/\bInstant\b/.test(frontType(def?.typeLine)) || landsLeft(this.ev(view), this.behaviourOf, this.seat) > 0) return false;
+    const all = flat(this.spellEffects(view, iid));
+    return all.length > 0 && all.every((e) => ['draw', 'scry', 'surveil', 'create_token', 'dig', 'discard'].includes(e.kind));
+  }
+
   /** With a plan's held counterspell: counter an opponent's spell on top of the stack, when it can pay. */
   private planResponse(view: TableState, s: RulesSnapshot): RulesAction | null {
     if (!this.plan) return null;
@@ -1850,14 +1936,16 @@ export class AiPlayer implements Opponent {
   }
 
   /** Activated abilities worth using, besides the engines, Equipment and boosts (`engine`, `combatTrick`). Never one the engine can't read. */
-  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, only?: 'noncreature' | 'untapped_creatures' | 'animate' | 'lethal', /** Leave the {T} abilities of mana sources for after casting. */ deferManaTaps = false, /** Only list what it would use, with what it is worth and costs (the turn planner). */ list?: { key: string; iid: string; worth: number; mana: number }[]): RulesAction | null {
+  private activations(view: TableState, s: RulesSnapshot, chars: CharsOf, only?: 'noncreature' | 'untapped_creatures' | 'animate' | 'lethal', /** Leave the {T} abilities of mana sources for after casting. */ deferManaTaps = false, /** Only these permanents (about to be lost). */ among?: Set<string>, /** Only list what it would use, with what it is worth and costs (the turn planner). */ list?: { key: string; iid: string; worth: number; mana: number }[]): RulesAction | null {
     const landCount = view.players[this.seat].zones.battlefield.filter((i) => landCard(view, i)).length;
     const ev = this.ev(view);
+    // With an answer in hand it has the mana for, abilities that can wait do: the opponent's end step is soon enough.
+    const holding = view.activeSeat === this.seat && only !== 'animate' && only !== 'lethal' && (view.step === 'main2' || landsLeft(ev, this.behaviourOf, this.seat) <= 0) && this.instantAnswers(view).some((x) => !x.free && this.payFor(view, x.iid) !== null);
     const timing = { stack: s.stack, pending: s.pending, cleanupAgain: s.cleanupAgain };
     const creatures = this.myCreatures(view, chars);
     for (const iid of view.players.flatMap((p) => p.zones.battlefield)) {
       const c = view.cards[iid];
-      if (!c || c.controller !== this.seat || c.faceDown) continue;
+      if (!c || c.controller !== this.seat || c.faceDown || (among && !among.has(iid))) continue;
       const b = this.now(view, iid);
       const abilities = b?.faces[c.faceIndex]?.abilities ?? [];
       const ready: { index: number; key: string; pay: { sources: { iid: string; index: number }[] } | 'none'; x?: number; podSac: string | null; effects: Effect[]; costs: Cost[]; mana: number }[] = [];
@@ -1902,10 +1990,12 @@ export class AiPlayer implements Opponent {
         const podSac = this.podSacrifice(view, chars, a, iid);
         const podOk = (x: (typeof a.costs)[number]) => podSac !== null && x.kind === 'sacrifice' && x.what.quantifier !== 'this';
         if (a.costs.some((x) => !['mana', 'tap', 'loyalty'].includes(x.kind) && !(x.kind === 'sacrifice' && x.what.quantifier === 'this') && !podOk(x) && !lifeOk(x))) continue;
-        if (selfSac && isCreature) continue;
+        // A creature that gives itself up: only when it is lost anyway, or to destroy something worth clearly more than it is.
+        if (selfSac && isCreature && !among && !this.goodTrade(view, chars, a.effects, iid)) continue;
         // A mana rock isn't cashed in while its mana is still wanted.
         if (selfSac && landCount < 7 && !this.findsLand(a.effects) && abilities.some((y) => y.kind === 'activated' && y.isManaAbility && !y.costs.some((z) => z.kind === 'sacrifice'))) continue;
         const mana = a.costs.flatMap((x) => (x.kind === 'mana' ? [x.mana] : [])).join('');
+        if (holding && a.timing !== 'sorcery' && costTotal(parseCost(mana)) > 0) { this.note(key, 'activate', iid, "it waits for the opponent's end step"); continue; }
         // A mana source's other {T} ability waits until nothing is left to cast (its mana may pay for a spell).
         if (deferManaTaps && a.costs.some((x) => x.kind === 'tap') && this.manaSources(view).some((m) => m.iid === iid)) continue;
         // Mana it hasn't got: first, the checks below cost more.
@@ -1913,6 +2003,8 @@ export class AiPlayer implements Opponent {
         if (!plain && !/\{X\}/.test(mana)) { this.note(key, 'activate', iid, "can't pay"); continue; }
         // "Can't be blocked", a pump or a keyword for the turn: only while a creature it helps can still attack.
         if (!this.helpsAttack(view, a.effects, iid)) continue;
+        // In the end step nothing that only lasts the turn is worth anything.
+        if (view.step === 'end' && !s.stack.items.length && flat(a.effects).every((e) => (e as { duration?: string }).duration === 'end_of_turn')) continue;
         if (kindsA.includes('explore') && !creatures.length) continue;
         if (a.costs.some((x) => x.kind === 'tap') && (c.tapped || summoningSick(ev, chars, iid))) continue;
         if (a.costs.some((x) => x.kind === 'loyalty' && typeof x.amount === 'number' && x.amount < 0 && (c.counters.loyalty ?? 0) + x.amount < 0)) continue;
@@ -2534,6 +2626,17 @@ export class AiPlayer implements Opponent {
       case 'choose_option': return this.option(view, q, chars);
       case 'choose_objects': {
         if (!q.among.length) { set('nothing to choose'); return []; }
+        // A spell or ability of theirs turned elsewhere (115.7): where it does me the most good.
+        if (/: new targets? for /i.test(q.text)) {
+          const turned = [...s.stack.items].reverse().find((x) => x.controller !== this.seat && q.text.includes(x.source.name));
+          const b = turned && this.board(view, s, chars);
+          const to = b ? bestNewTarget(b, turned, q.among) : null;
+          if (to && b && turned) {
+            if (q.min === 0 && to.gain <= -outlook(b, turned).threat) { set('leave its target'); return []; }
+            set(`turn it to ${/^p\d+$/.test(to.id) ? view.players[Number(to.id.slice(1))]?.name : this.nameOf(view, to.id)}`);
+            return [to.id];
+          }
+        }
         // Players ("target which player?"): itself for something helpful, else the opponent with the lowest life.
         if (q.among.every((a) => /^p\d+$/.test(a))) {
           const helpful = /draw|gain|create|search|untap/i.test(instruction(view, this.seat, s.pending?.text ?? q.text)) && !/opponent/i.test(ask);
@@ -3004,7 +3107,7 @@ const who = Object.values(view.defs).find((d) => q.text.includes(` ${d.name.spli
     for (const c of short) plays.push(this.playOf(view, c.iid, c.score, this.costOf(view, c, false), others, true));
     const keep = this.keepers(view, chars);
     const list: { key: string; iid: string; worth: number; mana: number }[] = [];
-    if (!this.landNext) this.activations(view, s, chars, undefined, false, list);
+    if (!this.landNext) this.activations(view, s, chars, undefined, false, undefined, list);
     for (const a of list) if (a.mana > 0) plays.push({ id: a.key, cost: a.mana, worth: 0.6 * Math.min(10, a.worth), later: false }); // (it can be used next turn as well: a spell comes first)
     const plans = turnPlans({ plays: [...plays, ...keep], mana: this.freeMana(view), next: this.nextMana(view), land: this.landNext });
     const byId = new Map(cands.map((c) => [c.iid, c]));
@@ -3640,11 +3743,12 @@ const who = Object.values(view.defs).find((d) => q.text.includes(` ${d.name.spli
    * when it connects with a player and when it dies, on the scale of worth.ts and counted for its controller. Read from the
    * card records (the event and what it is about), never from names.
    */
-  private combatTriggers(view: TableState, chars: CharsOf, i: string): { onAttack?: number; onHit?: number; onDeath?: number } {
+  private combatTriggers(view: TableState, chars: CharsOf, i: string, /** Only the abilities of these permanents. */ sources?: string[]): { onAttack?: number; onHit?: number; onDeath?: number } {
     const seat = view.cards[i]?.controller;
     if (seat === undefined) return {};
     const known = (this.memoFor(view).triggers ??= new Map());
-    const got = known.get(i);
+    const key = sources ? `${i}|${sources.join(',')}` : i;
+    const got = known.get(key);
     if (got) return got;
     let onAttack = 0, onHit = 0, onDeath = 0;
     const about = (spec: ObjectSpec | undefined, src: string): number => {
@@ -3660,7 +3764,7 @@ const who = Object.values(view.defs).find((d) => q.text.includes(` ${d.name.spli
     };
     for (const src of view.players.flatMap((p) => p.zones.battlefield)) {
       const c = view.cards[src];
-      if (!c || c.controller !== seat || c.faceDown) continue;
+      if (!c || c.controller !== seat || c.faceDown || (sources && !sources.includes(src))) continue;
       for (const a of this.now(view, src)?.faces[c.faceIndex]?.abilities ?? []) {
         if (a.kind !== 'triggered') continue;
         for (const e of a.event.on === 'any_of' ? a.event.events : [a.event]) {
@@ -3676,7 +3780,7 @@ const who = Object.values(view.defs).find((d) => q.text.includes(` ${d.name.spli
       }
     }
     const all = { ...(onAttack ? { onAttack } : {}), ...(onHit ? { onHit } : {}), ...(onDeath ? { onDeath } : {}) };
-    known.set(i, all);
+    known.set(key, all);
     return all;
   }
 

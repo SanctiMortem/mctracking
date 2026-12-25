@@ -17,7 +17,7 @@ import type { SeatId, TableEvent, TableState } from '@/game/types';
 import { viewFor } from '@/game/view';
 import { publicName } from '@/game/faceDown';
 import { defaultAnswer } from '@/rules/engine/sandbox';
-import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
+import { passLevelOf, rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import type { Question } from '@/rules/stack/resolve';
 import type { GamePlan } from './plan';
@@ -119,6 +119,12 @@ export function aiStep(state: TableState, seat: SeatId, ai: Opponent, behaviourO
   }
   const s = snapshotOf(state)!;
   const q = s.pending?.seat === seat ? s.private[String(seat)]?.question : undefined;
+  // The first time it has a move: from now on the engine stops for it wherever it could do something (its own pass level).
+  if (!s.pending && passLevelOf(s, seat) !== 'computer') {
+    const act: RulesAction = { kind: 'pass_level', seat, level: 'computer' };
+    const ev = tryRun(state, act, behaviourOf, rng);
+    if (ev) return { events: ev, action: act, text: null, why: 'stop for me when I could respond', shown: false, refused: 0, considered: [], refusals: [] };
+  }
   // Nobody holds priority on its turn: move the turn on.
   if (!s.pending && s.stack.priority === null) {
     const adv: RulesAction = { kind: 'advance', seat, until: 'next_turn' };

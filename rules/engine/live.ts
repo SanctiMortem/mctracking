@@ -54,7 +54,7 @@ import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
 import { activationKey, activationProblem, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
-import { canAct } from './autopass';
+import { canAct, canRespond } from './autopass';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, objInfo, type ObjInfo, type SpellTarget } from './objects';
 import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
 import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana } from './mana';
@@ -435,8 +435,12 @@ function liveSeats(table: TableState): SeatId[] {
   return table.players.filter((p) => !p.lost).map((p) => p.seat);
 }
 
-/** A seat's pass level: what it picked, else the default — stop when something targets it or its things. */
-export type PassLevel = 'targeted' | 'casts' | 'respond';
+/**
+ * A seat's pass level: what it picked, else the default — stop when something targets it or its things.
+ * 'computer': the computer's own seat in a solo game (rules/ai/driver.ts sets it): every moment it could use, and only
+ * those (`canRespond`, rules/engine/autopass.ts), read from its hand: nobody learns anything, its passes aren't shown.
+ */
+export type PassLevel = 'targeted' | 'casts' | 'respond' | 'computer';
 export function passLevelOf(snap: { passLevel?: Record<string, PassLevel> }, seat: number): PassLevel {
   return snap.passLevel?.[String(seat)] ?? 'targeted';
 }
@@ -4212,6 +4216,12 @@ class Live {
     if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return false;
     const combat = this.snap.overlay.combat;
     const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && this.table.cards[a.planeswalker]?.controller === seat));
+    if (this.flowOn() && passLevelOf(this.snap, seat) === 'computer') {
+      // On its own turn: after blocks (a trick, a swap). On another's: attacked, before blocks and after them (or none), and the end step.
+      const fight = step === 'declare_blockers' || between;
+      const window = seat === this.table.activeSeat ? fight && !!combat?.attackers.length : step === 'end' || ((step === 'declare_attackers' || fight) && inCombat);
+      return window && ((seat === this.table.activeSeat && this.ninjutsuWindow(seat, step, between)) || canRespond(this.view, this.behaviourOf, seat, this.snap));
+    }
     if (this.flowOn()) {
       const open = canAct(this.view, this.behaviourOf, seat, { publicOnly: true });
       if (seat === this.table.activeSeat) return open || this.ninjutsuWindow(seat, step, between);
@@ -4255,6 +4265,7 @@ class Live {
     // The default since 2026-12-12 (AUTO_PASS_DESIGN §2.2 "Something targets me: Always"; Gabo got no chance to
     // answer a Cyclonic Rift aimed at his commander with a free Deflecting Swat in hand): only 'casts' skips it.
     const level = passLevelOf(this.snap, seat);
+    if (level === 'computer') { const top = topItem(this.stack); return !!top && top.controller !== seat && canRespond(this.view, this.behaviourOf, seat, this.snap); }
     // "Stop when I could respond" (games against the computer): an opponent's spell or ability and anything
     // this player could do at instant speed (the hand counted: any instant or flash card, free or alternative
     // cost or not — mana isn't checked, so it errs toward stopping).
@@ -4307,7 +4318,7 @@ class Live {
 
   /** The seat's pass level, kept for the game. */
   setPassLevel(seat: SeatId, level: PassLevel) {
-    if (!['casts', 'targeted', 'respond'].includes(level)) throw new Error('No such pass setting');
+    if (!['casts', 'targeted', 'respond', 'computer'].includes(level)) throw new Error('No such pass setting');
     if (!this.table.players[seat]) throw new Error('No such player');
     const rest = Object.fromEntries(Object.entries(this.snap.passLevel ?? {}).filter(([k]) => k !== String(seat)));
     const { passLevel: _p, ...snap } = this.snap;

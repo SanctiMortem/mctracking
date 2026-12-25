@@ -14,7 +14,7 @@ import { keepable } from '../../ai/mulligan';
 import type { GamePlan } from '../../ai/plan';
 import { AiPlayer } from '../../ai/player';
 import { rngOf, type Opponent } from '../../ai/types';
-import type { RulesAction } from '../../engine/live';
+import type { PassLevel, RulesAction } from '../../engine/live';
 import type { BehaviourOf } from '../../engine/run';
 import { appDecks, defOf, oracleCards } from '../judge-sim/decks';
 import { eagerAnswer, Scene, type Placement } from '../judge-sim/scene';
@@ -134,8 +134,8 @@ const seedOf = (id: string) => [...id].reduce((h, c) => (Math.imul(h, 31) + c.ch
 
 export type BotMaker = (seat: SeatId, behaviourOf: BehaviourOf, plan: GamePlan | null) => Opponent;
 export const currentBot: BotMaker = (seat, behaviourOf, plan) => new AiPlayer(seat, behaviourOf, { plan, rng: rngOf(1) });
-export interface Bot { make: BotMaker; step: typeof aiStep }
-export const CURRENT: Bot = { make: currentBot, step: aiStep };
+export interface Bot { make: BotMaker; step: typeof aiStep; /** The pass level its driver sets at its first move: set as the scene starts (it may start on the rival's turn). */ level?: PassLevel }
+export const CURRENT: Bot = { make: currentBot, step: aiStep, level: 'computer' };
 
 export function sceneOf(p: Position): Scene {
   const seed = seedOf(p.id);
@@ -211,6 +211,7 @@ export function play(p: Position, bot: Bot = CURRENT, plan: GamePlan | null = nu
   const s = sceneOf(p);
   const r = new Played(s);
   const ai = bot.make(0, s.behaviourOf, plan);
+  if (bot.level) s.act({ kind: 'pass_level', seat: 0, level: bot.level });
   const until = p.until ?? (p.active === 1 ? 'block' : 'turn');
   const script = [...(p.they ?? [])];
   let wanted: string[] = [];
