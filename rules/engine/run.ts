@@ -806,7 +806,9 @@ export function settle(
         const more: TableEvent[] = [];
         // Asked of the permanent as it would be face up: with no abilities then (an Aura on it takes them), there is no such
         // replacement. (By analogy with 614.12, which says so for entering: no rule states it for turning face up.)
-        const up = out.table.cards[e.iid] ? apply(out.table, e) : out.table;
+        // (One that returned face down in these very events is on the battlefield only after them.)
+        const came = out.table.players.some((p) => p.zones.battlefield.includes(e.iid)) ? [] : fish.slice(0, fish.indexOf(e)).filter((x) => x.type === 'move' && x.iids.includes(e.iid));
+        const up = out.table.cards[e.iid] ? [...came, e].reduce((t, x) => apply(t, x), out.table) : out.table;
         for (const { ability: a } of abilitiesNow({ table: up, overlay }, behaviourOf, e.iid)) {
           if (a.kind !== 'replacement' || a.effect.kind !== 'turned_face_up_with_counters') continue;
           const barred = countersBarred({ table: out.table, overlay }, behaviourOf, e.iid, a.effect.counter, { as: () => charsFor({ table: up, overlay }, behaviourOf)(e.iid) });
