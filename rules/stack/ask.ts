@@ -59,6 +59,8 @@ export interface AskData {
   casts?: Record<string, string>;
   /** They would be cast with this face up (712.11: "cast it transformed"). */
   castFace?: number;
+  /** What the other seats read instead, when the question itself would tell them about a hidden card. */
+  quiet?: { text: string; ask: Ask };
   noCast?: Record<string, string>;
 }
 

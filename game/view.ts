@@ -175,9 +175,10 @@ export function viewFor(state: TableState, viewer: Viewer, peek?: Peek): TableSt
   // A spell on the stack is public (601.2a): its card waits in its owner's hand while it's there,
   // so it's sent to everyone by id (the hand still shows a placeholder in its place). Not face down.
   // A ninjutsu ability's card stays revealed in its hand while the ability is on the stack (702.49b): public the same way.
-  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null }; ninjutsu?: unknown }[] } } | undefined)?.stack?.items ?? [];
+  // So does one revealed for its miracle, until that trigger has left the stack (702.94b).
+  const stack = (state.rules as { stack?: { items?: { kind: string; source: { iid: string | null }; ninjutsu?: unknown; effects?: { kind?: string; name?: string }[] }[] } } | undefined)?.stack?.items ?? [];
   for (const it of stack) {
-    const iid = it.kind === 'spell' || (it.kind === 'activated' && it.ninjutsu) ? it.source.iid : null;
+    const iid = it.kind === 'spell' || (it.kind === 'activated' && it.ninjutsu) || (it.kind === 'triggered' && it.effects?.[0]?.kind === 'keyword_action' && it.effects[0].name === 'miracle') ? it.source.iid : null;
     const card = iid ? state.cards[iid] : undefined;
     if (!iid || !card || cards[iid] || card.faceDown) continue;
     cards[iid] = card;
@@ -278,6 +279,8 @@ function pendingFor(pending: unknown, viewer: Viewer, shown: Record<string, unkn
     ...p,
     // (Numbers chosen in secret: not even whoever is asked next may read them; how many there are is known.)
     ...(p.answers ? { answers: viewer !== null && p.seat === viewer ? (p.secret ? p.answers.map(() => null) : withoutHidden(p.answers, shown)) : [] } : {}),
+    // (The random numbers of a shuffle would give away the library's order: the engine's alone.)
+    ...('rolls' in p ? { rolls: undefined } : {}),
     ...(p.action ? { action: action() } : {}),
     ...(p.held ? { held: withoutHidden(p.held, shown) } : {}),
     // Mana asked for in the middle of a resolution is the payer's: for a card in a hand it would give away the cost.

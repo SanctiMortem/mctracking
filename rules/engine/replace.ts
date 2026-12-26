@@ -27,11 +27,14 @@ import { choiceOptions, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
+import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
+import { defaultRng, shuffled, type Rng } from '@/game/actions';
 import { tableIf, type BehaviourOf, type EngineView } from './run';
 import { stepOf as instructionOf } from '../stack/parts';
 import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
+import { specWords } from '../stack/words';
 import { askKey, eventOf, colourAsk, word } from '../stack/ask';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
 import { predefinedTokenDef, tokenTypeLine } from './tokens';
@@ -39,6 +42,14 @@ import { eventsForMinted } from './minted';
 import { mergeCopyExceptions } from './copyExceptions';
 import { customTokenDef } from '@/game/actions';
 import { cantPayLife, countersBarred, drawCap, permanentCant, exertEndsFor, ruleSource, untapStep } from './restrictions';
+
+/** What a player may do instead of each draw, when that is the one effect replacing it: a resolution asks it draw by draw. */
+export function drawInstead(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId): DrawInstead | null {
+  const mine = liveReplacements(view, behaviourOf).filter((r) => r.effect.kind === 'instead' && 'on' in r.effect.event && r.effect.event.on === 'draws' && whoCovers((r.effect.event as { who?: string }).who, seat, r.controller));
+  const r = mine.length === 1 ? mine[0] : null;
+  if (r?.effect.kind !== 'instead' || r.controller !== seat || (r.effect.event as { exceptFirstInDrawStep?: boolean }).exceptFirstInDrawStep || drawCap(view, behaviourOf, seat)) return null;
+  return drawInsteadOf(nameOf(view.table, r.sourceIid), r.effect.effects, !!r.effect.optional);
+}
 
 export interface ReplaceCtx {
   view: EngineView;
@@ -49,6 +60,8 @@ export interface ReplaceCtx {
   choose?: (q: Question) => Answer;
   /** What the engine assumed or left to the players. */
   notes: string[];
+  /** The step's random source (cards put on the bottom in a random order). */
+  rng?: Rng;
   /** Libraries to shuffle once these events have happened ("shuffle it into its owner's library instead"). */
   shuffles?: SeatId[];
   /** How the permanents entering now were cast (X for "enters with X +1/+1 counters"). */
@@ -635,6 +648,31 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
             // Another player draws instead (614.6): the one who would have drawn doesn't, even from an empty library (614.11).
             if ((count - exempt) * draws.n > 0) out.push({ type: 'draw', seat: draws.to, count: (count - exempt) * draws.n });
             count = exempt;
+          } else if (count > exempt && drawInsteadOf(src, pick.effect.effects, !!pick.effect.optional) && ctx.choose) {
+            // 121.2, 614.11a: one draw at a time, each replaced (or not) before the next.
+            const d = drawInsteadOf(src, pick.effect.effects, !!pick.effect.optional)!;
+            if (e.asked) continue;
+            const others = rest.length > 0;
+            if (exempt && !others) pushDraw({ ...e, count: exempt });
+            let kept = others ? exempt : 0;
+            for (let left = count - exempt; left > 0; left--) {
+              tick('replacement effects');
+              const { q, means } = drawQuestion(d, e.seat, who ?? 'A player', left);
+              const a = ctx.choose(q), way = typeof a === 'number' ? means[a] : undefined;
+              const plainly = way === undefined || way === 'draw' ? 1 : way === 'all' ? left : 0;
+              // (With another replacement effect still to apply, the draws kept go on to it together.)
+              if (plainly) { if (others) kept += plainly; else pushDraw({ ...e, count: plainly }); if (way === 'all') break; continue; }
+              const library = tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf).players[e.seat]?.zones.library ?? [];
+              const { until, rest: under } = d.ways[way as number], got = revealTo(table, e.seat, library, until);
+              if (got.unsure) { ctx.notes.push(`${src}: a revealed card can't be judged; that draw was replaced — reveal and put the cards by hand`); continue; }
+              const away = got.revealed.filter((x) => x !== got.hit);
+              const o = under === 'bottom_any_order' && away.length > 1 ? ctx.choose({ kind: 'dig', seat: e.seat, cards: away, fit: [], min: 0, max: 0, to: 'none', rest: 'bottom_any_order', reveal: true, text: `${who}: order the rest for the bottom`, ask: askKey('orderBottom') }) : null;
+              const said = o && typeof o === 'object' && 'away' in o ? o.away.filter((x) => away.includes(x)) : [];
+              const order = under === 'bottom_random' ? shuffled(away, ctx.rng ?? defaultRng) : [...said, ...away.filter((x) => !said.includes(x))];
+              out.push(...insteadEvents(e.seat, got.revealed, got.hit, order, under === 'bottom_random' && away.length > 1, got.hit && destination(got.hit, 'hand', ctx, reps) === 'command' ? 'command' : 'hand'));
+              if (!got.hit) ctx.notes.push(`${src}: ${who} revealed the whole library and found ${specWords(until).replace(/^an? /, 'no ')}`);
+            }
+            count = kept;
           } else if (count > exempt) {
             // One the engine can't do itself: the draw doesn't happen when it's replaced (614.6, 614.11); the rest is by hand.
             const many = count - exempt;

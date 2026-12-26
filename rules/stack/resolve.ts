@@ -38,6 +38,7 @@ import { compare as compareNums, creatureTypes, defIdOf, fitsObject, hasType, la
 import { evalAmount, evalCondition, withKnownAmounts } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef, tokenTypeLine } from '../engine/tokens';
+import { drawQuestion, insteadEvents, revealTo, type DrawInstead } from '../engine/drawInstead';
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, conditionWords, cardWords, effectsWords, effectWords, optionWords, specWords } from './words';
@@ -539,7 +540,11 @@ export interface KeywordHelpers {
    * is. true: paid; false: not; undefined: it couldn't be asked (no answers at all).
    */
   payment: (seat: SeatId, costs: Cost[], q: PaymentWords) => boolean | undefined;
+  /** "You may cast it by paying …" as this resolves (608.2g): what was agreed to pay, null when it isn't cast, undefined when it couldn't be asked. */
+  castPayment: (seat: SeatId, iid: string, alt: CastFor) => PaidFact | null | undefined;
 }
+/** The alternative cost a card is cast for as something resolves (118.9). */
+export interface CastFor { mana: string; label: string; alt: NonNullable<CastInfo['alt']> }
 
 /** How a payment is asked: the whole question, its cost in words, what it buys. `never`: it can't be paid whatever the player has. */
 export interface PaymentWords { ask?: Ask; text: string; costs: string; buys?: PayBuys; never?: boolean }
@@ -613,7 +618,9 @@ export interface ResolveContext {
    * What casting this card now would cost (608.2g, 601.2f): `why` it can't be cast at all, or its mana cost and whether
    * the player can pay it; a null cost depends on choices made as it is cast (a half, convoke), so it is paid then.
    */
-  castCost?: (seat: SeatId, iid: string, exclude: string[]) => { why: string } | { cost: string | null; cover: 'covered' | 'unsure' | 'no'; life: number };
+  /** What this player may do instead of each card they would draw (614.11). */
+  drawInstead?: (seat: SeatId) => DrawInstead | null;
+  castCost?: (seat: SeatId, iid: string, exclude: string[], alt?: CastFor) => { why: string } | { cost: string | null; cover: 'covered' | 'unsure' | 'no'; life: number };
   /** This resolution began earlier and goes on (an answer came in, or mana was made for it): what is checked only as it begins (608.2b, 603.4) isn't checked again. */
   begun?: boolean;
   /** The question being asked is asked again after the player made mana for it: it stays, whatever that mana was. */
@@ -2595,9 +2602,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * 608.2g: "you may cast that card" as this resolves, with its cost to pay: the player's answer, or null when it isn't
    * cast (declined, or it can't be cast or paid for: 118.3, 601.2). The mana is taken as the spell is cast (601.2h).
    */
-  const castPayment = (seat: SeatId, iid: string, after = ''): PaidFact | null | undefined => {
+  const castPayment = (seat: SeatId, iid: string, after = '', alt?: CastFor): PaidFact | null | undefined => {
     if (!ctx.answers) return undefined;
-    const name = zoneNow(iid) === 'hand' ? 'that card' : objInfo(table, iid)?.name || 'that card';
+    // (A card cast for its miracle cost was revealed: named.)
+    const name = zoneNow(iid) === 'hand' && !alt ? 'that card' : objInfo(table, iid)?.name || 'that card';
     const settled = (r: PaidFact): PaidFact | null => {
       if (r.paid) return r;
       say(r.why ? `${name} isn't cast: ${r.why}` : `${seatName(seat)} didn't cast ${name} for ${item.source.name}`);
@@ -2606,7 +2614,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const next = asked < ctx.answers.length ? ctx.answers[asked] : undefined;
     if (isPaidFact(next)) { asked++; return settled(next); }
     const used = [...new Set([...out.tableEvents.flatMap((ev) => (ev.type === 'move' || (ev.type === 'tap' && ev.tapped) ? ev.iids : [])), ...(out.casts ?? []).flatMap((c) => (c.pay?.sources ?? []).map((s) => s.iid))])];
-    const about = ctx.castCost?.(seat, iid, used);
+    const about = ctx.castCost?.(seat, iid, used, alt);
     const refuse = (why?: string) => { const r: PaidFact = { paid: false, ...(why ? { why } : {}) }; ctx.answers![asked++] = r; return settled(r); };
     if (about && 'why' in about) return refuse(about.why);
     const again = !!ctx.reask && next === undefined;
@@ -2717,7 +2725,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // Helpers the keyword actions use (rules/engine/keywordActions.ts).
   const kh: KeywordHelpers = {
     table, me, item, ctx, out, library, moved, legal,
-    ask, manual, say, amount, players, objects, moveEach, zoneNow: (iid) => (isReplaced(iid) && !moved[iid] ? 'gone' : zoneNow(iid)), cardsIn, mintTokens, countersNow, keywordEvent, payment,
+    ask, manual, say, amount, players, objects, moveEach, zoneNow: (iid) => (isReplaced(iid) && !moved[iid] ? 'gone' : zoneNow(iid)), cardsIn, mintTokens, countersNow, keywordEvent, payment, castPayment: (seat, iid, alt) => castPayment(seat, iid, '', alt),
     fits: (iid, spec, controller) => fits(iid, spec, controller),
     // 701.36a: the token a keyword action made is what "that token" means afterwards (608.2c), as for "create".
     copyToken: (seat, iid) => {
@@ -2867,6 +2875,37 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const milled: string[] = [];
         for (const seat of who) {
           if (!hasCards(seat)) continue;
+          const instead = e.kind === 'draw' && n > 0 ? ctx.drawInstead?.(seat) : null;
+          if (instead) {
+            // 121.2, 614.11a: card by card, so what comes next in this resolution finds the cards that are really there.
+            let drew = 0;
+            const draw = (k: number) => {
+              out.tableEvents.push({ type: 'draw', seat, count: k, asked: true });
+              for (const iid of library[seat].slice(0, k)) { moved[iid] = 'hand'; drawnNow.add(iid); }
+              library[seat] = library[seat].slice(k);
+              drew += k;
+            };
+            for (let left = n; left > 0; left--) {
+              const { q, means } = drawQuestion(instead, seat, seatName(seat), left);
+              const a = ask(q);
+              if (a === undefined) { draw(left); manual(`${instead.source}: replace the draws by hand if you want to`); break; }
+              const way = typeof a === 'number' ? means[a] : 'draw';
+              if (way === 'all') { draw(left); break; }
+              if (typeof way !== 'number') { draw(1); continue; }
+              const { until, rest: under } = instead.ways[way], got = revealTo(table, seat, library[seat], until);
+              if (got.unsure) { manual(`${instead.source}: a revealed card can't be judged: reveal and put the cards by hand`); continue; }
+              const away = got.revealed.filter((x) => x !== got.hit);
+              const o = under === 'bottom_any_order' && away.length > 1 ? ask({ kind: 'dig', seat, cards: away, fit: [], min: 0, max: 0, to: 'none', rest: 'bottom_any_order', reveal: true, text: `${seatName(seat)}: order the rest for the bottom`, ask: askKey('orderBottom') }) : null;
+              const said = o && typeof o === 'object' && 'away' in o ? o.away.filter((x) => away.includes(x)) : [];
+              const order = under === 'bottom_random' ? ctx.shuffle?.(away) ?? away : [...said, ...away.filter((x) => !said.includes(x))];
+              out.tableEvents.push(...insteadEvents(seat, got.revealed, got.hit, order, under === 'bottom_random' && away.length > 1));
+              if (got.hit) moved[got.hit] = 'hand';
+              else say(`${instead.source}: ${seatName(seat)} revealed the whole library and found ${specWords(until).replace(/^an? /, 'no ')}`);
+              library[seat] = [...library[seat].slice(got.revealed.length), ...order];
+            }
+            tally.cards_drawn_this_way += drew; tally.drawnBy[seat] = (tally.drawnBy[seat] ?? 0) + drew; didBy[seat] = drew > 0;
+            continue;
+          }
           out.tableEvents.push({ type: e.kind, seat, count: n });
           // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
           for (const iid of library[seat].slice(0, n)) { moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard'; if (e.kind === 'draw') drawnNow.add(iid); }

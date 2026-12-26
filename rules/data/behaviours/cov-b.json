@@ -1681,6 +1681,104 @@
      ]
     }
    ]
+  },
+  "e8ff6780-5f22-42fa-a7c1-7406e8203063": {
+   "name": "Redress Fate",
+   "typeLine": "Sorcery",
+   "faces": [
+    {
+     "name": "Redress Fate",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "each",
+          "zone": "graveyard",
+          "controller": "you",
+          "noun": "card",
+          "anyTypes": [
+           "artifact",
+           "enchantment"
+          ]
+         },
+         "to": "battlefield"
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "miracle",
+       "param": "{3}{W}",
+       "rule": "702.94"
+      }
+     ]
+    }
+   ],
+   "notes": "Either card type is enough (anyTypes); only your graveyard, all such cards, not optional. Miracle is offered as it is drawn and cast from the hand as its trigger resolves (702.94a)."
+  },
+  "473aba5a-5c87-4294-a556-f8aca0e5fe39": {
+   "name": "Pavel Chekov, First Posting",
+   "typeLine": "Legendary Creature — Human Pilot",
+   "faces": [
+    {
+     "name": "Pavel Chekov, First Posting",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "instead",
+        "event": {
+         "on": "draws",
+         "who": "you"
+        },
+        "optional": true,
+        "effects": [
+         {
+          "kind": "choose_one",
+          "who": "you",
+          "options": [
+           [
+            {
+             "kind": "reveal_until",
+             "who": "you",
+             "until": {
+              "quantifier": "a",
+              "types": [
+               "land"
+              ],
+              "noun": "card"
+             },
+             "to": "hand",
+             "rest": "bottom_random"
+            }
+           ],
+           [
+            {
+             "kind": "reveal_until",
+             "who": "you",
+             "until": {
+              "quantifier": "a",
+              "notTypes": [
+               "land"
+              ],
+              "noun": "card"
+             },
+             "to": "hand",
+             "rest": "bottom_random"
+            }
+           ]
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Asked for each card, one draw at a time (121.2, 614.11a); the card put into the hand isn't drawn."
   }
  }
 }

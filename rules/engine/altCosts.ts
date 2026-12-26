@@ -15,7 +15,7 @@ import { liveStatics } from './statics';
 import { fitsObject, hasType, objInfo } from './objects';
 import { charsFor } from './characteristics';
 import { castsThisTurn } from '../stack/triggers';
-import { conditionWords } from '../stack/words';
+import { conditionWords, specWords } from '../stack/words';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
@@ -342,6 +342,6 @@ export function altCostWhyNot(view: EngineView, behaviourOf: BehaviourOf, seat: 
   if (alt === 'surge') return 'surge only after you cast another spell this turn';
   if (alt === 'sneak') return 'sneak only in your declare blockers step, with an unblocked attacker to return';
   if (alt === 'foretell') return card.faceDown ? 'only on a later turn than the one it was foretold' : 'it has to be foretold first (exiled face down from your hand)';
-  if (alt === 'miracle') return 'miracle is cast as you draw it, by hand';
+  if (alt === 'miracle') return 'miracle is offered as you draw it, if it is the first card you draw in the turn (702.94a)';
   return null;
 }

@@ -6,6 +6,9 @@ import { Scene, eagerAnswer, type Placement } from '../../../rules/scripts/judge
 import type { Answer, Question } from '../../../rules/stack/resolve';
 import { viewFor } from '@/game/view';
 import { parseCost, partsText, payFromPool, suggestSources, type ManaSource } from '@/rules/engine/mana';
+import { AiPlayer } from '@/rules/ai/player';
+import { rulesStep } from '@/rules/engine/live';
+import { apply } from '@/game/core';
 import { strictSources } from '@/rules/engine/manaSources';
 import { mayPlayNow } from '@/rules/engine/restrictions';
 import { permissionsFor, termsText } from '@/components/table/mayPlay';
@@ -578,7 +581,7 @@ describe('{S}: only mana from a snow source pays it (107.4h)', () => {
     const s = pod('Lab Bear');
     s.act({ kind: 'activate', seat: 0, iid: s.find('Thermopod'), index: 1 });
     s.drain('m', (q) => pick(s, 'Lab Bear')(q));
-    expect(s.snap!.pool?.['0']).toEqual({ R: 1, snow: { R: 1 } });
+    expect([s.snap!.pool?.['0'], s.snap!.snow?.['0']]).toEqual([{ R: 1 }, { R: 1 }]);
     expect(haste(s)).toBe(true);
     s.drain('h');
     clean(s);
@@ -632,5 +635,173 @@ describe('a card exiled face down that its player looks at, held by a token (406
     s.drain('l');
     expect(names(s, 'hand')).toEqual(['Lab Bolt']);
     expect(s.t.players[0].zones.exile.map((x) => s.name(x))).toEqual(['Lab Dragon']);
+  });
+});
+
+describe('miracle: the first card drawn in a turn, revealed as it is drawn (702.94)', () => {
+  const FATE = 'Redress Fate';
+  const stir = { oracleId: 'Lab Stir', name: 'Lab Stir', source: 'council', version: 1, schema: 1, faces: [{ name: 'Lab Stir', abilities: [{ kind: 'spell', effects: [{ kind: 'shuffle', who: 'you' }, { kind: 'draw', who: 'you', amount: 1 }] }] }] } as never;
+  const extra = [made('White Field', 'Land', '{T}: Add {W}.', { manaCost: '', manaValue: 0 }), made('Lab Insight', 'Instant', 'Draw a card.', { manaCost: '{U}', colors: ['U'] }), made('Lab Stir', 'Instant', 'Shuffle your library, then draw a card.', { manaCost: '{U}', colors: ['U'] })];
+  const board = { battlefield: ['White Field', 'White Field', 'White Field', 'White Field'], graveyard: ['Lab Relic', 'Lab Bear'], library: [FATE, 'Island', 'Island'] };
+  const asked = (q: Question | undefined) => q?.kind === 'choose_objects' && q.ask?.key === 'miracleReveal';
+  /** Reveals it (or not), and pays the miracle from its lands. */
+  const say = (s: Scene, yes = true, log: string[] = []) => (q: Question): Answer => {
+    log.push(q.ask?.key ?? q.kind);
+    if (asked(q)) return yes && q.kind === 'choose_objects' ? q.among : [];
+    if (q.kind === 'pay' && q.mana?.spell) { log.push(q.costs); return { sources: s.all('White Field').map((iid) => ({ iid, index: strictSources({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, 0).find((x) => x.iid === iid)!.index })) }; }
+    return eagerAnswer(q);
+  };
+  test('drawn in the draw step, a sorcery is cast there for the miracle cost', () => {
+    const s = scene([board, {}], { extra }, 'upkeep');
+    s.act({ kind: 'advance', seat: 0, until: 'draw' });
+    expect(asked(s.question)).toBe(true);
+    const log: string[] = [];
+    s.drain('m', say(s, true, log));
+    clean(s);
+    expect(log).toEqual(['miracleReveal', 'castNow', '{3}{W}']);
+    expect(names(s, 'battlefield')).toContain('Lab Relic');
+    expect(names(s, 'graveyard')).toEqual(['Lab Bear', FATE]);
+    expect(s.all('White Field').every((x) => s.t.cards[x].tapped)).toBe(true);
+  });
+  test('three players: the others learn nothing until it is revealed, then see it while the trigger waits (702.94b)', () => {
+    const s = scene([{ ...board, hand: ['Lab Insight'] }, {}, {}], { extra });
+    s.t = { ...s.t, activeSeat: 0 };
+    s.cast('Lab Insight');
+    while (!asked(s.question) && s.snap!.stack.priority !== null && !s.snap!.pending) s.act({ kind: 'pass', seat: s.snap!.stack.priority! });
+    expect(asked(s.question)).toBe(true);
+    for (const v of [1, 2]) { expect(sees(s, v)).not.toContain(FATE); expect(sees(s, v)).not.toMatch(/miracle/i); }
+    expect(s.snap!.pending!.text).not.toMatch(/Redress|miracle|\{3\}/i);
+    expect(sees(s, 0)).toContain(FATE);
+    const iid = (s.question as { among: string[] }).among[0];
+    s.act({ kind: 'answer', seat: 0, answer: [iid] });
+    s.act({ kind: 'pass', seat: s.snap!.stack.priority! });
+    for (const v of [1, 2]) expect(viewFor(s.t, v).cards[iid]?.defId).toBe(s.t.cards[iid].defId);
+    s.drain('m', say(s));
+    clean(s);
+    expect(names(s, 'battlefield')).toContain('Lab Relic');
+  });
+  test('kept hidden: it stays in the hand, nobody is told, and it is not offered again', () => {
+    const s = scene([{ ...board, hand: ['Lab Insight', 'Lab Insight'] }, {}, {}], { extra });
+    s.cast('Lab Insight');
+    s.drain('m', say(s, false));
+    expect(names(s, 'hand')).toContain(FATE);
+    expect(sees(s, 1)).not.toContain(FATE);
+    const log: string[] = [];
+    s.cast('Lab Insight');
+    s.drain('n', say(s, true, log));
+    clean(s);
+    expect(log).toEqual([]);
+  });
+  test('the second card drawn in the turn is not offered', () => {
+    const s = scene([{ ...board, library: ['Island', FATE, 'Island'], hand: ['Lab Insight', 'Lab Insight'] }, {}], { extra });
+    const log: string[] = [];
+    for (const _ of [0, 1]) { s.cast('Lab Insight'); s.drain('m', say(s, true, log)); }
+    clean(s);
+    expect(names(s, 'hand')).toContain(FATE);
+    expect(log).toEqual([]);
+  });
+  test('revealed without the mana for it: it stays in the hand', () => {
+    const s = scene([{ ...board, battlefield: ['White Field', 'White Field', 'White Field'], hand: ['Lab Insight'] }, {}], { extra });
+    s.cast('Lab Insight');
+    s.drain('m', say(s));
+    expect(names(s, 'hand')).toContain(FATE);
+    expect(names(s, 'graveyard')).toContain('Lab Relic');
+  });
+  test('a shuffle before the draw is the same one once the question is answered, and no seat is told its numbers', () => {
+    const s = scene([{ ...board, library: ['Island', 'Island', 'Island', FATE], hand: ['Lab Stir'] }, {}], { extra, behaviours: { 'Lab Stir': stir } });
+    s.cast('Lab Stir');
+    s.act({ kind: 'pass', seat: s.snap!.stack.priority! });
+    const go = (rng: () => number) => (a: Parameters<typeof rulesStep>[1]) => rulesStep(s.t, a, s.behaviourOf, rng).events.reduce(apply, s.t);
+    const at = Array.from({ length: 24 }, (_, k) => (k + 0.5) / 24).find((n) => { const t = go(() => n)({ kind: 'pass', seat: s.snap!.stack.priority! }); return (t.rules as { pending?: { rolls?: number[] } }).pending?.rolls; });
+    expect(at).toBeDefined();
+    s.t = go(() => at!)({ kind: 'pass', seat: s.snap!.stack.priority! });
+    expect(asked(s.question)).toBe(true);
+    for (const v of [0, 1]) expect(sees(s, v)).not.toContain('"rolls":[');
+    const iid = (s.question as { among: string[] }).among[0];
+    s.t = go(() => 1 - at!)({ kind: 'answer', seat: 0, answer: [iid] });
+    expect(s.t.players[0].zones.hand).toEqual([iid]);
+    expect(s.snap!.stack.items.map((x) => x.source.iid)).toEqual([iid]);
+  });
+});
+
+describe('a replacement chosen for each draw: reveal until a land or a nonland card (121.2, 614.11)', () => {
+  const PAVEL = 'Pavel Chekov, First Posting';
+  const spell = (name: string, oracleText: string) => made(name, 'Instant', oracleText, { manaCost: '{U}', colors: ['U'] });
+  const extra = [spell('Lab Three', 'Draw three cards.'), spell('Lab Loot', 'Draw two cards, then discard two cards.')];
+  const library = ['Lab Bear', 'Lab Relic', 'Forest', 'Swamp', 'Lab Dragon', 'Island', 'Mountain'];
+  const at = (q: Question, start: string) => { if (q.kind !== 'choose_option') throw new Error(q.kind); const k = q.options.findIndex((o) => o.startsWith(start)); expect([start, k >= 0]).toEqual([start, true]); return k; };
+  const plan = (s: Scene, ...steps: string[]) => (q: Question): Answer => (q.ask?.key?.startsWith('drawInstead') ? at(q, steps.shift()!) : pick(s)(q));
+  test('three draws, each its own choice, the next one finding what the last one left', () => {
+    const s = scene([{ battlefield: [PAVEL], hand: ['Lab Three'], library }, {}, {}], { extra });
+    s.cast('Lab Three');
+    const steps = ['Reveal until a land', 'Draw a card', 'Reveal until a nonland'];
+    s.drain('d', plan(s, ...steps));
+    clean(s);
+    // Bear, Relic, Forest revealed (Forest taken); Swamp drawn; Dragon revealed at once.
+    expect(names(s, 'hand')).toEqual(['Forest', 'Lab Dragon', 'Swamp']);
+    expect(s.t.players[0].zones.library.slice(0, 2).map((x) => s.name(x))).toEqual(['Island', 'Mountain']);
+    expect(s.t.players[0].zones.library.slice(2).map((x) => s.name(x)).sort()).toEqual(['Lab Bear', 'Lab Relic']);
+    expect(s.snap!.overlay.memory!.events.filter((x) => x.kind === 'draws' && x.seat === 0)).toHaveLength(1);
+  });
+  test('all the draws left can be drawn at once, with no more questions', () => {
+    const s = scene([{ battlefield: [PAVEL], hand: ['Lab Three'], library }, {}], { extra });
+    s.cast('Lab Three');
+    s.drain('d', plan(s, 'Draw all 3'));
+    clean(s);
+    expect(names(s, 'hand')).toEqual(['Forest', 'Lab Bear', 'Lab Relic']);
+  });
+  test('what follows in the same spell uses the cards really taken', () => {
+    const s = scene([{ battlefield: [PAVEL], hand: ['Lab Loot'], library }, {}], { extra });
+    s.cast('Lab Loot');
+    s.drain('d', plan(s, 'Reveal until a land', 'Reveal until a land'));
+    clean(s);
+    expect(names(s, 'graveyard')).toEqual(['Forest', 'Lab Loot', 'Swamp']);
+    expect(names(s, 'hand')).toEqual([]);
+  });
+  test('the draw of the draw step', () => {
+    const s = scene([{ battlefield: [PAVEL], library }, {}, {}], { extra }, 'upkeep');
+    s.act({ kind: 'advance', seat: 0, until: 'draw' });
+    expect(s.question?.ask?.key).toBe('drawInstead');
+    s.drain('d', plan(s, 'Reveal until a land'));
+    clean(s);
+    expect(names(s, 'hand')).toEqual(['Forest']);
+  });
+  test("three players draw: only its controller's draw is asked about", () => {
+    const s = scene([{ battlefield: [PAVEL], hand: ['Lab Feast'], library }, {}, {}], { extra: [...extra, spell('Lab Feast', 'Each player draws a card.')] });
+    s.cast('Lab Feast');
+    s.drain('d', plan(s, 'Reveal until a nonland'));
+    clean(s);
+    expect([0, 1, 2].map((x) => names(s, 'hand', x))).toEqual([['Lab Bear'], ['Island'], ['Island']]);
+  });
+  test('with no card of that kind left, everything revealed goes back and nobody loses for it (614.11)', () => {
+    const s = scene([{ battlefield: [PAVEL], library: ['Lab Bear', 'Lab Relic'] }, {}], { extra }, 'upkeep');
+    s.act({ kind: 'advance', seat: 0, until: 'draw' });
+    s.drain('d', plan(s, 'Reveal until a land'));
+    expect(names(s, 'library')).toEqual(['Lab Bear', 'Lab Relic']);
+    expect(names(s, 'hand')).toEqual([]);
+    expect(s.t.players[0].lost).toBeFalsy();
+    expect(s.notes.join()).toMatch(/revealed the whole library and found no land card/);
+  });
+});
+
+describe('the computer answers these questions', () => {
+  const answers = (s: Scene, seat = 0) => new AiPlayer(seat, s.behaviourOf).answer(viewFor(s.t, seat), s.question!, viewFor(s.t, seat).rules as never);
+  const field = made('White Field', 'Land', '{T}: Add {W}.', { manaCost: '', manaValue: 0 });
+  test('a miracle is revealed only with the mana for it', () => {
+    const drawn = (lands: number) => {
+      const s = scene([{ battlefield: Array(lands).fill('White Field'), graveyard: ['Lab Relic'], library: ['Redress Fate', 'Island'] }, {}], { extra: [field] }, 'upkeep');
+      s.act({ kind: 'advance', seat: 0, until: 'draw' });
+      expect(s.question?.ask?.key).toBe('miracleReveal');
+      return (answers(s) as string[]).length;
+    };
+    expect([drawn(4), drawn(3)]).toEqual([1, 0]);
+  });
+  test('it looks for a land with few of them, for a nonland card with many', () => {
+    const says = (lands: number) => {
+      const s = scene([{ battlefield: ['Pavel Chekov, First Posting', ...Array(lands).fill('White Field')] }, {}], { extra: [field] }, 'upkeep');
+      s.act({ kind: 'advance', seat: 0, until: 'draw' });
+      return (s.question as { options: string[] }).options[answers(s) as number];
+    };
+    expect([says(2), says(7)]).toEqual(['Reveal until a land card', 'Reveal until a nonland card']);
   });
 });

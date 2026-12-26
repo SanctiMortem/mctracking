@@ -14,7 +14,7 @@ import type { Ability, Cost } from '../behaviour/types';
 import { charsFor, summoningSick, type CharsOf } from './characteristics';
 import { withAllGranted } from './keywordAbilities';
 import { abilityMana, manaFromTapping, manaUsableFor, manaYields, tiedMayPay, yieldColours, type PayFor } from './manaBoost';
-import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, matchUnits, parseCost, payLots, poolTotal, poolUnits, sourcesCover, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
+import { CREATURE_LAND_RANK, SMALL_CREATURE_LAND_RANK, USED_UP_RANK, costTotal, matchUnits, parseCost, payLots, poolTotal, poolUnits, sourcesCover, withSnow, suggestSources, unitsOf, type CostParts, type ManaPool, type ManaSource, type ManaUnit, type TiedMana } from './mana';
 import { activateVerdict, activatesAsThoughHaste } from './restrictions';
 import type { BehaviourOf, EngineView } from './run';
 import { withGrantedAbilities } from './statics';
@@ -257,7 +257,7 @@ export function otherManaPossible(view: EngineView, behaviourOf: BehaviourOf, se
 export function afterTiedMana(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, tied: readonly TiedMana[], parts: CostParts, payFor?: PayFor, others: ManaUnit[] = []): { parts: CostParts; ask: boolean } {
   const says = tied.map((t) => tiedMayPay(view, behaviourOf, t, seat, payFor));
   // As the engine pays (601.2h): it goes first, on the symbols the other mana can't pay.
-  const rest = payLots(tied.filter((_, k) => says[k] === true).map((t) => t.mana), parts, others).rest;
+  const rest = payLots(tied.filter((_, k) => says[k] === true).map((t) => withSnow(t.mana, t.snow)!), parts, others).rest;
   return { parts: rest, ask: says.includes(null) };
 }
 

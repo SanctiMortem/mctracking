@@ -305,7 +305,7 @@ export interface TableState {
  */
 export type TableEvent =
   | { type: 'shuffle'; seat: SeatId; order: string[] }
-  | { type: 'draw'; seat: SeatId; count: number }
+  | { type: 'draw'; seat: SeatId; count: number; /** The player already chose to draw these rather than replace each (614.11): not asked again. */ asked?: true }
   | {
       type: 'move';
       seat: SeatId;
