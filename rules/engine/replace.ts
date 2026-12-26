@@ -350,8 +350,8 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
  */
 export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
   const makes = (e: TableEvent) => e.type === 'token_create' || e.type === 'copy';
-  /** Counters being put on a permanent or a player (122.1, 614.16). */
-  const puts = (e: TableEvent): e is Extract<TableEvent, { type: 'counter' | 'poison' | 'player_counter' }> => (e.type === 'counter' && (e.delta > 0 || !!e.double)) || ((e.type === 'poison' || e.type === 'player_counter') && e.delta > 0);
+  /** Counters being put on a permanent or a player (122.1, 614.16), life gained or lost (614.1a: "twice that much"). */
+  const puts = (e: TableEvent): e is Extract<TableEvent, { type: 'counter' | 'poison' | 'player_counter' | 'life' }> => (e.type === 'life' && e.delta !== 0) || (e.type === 'counter' && (e.delta > 0 || !!e.double)) || ((e.type === 'poison' || e.type === 'player_counter') && e.delta > 0);
   if (!events.some((e) => makes(e) || puts(e))) return { events, overlayEvents };
   const ctx: ReplaceCtx = { view, behaviourOf, notes: [], ...(choose ? { choose } : {}) };
   // As `replaceEvents` does: each instruction meets the board the ones before it left (608.2c, 614.4). (The instruction
@@ -369,6 +369,7 @@ export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
     }
     if (puts(e)) {
       // (Doubling: as many as are there by now, 701.10e.)
+      if (e.type === 'life') { const got = replaceEvents([e], ctx); before.push(...got); return got; }
       const { double, ...put } = e as Extract<TableEvent, { type: 'counter' }>;
       const put2 = double ? { ...put, delta: before.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), view.table.cards[put.iid]?.counters[put.kind] ?? 0) } : e;
       const got = replaceEvents([put2], ctx);

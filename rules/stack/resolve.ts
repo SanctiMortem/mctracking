@@ -2165,7 +2165,11 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
   };
   const life = (seat: SeatId, delta: number) => {
+    const sum = () => eventsNow().reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
+    const before = sum();
     out.tableEvents.push({ type: 'life', seat, delta });
+    // What was really gained or lost ("they lose twice that much instead", 614.1a), for "the life lost this way" (608.2c).
+    delta = sum() - before;
     if (delta < 0 && seat !== me && !out.overlayEvents.some((e) => e.type === 'hurt' && e.seat === seat)) out.overlayEvents.push({ type: 'hurt', seat, by: me });
     if (delta < 0) tally.life_lost_this_way += -delta; else tally.life_gained_this_way += delta;
   };
@@ -2221,8 +2225,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const earlier = out.overlayEvents.filter((x) => x.type === 'damage' && x.iid === t.iid) as { amount: number; deathtouch?: boolean }[];
       const counters = (kind: string) => countersNow(t.iid, kind);
       excess = excessDamage(n, {
-        typeLine: ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid),
-        toughness: ctx.charsOf?.(t.iid)?.toughness ?? (card ? currentPT(card, table.defs[defIdOf(card)], ctx.overlay)?.toughness : undefined),
+        typeLine: charsNow(t.iid)?.typeLine ?? typeLineOf(table, t.iid),
+        toughness: charsNow(t.iid)?.toughness ?? (card ? currentPT(card, table.defs[defIdOf(card)], ctx.overlay)?.toughness : undefined),
         marked: (ctx.overlay?.damage[t.iid] ?? 0) + earlier.reduce((sum, x) => sum + x.amount, 0),
         deathtouched: earlier.some((x) => x.deathtouch),
         loyalty: counters('loyalty'), defense: counters('defense'),
@@ -2304,7 +2308,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }).map((m) => m.iid);
   };
   /** This item's table events so far, its counters as the replacement effects make them ("that many plus one", 608.2c, 614.16). */
-  const eventsNow = (): TableEvent[] => (out.tableEvents.some((ev) => (ev.type === 'counter' || ev.type === 'player_counter') && ev.delta > 0) ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).events : undefined) ?? out.tableEvents;
+  const eventsNow = (): TableEvent[] => (out.tableEvents.some((ev) => ev.type === 'life' || ((ev.type === 'counter' || ev.type === 'player_counter') && ev.delta > 0)) ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).events : undefined) ?? out.tableEvents;
   /** Counters on an object, counting the ones this item already put there. */
   const countersNow = (iid: string, kind: string) => (kind === 'any' ? Object.values(table.cards[iid]?.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : table.cards[iid]?.counters[kind] ?? 0)
     + (out.tableEvents.some((ev) => ev.type === 'counter' && ev.iid === iid) ? eventsNow() : []).reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && (kind === 'any' || ev.kind === kind) ? ev.delta : 0), 0);
@@ -2467,7 +2471,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   // ── Costs paid while this resolves (118.12, 608.2d, 608.2g) ──
 
   /** Life a player has now, with what this resolution already did to it. */
-  const lifeNow = (seat: SeatId) => (table.players[seat]?.life ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
+  const lifeNow = (seat: SeatId) => (table.players[seat]?.life ?? 0) + eventsNow().reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
   const energyNow = (seat: SeatId) => (table.players[seat]?.counters?.energy ?? 0) + eventsNow().reduce((k, ev) => k + (ev.type === 'player_counter' && ev.seat === seat && ev.kind === 'energy' ? ev.delta : 0), 0);
   const tappedNow = (iid: string) => out.tableEvents.reduce((t, ev) => (ev.type === 'tap' && ev.iids.includes(iid) ? ev.tapped : t), !!table.cards[iid]?.tapped);
   /** The mana of a cost ("{2}{G}"; an X already known is its number), null when an amount of it can't be worked out. */
@@ -4946,7 +4950,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const n = amount(e.amount);
         if (!who || n === null) return manual(`life total becomes ${amountWords(e.amount)}`);
         for (const seat of who) {
-          const now = (table.players[seat]?.life ?? ctx.overlay?.goldfish?.life ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
+          const now = (table.players[seat]?.life ?? ctx.overlay?.goldfish?.life ?? 0) + eventsNow().reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
           if (n !== now) life(seat, n - now);
         }
         return;
@@ -5204,7 +5208,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       case 'exchange_life': {
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual('exchange life totals (who?)');
-        const lifeNow = (seat: SeatId) => (table.players[seat]?.life ?? ctx.overlay?.goldfish?.life ?? 0) + out.tableEvents.reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
+        const lifeNow = (seat: SeatId) => (table.players[seat]?.life ?? ctx.overlay?.goldfish?.life ?? 0) + eventsNow().reduce((k, ev) => k + (ev.type === 'life' && ev.seat === seat ? ev.delta : 0), 0);
         if (typeof e.with === 'string') {
           // 701.12c: each player gains or loses the life needed to reach the other's total.
           const other = players(e.with, i);

@@ -113,4 +113,15 @@ describe('what a resolution has already done counts for its next part', () => {
     expect(s.question).toBeFalsy();
     expect(s.t.players[0].life).toBe(43);
   });
+  it('life lost as a replacement effect makes it, for the life gained after it (614.1a)', () => {
+    const s = new Stage('t', [{ battlefield: ['Lab Leech'], hand: ['Lab Drain'] }, {}], {
+      extra: [made('Lab Drain', 'Sorcery'), made('Lab Leech', 'Enchantment')],
+      behaviours: {
+        'Lab Drain': rec('Lab Drain', { kind: 'lose_life', who: 'each_opponent', amount: 2 }, { kind: 'gain_life', who: 'you', amount: { ref: 'life_lost_this_way' } }),
+        'Lab Leech': { ...rec('Lab Leech'), faces: [{ name: 'Lab Leech', abilities: [{ kind: 'replacement', effect: { kind: 'multiply', what: 'life_loss', factor: 2, who: 'opponent' } }] }] },
+      },
+    } as never);
+    s.cast('Lab Drain'); s.settle();
+    expect(s.t.players.map((p) => p.life)).toEqual([44, 36]);
+  });
 });
