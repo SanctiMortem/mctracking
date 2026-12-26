@@ -2861,7 +2861,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const it = objects(x.what, -1, chooser);
       return !!it && !it.some((iid) => zoneNow(iid) === 'battlefield' && tappedNow(iid) === (x.kind === 'untap'));
     }
-    if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce' && x.kind !== 'return_from_graveyard' && x.kind !== 'move') return false;
+    if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce' && x.kind !== 'return_from_graveyard' && x.kind !== 'move' && x.kind !== 'turn_face_up') return false;
     const spec = x.what as ObjectSpec | undefined;
     // (A move that doesn't say from where takes the card from wherever it is.)
     if (!spec?.quantifier || (x.kind === 'move' && !spec.zone && !x.from)) return false;

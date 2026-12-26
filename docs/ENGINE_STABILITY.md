@@ -7,6 +7,7 @@ Gate 3 of the rules engine: the same game always ends the same way, no game gets
 |---|---|---|
 | Did an engine change alter a game? | `npx tsx rules/scripts/replay-library.ts` | `replayLibrary.test.ts` |
 | Do whole games run clean? | `npx tsx rules/scripts/stability.ts` | no (about half an hour) |
+| Does every step obey the general rules? | `npx tsx rules/scripts/invariants/corpus.ts games` (`docs/ENGINE_INVARIANTS.md`) | `invariantsPlay.test.ts`, a part |
 | Is it fast enough? | `npx tsx rules/scripts/speed-bench.ts` | `speedBudgets.test.ts` |
 | Can the player always go on? | `WALKS=200 npx jest wayForward` | `wayForward`, `stuckStates`, `stuckLeave` |
 

@@ -409,3 +409,16 @@ Wrong: 18.8, 10.2, 11.9 and 9.7%. **The gate (two rounds in a row under 2%) is n
 - To run a round: `rules/scripts/audit/README.md` (`sample.ts`, `stage.ts`, `score.ts`). `AUDIT_TAPS=1` marks false "tapped/untapped" lines in a transcript.
 - `spellAsCast` (`rules/stack/resolve.ts`) is what a spell on the stack is: controller, face or half, mana value with X. Read it, not the card.
 - Ward is made in `targeted` (`rules/engine/live.ts`), together with every other trigger of that targeting.
+
+## General checks (2026-12-26)
+
+`docs/ENGINE_INVARIANTS.md`: 25 checks that know the rules and no card (`rules/scripts/invariants/`), run after every step of the replay library, the audit's scenes,
+the stability gate's games and new small-deck games. A fast part is in the suite.
+Round 5 of the audit was played after them: **wrong results 6.0%, misleading text 3.7%. Gate 2 is not passed.** Its 21 faults are repaired (`auditR5.test.ts`).
+
+- Ask what an object is now, never its printed card: `charsFor`, `publicName`, `castPart`, `spellAsCast`. `printedReads.test.ts` fails on a new read; add it to
+  `printedReads.allow.json` with the reason when the printed card is right there. Reasons that begin with OPEN are known gaps.
+- A number question with `max` refuses more than that. A question carries `revealed`, `drawn`, `milled` and `others`: what its player must know first (`rules/stack/ask.ts`).
+- `search_library` takes `orTo`: where a card of another kind goes ("onto the battlefield tapped if it's a land card").
+- Look at one step of any recorded or simulated game: `npx tsx rules/scripts/invariants/step.ts f-9126:64 2`.
+- **Open.** The computer sometimes begins a cost it can't pay. The conspire question takes one creature and then refuses it (it needs none or two). A land with an Adventure cast during a resolution is always played as the land. Nothing was tried on a phone.

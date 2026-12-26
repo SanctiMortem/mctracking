@@ -46,7 +46,7 @@ For rounds 1 to 4 the last column is by reasoning. For round 5 it is measured: t
 | Check | What must hold | Rules | Audit faults it would have caught |
 |---|---|---|---|
 | **the engine goes on** | No step ends with the engine stuck | 608.2, 117.5 | none (a fault of this work's own, found by the test suite) |
-| **log truth** | Each line about an object or player matches what the event changed, with the real number | 701.26, 121.4, 122.1, 701.3b, 701.21a | R4-067, 102, 107, 148, 150, 160, 185, and their like; R5-023, 150; and a spell said to leave a hand, in 143 scenes of round 5 |
+| **log truth** | Each line about an object or player matches what the event changed, with the real number | 701.26, 121.4, 122.1, 701.3b, 701.21a | R4-067, 102, 107, 148, 150, 160, 185, and their like; R5-023, 150; and a spell said to leave a hand, in about 150 staged scenes of round 5 |
 | **no replaced event logged** | A replaced event isn't logged beside what happened instead | 614.6 | R3-073 |
 | **nothing happens unsaid** | What left the stack is in its history; nothing disappears from a public zone; nothing indestructible is destroyed | 405.1, 608.2n, 702.12b | none (my own) |
 | **one zone each** | One zone per object, its owner's; tokens only on the battlefield; what leaves loses tapped, counters, copy, control | 400.1, 400.3, 400.7, 111.7, 304.4, 704.5d | R2-190 in part |
@@ -76,14 +76,17 @@ written). Each has its reason in `printedReads.allow.json`; a new one fails the 
 
 ## What they found
 
-Violations at the first run and at the last, each corpus with every check:
+Violations at the first run and at the last. The first runs had the checks as first written, the last ones the extended and tightened set, so the two columns
+aren't the same measure:
 
 | Corpus | Steps | First run | Last run |
 |---|---|---|---|
-| Staged interactions of rounds 1 to 4 | 24,680 | 229 | 12, none an engine fault (below) |
-| Replay library, 329 games and scenes | 6,269 | 62 | 12: 9 from starts set by hand, 3 too strict and tightened since |
+| Staged interactions of rounds 1 to 4 | 24,696 | 229 | 7, all explained below |
+| Staged interactions of round 5 | 9,172 | see "Round 5" | 1, explained below; and 6,310 (in 17 scenes) because the script trimmed the libraries or set the turn by hand |
+| Replay library, 329 games and scenes | 6,269 | 62 | 10, all in 5 scenes that start from a table no game reaches |
 | The stability gate's 300 games (cheap checks) | 69,731 | 234 | 0 |
-| Small decks (new games, cards meeting over and over) | 36,689 in the last 200 games | 77 in 300 games | 24, see below |
+| Small decks, 200 games (cards meeting over and over) | 36,677 | 24 with the checks extended after round 5 | 4: one repaired since, three explained below |
+| Small decks, 200 new games | 36,939 | 77 in the first 300 of such games | 1, explained below |
 
 By check, as each kind was first seen, over all of them:
 
@@ -95,7 +98,7 @@ By check, as each kind was first seen, over all of them:
 | a face-down card tells nothing | 19 | What was under a face-down card changed a trigger, a count or a line. Repaired |
 | the layout doesn't choose | 8 | The first permanent found was taken without asking. Asked now; one is left (two lands that pay the same) |
 | an order that matters is asked | 1 | Asked |
-| a question means what it says | about 12, then 15 with the later assertions | Offered answers refused, two choices alike, an impossible return offered, "you may" missing in the order of triggers. Repaired |
+| a question means what it says | about 12, then 15 with the later assertions | Offered answers refused, two choices alike, an impossible return or turning face up offered, "you may" missing in the order of triggers. Repaired |
 | readable words | 6 | A word said twice. Repaired |
 | the other checks | 0 to 2 each | Kept: they are cheap and say what a later change must not break |
 
@@ -108,8 +111,10 @@ leaves the battlefield in the step; cards of a library put back in order and the
 others there is nothing) or about "each".
 
 **What is still reported, and why it stands**: five library scenes and R1-201 start from a table no game reaches, or differ in bookkeeping only. A few
-costs can be begun and then not paid (conspire with one creature); the engine refuses and says why. Two old scripts answer "yes" to the new question
-about mana and get stuck on it: the script, not the engine.
+things can be begun and then not done (conspire with one creature, a mode whose cost can't be paid, "does an effect let you cast it?" answered no): the engine
+refuses and says why (R2-167, R3-007, R4-219, R5-202, f-17141:111). f-15011:195 is a copy about to leave and come back as itself, f-15023:234 a card turning
+to its other face in that step: both rightly depend on the card. f-15077:81 pays with the first of two lands that give the same. R3-031 asks the order of two cards with one name. One old script, a probe of R3-028, no longer
+fits the questions asked and gets stuck: the script, not the engine.
 
 ## Round 5: did it work?
 
@@ -125,9 +130,10 @@ One fresh round, 220 interactions, seed 20261230, on the engine with everything 
 **Wrong results are not under 2%. The engine can't be called done on correctness, and gate 2 is not passed.**
 
 - A wrong board or outcome alone is 1.8%, but on four cases: the interval reaches well over 2%.
-- Against round 4 (8 wrong results, 3.7%) this is no improvement a sample this size can show. The total, 21 wrong, is the same.
-- The kinds the checks look for are nearly gone: no priority fault, no order unasked, no read of a printed card, two false lines. What is left is what they
-  couldn't see. **As they stood before the round they catch 2 of the 21 faults** (R5-079, 150). With what was added after it they catch 10
+- It is higher than round 4 (8 wrong results, 3.7%), a difference chance can make in a sample this size. The total, 21 wrong, is the same. So the checks
+  brought no improvement that shows in the rate.
+- Some kinds didn't appear: no priority fault, no order unasked, no read of a printed card (round 4 had 0, 1 and 3 of them, so that proves little either).
+  Three false log lines did, and eight faults in questions, though both have a check. **As they stood before the round they catch 2 of the 21 faults** (R5-079, 150). With what was added after it they catch 10
   (R5-023, 035, 057, 059, 079, 081, 112, 150, 174, 212); that is hindsight, not a forecast.
 - The other 11 need someone who has read the card: a target that no longer fits its words (R5-017), a word that says something else (034, 037, 042, 169), "other"
   that leaves out the source (069, 198), madness (058), an earlier answer not told (205), a kind asked too early (206), a win told as a loss (216).

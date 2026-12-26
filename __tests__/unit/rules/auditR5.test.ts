@@ -64,3 +64,21 @@ it('mana in any combination of five colors: one question splits it as it is adde
     expect(JSON.stringify([s.snap!.pool, s.snap!.tied])).toMatch(/"U":3/);
   } finally { quiet.mockRestore(); }
 });
+
+it('nobody is asked to turn a face-down creature up when they have none (608.2d, 708.7)', () => {
+  const quiet = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+  try {
+    const { Stage } = jest.requireActual('../../../rules/scripts/audit/stage') as typeof import('../../../rules/scripts/audit/stage');
+    const asked = (hidden: boolean) => {
+      const s = new Stage('t', [{ battlefield: ["Ugin's Mastery", 'Lab Dragon', 'Lab Dragon', ...(hidden ? ['Lab Bear'] : [])] }, {}]);
+      if (hidden) s.t.cards[s.find('Lab Bear', 0, 'battlefield')].faceDown = true;
+      const seen: string[] = [];
+      s.will(/face-down creature/, (q) => { seen.push(q.kind); return (q.kind === 'may' ? false : []) as never; }, 0, true);
+      s.attack(['Lab Dragon', 'Lab Dragon']); s.settle();
+      expect(s.snap!.stuck).toBeFalsy();
+      return seen;
+    };
+    expect(asked(true)).toEqual(['may']);
+    expect(asked(false)).toEqual([]);
+  } finally { quiet.mockRestore(); }
+});
