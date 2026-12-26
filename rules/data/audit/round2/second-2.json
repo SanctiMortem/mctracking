@@ -1,0 +1,221 @@
+[
+  {
+    "id": "R2-114",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Priest counts four Elves, so 12 mana pays X=10; the found Wolf is there for the pump (608.2c, 611.2c), 14/14 with haste, the other Wolf 13/13 then 14/13; trample leaves 12 past the 2/2 (702.19b): 40-14-12=14."
+  },
+  {
+    "id": "R2-116",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "First cast of the commander costs no tax but counts, so blitz costs 5 (702.152a, 601.2f); the fight deals 7 and 5 (701.14a), the relic is the only legal target, 33, the sacrifice trigger and then the draw."
+  },
+  {
+    "id": "R2-122",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "3+2+1 counters: a creature only at 6 (702.184b), 3/3 plus 3; it may attack as it was there all turn (302.6); both flyers can't be blocked by the Bear, 31; one land entering, one token; the search went to hand."
+  },
+  {
+    "id": "R2-128",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Damage doubled to 10 and 6 (614.1a), red mana kept through combat pays with two lands for X=5, the reflexive targets add up to 5 (603.12), no cascade without a cast (702.85a), Bolt 6: 18."
+  },
+  {
+    "id": "R2-129",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The attack requirement is enforced (508.1d); Spacecraft is an artifact type so the animated land stays 2/2 (205.3g); 9+2=11, 29; the lands are counted on resolution after the blocker died: 3 counters (608.2h)."
+  },
+  {
+    "id": "R2-136",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "The God goes alone to the third place from the top and no other card is moved (608.2c). The board is right, but the public log says it was put on the top and then that two cards were put on the top: both lines are false about a hidden zone.",
+    "fault": "Putting a card Nth from the top is logged as the card going on top and then N-1 other cards being put on top"
+  },
+  {
+    "id": "R2-138",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Chapter II's reflexive trigger can take the card just discarded, its only legal target (603.12); the Saga returns transformed as a new object and can't attack (712.11a, 400.7, 302.6), the land can: 37; the block trigger makes one Spirit."
+  },
+  {
+    "id": "R2-139",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "One draw this turn, the copy gives none; all tokens 3/3 at level 3; the double striker deals 3 in each step and dies in the second along with the Dragon (702.4b, 510.2); the other two deal 6: 34."
+  },
+  {
+    "id": "R2-140",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "Two triggers of the same permanent went on the stack together, one for each attacker, and they do different things (4 to each opponent; 1 to each and 2 life). Their controller orders them (603.3b), and no question came. Numbers, the single-use copy and its cost are right.",
+    "fault": "Simultaneous triggers of one permanent about different objects are put on the stack without asking their controller for the order"
+  },
+  {
+    "id": "R2-142",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Three cards in hand on resolution: a 3/3 land with haste, also an Island (701.66a, 608.2h); the block is refused, 37; Grasp costs Opp 2, 35; the land returns tapped as a new plain land (400.7)."
+  },
+  {
+    "id": "R2-145",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "No non-Zombie creature had died, so nothing allowed a cast from the graveyard (601.3, 601.2e). The script made a plain cast with full payment and it went through with neither a refusal nor a note, so the owner's allowance doesn't cover it. The legal later cast with its counter was never played.",
+    "fault": "A cast from the graveyard whose permission has an unmet condition is accepted without refusal or note"
+  },
+  {
+    "id": "R2-150",
+    "first": "right",
+    "verdict": "wrong",
+    "agree": false,
+    "why": "The board is right: two mana, three landfall triggers, 3/4 survives 3 damage, the Forest is indestructible and the Beast is still made. But the public log says an emblem token was created. An emblem is a marker in the command zone, neither card nor permanent, while a token represents a permanent (114.1, 114.5, 111.1), so the line is false, not just clumsy.",
+    "fault": "Getting an emblem is logged as creating a token"
+  },
+  {
+    "id": "R2-158",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The trigger is countered (701.6a): no counter, draw or discard; its source loses all abilities while the Merfolk stays, keeps the later +1/+1 counter, and has them back when it is exiled; 38+3=41. The table is told nothing about either event, but no line is false."
+  },
+  {
+    "id": "R2-159",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The Dragon enters attacking (508.4), 33; after damage both are still attackers until end of combat (511.3), so both activations are legal in response, untap them and undo no damage; afterwards the ability is gone (113.6)."
+  },
+  {
+    "id": "R2-163",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Loyalty 6 at once (606.4); the land-return ability resolves first with both lands tapped; the sacrifice is chosen on resolution, any other permanent (608.2d); 41 life, one card, 7 lands."
+  },
+  {
+    "id": "R2-164",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Two Eggs; the cost sacrifice triggers above the land's ability (602.2b, 603.3), the Bear arrives before the sweep and dies in it; the second Egg triggers once by looking back (603.10a) and the Dragon arrives afterwards; 41."
+  },
+  {
+    "id": "R2-165",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The counterspell's victim gives Opp the Bird; the extra turn is next (500.7), the delayed loss waits for that turn's end step (603.7a, 104.3e), the loser's cards leave (800.4a) and Opp takes turn 5."
+  },
+  {
+    "id": "R2-171",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "The main line is right (33, seven Treasures, hexproof respected, overload hits everything). In the replay paid with Treasures they are sacrificed before the target is asked for, though targets come first (601.2c, then 601.2g and 601.2h); the player learns too late that the Bear is not available and the take-back is refused, while an unfinished cast has to be reversible with its payments (734.1).",
+    "fault": "A spell's costs, sacrificed Treasures included, are paid before its targets are chosen, and such a payment can't be taken back"
+  },
+  {
+    "id": "R2-172",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "No legal target before the animation resolves (115.4), and the cast was taken back with its mana; then a 3/3 that may attack (302.6), destroyed by 3 damage; one creature death: 41, 39, 39 and no combat damage."
+  },
+  {
+    "id": "R2-173",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The face-down creature had no abilities, so no Snakes (603.10a); it returns and is turned face up, getting five counters as it turns (708.8); both newcomers have haste, 8 damage, 32; no draw as they were face up."
+  },
+  {
+    "id": "R2-175",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The card is put in, not cast; 5 damage at once gives one draw; sacrificed at the end step, its mana value 4 is dealt to every creature (608.2h, 603.10a): both small ones die, the Dragon has 4 marked, no player is hit."
+  },
+  {
+    "id": "R2-177",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "In the graveyard the double-faced card is only a sorcery (712.6a): no Plant and no legal target; two creatures with counters died together, two draws (603.10a), then the Forest returns; hand of four. The two triggers are identical, so no order was lost."
+  },
+  {
+    "id": "R2-190",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "Life totals, three combats, refused attack and scry are right. But the Steed came back from exile as a new object that never attacked (400.7), so the later untap triggers don't apply to it; the log twice says it was untapped. It was already untapped, so only the line is false here, but a tapped one would wrongly untap.",
+    "fault": "'Creatures that attacked this turn' still includes a card that left the battlefield and returned as a new object"
+  },
+  {
+    "id": "R2-191",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Nothing is targeted, so hexproof doesn't help; two Bears died, each Specialist triggers twice, the dead one by looking back (603.10a); Dani's are on top (603.3b, 101.4); two cards each. Each player's own two triggers have the same effect, so no meaningful order was withheld."
+  },
+  {
+    "id": "R2-193",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "Two cards were sacrificed, so two return triggers went on the stack together, and which card comes back first is up to their controller (603.3b). Nobody was asked. Split second, hexproof, the 11 damage, Opp's own choice of sacrifices, control of the returned cards and 29 life are right.",
+    "fault": "Simultaneous triggers of one permanent about different objects are put on the stack without asking their controller for the order"
+  },
+  {
+    "id": "R2-197",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The reflexive trigger takes its targets after the land is a 2/2 (603.12); both fighters die (701.14a); the land returns tapped as a new object and its own trigger lets You return the one untapped Forest (118.12a)."
+  },
+  {
+    "id": "R2-198",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Power 3+5+3=11, so the hidden card is cast during the resolution (608.2g); only Cara's trigger sees an opponent cast, and resolves before the Dragon: one Clue for Cara, none for You."
+  },
+  {
+    "id": "R2-200",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "The board is right: vigilance, 35, free cast, not a creature at 7 cards, 5/5 once the cost has milled the eighth. But the public note says mana of any type, and types include colorless while the card allows only a color (105.4, 106.1a, 106.1b): false. The color is due on resolution (608.2d) and Cara was not asked; the mana sits undetermined in the pool.",
+    "fault": "Mana of any color given to a player is announced and stored as mana of any type, and the color isn't asked for on resolution"
+  },
+  {
+    "id": "R2-204",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Seven mana for all three modes (702.172a); damage only in the first-strike step (702.7b): 34 and 37, one Treasure; a second combat right after (500.8), 9 more: 25, two more Treasures, tapped."
+  },
+  {
+    "id": "R2-212",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "With the fourth counter the discarded sorcery may be cast during the resolution, whatever the timing (608.2g). It was not offered; a note told the player to do it by hand, and that cast was then refused as main phase only (307.1), which doesn't apply. A legal play was refused, so by_hand doesn't fit. What did happen (38, second-draw trigger, last draw) is right.",
+    "fault": "A free cast of the card just discarded isn't offered during the resolution, and the by-hand cast is refused for sorcery timing"
+  }
+]
