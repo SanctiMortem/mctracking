@@ -444,6 +444,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     ...statics.filter((s) => s.effect.kind === 'add_types' || s.effect.kind === 'animate').map((s): Step4 => ({ ts: s.timestamp, s, blanks: s.effect.kind === 'animate' && basic(s.effect.setSubtypes), run: () => apply(s, ['add_types', 'animate'], (w) => {
       const e = s.effect;
       if (e.kind === 'add_types') {
+        for (const t of e.supertypes ?? []) if (!w.supers.some((x) => x.toLowerCase() === t.toLowerCase())) w.supers.push(cap(t));
         for (const t of e.types ?? []) if (!w.types.some((x) => x.toLowerCase() === t.toLowerCase())) w.types.push(cap(t));
         const subs = e.subtypes === 'every_basic_land_type' ? BASIC_TYPES : Array.isArray(e.subtypes) ? e.subtypes : [];
         // "Creatures you control are every creature type" (Maskwood Nexus): like changeling for every type check.

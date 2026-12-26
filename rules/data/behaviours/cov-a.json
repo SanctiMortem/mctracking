@@ -1,0 +1,882 @@
+{
+ "batch": "cov-a",
+ "createdAt": "2026-12-25T18:00:00.000Z",
+ "by": "coverage builder A",
+ "records": {
+  "fb81e4d3-1d8c-4779-be62-87cf49277e51": {
+   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
+   "typeLine": "Legendary Creature — God // Legendary Artifact",
+   "faces": [
+    {
+     "name": "Birgi, God of Storytelling",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "cast",
+        "what": {
+         "quantifier": "a",
+         "noun": "spell"
+        },
+        "who": "you"
+       },
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ],
+         "persists": "end_of_turn"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "activate_more",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "keyword": "boast",
+        "times": 2,
+        "during": "your_turn"
+       }
+      }
+     ]
+    },
+    {
+     "name": "Harnfel, Horn of Bounty",
+     "manaCost": "{4}{R}",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "discard",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "impulse",
+         "who": "you",
+         "from": "you",
+         "amount": 2,
+         "mode": "play",
+         "until": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      }
+     ]
+    }
+   ],
+   "notes": "702.142a: the once-each-turn limit of boast abilities is raised to twice, on your own turns only."
+  },
+  "1cdf30de-d88c-421a-80df-4917bbd2f09e": {
+   "name": "Silent Arbiter",
+   "typeLine": "Artifact Creature — Construct",
+   "faces": [
+    {
+     "name": "Silent Arbiter",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_player",
+        "action": "attack",
+        "limit": 1
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "who": "each_player",
+        "action": "block",
+        "limit": 1
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "508.1c: a cap on the whole attack declaration, whoever is attacked. 802.4b: the block cap is judged for each defending player."
+  },
+  "483c747a-b602-4747-95bc-72c2c17ed509": {
+   "name": "The Aetherspark",
+   "typeLine": "Legendary Artifact Planeswalker — Equipment",
+   "faces": [
+    {
+     "name": "The Aetherspark",
+     "abilities": [
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "attached"
+       },
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "this"
+        },
+        "action": "be_attacked"
+       }
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "attached"
+       },
+       "effect": {
+        "kind": "grant_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "keywords": [],
+        "layer": "6",
+        "abilities": [
+         {
+          "kind": "triggered",
+          "event": {
+           "on": "deals_damage",
+           "what": {
+            "quantifier": "equipped"
+           },
+           "combat": true
+          },
+          "condition": {
+           "kind": "turn",
+           "whose": "your"
+          },
+          "conditionOnTrigger": true,
+          "effects": [
+           {
+            "kind": "add_counters",
+            "what": {
+             "quantifier": "this"
+            },
+            "counter": "loyalty",
+            "amount": {
+             "ref": "that_much"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "attach",
+         "what": {
+          "quantifier": "this"
+         },
+         "to": {
+          "quantifier": "up_to_target",
+          "count": 1,
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        },
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "that",
+          "types": [
+           "creature"
+          ]
+         },
+         "counter": "+1/+1",
+         "amount": 1
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -5
+        }
+       ],
+       "effects": [
+        {
+         "kind": "draw",
+         "who": "you",
+         "amount": 2
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -10
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 10,
+         "choice": "any_one_color"
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ],
+   "notes": "One already being attacked when it becomes attached stays attacked (ruling): the restriction is judged as attackers are declared, 508.1c."
+  },
+  "81c2913f-42b7-4cfa-adc0-b3416fbe2ec6": {
+   "name": "Desert Were-Worm",
+   "typeLine": "Creature — Dragon Wurm",
+   "faces": [
+    {
+     "name": "Desert Were-Worm",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "pump_all",
+        "what": {
+         "quantifier": "this"
+        },
+        "power": {
+         "multiply": {
+          "countOf": {
+           "quantifier": "each",
+           "controller": "you",
+           "subtypes": [
+            "Mountain"
+           ]
+          }
+         },
+         "by": 2
+        },
+        "toughness": 0,
+        "layer": "7c"
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "attack_declared",
+        "who": "you",
+        "totalPower": 12
+       },
+       "firstTimeEachTurn": true,
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "types": [
+           "creature"
+          ],
+          "is": [
+           "attacking"
+          ]
+         }
+        },
+        {
+         "kind": "extra_combat"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The power is what the attackers have as they are declared (ruling)."
+  },
+  "1fef13d8-5da2-46a6-91ed-7a31bd46e538": {
+   "name": "Bumi, Unleashed",
+   "typeLine": "Legendary Creature — Human Noble Ally",
+   "faces": [
+    {
+     "name": "Bumi, Unleashed",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "trample",
+       "rule": "702.19"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "earthbend",
+         "param": "4",
+         "rule": "701.66"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "untap",
+         "what": {
+          "quantifier": "each",
+          "controller": "you",
+          "types": [
+           "land"
+          ]
+         }
+        },
+        {
+         "kind": "extra_combat",
+         "only": {
+          "quantifier": "each",
+          "types": [
+           "land",
+           "creature"
+          ]
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "The restriction holds in the combat phase this made only (ruling)."
+  },
+  "43040c34-acad-4d62-893d-fd606fa9d8fe": {
+   "name": "The Brothers' War",
+   "typeLine": "Enchantment — Saga",
+   "faces": [
+    {
+     "name": "The Brothers' War",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         1
+        ]
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 2,
+         "token": {
+          "name": "Powerstone",
+          "types": [
+           "artifact",
+           "Powerstone"
+          ],
+          "tapped": true
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         2
+        ]
+       },
+       "effects": [
+        {
+         "kind": "must_attack_each_other",
+         "who": "target_player",
+         "count": 2,
+         "duration": "until_your_next_turn"
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "chapter",
+        "chapters": [
+         3
+        ]
+       },
+       "effects": [
+        {
+         "kind": "damage",
+         "to": "any_target",
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "artifact"
+           ],
+           "controller": "you"
+          }
+         }
+        },
+        {
+         "kind": "damage",
+         "to": {
+          "quantifier": "another_target",
+          "anyTypes": [
+           "creature",
+           "planeswalker",
+           "battle"
+          ],
+          "orPlayer": "any"
+         },
+         "amount": {
+          "countOf": {
+           "quantifier": "each",
+           "types": [
+            "artifact"
+           ],
+           "controller": "you"
+          }
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "508.1d: a requirement on each chosen player's creatures, later ones too (611.2c); it never makes anyone pay to attack."
+  },
+  "3d240726-5214-4493-8537-29bf65db1e4b": {
+   "name": "Unable to Scream",
+   "typeLine": "Enchantment — Aura",
+   "faces": [
+    {
+     "name": "Unable to Scream",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "enchant",
+       "param": "creature",
+       "rule": "702.5"
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "animate",
+        "what": {
+         "quantifier": "enchanted"
+        },
+        "addTypes": [
+         "artifact",
+         "creature"
+        ],
+        "addSubtypes": [
+         "Toy"
+        ],
+        "power": 0,
+        "toughness": 2,
+        "loseAbilities": true,
+        "layer": "4"
+       }
+      },
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cant",
+        "what": {
+         "quantifier": "enchanted",
+         "is": [
+          "face_down"
+         ]
+        },
+        "action": "be_turned_face_up"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "Stops the special action (116.2b) and effects (708). An ability the creature gains after this became attached stays (ruling, 613.7)."
+  },
+  "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6": {
+   "name": "Case of the Locked Hothouse",
+   "typeLine": "Enchantment — Case",
+   "faces": [
+    {
+     "name": "Case of the Locked Hothouse",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "extra_land",
+        "who": "you",
+        "amount": 1
+       }
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "end",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "and",
+        "of": [
+         {
+          "kind": "controls",
+          "who": "you",
+          "what": {
+           "quantifier": "each",
+           "types": [
+            "land"
+           ]
+          },
+          "atLeast": 7
+         },
+         {
+          "kind": "not",
+          "of": {
+           "kind": "solved"
+          }
+         }
+        ]
+       },
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "solve",
+         "what": {
+          "quantifier": "this"
+         },
+         "rule": "720.3"
+        }
+       ]
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "solved"
+       },
+       "effect": {
+        "kind": "look_at_top",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "solved"
+       },
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "types": [
+          "land"
+         ]
+        },
+        "zone": "library_top",
+        "mode": "play"
+       }
+      },
+      {
+       "kind": "static",
+       "condition": {
+        "kind": "solved"
+       },
+       "effect": {
+        "kind": "play_from",
+        "who": "you",
+        "what": {
+         "quantifier": "each",
+         "noun": "spell",
+         "anyTypes": [
+          "creature",
+          "enchantment"
+         ]
+        },
+        "zone": "library_top",
+        "mode": "cast"
+       }
+      }
+     ]
+    }
+   ],
+   "notes": "720.3a: \"to solve\" is checked as the end step begins and again as it resolves. 702.169b: the last three work only while it is solved."
+  },
+  "92cfba68-12f6-4f97-9187-0f6a39656a0f": {
+   "name": "The Soul Stone",
+   "typeLine": "Legendary Artifact — Infinity Stone",
+   "faces": [
+    {
+     "name": "The Soul Stone",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "indestructible",
+       "rule": "702.12"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{6}{B}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ],
+          "controller": "you"
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "keyword_action",
+         "name": "harness",
+         "what": {
+          "quantifier": "this"
+         },
+         "rule": "701.64"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "step",
+        "step": "upkeep",
+        "whose": "your"
+       },
+       "condition": {
+        "kind": "harnessed"
+       },
+       "conditionOnTrigger": true,
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "target",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you"
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "702.186b: the last ability is there only while it is harnessed (701.64), so it does not trigger before."
+  },
+  "96cc63af-69d1-4493-b241-0cb244a9e48a": {
+   "name": "Firebender Ascension",
+   "typeLine": "Enchantment",
+   "faces": [
+    {
+     "name": "Firebender Ascension",
+     "abilities": [
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "enters",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Soldier",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "red"
+          ],
+          "types": [
+           "creature",
+           "Soldier"
+          ],
+          "keywords": [
+           "firebending 1"
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "ability_triggers",
+        "what": {
+         "quantifier": "a",
+         "types": [
+          "creature"
+         ],
+         "controller": "you"
+        },
+        "cause": "attacks"
+       },
+       "effects": [
+        {
+         "kind": "add_counters",
+         "what": {
+          "quantifier": "this"
+         },
+         "counter": "quest",
+         "amount": 1
+        },
+        {
+         "kind": "if",
+         "condition": {
+          "kind": "compare",
+          "left": {
+           "counters": "quest",
+           "on": {
+            "quantifier": "this"
+           }
+          },
+          "op": ">=",
+          "right": 4
+         },
+         "then": [
+          {
+           "kind": "may",
+           "who": "you",
+           "effects": [
+            {
+             "kind": "copy_spell",
+             "what": {
+              "quantifier": "that",
+              "noun": "ability"
+             },
+             "newTargets": true
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "notes": "Its ability triggers after the one it hears, so it is above it on the stack and the copy resolves first. The copy keeps modes and targets unless new ones are chosen (707.10)."
+  },
+  "9c6ac895-0644-47ea-8a40-8f35cbbeba42": {
+   "name": "Cybership",
+   "typeLine": "Artifact — Vehicle",
+   "faces": [
+    {
+     "name": "Cybership",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "flying",
+       "rule": "702.9"
+      },
+      {
+       "kind": "triggered",
+       "event": {
+        "on": "deals_combat_damage_to_player",
+        "what": {
+         "quantifier": "this"
+        }
+       },
+       "effects": [
+        {
+         "kind": "move",
+         "what": {
+          "quantifier": "each",
+          "count": 2,
+          "noun": "card",
+          "zone": "library",
+          "position": "top",
+          "controller": "that_player"
+         },
+         "from": "library",
+         "to": "battlefield",
+         "faceDown": true,
+         "underControlOf": "you",
+         "faceDownAs": [
+          "artifact",
+          "creature",
+          "Cyberman"
+         ]
+        }
+       ]
+      },
+      {
+       "kind": "keyword",
+       "name": "crew",
+       "param": "4",
+       "rule": "702.122"
+      }
+     ]
+    }
+   ],
+   "notes": "708.2a: the effect says what the face-down cards are (2/2 Cyberman artifact creatures, no name, no colour), until one is turned face up. Their controller may look at them, their owner may not (708.5)."
+  }
+ }
+}

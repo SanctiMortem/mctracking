@@ -27,7 +27,7 @@ import { costColors, halfManaValue, halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
 import { apply as applyEvent } from '@/game/core';
-import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
+import { FACE_DOWN_COPY_DEF, faceDownTypeLine, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Comparison, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
 import { currentPT, GOLDFISH, lastsWithSource, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
@@ -286,7 +286,7 @@ function slotsAndAliases(effects: Effect[]): { slots: TargetSlot[]; aliases: Rec
       if (firstPlayerSlot[w]) aliases[`p${i}`] = firstPlayerSlot[w];
       else {
         firstPlayerSlot[w] = `p${i}`;
-        out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : e.kind === 'target' && e.upTo ? { min: 0, max: e.upTo } : { min: 1, max: 1 }) });
+        out.push({ slot: `p${i}`, effectIndex: i, kind: 'player', ...(e.kind === 'must_attack_each_other' ? { min: e.count, max: e.count } : e.kind === 'target' && e.anyNumber ? { min: 0, max: 99 } : e.kind === 'target' && e.upTo ? { min: 0, max: e.upTo } : { min: 1, max: 1 }) });
       }
     }
     if (w === 'any_target' || w === 'target_player_or_planeswalker') {
@@ -568,6 +568,8 @@ export interface ResolveContext {
   charsAfter?: (overlayEvents: OverlayEvent[]) => { overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
   /** The items on the stack themselves, for "change the target of target spell" (115.7). */
   stackItems?: StackItem[];
+  /** What left the stack, as it last was there (608.2h), oldest first. */
+  leftStack?: StackItem[];
   /** Damage and P/T changes so far (for "its power" and the like). */
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
@@ -1723,8 +1725,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** A part of a description the engine couldn't check: said once, as something for the players to check. */
   const unsureFilter = (why: string) => { if (!unsureSaid.has(why)) { unsureSaid.add(why); out.manual.push(`${item.source.name}: the engine can't check ${why} — check by hand that what it affects fits`); } };
   /** A creature this item itself just suspected counts as suspected for its later effects (608.2c: "suspect …, then goad all suspected creatures"). */
-  const withOwnMarks = (iid: string, spec: ObjectSpec): ObjectSpec => (spec.is?.includes('suspected') && out.tableEvents.some((ev) => ev.type === 'choose' && ev.iid === iid && ev.key === 'suspected' && !!ev.value)
+  const withOwnMarks = (iid: string, given: ObjectSpec): ObjectSpec => {
+    // The same for the Ring-bearer it just chose, and the one that no longer is (701.54a).
+    const bearer = given.is?.includes('ring_bearer') ? out.tableEvents.filter((ev) => ev.type === 'choose' && ev.iid === iid && ev.key === 'ringBearer').at(-1) : undefined;
+    const spec = !bearer ? given : bearer.type === 'choose' && bearer.value ? { ...given, is: given.is!.filter((x) => x !== 'ring_bearer') } : { ...given, types: ['no longer the Ring-bearer'] };
+    return (spec.is?.includes('suspected') && out.tableEvents.some((ev) => ev.type === 'choose' && ev.iid === iid && ev.key === 'suspected' && !!ev.value)
     ? { ...spec, is: spec.is.filter((x) => x !== 'suspected') } : spec);
+  };
   const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: ctx.charsOf, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
 
   /**
@@ -1870,6 +1877,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       keepAffected = those;
       return picked;
     }
+    // "The top two cards of that player's library": the first ones of it, as many as there are.
+    if (zone === 'library' && spec.position === 'top' && spec.quantifier === 'each' && typeof spec.count === 'number' && spec.count > 1 && spec.controller && spec.controller !== 'any') {
+      const whose = players(spec.controller as Who, i);
+      if (whose?.length === 1 && whose[0] !== GOLDFISH) return library[whose[0]].slice(0, spec.count);
+      return whose && !whose.length ? [] : null;
+    }
     // (601.2a: a spell's card waits in the zone it was cast from while it is on the stack — this one too: it isn't there.)
     const spellCards = zone === 'battlefield' || zone === 'library' ? null : new Set([...(item.kind === 'spell' && item.source.iid && !moved[item.source.iid] ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid && !moved[it.source.iid] ? [it.source.iid] : []))]);
     // "That weren't put there this way": not the cards this resolution itself moved into that zone.
@@ -1969,7 +1982,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   type EntersWith = { counter: string; amount: Amount; if?: ObjectSpec };
-  const toBattlefield = (all: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: EntersWith | EntersWith[]; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
+  const toBattlefield = (all: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: EntersWith | EntersWith[]; attacking?: string; faceDown?: boolean; faceDownAs?: string[]; transformed?: boolean }, i: number) => {
     // 712.11a: a card that isn't double-faced, told to enter transformed, stays where it is.
     const told = e.transformed ? all.filter((x) => (table.defs[table.cards[x]?.defId]?.faces?.length ?? 0) > 1) : all;
     for (const x of all) if (!told.includes(x)) manual(`${publicName(table, x)} isn't a double-faced card, so the engine left it where it is (712.11a)`);
@@ -1978,6 +1991,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // (400.4a: a card that can't enter is not tapped, given counters or put into combat either.)
     const iids = moveEach(told, 'battlefield', undefined, e.faceDown ? { faceDown: true } : {});
     if (!iids.length) return;
+    // 708.2a: what the effect says they are, there as they enter and gone once turned face up (708.8).
+    if (e.faceDown && e.faceDownAs) for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid, until: 'permanent', whileFaceDown: true, setTypes: e.faceDownAs, by: me, turn: table.turn, source: null } });
     // 712.14a: "put onto the battlefield transformed": it enters with its back face up (only a double-faced card can).
     if (e.transformed) for (const iid of iids) if ((table.defs[table.cards[iid].defId]?.faces?.length ?? 0) > 1) out.tableEvents.push({ type: 'transform', seat: table.cards[iid].owner, iid });
     if (e.tapped) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: true });
@@ -2246,6 +2261,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // 702.131b-c: a player with ascend has the blessing the moment they control ten permanents, in the middle of a
     // resolution too, and keeps it whatever its later instructions do.
+    // 701.54c: this resolution's own temptation counts too ("the Ring tempts you. Then if it has tempted you two or more times").
+    if (c.kind === 'ring_tempted' && ctx.overlay) return (ctx.overlay.ringTempted?.[String(me)] ?? 0) + out.overlayEvents.filter((ev) => ev.type === 'ring_tempted' && ev.seat === me).length >= c.atLeast;
     if (c.kind === 'city_blessing' && ctx.overlay) {
       if (ctx.overlay.cityBlessing?.[String(me)] || out.overlayEvents.some((ev) => ev.type === 'city_blessing' && ev.seat === me)) return true;
       const board = out.tableEvents.length ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents) : undefined;
@@ -3070,6 +3087,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (iids === null) return manual('turn it face up');
         for (const iid of iids) {
           if (!table.cards[iid]?.faceDown && moved[iid] !== 'battlefield') continue;
+          const stopped = table.cards[iid].faceDown ? ctx.rules?.cantTurnFaceUp?.(iid) : null;
+          if (stopped) { say(`The face-down permanent can't be turned face up (${stopped})`); continue; }
           // 701.40g, 701.58g: an instant or sorcery card that would turn face up is revealed and stays face down (nothing "turned face up").
           const real = table.defs[table.cards[iid].defId];
           if (table.cards[iid].faceDown && /\b(Instant|Sorcery)\b/.test((real?.typeLine ?? '').split(' — ')[0])) { manual(`the face-down card is revealed: ${real.name}. An instant or sorcery card stays face down (701.40g): the engine left it so`); continue; }
@@ -3185,7 +3204,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             // 707.2 / 708.2: a copy of a face-down permanent copies what it is while face down: a 2/2 creature with
             // no name, types or abilities. Never the hidden card (nobody learns what it is from the copy).
             const hiddenNow = !!card.faceDown && zoneNow(iid) === 'battlefield';
-            const def = hiddenNow ? customTokenDef({ name: 'Face-down creature', power: '2', toughness: '2', colors: [], typeLine: 'Token Creature' }) : table.defs[defIdOf(card)];
+            const def = hiddenNow ? customTokenDef({ name: 'Face-down creature', power: '2', toughness: '2', colors: [], typeLine: `Token ${faceDownTypeLine(ctx.overlay?.effects, iid) ?? 'Creature'}` }) : table.defs[defIdOf(card)];
             const exceptions: CopyExceptions = mergeCopyExceptions(hiddenNow ? undefined : ctx.overlay?.copyExceptions?.[iid], e.token.exceptions);
             for (const seat of who) {
               // 707.8: a copy of a transformed permanent copies the face that's up (the table's own copy keeps the face).
@@ -3330,6 +3349,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!src) return;
           // 707.2 / 708.2: of a face-down permanent, the nameless 2/2 it is; 707.8: of a double-faced one, the face that is up.
           const down = table.cards[src].faceDown;
+          const set = down ? faceDownTypeLine(ctx.overlay?.effects, src) : null;
+          if (set) manual(`the copy is ${set} too: the face-down permanent is that (707.2, 708.2a)`);
           const defId = down ? FACE_DOWN_COPY_DEF.id : defIdOf(table.cards[src]);
           const upFace = !down && table.defs[defId]?.faces?.length ? { face: table.cards[src].faceIndex } : {};
           for (const iid of iids) {
@@ -4247,7 +4268,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (spell) { out.stackEvents.push({ type: 'copy', id: spell.id, times, by, ...ex }); originals.push(spell); }
         }
         else if (q === 'this') { out.stackEvents.push({ type: 'copy', item, times, by, ...ex }); originals.push(item); }
-        else if (q === 'that' && thatSpell) { out.stackEvents.push({ type: 'copy', id: thatSpell, times, by, ...ex }); const o = ctx.stackItems?.find((x) => x.id === thatSpell); if (o) originals.push(o); }
+        else if (q === 'that' && thatSpell) {
+          const o = ctx.stackItems?.find((x) => x.id === thatSpell);
+          // 608.2h: countered or gone in answer, it is copied as it last was on the stack.
+          const gone = o ? undefined : ctx.leftStack?.filter((x) => x.id === thatSpell).at(-1);
+          if (!o && !gone && ctx.stackItems) return manual('copy it (it left the stack)');
+          out.stackEvents.push({ type: 'copy', ...(gone ? { item: gone } : { id: thatSpell }), times, by, ...ex });
+          if (o ?? gone) originals.push((o ?? gone)!);
+        }
         else {
           const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));
           if (!ids.length) return manual(`copy ${describeSpec(e.what)}`);
@@ -4328,7 +4356,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (e.untap) { const iids = objects(e.untap, i); if (iids?.length) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: false }); }
         // "After this main phase, an additional combat phase followed by an additional main phase" (500.8):
         // from a main phase the extra combat comes after a main phase, with one more after it.
-        out.overlayEvents.push({ type: 'extra_combat', ...(srcName ? { source: srcName } : {}), ...(e.thenMainPhase ? { afterMain: true } : {}) });
+        out.overlayEvents.push({ type: 'extra_combat', ...(srcName ? { source: srcName } : {}), ...(e.thenMainPhase ? { afterMain: true } : {}), ...(e.only ? { only: { what: e.only, by: me, ...(srcName ? { source: srcName } : {}) } } : {}) });
         return;
       }
       case 'extra_turn': {
@@ -4867,6 +4895,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const abilities = e.abilities.map((a) => (a.kind === 'triggered' || a.kind === 'static' || a.kind === 'activated' ? { ...a, zone: 'command' as const } : a));
         const def = { ...customTokenDef({ name: `${item.source.name} emblem`, typeLine: 'Emblem', abilities }), power: null, toughness: null };
         for (const seat of who) if (table.players[seat]) out.tableEvents.push({ type: 'token_create', seat, def, count: 1, emblem: true });
+        return;
+      }
+      case 'must_attack_each_other': {
+        // 508.1d, 611.2c: a requirement on whatever creatures each of them controls as attackers are declared, later ones too.
+        // Each of the players still a legal target is bound (608.2b); "the other chosen player" is whoever was chosen with them.
+        const bound = (legal[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []));
+        const chosen = (item.targets[`p${i}`] ?? []).flatMap((t) => ('seat' in t ? [t.seat] : []));
+        for (const seat of bound) for (const other of chosen) {
+          if (other === seat || !live.includes(other)) continue;
+          out.overlayEvents.push({ type: 'player_effect', effect: { seat, rule: { kind: 'must', what: { quantifier: 'each', types: ['creature'], controller: 'you' }, action: 'attack', whom: { seat: other } }, until: e.duration, by: me, turn: table.turn, source: item.source.name } });
+          say(`Creatures ${seatName(seat)} controls attack ${seatName(other)} each combat if able`);
+        }
         return;
       }
       case 'target': {

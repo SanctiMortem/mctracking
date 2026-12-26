@@ -30,11 +30,11 @@ import { playerUntargetable } from '@/rules/engine/protection';
 import type { CardDef, SeatId, TableState } from '@/game/types';
 import { isPlaceholder } from '@/game/view';
 import { charsFor, summoningSick, type CharsOf } from '@/rules/engine/characteristics';
-import { attackChoices, blockChoices, blockRestriction, combatDamageOf, mustBlockAttacker } from '@/rules/engine/combat';
+import { attackChoices, attackersAllowed, blockChoices, blockersAllowed, blockRestriction, combatDamageOf, mustBlockAttacker } from '@/rules/engine/combat';
 import { altCosts, overloaded } from '@/rules/engine/altCosts';
 import { modalCostsOf, modeExtras, spellCost } from '@/rules/engine/costs';
 import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/engine/timing';
-import { activatesAsThoughHaste, exiledWithGrant, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
+import { activatesAsThoughHaste, cantTurnFaceUp, exiledWithGrant, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
 import { keywordCost } from '@/rules/engine/keywordAbilities';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
 import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
@@ -2356,7 +2356,7 @@ export class AiPlayer implements Opponent {
       const c = view.cards[iid];
       if (!c || c.controller !== this.seat || !c.faceDown || this.refused.has(`up:${iid}`)) continue;
       const cost = faceUpCost(view, this.behaviourOf, iid, snapOf(view)?.overlay.castOf?.[iid]?.faceDown);
-      if (!cost || cost.costs || !/^(\{[^}]+\})+$/.test(cost.cost)) continue; // a mana cost only (not "reveal…", not "pay life")
+      if (!cost || cost.costs || !/^(\{[^}]+\})+$/.test(cost.cost) || cantTurnFaceUp(this.ev(view), this.behaviourOf, iid)) continue; // a mana cost only (not "reveal…", not "pay life")
       const pay = this.payForAbility(view, iid, cost.cost);
       if (pay === null) continue;
       if (!this.plan && this.upGain(view, iid) < 2 + 0.7 * costTotal(parseCost(cost.cost))) continue;
@@ -3149,7 +3149,7 @@ export class AiPlayer implements Opponent {
       fresh: (i) => this.hitTriggers(view, chars, [i], i, null),
       up: (i) => {
         const cost = faceUpCost(view, this.behaviourOf, i, s.overlay.castOf?.[i]?.faceDown)?.cost;
-        return cost && /^(\{[^}]+\})+$/.test(cost) ? cost : null;
+        return cost && /^(\{[^}]+\})+$/.test(cost) && !cantTurnFaceUp(ev, this.behaviourOf, i) ? cost : null;
       },
       own: (i) => this.bOf(view, i)?.faces[0]?.abilities ?? [],
       name: (i) => this.nameOf(view, i),
@@ -3618,6 +3618,15 @@ export class AiPlayer implements Opponent {
             return [to.id];
           }
         }
+        // 701.54a: my Ring-bearer: one hard to block (creatures with more power can't) that isn't a second copy of a
+        // name I have (it becomes legendary: the legend rule would take one).
+        if ((q as { ask?: { key?: string } }).ask?.key === 'ringBearer') {
+          const same = (i: string) => q.among.filter((x) => x !== i && view.cards[x] && view.defs[view.cards[x].defId]?.name === view.defs[view.cards[i]?.defId ?? '']?.name).length;
+          const worth = (i: string) => { const c = chars(i); return -same(i) * 10 - (c?.power ?? 0) * 0.5 + (c?.toughness ?? 0) * 0.2 + ((c?.power ?? 0) > 0 ? 2 : 0) + (c?.keywords?.some((k) => /^(flying|menace|trample|shadow|fear|skulk)$/i.test(k)) ? 1.5 : 0) + (view.cards[i]?.chosen?.ringBearer ? 0.5 : 0); };
+          const best = [...q.among].sort((a, b) => worth(b) - worth(a))[0];
+          set(`Ring-bearer: ${this.nameOf(view, best)}`);
+          return [best];
+        }
         // Players ("target which player?"): itself for something helpful, else the opponent with the lowest life.
         if (q.among.every((a) => /^p\d+$/.test(a))) {
           const helpful = /draw|gain|create|search|untap/i.test(instruction(view, this.seat, s.pending?.text ?? q.text)) && !/opponent/i.test(ask);
@@ -3644,14 +3653,17 @@ export class AiPlayer implements Opponent {
         // Creatures a requirement binds (508.1d, 509.1c) come picked already in the question: always in its answer.
         const forced = (picked: string[]) => [...new Set([...(q.preset ?? []).filter((x) => q.among.includes(x)), ...picked])];
         if (/attack .*with which creatures/i.test(ask)) {
-          const out = forced(this.attackers(view, q, chars));
+          let out = forced(this.attackers(view, q, chars));
+          // "No more than one creature can attack each combat" (508.1c): those that must, then the ones that hit hardest.
+          const cap = attackersAllowed(this.ev(view), this.behaviourOf);
+          if (out.length > cap) { const must = new Set(q.preset ?? []), hits = combatDamageOf(this.ev(view), this.behaviourOf, chars); out = [...out].sort((a, b) => Number(must.has(b)) - Number(must.has(a)) || hits(b) - hits(a)).slice(0, cap); }
           this.attackedOn = view.turn;
           for (const i of q.among) if (!out.includes(i)) this.note(`home:${i}`, 'attack with', i, this.stayed.get(i) ?? 'worth more at home');
           return out;
         }
         // The ninjutsu it chose: return the attacker it planned to.
         if (/(?:ninjutsu for|sneak) .* return which unblocked attacker/i.test(ask) && this.ninjaBack && q.among.includes(this.ninjaBack)) { set(`return ${this.nameOf(view, this.ninjaBack)} (ninjutsu)`); return [this.ninjaBack]; }
-        if (/block with which creatures/i.test(ask)) return forced(this.blockers(view, q, s, chars));
+        if (/block with which creatures/i.test(ask)) return forced(this.blockers(view, q, s, chars)).slice(0, blockersAllowed(this.ev(view), this.behaviourOf, this.seat));
         // A creature that may block several: the attacker it was planned for.
         if (/blocks which attackers\?/i.test(ask)) {
           const b = [...this.plannedBlocks].find(([x, a]) => q.text.includes(`: ${publicName(view, x)} blocks `) && q.among.includes(a));
@@ -5190,7 +5202,7 @@ export class AiPlayer implements Opponent {
         const own = a.event.on === 'attacks' && a.event.what?.quantifier === 'this';
         // ("Whenever one or more Elves you control attack, they gain …": those that fit.)
         const some = a.event.on === 'attacks' && a.event.what?.quantifier === 'one_or_more' && a.event.what.controller === 'you' ? new Set(fitting({ ...a.event.what, quantifier: 'each' } as ObjectSpec, this.uctx(view, src))) : null;
-        const any = !!some || a.event.on === 'attack_declared' && a.event.who === 'you' && (a.event.min ?? 1) <= 1 && !a.event.withThis;
+        const any = !!some || a.event.on === 'attack_declared' && a.event.who === 'you' && (a.event.min ?? 1) <= 1 && !a.event.totalPower && !a.event.withThis;
         if (!own && !any) continue;
         const needs = own ? src : null;
         const fx = flat(a.effects);

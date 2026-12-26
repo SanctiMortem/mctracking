@@ -63,7 +63,7 @@ export type GameEvent =
   | { kind: 'cycled'; seat: SeatId; obj: ObjInfo; /** The X paid for it ("Cycling {X}{1}"). */ x?: number }
   // Combat (rules/engine/combat.ts).
   | { kind: 'attacks'; obj: ObjInfo; defender: SeatId; planeswalker?: string; alone: boolean }
-  | { kind: 'attack_declared'; seat: SeatId; count: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
+  | { kind: 'attack_declared'; seat: SeatId; count: number; /** The attackers' powers added up, as they were declared. */ power?: number; defenders: SeatId[]; /** The creatures declared as attackers. */ attackers?: string[]; /** The players attacked themselves (not only a planeswalker of theirs). */ players?: SeatId[] }
   | { kind: 'blocks'; obj: ObjInfo; attacker: ObjInfo; /** false: not the first attacker this creature blocks in this declaration (509.3a). */ first?: boolean }
   | { kind: 'becomes_blocked'; obj: ObjInfo; by: ObjInfo[] }
   | { kind: 'damage'; source: ObjInfo; combat: boolean; amount: number; toSeat?: SeatId; toObj?: ObjInfo; /** How much of it was excess damage to that permanent (120.10), when any. */ excess?: number }
@@ -81,6 +81,8 @@ export type GameEvent =
   | { kind: 'targeted'; obj?: ObjInfo; seat?: SeatId; by: 'spell' | 'ability'; bySeat: SeatId; stackId?: string }
   /** An ability of `obj` was activated (602.2); `mana`: a mana ability (605.1a). */
   | { kind: 'activated'; seat: SeatId; obj: ObjInfo; mana: boolean; stackId?: string }
+  /** A triggered ability of `obj` triggered because `obj` attacked (508.3a), and is on the stack. */
+  | { kind: 'ability_triggered'; seat: SeatId; obj: ObjInfo; cause: 'attacks'; stackId: string }
   /** A spell was copied (707.10): not cast, but "cast or copy" triggers see it. */
   | { kind: 'spell_copied'; seat: SeatId; obj: ObjInfo; stackId?: string }
   /** One player was attacked (508.1): derived from `attack_declared`, one per defending player. */
@@ -434,6 +436,7 @@ export function matches(
       if (w !== true) return w;
       // "Whenever this and at least three other creatures attack": this one is among the attackers.
       if (te.withThis && !(ev.attackers ?? []).includes(listener.iid)) return ev.attackers ? false : null;
+      if (te.totalPower !== undefined && (ev.power === undefined || ev.power < te.totalPower)) return ev.power === undefined ? null : false;
       return ev.count >= (te.min ?? 1);
     }
     case 'player_attacked':
@@ -448,6 +451,8 @@ export function matches(
       // 509.3a: "blocks" triggers once for that creature however many it blocks; 509.3b: "blocks a creature" once for each.
       return ev.kind === 'blocks' && (te.perAttacker || ev.first !== false) ? fits(te.what, ev.obj) : false;
     case 'becomes_blocked':
+      // 509.3d: "becomes blocked by a creature": once for each creature blocking it.
+      if (te.by) { const at = ev.kind === 'blocks' ? fits(te.what, ev.attacker) : false; const by = at === false || ev.kind !== 'blocks' ? false : fits(te.by, ev.obj); return at === false || by === false ? false : at === null || by === null ? null : true; }
       return ev.kind === 'becomes_blocked' ? fits(te.what, ev.obj) : false;
     case 'deals_combat_damage_to_player': {
       if (ev.kind !== 'damage' || !ev.combat || ev.amount <= 0) return false;
@@ -508,6 +513,8 @@ export function matches(
       if (!ev.obj) { const orPlayer = (te.what as ObjectSpec).orPlayer; return orPlayer ? whoMatches(orPlayer === 'that_player' ? 'any' : orPlayer, ev.seat!, listener) : false; }
       return fits(te.what, ev.obj);
     }
+    case 'ability_triggers':
+      return ev.kind === 'ability_triggered' && ev.cause === te.cause ? fits(te.what, ev.obj) : false;
     case 'activates': {
       if (ev.kind !== 'activated') return false;
       // `manaAbility: false` = "that isn't a mana ability"; true = only mana abilities; absent = either.
@@ -586,6 +593,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'milled': return { player: ev.seat, iid: ev.obj.iid };
     case 'targeted': return { player: ev.bySeat, iid: ev.obj?.iid, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
     case 'activated': return { player: ev.seat, iid: ev.obj.iid, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
+    case 'ability_triggered': return { player: ev.seat, iid: ev.obj.iid, stackId: ev.stackId };
     case 'spell_copied': return { player: ev.seat, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
     case 'player_attacked': return { player: ev.seat };
     case 'searched': return { player: ev.seat };
@@ -750,7 +758,9 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         // 400.7: with which time it has been on the battlefield: one that left and came back is a new object, whose
         // "only once each turn" and "for the first time each turn" start afresh.
         const key = `${l.iid}:${opts.entered?.(l) ?? l.entered ?? 0}:${face}:${index}`;
-        const context = contextOf(ev);
+        // "Becomes blocked by a creature": that creature is the blocker (509.3d).
+        const blockedBy = ev.kind === 'blocks' && (a.event.on === 'any_of' ? a.event.events : [a.event]).some((x) => x.on === 'becomes_blocked' && !!x.by);
+        const context = blockedBy ? { player: ev.obj.controller, iid: ev.obj.iid } : contextOf(ev);
         const caveats: string[] = [];
 
         const what = 'what' in a.event && a.event.what && typeof a.event.what === 'object' ? (a.event.what as ObjectSpec) : null;

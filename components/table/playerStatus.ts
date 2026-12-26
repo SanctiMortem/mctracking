@@ -20,6 +20,7 @@ import { evalAmount } from '@/rules/engine/conditions';
 import { roomOf } from '@/rules/engine/designations';
 import { halvesOf, layoutOf } from '@/rules/engine/halves';
 import { liveStatics, ruleSource, whoCoversSeat } from '@/rules/engine/restrictions';
+import { bearerOf, ringOf } from '@/rules/engine/ring';
 import type { BehaviourOf } from '@/rules/engine/run';
 
 import type { TypeChip } from './cardIcons';
@@ -117,6 +118,11 @@ function standingRules(state: TableState, seat: SeatId, behaviourOf: BehaviourOf
         const x = costs.length === 1 && costs[0].kind === 'mana_amount' ? evalAmount(costs[0].amount, { table: state, overlay, controller: s.controller, sourceIid: s.sourceIid, memory: overlay.memory }) : null;
         const cost = x !== null && x !== undefined ? `{${x}}` : costs.length && costs.every((c) => c.kind === 'mana') ? costs.map((c) => (c.kind === 'mana' ? c.mana : '')).join('') : tw('sp.aCost');
         say('tax', '⚔', tw(seat === 0 ? 'sp.costsToAttackYou' : 'sp.costsToAttack', { cost }), src, s.sourceIid, when, cost);
+      } else if (e.kind === 'cant' && e.action === 'attack' && e.limit !== undefined) {
+        // "No more than one creature can attack each combat": it binds whoever's turn it is, so everybody's row says it.
+        say('capAll', '⚔', tw(e.limit === 1 ? 'sp.capAllOne' : 'sp.capAll', { n: e.limit }), src, s.sourceIid, duringWords(state, e.during, s.controller), `≤${e.limit}`);
+      } else if (e.kind === 'cant' && e.action === 'block' && e.limit !== undefined && (e.who === undefined || whoCoversSeat(e.who, seat, s.controller))) {
+        say('capBlocks', '🛡', tw(e.limit === 1 ? 'sp.capBlocksOne' : 'sp.capBlocks', { n: e.limit }), src, s.sourceIid, duringWords(state, e.during, s.controller), `≤${e.limit}`);
       } else if (e.kind === 'cant' && e.who && whoCoversSeat(e.who, seat, s.controller) && twHas(`st.cantPlayer.${e.action}`)) {
         const named = (e.what as { named?: string[] } | undefined)?.named?.length;
         const what = e.what && !named && e.action === 'cast_spells' ? tw('sp.someSpells') : e.what && e.action === 'activate_abilities' ? tw('sp.someAbilities') : ruleWords(e, 'player');
@@ -146,9 +152,15 @@ export function playerBadges(state: TableState, seat: SeatId, behaviourOf?: Beha
   if (state.monarch === seat) out.push({ key: 'monarch', chip: '👑', line: tw('st.monarch') });
   if (state.initiative === seat) out.push({ key: 'initiative', chip: '🏰', line: tw('st.initiative') });
   if (o.cityBlessing?.[String(seat)]) out.push({ key: 'city', chip: '🏛', line: tw('st.city') });
+  // 701.54: how many times the Ring has tempted them, who their Ring-bearer is, and what the emblem does by now.
+  const tempted = o.ringTempted?.[String(seat)] ?? 0;
+  if (tempted) {
+    const bearer = bearerOf(state, seat), ring = ringOf(state, seat);
+    out.push({ key: 'ring', chip: `💍 ${tempted}`, ...(ring ? { iid: ring } : {}), line: [twn('st.ringTempted', tempted), bearer ? tw('st.ringBearerIs', { name: seenName(state, bearer, 0) }) : tw('st.ringNoBearer'), ...[1, 2, 3, 4].filter((n) => n <= tempted).map((n) => tw(`st.ringLevel.${n}`))].join(' · ') });
+  }
   if (p.dungeon) out.push({ key: 'dungeon', chip: '🗝', line: dungeonWords(p.dungeon) });
   for (const iid of p.zones.command ?? []) {
-    if (!isEmblem(state, iid)) continue;
+    if (!isEmblem(state, iid) || iid === ringOf(state, seat)) continue;
     const def = state.defs[state.cards[iid].defId];
     out.push({ key: `e:${iid}`, chip: '✦', line: `${def?.name ?? tw('st.emblem')}${def?.oracleText ? `: ${def.oracleText}` : ''}`, iid });
   }
@@ -162,7 +174,8 @@ export function playerBadges(state: TableState, seat: SeatId, behaviourOf?: Beha
     const more = effectWords(e);
     const own = [
       e.keywords?.length ? e.keywords.map(title).join(', ') : '',
-      e.rule && e.rule.kind !== 'cost_change' ? ruleWords(e.rule, 'player') : '',
+      e.rule?.kind === 'must' && typeof e.rule.whom === 'object' ? tw('sp.mustAttackSeat', { name: state.players[e.rule.whom.seat]?.name ?? tw('status.aPlayer') })
+        : e.rule && e.rule.kind !== 'cost_change' ? ruleWords(e.rule, 'player') : '',
       e.extraLands ? twn('st.moreLands', e.extraLands) : '',
     ].filter(Boolean);
     const what = [...own, more?.line ?? ''].filter(Boolean).join(' · ') || tw('st.anEffect');
@@ -186,6 +199,10 @@ export function playerBadges(state: TableState, seat: SeatId, behaviourOf?: Beha
   if (turns) out.push({ key: 'turns', chip: `↻ ${turns}`, line: twn('st.extraTurns', turns) + givenBy((o.extraTurns ?? []).map((s, k) => (s === seat ? o.extraTurnFrom?.[k] : null))) });
   const combats = state.activeSeat === seat ? (o.extraCombats ?? 0) + (o.extraCombatsAfterMain ?? 0) : 0;
   if (combats) out.push({ key: 'combats', chip: `⚔ +${combats}`, line: twn('st.extraCombats', combats) + givenBy(o.extraCombatFrom ?? []) });
+  // "Only land creatures can attack during that combat phase": now, or in the one to come.
+  if (state.activeSeat === seat) for (const [k, r] of [...(o.combatOnly ? [['sp.onlyAttack', o.combatOnly] as const] : []), ...(o.extraCombatOnly ?? []).flatMap((x) => (x ? [['sp.onlyAttackNext', x] as const] : []))].entries()) {
+    out.push({ key: `only:${k}`, chip: '⚔ !', line: [tw(r[0], { what: theirWords(state, { ...r[1].what, quantifier: 'each' }, r[1].by, 0, true) }), r[1].source ? fromWords(r[1].source) : ''].filter(Boolean).join(' · ') });
+  }
   if (behaviourOf) out.push(...standingRules(state, seat, behaviourOf));
   return out;
 }
@@ -205,7 +222,7 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'protector']);
+const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'protector', 'solved', 'harnessed', 'ringBearer']);
 /** Engine notes written with a number in the key: a Room's doors (709.5), power-up and exhaust abilities used (702.177a). */
 const NOTE_PATTERNS = [/^door\d$/, /^powerup:\d+:\d+$/, /^exhaust:\d+:\d+$/];
 /** The player's own choices "as it enters" / "choose a …" (607.2d), shown as "chosen …". */
@@ -220,7 +237,7 @@ export function chosenSubtitle(state: TableState, card: { chosen?: Record<string
     if (k === 'players') return tw('st.sub.chose', { v: v.split(',').map(player).join(` ${tw('st.sub.and')} `) });
     if (k === 'prepared') return v === '1' ? tw('st.sub.prepared') : '';
     if (k === 'bestowed') return v === '1' ? tw('st.sub.bestowed') : '';
-    if (k === 'renowned') return v ? tw('st.sub.renowned') : '';
+    if (k === 'renowned' || k === 'solved' || k === 'harnessed' || k === 'ringBearer') return v ? tw(`st.sub.${k}`) : '';
     // (A colour or a card type in the app's language, in small letters inside the sentence; the rest are names.)
     if (k === 'color' || k === 'card_type') return tw('st.sub.chose', { v: choiceValue(k, v).toLowerCase() });
     if (k === 'option' || CHOICE_KEYS.includes(k)) return tw('st.sub.chose', { v: v });
@@ -253,6 +270,7 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   for (const [k, v] of Object.entries(card.chosen ?? {})) {
     if (/^door\d$/.test(k)) { if (!doors) out.push({ name: tw('status.unlocked', { name: `${tw('status.door')} ${Number(k.slice(4)) + 1}` }), source: tw('status.unlockedHint') }); continue; }
     if (k === 'level') out.push({ name: tw('st.level', { n: v }), source: tw('st.levelHint') });
+    else if (k === 'ringBearer') { if (v) out.push({ name: tw('st.ringBearer'), source: tw('st.ringLevel.1') }); }
     else if (k === 'suspected') out.push({ name: tw('st.suspected'), source: tw('st.suspectedHint') });
     // 702.171b: saddled only for the turn the engine noted.
     else if (k === 'saddled') { if (v === String(state.turn)) out.push({ name: tw('status.saddled'), source: tw('status.saddledHint'), until: untilWords('end_of_turn') }); }
@@ -275,6 +293,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     else if (k === 'prepared') { if (v === '1') out.push({ name: tw('notes.prepared'), source: tw('notes.preparedHint') }); }
     // 702.112b: renowned (by its renown ability, or marked by hand).
     else if (k === 'renowned') { if (v) out.push({ name: tw('notes.renowned'), source: tw('notes.renownedHint') }); }
+    // 720.3b, 701.64b: solved / harnessed: from now on what the card has "Solved —" or "∞ —" before works.
+    else if (k === 'solved' || k === 'harnessed') { if (v) out.push({ name: tw(`notes.${k}`), source: tw(`notes.${k}Hint`) }); }
     else if (/^exhaust:/.test(k)) { if (v === '1') out.push({ name: tw('notes.exhausted'), source: tw('notes.exhaustedHint') }); }
     else if (/^powerup:/.test(k)) { if (v === '1') out.push({ name: tw('notes.poweredUp'), source: tw('notes.poweredUpHint') }); }
     else if (CHOICE_KEYS.includes(k)) out.push({ name: choiceValue(k, v), source: tw(`st.chosen.${k}`) });

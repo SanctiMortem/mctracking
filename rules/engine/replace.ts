@@ -18,7 +18,7 @@
  */
 import { isBattle, protectorsFor } from './battles';
 import { keywordEntryEvents } from './keywordAbilities';
-import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
+import { FACE_DOWN_COPY_DEF, faceDownTypeLine, publicName } from '@/game/faceDown';
 import { apply } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, TokenSpec, Who } from '../behaviour/types';
@@ -972,6 +972,8 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         // 707.2 / 708.2: a copy of a face-down permanent is what that is while face down: a 2/2 creature with
         // no name, subtypes, abilities or mana cost. The hidden card is never copied (nobody learns what it is).
         if (target.faceDown) ctx.notes.push(`${nameOf(table, iid)} entered as a copy of a face-down creature: a 2/2 creature with no name or abilities (707.2, 708.2)`);
+        const set = target.faceDown ? faceDownTypeLine(ctx.view.overlay.effects, pick) : null;
+        if (set) ctx.notes.push(`${nameOf(table, iid)}: by hand, it is ${set} too: the face-down permanent it copies is that (707.2, 708.2a)`);
         // 707.8: of a double-faced permanent, the face that is up.
         const becomes: TableEvent = { type: 'become_copy', seat: c.controller, iid, of: target.faceDown ? FACE_DOWN_COPY_DEF.id : defIdOf(target), ...(!target.faceDown && table.defs[defIdOf(target)]?.faces?.length ? { face: target.faceIndex } : {}) };
         out.push(becomes);
