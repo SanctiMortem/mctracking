@@ -122,7 +122,7 @@ describe('which counters (122.1, 122.5)', () => {
     expect([s.counter('Lab Bear', '+1/+1'), s.counter('Lab Bear', 'shield'), s.counter('Lab Ox', '+1/+1'), s.counter('Lab Ox', 'shield')]).toEqual([2, 0, 0, 1]);
   });
   it('a cost of several counters may be paid with different kinds', () => {
-    const s = table([{ battlefield: ['Lab Mixer'] }], {}, [mk('Lab Mixer', 'Creature — Cat', 'Remove two counters from this creature: Draw a card.', '1/1')]);
+    const s = table([{ battlefield: ['Lab Mixer'] }], { 'Lab Mixer': [{ kind: 'activated', costs: [{ kind: 'remove_counters', counter: 'any', amount: 2, from: { quantifier: 'this' } }], effects: [{ kind: 'draw', who: 'you', amount: 1 }], isManaAbility: false }] }, [mk('Lab Mixer', 'Creature — Cat', 'Remove two counters from this creature: Draw a card.', '1/1')]);
     s.counters('Lab Mixer', '+1/+1', 1).counters('Lab Mixer', 'flying', 1);
     expect(s.tries(() => s.activate('Lab Mixer'))).toBe(true);
     s.all_();
