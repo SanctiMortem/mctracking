@@ -1,0 +1,898 @@
+[
+ {
+  "id": "R2-029",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Evolution Witness (no counters) and 6 Forests on the battlefield; graveyard: Wood Elves, Lab Relic, Explore; empty hand. Library all Forests.",
+  "play": [
+   "Activate Evolution Witness's adapt with 2 Forests; let it resolve.",
+   "Its counter trigger goes on the stack: target Wood Elves in your graveyard; let it resolve.",
+   "Cast Wood Elves with 3 Forests; on its enter trigger find a Forest.",
+   "Activate adapt again with the last old Forest and the Forest just found; let it resolve."
+  ],
+  "expect": [
+   {
+    "what": "The two +1/+1 counters arrive as one event: Evolution Witness is 4/3 and its trigger goes on the stack exactly once, not twice.",
+    "rule": "701.46a, 603.2c"
+   },
+   {
+    "what": "The trigger can target Wood Elves or Lab Relic but not Explore (a sorcery is not a permanent card); Wood Elves goes to your hand.",
+    "rule": "110.4a, 603.3d"
+   },
+   {
+    "what": "The Forest found by Wood Elves enters untapped, so it can pay for the second adapt together with the one Forest left; it does not use up the land play for the turn.",
+    "rule": "305.4, 608.2c"
+   },
+   {
+    "what": "The second adapt may be activated and resolves, but puts no counters (Witness still has two, still 4/3).",
+    "rule": "701.46a"
+   },
+   {
+    "what": "No second return trigger happens after that; Lab Relic and Explore are still in your graveyard.",
+    "rule": "603.2g, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-030",
+  "status": "ok",
+  "setup": "4 seats, 40 life each, your main phase 1. You: 6 Islands and Lab Bear on the battlefield; hand: Variable Chaser, Wonder, Explore. Opp: Lab Bear on the battlefield, 2 cards in hand. Cara: 2 cards in hand. Dani: 2 cards in hand. All graveyards empty.",
+  "play": [
+   "Cast Variable Chaser with 3 Islands; it resolves and enters prepared.",
+   "Cast the copy of Arc of Fortune from exile with the other 3 Islands; let the prowess trigger resolve, then the spell.",
+   "On the spell: You accept, Opp declines, Cara accepts, Dani declines.",
+   "Go to combat and attack Opp with your Lab Bear. Opp tries to block with their Lab Bear; when that is refused, no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Casting the copy costs its full {2}{U}; it is cast from exile, Variable Chaser stops being prepared at that moment, and no second copy can be cast.",
+    "rule": "723.3c, 601.2i"
+   },
+   {
+    "what": "Casting the copy triggers prowess, which resolves before the sorcery: Variable Chaser is 3/4 until end of turn.",
+    "rule": "702.108a, 603.3"
+   },
+   {
+    "what": "Each player is asked separately, in the order You, Opp, Cara, Dani. You and Cara end with exactly 7 cards in hand each; Opp and Dani keep their 2 cards and draw nothing.",
+    "rule": "101.4"
+   },
+   {
+    "what": "Wonder and Explore are in your graveyard, and because you control an Island your Lab Bear and Variable Chaser have flying at once.",
+    "rule": "611.3a, 113.6b"
+   },
+   {
+    "what": "Opp's Lab Bear cannot block your Lab Bear; Opp goes to 38.",
+    "rule": "702.9b, 510.2"
+   },
+   {
+    "what": "After resolving, the Arc of Fortune copy is in no graveyard and no exile: it has ceased to exist.",
+    "rule": "707.10a"
+   }
+  ]
+ },
+ {
+  "id": "R2-031",
+  "status": "ok",
+  "setup": "3 seats, 40 life each, your main phase 1. You: Kolodin, Triumph Caster and 4 Mountains on the battlefield; hand: Nautiloid Ship; library all Forests. Cara's graveyard: Lab Dragon, Explore, Wood Elves. Opp and Cara have no creatures.",
+  "play": [
+   "Cast Nautiloid Ship with 4 Mountains. When it enters, target Cara with the Ship's own trigger; let it and Kolodin's trigger both resolve.",
+   "Go to combat this turn and attack Opp with Nautiloid Ship only, without crewing it. No blocks.",
+   "On the damage trigger, say yes and choose Wood Elves. On Wood Elves's enter trigger, find a Forest.",
+   "Finish the turn and look at the Ship during Opp's turn."
+  ],
+  "expect": [
+   {
+    "what": "Two triggers of yours go on the stack when the Ship enters (its own, with a target player, and Kolodin's, without target), in the order you choose; all three cards of Cara's graveyard are exiled.",
+    "rule": "603.3b, 603.6a"
+   },
+   {
+    "what": "The Ship is a 5/5 flying artifact creature without being crewed and may attack the turn it was cast, because Kolodin gives Vehicles haste.",
+    "rule": "301.7, 702.10b, 508.1a"
+   },
+   {
+    "what": "Opp goes to 35 and the trigger offers only the creature cards the Ship exiled (Lab Dragon or Wood Elves, not Explore), even though they are Cara's and Cara was not the player damaged.",
+    "rule": "607.2a, 510.2"
+   },
+   {
+    "what": "Wood Elves enters under your control though Cara owns it; its trigger is yours and searches your library: the Forest enters untapped on your side.",
+    "rule": "110.2a, 603.3a"
+   },
+   {
+    "what": "From the end of your turn the Ship is again a Vehicle that is not a creature; Kolodin's effect is over.",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-032",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Anim Pakal (no counters), Lab Bear and 8 Forests on the battlefield; hand: Craterhoof Behemoth. Opp: two Lab Elf.",
+  "play": [
+   "Cast Craterhoof Behemoth with 8 Forests; let its enter trigger resolve.",
+   "Go to combat, attack Opp with Anim Pakal, Lab Bear and Craterhoof Behemoth. Let Anim Pakal's trigger resolve; the Gnome attacks Opp.",
+   "Opp blocks Craterhoof Behemoth with one Lab Elf and the Gnome with the other.",
+   "Craterhoof assigns 1 to its blocker and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "Craterhoof counts itself: X is 3. Anim Pakal is 4/5, Lab Bear 5/5, Craterhoof 8/8, all with trample until end of turn.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Attacking with several non-Gnome creatures triggers Anim Pakal once; the counter is put first (Anim Pakal 5/6) and then exactly one Gnome is made, tapped and attacking.",
+    "rule": "508.3d, 608.2c"
+   },
+   {
+    "what": "The Gnome is 1/1 and has no trample: it was not there when Craterhoof's trigger resolved.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Damage to Opp is 5 + 5 + 7 = 17, so Opp is at 23; the blocked Gnome deals nothing to Opp.",
+    "rule": "702.19b, 510.1c"
+   },
+   {
+    "what": "Both of Opp's Lab Elf and the Gnome die; Anim Pakal, Lab Bear and Craterhoof survive.",
+    "rule": "704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-033",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Atla Palani, Nest Tender (not your commander), Goblin Bombardment and 2 Forests on the battlefield. Library from the top: Forest, Explore, Wood Elves, then Forests. Opp: Lab Elf.",
+  "play": [
+   "Pay 2 Forests and tap Atla Palani to make an Egg.",
+   "Activate Goblin Bombardment sacrificing the Egg, target Opp's Lab Elf. Atla's trigger goes on the stack above it.",
+   "Before anything resolves, activate Goblin Bombardment again sacrificing Atla Palani, target Opp.",
+   "Let everything resolve; on Wood Elves's trigger find a Forest."
+  ],
+  "expect": [
+   {
+    "what": "The Egg dies while the cost is being paid, so Atla's trigger goes on the stack above the first Bombardment ability and resolves before it.",
+    "rule": "602.2b, 603.3, 701.21a"
+   },
+   {
+    "what": "Opp loses 1 life first (39): the second Bombardment ability is on top.",
+    "rule": "405.5, 117.7"
+   },
+   {
+    "what": "Atla's trigger still resolves with Atla in the graveyard: Forest and Explore are revealed and go to the bottom, Wood Elves enters under your control.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "Wood Elves's trigger resolves (an untapped Forest enters) while Opp's Lab Elf is still alive; only afterwards does the first Bombardment ability deal 1 damage and kill it.",
+    "rule": "603.3, 608.1"
+   },
+   {
+    "what": "Sacrificing Atla makes no further trigger: Atla is no Egg.",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-034",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, no land played yet. You: Bristly Bill, Lab Bear and 10 Forests on the battlefield; hand: Explore, Abandoned Air Temple, Forest. Library from the top: Plains, then Forests.",
+  "play": [
+   "Cast Explore with 2 Forests; it draws the Plains.",
+   "Play Abandoned Air Temple; landfall trigger targets Bristly Bill.",
+   "Play the Plains; landfall trigger targets Lab Bear.",
+   "Try to play the Forest from hand.",
+   "Activate Abandoned Air Temple's counter ability with the Plains and 3 Forests, tapping the Temple.",
+   "Activate Bristly Bill's doubling ability with the last 5 Forests."
+  ],
+  "expect": [
+   {
+    "what": "Abandoned Air Temple enters untapped because you control a basic land, so it can be tapped for its ability this turn.",
+    "rule": "614.1c, 614.12"
+   },
+   {
+    "what": "Both land plays are legal and each gives one landfall trigger; the third (the Forest) is refused.",
+    "rule": "305.2, 305.2a"
+   },
+   {
+    "what": "After the Temple's ability Bristly Bill and Lab Bear have 2 +1/+1 counters each and are 4/4.",
+    "rule": "122.1a, 613.4c"
+   },
+   {
+    "what": "The Temple cannot also pay {W} for its own ability; the mana is Plains plus 3 Forests, leaving 5 Forests, enough for {3}{G}{G}.",
+    "rule": "602.2b, 601.2h"
+   },
+   {
+    "what": "Doubling puts 2 more counters on each: both have 4 and are 6/6 (counters are doubled, not power).",
+    "rule": "701.10e"
+   }
+  ]
+ },
+ {
+  "id": "R2-035",
+  "status": "ok",
+  "setup": "3 seats, 40 life each, your main phase 1, no land played yet. You: Tannuk, Memorial Ensign and 4 Forests on the battlefield; hand: Harrow, Forest. Library all Forests.",
+  "play": [
+   "Tap 3 Forests for mana and cast Harrow, sacrificing one of the tapped Forests.",
+   "Find two Forests. Let Tannuk's triggers resolve one at a time.",
+   "Play the Forest from hand and let that trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Harrow's two lands enter together, untapped, and Tannuk triggers twice; sacrificing the Forest triggers nothing.",
+    "rule": "603.2c, 603.6a"
+   },
+   {
+    "what": "First resolution: Opp and Cara take 1 each (39 and 39) and no card is drawn.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Second resolution: 1 more each (38 and 38), and you draw exactly one card.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "The land played from hand is legal (Harrow used no land play). Third resolution: Opp and Cara are at 37 each, and no card is drawn.",
+    "rule": "305.4, 305.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-036",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Kodama of the West Tree with one +1/+1 counter, Goreclaw (no counters), Lab Bear with one +1/+1 counter. Library all Forests. Opp: two Lab Elf.",
+  "play": [
+   "Attack Opp with Kodama, Goreclaw and Lab Bear. Let Goreclaw's trigger resolve.",
+   "Opp blocks Kodama with one Lab Elf and Lab Bear with the other; Goreclaw is unblocked.",
+   "Each trampler assigns 1 to its blocker and the rest to Opp. For each Kodama trigger find a Forest."
+  ],
+  "expect": [
+   {
+    "what": "Goreclaw's trigger affects creatures with power 4 or more as it resolves: Kodama (4/4) becomes 5/5 and Goreclaw 5/4 with trample; Lab Bear (3/3) gets nothing.",
+    "rule": "608.2h, 611.2c"
+   },
+   {
+    "what": "Lab Bear still has trample, from Kodama, because a counter makes it modified.",
+    "rule": "700.9, 611.3a"
+   },
+   {
+    "what": "Opp takes 4 + 5 + 2 = 11 and is at 29; both Lab Elf die.",
+    "rule": "702.19b"
+   },
+   {
+    "what": "Kodama's ability triggers twice, for Kodama and for Lab Bear, once per creature. Goreclaw makes no trigger: a bonus until end of turn does not make it modified.",
+    "rule": "700.9, 603.2c"
+   },
+   {
+    "what": "Two Forests enter, both tapped.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-037",
+  "status": "ok",
+  "setup": "3 seats. You 40 life, Opp 50, Cara 40. Your main phase 1. You: Tannuk, Steadfast Second and 8 Mountains on the battlefield; hand: Maelstrom Colossus. Library from the top: Forest, Scourge of the Throne, then Forests. Opp and Cara have no creatures.",
+  "play": [
+   "Cast Maelstrom Colossus with 8 Mountains (its normal cost). Cascade trigger resolves: cast Scourge of the Throne for free. Let both spells resolve.",
+   "Combat: attack Opp with Scourge of the Throne and Cara with Maelstrom Colossus. Let both Scourge triggers resolve. No blocks.",
+   "In the additional combat attack again the same way. No blocks. Go on to the next phase."
+  ],
+  "expect": [
+   {
+    "what": "Cascade exiles the Forest and then Scourge of the Throne (mana value 6, less than 8); Scourge is cast without paying and resolves before the Colossus; the Forest goes to the bottom of the library.",
+    "rule": "702.85a, 608.2g"
+   },
+   {
+    "what": "Both may attack at once: Tannuk gives them haste.",
+    "rule": "702.10b"
+   },
+   {
+    "what": "First attack: two Scourge triggers. Scourge becomes 6/6; both attackers untap. Damage: Opp 44, Cara 33.",
+    "rule": "702.105a, 603.4"
+   },
+   {
+    "what": "In the additional combat dethrone triggers again, Opp still having the most life (44): Scourge is 7/7. Opp goes to 37, Cara to 26.",
+    "rule": "508.3a, 702.105a"
+   },
+   {
+    "what": "The untap ability does not trigger the second time (not the first attack this turn): the attackers stay tapped, there is no third combat, and the postcombat main phase comes next.",
+    "rule": "603.2, 500.8, 505.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-038",
+  "status": "ok",
+  "setup": "3 seats, 40 life each, your main phase 1. You: Trail of Mystery and 6 Forests on the battlefield; hand: Den Protector, Tamiyo's Safekeeping. Library all Forests, graveyard empty. Opp: 1 Plains; hand: Swords to Plowshares.",
+  "play": [
+   "Cast Den Protector face down with 3 Forests. It enters; Trail of Mystery's trigger: yes, find a Forest.",
+   "Opp casts Swords to Plowshares on the face-down creature.",
+   "In response cast Tamiyo's Safekeeping on it (1 Forest) and let only that resolve.",
+   "With Swords still on the stack, turn Den Protector face up for its megamorph cost (2 Forests). Its own trigger targets Tamiyo's Safekeeping in your graveyard. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "The face-down creature entering triggers Trail of Mystery; the Forest is revealed and goes to your hand, not to the battlefield.",
+    "rule": "708.2a, 603.6a"
+   },
+   {
+    "what": "Turning it face up is possible while Swords is on the stack and does not itself use the stack; it enters nothing, so Trail's search does not trigger again.",
+    "rule": "702.37e, 116.2b, 708.8"
+   },
+   {
+    "what": "Hexproof and indestructible stay on it after it is turned up: it is the same permanent. Swords has an illegal target and does nothing; Den Protector stays.",
+    "rule": "708.8, 702.11b, 608.2b"
+   },
+   {
+    "what": "You are at 42: 2 from Tamiyo's Safekeeping and nothing from Swords.",
+    "rule": "608.2b, 119.3"
+   },
+   {
+    "what": "Den Protector is 5/4 until end of turn: 2/1, one +1/+1 counter from megamorph, +2/+2 from Trail of Mystery.",
+    "rule": "702.37b, 613.4c"
+   },
+   {
+    "what": "Both turned-up triggers are yours to order, and Tamiyo's Safekeeping returns to your hand.",
+    "rule": "603.3b"
+   }
+  ]
+ },
+ {
+  "id": "R2-039",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Balefire Dragon, Atarka, World Render, Lab Bear. Opp: Lab Dragon, Maelstrom Colossus, both untapped.",
+  "play": [
+   "Attack Opp with Balefire Dragon only. Let Atarka's trigger resolve. Opp does not block.",
+   "First combat damage step; let Balefire Dragon's trigger resolve.",
+   "Second combat damage step; let Balefire Dragon's trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Atarka's ability triggers once and gives Balefire Dragon double strike, so there are two combat damage steps.",
+    "rule": "508.3a, 510.4"
+   },
+   {
+    "what": "First damage: Opp to 34. The trigger resolves before the second damage step: 6 damage to each of Opp's creatures; Lab Dragon dies, Maelstrom Colossus (7/7) survives with 6 damage marked.",
+    "rule": "510.4, 704.5g"
+   },
+   {
+    "what": "Second damage: Opp to 28. A second trigger deals 6 more to Maelstrom Colossus, 12 in all, and it dies.",
+    "rule": "120.6, 704.5g"
+   },
+   {
+    "what": "Opp loses 12 life in total: the triggers damage only creatures, are not combat damage and do not trigger the Dragon again.",
+    "rule": "120.2b, 603.2"
+   },
+   {
+    "what": "Your own Lab Bear and Atarka take no damage.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-040",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Fear of Missing Out, Electro, Assaulting Battery and 1 untapped Mountain; hand: Lightning Bolt, Spikefield Hazard; graveyard: Lab Relic, Forest, Lab Bear, Explore. Opp has no creatures.",
+  "play": [
+   "Attack Opp with Fear of Missing Out and Electro. Its delirium trigger targets Electro; let it resolve.",
+   "Still in the declare attackers step cast Lightning Bolt (Mountain) at Opp; let Electro's trigger and then the Bolt resolve. Do not spend the {R}. No blocks; damage.",
+   "In the additional combat attack Opp with Electro only. During the declare attackers step cast Spikefield Hazard at Opp with the floating {R}; let Electro's trigger and the spell resolve. Damage.",
+   "Move to the main phase that follows."
+  ],
+  "expect": [
+   {
+    "what": "Delirium counts four card types (artifact, land, creature, sorcery), so the attack trigger goes on the stack; Electro untaps and is still attacking.",
+    "rule": "603.4, 506.4"
+   },
+   {
+    "what": "Electro's trigger on Lightning Bolt uses the stack and resolves before the Bolt, adding {R}.",
+    "rule": "605.1b, 603.3"
+   },
+   {
+    "what": "That {R} survives the end of every step and of the first combat phase and pays for Spikefield Hazard in the second combat.",
+    "rule": "106.4, 500.5"
+   },
+   {
+    "what": "There is no main phase between the two combats, and Fear of Missing Out, still tapped, cannot attack in the second.",
+    "rule": "500.8, 508.1a"
+   },
+   {
+    "what": "Opp ends at 30: 4 combat damage and 3 from the Bolt, then 2 combat damage and 1 from the Hazard.",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "In the postcombat main phase you still have exactly one {R}, from the Hazard's trigger.",
+    "rule": "500.5"
+   }
+  ]
+ },
+ {
+  "id": "R2-041",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Captain Kirk, Planet Killer and 2 Forests on the battlefield; hand: Heroic Intervention; graveyard: one Plains. Opp: Lab Dragon and 3 Plains; hand: Swords to Plowshares.",
+  "play": [
+   "Try to declare Captain Kirk as the only attacker; then attack Opp with Captain Kirk and Planet Killer.",
+   "Kirk's attack trigger: search only the graveyard and take the Plains.",
+   "Opp blocks Captain Kirk with Lab Dragon. After blocks Opp casts Swords to Plowshares (1 Plains) on Planet Killer.",
+   "In response cast Heroic Intervention with 2 Forests. Let everything resolve; combat damage; let Planet Killer's trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Attacking without Planet Killer is refused: it must attack if able.",
+    "rule": "508.1d"
+   },
+   {
+    "what": "Kirk's trigger lets you take the Plains from your graveyard to your hand; if the library was not searched it is not shuffled. Kirk stays untapped (vigilance).",
+    "rule": "608.2c, 702.20b"
+   },
+   {
+    "what": "Swords to Plowshares does not resolve, its target having gained hexproof: Planet Killer stays and you gain no life (40).",
+    "rule": "702.11b, 608.2b"
+   },
+   {
+    "what": "Captain Kirk (3/4: Planet Killer is no Spacecraft and nothing changes Kirk) takes 5 damage from Lab Dragon and survives, being indestructible; Lab Dragon takes 3 and survives.",
+    "rule": "702.12b, 704.5g"
+   },
+   {
+    "what": "Opp takes 9 and is at 31; Planet Killer gets 3 +1/+1 counters, one for each land of Opp, tapped ones included, and is 12/12 (it had no Spacecraft bonus).",
+    "rule": "608.2h, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R2-042",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Elegy Acolyte, Lab Bear, Lab Elf. Opp: Lab Bear. Nothing has left the battlefield this turn.",
+  "play": [
+   "Attack Opp with Elegy Acolyte, Lab Bear and Lab Elf. Opp blocks Lab Elf with their Lab Bear.",
+   "Combat damage; let Elegy Acolyte's trigger resolve.",
+   "Go to your end step; let the void trigger resolve. Then pass through Opp's turn, nothing else happening."
+  ],
+  "expect": [
+   {
+    "what": "Opp takes 4 + 2 = 6 and is at 34; your Lab Elf dies.",
+    "rule": "510.2, 704.5g"
+   },
+   {
+    "what": "Lifelink gives you 4 life as the damage is dealt (44), before the draw trigger resolves.",
+    "rule": "702.15b, 120.3f"
+   },
+   {
+    "what": "Two creatures dealt damage to Opp but the trigger happens only once: you draw one card and lose 1 life (43).",
+    "rule": "603.2c"
+   },
+   {
+    "what": "At your end step the void ability triggers, because Lab Elf (a nonland permanent) left the battlefield; one 2/2 colorless Robot artifact creature token is made.",
+    "rule": "603.4"
+   },
+   {
+    "what": "Nothing triggers at Opp's end step: it is only yours.",
+    "rule": "603.2b"
+   }
+  ]
+ },
+ {
+  "id": "R2-043",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Glen Elendra Guardian with its -1/-1 counter (2/3), 2 Plains, 2 Islands; hand: Charming Prince. Opp: 1 Plains; hand: Swords to Plowshares only.",
+  "play": [
+   "Cast Charming Prince with 2 Plains. On its enter trigger choose the third mode, target Glen Elendra Guardian.",
+   "With the trigger on the stack Opp casts Swords to Plowshares on Glen Elendra Guardian.",
+   "Activate Glen Elendra Guardian with 2 Islands, removing its counter, target Swords. Let the stack resolve.",
+   "Go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "The mode and target are chosen as the trigger goes on the stack; Charming Prince itself is not a legal target.",
+    "rule": "603.3c, 603.3d"
+   },
+   {
+    "what": "The counter is removed as a cost, at once: the Guardian is 3/4 with the ability on the stack, and the ability cannot be activated again.",
+    "rule": "602.2b, 601.2h"
+   },
+   {
+    "what": "Swords is countered and goes to Opp's graveyard; Opp, its controller, draws one card (not you). Nobody gains life.",
+    "rule": "701.6a, 608.2c"
+   },
+   {
+    "what": "Charming Prince's trigger then exiles the Guardian; it stays in exile until your end step.",
+    "rule": "603.7a, 603.7"
+   },
+   {
+    "what": "At the beginning of your end step it returns under your control as a new object with a new -1/-1 counter: 2/3, so its ability can be used again.",
+    "rule": "400.7, 614.1c, 603.7"
+   }
+  ]
+ },
+ {
+  "id": "R2-044",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Lab Elf and 3 Plains on the battlefield; hand: Unidentified Hovership. Opp: Lab Bear, 1 Plains, 3 Forests; hand: Swords to Plowshares; library from the top: Wood Elves, Explore, then Forests.",
+  "play": [
+   "Cast Unidentified Hovership with 3 Plains; its trigger targets Opp's Lab Bear and resolves.",
+   "Crew it by tapping Lab Elf; let that resolve.",
+   "Opp casts Swords to Plowshares (Plains) on Unidentified Hovership; it resolves.",
+   "The leaves trigger resolves: Opp manifests Wood Elves.",
+   "When Opp next has priority, Opp turns Wood Elves face up with 3 Forests."
+  ],
+  "expect": [
+   {
+    "what": "Swords can target the Hovership only because it is crewed and so a creature; it is exiled and you, its controller, gain 2 life (42).",
+    "rule": "702.122a, 608.2h"
+   },
+   {
+    "what": "The leaves trigger is yours, but Opp, owner of the exiled Lab Bear, does the manifesting, with the top two cards of Opp's own library.",
+    "rule": "603.3a, 607.2a, 701.62a"
+   },
+   {
+    "what": "Opp chooses which of the two to manifest: Wood Elves enters face down as a 2/2 under Opp's control, Explore goes to Opp's graveyard; you are not shown the face-down card.",
+    "rule": "701.62a, 701.40a, 708.5"
+   },
+   {
+    "what": "Lab Bear stays in exile: the Hovership does not give it back.",
+    "rule": "607.2a, 400.7"
+   },
+   {
+    "what": "Opp may turn it up for Wood Elves's mana cost {2}{G}; it becomes 1/1 and its enter trigger does not happen: no Forest is fetched.",
+    "rule": "701.40b, 708.8"
+   }
+  ]
+ },
+ {
+  "id": "R2-045",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Lab Bear, 4 Forests, 5 Swamps on the battlefield; hand: Champions of the Perfect, Wood Elves, Ruthless Winnower. Opp: Lab Bear, Lab Dragon, Lab Elf, 1 Plains; hand: Swords to Plowshares.",
+  "play": [
+   "Cast Champions of the Perfect with 4 Forests, exiling Wood Elves from your hand for the additional cost; it resolves.",
+   "Cast Ruthless Winnower with 5 Swamps; let Champions's trigger resolve, then the Winnower.",
+   "End the turn without attacking. In Opp's upkeep let the Winnower trigger resolve; Opp sacrifices Lab Bear.",
+   "Still in that upkeep Opp casts Swords to Plowshares on Champions of the Perfect."
+  ],
+  "expect": [
+   {
+    "what": "Champions cannot be cast without exiling an Elf; Wood Elves goes to exile while the cost is paid, and casting Champions draws no card for itself.",
+    "rule": "601.2h, 701.4a, 603.2"
+   },
+   {
+    "what": "Casting Ruthless Winnower draws you one card, before the Winnower resolves.",
+    "rule": "603.3, 601.2i"
+   },
+   {
+    "what": "In Opp's upkeep only Opp sacrifices, and Opp chooses: Lab Bear or Lab Dragon is allowed, Lab Elf is not. You lose nothing, though you control a Lab Bear.",
+    "rule": "503.1a, 701.21a, 608.2d"
+   },
+   {
+    "what": "Swords exiles Champions and you gain 6 life (46).",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Champions leaving triggers, and Wood Elves returns from exile to your hand (not to the battlefield).",
+    "rule": "603.6c, 607.2a"
+   }
+  ]
+ },
+ {
+  "id": "R2-046",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: 3 Forests, 1 Mountain on the battlefield; hand: Biotech Specialist; library all Forests. Opp: 1 Plains; hand: Swords to Plowshares.",
+  "play": [
+   "Cast Biotech Specialist with the Mountain and 1 Forest; its enter trigger makes a Lander token.",
+   "Activate the Lander with the other 2 Forests: tap and sacrifice it.",
+   "Specialist's trigger targets Opp. With it on the stack Opp casts Swords to Plowshares on Biotech Specialist; it resolves.",
+   "Let the rest resolve; find a Forest."
+  ],
+  "expect": [
+   {
+    "what": "The Lander can be used the turn it was made: it is an artifact, not a creature.",
+    "rule": "302.6"
+   },
+   {
+    "what": "The sacrifice is a cost, so the Specialist's trigger goes on the stack above the Lander's ability and resolves first.",
+    "rule": "602.2b, 603.3"
+   },
+   {
+    "what": "Swords exiles the Specialist and you gain 1 life (41).",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The trigger still resolves without the Specialist: Opp takes 2 and is at 38.",
+    "rule": "113.7a, 608.2h"
+   },
+   {
+    "what": "The Lander's ability resolves last though the token is gone: a Forest enters tapped.",
+    "rule": "113.7a, 111.7"
+   }
+  ]
+ },
+ {
+  "id": "R2-047",
+  "status": "ok",
+  "setup": "4 seats, your main phase 1. You: Leyline of Abundance, Ozolith, the Shattered Spire, Llanowar Elves, Elvish Mystic, Lab Bear, 6 Forests, no counters anywhere. Cara: Lab Bear.",
+  "play": [
+   "Tap Llanowar Elves and Elvish Mystic for mana and 4 Forests; pay for Leyline of Abundance's counter ability and let it resolve.",
+   "With the other 2 Forests activate Ozolith's counter ability (tapping it), target Ozolith itself; let it resolve."
+  ],
+  "expect": [
+   {
+    "what": "Each Elf tapped for mana gives {G}{G}: the extra {G} comes at once, without using the stack; Forests give only {G}. Two Elves and 4 Forests make exactly 8 mana.",
+    "rule": "605.1b, 605.4a, 106.12a"
+   },
+   {
+    "what": "Leyline's ability would put one counter on each of your creatures; with Ozolith each gets two: Llanowar Elves 3/3, Elvish Mystic 3/3, Lab Bear 4/4. Ozolith is applied to each creature, not once in all.",
+    "rule": "614.1a, 614.16"
+   },
+   {
+    "what": "Ozolith gets no counter from Leyline's ability (it is no creature), and Cara's Lab Bear stays 2/2.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Ozolith may target itself, an artifact you control, and gets two +1/+1 counters; it does not become a creature.",
+    "rule": "614.1a, 115.1"
+   },
+   {
+    "what": "Ozolith's ability is refused outside your main phase with an empty stack.",
+    "rule": "602.5d"
+   }
+  ]
+ },
+ {
+  "id": "R2-048",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, no land played yet. You: Terrasymbiosis, Bristly Bill and 3 untapped Forests on the battlefield; hand: Earthbender Ascension, Forest; library all Forests.",
+  "play": [
+   "Cast Earthbender Ascension with 3 Forests. Its enter trigger targets one of those (tapped) Forests, call it A; on resolution find a Forest.",
+   "Three triggers wait: put Bristly Bill's (target Forest A) on the stack first, then Ascension's landfall, then Terrasymbiosis's on top.",
+   "Resolve them; accept the draw from Terrasymbiosis.",
+   "Play the Forest from hand; Bristly Bill's trigger targets Forest A again; let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "The target Forest is chosen before the search, so the found land cannot be earthbent. Forest A becomes a 0/0 land creature with two +1/+1 counters (2/2, haste, still a Forest, still tapped); the found Forest enters tapped.",
+    "rule": "603.3d, 701.66a"
+   },
+   {
+    "what": "No trigger goes on the stack until Ascension's enter trigger has finished; then you order all three (Terrasymbiosis, Ascension's landfall, Bristly Bill's landfall).",
+    "rule": "603.3b, 608.2c"
+   },
+   {
+    "what": "Terrasymbiosis draws two cards, the number of counters put on Forest A.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Having drawn, Terrasymbiosis does not trigger again this turn: neither when Bristly Bill makes Forest A 3/3 nor when it becomes 4/4.",
+    "rule": "603.2h"
+   },
+   {
+    "what": "Earthbender Ascension has 2 quest counters at the end; quest counters on an enchantment never triggered Terrasymbiosis, and with fewer than four nobody gets a counter or trample from it.",
+    "rule": "603.12, 122.1"
+   }
+  ]
+ },
+ {
+  "id": "R2-049",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Belladonna Took and 4 Plains on the battlefield; hand: Resolute Reinforcements, Raise the Alarm.",
+  "play": [
+   "Cast Resolute Reinforcements with 2 Plains; let its trigger and then Belladonna's trigger resolve.",
+   "Cast Raise the Alarm with 2 Plains; let Belladonna's triggers resolve one at a time."
+  ],
+  "expect": [
+   {
+    "what": "Resolute Reinforcements itself is no token: Belladonna triggers only when the Soldier token enters.",
+    "rule": "603.2, 111.1"
+   },
+   {
+    "what": "First resolution: you gain 1 life (41), nothing else.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Raise the Alarm's two tokens enter together and Belladonna triggers twice.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Of those two, the first to resolve draws one card and the second puts a +1/+1 counter on each creature you control; no more life is gained (still 41).",
+    "rule": "608.2c"
+   },
+   {
+    "what": "End: Belladonna 3/3, Resolute Reinforcements 2/2, three Soldier tokens 2/2.",
+    "rule": "613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R2-050",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Fear of Missing Out, Ozai, the Phoenix King; no lands; graveyard: Lab Relic, Forest, Lab Bear, Explore. Opp: two Lab Bear (A and B).",
+  "play": [
+   "Attack Opp with Fear of Missing Out and Ozai. The delirium trigger targets Ozai. Let it and firebending resolve.",
+   "Opp blocks Ozai with Lab Bear A; Fear of Missing Out is unblocked. Ozai assigns 2 to the Bear and 5 to Opp.",
+   "In the additional combat attack Opp with Ozai only; let firebending resolve, spending nothing. Opp tries to block with Lab Bear B; refused, no block. Damage.",
+   "Move to the main phase that follows."
+  ],
+  "expect": [
+   {
+    "what": "Firebending uses the stack and gives {R}{R}{R}{R}. With four unspent mana Ozai has neither flying nor indestructible, so Lab Bear A may block.",
+    "rule": "702.189a, 603.3"
+   },
+   {
+    "what": "First combat: 5 + 2 = 7 damage, Opp at 33; Lab Bear A dies.",
+    "rule": "702.19b, 510.2"
+   },
+   {
+    "what": "The four mana are still there in the second combat although firebending keeps them only until end of combat: Ozai turns mana that would be lost into red mana.",
+    "rule": "614.1a, 500.5"
+   },
+   {
+    "what": "Firebending triggers again: eight {R}, so Ozai has flying and indestructible before blocks and Lab Bear B cannot block him. Opp at 26.",
+    "rule": "611.3a, 702.9b"
+   },
+   {
+    "what": "Fear of Missing Out stays tapped, its ability does not trigger again, and there is no third combat; in the main phase that follows you still have eight {R}.",
+    "rule": "500.8, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-051",
+  "status": "ok",
+  "setup": "3 seats, 40 life each, your main phase 1. Your commander Ingris Stingerquill is in the command zone. You: Loyal Apprentice, Fear of Missing Out, 1 Swamp, 2 Mountains; graveyard: Lab Relic, Forest, Lab Bear, Explore. Opp: 1 Plains; hand: Swords to Plowshares. No other creatures.",
+  "play": [
+   "Cast Ingris Stingerquill from the command zone with the 3 lands. Go to combat; let Loyal Apprentice's trigger resolve.",
+   "Attack: Fear of Missing Out and Loyal Apprentice at Opp, the Thopter at Cara. Fear of Missing Out's trigger targets Loyal Apprentice. Let all triggers resolve. No blocks.",
+   "At the beginning of the additional combat Loyal Apprentice triggers; in response Opp casts Swords to Plowshares on Ingris. Put Ingris into the command zone. Let the trigger resolve.",
+   "Attack Opp with Loyal Apprentice alone. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "First combat: the lieutenant ability triggers and makes one 1/1 flying Thopter that has haste and can attack at once.",
+    "rule": "603.4, 702.10b, 507.1"
+   },
+   {
+    "what": "Ingris triggers once per attacker, three times, each dealing 1 to Opp and 1 to Cara. After combat damage Opp is at 33 (3 + 2 + 2) and Cara at 36 (3 + 1).",
+    "rule": "508.3a, 510.2"
+   },
+   {
+    "what": "The lieutenant ability triggers again at the beginning of the additional combat, as you control your commander then.",
+    "rule": "500.8, 603.4"
+   },
+   {
+    "what": "With Ingris gone when that trigger resolves, no Thopter is made: you have only the first one.",
+    "rule": "603.4, 608.2a"
+   },
+   {
+    "what": "You gain 1 life from Swords (41), and you are offered to put Ingris into the command zone from exile.",
+    "rule": "903.9a, 608.2h"
+   },
+   {
+    "what": "The last attack deals 2 to Opp (31), with no trigger from Ingris; Cara stays at 36.",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-052",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Inti, Seneschal of the Sun, Lab Bear, 2 Forests; hand: one Mountain; library from the top: Explore, then Forests. Opp: Lab Elf.",
+  "play": [
+   "Attack Opp with Inti and Lab Bear. Resolve Inti's attack trigger and discard the Mountain.",
+   "Two triggers follow: the counter one targets Lab Bear; put the exile one on the stack on top. Resolve both.",
+   "During combat try to cast the exiled Explore.",
+   "Opp blocks Lab Bear with Lab Elf; Lab Bear assigns 1 to it and 2 to Opp.",
+   "In the postcombat main phase cast Explore from exile with 2 Forests."
+  ],
+  "expect": [
+   {
+    "what": "Attacking with two creatures triggers Inti once, and no target is asked for until you have discarded.",
+    "rule": "508.3d, 603.12"
+   },
+   {
+    "what": "The one discard gives two separate triggers, which you order; the counter one can only target an attacking creature.",
+    "rule": "603.3b, 603.12"
+   },
+   {
+    "what": "Lab Bear is 3/3 with trample; Opp takes 2 from Inti and 2 from Lab Bear and is at 36; Lab Elf dies.",
+    "rule": "702.19b, 510.2"
+   },
+   {
+    "what": "Explore is exiled face up, and casting it during combat is refused: it keeps a sorcery's timing.",
+    "rule": "307.1, 601.3"
+   },
+   {
+    "what": "In the postcombat main phase Explore may be cast from exile by paying {1}{G}; you draw one card and Explore goes to your graveyard.",
+    "rule": "601.2h, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R2-053",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Fynn, the Fangbearer, Lab Bear, 8 Forests; hand: Craterhoof Behemoth. Opp: Lab Dragon, no poison counters.",
+  "play": [
+   "Cast Craterhoof Behemoth with 8 Forests; let its enter trigger resolve.",
+   "Attack Opp with Fynn, Lab Bear and Craterhoof Behemoth. Opp blocks Fynn with Lab Dragon.",
+   "Fynn assigns 1 damage to Lab Dragon and 3 to Opp. Let Fynn's trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "X is 3, Craterhoof included: Fynn 4/6, Lab Bear 5/5, Craterhoof 8/8, all with trample; Craterhoof has haste and may attack.",
+    "rule": "608.2h, 702.10b"
+   },
+   {
+    "what": "With deathtouch and trample 1 damage to Lab Dragon is lethal, so Fynn may assign 3 to Opp.",
+    "rule": "702.2c, 702.19b"
+   },
+   {
+    "what": "Opp takes 3 + 5 + 8 = 16 and is at 24.",
+    "rule": "510.2"
+   },
+   {
+    "what": "Opp gets exactly two poison counters: one trigger, for Fynn alone; Lab Bear and Craterhoof have no deathtouch, and the amount of damage does not matter.",
+    "rule": "603.2, 122.1f"
+   },
+   {
+    "what": "Lab Dragon dies from the 1 damage; Fynn has taken 5 with toughness 6 and survives.",
+    "rule": "702.2b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-054",
+  "status": "ok",
+  "setup": "2 seats, 40 life each, your main phase 1. You: Temur Ascendancy, 5 Mountains; hand: Goldspan Dragon, Tamiyo's Safekeeping. Opp has no creatures.",
+  "play": [
+   "Cast Goldspan Dragon with 5 Mountains; on Temur Ascendancy's trigger draw.",
+   "Attack Opp with Goldspan Dragon this turn; let its trigger make a Treasure.",
+   "Still in the declare attackers step tap and sacrifice the Treasure for {G}{G} and cast Tamiyo's Safekeeping on Goldspan Dragon. Let everything resolve; damage; move on to the postcombat main phase."
+  ],
+  "expect": [
+   {
+    "what": "Goldspan Dragon enters with power 4: Temur Ascendancy triggers and you may draw one card.",
+    "rule": "603.6a"
+   },
+   {
+    "what": "It attacks the turn it came in, and attacking makes one Treasure.",
+    "rule": "702.10b, 508.3a"
+   },
+   {
+    "what": "The Treasure can be used for two mana of one color, here {G}{G}; {G} pays for the spell and the other {G} is lost when the step ends.",
+    "rule": "605.3b, 106.4, 500.5"
+   },
+   {
+    "what": "Being targeted by your own spell triggers Goldspan Dragon again; that trigger resolves before Tamiyo's Safekeeping, so a second Treasure is there while the spell is still on the stack.",
+    "rule": "603.3, 115.1"
+   },
+   {
+    "what": "End: one Treasure left, Opp at 36, you at 42, Goldspan Dragon hexproof and indestructible until end of turn.",
+    "rule": "510.2, 119.3"
+   }
+  ]
+ },
+ {
+  "id": "R2-055",
+  "status": "ok",
+  "setup": "2 seats. Start in YOUR UPKEEP, before the Mirri's Guile trigger. You: Mirri's Guile, 5 Forests, 2 Mountains; empty hand; library from the top: Explore, Etali, Forest, then Forests. Opp's library from the top: Forest, Wood Elves, then Forests.",
+  "play": [
+   "Upkeep: Mirri's Guile's trigger: yes; put back, from the top, Etali, Forest, Explore.",
+   "Draw step: draw. Main phase: cast Etali with 7 lands; its enter trigger resolves.",
+   "While it resolves cast Wood Elves first and then Explore, both free.",
+   "Let Explore resolve, then Wood Elves; on its trigger find a Forest."
+  ],
+  "expect": [
+   {
+    "what": "You see three cards and put them back in the order you choose without drawing; the draw step then gives you Etali.",
+    "rule": "603.2b, 504.1"
+   },
+   {
+    "what": "Etali's trigger: you exile Forest and Explore, stopping at Explore; Opp exiles Forest and Wood Elves, stopping there.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "You, not Opp, may cast any of the two nonland cards during the resolution, with no mana and Explore ignoring sorcery timing; the two Forests cannot be played and stay in exile.",
+    "rule": "608.2g, 118.9"
+   },
+   {
+    "what": "The last one cast resolves first: Explore draws you one card and goes to your graveyard, then Wood Elves enters under your control though Opp owns it.",
+    "rule": "608.2g, 608.3a, 405.5"
+   },
+   {
+    "what": "Wood Elves's trigger is yours: it searches your library and the Forest enters untapped on your side.",
+    "rule": "603.3a, 110.2a"
+   }
+  ]
+ }
+]

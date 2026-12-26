@@ -1,0 +1,956 @@
+[
+ {
+  "id": "R2-111",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Marisi, Breaker of the Coil in the command zone (never cast yet), Lab Bear, Lab Relic, 5 Forest, 1 Mountain, 1 Plains; hand Flawless Maneuver, Heroic Intervention, Llanowar Elves. Opp: 1 Swamp, 2 Mountain, 3 Forest; hand Terminate, Beast Within, Lightning Bolt.",
+  "play": [
+   "You cast Marisi from the command zone with Mountain, Plains and 2 Forest; it resolves.",
+   "Opp casts Terminate (Swamp, Mountain) on Lab Bear. In response you cast Flawless Maneuver for no mana. Both resolve, Maneuver first.",
+   "Opp casts Beast Within (3 Forest) on Lab Relic. In response you cast Heroic Intervention (2 Forest). Both leave the stack, Intervention first.",
+   "You cast Llanowar Elves (last Forest); it resolves.",
+   "Opp tries to aim Lightning Bolt (Mountain) at Lab Bear, then casts it on Llanowar Elves instead. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "While you control Marisi, Flawless Maneuver may be cast for no mana: no land is tapped for it and 3 Forests are still untapped afterwards.",
+    "rule": "118.9, 601.2f"
+   },
+   {
+    "what": "Terminate still has a legal target when it resolves (Maneuver gives no hexproof), but Lab Bear is not destroyed and stays on the battlefield.",
+    "rule": "702.12b, 608.2b"
+   },
+   {
+    "what": "Lab Relic is not a creature, so Maneuver did nothing for it; Heroic Intervention does cover it. Beast Within finds its only target illegal and does not resolve: Lab Relic stays and nobody gets a 3/3 Beast.",
+    "rule": "702.11b, 608.2b"
+   },
+   {
+    "what": "Aiming Lightning Bolt at Lab Bear (or Marisi or Lab Relic) is refused: they have hexproof this turn.",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "Llanowar Elves came after both spells resolved, so it has neither hexproof nor indestructible: the Bolt on it is legal and it dies.",
+    "rule": "611.2c, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-112",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Ohran Frostfang (2/6), Lab Bear, Lab Elf, Sword of the Animist (unattached), 3 Plains, 2 Forest; hand Flawless Maneuver. Your commander Marisi is in the command zone, so you control no commander. Library: Forests. Opp: Lab Dragon (5/5), Lab Bear, both untapped.",
+  "play": [
+   "You equip Sword of the Animist to your Lab Bear (2 Forest).",
+   "You attack Opp with Ohran Frostfang, Lab Bear and Lab Elf. The Sword trigger resolves: you do search and take a Forest.",
+   "Opp blocks your Lab Bear with Lab Dragon and your Lab Elf with Opp's Lab Bear. Frostfang is unblocked.",
+   "In the declare blockers step you cast Flawless Maneuver paying its mana cost (3 Plains). It resolves. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Flawless Maneuver is not offered for free, since you control no commander (Marisi is in the command zone): it costs {2}{W}.",
+    "rule": "118.9, 601.2f"
+   },
+   {
+    "what": "The Sword trigger is optional; the Forest found enters tapped, so you then control 6 lands.",
+    "rule": "508.3a, 603.2"
+   },
+   {
+    "what": "Lab Bear (3/3 with the Sword) deals 3 to Lab Dragon and Lab Elf deals 1 to Opp's Lab Bear; both of Opp's creatures die, because attacking creatures you control have deathtouch.",
+    "rule": "702.2b, 704.5h"
+   },
+   {
+    "what": "Your Lab Bear takes 5 and your Lab Elf takes 2, and both survive as indestructible creatures.",
+    "rule": "702.12b"
+   },
+   {
+    "what": "Opp goes to 38 (Frostfang's 2) and you draw exactly 1 card: only Frostfang dealt combat damage to a player.",
+    "rule": "510.1b, 603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-113",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Avatar Kyoshi, Earthbender (6/6), Skullclamp (unattached), Yavimaya, Cradle of Growth (your only land), empty hand, library of Forests. Opp: 1 Swamp, 1 Mountain; hand Terminate. Command zone irrelevant.",
+  "play": [
+   "You tap Yavimaya for {G} and equip Skullclamp to Avatar Kyoshi.",
+   "You go to combat. Kyoshi's trigger targets Yavimaya and resolves. You attack with nothing.",
+   "In main phase 2 you tap Yavimaya for {G} and equip Skullclamp to Yavimaya.",
+   "Opp tries to aim Terminate at Avatar Kyoshi, then casts it (Swamp for {B}, Mountain for {R}) on Yavimaya. It resolves; your triggers resolve in either order."
+  ],
+  "expect": [
+   {
+    "what": "Yavimaya is itself a Forest and taps for {G}; Opp's Swamp and Mountain are Forests too, yet still make {B} and {R}, so Terminate can be paid.",
+    "rule": "305.6, 305.7, 613.1d"
+   },
+   {
+    "what": "With Skullclamp on, Kyoshi is 7/5 in main phase 1.",
+    "rule": "613.4c"
+   },
+   {
+    "what": "The trigger makes Yavimaya a 0/0 land creature with eight +1/+1 counters and untaps it; with Skullclamp it is 9/7, and it is still a legendary land that taps for {G}.",
+    "rule": "701.66a, 205.1b, 613.4b, 613.4c"
+   },
+   {
+    "what": "Terminate can't target Kyoshi during your turn; it can target Yavimaya, a creature without hexproof.",
+    "rule": "702.11b"
+   },
+   {
+    "what": "When Yavimaya dies two triggers go on the stack: Skullclamp draws you 2 cards, and Yavimaya returns to the battlefield tapped under your control.",
+    "rule": "603.10a, 603.7, 701.66a"
+   },
+   {
+    "what": "The returned Yavimaya is a new object: just a land, no counters, not a creature. Skullclamp stays on the battlefield attached to nothing.",
+    "rule": "400.7, 122.2, 704.5n"
+   }
+  ]
+ },
+ {
+  "id": "R2-114",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Wargling (2/2), Priest of Titania, 2 Lab Elf, 8 Forest, nothing summoning sick; hand Finale of Devastation. Library: Nightpack Ambusher, the rest Forests. Graveyard empty. Opp: Lab Elf (tapped), Lab Bear (untapped).",
+  "play": [
+   "You tap Priest of Titania for mana and all 8 Forests, and cast Finale of Devastation with X = 10. It resolves: you search the library and find Nightpack Ambusher.",
+   "You attack Opp with Wargling and Nightpack Ambusher. Wargling's trigger resolves.",
+   "Opp blocks Nightpack Ambusher with Lab Bear. You assign 2 to Lab Bear and the rest to Opp. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Priest of Titania makes 4 green mana: it counts itself, your two Lab Elves and Opp's Lab Elf. With 8 Forests that is exactly the 12 mana for X = 10.",
+    "rule": "605.1a, 601.2f"
+   },
+   {
+    "what": "Ambusher enters first and is then included in the bonus: it is 14/14 with haste; Wargling is 13/13 (2/2, +1/+1 from Ambusher, +10/+10).",
+    "rule": "608.2c, 611.2c, 613.4c"
+   },
+   {
+    "what": "Ambusher may attack in the turn it entered.",
+    "rule": "702.10b, 508.1a"
+   },
+   {
+    "what": "Wargling's trigger happens (you control a creature with power 4 or more as it attacks): Wargling becomes 14/13 and your creatures, Ambusher included, have trample.",
+    "rule": "603.2, 611.2c"
+   },
+   {
+    "what": "Ambusher needs to assign only 2 to Lab Bear and 12 to Opp; with Wargling's 14 Opp goes from 40 to 14, and Lab Bear dies.",
+    "rule": "702.19b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-115",
+  "status": "ok",
+  "setup": "4 seats, your main phase 1, all at 40. You: Nalfeshnee, Sunbird's Invocation, 2 Mountain, 2 Forest; hand Bloodbraid Elf. Averna is not on the battlefield. Library from the top: Forest, Sakura-Tribe Elder, Forest, Lightning Bolt, Forest, Forest, then Forests. No blockers at Opp.",
+  "play": [
+   "You cast Bloodbraid Elf from hand with the 4 lands. You put Sunbird's Invocation's trigger on the stack first and cascade on top.",
+   "Cascade resolves: you cast Sakura-Tribe Elder from exile. Nalfeshnee's trigger resolves, then the copy, then the Elder card.",
+   "Sunbird's Invocation's trigger resolves: you cast Lightning Bolt from among the revealed cards on Opp. The Bolt resolves, then Bloodbraid Elf resolves.",
+   "You attack Opp with only the Sakura-Tribe Elder token (try to add the Elder card: refused). No block. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Casting Bloodbraid Elf makes two triggers, cascade and Sunbird's Invocation; you choose their order.",
+    "rule": "603.3b, 702.85a"
+   },
+   {
+    "what": "Sakura-Tribe Elder is cast from exile, so Nalfeshnee copies it: you end up with the card and a token copy. It was not cast from your hand, so Sunbird's Invocation does not trigger again.",
+    "rule": "707.10, 608.3f, 603.2"
+   },
+   {
+    "what": "Sunbird's Invocation reveals 4 cards (Forest, Lightning Bolt, Forest, Forest). Lightning Bolt is cast free from the library, not from exile: Nalfeshnee does not copy it and Opp takes 3 once.",
+    "rule": "202.3, 603.2"
+   },
+   {
+    "what": "The token has haste and may attack; the Elder card has no haste and may not.",
+    "rule": "702.10b, 302.6"
+   },
+   {
+    "what": "Opp is at 36 after the Bolt (3) and the token (1).",
+    "rule": "120.3a"
+   },
+   {
+    "what": "At the beginning of the end step the token is sacrificed; the Elder card and Bloodbraid Elf stay.",
+    "rule": "603.2b, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R2-116",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1, all at 40. You: Henzie \"Toolbox\" Torre in the command zone, never cast this game; 1 Swamp, 1 Mountain, 6 Forest; hand Kogla, the Titan Ape; library Forests. Opp: Lab Dragon (5/5), Lab Relic. Cara: Lab Bear.",
+  "play": [
+   "You cast Henzie from the command zone (Swamp, Mountain, Forest); it resolves.",
+   "You cast Kogla for its blitz cost with the 5 Forests left. It resolves; its enters trigger targets Opp's Lab Dragon and resolves.",
+   "You attack Opp with Kogla. The attack trigger targets Lab Relic and resolves. No blocks (Opp has no creature).",
+   "Go to the end step and let the triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Kogla has mana value 6 and so has blitz. Its blitz cost, {3}{G}{G}{G}, is 1 less because you have cast your commander from the command zone once: {2}{G}{G}{G}, which 5 Forests pay. Its normal cost (6) can't be paid.",
+    "rule": "702.152a, 118.7a, 118.9d, 903.8"
+   },
+   {
+    "what": "Kogla and Lab Dragon fight: the Dragon takes 7 and dies; Kogla takes 5 and survives with toughness 6.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "Kogla may attack this turn (haste from blitz), and destroys Lab Relic. Only an artifact or enchantment of Opp, the player it attacks, may be chosen.",
+    "rule": "702.152a, 702.10b, 508.5"
+   },
+   {
+    "what": "Opp goes to 33.",
+    "rule": "510.1b"
+   },
+   {
+    "what": "At the beginning of the end step Kogla is sacrificed, and that makes you draw 1 card.",
+    "rule": "702.152a, 603.6c"
+   }
+  ]
+ },
+ {
+  "id": "R2-117",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1, all at 40, no poison. You: Lab Bear, Lab Elf, 5 Forest; hand Triumph of the Hordes, Tamiyo's Safekeeping. Opp: Lab Dragon (5/5, untapped). Cara: nothing.",
+  "play": [
+   "You cast Triumph of the Hordes (4 Forest); it resolves. You attack Opp with Lab Bear and Lab Elf.",
+   "Opp blocks Lab Bear with Lab Dragon. In the declare blockers step you cast Tamiyo's Safekeeping (Forest) on Lab Bear; it resolves.",
+   "Combat damage: all 3 of Lab Bear's damage goes to Lab Dragon. Then end the turn and look at the board in Opp's upkeep."
+  ],
+  "expect": [
+   {
+    "what": "Lab Elf (2/2 with infect) gives Opp 2 poison counters; Opp stays at 40 life.",
+    "rule": "702.90b, 120.3b"
+   },
+   {
+    "what": "Lab Bear (3/3 with infect) puts three -1/-1 counters on Lab Dragon, which survives as a 2/2.",
+    "rule": "702.90c, 120.3d, 613.4c"
+   },
+   {
+    "what": "Safekeeping gives you 2 life: you are at 42.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Lab Bear takes 5 damage and is not destroyed.",
+    "rule": "702.12b"
+   },
+   {
+    "what": "In cleanup the damage goes away at the same time as the +1/+1 and indestructible: Lab Bear survives the end of the turn and is a plain 2/2.",
+    "rule": "514.2"
+   },
+   {
+    "what": "The counters stay: Lab Dragon is still 2/2 in the next turn, and Opp still has 2 poison.",
+    "rule": "122.1a, 514.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-118",
+  "status": "ok",
+  "setup": "4 seats, your main phase 1, all at 40. You: Reyhan, Last of the Abzan with three +1/+1 counters (3/3, not a commander here), Lab Dragon (5/5), 4 Swamp, 4 Forest; Daring Fiendbonder in the graveyard; hand Collective Resistance, Toxic Deluge. Opp: Lab Relic, 1 Plains; hand Swords to Plowshares.",
+  "play": [
+   "You activate Daring Fiendbonder in the graveyard (2 Swamp) targeting Reyhan; it resolves.",
+   "Opp casts Swords to Plowshares on Reyhan. In response you cast Collective Resistance (3 Forest) choosing two modes: destroy Lab Relic, and protect Reyhan. Both leave the stack, yours first.",
+   "You cast Toxic Deluge with X = 3 (Swamp, Swamp, Forest and 3 life). It resolves.",
+   "Reyhan's trigger targets your Lab Dragon; you choose to put the counters."
+  ],
+  "expect": [
+   {
+    "what": "Fiendbonder is exiled as a cost from the graveyard, and Reyhan has an indestructible counter as well as three +1/+1 counters.",
+    "rule": "113.6j, 122.1b"
+   },
+   {
+    "what": "Two modes of Collective Resistance cost {1}{G}{G}. Lab Relic is destroyed and Reyhan gains hexproof.",
+    "rule": "702.120a, 601.2f"
+   },
+   {
+    "what": "Swords to Plowshares does not resolve, its target being illegal: Reyhan stays and you gain no life.",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "You pay 3 life for Toxic Deluge (37). Reyhan is 0/0 and goes to the graveyard although indestructible.",
+    "rule": "704.5f, 702.12b"
+   },
+   {
+    "what": "Reyhan sees its own death: you may put three +1/+1 counters, and no indestructible counter, on the target. Lab Dragon is then 5/5 this turn (5, minus 3, plus 3).",
+    "rule": "603.10a, 122.2, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R2-119",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40, command zones empty. You: Kaalia of the Vast (2/2, not summoning sick); hand Gisela, the Broken Blade and Adeline, Resplendent Cathar. Opp: 1 Mountain, no creatures; hand Lightning Bolt.",
+  "play": [
+   "You attack Opp with Kaalia. With her trigger on the stack Opp casts Lightning Bolt on Kaalia; it resolves.",
+   "Kaalia's trigger resolves: you put Gisela onto the battlefield. No blocks. Finish combat and go through your end step."
+  ],
+  "expect": [
+   {
+    "what": "Kaalia dies to the Bolt, but the trigger still resolves and still lets you put a creature in.",
+    "rule": "113.7a, 608.2h"
+   },
+   {
+    "what": "Gisela (an Angel) may be chosen; Adeline (a Human Knight) may not.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Gisela enters tapped and attacking Opp, though she was never declared as an attacker.",
+    "rule": "508.4, 508.3a"
+   },
+   {
+    "what": "Gisela deals 4 once, in the first-strike damage step: Opp 36, you 44. She deals nothing in the regular step.",
+    "rule": "702.7b, 702.15b, 510.4"
+   },
+   {
+    "what": "At your end step nothing melds, as you have no Bruna: Gisela stays on the battlefield.",
+    "rule": "603.4, 701.42"
+   }
+  ]
+ },
+ {
+  "id": "R2-120",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Adeline, Resplendent Cathar, Lab Bear, Yavimaya, Cradle of Growth, 3 Plains, 4 Island; hand Dollmaker's Shop // Porcelain Gallery. Opp: 1 Mountain, no creatures; hand Nature's Claim.",
+  "play": [
+   "You cast the Dollmaker's Shop half (Plains, Island); it resolves. You unlock Porcelain Gallery (2 Plains for {W}{W}; Yavimaya and 3 Island for the rest).",
+   "You attack Opp with Adeline and Lab Bear. Both attack triggers resolve; the Human attacks Opp.",
+   "Still in the declare attackers step, Opp taps the Mountain for {G} and casts Nature's Claim on the Room. It resolves. No blocks. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Unlocking Porcelain Gallery costs {4}{W}{W}, uses no stack, and can be done the turn the Room came down. Adeline and Lab Bear are then 2/2 each (2 creatures).",
+    "rule": "116.2m, 709.5e, 613.4b"
+   },
+   {
+    "what": "Dollmaker's Shop triggers once (one player attacked by non-Toy creatures) and makes one 1/1 Toy that is not attacking; Adeline makes one Human, tapped and attacking Opp.",
+    "rule": "603.2c, 508.3d, 508.4"
+   },
+   {
+    "what": "With both tokens there are 4 creatures, so Adeline, Lab Bear, Human and Toy are all 4/4: the Gallery's setting comes after Adeline's own definition of her power.",
+    "rule": "613.4a, 613.4b, 604.3"
+   },
+   {
+    "what": "Opp's Mountain is a Forest because of your Yavimaya, so it can pay {G} for Nature's Claim. The whole Room is destroyed and you, its controller, gain 4 life (44).",
+    "rule": "305.6, 613.1d, 709.5"
+   },
+   {
+    "what": "After that Adeline is 4/4, Lab Bear 2/2, Human 1/1: Opp takes 7 and is at 33.",
+    "rule": "604.2, 613.4a, 510.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-121",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Anzrag, the Quake-Mole (8/4) and Ojer Kaslem, Deepest Growth (6/5, trample), neither summoning sick. Library from the top: Forest, Llanowar Elves, Island, Forest, Forest, Forest, then only Forests. Opp: one Lab Bear.",
+  "play": [
+   "You attack Opp with Anzrag and Ojer Kaslem. Opp blocks Anzrag with Lab Bear. Anzrag's trigger resolves. Combat damage.",
+   "Kaslem's trigger resolves: you put Llanowar Elves and Island onto the battlefield.",
+   "In the additional combat phase you attack Opp again with Anzrag and Kaslem (try to add Llanowar Elves: refused). No blocks. Combat damage.",
+   "Kaslem's trigger resolves: you put one Forest onto the battlefield."
+  ],
+  "expect": [
+   {
+    "what": "Anzrag becoming blocked untaps Anzrag and Kaslem before damage; both stay attacking and deal their damage as usual.",
+    "rule": "506.4b, 509.1h"
+   },
+   {
+    "what": "In the first combat Kaslem deals 6 (Opp 34), and Lab Bear dies.",
+    "rule": "510.1b, 704.5g"
+   },
+   {
+    "what": "The trigger reveals 6 cards, and you may put one creature card and one land card from them onto the battlefield, both of them; the other 4 go to the bottom.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "A second combat phase follows straight after the first, with no main phase between. Anzrag and Kaslem can attack again; Llanowar Elves can't, having entered this turn.",
+    "rule": "500.8, 302.6"
+   },
+   {
+    "what": "Anzrag is not blocked the second time, so it gives no third combat. Opp takes 14 and is at 20.",
+    "rule": "603.2e, 510.1b"
+   },
+   {
+    "what": "The second reveal is again 6 cards, all Forests: only one of them may enter.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-122",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40, no land played yet this turn. You: Captain Kirk, Boldly Going, Shuttlecraft Galileo with 3 charge counters, Lab Bear, Lab Elf, nothing summoning sick, empty hand; library Forests and one Island. Opp: Lab Bear (untapped).",
+  "play": [
+   "You activate station of Galileo tapping your Lab Bear; it resolves. You activate station again tapping Lab Elf; it resolves.",
+   "You attack Opp with Captain Kirk and Galileo. Kirk's trigger: search the library, take Island. Galileo's trigger targets Kirk and Galileo. Both resolve.",
+   "Opp tries to block Kirk or Galileo with Lab Bear. Combat damage.",
+   "In main phase 2 you play Island; the landfall trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The first station gives 2 counters (5 in all): Galileo is still not a creature and can't attack. The second gives 1 (6 in all).",
+    "rule": "702.184a, 702.184b"
+   },
+   {
+    "what": "At 6 counters Galileo is an artifact creature, 3/3 with flying, and Kirk makes it 6/6.",
+    "rule": "702.184b, 613.4b, 613.4c"
+   },
+   {
+    "what": "Galileo was on the battlefield since before this turn, so it can attack although it only just became a creature.",
+    "rule": "302.6"
+   },
+   {
+    "what": "Kirk's search puts Island into your hand, not onto the battlefield, so landfall does not trigger then.",
+    "rule": "603.2g, 701.23a"
+   },
+   {
+    "what": "Kirk has flying, so Lab Bear can block neither attacker. Opp takes 3 + 6 = 9 and is at 31.",
+    "rule": "702.9b, 509.1b"
+   },
+   {
+    "what": "Kirk does not tap to attack. Playing the Island makes one 1/1 red Officer.",
+    "rule": "702.20b, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R2-123",
+  "status": "ok",
+  "setup": "4 seats, your main phase 1, all at 40, you cast no spell this turn. You: Voja, Jaws of the Conclave (6/6 with the Ambusher), Nightpack Ambusher (4/4), Doubling Season, one Lab Elf; library Forests. Opp: Lab Bear.",
+  "play": [
+   "You attack Opp with Voja only. Voja's trigger resolves.",
+   "Opp blocks Voja with Lab Bear. You assign 2 to Lab Bear and the rest to Opp. Combat damage.",
+   "Go to your end step without casting anything; Ambusher's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "X is 1 (one Elf), and Doubling Season makes it 2 +1/+1 counters on each creature you control: Voja 8/8, Nightpack Ambusher 6/6, Lab Elf 3/3.",
+    "rule": "614.1a, 614.16, 613.4c"
+   },
+   {
+    "what": "You draw 2 cards, for Voja and Nightpack Ambusher, both Wolves; Doubling Season does not touch the draw.",
+    "rule": "608.2h, 614.16"
+   },
+   {
+    "what": "Voja did not tap to attack. 2 damage is enough for Lab Bear, 6 tramples over: Opp is at 34.",
+    "rule": "702.20b, 702.19b"
+   },
+   {
+    "what": "At your end step Ambusher triggers, no spell having been cast by you, and Doubling Season gives two Wolf tokens, not one.",
+    "rule": "603.4, 614.16"
+   },
+   {
+    "what": "Each token is 3/3 with Ambusher's bonus and has no counters.",
+    "rule": "613.4c, 611.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-124",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Skittering Precursor (3/3), Omarthis, Ghostfire Initiate with two +1/+1 counters (2/2), Scythecat Cub, Evolving Wilds, nothing summoning sick; library only Forests. Opp: Lab Dragon (5/5), Lab Bear.",
+  "play": [
+   "You sacrifice Evolving Wilds for its ability. The Precursor's trigger resolves, then the Wilds ability: a Forest enters tapped.",
+   "The Cub's landfall trigger targets Skittering Precursor and resolves. Omarthis's trigger resolves: you do put the counter.",
+   "You attack Opp with Precursor and Omarthis. Opp blocks Omarthis with Lab Dragon and tries to block Precursor with Lab Bear alone (refused, so it does not block). Combat damage.",
+   "Omarthis's death trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Sacrificing Evolving Wilds, a nontoken permanent, gives you one 0/1 Eldrazi Spawn, before the Forest is found.",
+    "rule": "603.2, 601.2h, 602.2b"
+   },
+   {
+    "what": "Precursor is colorless (devoid) in spite of its red mana cost, so the counter put on it triggers Omarthis: Precursor is 4/4 and Omarthis has 3 counters (3/3).",
+    "rule": "702.114a, 603.2"
+   },
+   {
+    "what": "Lab Bear alone can't block Precursor (menace). Opp takes 4 and is at 36.",
+    "rule": "702.111b, 510.1b"
+   },
+   {
+    "what": "Omarthis died in combat, which is no sacrifice: no second Spawn.",
+    "rule": "701.21a, 603.2"
+   },
+   {
+    "what": "Omarthis had 3 counters as it died, so you manifest the top 3 cards one at a time: three face-down 2/2 creatures.",
+    "rule": "603.10a, 608.2h, 701.40a, 701.40e"
+   }
+  ]
+ },
+ {
+  "id": "R2-125",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1, all at 40. You: Errant and Giada (2/3, flying), Lab Elf, 6 Plains; hand Invasion of Gobakhan. Library from the top: Archon of Sun's Grace, then Forests. Opp: Lab Bear, 3 Mountain; hand Lightning Bolt, Mountain. Cara: Lab Dragon.",
+  "play": [
+   "You cast Invasion of Gobakhan (2 Plains), choosing Opp as protector. Its trigger targets Opp: you exile Lightning Bolt.",
+   "You attack the Invasion with Errant and Giada and Lab Elf. Opp does not block. Combat damage.",
+   "The Invasion's trigger resolves: you cast it transformed; Lightshield Array resolves.",
+   "In main phase 2 you cast Archon of Sun's Grace from the top of your library (4 Plains); it resolves. Then Opp casts the exiled Lightning Bolt on you with 3 Mountain.",
+   "Go to your end step; Array's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Invasion enters with 3 defense counters. You, its controller, may attack it; only Opp, its protector, may block there, so Cara's Lab Dragon can't.",
+    "rule": "310.4b, 310.9b, 310.9c"
+   },
+   {
+    "what": "Only the Lightning Bolt can be taken from Opp's hand, not the Mountain. Opp may cast it from exile at a cost of {2}{R}: you go to 37.",
+    "rule": "601.2f, 608.2c"
+   },
+   {
+    "what": "Damage 2 + 1 removes the last 3 defense counters; no player loses life. You exile the Invasion and may cast Lightshield Array free.",
+    "rule": "310.6, 310.12b"
+   },
+   {
+    "what": "Archon of Sun's Grace may be cast from the library's top, as it has flying, at its normal cost.",
+    "rule": "601.3, 601.2f"
+   },
+   {
+    "what": "At your end step Errant and Giada (3/4) and Lab Elf (2/2) get a +1/+1 counter each, though they attacked before Array existed. The Archon did not attack and gets none.",
+    "rule": "608.2h, 603.2b"
+   }
+  ]
+ },
+ {
+  "id": "R2-126",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Raph & Mikey, Troublemakers (7/7), 4 Forest; hand Michelangelo, Improviser and one Forest. Library from the top: Forest, Sol Ring, Llanowar Elves, then Forests. Opp: no creatures.",
+  "play": [
+   "You attack Opp with Raph & Mikey. The trigger resolves: Llanowar Elves enters attacking Opp.",
+   "No blocks. In the declare blockers step you cast Michelangelo for its sneak cost: 4 Forests, returning Raph & Mikey to your hand. It resolves.",
+   "Combat damage. Michelangelo's trigger resolves: you put Raph & Mikey and the Forest from your hand onto the battlefield."
+  ],
+  "expect": [
+   {
+    "what": "The trigger reveals Forest, Sol Ring and Llanowar Elves. The Elves enter tapped and attacking; the other two go to the bottom.",
+    "rule": "508.4, 608.2c"
+   },
+   {
+    "what": "Michelangelo may be cast in the declare blockers step for {2}{G}{G} plus returning an unblocked attacker; Raph & Mikey is back in hand before Michelangelo resolves.",
+    "rule": "702.190a, 601.2h"
+   },
+   {
+    "what": "Michelangelo enters tapped and attacking Opp, unblocked, and deals damage this combat.",
+    "rule": "702.190b, 508.4d"
+   },
+   {
+    "what": "Opp takes 4 + 1 = 5 and is at 35; Raph & Mikey left combat and deals nothing.",
+    "rule": "506.4, 510.1b"
+   },
+   {
+    "what": "Michelangelo's trigger lets you put both a creature card and a land card: Raph & Mikey and the Forest enter, neither being cast nor played.",
+    "rule": "608.2c, 116.2a"
+   },
+   {
+    "what": "Raph & Mikey enters untapped and not attacking, so its attack trigger does not happen again.",
+    "rule": "110.5b, 508.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-127",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40, no lands in play on your side. You: Chandra, Spark Hunter (loyalty 4), Colossal Plow, Skullclamp (unattached), Sram, Senior Edificer (2/2 Dwarf), nothing summoning sick; hand Armed and Armored, Swords to Plowshares. Opp: Lab Bear (tapped).",
+  "play": [
+   "You use Chandra's 0 ability: a Vehicle token is made.",
+   "At the beginning of combat Chandra's trigger targets Colossal Plow and resolves. You attack Opp with Plow and Sram. Plow's trigger resolves.",
+   "In the declare attackers step you cast Armed and Armored with {W}{W} of that mana. You choose Sram and attach Skullclamp. Combat damage.",
+   "In main phase 2 you cast Swords to Plowshares with the last {W} on Opp's Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "Plow attacks without being crewed: Chandra's trigger made it an artifact creature, with its own 6/3.",
+    "rule": "205.1b, 508.1a, 301.7"
+   },
+   {
+    "what": "Plow's trigger gives {W}{W}{W} and 3 life: you are at 43.",
+    "rule": "508.3a, 106.4"
+   },
+   {
+    "what": "Armed and Armored makes the 3/2 Vehicle token an artifact creature too, but it is not attacking. Skullclamp moves onto Sram with no equip cost: Sram is 3/1.",
+    "rule": "611.2c, 701.3a, 613.4c"
+   },
+   {
+    "what": "Opp takes 6 + 3 = 9 and is at 31.",
+    "rule": "510.1a, 510.1b"
+   },
+   {
+    "what": "The unspent {W} is still there in main phase 2 and pays for Swords to Plowshares: Lab Bear is exiled and Opp gains 2 (33).",
+    "rule": "500.5, 106.4"
+   },
+   {
+    "what": "Chandra still has loyalty 4 after the 0 ability.",
+    "rule": "606.4"
+   }
+  ]
+ },
+ {
+  "id": "R2-128",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Twinflame Tyrant (3/5 flying), The Rise of Sozin already on its back face as Fire Lord Sozin (5/5), 3 Mountain, nothing summoning sick; hand Lightning Bolt. Opp: Lab Bear (untapped); graveyard Bloodbraid Elf, Llanowar Elves.",
+  "play": [
+   "You attack Opp with Fire Lord Sozin and Twinflame Tyrant. The firebending trigger resolves.",
+   "Opp tries to block Sozin with Lab Bear (refused); no blocks. Combat damage.",
+   "Sozin's damage trigger resolves: you pay X = 5 with {R}{R}{R} from firebending and 2 Mountains. The new trigger targets Bloodbraid Elf and Llanowar Elves; it resolves.",
+   "In main phase 2 you cast Lightning Bolt (last Mountain) on Opp."
+  ],
+  "expect": [
+   {
+    "what": "Lab Bear alone can't block Sozin (menace) nor the flying Tyrant.",
+    "rule": "702.111b, 702.9b"
+   },
+   {
+    "what": "Damage from both creatures is doubled: 10 + 6 = 16, so Opp is at 24.",
+    "rule": "614.1a, 510.2"
+   },
+   {
+    "what": "The {R}{R}{R} made when attacking is still there in the combat damage step and can pay for X.",
+    "rule": "702.189a, 500.5"
+   },
+   {
+    "what": "The cards are chosen only after X is paid, as targets of a second ability: total mana value 5 or less, so 4 + 1 is allowed.",
+    "rule": "603.12, 202.3"
+   },
+   {
+    "what": "Both creatures enter under your control; Bloodbraid Elf was not cast, so there is no cascade.",
+    "rule": "110.2a, 702.85a"
+   },
+   {
+    "what": "Lightning Bolt deals 6 to Opp, who is at 18.",
+    "rule": "614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-129",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Planet Killer (9/9), Captain Kirk, Boldly Going (3/4), Mutavault, 1 Plains, nothing summoning sick; library Forests and one Island. Opp: Mutavault, 3 Mountain, no creatures.",
+  "play": [
+   "You animate your Mutavault with the Plains; it resolves. You go to combat and try to attack with only Kirk and Mutavault (refused), then attack Opp with Planet Killer, Kirk and Mutavault.",
+   "Kirk's trigger resolves: search the library, take Island.",
+   "Before blocks Opp animates its Mutavault with a Mountain, and then blocks Kirk with it. Combat damage. Planet Killer's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Planet Killer must attack if able: a declaration of attackers without it is refused.",
+    "rule": "508.1d"
+   },
+   {
+    "what": "Your animated Mutavault is 2/2, not 5/5. It has every creature type, but Spacecraft is an artifact type.",
+    "rule": "205.3g, 205.3m, 613.4b"
+   },
+   {
+    "what": "Planet Killer is a Construct and gets nothing from Kirk: it is 9/9 when it deals damage.",
+    "rule": "205.3g, 604.2"
+   },
+   {
+    "what": "Opp takes 9 + 2 = 11 and is at 29; Kirk, blocked, deals 3 to Opp's Mutavault, which dies as a 2/2.",
+    "rule": "510.1c, 704.5g"
+   },
+   {
+    "what": "Opp's lands are counted when the trigger resolves, after Mutavault has gone: 3 lands, so Planet Killer gets three +1/+1 counters and is 12/12.",
+    "rule": "608.2h, 704.3, 510.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-130",
+  "status": "ok",
+  "setup": "4 seats, your main phase 1, all at 40. You: Ragavan, Nimble Pilferer (2/1, not summoning sick), Lab Relic, 7 Mountain; hand Depthshaker Titan. Dani's library has Lightning Bolt on top. No opponent has creatures.",
+  "play": [
+   "You cast Depthshaker Titan (7 Mountain). Its enters trigger targets Lab Relic and resolves.",
+   "You attack Opp with Lab Relic, Cara with the Titan, and Dani with Ragavan. The melee triggers resolve. Combat damage; Ragavan's trigger resolves.",
+   "In main phase 2 you sacrifice the Treasure for {R} and cast the exiled Lightning Bolt on Opp. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Lab Relic is a 3/3 artifact creature and the Titan is one too, so both have melee, trample and haste; the Titan can attack the turn it was cast. Ragavan is no artifact and has none of these.",
+    "rule": "205.1b, 702.10b, 613.1f"
+   },
+   {
+    "what": "You attacked three opponents, so each melee trigger gives +3/+3: Lab Relic 6/6, Titan 8/8, Ragavan still 2/1.",
+    "rule": "702.121a"
+   },
+   {
+    "what": "Combat damage leaves Opp at 34, Cara at 32 and Dani at 38.",
+    "rule": "510.1b, 802.3"
+   },
+   {
+    "what": "Ragavan makes one Treasure, which is not a creature, and exiles Dani's top card; you may cast the Bolt this turn with the Treasure's mana. Opp is at 31.",
+    "rule": "111.10a, 601.3"
+   },
+   {
+    "what": "At the beginning of the end step Lab Relic is sacrificed; the Titan stays.",
+    "rule": "603.7, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R2-131",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Fear of Missing Out (2/3) and Ragavan, Nimble Pilferer (legendary), not summoning sick, 1 Island, 2 Mountain; hand Sokenzan, Crucible of Defiance. Your graveyard: Wonder, Lightning Bolt, Finale of Devastation. Opp: Lab Bear (untapped).",
+  "play": [
+   "You activate Sokenzan's channel ability from hand with the 3 lands; it resolves.",
+   "You attack Opp with Fear of Missing Out and both Spirit tokens; Ragavan stays home. The Fear of Missing Out trigger targets Fear of Missing Out itself and resolves.",
+   "Opp tries to block with Lab Bear. Combat damage.",
+   "In the additional combat phase you attack Opp with Fear of Missing Out only. No block possible. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "With one legendary creature the channel cost is {2}{R}, and discarding Sokenzan is part of it: two 1/1 colorless Spirits with haste appear.",
+    "rule": "118.7a, 602.2b, 113.6j"
+   },
+   {
+    "what": "Your graveyard then has four card types (creature, instant, sorcery and land, Sokenzan being the land), so the attack trigger happens.",
+    "rule": "603.4"
+   },
+   {
+    "what": "Wonder in the graveyard and an Island you control give all your creatures flying, so Lab Bear can block none of them; Opp takes 4 and is at 36.",
+    "rule": "113.6b, 702.9b"
+   },
+   {
+    "what": "Fear of Missing Out is untapped and a second combat phase follows directly, with no main phase between.",
+    "rule": "500.8, 506.4b"
+   },
+   {
+    "what": "Its second attack this turn does not trigger the ability, so there is no third combat. Opp takes 2 and is at 34.",
+    "rule": "603.2, 500.8"
+   }
+  ]
+ },
+ {
+  "id": "R2-132",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Scythecat Cub (2/2, trample), Lab Bear, Lightning Greaves (unattached), 2 Evolving Wilds; hand one Forest; library Forests. Opp: Lab Bear (untapped).",
+  "play": [
+   "You play Forest. The landfall trigger targets the Cub and resolves. You equip Lightning Greaves to the Cub for {0}.",
+   "You sacrifice the first Evolving Wilds; a Forest enters. You try to target the Cub with the landfall trigger (refused), and target your Lab Bear. It resolves.",
+   "You equip Lightning Greaves to Lab Bear for {0}. You sacrifice the second Evolving Wilds; a Forest enters. The landfall trigger targets the Cub and resolves.",
+   "You attack Opp with the Cub. Opp blocks with Lab Bear. You assign 2 to it and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "The first landfall gives the Cub one +1/+1 counter: 3/3.",
+    "rule": "603.6a, 122.1a"
+   },
+   {
+    "what": "With Greaves on it the Cub has shroud, and even its own trigger can't target it. Your Lab Bear is the only legal target.",
+    "rule": "702.18a, 603.3d"
+   },
+   {
+    "what": "The second resolution doubles instead of adding. Lab Bear has no counters, so it gets none and stays 2/2.",
+    "rule": "701.10e"
+   },
+   {
+    "what": "Greaves can be moved to Lab Bear although the Cub has shroud, since only Lab Bear is targeted.",
+    "rule": "702.6a, 702.18a"
+   },
+   {
+    "what": "The third resolution puts one counter again, with no doubling: the Cub has 2 counters and is 4/4.",
+    "rule": "608.2c, 122.1a"
+   },
+   {
+    "what": "The Cub tramples over for 2: Opp is at 38 and Opp's Lab Bear dies.",
+    "rule": "702.19b"
+   }
+  ]
+ },
+ {
+  "id": "R2-133",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1, all at 40, no spell cast yet this turn. You: Archon of Sun's Grace (3/4), Tuvasa the Sunlit (1/1, not a commander here), not summoning sick, 3 Plains, 2 Island; hand The Restoration of Eiganjo, Favorable Winds. Library: Forests and at least one Plains. Opp: Lab Bear, 1 Forest; hand Nature's Claim.",
+  "play": [
+   "You cast The Restoration of Eiganjo (3 Plains). Tuvasa's trigger, then the spell, then the two enter triggers resolve; you take a Plains into your hand.",
+   "You cast Favorable Winds (2 Island); it and the constellation trigger resolve.",
+   "You attack Opp with Archon and Tuvasa. Opp blocks Tuvasa with Lab Bear. Combat damage.",
+   "After damage, still in the combat damage step, Opp casts Nature's Claim (Forest) on Favorable Winds. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Casting The Restoration of Eiganjo draws you 1 card before it resolves; Favorable Winds, the second enchantment spell of the turn, draws nothing.",
+    "rule": "603.2, 601.2i"
+   },
+   {
+    "what": "Each enchantment entering makes one Pegasus: 2 in all, flying, with lifelink from Archon, and 3/3 each with Favorable Winds.",
+    "rule": "603.6a, 613.1f, 613.4c"
+   },
+   {
+    "what": "With two enchantments Tuvasa is 3/3 and Archon is 4/5.",
+    "rule": "613.4c"
+   },
+   {
+    "what": "Archon's 4 damage puts Opp at 36 and you at 44. Tuvasa has no lifelink; she and Lab Bear trade damage, Lab Bear dies and Tuvasa survives with 2 damage.",
+    "rule": "702.15b, 704.5g"
+   },
+   {
+    "what": "When Favorable Winds is destroyed you gain 4 (48), Tuvasa becomes 2/2 with 2 damage marked, and she dies.",
+    "rule": "604.2, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-134",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Goldlust Triad (4/3, flying, not summoning sick), 1 Mountain; Flamewake Phoenix in your graveyard. Opp: Lab Bear.",
+  "play": [
+   "You go to combat. Flamewake Phoenix's trigger resolves: you pay {R} with the Mountain.",
+   "You try to attack with only Goldlust Triad (refused), then attack Opp with Triad and Phoenix.",
+   "No blocks (Lab Bear can't). Combat damage; Triad's damage trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Phoenix's ability triggers from the graveyard, as you control a creature with power 4 (the Triad). It asks whether you pay {R}; it then returns untapped.",
+    "rule": "603.4, 113.6k, 603.2b"
+   },
+   {
+    "what": "Phoenix has haste and can attack at once, and it must: attacking with the Triad alone is refused.",
+    "rule": "702.10b, 508.1d"
+   },
+   {
+    "what": "Opp is your only opponent, so myriad makes no token, and no token is offered.",
+    "rule": "702.116a"
+   },
+   {
+    "what": "Opp takes 4 + 2 = 6 and is at 34.",
+    "rule": "510.1b"
+   },
+   {
+    "what": "You get exactly one Treasure, from the Triad.",
+    "rule": "603.2c, 111.10a"
+   }
+  ]
+ },
+ {
+  "id": "R2-135",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Ultima, Origin of Oblivion (4/4 flying) and Oketra the True (3/6), not summoning sick, 3 Mountain, 2 Plains; hand Sokenzan, Crucible of Defiance. Opp: no creatures.",
+  "play": [
+   "You activate Sokenzan's channel ability from hand with 2 Mountains; it resolves.",
+   "You attack Opp with Ultima, Oketra and both Spirits. Ultima's trigger targets your untapped third Mountain and resolves. No blocks. Combat damage.",
+   "In main phase 2 you tap that Mountain for mana, tap both Plains, and pay for Oketra's ability with all of it; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "With two legendary creatures (Ultima and Oketra) the channel cost is {1}{R}; you get two 1/1 Spirits with haste.",
+    "rule": "118.7a, 602.2b"
+   },
+   {
+    "what": "Oketra may attack: Ultima and the two Spirits are three other creatures.",
+    "rule": "508.1c"
+   },
+   {
+    "what": "Oketra deals 3 in the first damage step and 3 in the second: Opp goes to 37 and then, with Ultima's 4 and the Spirits' 2, to 28.",
+    "rule": "702.4b, 510.4"
+   },
+   {
+    "what": "The blighted land loses the type Mountain and its red mana ability, stays a basic land, and can only be tapped for {C}.",
+    "rule": "613.1d, 613.1f, 305.7"
+   },
+   {
+    "what": "Tapping it for {C} gives a second {C} at once, without using the stack.",
+    "rule": "605.1b, 605.4a"
+   },
+   {
+    "what": "So {C}{C}{W}{W} pays {3}{W}: Oketra makes one 1/1 white Warrior with vigilance.",
+    "rule": "602.2b, 601.2h"
+   }
+  ]
+ },
+ {
+  "id": "R2-136",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Ilharg, the Raze-Boar (6/6, not summoning sick, not a commander here); hand Bloodbraid Elf; library of Forests. Opp: Lab Dragon (5/5), 1 Swamp, 1 Mountain; hand Terminate.",
+  "play": [
+   "You attack Opp with Ilharg. The trigger resolves: you put Bloodbraid Elf onto the battlefield attacking Opp.",
+   "Opp blocks Ilharg with Lab Dragon, and then casts Terminate on Ilharg. It resolves. Ilharg's death trigger resolves: you choose to put it into your library.",
+   "Combat damage. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Bloodbraid Elf enters tapped and attacking. It was not cast, so there is no cascade.",
+    "rule": "508.4, 702.85a"
+   },
+   {
+    "what": "Ilharg dies and may be put into your library from the graveyard as the third card from the top (two Forests above it).",
+    "rule": "603.6c, 400.7e"
+   },
+   {
+    "what": "Ilharg is gone before damage: Lab Dragon takes none, and nothing tramples to Opp.",
+    "rule": "506.4, 510.1"
+   },
+   {
+    "what": "Bloodbraid Elf, unblocked, deals 3: Opp is at 37.",
+    "rule": "510.1b"
+   },
+   {
+    "what": "At the beginning of the end step Bloodbraid Elf returns to your hand although Ilharg has left the battlefield.",
+    "rule": "603.7c, 603.7e"
+   }
+  ]
+ },
+ {
+  "id": "R2-137",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, both at 40. You: Yarus, Roar of the Old Gods (4/4, not summoning sick), 3 Forest; hand Experiment Twelve; library Forests. Opp: 1 Swamp, 3 Mountain, no creatures; hand Terminate.",
+  "play": [
+   "You cast Experiment Twelve face down with disguise (3 Forest); it resolves.",
+   "You attack Opp with Yarus and the face-down creature. No blocks. Combat damage; Yarus's draw trigger resolves.",
+   "In main phase 2 Opp casts Terminate (Swamp, Mountain) on the face-down creature and pays {2} (2 Mountain) for ward. Terminate resolves.",
+   "Yarus's death trigger resolves, then Experiment Twelve's trigger."
+  ],
+  "expect": [
+   {
+    "what": "The face-down creature is a 2/2 without a name and with ward {2}; it can attack this turn, since Yarus gives it haste.",
+    "rule": "702.168a, 708.2, 702.10b"
+   },
+   {
+    "what": "Opp takes 4 + 2 = 6 and is at 34; you draw exactly 1 card, for the face-down creature's damage and not for Yarus's.",
+    "rule": "603.2c, 510.1b"
+   },
+   {
+    "what": "Ward triggers for Terminate and Opp is asked for {2}; once paid, Terminate destroys the creature.",
+    "rule": "702.21a"
+   },
+   {
+    "what": "The face-down creature dies and its card is revealed; Yarus returns it face down and then turns it face up, at no cost to you.",
+    "rule": "708.9, 603.10a, 603.7"
+   },
+   {
+    "what": "Being turned face up triggers Experiment Twelve itself: power 4 at that moment means four +1/+1 counters, so it ends as an 8/8 with trample.",
+    "rule": "708.8, 603.2, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R2-138",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Start in YOUR UPKEEP of turn 3. You: The Restoration of Eiganjo with one lore counter, 5 Plains; hand Cave of the Frost Dragon; library Forests. Opp: Lab Bear; it stays home on turn 4.",
+  "play": [
+   "Turn 3: you draw and go to main phase 1. The second chapter resolves: you discard Cave of the Frost Dragon. The new trigger targets Cave and resolves. You end the turn, playing nothing.",
+   "Opp's turn 4 passes without an attack.",
+   "Turn 5: main phase 1. The third chapter resolves. You activate Cave's animation ability with 5 Plains. You try to attack with Architect of Restoration too (refused), and attack Opp with Cave only. Then end the turn.",
+   "Turn 6: Opp attacks you with Lab Bear. You block with Architect of Restoration. Its trigger resolves. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "A lore counter is added as your main phase 1 begins. The discard is optional, and the target is chosen only after it, so the Cave you just discarded (mana value 0) is a legal target.",
+    "rule": "715.3c, 603.12, 202.3a"
+   },
+   {
+    "what": "Cave returns to the battlefield tapped; this is not your land play for the turn.",
+    "rule": "110.5b, 116.2a"
+   },
+   {
+    "what": "On turn 5 chapter III exiles the Saga and returns it with its back face up as Architect of Restoration, a 3/4; it is not sacrificed for reaching its last chapter.",
+    "rule": "712.11a, 715.4"
+   },
+   {
+    "what": "Architect came back as a new object this turn and can't attack. Cave, there since turn 3, can: as a 3/4 flying Dragon it takes Opp to 37 past Lab Bear.",
+    "rule": "400.7, 302.6, 702.9b"
+   },
+   {
+    "what": "Architect's ability also works when it blocks: you get one 1/1 colorless Spirit. Lab Bear dies and Architect survives; you stay at 40.",
+    "rule": "509.1i, 704.5g"
+   }
+  ]
+ }
+]

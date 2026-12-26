@@ -1,0 +1,948 @@
+[
+ {
+  "id": "R2-139",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Birds of Paradise, Caretaker's Talent (level 1), Tannuk, Steadfast Second (helper: your other creatures have haste), 7 Plains, 1 Mountain, all untapped; hand: Raise the Alarm, Boros Charm. Opp: Lab Dragon (5/5 flying), untapped.",
+  "play": [
+   "You cast Raise the Alarm (2 Plains); let it resolve, then let the Talent's draw trigger resolve.",
+   "You activate the Talent's level 2 (1 Plains). When it becomes level 2, target one of the two Soldier tokens and resolve the copy.",
+   "You activate level 3 (4 Plains) and let it resolve.",
+   "Go to combat: attack Opp with all three Soldiers (A, B, C); Birds and Tannuk stay home.",
+   "Opp blocks A with Lab Dragon; B and C are unblocked.",
+   "In the declare blockers step you cast Boros Charm: R from the Mountain, W from Birds of Paradise; third mode (double strike), target A. Resolve it, then all combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The Talent draws exactly one card this turn: one trigger for the two Soldiers that entered together, and none for the copy made by level 2.",
+    "rule": "603.2c, 717.3"
+   },
+   {
+    "what": "Level 2 makes one more 1/1 white Soldier token; after level 3 all three Soldiers are 3/3, while Birds of Paradise (not a token) stays 0/1.",
+    "rule": "707.2, 717.2a"
+   },
+   {
+    "what": "The untapped Birds may be tapped for W during the declare blockers step, and Boros Charm is fully paid with that and the Mountain.",
+    "rule": "605.1a, 601.2g"
+   },
+   {
+    "what": "There are two combat damage steps. A deals 3 to Lab Dragon in the first, and the Dragon deals nothing yet and survives with 3 damage.",
+    "rule": "702.4b"
+   },
+   {
+    "what": "In the second step A deals 3 more (6 in all, 5 toughness) and the Dragon deals 5 to A at the same time: both die.",
+    "rule": "510.2, 704.5g"
+   },
+   {
+    "what": "B and C deal 3 each, once, in the regular step: Opp goes from 40 to 34.",
+    "rule": "510.1b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-140",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. You, turn 3, main 1: Ingris Stingerquill, Ojer Axonil, Deepest Might (front face, 4/4), Scheming Silvertongue (1/3, not prepared), 2 Swamps untapped. Opp and Cara have no creatures.",
+  "play": [
+   "Attack: Ojer Axonil at Opp, Scheming Silvertongue at Cara; Ingris stays home.",
+   "Two Ingris triggers: put them on the stack in any order and resolve both.",
+   "No blocks; combat damage.",
+   "Move to main 2 and let Silvertongue's trigger resolve.",
+   "You cast the copy of Sign in Blood with the 2 Swamps, target Cara; resolve it."
+  ],
+  "expect": [
+   {
+    "what": "Ingris triggers once per attacker, and the attacker itself is the source of the damage. Axonil (red, 1 noncombat damage, less than its power 4) deals 4 to Opp and 4 to Cara.",
+    "rule": "603.2c, 614.1a, 614.6"
+   },
+   {
+    "what": "Silvertongue is black, so its trigger is not raised: 1 to Opp and 1 to Cara, and its lifelink makes you gain 2 (42). Opp and Cara are both at 35 before combat damage.",
+    "rule": "702.15b, 614.1a"
+   },
+   {
+    "what": "Combat damage is not raised: Axonil deals 4 to Opp (31), Silvertongue deals 1 to Cara (34) and you go to 43.",
+    "rule": "510.2, 120.3f"
+   },
+   {
+    "what": "At the start of main 2 Silvertongue's ability triggers (3 life gained this turn), and on resolution it becomes prepared with a copy of Sign in Blood in exile that you may cast.",
+    "rule": "505.1b, 603.4, 723.3c"
+   },
+   {
+    "what": "Casting the copy costs BB. Cara draws 2 and loses exactly 2 (32): that is loss of life, not damage, and the spell is black, so Axonil changes nothing.",
+    "rule": "120.3a, 614.1a"
+   },
+   {
+    "what": "Silvertongue stays on the battlefield, no longer prepared, and the copy can't be cast a second time.",
+    "rule": "723.3b, 723.3c"
+   }
+  ]
+ },
+ {
+  "id": "R2-141",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. You, turn 3, main 1: Miirym, Sentinel Wyrm, Tannuk, Steadfast Second (helper: your other creatures have haste), 8 Islands untapped; hand: Ancient Silver Dragon plus 7 Forest cards; you play no land. Opp and Cara have no creatures. Every die comes out 1.",
+  "play": [
+   "You cast Ancient Silver Dragon with the 8 Islands; resolve it, then Miirym's trigger.",
+   "Attack: the Ancient Silver Dragon card at Opp, the token at Cara. Miirym and Tannuk stay home.",
+   "No blocks; combat damage; resolve both d20 triggers.",
+   "Go through main 2, end step and cleanup."
+  ],
+  "expect": [
+   {
+    "what": "Miirym's trigger makes one token that is an Ancient Silver Dragon (8/8 flying, with the combat damage ability). The token does not trigger Miirym again.",
+    "rule": "707.2, 603.6a"
+   },
+   {
+    "what": "Both Dragons have haste through Tannuk and may attack different players this turn.",
+    "rule": "702.10b, 508.1b"
+   },
+   {
+    "what": "Opp and Cara each take 8 (32 and 32).",
+    "rule": "510.1b, 510.2"
+   },
+   {
+    "what": "Two separate triggers, both yours, one d20 each: with 1 and 1 you draw 1 + 1 = 2 cards and hold 9.",
+    "rule": "603.2c, 603.3b"
+   },
+   {
+    "what": "In cleanup you are not asked to discard: you have no maximum hand size for the rest of the game.",
+    "rule": "402.2, 514.1"
+   }
+  ]
+ },
+ {
+  "id": "R2-142",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Begin in your upkeep of turn 3. You: The Legend of Kyoshi with 1 lore counter (chapter I done earlier), Secret Tunnel, 1 Forest, no creatures; hand: 2 Forest cards; the top of your library is a Forest. Opp: Lab Bear untapped, 2 Swamps untapped, Infernal Grasp in hand.",
+  "play": [
+   "Draw for the turn (3 cards in hand) and go to main 1: the Saga gets its second lore counter.",
+   "Chapter II triggers: target Secret Tunnel. Resolve it without playing a land.",
+   "Attack Opp with Secret Tunnel. Opp tries to block with Lab Bear.",
+   "Combat damage.",
+   "In main 2 Opp casts Infernal Grasp on Secret Tunnel (2 Swamps); resolve it, then the return trigger."
+  ],
+  "expect": [
+   {
+    "what": "The second lore counter is put on as main 1 begins, without the stack, and chapter II then triggers and targets a land you control.",
+    "rule": "715.3c, 715.2b, 701.66a"
+   },
+   {
+    "what": "X is counted on resolution: 3 cards in hand. Secret Tunnel becomes a 0/0 land creature with haste and three +1/+1 counters (3/3), and is an Island as well as a Cave: it can make U as well as C.",
+    "rule": "608.2h, 701.66a, 305.6, 305.7"
+   },
+   {
+    "what": "It may attack, and Lab Bear may not block it: the land's own can't-be-blocked line now matters. The block is refused.",
+    "rule": "702.10b, 509.1b"
+   },
+   {
+    "what": "Opp takes 3 (37).",
+    "rule": "510.1b"
+   },
+   {
+    "what": "Infernal Grasp may target it, destroys it, and Opp loses 2 (35). The land returns to the battlefield tapped under your control.",
+    "rule": "701.8a, 701.66a, 603.7"
+   },
+   {
+    "what": "What returns is a new object: only a land, no counters, no haste, and no longer an Island.",
+    "rule": "400.7, 122.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-143",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Lab Bear (2/2, not summoning sick), 1 Forest untapped; hand: Noble Hierarch. Opp: Lab Bear untapped, 1 Mountain untapped, Lightning Bolt in hand.",
+  "play": [
+   "You cast Noble Hierarch with the Forest; it resolves. You try to tap it for mana.",
+   "Attack Opp with your Lab Bear alone; exalted triggers.",
+   "With the exalted trigger on the stack Opp casts Lightning Bolt (Mountain) on Noble Hierarch; resolve the Bolt, then the exalted trigger.",
+   "Opp blocks with their Lab Bear; combat damage. Then finish the turn, cleanup included."
+  ],
+  "expect": [
+   {
+    "what": "Noble Hierarch came in this turn without haste, so its mana ability can't be activated.",
+    "rule": "302.6"
+   },
+   {
+    "what": "Exalted works from a creature that entered this turn and is not attacking: one trigger, for your Bear, the only creature declared as an attacker.",
+    "rule": "702.83a, 702.83b, 506.5"
+   },
+   {
+    "what": "Lightning Bolt kills the Hierarch first, but the trigger already on the stack still resolves: your Bear is 3/3.",
+    "rule": "113.7a, 117.7"
+   },
+   {
+    "what": "In combat your 3/3 Bear kills Opp's Bear and survives with 2 damage; Opp stays at 40.",
+    "rule": "510.2, 704.5g, 510.1c"
+   },
+   {
+    "what": "In cleanup the damage goes away at the same time as the +1/+1, so your Bear is a living 2/2 afterwards.",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R2-144",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Scythecat Cub, Survey Mechan (1/3), 3 Forests, 2 Mountains, 1 Secret Tunnel, all untapped; hand: Evolving Wilds; your library holds at least one Plains. Opp: Lab Bear untapped.",
+  "play": [
+   "You play Evolving Wilds; landfall triggers, target Survey Mechan; resolve it.",
+   "Attack Opp with Survey Mechan alone. No block.",
+   "In the declare blockers step you tap and sacrifice Evolving Wilds and fetch a Plains (tapped). Landfall triggers, target Survey Mechan again; resolve it.",
+   "Combat damage.",
+   "In main 2 you activate Survey Mechan's ability: 3 damage to Opp, and you are the target player who draws and gains life. Pay with the 6 untapped lands."
+  ],
+  "expect": [
+   {
+    "what": "You may target your own Mechan in spite of its hexproof. The first trigger puts one +1/+1 counter on it (2/4).",
+    "rule": "702.11b, 603.6a"
+   },
+   {
+    "what": "The land fetched by Evolving Wilds triggers landfall too. As the second resolution this turn it doubles the counters instead: from 1 to 2, not to 3. The Mechan is 3/5.",
+    "rule": "614.1a, 608.2h, 122.6"
+   },
+   {
+    "what": "Lab Bear can't block the flying Mechan; Opp takes 3 (37).",
+    "rule": "702.9b, 510.1b"
+   },
+   {
+    "what": "The ability costs exactly 6: ten less four different land names (Forest, Mountain, Secret Tunnel, Plains). The tapped Plains counts and the sacrificed Evolving Wilds does not.",
+    "rule": "601.2f, 602.2b"
+   },
+   {
+    "what": "The Mechan is sacrificed as a cost. On resolution Opp takes 3 (34), a fixed number and not its power, and you draw 3 cards and gain 3 (43).",
+    "rule": "602.2b, 113.7a, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-145",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. You, turn 3, main 1: Ingris Stingerquill, Sword of the Animist (unattached), 3 Mountains, 2 Swamps, all untapped; graveyard: Undead Sprinter; hand: Lightning Bolt; your library holds at least one Swamp. Opp: Lab Elf. Dani: Lab Bear untapped. No creature has died this turn.",
+  "play": [
+   "You try to cast Undead Sprinter from the graveyard before anything has died.",
+   "You cast Lightning Bolt (Mountain) on Opp's Lab Elf; it dies.",
+   "You cast Undead Sprinter from the graveyard (Mountain, Swamp); it resolves.",
+   "You equip the Sword to Undead Sprinter (Mountain, Swamp).",
+   "Attack Dani with Undead Sprinter alone. Resolve both attack triggers; accept the Sword's search and fetch a Swamp.",
+   "Dani blocks with Lab Bear. Assign lethal damage (2) to the Bear and the rest to Dani."
+  ],
+  "expect": [
+   {
+    "what": "Before a creature has died the cast from the graveyard is refused. After the Elf, a non-Zombie, dies it is allowed, for the normal cost BR.",
+    "rule": "601.2e, 601.2f"
+   },
+   {
+    "what": "Cast from the graveyard, the Sprinter enters with a +1/+1 counter (3/3), and it is 4/4 with the Sword.",
+    "rule": "614.12, 122.6a, 702.6a"
+   },
+   {
+    "what": "It has haste and may attack this turn. Two abilities trigger, Ingris's and the Sword's, both yours to order.",
+    "rule": "702.10b, 508.1m, 603.3b"
+   },
+   {
+    "what": "Undead Sprinter deals 1 damage to each of the three opponents: Opp 39, Cara 39, Dani 39, although only Dani is attacked.",
+    "rule": "608.2c, 120.3a"
+   },
+   {
+    "what": "The Sword puts the Swamp onto the battlefield tapped, and it isn't your land play.",
+    "rule": "305.4"
+   },
+   {
+    "what": "Of its 4 damage 2 goes to the Bear, which dies, and 2 tramples over to Dani (37). The Sprinter survives with 2 damage.",
+    "rule": "702.19b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R2-146",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Fynn, the Fangbearer, Contaminant Grafter (5/5), Dragon Sniper (1/1); hand: 2 Forest cards; the top of your library is a Lab Relic. Opp: Lab Bear untapped, 0 poison.",
+  "play": [
+   "You play one Forest from your hand.",
+   "Attack Opp with Contaminant Grafter and Dragon Sniper; Fynn stays home.",
+   "Opp blocks Contaminant Grafter with Lab Bear. Assign 2 to the Bear and 3 to Opp.",
+   "Of the two triggers, put the Grafter's proliferate on the stack first and Fynn's above it, so that Fynn's resolves first. When proliferating choose Opp.",
+   "Go to your end step; resolve the Grafter's end step trigger and put the second Forest from your hand onto the battlefield."
+  ],
+  "expect": [
+   {
+    "what": "Opp takes 3 trample damage from the Grafter and 1 from the Sniper: 36. The Bear dies.",
+    "rule": "702.19b, 510.2"
+   },
+   {
+    "what": "Toxic 1 gives Opp 1 poison counter as part of the damage, without a trigger on the stack.",
+    "rule": "702.164c, 120.3g"
+   },
+   {
+    "what": "The proliferate ability triggers only once although two creatures connected. Fynn's triggers once, for the Sniper only: the Grafter has no deathtouch.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "With Fynn's trigger resolving first: 1 + 2 = 3, then proliferate makes it 4 poison counters.",
+    "rule": "603.3b, 701.34a"
+   },
+   {
+    "what": "Dragon Sniper is untapped after attacking.",
+    "rule": "702.20b"
+   },
+   {
+    "what": "At your end step Opp has 3 or more poison, so you draw a card and may put a Forest from hand onto the battlefield, although you already played a land this turn.",
+    "rule": "603.4, 305.4"
+   }
+  ]
+ },
+ {
+  "id": "R2-147",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. You, turn 3, main 1: 2 Mountains untapped; hand: Ragavan, Nimble Pilferer; no land played this turn. Opp has no creatures, and the top card of Opp's library is Elegant Parlor.",
+  "play": [
+   "You cast Ragavan for its dash cost (2 Mountains); it resolves.",
+   "Attack Opp with Ragavan; no block; combat damage; resolve the trigger.",
+   "In main 2, with your land play still unused and the stack empty, you try to play the exiled Elegant Parlor.",
+   "Go to your end step and resolve the dash trigger."
+  ],
+  "expect": [
+   {
+    "what": "Dashed for {1}{R}, Ragavan has haste, attacks at once and deals 2 (Opp 38).",
+    "rule": "702.109a, 702.10b"
+   },
+   {
+    "what": "You create one Treasure token and Elegant Parlor is exiled from the top of Opp's library, not of yours.",
+    "rule": "111.10a, 608.2c"
+   },
+   {
+    "what": "The Parlor can't be played, even with your land play unused: the permission is only to cast the card, and a land is never cast.",
+    "rule": "305.1, 305.9"
+   },
+   {
+    "what": "The Parlor stays in exile. It never enters the battlefield, so nobody surveils and nobody may put a card into a graveyard.",
+    "rule": "603.6a"
+   },
+   {
+    "what": "At the beginning of the end step Ragavan returns to your hand; the Treasure stays.",
+    "rule": "702.109a, 603.7"
+   }
+  ]
+ },
+ {
+  "id": "R2-148",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Overlord of the Hauntwoods (6/5 creature, no time counters, not summoning sick), 3 Forests untapped. Opp: no creatures, 2 Islands untapped; hand: Colossal Skyturtle.",
+  "play": [
+   "Attack Opp with Overlord of the Hauntwoods; its trigger goes on the stack.",
+   "In response Opp uses Colossal Skyturtle's blue channel ability from hand (2 Islands, discard it), target the Overlord; resolve it.",
+   "Resolve the Overlord's attack trigger, and finish combat.",
+   "In main 2 you cast the Overlord from your hand for its impending cost (3 Forests); resolve it and its trigger.",
+   "Go to your end step and let the impending ability resolve."
+  ],
+  "expect": [
+   {
+    "what": "Channel is an ability used from hand: Skyturtle is discarded as a cost, no spell is cast, and the Overlord goes to your hand.",
+    "rule": "602.2a, 602.2b, 113.6b"
+   },
+   {
+    "what": "The attack trigger still resolves with the Overlord gone: you get one tapped land token named Everywhere that is Plains, Island, Swamp, Mountain and Forest.",
+    "rule": "113.7a, 305.6"
+   },
+   {
+    "what": "No combat damage is dealt; Opp stays at 40.",
+    "rule": "506.4"
+   },
+   {
+    "what": "Cast for {1}{G}{G}, the Overlord enters with 4 time counters and is not a creature, only an enchantment.",
+    "rule": "702.176a, 118.9"
+   },
+   {
+    "what": "It still triggers on entering: a second tapped Everywhere.",
+    "rule": "603.6a"
+   },
+   {
+    "what": "At the beginning of your end step one time counter is removed: 3 are left and it is still not a creature.",
+    "rule": "702.176a"
+   }
+  ]
+ },
+ {
+  "id": "R2-149",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Field of the Dead, Plains, Mountain, High Market, Command Tower, Secret Tunnel (6 different names, all untapped); hand: Forest, Boros Charm. Opp: 3 Forests and 2 Swamps untapped; hand: Beast Within, Infernal Grasp.",
+  "play": [
+   "You play the Forest (seventh name). Field of the Dead triggers.",
+   "With the trigger on the stack Opp casts Beast Within (3 Forests) on Field of the Dead.",
+   "In response you cast Boros Charm (Mountain, Plains), second mode: indestructible for your permanents.",
+   "Resolve Boros Charm, Beast Within, then the Field trigger.",
+   "Opp casts Infernal Grasp (2 Swamps) on the Zombie token."
+  ],
+  "expect": [
+   {
+    "what": "Field of the Dead triggers for the Forest: it counts itself and the new land, seven different names.",
+    "rule": "603.4, 603.6a"
+   },
+   {
+    "what": "Boros Charm resolves first, so Beast Within does not destroy the Field of the Dead.",
+    "rule": "117.7, 702.12b"
+   },
+   {
+    "what": "Beast Within still does the rest: you, the controller of the Field, create a 3/3 green Beast.",
+    "rule": "608.2c, 701.8b"
+   },
+   {
+    "what": "The Field trigger checks again on resolution, still finds seven names, and you create a 2/2 black Zombie.",
+    "rule": "603.4"
+   },
+   {
+    "what": "The Zombie came after Boros Charm resolved, so it isn't indestructible: Infernal Grasp destroys it and Opp loses 2 (38).",
+    "rule": "611.2c, 701.8a"
+   }
+  ]
+ },
+ {
+  "id": "R2-150",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Nissa, Who Shakes the World with 8 loyalty counters, 1 Forest untapped; hand: Sazh's Chocobo; library: Forests. Opp: 1 Mountain and 3 Forests untapped; hand: Lightning Bolt, Beast Within.",
+  "play": [
+   "You tap the Forest for mana and cast Sazh's Chocobo with one G; it resolves.",
+   "You activate Nissa's -8 and find exactly three Forests. Resolve every landfall trigger.",
+   "Opp casts Lightning Bolt (Mountain) on Sazh's Chocobo; resolve it.",
+   "Opp casts Beast Within (3 Forests) on one of the Forests just found; resolve it."
+  ],
+  "expect": [
+   {
+    "what": "The one Forest gives GG: Nissa's extra G comes at once, without using the stack, and one G is left after the Chocobo is cast.",
+    "rule": "605.1b, 605.4a"
+   },
+   {
+    "what": "Nissa has 0 loyalty after the cost is paid and goes to the graveyard; the ability still resolves and you get the emblem and the lands.",
+    "rule": "606.4, 704.5i, 113.7a"
+   },
+   {
+    "what": "The three Forests enter tapped at the same time, and the Chocobo triggers three separate times: three +1/+1 counters, 3/4.",
+    "rule": "603.2c, 603.6a"
+   },
+   {
+    "what": "Lightning Bolt deals 3 to the 3/4 Chocobo and it survives.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Beast Within does not destroy the Forest, because the emblem makes your lands indestructible with Nissa gone, but you still create a 3/3 Beast.",
+    "rule": "702.12b, 114.4, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-151",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Opp is active, turn 4, main 1. Opp: Survey Mechan, Colossal Skyturtle, 3 Forests untapped; command zone: Fynn, the Fangbearer; hand: Dragon Sniper. You: Lab Elf, 7 Islands untapped; hand: Cyclonic Rift.",
+  "play": [
+   "Opp casts Fynn, the Fangbearer from the command zone (2 Forests); it resolves.",
+   "Opp casts Dragon Sniper (1 Forest).",
+   "With Dragon Sniper on the stack you cast Cyclonic Rift for its overload cost (7 Islands); resolve it. Opp chooses to put Fynn into the command zone.",
+   "Resolve Dragon Sniper."
+  ],
+  "expect": [
+   {
+    "what": "The overloaded Rift costs {6}{U}, is castable on Opp's turn and asks for no target.",
+    "rule": "702.96a, 702.96b, 118.9"
+   },
+   {
+    "what": "Survey Mechan returns to Opp's hand in spite of hexproof.",
+    "rule": "702.96b, 702.11b"
+   },
+   {
+    "what": "Colossal Skyturtle returns to Opp's hand and its ward doesn't trigger: it was never a target, and you are not asked to pay 2.",
+    "rule": "702.21a, 115.10a"
+   },
+   {
+    "what": "For Fynn, its owner Opp is asked: command zone instead of hand. Opp puts it there, and the next cast from there costs {2} more.",
+    "rule": "903.9b, 903.8"
+   },
+   {
+    "what": "Your Lab Elf and Opp's 3 Forests stay.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Dragon Sniper was a spell, not a permanent, when the Rift resolved: it resolves afterwards and stays on the battlefield.",
+    "rule": "117.7, 608.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-152",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. You, turn 3, main 1: Raphael, Ninja Destroyer (4/4), 2 Mountains untapped; hand: Volcanic Spite, Ojer Axonil, Deepest Might, one Mountain card; the top of your library is a Lab Relic. Opp: Lab Elf untapped. Cara: no creatures.",
+  "play": [
+   "You cast Volcanic Spite (2 Mountains) on your own Raphael; as it resolves you put the Mountain card on the bottom and draw. You play no land this turn.",
+   "Resolve Raphael's enrage trigger; leave the mana unspent.",
+   "Attack Opp with Raphael. Opp tries to declare no block, then blocks with Lab Elf.",
+   "Combat damage; resolve the second enrage trigger.",
+   "In main 2 you cast Ojer Axonil with the floating RRRR."
+  ],
+  "expect": [
+   {
+    "what": "Volcanic Spite resolves completely (3 damage, a card to the bottom, a draw) before the enrage trigger goes on the stack. The trigger uses the stack: it isn't a mana ability.",
+    "rule": "603.3, 605.1b, 608.2c"
+   },
+   {
+    "what": "The trigger adds RRR, which is still there in combat and in main 2.",
+    "rule": "500.5, 106.4"
+   },
+   {
+    "what": "Opp may not decline to block: the untapped Lab Elf must block Raphael.",
+    "rule": "509.1c"
+   },
+   {
+    "what": "The Elf deals 1 to Raphael, 4 in all this turn: Raphael and the Elf both die, and Opp stays at 40.",
+    "rule": "510.2, 704.5g, 510.1c"
+   },
+   {
+    "what": "Enrage triggers on that lethal damage too and, with Raphael in the graveyard, adds R for the 1 damage (not 4): RRRR in all.",
+    "rule": "603.2c, 113.7a"
+   },
+   {
+    "what": "Ojer Axonil ({2}{R}{R}) is paid with that mana alone in main 2, with both Mountains tapped.",
+    "rule": "500.5, 601.2h"
+   }
+  ]
+ },
+ {
+  "id": "R2-153",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Atla Palani, Nest Tender (2/3), Lab Elf (1/1), 7 Mountains untapped; hand: Etali, Primal Conqueror. Your library from the top: Forest, Shields of Velis Vel, Mountain, Lab Bear. Opp's library from the top: Forest, Lightning Bolt. Opp has no creatures.",
+  "play": [
+   "You cast Etali (7 Mountains); it resolves and its trigger resolves.",
+   "While the trigger resolves you cast first Lightning Bolt, target your own Lab Elf, and then Shields of Velis Vel, target player: you. Both free.",
+   "Resolve Shields of Velis Vel, then Lightning Bolt, then Atla Palani's trigger."
+  ],
+  "expect": [
+   {
+    "what": "Each player exiles down to their first nonland card: you a Forest and Shields, Opp a Forest and the Bolt. You, not Opp, may cast both without paying, during the resolution, and both Forests stay in exile.",
+    "rule": "608.2g, 608.2c"
+   },
+   {
+    "what": "The spell cast last resolves first: Shields. Until end of turn your creatures get +0/+1 and every creature type: Etali 7/8, Atla 2/4, Lab Elf 1/2.",
+    "rule": "117.7, 611.2c, 205.3m"
+   },
+   {
+    "what": "Lightning Bolt then kills Lab Elf. It died as an Egg, among all its other types, so Atla Palani triggers.",
+    "rule": "603.10a, 704.5g"
+   },
+   {
+    "what": "You reveal Mountain, then Lab Bear: the Bear enters the battlefield and the Mountain goes to the bottom of your library.",
+    "rule": "608.2c, 701.20a"
+   },
+   {
+    "what": "The Bear came after Shields resolved: it is a plain 2/2 and not an Egg.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Shields goes to your graveyard and Lightning Bolt to Opp's, its owner's.",
+    "rule": "608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R2-154",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Beast Whisperer (2/3), 1 Forest and 2 Swamps untapped; hand: Spore Frog, Unexpected Fangs. Opp: no creatures, 1 Mountain untapped, Lightning Bolt in hand.",
+  "play": [
+   "You cast Spore Frog (Forest); Beast Whisperer triggers.",
+   "With the trigger on the stack Opp casts Lightning Bolt (Mountain) on Beast Whisperer.",
+   "In response you cast Unexpected Fangs (2 Swamps) on Beast Whisperer.",
+   "Resolve everything, one object at a time. You don't sacrifice Spore Frog.",
+   "Attack Opp with Beast Whisperer; no block; combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Beast Whisperer triggers for Spore Frog only; the instant Unexpected Fangs gives no trigger.",
+    "rule": "603.2, 601.2i"
+   },
+   {
+    "what": "The stack resolves Fangs, Bolt, draw trigger, Spore Frog: you draw while the Frog is still on the stack.",
+    "rule": "117.7, 603.3"
+   },
+   {
+    "what": "Beast Whisperer gets a +1/+1 counter and a lifelink counter: a 3/4 that survives the Bolt with 3 damage.",
+    "rule": "122.1a, 122.1b, 704.5g"
+   },
+   {
+    "what": "You draw exactly one card in all.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Attacking as a 3/4 with the lifelink counter it deals 3: Opp 37, you 43.",
+    "rule": "702.15b, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R2-155",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Threefold Thunderhulk with three +1/+1 counters (3/3), 2 Plains and 4 Islands untapped; hand: Momentary Blink. Opp: 2 Mountains untapped; hand: Volcanic Spite and one Forest card.",
+  "play": [
+   "You pass priority in main 1 (or do any harmless thing) so that Opp casts Volcanic Spite (2 Mountains) on Threefold Thunderhulk during your main phase.",
+   "In response you cast Momentary Blink (2 Plains) on Threefold Thunderhulk. Resolve it, then the Thunderhulk's trigger, then Volcanic Spite.",
+   "Still in your main phase you cast Momentary Blink from the graveyard for its flashback cost (4 Islands) on Threefold Thunderhulk; resolve it and the trigger."
+  ],
+  "expect": [
+   {
+    "what": "The Thunderhulk returns at once as a new object with three new +1/+1 counters: 3/3, without a moment as a 0/0.",
+    "rule": "400.7, 122.2, 614.12"
+   },
+   {
+    "what": "Its enter trigger goes above Volcanic Spite and resolves first: three 1/1 Gnome artifact creatures.",
+    "rule": "603.6a, 117.7"
+   },
+   {
+    "what": "Volcanic Spite's target is gone, so it doesn't resolve: no damage, and Opp is not offered the card to the bottom and draws nothing.",
+    "rule": "608.2b, 400.7"
+   },
+   {
+    "what": "The first Blink went to the graveyard and can be cast from there for {3}{U} right away.",
+    "rule": "608.2n, 702.34a"
+   },
+   {
+    "what": "The second Blink makes three more Gnomes (six in all), and then Momentary Blink is exiled, not put into the graveyard.",
+    "rule": "702.34a, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R2-156",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, begin at main 2 or go to the end step without attacking: Yedora, Grave Gardener (helper, 5/5), Wilderness Reclamation, Spore Frog, 2 Forests untapped; hand: Beast Within. Opp: Lab Relic.",
+  "play": [
+   "Go to your end step: Wilderness Reclamation triggers.",
+   "With that trigger on the stack you sacrifice Spore Frog and let its ability resolve. Yedora triggers; you accept, and resolve it.",
+   "Still with the Reclamation trigger on the stack, you tap the 2 Forests and the face-down Frog for GGG and cast Beast Within on Lab Relic; resolve it.",
+   "Resolve the Wilderness Reclamation trigger."
+  ],
+  "expect": [
+   {
+    "what": "Wilderness Reclamation triggers at the beginning of your end step and you may act before it resolves.",
+    "rule": "603.2, 513.1, 117.3a"
+   },
+   {
+    "what": "Spore Frog is sacrificed as a cost without mana. Yedora's trigger resolves before the Reclamation trigger and the Frog returns face down, untapped, under your control, as a Forest land and nothing else: not a creature.",
+    "rule": "602.2b, 117.7, 708.2"
+   },
+   {
+    "what": "The face-down Forest can be tapped for G at once; it is not a creature, so summoning sickness doesn't matter.",
+    "rule": "305.6, 302.6"
+   },
+   {
+    "what": "Beast Within, paid with three Forests, destroys Lab Relic, and Opp creates a 3/3 Beast.",
+    "rule": "701.8a, 608.2c"
+   },
+   {
+    "what": "The Reclamation trigger untaps all three lands, the face-down Frog included: which lands you control is counted on resolution.",
+    "rule": "608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R2-157",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Lathril, Blade of the Elves (2/3), Ozolith, the Shattered Spire, 3 Forests untapped; hand: Archdruid's Charm. Opp: Lab Bear and Lab Elf untapped, High Market untapped.",
+  "play": [
+   "You cast Archdruid's Charm (3 Forests), second mode: target Lathril and Opp's Lab Bear.",
+   "In response Opp activates High Market, sacrificing Lab Bear.",
+   "Resolve High Market, then the Charm.",
+   "Attack Opp with Lathril. Opp tries to block with Lab Elf alone.",
+   "Combat damage; resolve Lathril's trigger."
+  ],
+  "expect": [
+   {
+    "what": "Opp gains 1 life (41) and Lab Bear is gone before the Charm resolves.",
+    "rule": "602.2b, 117.7"
+   },
+   {
+    "what": "The Charm still resolves with one legal target: Lathril gets her counter and nobody is dealt damage.",
+    "rule": "608.2b"
+   },
+   {
+    "what": "Ozolith turns one +1/+1 counter into two: Lathril is 4/5.",
+    "rule": "614.1a, 614.6"
+   },
+   {
+    "what": "Lab Elf alone can't block her (menace): the block is refused.",
+    "rule": "702.111b, 509.1b"
+   },
+   {
+    "what": "Lathril deals 4 (Opp 37) and you create four 1/1 Elf Warriors, as many as the damage dealt, with no counters: Ozolith does nothing for them.",
+    "rule": "510.1b, 608.2h, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-158",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Malcolm, Alluring Scoundrel (2/1), Lab Elf, Abandoned Air Temple (untapped), 5 Plains untapped; hand: Swords to Plowshares. Opp: 3 Islands untapped, no creatures; hand: Tishana's Tidebinder.",
+  "play": [
+   "Attack Opp with Malcolm; no block; combat damage. Malcolm triggers.",
+   "With the trigger on the stack Opp casts Tishana's Tidebinder (3 Islands); it enters and its trigger targets Malcolm's trigger. Resolve it.",
+   "In main 2 you activate Abandoned Air Temple's counter ability (4 Plains and tap the Temple); resolve it.",
+   "You cast Swords to Plowshares (1 Plains) on Tishana's Tidebinder; resolve it."
+  ],
+  "expect": [
+   {
+    "what": "Opp takes 2 (38). Opp may cast Tidebinder with the trigger on the stack and target that triggered ability.",
+    "rule": "510.1b, 603.3, 115.1d"
+   },
+   {
+    "what": "Malcolm's trigger is countered: no chorus counter, no draw, no discard.",
+    "rule": "701.6a"
+   },
+   {
+    "what": "Malcolm loses all abilities while Tidebinder stays: no flying, no flash and no combat damage trigger.",
+    "rule": "611.2c, 608.2c"
+   },
+   {
+    "what": "Abandoned Air Temple puts a +1/+1 counter on each creature you control: Malcolm 3/2 and Lab Elf 2/2, Tidebinder none. Malcolm keeps the counter but still has no flying.",
+    "rule": "608.2h, 122.1a"
+   },
+   {
+    "what": "Swords exiles Tidebinder and Opp gains 3 (41). Malcolm has flying and its trigger again at once, as a 3/2.",
+    "rule": "611.2, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R2-159",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Kaalia of the Vast (helper, 2/2 flying), Reconnaissance; hand: Lab Dragon (5/5 flying); no lands needed. Opp: no creatures, 1 Plains and 1 Swamp untapped; hand: Fracture.",
+  "play": [
+   "Attack Opp with Kaalia; resolve her trigger and put Lab Dragon onto the battlefield.",
+   "No blocks; combat damage.",
+   "Still in the combat damage step you pass priority and Opp casts Fracture (Plains, Swamp) on Reconnaissance.",
+   "In response you activate Reconnaissance twice for {0}: first target Kaalia, then target Lab Dragon. Resolve both, then Fracture.",
+   "In the end of combat step you try to activate Reconnaissance again."
+  ],
+  "expect": [
+   {
+    "what": "Lab Dragon enters tapped and attacking Opp; it was never declared as an attacker, and it deals damage in this combat.",
+    "rule": "508.4, 510.1b"
+   },
+   {
+    "what": "Opp takes 2 + 5 = 7 (33).",
+    "rule": "510.2"
+   },
+   {
+    "what": "After damage both are still attacking creatures, so both are legal targets, and Reconnaissance can be used twice at no cost and without tapping.",
+    "rule": "511.3, 602.2b"
+   },
+   {
+    "what": "Kaalia and Lab Dragon are removed from combat and untapped; the damage already dealt stays: Opp is still at 33.",
+    "rule": "506.4, 608.2c"
+   },
+   {
+    "what": "Fracture resolves afterwards and destroys Reconnaissance; it can't be activated any more.",
+    "rule": "117.7, 701.8a, 113.6"
+   }
+  ]
+ },
+ {
+  "id": "R2-160",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. You, turn 3, main 1: Mind Stone, 1 Mountain, both untapped. Opp: 1 Plains and 1 Swamp untapped; hand: Fracture. Cara: 3 Islands untapped; hand: Tishana's Tidebinder. Dani does nothing.",
+  "play": [
+   "In your main phase you pass priority and Opp casts Fracture (Plains, Swamp) on Mind Stone.",
+   "In response you activate Mind Stone's draw ability: {1} from the Mountain, tap and sacrifice Mind Stone.",
+   "With that ability on the stack Cara casts Tishana's Tidebinder (3 Islands); it resolves and its trigger targets the Mind Stone ability. Resolve the trigger.",
+   "Resolve Fracture."
+  ],
+  "expect": [
+   {
+    "what": "The {1} must come from the Mountain: Mind Stone can't pay for its own ability with its own mana, because tapping it is part of the cost.",
+    "rule": "118.3, 602.2b"
+   },
+   {
+    "what": "Mind Stone goes to the graveyard while the ability is being activated, before anyone can respond.",
+    "rule": "602.2b, 701.21a"
+   },
+   {
+    "what": "The ability is on the stack without its source and Cara may target and counter it: you draw no card.",
+    "rule": "113.7a, 701.6a"
+   },
+   {
+    "what": "The costs aren't given back: Mind Stone stays in the graveyard and the Mountain stays tapped. No permanent loses its abilities.",
+    "rule": "701.6a, 400.7"
+   },
+   {
+    "what": "Fracture has no legal target left, doesn't resolve and goes to Opp's graveyard.",
+    "rule": "608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R2-161",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Opp is active, turn 4, main 1. Opp: 2 Islands untapped; hand: Sol Ring, Swan Song. You: 5 Islands untapped; hand: Forceful Denial; your library from the top: Forest, Sol Ring, then Forests.",
+  "play": [
+   "Opp casts Sol Ring (1 Island).",
+   "You cast Forceful Denial (5 Islands) on Opp's Sol Ring; cascade triggers.",
+   "With the cascade trigger on the stack Opp casts Swan Song (1 Island) on Forceful Denial; resolve Swan Song.",
+   "Resolve the cascade trigger: cast the Sol Ring you exile. Resolve the rest of the stack."
+  ],
+  "expect": [
+   {
+    "what": "Cascade triggers when Forceful Denial is cast and goes on the stack above it.",
+    "rule": "702.85a, 603.3"
+   },
+   {
+    "what": "Swan Song may target only Forceful Denial: the Sol Ring spell is an artifact.",
+    "rule": "115.1a, 601.2c"
+   },
+   {
+    "what": "Forceful Denial is countered and you, its controller, create the 2/2 flying Bird, not Opp.",
+    "rule": "701.6a, 111.2"
+   },
+   {
+    "what": "Cascade still resolves with its spell gone: you exile Forest and Sol Ring (mana value 1, less than 5), may cast your Sol Ring for free on Opp's turn, and the Forest goes to the bottom.",
+    "rule": "113.7a, 702.85a, 608.2g"
+   },
+   {
+    "what": "Your Sol Ring resolves first, untapped, on Opp's turn. Then Opp's Sol Ring, no longer countered by anything, resolves too: each player has one.",
+    "rule": "117.7, 608.3a"
+   }
+  ]
+ },
+ {
+  "id": "R2-162",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Clive, Ifrit's Dominant (not summoning sick), 6 Mountains untapped. Opp: Threefold Thunderhulk with three +1/+1 counters (3/3), 2 Lab Relics, 4 Forests untapped.",
+  "play": [
+   "You activate Clive's last ability (6 Mountains, tap Clive); resolve it.",
+   "Chapter I triggers: target Threefold Thunderhulk.",
+   "With the chapter on the stack Opp activates the Thunderhulk's ability twice (2 Forests each time), sacrificing one Lab Relic each time; resolve both.",
+   "Resolve chapter I.",
+   "You try to attack with Ifrit."
+  ],
+  "expect": [
+   {
+    "what": "Clive is exiled and returns as Ifrit, Warden of Inferno: a new object, untapped, 9/9, with one lore counter that it enters with, so chapter I triggers.",
+    "rule": "400.7, 712.11a, 715.3a, 715.2b"
+   },
+   {
+    "what": "Clive's enter ability (discard the hand and draw) does not trigger: it enters as Ifrit.",
+    "rule": "712.11a, 603.6a"
+   },
+   {
+    "what": "Both Thunderhulk activations resolve before the chapter: 5/5. The Lab Relics are sacrificed as costs, and the Thunderhulk itself can't be the artifact sacrificed.",
+    "rule": "117.7, 602.2b"
+   },
+   {
+    "what": "In the fight Ifrit deals 9 to the Thunderhulk, which dies, and takes 5, its power on resolution; Ifrit survives with 5 damage. It isn't combat damage.",
+    "rule": "701.14a, 701.14d, 608.2h"
+   },
+   {
+    "what": "Ifrit can't attack this turn: it came under your control this turn and has no haste.",
+    "rule": "400.7, 302.6, 508.1a"
+   }
+  ]
+ },
+ {
+  "id": "R2-163",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Vraska, Golgari Queen with 4 loyalty counters, 2 Swamps and 4 Forests untapped, empty graveyard; hand: Aftermath Analyst; your library from the top: Forest, Swamp, Lightning Bolt, Lab Relic. Opp: nothing.",
+  "play": [
+   "You cast Aftermath Analyst (Forest, Swamp); it resolves and its mill trigger resolves.",
+   "You activate Vraska's +2 and keep priority.",
+   "In response you activate Aftermath Analyst's ability (3 Forests, 1 Swamp, sacrifice it); resolve it.",
+   "Resolve Vraska's ability: sacrifice the Forest that has just returned."
+  ],
+  "expect": [
+   {
+    "what": "Entering, the Analyst mills Forest, Swamp and Lightning Bolt.",
+    "rule": "603.6a, 701.17a"
+   },
+   {
+    "what": "Vraska has 6 loyalty as soon as the ability is activated, and activating asks for no sacrifice.",
+    "rule": "606.4, 608.2d"
+   },
+   {
+    "what": "The Analyst's ability resolves first and returns Forest and Swamp together, tapped (8 lands); Lightning Bolt and the Analyst stay in the graveyard.",
+    "rule": "117.7, 608.2c"
+   },
+   {
+    "what": "Only when Vraska's ability resolves are you asked whether to sacrifice and what: any other permanent of yours, the new tapped Forest included, but not Vraska.",
+    "rule": "608.2d, 701.21a"
+   },
+   {
+    "what": "You sacrifice the Forest, gain 1 (41) and draw 1 (Lab Relic). You are left with 7 lands and that Forest stays in the graveyard.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R2-164",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You, turn 3, main 1: Atla Palani, Nest Tender (not summoning sick, not your commander), Anointed Procession (helper), High Market, 6 Plains, all untapped; hand: Wrath of God; your library from the top: Forest, Lab Bear, Mountain, Lab Dragon. Opp: Lab Elf.",
+  "play": [
+   "You activate Atla Palani's ability (2 Plains, tap her); resolve it.",
+   "You cast Wrath of God (4 Plains) and keep priority.",
+   "In response you activate High Market, sacrificing one Egg.",
+   "Resolve Atla's trigger, High Market's ability and Wrath of God in the order the stack gives.",
+   "Resolve Atla's trigger from Wrath of God."
+  ],
+  "expect": [
+   {
+    "what": "With Anointed Procession you create two 0/1 Eggs with defender.",
+    "rule": "614.1a, 614.6"
+   },
+   {
+    "what": "The Egg is sacrificed as High Market's cost, so Atla's trigger goes on the stack above High Market's ability and resolves first; then you gain 1 life (41).",
+    "rule": "602.2b, 603.3, 117.7"
+   },
+   {
+    "what": "The first trigger reveals Forest and Lab Bear and puts the Bear onto the battlefield, before Wrath of God resolves.",
+    "rule": "608.2c, 117.7"
+   },
+   {
+    "what": "Wrath of God destroys Atla, the second Egg, Lab Bear and Opp's Lab Elf at the same time. Anointed Procession stays.",
+    "rule": "701.8a, 608.2c"
+   },
+   {
+    "what": "Atla triggers exactly once for the second Egg, although she died together with it.",
+    "rule": "603.10a, 603.2c"
+   },
+   {
+    "what": "That trigger reveals Mountain and Lab Dragon: the Dragon enters after Wrath of God and survives.",
+    "rule": "608.2c, 603.3"
+   }
+  ]
+ },
+ {
+  "id": "R2-165",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. You, turn 3, main 1: 2 Mountains and 1 Island untapped; hand: Final Fortune, Swan Song; no land played. Opp: 1 Island untapped; hand: Swan Song. Cara and Dani do nothing.",
+  "play": [
+   "You cast Final Fortune (2 Mountains).",
+   "Opp casts Swan Song (Island) on Final Fortune.",
+   "You cast your Swan Song (Island) on Opp's Swan Song. Resolve the stack.",
+   "Finish turn 3 without doing anything else and take the next turn up to and including its end step.",
+   "Resolve Final Fortune's delayed trigger and let the game go on."
+  ],
+  "expect": [
+   {
+    "what": "Your Swan Song resolves first and counters Opp's; Opp, the controller of the countered spell, creates the Bird. You get none.",
+    "rule": "117.7, 701.6a, 111.2"
+   },
+   {
+    "what": "Final Fortune then resolves. Nothing happens to you in the end step of turn 3.",
+    "rule": "608.2n, 603.7a"
+   },
+   {
+    "what": "The next turn is yours again, before Opp's: you untap, draw and may play a land.",
+    "rule": "500.7"
+   },
+   {
+    "what": "At the beginning of the end step of that extra turn a delayed trigger of yours goes on the stack, and when it resolves you lose the game, at 40 life.",
+    "rule": "603.7a, 603.7d, 104.3e"
+   },
+   {
+    "what": "The game goes on with three players: your cards leave, Opp keeps the Bird, and the next turn is Opp's.",
+    "rule": "800.4a, 500.7"
+   }
+  ]
+ }
+]

@@ -1,0 +1,912 @@
+[
+  {
+    "id": "R2-056",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Up the Beanstalk and 8 untapped Mountains on the battlefield, Aurora Phoenix in your graveyard, only Call Forth the Tempest in hand. Your library from the top: Forest, Forest, Warstorm Surge, Forest, Forest, Blasting Station, then Forests. Opp: Lab Dragon (5/5) and Tree of Redemption (0/13). All at 40.",
+    "play": [
+      "You cast Call Forth the Tempest with all 8 Mountains.",
+      "Four abilities trigger (two cascades, the Phoenix, Beanstalk). You order them so they resolve: Beanstalk, Phoenix, first cascade, second cascade.",
+      "Beanstalk resolves (draw a Forest), then the Phoenix's ability resolves.",
+      "First cascade resolves: Forest and Warstorm Surge are exiled; you cast Warstorm Surge for free. Beanstalk triggers again and resolves (draw a Forest), then Warstorm Surge resolves.",
+      "Second cascade resolves: Forest and Blasting Station are exiled; you cast Blasting Station for free; it resolves.",
+      "Call Forth the Tempest resolves. Nobody responds at any point."
+    ],
+    "expect": [
+      {
+        "what": "Casting the sorcery puts exactly four triggers of yours on the stack: two separate cascades, one return from the Phoenix (once, although the spell has cascade twice) and one Beanstalk draw; you are the one who orders them.",
+        "rule": "603.3b, 603.2c, 702.85c"
+      },
+      {
+        "what": "Aurora Phoenix is in your hand before anything is cascaded, while the sorcery is still on the stack.",
+        "rule": "603.3, 608.2c"
+      },
+      {
+        "what": "Beanstalk triggers again for the free Warstorm Surge (mana value 6) but not for Blasting Station (mana value 3): two Beanstalk draws in all. Your final hand is Aurora Phoenix and two Forests.",
+        "rule": "202.3, 603.2"
+      },
+      {
+        "what": "The second cascade does not start until Warstorm Surge has resolved, and it still looks for mana value less than 8. The Forest exiled by each cascade goes to the bottom of your library, not to hand or graveyard.",
+        "rule": "702.85a, 702.85c, 608.2g"
+      },
+      {
+        "what": "The sorcery deals 9 to each creature Opp controls (6 + 3; it does not count its own 8): Lab Dragon dies, Tree of Redemption survives with 9 damage marked on it. Opp stays at 40.",
+        "rule": "608.2h, 202.3, 704.5g"
+      }
+    ]
+  },
+  {
+    "id": "R2-057",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Horizon Explorer, Lab Bear and one untapped Mountain on the battlefield; hand: Pinnacle Monk // Mystic Peak and Elvish Mystic. Library: Forests. Opp has no creatures. All at 40.",
+    "play": [
+      "You play the card as its land face, Mystic Peak, decline to pay 3 life, and apply Horizon Explorer's effect last so the land enters untapped.",
+      "You attack Opp with Horizon Explorer and Lab Bear. The Explorer's trigger resolves. No blocks; damage is dealt.",
+      "Main 2: activate the Lander token (tap Mystic Peak and the Mountain for {2}, tap and sacrifice the token), find a Forest.",
+      "Tap that new Forest for {G} and cast Elvish Mystic."
+    ],
+    "expect": [
+      {
+        "what": "The card can be played as a land although its front is a creature. Mystic Peak is on the battlefield untapped and you are still at 40 life: with no payment both effects apply and you, its controller, choose the order.",
+        "rule": "712.9, 614.12a, 616.1, 616.1e"
+      },
+      {
+        "what": "Nothing from the creature face happens when the land enters: no return of an instant or sorcery is asked for.",
+        "rule": "712.6e, 603.6a"
+      },
+      {
+        "what": "Attacking Opp with two creatures makes exactly one Lander token.",
+        "rule": "508.3d, 508.3e, 603.2c"
+      },
+      {
+        "what": "The Lander can be used the turn it was made, with Mystic Peak giving {R} as part of the {2}. The Forest it finds enters untapped, although the token's ability says tapped.",
+        "rule": "302.6, 614.1d, 614.6"
+      },
+      {
+        "what": "The new Forest pays for Elvish Mystic the same turn. Opp is at 36.",
+        "rule": "305.6, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-058",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Anzrag, the Quake-Mole, Thassa, God of the Sea, Lab Bear and 2 untapped Islands (nothing else blue). Opp: Lab Bear and Lab Elf, untapped. All at 40.",
+    "play": [
+      "Go to combat. You attack Opp with Anzrag and Lab Bear.",
+      "Opp blocks Anzrag with their Lab Bear; your Lab Bear is unblocked.",
+      "Anzrag's trigger resolves. Damage is dealt.",
+      "In the beginning of combat step of the additional combat phase you activate Thassa's ability ({1}{U} from both Islands) targeting Anzrag.",
+      "You attack Opp with Anzrag alone. Opp tries to block it with Lab Elf, then declares no block. Damage is dealt. Go on to the next phase."
+    ],
+    "expect": [
+      {
+        "what": "Thassa is not a creature (devotion to blue is 1): it can't be declared as an attacker and is not offered as a target for its own ability.",
+        "rule": "700.5, 613.1d, 508.1a"
+      },
+      {
+        "what": "Anzrag's ability triggers once when it is blocked. On resolving, Anzrag and your Lab Bear untap, both are still attacking and both still deal their damage: Opp's Lab Bear dies and Opp goes to 38. Anzrag survives with 2 damage.",
+        "rule": "509.3c, 506.4b, 510.2"
+      },
+      {
+        "what": "The additional combat phase comes straight after the first one, with no main phase between them, and Anzrag can attack again.",
+        "rule": "500.8, 508.1a"
+      },
+      {
+        "what": "In the second combat Opp's block of Anzrag with Lab Elf is refused; Anzrag deals 8 and Opp is at 30.",
+        "rule": "509.1b, 510.1b"
+      },
+      {
+        "what": "Unblocked, Anzrag does not trigger again: there is no third combat phase and main phase 2 follows.",
+        "rule": "509.3c, 603.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-059",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Blasting Station (untapped), Lab Elf and 5 untapped Forests; hand: Ainok Survivalist. Yedora stays in the command zone. Opp controls Lab Relic. All at 40.",
+    "play": [
+      "Activate Blasting Station: tap it, sacrifice Lab Elf, 1 damage to Opp.",
+      "Cast Ainok Survivalist face down for {3} (3 Forests). It resolves; Blasting Station triggers; you choose to untap it.",
+      "Turn the Survivalist face up for its megamorph cost {1}{G} (2 Forests). Its trigger targets Opp's Lab Relic.",
+      "With that trigger on the stack, activate Blasting Station: tap it, sacrifice Ainok Survivalist, 1 damage to Opp. Let everything resolve."
+    ],
+    "expect": [
+      {
+        "what": "The face-down spell costs {3} and enters as a 2/2 creature with no name; that is a creature entering, so Blasting Station triggers and you may untap it.",
+        "rule": "702.37c, 708.2a, 603.6a"
+      },
+      {
+        "what": "Turning it face up is a special action that does not use the stack. The Survivalist is then a 3/2 (2/1 and one +1/+1 counter).",
+        "rule": "702.37b, 702.37e, 116.2b"
+      },
+      {
+        "what": "Turning it face up is not entering: Blasting Station does not trigger a second time.",
+        "rule": "708.8, 702.37e"
+      },
+      {
+        "what": "The only things its trigger may target are artifacts and enchantments of an opponent: your own Blasting Station is not a legal choice.",
+        "rule": "115.1, 603.3d"
+      },
+      {
+        "what": "The trigger still resolves after its source has been sacrificed: Lab Relic is destroyed. Opp ends at 38; the Survivalist is in your graveyard.",
+        "rule": "113.7a, 608.2b"
+      }
+    ]
+  },
+  {
+    "id": "R2-060",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Hellkite Tyrant and 3 untapped Mountains. Opp: Anzrag, the Quake-Mole (TAPPED), Lab Relic, Treetop Village (untapped) and 3 untapped Plains; Mithril Coat in Opp's hand. All at 40.",
+    "play": [
+      "You attack Opp with Hellkite Tyrant.",
+      "In the declare attackers step Opp casts Mithril Coat with the 3 Plains; it resolves and its trigger targets Anzrag and resolves.",
+      "No blocks. The Tyrant deals combat damage; its trigger resolves.",
+      "Main 2: you try to equip Anzrag, then equip Mithril Coat to Hellkite Tyrant with {3} from the Mountains."
+    ],
+    "expect": [
+      {
+        "what": "Opp can cast Mithril Coat during your combat. It enters unattached and its trigger attaches it to Anzrag, with no equip cost.",
+        "rule": "702.8a, 301.5b, 603.6a"
+      },
+      {
+        "what": "Opp is at 34 and you gain control of exactly Mithril Coat and Lab Relic; Opp keeps Anzrag and all the lands.",
+        "rule": "510.2, 603.2, 608.2c"
+      },
+      {
+        "what": "The change of control does not detach the Coat: it stays on Opp's Anzrag, which is still indestructible, and the Coat's enter trigger does not happen again.",
+        "rule": "301.5d, 603.6a"
+      },
+      {
+        "what": "Only you can now activate equip, and only for a creature you control: Anzrag is not a legal target.",
+        "rule": "702.6a, 301.5d"
+      },
+      {
+        "what": "After equipping, Hellkite Tyrant (not legendary, still legal for equip) has indestructible and Anzrag no longer does.",
+        "rule": "702.6a, 613.1f"
+      }
+    ]
+  },
+  {
+    "id": "R2-061",
+    "status": "ok",
+    "setup": "Turn 4, Opp's turn, main 1. Opp: 4 untapped Forests, Toski, Bearer of Secrets in hand; Opp's library from the top: Evolution Sage, Forest, then Forests. You: Setessan Champion, 3 untapped Islands, Fear of Impostors in hand; library of Forests. All at 40.",
+    "play": [
+      "Opp casts Toski with 4 Forests.",
+      "In response you cast Fear of Impostors with 3 Islands. It resolves.",
+      "You put its two triggers on the stack: the counter ability targets Toski and goes on first, the Champion's ability goes on top. Both resolve.",
+      "Opp looks at the top two cards and manifests Evolution Sage. Then Toski resolves."
+    ],
+    "expect": [
+      {
+        "what": "Fear of Impostors entering causes two triggers of yours, the Champion's (it is an enchantment as well as a creature) and its own; you choose their order.",
+        "rule": "603.3b, 603.6a"
+      },
+      {
+        "what": "Setessan Champion gets one +1/+1 counter (2/4) and you draw one card.",
+        "rule": "603.2, 122.1a"
+      },
+      {
+        "what": "Toski is a legal target but is not countered; it resolves and enters under Opp's control.",
+        "rule": "115.1, 701.6, 101.2"
+      },
+      {
+        "what": "Even so Opp, not you, manifests dread: Opp sees the top two cards and chooses; Evolution Sage is a face-down 2/2 under Opp's control and the Forest goes to Opp's graveyard.",
+        "rule": "701.62a, 701.40a, 608.2c"
+      },
+      {
+        "what": "The identity of the face-down card is not shown to you, and your Champion does not trigger for anything of Opp's.",
+        "rule": "708.5, 603.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-062",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Evolution Sage, Skullbriar, the Walking Grave with one +1/+1 counter (2/2), 3 untapped Forests; Springbloom Druid in hand. Library of Forests. Opp has one poison counter and controls Lab Bear with one +1/+1 counter. All at 40.",
+    "play": [
+      "Cast Springbloom Druid with the 3 Forests. Its trigger resolves: you sacrifice a tapped Forest and find two Forests.",
+      "Evolution Sage's triggers go on the stack. For each one, as it resolves, choose Skullbriar and Opp and leave out Opp's Lab Bear."
+    ],
+    "expect": [
+      {
+        "what": "The two Forests enter tapped at the same time and Evolution Sage triggers twice, once for each land. The triggers go on the stack only after the Druid's ability has finished.",
+        "rule": "603.2c, 603.6a, 603.3"
+      },
+      {
+        "what": "Each proliferate is chosen separately on resolution, and players as well as permanents can be chosen, Opp's permanents included.",
+        "rule": "701.34a, 608.2d"
+      },
+      {
+        "what": "After both, Skullbriar has three +1/+1 counters and is 4/4.",
+        "rule": "701.34a, 613.4c"
+      },
+      {
+        "what": "Opp has three poison counters.",
+        "rule": "701.34a, 122.1f"
+      },
+      {
+        "what": "Opp's Lab Bear, which you did not choose, still has one counter (3/3). Sacrificing the Forest gave no landfall trigger. You control four Forests.",
+        "rule": "701.34a, 603.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-063",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Warstorm Surge, Zendikar Resurgent and 2 untapped Forests on the battlefield; hand: Spelunking, Treetop Village, Evolution Sage. Library of Forests. Opp has no creatures. All at 40. You have not played a land this turn.",
+    "play": [
+      "Tap both Forests for mana: four {G}. Cast Spelunking with three of it, keeping one {G}.",
+      "Spelunking resolves; its trigger: draw a card, then put Treetop Village from your hand onto the battlefield.",
+      "Tap Treetop Village for mana and, with the kept {G} (three {G} in all), cast Evolution Sage.",
+      "Zendikar Resurgent's draw resolves, then Evolution Sage resolves; Warstorm Surge's trigger targets Opp."
+    ],
+    "expect": [
+      {
+        "what": "Each land tapped gives one extra {G} from Zendikar Resurgent at once, without the stack: two Forests give four {G}, and that pays for Spelunking with one left over.",
+        "rule": "605.1b, 605.4a, 106.12a"
+      },
+      {
+        "what": "Casting Spelunking does not draw from Zendikar Resurgent (not a creature spell).",
+        "rule": "603.2"
+      },
+      {
+        "what": "Treetop Village can enter untapped: Spelunking is already on the battlefield and you choose the order of the two effects. No life is gained, since it is not a Cave (you stay at 40), and your land play is still unused.",
+        "rule": "616.1, 614.12, 305.4"
+      },
+      {
+        "what": "Treetop Village can be tapped straight away and gives two {G}, so Evolution Sage can be cast. Its cast trigger draws a card before the Sage resolves.",
+        "rule": "302.6, 605.4a, 603.3"
+      },
+      {
+        "what": "When Evolution Sage enters, Warstorm Surge deals 3 to Opp, who is at 37. Evolution Sage did not trigger for the land that entered before it. Your hand is two Forests.",
+        "rule": "603.6a, 608.2h"
+      }
+    ]
+  },
+  {
+    "id": "R2-064",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Szarel, Genesis Shepherd (2/5), 2 untapped Forests and an untapped Treetop Village; hand: Springbloom Druid. Library of Forests. No land played yet this turn. All at 40.",
+    "play": [
+      "Cast Springbloom Druid, tapping both Forests and Treetop Village.",
+      "Its trigger resolves: sacrifice Treetop Village, find two Forests.",
+      "Szarel's trigger targets Springbloom Druid and resolves.",
+      "Play Treetop Village from your graveyard."
+    ],
+    "expect": [
+      {
+        "what": "Sacrificing the land triggers Szarel once (a nontoken permanent other than Szarel, on your turn), but the ability only goes on the stack after the Druid's ability has finished and both Forests are on the battlefield.",
+        "rule": "603.3, 603.2, 701.21a"
+      },
+      {
+        "what": "Szarel's trigger offers other creatures only, up to one: Szarel itself is not a legal target.",
+        "rule": "115.1, 603.3d"
+      },
+      {
+        "what": "Springbloom Druid gets two +1/+1 counters (Szarel's power) and is 3/3.",
+        "rule": "608.2h, 613.4c"
+      },
+      {
+        "what": "The two Forests enter tapped.",
+        "rule": "608.2c, 110.5b"
+      },
+      {
+        "what": "Treetop Village can be played from the graveyard as your land for the turn, since fetching lands was not playing them. It enters tapped; you then control five lands and may not play another.",
+        "rule": "305.2a, 305.4, 614.1d"
+      }
+    ]
+  },
+  {
+    "id": "R2-065",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Trail of Mystery and 6 untapped Forests; hand: Threats Around Every Corner. Your library from the top: Ainok Survivalist, Swamp, then Forests. Opp controls Lab Relic. All at 40.",
+    "play": [
+      "Cast Threats Around Every Corner with 4 Forests. Its enter trigger resolves: manifest dread, choosing Ainok Survivalist to manifest.",
+      "Two triggers: put them so that Trail of Mystery's resolves first (find a Forest, to hand), then Threats' (find a Forest, onto the battlefield).",
+      "Turn the manifested creature face up for its megamorph cost {1}{G} with the last 2 untapped Forests.",
+      "Two triggers: Ainok Survivalist's targets Lab Relic; Trail of Mystery's second ability. Both resolve."
+    ],
+    "expect": [
+      {
+        "what": "Swamp goes to the graveyard and one face-down 2/2 enters under your control; Threats was already on the battlefield, so both Threats and Trail of Mystery trigger for it, in the order you choose.",
+        "rule": "701.62a, 603.6a, 603.3b"
+      },
+      {
+        "what": "Trail puts a revealed Forest in your hand (optional); Threats puts a Forest onto the battlefield tapped. You then control seven lands and have not used your land play.",
+        "rule": "701.23a, 305.4"
+      },
+      {
+        "what": "The manifested card may be turned face up by its megamorph cost as well as by its mana cost; paying megamorph also puts a +1/+1 counter on it. It is a special action, not on the stack.",
+        "rule": "701.40c, 702.37b, 702.37e"
+      },
+      {
+        "what": "Turned face up, it is not entering: no new land is searched for by either enchantment.",
+        "rule": "708.8, 702.37e"
+      },
+      {
+        "what": "Trail's second ability and the Survivalist's own ability both trigger: Lab Relic is destroyed and the Survivalist is 5/4 until end of turn (2/1, one counter, +2/+2).",
+        "rule": "603.2, 613.4c"
+      }
+    ]
+  },
+  {
+    "id": "R2-066",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Goro-Goro and Satoru (3/4) and one untapped Mountain; hand: Frantic Scapegoat. Opp has one untapped Lab Bear. All at 40.",
+    "play": [
+      "Cast Frantic Scapegoat with the Mountain; its enter trigger resolves (it becomes suspected).",
+      "Attack Opp with Goro-Goro and Satoru and Frantic Scapegoat.",
+      "Opp tries to block Frantic Scapegoat with Lab Bear alone, then declares no block. Damage is dealt.",
+      "Goro-Goro and Satoru's trigger resolves. Frantic Scapegoat's trigger resolves; you suspect the new token."
+    ],
+    "expect": [
+      {
+        "what": "Frantic Scapegoat can attack this turn (haste). Being suspected gives it menace: a block by Lab Bear alone is refused.",
+        "rule": "702.10b, 701.60c, 702.111b, 509.1b"
+      },
+      {
+        "what": "Opp takes 4 and is at 36. Goro-Goro and Satoru triggers exactly once, because of the Scapegoat, which entered this turn; you create one 5/5 red flying Dragon Spirit.",
+        "rule": "603.2c, 510.2"
+      },
+      {
+        "what": "The token entering triggers Frantic Scapegoat, which is still suspected; you may suspect the token (yes or no, on resolution).",
+        "rule": "603.4, 608.2d"
+      },
+      {
+        "what": "After yes, the Dragon Spirit is suspected (flying, menace, can't block) and Frantic Scapegoat is not: it has no menace and can block again.",
+        "rule": "701.60a, 701.60c"
+      },
+      {
+        "what": "Goro-Goro and Satoru, which were not new this turn, cause no second trigger, and the token, which dealt no damage, causes none.",
+        "rule": "603.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-067",
+    "status": "ok",
+    "setup": "3 seats. You, turn 3, main 1: Marisi, Breaker of the Coil, Lab Bear, Trailblazer's Boots (unattached) and 2 untapped Forests. Opp: Lab Dragon and Lab Elf (untapped), Treetop Village, one untapped Mountain, Lightning Bolt in hand. Cara: Lab Elf (untapped), only basic Forests. All at 40.",
+    "play": [
+      "Equip Trailblazer's Boots to Marisi with {2}.",
+      "Attack Opp with Marisi and Cara with Lab Bear.",
+      "In the declare attackers step Opp tries to cast Lightning Bolt. Opp then tries to block Marisi with Lab Dragon; no blocks are made. Cara does not block.",
+      "Damage is dealt; both Marisi triggers resolve. End your turn.",
+      "Turn 4, Opp's combat: Opp tries to attack with nothing, then to attack You with Lab Dragon and Lab Elf, then attacks Cara with both."
+    ],
+    "expect": [
+      {
+        "what": "Opp can't cast Lightning Bolt during your combat.",
+        "rule": "101.2, 601.3"
+      },
+      {
+        "what": "Marisi can't be blocked by any creature of Opp's, because Opp controls a nonbasic land (Treetop Village).",
+        "rule": "702.14c, 509.1b"
+      },
+      {
+        "what": "Opp is at 35 and Cara at 38; Marisi's ability triggers twice, once for each creature and player damaged, for Lab Bear's damage too. Lab Dragon, Opp's Lab Elf and Cara's Lab Elf are goaded.",
+        "rule": "603.2c, 701.15a"
+      },
+      {
+        "what": "On Opp's turn declaring no attackers is refused: both goaded creatures can attack, so they must.",
+        "rule": "701.15b, 508.1d"
+      },
+      {
+        "what": "Attacking You with them is refused, since they can attack Cara; attacking Cara with both is accepted.",
+        "rule": "701.15b, 508.1d"
+      }
+    ]
+  },
+  {
+    "id": "R2-068",
+    "status": "ok",
+    "setup": "4 seats. You, turn 3, main 1: Knuckles the Echidna (2/4), Lab Bear, Lab Elf. Opp: one untapped Lab Elf. Cara and Dani have no creatures. You control no artifacts. All at 40.",
+    "play": [
+      "Attack Opp with Knuckles and Cara with Lab Bear and Lab Elf.",
+      "Opp blocks Knuckles with Lab Elf.",
+      "First combat damage step: Knuckles assigns 1 to Lab Elf and 1 to Opp. The trigger resolves.",
+      "Second combat damage step: everybody left deals damage. The triggers resolve."
+    ],
+    "expect": [
+      {
+        "what": "There are two combat damage steps. In the first only Knuckles deals damage: Opp's Lab Elf dies and Opp is at 39.",
+        "rule": "702.4b, 702.19b, 510.4"
+      },
+      {
+        "what": "The first step gives one Treasure, before the second damage step.",
+        "rule": "510.3a, 603.2"
+      },
+      {
+        "what": "In the second step Knuckles, blocked but with no blocker left, deals its whole 2 to Opp (37), because of trample.",
+        "rule": "702.19d"
+      },
+      {
+        "what": "In the same step Lab Bear and Lab Elf deal 3 to Cara (37). The second step gives two triggers, one for Opp and one for Cara, not one per creature: two more Treasures.",
+        "rule": "603.2c, 510.2"
+      },
+      {
+        "what": "You end with exactly three Treasures. Knuckles has no damage marked (Lab Elf died before it could deal any).",
+        "rule": "702.4b, 111.10a"
+      }
+    ]
+  },
+  {
+    "id": "R2-069",
+    "status": "ok",
+    "setup": "4 seats. You, turn 3, main 1: Anointed Procession, Ojer Taq, Deepest Foundation, Reckoner Bankbuster with exactly ONE charge counter, 2 untapped Plains. Kambal stays in the command zone. No other creatures or artifacts of yours. All at 40.",
+    "play": [
+      "Activate Reckoner Bankbuster: {2} from the Plains, tap it, remove its last charge counter.",
+      "The ability resolves. If asked in which order to apply the two enlarging effects, take Anointed Procession first."
+    ],
+    "expect": [
+      {
+        "what": "You draw one card first; then, with no charge counters left, the tokens are created.",
+        "rule": "608.2c, 608.2h"
+      },
+      {
+        "what": "Two Treasures are created: Anointed Procession doubles them, Ojer Taq does nothing for a noncreature token.",
+        "rule": "614.1a, 614.16, 616.1f"
+      },
+      {
+        "what": "Six Pilot creature tokens are created (1 x 2 x 3): each effect applies once, one after the other, and the total is the same in either order.",
+        "rule": "614.5, 616.1e, 616.1f"
+      },
+      {
+        "what": "All eight tokens enter together under your control. The Pilots are 1/1 colourless creatures and each has its crew ability.",
+        "rule": "111.2, 111.3"
+      },
+      {
+        "what": "The Bankbuster stays on the battlefield, tapped, with no charge counters.",
+        "rule": "602.2b, 110.5c"
+      }
+    ]
+  },
+  {
+    "id": "R2-070",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Innkeeper's Talent (level 1), Vorinclex, Monstrous Raider, Toski, Bearer of Secrets, 5 untapped Forests; library of Forests. Opp: one untapped Mountain, Lightning Bolt in hand, no creatures. All at 40.",
+    "play": [
+      "Activate level 2 ({G}), let it resolve, then activate level 3 ({3}{G}), let it resolve.",
+      "Go to combat. The Talent's beginning of combat trigger targets Toski and resolves. If asked, apply Innkeeper's Talent's doubling first.",
+      "You try to declare no attackers, then attack Opp with Toski alone.",
+      "In the declare attackers step Opp casts Lightning Bolt with the Mountain, targeting Toski. The ward trigger resolves.",
+      "No blocks; damage; Toski's trigger resolves."
+    ],
+    "expect": [
+      {
+        "what": "The levels must be gained in order, each at sorcery speed; gaining them puts no counters on the Talent (doubling effects have nothing to do), and at level 3 it keeps the abilities of levels 1 and 2.",
+        "rule": "717.2a, 717.2b, 717.4"
+      },
+      {
+        "what": "The combat trigger puts four +1/+1 counters on Toski: one, doubled by the Talent and doubled again by Vorinclex. Toski is 5/5.",
+        "rule": "616.1, 616.1f, 614.5"
+      },
+      {
+        "what": "Attacking with nothing is refused: Toski must attack. Vorinclex may stay home.",
+        "rule": "508.1d"
+      },
+      {
+        "what": "Toski, having counters, has ward {1}. Lightning Bolt is countered since Opp has no mana left for {1}.",
+        "rule": "702.21a, 717.2a"
+      },
+      {
+        "what": "Opp takes 5 and is at 35; you draw one card.",
+        "rule": "510.2, 603.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-071",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: 4 untapped Plains and 4 untapped Islands, no creatures; hand: Wingmantle Chaplain and Corrupted Shapeshifter. Arcades stays in the command zone. All at 40.",
+    "play": [
+      "Cast Wingmantle Chaplain with the 4 Plains. Its enter trigger resolves.",
+      "Cast Corrupted Shapeshifter with the 4 Islands. As it enters choose the 0/12 with defender.",
+      "The Chaplain's second trigger resolves."
+    ],
+    "expect": [
+      {
+        "what": "The Chaplain's first ability counts creatures with defender as it resolves, itself included: one 1/1 white flying Bird. Its second ability does not trigger for itself.",
+        "rule": "608.2h, 603.6a"
+      },
+      {
+        "what": "The Shapeshifter's form is chosen as it enters (three options), not when it is cast and not with a trigger; nobody can respond to it, and it never exists on the battlefield as a 0/0.",
+        "rule": "614.1c, 614.12a, 603.6d"
+      },
+      {
+        "what": "It is already a creature with defender when it enters, so the Chaplain triggers: a second Bird. Two Birds in total.",
+        "rule": "614.12, 603.6a, 603.6b"
+      },
+      {
+        "what": "Corrupted Shapeshifter is 0/12, has defender, has no flying or vigilance, and is colourless although blue mana was paid.",
+        "rule": "613.2a, 702.114a"
+      }
+    ]
+  },
+  {
+    "id": "R2-072",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Treetop Village and 6 Forests, all untapped and yours since earlier turns; hand: Solid Ground. Opp: one untapped Lab Bear. All at 40.",
+    "play": [
+      "Cast Solid Ground with 4 Forests. Its trigger targets Treetop Village and resolves.",
+      "Activate Treetop Village's own ability ({1}{G} from the last 2 Forests); it resolves.",
+      "Attack Opp with Treetop Village; Opp blocks with Lab Bear. Assign 2 damage to Lab Bear and the rest to Opp.",
+      "End the turn (through cleanup)."
+    ],
+    "expect": [
+      {
+        "what": "Earthbend 3 puts four +1/+1 counters on Treetop Village: Solid Ground is already on the battlefield and adds one. It is a 4/4 land creature with haste, still a land.",
+        "rule": "701.66a, 614.1a, 614.4"
+      },
+      {
+        "what": "After its own ability resolves it is 7/7: the later effect sets the base to 3/3 over the 0/0, and the four counters still add. It is a green Ape with trample, and keeps haste.",
+        "rule": "613.4b, 613.4c, 613.7b"
+      },
+      {
+        "what": "Attacking with trample against the 2/2: Lab Bear dies and Opp takes 5 (35). Treetop Village has 2 damage and survives.",
+        "rule": "702.19b, 704.5g"
+      },
+      {
+        "what": "At cleanup the Ape effect ends but earthbend, which has no duration, does not: Treetop Village is a 4/4 land creature with haste, without trample and no longer green.",
+        "rule": "514.2, 611.2a"
+      }
+    ]
+  },
+  {
+    "id": "R2-073",
+    "status": "ok",
+    "setup": "4 seats. You, turn 3, main 1: The Earth Crystal (untapped), Lab Bear, 9 untapped Forests; hand: Rampant Rejuvenator. Toph stays in the command zone. All at 40.",
+    "play": [
+      "Cast Rampant Rejuvenator, tapping 3 Forests.",
+      "Activate The Earth Crystal: 6 Forests and tap it; targets Rampant Rejuvenator and Lab Bear, one counter each. It resolves."
+    ],
+    "expect": [
+      {
+        "what": "Rampant Rejuvenator costs {2}{G}: three mana, since it is green and one generic less.",
+        "rule": "601.2f, 107.4b"
+      },
+      {
+        "what": "It enters with four +1/+1 counters instead of two: it is 4/4 and is not a 0/0 at any time.",
+        "rule": "614.1c, 614.12, 122.6"
+      },
+      {
+        "what": "The number of targets and how the two counters are split are chosen on activation, and each target must be given at least one. The Crystal's own activation costs its full {4}{G}{G}.",
+        "rule": "601.2d, 602.2b"
+      },
+      {
+        "what": "On resolution each creature gets two counters, not one: Rampant Rejuvenator has six (6/6) and Lab Bear two (4/4).",
+        "rule": "614.1a, 614.16, 616.1"
+      },
+      {
+        "what": "The effect applies once per creature, not again to the counters it has added.",
+        "rule": "614.5"
+      }
+    ]
+  },
+  {
+    "id": "R2-074",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Leyline of Anticipation and 5 untapped Forests on the battlefield; hand: Temple of Enlightenment, Up the Beanstalk, Evolution Sage. Your library from the top: Island, Plains, Swamp, then Forests. No land played this turn. All at 40.",
+    "play": [
+      "Play Temple of Enlightenment. Its scry ability triggers.",
+      "With the scry trigger on the stack, cast Up the Beanstalk with 2 Forests. It resolves and its enter trigger resolves (draw).",
+      "The scry trigger resolves: put the card on the bottom. End your turn.",
+      "Turn 4, Opp's main phase 1: once you have priority with the stack empty, try to play Island from your hand, then cast Evolution Sage with 3 Forests."
+    ],
+    "expect": [
+      {
+        "what": "The Temple enters tapped, so it gives no mana this turn; its scry is a triggered ability that uses the stack.",
+        "rule": "614.1d, 603.6a"
+      },
+      {
+        "what": "Up the Beanstalk can be cast with the scry trigger still on the stack, and it and its draw resolve first: you draw Island.",
+        "rule": "117.1a, 601.3, 702.8a"
+      },
+      {
+        "what": "The scry then shows only Plains; it goes to the bottom, so Swamp is now on top.",
+        "rule": "701.22a, 608.2h"
+      },
+      {
+        "what": "On Opp's turn Island can't be played: the Leyline is about spells, and playing a land is not casting one.",
+        "rule": "305.3, 305.1"
+      },
+      {
+        "what": "Evolution Sage can be cast in Opp's turn with the 3 Forests that were left untapped, and it resolves. The Temple is still tapped.",
+        "rule": "601.3, 502.3"
+      }
+    ]
+  },
+  {
+    "id": "R2-075",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Iroas, God of Victory, Ultima, Origin of Oblivion, and an untapped Jetmir's Garden as your only land; hand: Trailblazer's Boots. Opp: two untapped Lab Dragons (5/5, flying). All at 40.",
+    "play": [
+      "Attack Opp with Ultima. Its trigger targets your own Jetmir's Garden and resolves.",
+      "Opp tries to block Ultima with one Lab Dragon, then blocks with both.",
+      "Ultima assigns 4 to one Lab Dragon. Damage is dealt.",
+      "Main 2: tap Jetmir's Garden for mana and cast Trailblazer's Boots."
+    ],
+    "expect": [
+      {
+        "what": "Iroas is not a creature (devotion to red and white is 2) and can't attack, but its other abilities work.",
+        "rule": "700.5, 508.1a, 604.2"
+      },
+      {
+        "what": "Ultima has menace from Iroas: the block by one Lab Dragon is refused, the block by two is accepted.",
+        "rule": "702.111b, 509.1b"
+      },
+      {
+        "what": "The 10 damage to Ultima is prevented, so Ultima survives with no damage marked. Its own 4 damage is dealt: that Lab Dragon has 4 marked and survives. Opp stays at 40.",
+        "rule": "615.1a, 510.2, 704.5g"
+      },
+      {
+        "what": "Jetmir's Garden has a blight counter, is no longer a Mountain, Forest or Plains, and can only be tapped for {C}: red, green and white are not offered.",
+        "rule": "613.1d, 613.1f, 305.6"
+      },
+      {
+        "what": "Tapping it gives {C}{C}, the extra one at once and without the stack; that pays for Trailblazer's Boots.",
+        "rule": "605.1b, 605.4a, 106.12a"
+      }
+    ]
+  },
+  {
+    "id": "R2-076",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Reckoner Bankbuster with exactly ONE charge counter, Midnight Crusader Shuttle, 2 untapped Plains, no creatures. Kolodin stays in the command zone. Opp: untapped Lab Dragon (5/5) and Lab Bear. All at 40.",
+    "play": [
+      "Activate Reckoner Bankbuster ({2}, tap, remove the last charge counter). It resolves.",
+      "Crew Midnight Crusader Shuttle by tapping only the new Pilot token.",
+      "Attack Opp with the Shuttle. Its trigger resolves: Opp picks the second option (you take a creature). You take Lab Dragon.",
+      "Opp does not block. Damage is dealt. End the turn."
+    ],
+    "expect": [
+      {
+        "what": "You draw a card, then get one Treasure and one 1/1 Pilot.",
+        "rule": "608.2c, 111.10a"
+      },
+      {
+        "what": "The Pilot alone can pay crew 2, since it counts as power 3 for that, and it can do so although it came this turn. The Shuttle is a 3/4 artifact creature until end of turn.",
+        "rule": "702.122a, 302.6, 301.7b"
+      },
+      {
+        "what": "Opp, the defending player, chooses between the two options; with the second one you choose which of Opp's creatures you take, with no targeting.",
+        "rule": "701.55a, 508.5"
+      },
+      {
+        "what": "Lab Dragon comes under your control tapped and attacking Opp, though it was never declared as an attacker.",
+        "rule": "508.4, 508.4c"
+      },
+      {
+        "what": "Opp takes 8 (3 + 5) and is at 32. When the turn ends Lab Dragon goes back to Opp, still tapped, and the Shuttle stops being a creature.",
+        "rule": "510.2, 514.2, 110.5c"
+      }
+    ]
+  },
+  {
+    "id": "R2-077",
+    "status": "ok",
+    "setup": "3 seats. You, turn 3, main 1: Enduring Courage (3/3) and 4 untapped Mountains; hand: Roaming Throne. Ozai stays in the command zone. Opp: one untapped Lab Bear. Cara: one untapped Mountain, Spikefield Hazard // Spikefield Cave in hand, no creatures. All at 40.",
+    "play": [
+      "Cast Roaming Throne with 4 Mountains; as it enters choose Dog. Enduring Courage's triggers resolve.",
+      "Attack Opp with Roaming Throne and Enduring Courage. Opp blocks Enduring Courage with Lab Bear.",
+      "Damage is dealt. In the combat damage step Cara casts Spikefield Hazard on Enduring Courage."
+    ],
+    "expect": [
+      {
+        "what": "The type is chosen as the Throne enters, before anything triggers; the Throne is a Dog as well as a Golem.",
+        "rule": "614.12a, 614.1c"
+      },
+      {
+        "what": "Enduring Courage (a Dog) triggers twice for the Throne entering, as the Throne is already on the battlefield when that is worked out: the Throne is 8/4 with haste until end of turn.",
+        "rule": "603.2d, 603.6a, 613.4c"
+      },
+      {
+        "what": "Roaming Throne attacks the turn it came. Opp takes 8 and is at 32; Lab Bear dies and Enduring Courage has 2 damage marked.",
+        "rule": "702.10b, 510.2"
+      },
+      {
+        "what": "Cara can cast the instant face for {R}. Its 1 damage makes 3 on Enduring Courage, which would be destroyed; it is exiled instead.",
+        "rule": "712.8b, 614.1a, 704.5g"
+      },
+      {
+        "what": "It never died, so its return ability does not trigger, neither once nor twice; it stays in exile.",
+        "rule": "614.6, 603.2g, 700.4"
+      }
+    ]
+  },
+  {
+    "id": "R2-078",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Absorbing Man and Titania (4/5), 3 untapped Mountains and 3 untapped Forests; hand: Kogla and Yidaro. Opp: Tree of Redemption (0/13) and nothing else that could block. All at 40.",
+    "play": [
+      "Cast Kogla and Yidaro with all six lands. For its enter trigger choose the fight mode, targeting Tree of Redemption. It resolves.",
+      "Attack Opp with Absorbing Man and Titania. No blocks. Damage is dealt."
+    ],
+    "expect": [
+      {
+        "what": "The mode and the target are chosen when the trigger goes on the stack; only a creature you don't control is a legal target.",
+        "rule": "603.3c, 603.3d"
+      },
+      {
+        "what": "Kogla and Yidaro deals 14 to Tree of Redemption (7 doubled), which dies; 7 would not have killed it.",
+        "rule": "701.10g, 701.14a, 704.5g"
+      },
+      {
+        "what": "Kogla and Yidaro takes nothing from the 0-power Tree. It is still 7/7: damage was doubled, not power.",
+        "rule": "614.7a, 701.10g"
+      },
+      {
+        "what": "With the fight mode chosen, Kogla and Yidaro has no haste and can't attack this turn.",
+        "rule": "700.2, 508.1a"
+      },
+      {
+        "what": "Absorbing Man and Titania doubles its own combat damage as well: 8 to Opp, who is at 32.",
+        "rule": "614.1a, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-079",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Blasting Station (untapped) and 4 untapped Forests; hand: Rampant Rejuvenator. Henzie stays in the command zone. Your library: Ziatora's Proving Ground, Swamp, Mountain, then Forests. All at 40.",
+    "play": [
+      "Cast Rampant Rejuvenator for its mana cost with 4 Forests. When Blasting Station's untap trigger resolves, say no.",
+      "Activate Blasting Station: tap it, sacrifice Rampant Rejuvenator, 1 damage to Opp.",
+      "Rampant Rejuvenator's trigger resolves: find Swamp and Mountain. Then Blasting Station's ability resolves.",
+      "Tap the new Swamp for mana."
+    ],
+    "expect": [
+      {
+        "what": "Rampant Rejuvenator enters with two +1/+1 counters as a 2/2 and does not die as a 0/0.",
+        "rule": "614.1c, 704.5f"
+      },
+      {
+        "what": "Its dies ability, triggered by a sacrifice for a cost, goes on the stack above Blasting Station's ability and resolves first.",
+        "rule": "603.3, 603.10a, 602.2b"
+      },
+      {
+        "what": "You may find up to two cards: its last power on the battlefield was 2, though the card in the graveyard has no counters.",
+        "rule": "608.2h, 603.10a, 122.2"
+      },
+      {
+        "what": "Ziatora's Proving Ground can't be chosen: it has basic land types but is not a basic land.",
+        "rule": "305.8, 701.23a"
+      },
+      {
+        "what": "Swamp and Mountain enter untapped, so Swamp gives {B} at once. You control six lands and still have your land play; Opp is at 39.",
+        "rule": "110.5b, 305.4"
+      }
+    ]
+  },
+  {
+    "id": "R2-080",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Lab Dragon (red, 5/5, flying) and 3 untapped Mountains; hand: Heraldic Banner and Spikefield Hazard // Spikefield Cave. Tannuk stays in the command zone. Opp: Marketback Walker with exactly one +1/+1 counter (1/1), no other creatures. All at 40.",
+    "play": [
+      "Cast Heraldic Banner with the 3 Mountains; choose red.",
+      "Tap Heraldic Banner for {R} and with it cast the instant face, Spikefield Hazard, targeting Marketback Walker.",
+      "Attack Opp with Lab Dragon. No blocks."
+    ],
+    "expect": [
+      {
+        "what": "The colour is chosen as the Banner enters, from the five colours only.",
+        "rule": "614.1c, 614.12a, 105.4"
+      },
+      {
+        "what": "The Banner, not a creature, can be tapped the turn it came. It gives red, which pays for the instant face: no other mana is needed.",
+        "rule": "302.6, 605.3a, 712.8b"
+      },
+      {
+        "what": "Spikefield Hazard deals 1. Marketback Walker would be destroyed, and is exiled instead.",
+        "rule": "614.1a, 704.5g"
+      },
+      {
+        "what": "The Walker did not die: its ability does not trigger and Opp draws nothing.",
+        "rule": "614.6, 603.2g, 700.4"
+      },
+      {
+        "what": "Lab Dragon is 6/5 with red chosen; Opp takes 6 and is at 34. The spell's damage was not raised.",
+        "rule": "613.4c, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-081",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Beorn the Fierce (6/6) and Lab Elf, 4 untapped Forests; hand: Roaming Throne. Library of Forests. No other creatures of yours; Opp has none. All at 40.",
+    "play": [
+      "Cast Roaming Throne; as it enters choose Bear.",
+      "Go to combat. Beorn's ability triggers twice: put the one that targets Lab Elf on the stack first and the one that targets Roaming Throne on top.",
+      "Both resolve. Attack Opp with Beorn and Lab Elf. No blocks."
+    ],
+    "expect": [
+      {
+        "what": "Roaming Throne, now a Bear, is 6/6 at once from Beorn's bonus. Beorn does not get its own bonus and stays 6/6.",
+        "rule": "614.12a, 613.4c"
+      },
+      {
+        "what": "Beorn's beginning of combat ability triggers twice, and each one gets its own target when put on the stack.",
+        "rule": "603.2d, 603.3d"
+      },
+      {
+        "what": "The one on Roaming Throne resolves first: a trample counter on it, and no cards, as you control only two Bears (Beorn and the Throne).",
+        "rule": "608.2c, 608.2h, 122.1b"
+      },
+      {
+        "what": "The other one puts a trample counter on Lab Elf, which becomes a Bear while staying an Elf Druid and is 3/3. Only now are there three Bears: you draw two cards, two in all for both abilities.",
+        "rule": "205.1b, 608.2c, 613.4c"
+      },
+      {
+        "what": "Opp takes 9 (6 + 3) and is at 31. Roaming Throne can't attack: it came this turn.",
+        "rule": "508.1a, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R2-082",
+    "status": "ok",
+    "setup": "You, turn 3, main 1: Ninja Pizza, Blasting Station (untapped) and 3 untapped Forests; hand: Marketback Walker. Library of Forests. No Foods, no creatures. All at 40.",
+    "play": [
+      "Go through combat without attacking to main phase 2. Ninja Pizza's trigger resolves.",
+      "Cast Marketback Walker with X = 2: 3 Forests, and the Food tapped and sacrificed through the ability Ninja Pizza gives it for the fourth mana.",
+      "The Walker resolves. When Blasting Station's untap trigger resolves, say no.",
+      "Activate Blasting Station: tap it, sacrifice Marketback Walker, 1 damage to Opp. Everything resolves."
+    ],
+    "expect": [
+      {
+        "what": "One Food is created at the beginning of the second main phase, not in the first.",
+        "rule": "505.1b, 603.2b"
+      },
+      {
+        "what": "The Food, though new, can be tapped and sacrificed for one mana of any colour while the Walker is being cast; it is a mana ability, so no stack. You gain no life (40).",
+        "rule": "605.1a, 605.3a, 302.6"
+      },
+      {
+        "what": "With four mana X is 2 (X is paid twice): three Forests alone would only allow X = 1.",
+        "rule": "107.3a, 601.2f"
+      },
+      {
+        "what": "Marketback Walker enters with two +1/+1 counters, as a 2/2.",
+        "rule": "107.3m, 614.1c"
+      },
+      {
+        "what": "When it dies you draw two cards, from the counters it had on the battlefield. Opp is at 39.",
+        "rule": "603.10a, 608.2h"
+      }
+    ]
+  },
+  {
+    "id": "R2-083",
+    "status": "ok",
+    "setup": "3 seats. You, turn 3, main 1: Lab Elf, Lab Bear, Trailblazer's Boots (unattached), Lab Relic, 7 untapped Forests; hand: Roaming Throne and Silkguard. Beorn stays in the command zone. Opp: 5 untapped Forests, Beast Within in hand. Cara: one untapped Mountain, Lightning Bolt in hand. All at 40.",
+    "play": [
+      "Cast Roaming Throne with 4 Forests; choose Bear. It resolves.",
+      "Still in main 1 you pass priority with the stack empty; Opp casts Beast Within (3 Forests) targeting Roaming Throne. The ward trigger resolves; Opp pays {2} with the other 2 Forests.",
+      "You cast Silkguard with X = 2 (3 Forests), targeting Roaming Throne and Lab Elf. It resolves.",
+      "Beast Within tries to resolve.",
+      "When Cara next has priority in this main phase, Cara tries to cast Lightning Bolt on Roaming Throne, then on Lab Elf, then casts it on Lab Bear."
+    ],
+    "expect": [
+      {
+        "what": "Ward triggers for Beast Within and Opp is asked for {2}; paid, Beast Within stays on the stack. Your own Silkguard does not trigger ward.",
+        "rule": "702.21a"
+      },
+      {
+        "what": "Silkguard's counters are put on first and hexproof given after: Roaming Throne (5/5) and Lab Elf (2/2) each have one counter, so both are modified and get hexproof until end of turn.",
+        "rule": "608.2c, 700.9, 702.11b"
+      },
+      {
+        "what": "Beast Within has no legal target left: it does not resolve, Roaming Throne stays and no Beast token is made.",
+        "rule": "608.2b, 702.11b"
+      },
+      {
+        "what": "Trailblazer's Boots, an Equipment, has hexproof too though unattached; Lab Bear (no counter, Equipment or Aura) and Lab Relic do not.",
+        "rule": "700.9, 611.2c"
+      },
+      {
+        "what": "Lightning Bolt can't be aimed at Roaming Throne or Lab Elf; aimed at Lab Bear it is legal and kills it.",
+        "rule": "702.11b, 601.2c, 704.5g"
+      }
+    ]
+  }
+]
