@@ -8,6 +8,7 @@ import { readCard, readObject } from '../behaviour/read';
 import type { CardBehaviour, ObjectSpec } from '../behaviour/types';
 import KEYWORDS from '../data/keywords.json';
 import { compileMatch, type MatchIndex } from '../match/compile';
+import { withBattleRules } from './battles';
 import { expandFace } from './keywordAbilities';
 import { layoutOf } from './halves';
 import { keywordMatcher } from '../oracle/analyze';
@@ -128,7 +129,7 @@ export function enchantSpec(b: CardBehaviour | null, face = 0): ObjectSpec | nul
 /** A card's behaviour: its council record, else the reader's draft of its text. */
 export function behaviourFor(def: CardDef, records: CouncilRecords): CardBehaviour | null {
   const b = behaviourBase(def, records);
-  return b ? withKeywordAbilities(withIntrinsicMana(asRoom(b, def), def), def) : null;
+  return b ? withKeywordAbilities(withBattleRules(withIntrinsicMana(asRoom(b, def), def), def), def) : null;
 }
 
 /**

@@ -2,6 +2,7 @@
  * "Computer attacks you: Nether Traitor, Bear · 5 damage" (UX-03). An attack used to show only as "Your
  * priority" with whose turn it was; the line above the buttons says it in words while you can still answer it.
  */
+import { attackedSeat } from '@/rules/engine/battles';
 import type { TableState } from '@/game';
 import type { BehaviourOf } from '@/rules/engine/run';
 
@@ -19,7 +20,7 @@ const NAMES = 3;
 export function attackOnMe(state: TableState, behaviourOf?: BehaviourOf): { title: string; detail: string; /** The attackers named, each a card to open. */ named: { iid: string; name: string }[]; /** How much gets to you, and whether it kills you. */ amount: string; /** Nothing reaches you or your planeswalkers. */ none: boolean; /** " and 2 more", past the names. */ more: string } | null {
   const combat = combatOf(state);
   if (!combat || combat.attackingSeat === SEAT || (state.step !== 'declare_attackers' && state.step !== 'declare_blockers')) return null;
-  const mine = combat.attackers.filter((a) => state.cards[a.iid] && (a.defender === SEAT || (a.planeswalker && state.cards[a.planeswalker]?.controller === SEAT)));
+  const mine = combat.attackers.filter((a) => state.cards[a.iid] && (a.defender === SEAT || (a.planeswalker && attackedSeat(state, a.planeswalker) === SEAT)));
   if (!mine.length) return null;
   // As the engine would deal it now: double strike, prevention, and once blocks are declared what gets past them.
   const overlay = snapshotOf(state)?.overlay;

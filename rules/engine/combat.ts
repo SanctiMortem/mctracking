@@ -16,6 +16,7 @@
  * Not modelled yet (they come back as `warnings` so players can check): banding, costs to
  * block, "can't attack the same player twice".
  */
+import { attackedSeat, isBattle } from './battles';
 import { toxicValue } from './keywordAbilities';
 import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent } from '@/game/types';
@@ -215,7 +216,7 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
   if (!def || def.lost || a.defender === seat) problems.push(`${n} must attack an opponent still in the game`);
   if (a.planeswalker) {
     const pw = ctx.chars(a.planeswalker);
-    if (!pw || !/planeswalker|battle/i.test(pw.typeLine) || pw.controller !== a.defender) problems.push(`${n}: that planeswalker isn't ${def?.name}'s`);
+    if (!pw || !/planeswalker|battle/i.test(pw.typeLine) || attackedSeat(table, pw.iid!, pw.typeLine) !== a.defender) problems.push(`${n}: that planeswalker isn't ${def?.name}'s`);
   }
   return { problems, taxes };
 }
@@ -226,7 +227,10 @@ function attackTargets(ctx: Ctx): { defender: SeatId; planeswalker?: string }[] 
   const out: { defender: SeatId; planeswalker?: string }[] = seats.map((defender) => ({ defender }));
   for (const iid of ctx.view.table.players.flatMap((p) => p.zones.battlefield)) {
     const c = ctx.chars(iid);
-    if (c && /\bplaneswalker\b/i.test(c.typeLine) && seats.includes(c.controller)) out.push({ defender: c.controller, planeswalker: iid });
+    if (!c || !(/\bplaneswalker\b/i.test(c.typeLine) || isBattle(c.typeLine))) continue;
+    // 310.9b: a battle can be attacked by everyone its protector is an opponent of, its own controller included.
+    const defender = attackedSeat(ctx.view.table, iid, c.typeLine);
+    if (defender !== undefined && seats.includes(defender)) out.push({ defender, planeswalker: iid });
   }
   return out;
 }
@@ -622,7 +626,7 @@ const defendingSeat = (_ctx: Ctx, a: CombatState['attackers'][number]) => a.defe
 /** 506.4, 506.4c: the planeswalker an attacker was sent at is still being attacked: on the battlefield, still a planeswalker, still that player's. */
 function attackedPlaneswalker(ctx: Ctx, a: CombatState['attackers'][number]): string | null {
   const pw = a.planeswalker ? ctx.chars(a.planeswalker) : null;
-  return pw && /\b(planeswalker|battle)\b/i.test(pw.typeLine.split(' — ')[0]) && pw.controller === a.defender ? pw.iid : null;
+  return pw && /\b(planeswalker|battle)\b/i.test(pw.typeLine.split(' — ')[0]) && attackedSeat(ctx.view.table, a.planeswalker!, pw.typeLine) === a.defender ? pw.iid : null;
 }
 
 /** The attackers of one declaration by id (asked for every blocker with every attacker). */
@@ -1275,7 +1279,8 @@ export function dealDamage(
     const countersNow = (kind: string) => (table.cards[to.iid]?.counters?.[kind] ?? 0) + out.tableEvents.reduce((sum, x) => sum + (x.type === 'counter' && x.iid === to.iid && x.kind === kind ? x.delta : 0), 0);
     const excess = excessDamage(amount, { typeLine: tl, toughness: target?.toughness, marked: (view.overlay.damage[to.iid] ?? 0) + earlier.reduce((sum, x) => sum + x.amount, 0), deathtouched: earlier.some((x) => x.deathtouch), loyalty: countersNow('loyalty'), defense: countersNow('defense') }, has(source, 'deathtouch'));
     if (/\bplaneswalker\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: source.controller, iid: to.iid, kind: 'loyalty', delta: -amount }); // 120.3c
-    if (/\b(creature|battle)\b/.test(tl)) {
+    if (/\bbattle\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: source.controller, iid: to.iid, kind: 'defense', delta: -amount }); // 120.3h, 310.6
+    if (/\bcreature\b/.test(tl)) {
       if (infect || wither) out.tableEvents.push({ type: 'counter', seat: source.controller, iid: to.iid, kind: '-1/-1', delta: amount }); // 120.3d
       else out.overlayEvents.push({ type: 'damage', iid: to.iid, amount, ...(has(source, 'deathtouch') ? { deathtouch: true } : {}) });
       if ((infect || wither) && has(source, 'deathtouch')) out.overlayEvents.push({ type: 'damage', iid: to.iid, amount: 0, deathtouch: true });

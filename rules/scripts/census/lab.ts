@@ -162,7 +162,14 @@ class Lab {
     return undefined;
   }
   find(name: string, seat: SeatId, zone: ZoneId = 'battlefield') { return this.t.players[seat].zones[zone].find((x) => this.name(x) === name); }
-  setup(...es: TableEvent[]) { for (const e of es) this.t = apply(this.t, e); }
+  /** Set the table by hand; a card that has left the table by now is skipped (the scenario then simply doesn't happen). */
+  setup(...es: TableEvent[]) {
+    for (const e of es) {
+      if ('iids' in e && e.iids) { const iids = e.iids.filter((x) => x && this.t.cards[x]); if (iids.length) this.t = apply(this.t, { ...e, iids } as TableEvent); continue; }
+      if ('iid' in e && (!e.iid || !this.t.cards[e.iid])) continue;
+      this.t = apply(this.t, e);
+    }
+  }
 
   act(a: RulesAction): boolean {
     this.steps++;

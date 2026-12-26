@@ -1326,12 +1326,6 @@
    "name": "Planewide Celebration",
    "batch": "fynn-002",
    "missing": "same mode chosen more than once"
-  },
-  {
-   "oracleId": "7b03910a-2ca7-40cb-9c71-1c2cc856a287",
-   "name": "Archpriest of Shadows",
-   "batch": "dec22-001",
-   "missing": "combat damage to a battle"
   }
  ]
 }

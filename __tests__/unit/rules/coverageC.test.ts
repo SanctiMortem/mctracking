@@ -1,0 +1,78 @@
+/**
+ * Engine coverage (gate 1): battles (310) and what the census of the app's decks found by itself.
+ * Council records by card name, or made-up cards.
+ */
+import { Scene, eagerAnswer } from '../../../rules/scripts/judge-sim/scene';
+import { attackChoices } from '../../../rules/engine/combat';
+import type { Answer, Question } from '../../../rules/stack/resolve';
+
+jest.setTimeout(120000);
+
+const made = (name: string, typeLine: string, extra: Record<string, unknown> = {}) =>
+  ({ id: name, name, typeLine, oracleText: '', manaCost: '{1}', manaValue: 1, colors: [], imageNormal: null, imageSmall: null, faces: null, ...extra }) as never;
+const rec = (name: string, abilities: unknown[]) => ({ oracleId: `x-${name}`, name, source: 'council', version: 1, schema: 1, faces: [{ name, abilities }] }) as never;
+const LIB = ['Island', 'Island', 'Island', 'Island'];
+
+describe('battles (310)', () => {
+  const SIEGE = 'Invasion of Gobakhan // Lightshield Array';
+  const pick = (seat: number) => (q: Question): Answer => (q.kind === 'choose_objects' && q.among.includes(`p${seat}`) ? [`p${seat}`] : eagerAnswer(q));
+  /** Your Siege on the battlefield, protected by player `protector`, of three. */
+  const battle = (protector: number, mine: string[] = [], theirs: string[] = []) => {
+    const s = new Scene([{ hand: [SIEGE], battlefield: ['Lab Dragon', ...mine], library: LIB }, { battlefield: theirs, library: LIB }, { library: LIB }], {
+      extra: [made('Shock', 'Instant'), made('Quell', 'Instant')],
+      behaviours: { Shock: rec('Shock', [{ kind: 'spell', effects: [{ kind: 'damage', amount: 2, to: 'any_target' }] }]) },
+    });
+    s.start();
+    s.cast(SIEGE, 0);
+    s.drain('cast', pick(protector));
+    const iid = s.t.players[0].zones.battlefield.find((x) => /Gobakhan/.test(s.t.defs[s.t.cards[x].defId].name))!;
+    return { s, iid };
+  };
+  const fight = (s: Scene, attackers: unknown[], answer: (q: Question) => Answer = eagerAnswer) => {
+    s.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers } as never);
+    s.drain('attack', answer);
+    for (let i = 0; i < 6 && s.t.step !== 'main2'; i++) { s.act({ kind: 'advance', seat: 0, until: 'main2' } as never); s.drain('combat', answer); }
+  };
+
+  it('enters with its defense counters, protected by the opponent its controller chose, and nothing is left by hand', () => {
+    const { s, iid } = battle(2);
+    expect(s.errors).toEqual([]);
+    expect(s.t.cards[iid].counters.defense).toBe(3);
+    expect(s.t.cards[iid].chosen?.protector).toBe('2');
+    expect(s.snap.notes.filter((n) => /by hand/.test(n))).toEqual([]);
+  });
+  it('its own controller may attack it; the defending player is its protector (310.9b, 508.5)', () => {
+    const { s, iid } = battle(2);
+    const dragon = s.find('Lab Dragon', 0);
+    const options = attackChoices({ table: s.t, overlay: { ...s.snap.overlay, combat: null } }, s.behaviourOf).find((c) => c.iid === dragon)!.options;
+    expect(options.filter((o) => o.planeswalker)).toEqual([expect.objectContaining({ defender: 2, planeswalker: iid })]);
+  });
+  it('defeated in combat: exiled, then cast transformed for free (310.6, 310.12b)', () => {
+    const { s, iid } = battle(1);
+    fight(s, [{ iid: s.find('Lab Dragon', 0), defender: 1, planeswalker: iid }]);
+    expect(s.errors).toEqual([]);
+    const c = s.t.players[0].zones.battlefield.map((x) => s.t.cards[x]).find((x) => /Gobakhan/.test(s.t.defs[x.defId].name))!;
+    expect(c.faceIndex).toBe(1);
+    expect(c.counters.defense).toBeUndefined();
+    expect(s.t.players[1].life).toBe(40);
+  });
+  it('not cast: it stays in exile', () => {
+    const { s, iid } = battle(1);
+    fight(s, [{ iid: s.find('Lab Dragon', 0), defender: 1, planeswalker: iid }], (q) => (q.kind === 'may' ? false : eagerAnswer(q)));
+    expect(s.t.players[0].zones.exile.map((x) => s.t.defs[s.t.cards[x].defId].name)).toEqual([expect.stringMatching(/Gobakhan/)]);
+  });
+  it('a creature dealing combat damage to a battle (Archpriest of Shadows)', () => {
+    const { s, iid } = battle(1, ['Archpriest of Shadows']);
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [s.find('Lab Dragon', 0)], to: 'graveyard' }] } as never);
+    s.drain('dies');
+    fight(s, [{ iid: s.find('Archpriest of Shadows', 0), defender: 1, planeswalker: iid }]);
+    expect(s.errors).toEqual([]);
+    expect(s.zoneOf(s.find('Lab Dragon', 0))).toBe('battlefield');
+  });
+  it('its protector leaves the game: another opponent protects it (310.11)', () => {
+    const { s, iid } = battle(1);
+    s.act({ kind: 'manual', seat: 1, events: [{ type: 'life', seat: 1, delta: -40 }] } as never);
+    s.drain('lost');
+    expect(s.t.cards[iid].chosen?.protector).toBe('2');
+  });
+});

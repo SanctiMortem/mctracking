@@ -77,7 +77,7 @@ const STRUCTS: Record<string, Fields> = {
   CostChange: { delta: 'string', per: 'Amount?', condition: 'Condition?' },
   Would: { would: 'string' },
   DieResult: { min: 'number', max: 'number', effects: 'Effect[]' },
-  Face: { name: 'string', abilities: 'Ability[]', manaCost: 'string?', loyalty: 'number?' },
+  Face: { name: 'string', abilities: 'Ability[]', manaCost: 'string?', loyalty: 'number?', defense: 'number?' },
 };
 
 /** Amount objects are told apart by their first key. */
@@ -229,7 +229,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       level_reached: { level: 'number' },
       cycles: { who: PLAYER3, what: 'ObjectSpec', orDiscard: 'boolean?' },
       land_played: { who: PLAYER3, from: 'Zone?' },
-      deals_combat_damage_to_player: { orPlaneswalker: 'boolean?', what: 'ObjectSpec', player: `'target_player'|'that_player'|'opponent'?`, oncePerBatch: 'boolean?' },
+      deals_combat_damage_to_player: { orPlaneswalker: 'boolean?', orBattle: 'boolean?', what: 'ObjectSpec', player: `'target_player'|'that_player'|'opponent'?`, oncePerBatch: 'boolean?' },
       deals_damage: { what: 'ObjectSpec', to: `'player'|'opponent'|'creature'|'any'?`, combat: 'boolean?', excess: 'boolean?' },
       dealt_damage: { what: 'ObjectSpec / Who', oncePerBatch: 'boolean?', combat: 'boolean?', excess: 'boolean?' },
       cast: { what: 'ObjectSpec', who: PLAYER3, nth: 'number?', orCopy: 'boolean?', alt: 'string?' },

@@ -73,6 +73,7 @@ import { STEPS } from '@/game/types';
 import { BUDGET, budgetOver, EngineStuck, tick, withBudget, worked } from './budget';
 import { manaFromTapping, manaYields, onlyForWords, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
+import { attackedSeat, isBattle, protectorsFor } from './battles';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
 import { activationTotal, exhaustKey, powerUpKey } from './timing';
 import { castInfo, handsShown, looksAtTop, nextFreeCasts } from './restrictions';
@@ -764,7 +765,7 @@ class Live {
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers([...s.triggered, ...alsoTriggered]);
-    if (!this.midResolution) this.sacrificeFinishedSagas();
+    if (!this.midResolution) { this.sacrificeFinishedSagas(); this.checkBattles(); }
     this.runPendingThen();
   }
 
@@ -845,6 +846,33 @@ class Live {
       if (busy.has(iid)) continue;
       done.push({ type: 'move', seat: c.controller, iids: [iid], to: 'graveyard', sacrifice: true });
       this.note(`${nameOfCard(this.table, iid)}: its last chapter is done, so it's sacrificed (715.4)`);
+    }
+    if (done.length) this.settleWith(done, []);
+  }
+
+  /**
+   * 704.5v-w, 310.11: a battle with no defense goes to its owner's graveyard once its own "last counter" trigger is done
+   * (a Siege's trigger exiles it, so that is one whose trigger was countered); one whose protector left the game, and isn't
+   * being attacked, gets another: the next opponent in turn order (with one opponent left there is no choice to make).
+   */
+  private checkBattles() {
+    const done: TableEvent[] = [];
+    for (const p of this.table.players) for (const iid of p.zones.battlefield) {
+      const c = this.table.cards[iid], d = this.table.defs[c.copyOf ?? c.defId];
+      const typeLine = d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine;
+      if (c.faceDown || !isBattle(typeLine)) continue;
+      if (c.counters.defense !== undefined && c.counters.defense <= 0) {
+        if ([...this.stack.items, ...this.stack.pendingTriggers].some((i) => i.kind === 'triggered' && i.source.iid === iid)) continue;
+        done.push({ type: 'move', seat: c.owner, iids: [iid], to: 'graveyard' });
+        this.note(`${nameOfCard(this.table, iid)} has no defense left (704.5v)`);
+        continue;
+      }
+      const among = protectorsFor(this.table, c.controller, typeLine ?? '');
+      const now = c.chosen?.protector;
+      if ((now !== undefined && among.includes(Number(now))) || this.snap.overlay.combat?.attackers.some((a) => a.planeswalker === iid)) continue;
+      if (!among.length) { if (now !== undefined) done.push({ type: 'move', seat: c.owner, iids: [iid], to: 'graveyard' }); continue; }
+      done.push({ type: 'choose', seat: c.controller, iid, key: 'protector', value: String(among[0]) });
+      if (this.table.players.length > 1) this.note(`${this.table.players[among[0]].name} now protects ${nameOfCard(this.table, iid)} (310.11)`);
     }
     if (done.length) this.settleWith(done, []);
   }
@@ -1464,7 +1492,7 @@ class Live {
       attack: () => {
         const now = this.snap.overlay.combat;
         const isCreature = /\bCreature\b/.test(charsFor(this.view, this.behaviourOf)(src)?.typeLine ?? '');
-        const pwOk = !nj.planeswalker || (this.zoneOf(nj.planeswalker) === 'battlefield' && this.table.cards[nj.planeswalker]?.controller === nj.defender);
+        const pwOk = !nj.planeswalker || (this.zoneOf(nj.planeswalker) === 'battlefield' && attackedSeat(this.table, nj.planeswalker) === nj.defender);
         if (this.zoneOf(src) !== 'battlefield') return;
         // 506.3a: a noncreature never attacks; 508.4a: the player left, or the planeswalker is gone: it enters, not attacking.
         if (!now || now.attackingSeat !== this.table.cards[src].controller || !isCreature || (nj.defender !== GOLDFISH && this.table.players[nj.defender]?.lost) || !pwOk) {
@@ -2190,7 +2218,7 @@ class Live {
     const twoHalves = !info.faceDown && !!layoutOf(this.table.defs[card.defId]);
     // 712.11b: a modal double-faced card cast as its back face is cast when that face's type allows.
     const backDef = info.face === 1 && !info.faceDown ? this.table.defs[card.defId]?.faces?.[1] : undefined;
-    if (info.face === 1 && (!backDef || !isModalDfc(this.table.defs[card.defId]))) throw new Error(`${this.table.defs[card.defId]?.name ?? 'That card'}: only its front face can be cast (712.8a)`);
+    if (info.face === 1 && (!backDef || !(isModalDfc(this.table.defs[card.defId]) || (duringResolution && info.free)))) throw new Error(`${this.table.defs[card.defId]?.name ?? 'That card'}: only its front face can be cast (712.8a)`);
     if (backDef && /\bLand\b/.test((backDef.typeLine ?? '').split(' — ')[0])) throw new Error(`${backDef.name} is a land: play it, don't cast it (305.9)`);
     // 305.9, 300.2a: a land card is played, never cast, whatever its other types (a two-part card: its own rules).
     const landFace = !backDef && !info.faceDown && !twoHalves ? this.table.defs[card.defId]?.faces?.[0]?.typeLine ?? (this.table.defs[card.defId]?.typeLine ?? '').split(' // ')[0] : '';
@@ -4462,7 +4490,7 @@ class Live {
     const between = step === 'combat_damage' && needsSecondDamageStep(this.view);
     if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return false;
     const combat = this.snap.overlay.combat;
-    const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && this.table.cards[a.planeswalker]?.controller === seat));
+    const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && attackedSeat(this.table, a.planeswalker) === seat));
     if (this.flowOn() && passLevelOf(this.snap, seat) === 'computer') {
       // On its own turn: after blocks (a trick, a swap). On another's: attacked, before blocks and after them (or none), and the end step.
       const fight = step === 'declare_blockers' || between;
@@ -4706,7 +4734,7 @@ class Live {
     const who = seat === this.table.activeSeat ? this.table.players[seat]?.name : `${this.table.players[seat]?.name} (for ${this.table.players[this.table.activeSeat]?.name})`;
     const chooserFor = seat === this.table.activeSeat ? {} : { for: this.table.players[this.table.activeSeat]?.name };
     const seatWord = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
-    const label = (o: { defender: SeatId; planeswalker?: string }) => (o.planeswalker ? `${nameOfCard(this.table, o.planeswalker)} (${seatWord(o.defender)}'s planeswalker)` : seatWord(o.defender));
+    const label = (o: { defender: SeatId; planeswalker?: string }) => (o.planeswalker ? `${nameOfCard(this.table, o.planeswalker)} (${seatWord(o.defender)}${isBattle(chars(o.planeswalker)?.typeLine) ? ' protects it' : "'s planeswalker"})` : seatWord(o.defender));
     const same = (x: { defender: SeatId; planeswalker?: string }, y: { defender: SeatId; planeswalker?: string }) => x.defender === y.defender && x.planeswalker === y.planeswalker;
     // Every player and planeswalker somebody could attack, players first.
     const targets: { defender: SeatId; planeswalker?: string }[] = [];

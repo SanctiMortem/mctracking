@@ -765,11 +765,6 @@ export function settle(
     const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo })] : [];
     // 715.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
-    // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
-    for (const iid of entered) {
-      const c = first.table.cards[iid], d = c && first.table.defs[c.copyOf ?? c.defId];
-      if (c && !c.faceDown && /\bBattle\b/i.test((d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '').split(' — ')[0])) out.notes.push(`${publicName(first.table, iid)} is a battle, and the engine doesn't run battles yet (310) — by hand: put its defense counters on it, choose the opponent who protects it, move its counters when it is dealt damage, and when the last one is gone do what its text says (a Siege: exile it, then cast its other face)`);
-    }
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
     // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
     for (const dl of overlay.delayed ?? []) {

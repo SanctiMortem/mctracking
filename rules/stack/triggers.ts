@@ -451,7 +451,7 @@ export function matches(
       return ev.kind === 'becomes_blocked' ? fits(te.what, ev.obj) : false;
     case 'deals_combat_damage_to_player': {
       if (ev.kind !== 'damage' || !ev.combat || ev.amount <= 0) return false;
-      if (ev.toSeat === undefined && !(te.orPlaneswalker && ev.toObj && /planeswalker/i.test(ev.toObj.typeLine))) return false;
+      if (ev.toSeat === undefined && !(ev.toObj && ((te.orPlaneswalker && /planeswalker/i.test(ev.toObj.typeLine)) || (te.orBattle && /\bbattle\b/i.test(ev.toObj.typeLine.split(' — ')[0]))))) return false;
       if (te.player === 'opponent' && ev.toSeat === listener.controller) return false;
       // "… to that player" / "… to target player" (a delayed trigger about one player): the caller knows who.
       if ((te.player === 'that_player' || te.player === 'target_player') && ev.toSeat !== undefined) {

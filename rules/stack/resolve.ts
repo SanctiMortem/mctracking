@@ -19,6 +19,7 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { attackedSeat, isBattle } from '../engine/battles';
 import { watch } from './watch';
 import { announcedShares } from './division';
 import { CREATURE_TYPES } from '../data/creatureTypes';
@@ -1946,19 +1947,23 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * 508.4: whom a permanent put onto the battlefield attacking attacks: the player the ability is about, or
    * (508.4) a player, or a planeswalker of theirs, of its controller's choice.
    */
-  const walkersOf = (s: SeatId) => (table.players[s]?.zones.battlefield ?? []).filter((x) => zoneNow(x) === 'battlefield' && /\bplaneswalker\b/i.test(ctx.charsOf?.(x)?.typeLine ?? typeLineOf(table, x)) && (ctx.charsOf?.(x)?.controller ?? table.cards[x].controller) === s);
+  const walkersOf = (s: SeatId) => table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
+    const tl = ctx.charsOf?.(x)?.typeLine ?? typeLineOf(table, x);
+    if (zoneNow(x) !== 'battlefield') return false;
+    // 508.4: a battle that player protects can be entered attacking too.
+    return isBattle(tl) ? attackedSeat(table, x, tl) === s : /\bplaneswalker\b/i.test(tl) && (ctx.charsOf?.(x)?.controller ?? table.cards[x].controller) === s;
+  });
   const attackWhom = (how: string | undefined): { defender: SeatId; planeswalker?: string } | undefined => {
     if (how === 'that_player' || how === 'defending_player') return context.player === undefined ? undefined : { defender: context.player };
     const among = opponents.filter((x) => x !== GOLDFISH || table.players.length === 1);
     const options = among.flatMap((x) => [`p${x}`, ...walkersOf(x)]);
-    if (table.players.flatMap((p) => p.zones.battlefield).some((x) => zoneNow(x) === 'battlefield' && /\bbattle\b/i.test(ctx.charsOf?.(x)?.typeLine ?? typeLineOf(table, x)))) manual('it may enter attacking a battle instead (508.4): if you want that, move it in the combat panel by hand');
     if (options.length <= 1) return among.length ? { defender: among[0] } : undefined;
     const a = ask({ kind: 'choose_objects', seat: me, among: options, min: 1, max: 1, text: `${seatName(me)}: ${srcName} — it enters attacking: which player${options.length > among.length ? ' or planeswalker' : ''}? (508.4)`, ask: askKey(options.length > among.length ? 'entersAttackingWalker' : 'entersAttacking', undefined, { src: srcName }) });
     if (a === undefined) return undefined;
     const pick = (a as string[])[0] ?? '';
     // 508.4: its controller chooses: an answer that names none of them is refused (the question stays), never guessed.
     if (!options.includes(pick)) throw new Error(`${item.source.name}: choose which player${options.length > among.length ? ' or planeswalker' : ''} it attacks (508.4)`);
-    return /^p-?\d+$/.test(pick) ? { defender: Number(pick.slice(1)) } : { defender: ctx.charsOf?.(pick)?.controller ?? table.cards[pick].controller, planeswalker: pick };
+    return /^p-?\d+$/.test(pick) ? { defender: Number(pick.slice(1)) } : { defender: attackedSeat(table, pick, ctx.charsOf?.(pick)?.typeLine) ?? table.cards[pick].controller, planeswalker: pick };
   };
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   type EntersWith = { counter: string; amount: Amount; if?: ObjectSpec };
@@ -2106,7 +2111,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const tl = (ctx.charsOf?.(t.iid)?.typeLine ?? typeLineOf(table, t.iid)).toLowerCase();
       // 120.3c: damage to a planeswalker removes loyalty; 120.3e: damage to a creature is marked.
       if (/\bplaneswalker\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: me, iid: t.iid, kind: 'loyalty', delta: -n });
-      if (/\b(creature|battle)\b/.test(tl)) {
+      if (/\bbattle\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: me, iid: t.iid, kind: 'defense', delta: -n }); // 120.3h
+      if (/\bcreature\b/.test(tl)) {
         if ((infect || wither) && /\bcreature\b/.test(tl)) out.tableEvents.push({ type: 'counter', seat: me, iid: t.iid, kind: '-1/-1', delta: n });
         out.overlayEvents.push({ type: 'damage', iid: t.iid, amount: (infect || wither) && /\bcreature\b/.test(tl) ? 0 : n, ...(srcKw.includes('deathtouch') ? { deathtouch: true } : {}) });
       }
@@ -4029,7 +4035,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const o = objInfo(table, card);
           const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: cast ${o?.name || 'it'} from exile without paying its mana cost?${e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? ' (it will have haste)' : ''}`, ask: askKey(e.alt === 'suspend' && /\bCreature\b/.test(o?.typeLine ?? '') ? 'castExileFreeHaste' : 'castExileFree', { card: o?.name || word('it') }), casts: { [card]: 'exile' } });
           if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'it'} from exile without paying its mana cost`);
-          if (a) (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: 'exile', ...(e.alt ? { alt: e.alt } : {}) } });
+          if (a) (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: 'exile', ...(e.alt ? { alt: e.alt } : {}), ...(e.transformed ? { face: 1 } : {}) } });
           return;
         }
         // Hideaway (702.75): "play the exiled card": only the card this permanent exiled, a land too.
@@ -4964,7 +4970,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const at = next.attackers.find((x) => x.iid === iid);
           if (!at) continue;
           const owner = table.cards[iid].controller;
-          const options = live.filter((s) => s !== owner).flatMap((s) => [`p${s}`, ...(table.players[s]?.zones.battlefield ?? []).filter((x) => /\bplaneswalker\b/i.test(ctx.charsOf?.(x)?.typeLine ?? typeLineOf(table, x)))]);
+          const options = live.filter((s) => s !== owner).flatMap((s) => [`p${s}`, ...walkersOf(s)]);
           const current = at.planeswalker ?? `p${at.defender}`;
           const others = options.filter((x) => x !== current);
           if (!others.length) continue;
@@ -4973,7 +4979,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const pick = (a as string[]).find((x) => others.includes(x));
           if (!pick) continue;
           const walker = /^p-?\d+$/.test(pick) ? undefined : pick;
-          const defender = walker ? table.cards[walker].controller : Number(pick.slice(1));
+          const defender = walker ? attackedSeat(table, walker) ?? table.cards[walker].controller : Number(pick.slice(1));
           next = { ...next, attackers: next.attackers.map((x) => (x.iid === iid ? { iid: x.iid, defender, blockedBy: x.blockedBy, blocked: x.blocked, ...(walker ? { planeswalker: walker } : {}) } : x)) };
         }
         if (next !== combat) { combatNow = next; out.overlayEvents.push({ type: 'combat', combat: next }); }

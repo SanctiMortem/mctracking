@@ -35,7 +35,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Sower of Discord** — choose two players as enters
 - **Eerie Ultimatum** — chosen cards must have different names
 - **Leyline of the Guildpact** — colour-setting static (is all colors, layer 5)
-- **Archpriest of Shadows** — combat damage to a battle
 - **Comet Storm** — computed number of targets
 - **Kroxa, Titan of Death's Hunger** — condition "it escaped"; players who did not discard a nonland card this way
 - **Spinerock Knoll** — condition on damage dealt to a player this turn

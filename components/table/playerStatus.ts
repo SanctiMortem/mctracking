@@ -205,7 +205,7 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned']);
+const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'protector']);
 /** Engine notes written with a number in the key: a Room's doors (709.5), power-up and exhaust abilities used (702.177a). */
 const NOTE_PATTERNS = [/^door\d$/, /^powerup:\d+:\d+$/, /^exhaust:\d+:\d+$/];
 /** The player's own choices "as it enters" / "choose a …" (607.2d), shown as "chosen …". */
@@ -263,6 +263,8 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
     else if (k === 'createdWith') out.push({ name: tw('status.madeBy', { name: nameOf(v) }), source: tw('status.linkedHint') });
     else if (k === 'option') out.push({ name: title(v), source: tw('status.chosenOption') });
     else if (k === 'player' || k === 'opponent') out.push({ name: Number(v) === -1 ? tw('status.goldfish') : state.players[Number(v)]?.name ?? v, source: tw('st.chosen.player') });
+    // 310.9: who protects this battle.
+    else if (k === 'protector') out.push({ name: tw('notes.protector', { name: Number(v) === -1 ? tw('status.goldfish') : Number(v) === viewer ? tw('status.you') : state.players[Number(v)]?.name ?? v }), source: tw('notes.protectorHint') });
     else if (k === 'players') out.push({ name: v.split(',').map((x) => state.players[Number(x)]?.name ?? tw('status.aPlayer')).join(', '), source: tw('notes.chosenPlayers') });
     // 702.103: a bestowed Aura (a creature again once it is unattached).
     else if (k === 'bestowed') { if (v === '1') out.push({ name: tw('notes.bestowed'), source: tw('notes.bestowedHint') }); }

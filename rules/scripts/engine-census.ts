@@ -31,24 +31,43 @@ export function deckCards(): Map<string, CensusCard> {
 
 const show = (r: CardReport) => `${r.name} [${r.source}] ${r.cls} (${r.steps} steps)${r.notes.map((n) => `\n  note ${n}`).join('')}${r.abilities.map((a) => `\n  ${a.key} ${a.what} — ${a.cls}${a.seen ? ` @ ${a.seen}` : ''}${a.why ? `: ${a.why}` : ''}${a.notReached ? ` [not reached: ${a.notReached.join(', ')}]` : ''}`).join('')}`;
 
+/** Work out these cards, `n` processes at a time, one card handed out as soon as one is done (the slow ones don't pile up). */
+async function runAll(cards: CensusCard[], n: number, onDone: (r: CardReport) => void): Promise<CardReport[]> {
+  const out: CardReport[] = [], queue = [...cards];
+  await Promise.all(Array.from({ length: n }, () => new Promise<void>((ok, no) => {
+    const p = fork(__filename, ['--worker'], { execArgv: process.execArgv, stdio: 'inherit' });
+    const next = () => { const c = queue.shift(); if (c) p.send(c); else { p.disconnect(); ok(); } };
+    p.on('message', (r: CardReport | 'ready') => { if (r !== 'ready') { out.push(r); onDone(r); } next(); });
+    p.on('exit', (code) => (code ? no(new Error('a census process failed')) : ok()));
+  })));
+  return out;
+}
+
+const ORDER = ['full', 'by_hand', 'refused', 'unseen', 'unread', 'crash'] as const;
+
 async function main() {
-  const shard = opt('shard');
-  const cards = [...deckCards().values()].sort((a, b) => a.def.name.localeCompare(b.def.name));
-  const only = opt('only')?.split('|').map((s) => s.trim().toLowerCase());
-  if (only) { for (const c of cards.filter((x) => only.some((o) => x.def.name.toLowerCase().includes(o)))) console.log(show(runCard(c))); return; }
-  if (shard) {
-    const [i, n] = shard.split('/').map(Number);
-    fs.writeFileSync(opt('json')!, JSON.stringify(cards.filter((_, k) => k % n === i).map(runCard)));
+  if (args.includes('--worker')) {
+    process.on('message', (c: CensusCard) => {
+      let r: CardReport;
+      try { r = runCard(c); } catch (e) { r = { name: c.def.name, id: c.def.id, source: c.source, cls: 'crash', abilities: [], notes: [`the lab itself failed: ${(e as Error).message}`], steps: 0 }; }
+      process.send!(r);
+    });
+    process.send!('ready');
     return;
   }
-  const n = Number(opt('jobs') ?? 3), out = opt('json') ?? 'census.json';
-  await Promise.all(Array.from({ length: n }, (_, i) => new Promise<void>((ok, no) => {
-    const p = fork(__filename, ['--shard', `${i}/${n}`, '--json', `${out}.${i}`], { execArgv: process.execArgv, stdio: 'inherit' });
-    p.on('exit', (code) => (code ? no(new Error(`shard ${i} failed`)) : ok()));
-  })));
-  const reports = Array.from({ length: n }, (_, i) => { const f = `${out}.${i}`; const r = JSON.parse(fs.readFileSync(f, 'utf8')) as CardReport[]; fs.unlinkSync(f); return r; }).flat().sort((a, b) => a.name.localeCompare(b.name));
+  const all = deckCards();
+  let cards = [...all.values()].sort((a, b) => a.def.name.localeCompare(b.def.name));
+  const only = opt('only')?.split('|').map((s) => s.trim().toLowerCase());
+  if (only) { for (const c of cards.filter((x) => only.some((o) => x.def.name.toLowerCase().includes(o)))) console.log(show(runCard(c))); return; }
+  // `--again earlier.json`: only the cards that weren't full there; the rest is taken over as it stood.
+  const earlier = opt('again') ? (JSON.parse(fs.readFileSync(opt('again')!, 'utf8')) as CardReport[]).filter((r) => r.cls === 'full' && all.has(r.id)) : [];
+  const known = new Set(earlier.map((r) => r.id));
+  cards = cards.filter((c) => !known.has(c.def.id));
+  const out = opt('json') ?? 'census.json', started = Date.now();
+  let done = 0;
+  const fresh = await runAll(cards, Number(opt('jobs') ?? 3), () => { if (++done % 100 === 0) console.log(`${done}/${cards.length} (${Math.round((Date.now() - started) / 1000)} s)`); });
+  const reports = [...earlier, ...fresh].sort((a, b) => a.name.localeCompare(b.name));
   fs.writeFileSync(out, JSON.stringify(reports, null, 1));
-  const count = (c: string) => reports.filter((r) => r.cls === c).length;
-  console.log(`${reports.length} cards: ${['full', 'by_hand', 'refused', 'unseen', 'unread', 'crash'].map((c) => `${count(c)} ${c}`).join(', ')}`);
+  console.log(`${reports.length} cards: ${ORDER.map((c) => `${reports.filter((r) => r.cls === c).length} ${c}`).join(', ')}`);
 }
 void main();
