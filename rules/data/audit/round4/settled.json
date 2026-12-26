@@ -16,5 +16,11 @@
   "verdict": "right",
   "why": "Played again with the script's answers kept apart: Decay destroyed the blocking Grazer, the Dragon stayed blocked and dealt nothing, Opp at 40.",
   "rule": "509.1h, 510.1c"
+ },
+ {
+  "id": "R4-181",
+  "verdict": "right",
+  "why": "Played again with an Island tapped for {G} (the script had named a wrong ability number): the Pride is cast and everything else is as written.",
+  "rule": "305.6, 601.2g"
  }
 ]
