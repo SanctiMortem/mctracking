@@ -14,7 +14,7 @@ import { STOCK } from '../judge-sim/scene';
 import { Seam, type SeamScene } from './kit';
 
 const dir = path.join(__dirname, 'scenes');
-export interface Outcome { id: string; seam: string; bad: { ask: string; be: unknown; got: unknown; rule: string }[]; trouble: string[]; text: string }
+export interface Outcome { id: string; seam: string; bad: { ask: string; be: unknown; got: unknown; rule: string }[]; trouble: string[]; /** Answers nobody asked for, refusals (often meant): only worth a look when something is off. */ aside: string[]; text: string }
 
 export function load(only: string[] = []): SeamScene[] {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -24,7 +24,7 @@ export function load(only: string[] = []): SeamScene[] {
 export function playScene(d: SeamScene): Outcome {
   const lines: string[] = [], print = console.log;
   console.log = (l: unknown) => { lines.push(String(l)); };
-  const bad: Outcome['bad'] = [], trouble: string[] = [];
+  const bad: Outcome['bad'] = [], trouble: string[] = [], aside: string[] = [];
   try {
     const s = new Seam(d);
     try { d.play(s); s.replies(); } catch (e) { trouble.push(`script threw: ${(e as Error).message}`); }
@@ -32,9 +32,10 @@ export function playScene(d: SeamScene): Outcome {
     for (const f of d.facts) { const got = s.read(f); if (JSON.stringify(got) !== JSON.stringify(f.be)) bad.push({ ask: f.ask, be: f.be, got, rule: f.rule }); }
     if (s.crashed) trouble.push(`crashed: ${s.crashed}`);
     if (s.snap?.stuck) trouble.push(`stuck: ${s.snap.stuck.what}`);
-    trouble.push(...lines.filter((l) => /^# SCRIPT/.test(l)), ...s.unused.map((u) => `answer never used: ${u}`), ...s.errors.map((e) => `refused: ${e}`));
+    trouble.push(...lines.filter((l) => /^# SCRIPT/.test(l)));
+    aside.push(...s.unused.map((u) => `answer never used: ${u}`), ...s.errors.map((e) => `refused: ${e}`));
   } catch (e) { trouble.push(`no scene: ${(e as Error).message}`); } finally { console.log = print; }
-  return { id: d.id, seam: d.seam, bad, trouble, text: lines.join('\n') };
+  return { id: d.id, seam: d.seam, bad, trouble, aside, text: lines.join('\n') };
 }
 
 function main() {
@@ -76,7 +77,7 @@ function main() {
     if (!r.bad.length && !r.trouble.length) { ok++; continue; }
     console.log(`${r.bad.length ? '✗' : '~'} ${d.id} (${d.seam})`);
     for (const b of r.bad) console.log(`    ${b.ask} [${b.rule}]: expected ${JSON.stringify(b.be)}, got ${JSON.stringify(b.got)}`);
-    for (const t of [...new Set(r.trouble)]) console.log(`    · ${t}`);
+    for (const t of [...new Set([...r.trouble, ...r.aside])]) console.log(`    · ${t}`);
   }
   console.log(`${ok} of ${list.length} as expected`);
 }
