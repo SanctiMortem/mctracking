@@ -1,0 +1,120 @@
+[
+ {
+  "id": "R3-194",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-195",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-196",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-197",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-198",
+  "verdict": "right",
+  "words": "The target of the first death trigger is asked before the player is shown the card drawn from the same resolution (by 603.3d it is chosen afterwards, with the draw known); no effect on the result here. The emblem's name appears in lower case in the question and on the stack."
+ },
+ {
+  "id": "R3-199",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-200",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-201",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-202",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-203",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-204",
+  "verdict": "not_set_up",
+  "why": "Everything the transcript shows is right (control, two cards exiled, Anger cast from exile for full cost, both small creatures exiled, no attack, 2 damage to each opponent for the Forest only). But the first expected fact also says Dragonhawk becomes a Phyrexian besides its own types (613.1d), and nothing in the transcript shows its type line. The script should print the card details of Dragonhawk (as it does for other cards) right after the Portal trigger resolves; if the type line has Phyrexian added to Bird Dragon, the item is right.",
+  "words": "The note about the exiled cards says 'You may play … until their next end step'; the log says 'You now controls'."
+ },
+ {
+  "id": "R3-205",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-206",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-207",
+  "verdict": "right",
+  "words": "Log lines 'You now controls …' and 'Drew 0 cards' read oddly."
+ },
+ {
+  "id": "R3-208",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-209",
+  "verdict": "right",
+  "words": "The rebound note says 'at the beginning of their next upkeep' about You."
+ },
+ {
+  "id": "R3-210",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-211",
+  "verdict": "right",
+  "words": "The follow-up trigger's target question says 'if 4 is at least 4'."
+ },
+ {
+  "id": "R3-212",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-213",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-214",
+  "verdict": "right",
+  "words": "The questions say 'toughness its toughness or less' without naming the dead creature's number; the yes/no question before it does say 3."
+ },
+ {
+  "id": "R3-215",
+  "verdict": "right",
+  "words": "'deal 2 damage to that player' is said to the very player being asked."
+ },
+ {
+  "id": "R3-216",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-217",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-218",
+  "verdict": "right",
+  "words": "The note says 'You skips this draw step'."
+ },
+ {
+  "id": "R3-219",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-220",
+  "verdict": "right",
+  "words": "Junji's mode is asked before the table sees the sacrifices and returns that come first; the target is asked after them, with the right choices."
+ }
+]
