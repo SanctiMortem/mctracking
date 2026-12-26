@@ -228,7 +228,7 @@ describe("a two-phone table: another player's commander, through the by-hand she
     const open = () => { fireEvent.press(screen.getByTestId('open-by-hand')); fireEvent.press(screen.getByLabelText('Library top')); };
     open();
     await asked('Move Owl Queen?');
-    expect(screen.getByText("This puts Ana's commander, Owl Queen, on top of Ana's library, where nobody can see it.")).toBeTruthy();
+    expect(screen.getByText("This puts Ana's commander, Owl Queen, on top of their library, where nobody can see it.")).toBeTruthy();
     fireEvent.press(screen.getByText('Cancel'));
     expect(e.state.players[1].zones.battlefield).toContain(owl);
     open();

@@ -1309,9 +1309,9 @@
         "libraryBottom": "This puts your commander, {{names}}, on the bottom of your library, where nobody can see it."
       },
       "theirs": {
-        "graveyard": "This puts {{owner}}'s commander, {{names}}, into {{owner}}'s graveyard.",
-        "libraryTop": "This puts {{owner}}'s commander, {{names}}, on top of {{owner}}'s library, where nobody can see it.",
-        "libraryBottom": "This puts {{owner}}'s commander, {{names}}, on the bottom of {{owner}}'s library, where nobody can see it."
+        "graveyard": "This puts {{owner}}'s commander, {{names}}, into their graveyard.",
+        "libraryTop": "This puts {{owner}}'s commander, {{names}}, on top of their library, where nobody can see it.",
+        "libraryBottom": "This puts {{owner}}'s commander, {{names}}, on the bottom of their library, where nobody can see it."
       },
       "others": "The other cards go where you sent them, unless you cancel.",
       "instead": "Put it in the command zone instead",
