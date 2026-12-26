@@ -14,6 +14,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A (34): I only counted the Tyrant's doubling. B (28): Gisela also doubles damage dealt to an opponent of her controller by any source, and Cara is an opponent of Opp: 3 × 2 × 2 = 12 (616.1, 120.4b).
 - **Repair:** A: the engine must not apply Gisela here. B: none; the scene's expectation is corrected.
 - **My view:** B; my expectation was wrong.
+- **RULED (lead, 26 Dec 2026):** B. The expectation was wrong: 28.
 
 ### D-02 (S-DM-27): Old Gnawbone and another attacker's damage
 - **Setup:** You: Old Gnawbone (commander, on the battlefield), Twinflame Tyrant, Relentless Assault in hand. Opp and Cara: no creatures. All at 40.
@@ -23,6 +24,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A (28): only Old Gnawbone's own 14 + 14 count. B (34): the ability is about any creature You control, so the Tyrant's 6 to Cara count too (510.3a).
 - **Repair:** A: narrow the trigger. B: none; the expectation is corrected.
 - **My view:** B; my expectation was wrong.
+- **RULED (lead, 26 Dec 2026):** B. The expectation was wrong: 34.
 
 ### D-03 (S-CP-23): Kokusho, Miirym, Second Harvest, Rally the Galadhrim
 - **Setup:** You: Miirym, Sentinel Wyrm; Kokusho, the Evening Star, Second Harvest and Rally the Galadhrim in hand. Opp and Cara: nothing that matters. All at 40.
@@ -32,6 +34,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A (50): the legend rule puts one Kokusho into the graveyard (704.5j); its trigger makes two opponents lose 5 each and You gain the 10 lost this way (603.10a). B (55): You gain 15, which needs three opponents or another death.
 - **Repair:** A: none. B: another trigger is missing.
 - **My view:** A; with two opponents nothing gives 15.
+- **RULED (lead, 26 Dec 2026):** A. 50; the second opinion was wrong.
 
 ### D-04 (S-RZ-22, S-RZ-23): madness and another effect that exiles
 - **Setup:** Opp discards Fiery Temper (madness) while Rest in Peace (S-RZ-22, Cara's) or Dauthi Voidwalker (S-RZ-23, Yours) is on the battlefield.
@@ -41,6 +44,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A: both replace the card's way to the graveyard, so the affected player chooses (616.1, 702.35a). B: the same rules, but the other option is never better for the discarding player, so the engine may choose for them.
 - **Repair:** A: one more question when a second such effect applies. B: none; the scene's fact is dropped.
 - **My view:** A by the rules; it costs one question in a rare case.
+- **RULED (lead, 26 Dec 2026):** B, as a named exception. A choice between replacement effects may be skipped only when one order gives the chooser everything the other does. With madness first the card ends in exile either way and casting stays a "may". A likely answer is not enough.
 
 ### D-05: "for the first time each turn" on an ability gained later that turn
 - **Setup:** A creature without the ability; an effect that gives it "whenever one or more counters are put on this creature for the first time each turn, draw a card" (Danny Pink).
@@ -49,6 +53,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A: the words count the event over the turn, so the second time is not the first: no trigger (603.2c). B: the ability only looks at what happens while it is there: trigger.
 - **Repair:** A: count from the turn's log in both forms. B: count from when the ability appeared in both forms.
 - **My view:** A.
+- **RULED (lead, 26 Dec 2026):** A. The whole turn counts, whenever the ability arrived; the engine counts from the turn's record in both forms.
 
 ### D-06: one loss of life or several from simultaneous combat damage
 - **Setup:** A permanent that triggers whenever an opponent loses life.
@@ -57,6 +62,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A: each source's damage causes its own loss (120.3a; 119.9 says so for gaining life). B: the damage is one event (510.2), so it is one loss and one trigger (603.2c).
 - **Repair:** A: none. B: join the losses of one damage event for each player.
 - **My view:** A.
+- **RULED (lead, 26 Dec 2026):** A, with less confidence than the others. No repair; scene S-DM-39 plays it.
 
 ### D-07: "as this is turned face up, put counters on it" with no abilities
 - **Setup:** Hooded Hydra face down, enchanted by an Aura that takes all its abilities (Witness Protection).
@@ -65,6 +71,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A: the counters go on; the instruction is the card's own as it is turned up (614.1e, 708.8). B: none; the moment it is face up it has no abilities (613.1f), as with "enters with" under such an effect (614.12).
 - **Repair:** A: none. B: ask whether the permanent would have the ability once face up, as is done for permanents entering.
 - **My view:** B, by the same reasoning as 614.12, but no rule says it for turning face up. The matrix cell is marked "not applicable: disputed" until the ruling.
+- **RULED (lead, 26 Dec 2026):** B, by analogy with 614.12: no rule states it. No counters and no "turned face up" trigger without abilities.
 
 ### D-08: an Aura that lost its enchant ability
 - **Setup:** An Aura attached to a creature; an effect makes every enchantment lose all abilities.
@@ -73,6 +80,7 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A: stays, checked by its printed words (303.4c). B: without an enchant ability nothing says what it may enchant (702.5a, 613.1f), so either any object is legal or none is.
 - **Repair:** A: none. B: the check reads the current abilities, and you say which of the two follows.
 - **My view:** A in effect: the Aura stays. No deck card found that does this.
+- **RULED (lead, 26 Dec 2026):** A. The Aura stays; the check reads its current abilities.
 
 ### D-09: a bare "it" after both a target and a later pick
 - **Setup:** An ability that taps target creature, then has You sacrifice a creature, then counts something about "it".
@@ -80,20 +88,25 @@ Blind second opinions so far: 166 scenes (every scene that was triaged and a ran
 - **Readings:** A: the last object named (608.2c). B: the target; a card that meant the other would say "the sacrificed creature".
 - **Repair:** A: the last pick wins over a target. B: none, but the record should be able to say which.
 - **My view:** B. No deck card found that needs it.
+- **RULED (lead, 26 Dec 2026):** B. No change; the record may say which object is meant when a card needs it.
 
 ### D-10: three log lines (misleading text or not?)
 - **a.** A permanent that enters tapped is logged as "Tapped X". A: names an action that didn't happen (110.5b, 603.2e). B: tells the state, misleads nobody. Repair for A: "enters tapped" in the line that says it entered.
 - **b.** "Cast X" for a permanent spell is written when it resolves, after the lines of what was cast in answer. A: late and out of order (601.2i). B: one line per spell is the log's way. Repair for A: "X enters the battlefield" at that moment.
 - **c.** A scry that keeps the card on top is logged as "Put X on the top of the library". A: nothing moved. B: 701.22a does put it there. Repair for A: "kept it on top".
 - **My view:** A for all three; each is a small change of wording.
+- **RULED (lead, 26 Dec 2026):** a: reword ("enters tapped"), a remark. b: A, misleading: a "cast" line at the moment of casting for every spell, and "enters the battlefield" as it resolves. c: reword ("kept it on top"), a remark, without naming the card to other seats.
 
 ### D-11 (S-LY-10): a step that wasn't legal
 - The scene first had Unctus's ability activated after blocks; it can be activated only as a sorcery (602.5d) and the engine rightly refused. I moved the activation to the main phase after having seen the engine refuse it. The four expected results are the ones written before any play, and the engine gives them all.
 - **Asked of you:** may the scene count as written, or should it be counted out of the seam scenes' first-run figures?
+- **RULED (lead, 26 Dec 2026):** Counts, flagged "step corrected"; the refused activation is one more fact of the scene.
 
 ## Thirty undisputed scenes, picked at random (seed 20261226)
 
-The engine agrees with all of these expectations. They are here so that you can check the judging itself.
+The engine agrees with all of these expectations. They are here so that the judging itself can be checked.
+
+**Checked by the lead (26 Dec 2026):** 27 worked through from the rules, all agreed. Not checked for want of the card's text: S-LY-29, and the parts of S-DM-29 and S-CP-10 that hang on Goldlust Triad and Pyrotechnic Performer. No objection to those.
 
 ### S-CC-27
 - **Setup:** You: 9 Island, Brazen Borrower (its Adventure is Petty Theft) in hand. Opp: Aven Interrupter, Lab Ox. Cara: Lab Kill in hand.

@@ -188,19 +188,23 @@ export default scenes([
     ],
   },
   {
-    id: 'S-LY-10', seam: 'layers × a color and a type added after blocks × protection × a lord for artifacts',
+    // Step corrected (D-11): the ability was first written after blocks, which 602.5d forbids; the expectations didn't change.
+    id: 'S-LY-10', seam: 'layers × a color and a type added × protection × a lord for artifacts × sorcery timing',
     setup: 'You: Scryb Ranger. Cara: Lab Dragon (red, flying), Unctus, Grand Metatect. Everybody at 40.',
     steps: ["It is Cara's turn: in the first main phase Cara activates Unctus's ability targeting Lab Dragon and it resolves", 'Cara attacks You with Lab Dragon', 'You block it with Scryb Ranger', 'Combat damage'],
     seats: [{ battlefield: ['Scryb Ranger'] }, {}, { battlefield: ['Lab Dragon', 'Unctus, Grand Metatect'] }],
     play: (s) => {
       s.turnOf(2);
       s.activate('Unctus, Grand Metatect', 0, 2, { at: 'Lab Dragon' }); s.all_(); s.mark('Dragon changed');
-      s.attacks([['Lab Dragon', 0]]); s.blocks([['Scryb Ranger', 'Lab Dragon']]); s.damage();
+      s.attacks([['Lab Dragon', 0]]); s.blocks([['Scryb Ranger', 'Lab Dragon']]);
+      (s as any).late = s.tries(() => s.activate('Unctus, Grand Metatect', 0, 2, { at: 'Lab Dragon' }));
+      s.damage();
     },
     facts: [
       { ask: "Lab Dragon's power/toughness after the ability resolves", be: '6/6', rule: '613.1d, 613.4c', at: 'Dragon changed', see: (s) => s.pt('Lab Dragon') },
       { ask: 'Does Lab Dragon still have flying then?', be: true, rule: '205.1b', at: 'Dragon changed', see: (s) => s.has('Lab Dragon', 'flying') },
       { ask: 'Where is Scryb Ranger after combat?', be: 'You battlefield', rule: '105.3, 702.16e', see: (s) => s.where('Scryb Ranger') },
+      { ask: "Could Cara activate Unctus's ability again after blocks?", be: false, rule: '602.5d', see: (s) => (s as any).late },
       { ask: "Cara's life after combat", be: 40, rule: '506.4a, 509.1h', see: (s) => s.life(2) },
     ],
   },
