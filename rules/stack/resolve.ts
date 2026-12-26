@@ -3602,6 +3602,16 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         const seat = who[0];
+        const limit = ctx.rules?.search(seat) ?? null;
+        // "That player may search their library …, then shuffle" (608.2d): not searching is a choice of its own, with no
+        // shuffle, unlike a search that finds nothing (701.23b). Not asked again inside a "you may" that player said yes to.
+        if (e.optional && mayBy !== seat && !(item.optional && seat === me)) {
+          if (limit && limit.top <= 0 && !e.alsoFrom?.length) { out.manual.push(`${seatName(seat)} can't search libraries (${limit.source})`); tally.did = false; return; }
+          const does: Effect[] = [{ ...e, optional: undefined }], to = { actor: e.who, you: seatName(me), known: knownAmounts };
+          const yes = ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — ${effectsWords(does, to)}?`, ask: askKey('may', { do: doing(does, to), more: { said: [] } }, { src: srcName }) });
+          if (yes === undefined) return manual(`${seatName(seat)} may search for ${describeSpec(e.what)}`);
+          if (!yes) { tally.did = false; return; }
+        }
         // "Any number of …" (Protean Hulk): no count of its own; the limit is the total, if any (asked below).
         // (Told as "each", all of them: the same, since cards with a stated quality need never be found, 701.23b.)
         const anyNumber = e.what.quantifier === 'any_number' || (e.what.quantifier === 'each' && e.countAmount === undefined && typeof e.what.count !== 'number');
@@ -3613,13 +3623,20 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // "with mana value X or less" (Green Sun's Zenith): X is the number chosen as it was cast.
         const st = e.what.stat && typeof e.what.stat.value !== 'number' ? amount(e.what.stat.value) : undefined;
         // "Search your library and/or graveyard" (Finale of Devastation): the other zones' cards are offered too.
-        const zonesToSearch = ['library', ...(e.alsoFrom ?? [])] as ZoneId[];
+        // "And/or": which of them is the player's choice (608.2d); a library that isn't searched isn't shuffled.
+        let ofLibrary = true;
+        if (e.alsoFrom?.length) {
+          const others = e.alsoFrom.join(' and '), also = { all: e.alsoFrom.map((z) => word(`from_${z}`)) };
+          const where = ask({ kind: 'choose_option', seat, options: [`Library and ${others}`, `Only the ${others} (no shuffle)`], text: `${seatName(seat)}: ${srcName} — search where?`, ask: askKey('searchWhere', undefined, { src: srcName }), optionAsks: [askKey('opt.searchBoth', { also }), askKey('opt.searchOnly', { also })] });
+          if (where === undefined) return manual(`search your library and/or ${e.alsoFrom.join(' and/or ')} for ${describeSpec(e.what)}`);
+          ofLibrary = where !== 1;
+        }
+        const zonesToSearch = [...(ofLibrary ? ['library'] : []), ...(e.alsoFrom ?? [])] as ZoneId[];
         const all = searchCandidates(table, seat, st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what, zonesToSearch, (ctx.charsOf as { everyType?: Set<string> } | undefined)?.everyType);
         // Cards an earlier part of this item already took aren't there any more.
         // "Searches the top four cards instead" / "can't search libraries": only those cards of the library can be found.
-        const limit = ctx.rules?.search(seat) ?? null;
         const topCards = limit ? new Set((zonesOf(seat).library ?? []).slice(0, limit.top)) : null;
-        if (limit) out.manual.push(limit.top > 0 ? `${seatName(seat)} searches only the top ${limit.top} cards of the library (${limit.source})` : `${seatName(seat)} can't search libraries (${limit.source})`);
+        if (limit && ofLibrary) out.manual.push(limit.top > 0 ? `${seatName(seat)} searches only the top ${limit.top} cards of the library (${limit.source})` : `${seatName(seat)} can't search libraries (${limit.source})`);
         const still = (x: string) => zonesToSearch.includes(zoneNow(x) as ZoneId) && (zoneNow(x) !== 'library' || !topCards || topCards.has(x));
         // "With total mana value 6 or less": a card that alone is over the limit can never be one of them (not offered).
         const canFit = (x: string) => !tmv || tmvLimit === undefined || !(tmv.op === '<=' || tmv.op === '<') || (() => { const mv = objInfo(table, x)?.manaValue; return mv === undefined || (tmv.op === '<=' ? mv <= tmvLimit : mv < tmvLimit); })();
@@ -3637,8 +3654,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const goes = (z: string | undefined, tapped?: boolean) => (z === 'battlefield' ? `onto the battlefield${tapped ? ' tapped' : ''}` : z === 'library_top' || z === 'library' ? 'on top of the library' : z === 'exile' ? 'into exile' : `into your ${z}`);
         const dest = e.restTo ? ` (the first one goes ${goes(e.to, e.tapped)}, the rest ${goes(e.restTo)})` : ` and put ${n > 1 || anyNumber ? 'them' : 'it'} ${goes(e.to, e.tapped)}`;
         // "Up to that many" with none (Scapeshift after sacrificing no land): still a search (and the shuffle), nothing to find or ask.
-        const a = n <= 0 && !anyNumber ? [] : ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, ...(must > 0 ? { min: must } : {}), to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), ...(total ? { total } : {}), ...(distinct ? { distinct } : {}), text: `${seatName(seat)}: ${srcName} — search your ${e.alsoFrom?.length ? `library and/or ${e.alsoFrom.join(' and/or ')}` : 'library'} for ${searchText}${total ? ` with ${totalWords(total)}` : ''}${dest}`,
-          ask: total || e.restTo && e.restTo !== 'hand' ? undefined : askKey(e.alsoFrom?.length ? 'searchAlso' : 'search', {
+        const a = n <= 0 && !anyNumber ? [] : ask({ kind: 'search', seat, among: [...c.fit, ...c.unsure], unsure: c.unsure, max: n, ...(must > 0 ? { min: must } : {}), to: e.to, ...(e.restTo ? { restTo: e.restTo } : {}), ...(total ? { total } : {}), ...(distinct ? { distinct } : {}), text: `${seatName(seat)}: ${srcName} — search your ${e.alsoFrom?.length ? `${ofLibrary ? 'library and/or ' : ''}${e.alsoFrom.join(' and/or ')}` : 'library'} for ${searchText}${total ? ` with ${totalWords(total)}` : ''}${dest}`,
+          ask: total || e.restTo && e.restTo !== 'hand' ? undefined : askKey(!ofLibrary ? 'searchOnly' : e.alsoFrom?.length ? 'searchAlso' : 'search', {
             ...(e.alsoFrom?.length ? { also: { all: e.alsoFrom.map((z) => word(`from_${z}`)) } } : {}),
             what: { en: searchText, spec: { ...looked, quantifier: anyNumber ? 'any_number' : must < n && (n > 1 || e.upTo) ? 'up_to' : 'a', count: anyNumber ? undefined : n, noun: looked.noun === 'permanent' || !looked.noun ? 'card' : looked.noun, zone: undefined, controller: undefined, owner: undefined, countAmount: undefined, totalManaValue: undefined } },
             goes: { said: [askKey(`goes_${e.restTo ? 'split' : n > 1 || anyNumber ? 'many' : 'one'}_${e.to}${e.tapped ? '_tapped' : ''}`)], sep: '' },
@@ -3660,9 +3677,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const inLibrary = found.filter((f) => !elsewhere.includes(f));
         // (A card that goes on top after the shuffle was found too: it is in the event, staying in the library, so
         // the line never says "found nothing" and a revealed card is named to everyone, 701.20a.)
-        out.tableEvents.push({ type: 'search_library', seat, found: inLibrary, ...(e.reveal ? { reveal: true } : {}) });
+        if (ofLibrary) out.tableEvents.push({ type: 'search_library', seat, found: inLibrary, ...(e.reveal ? { reveal: true } : {}) });
         // 701.19: that player searched their library ("whenever an opponent searches their library").
-        if (!limit || limit.top > 0) (out.gameEvents ??= []).push({ kind: 'searched', seat });
+        if (ofLibrary && (!limit || limit.top > 0)) (out.gameEvents ??= []).push({ kind: 'searched', seat });
         for (const f of elsewhere) {
           out.tableEvents.push({ type: 'move', seat, iids: [f.iid], to: f.to, ...(f.to === 'battlefield' ? { put: true } : {}) });
           if ('tapped' in f && f.tapped) out.tableEvents.push({ type: 'tap', seat, iids: [f.iid], tapped: true });
@@ -3671,7 +3688,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (found.length) lastAffected = found.map((f) => f.iid);
         // "Search … If you do, …": whether a card was found.
         tally.did = found.length > 0;
-        if (e.shuffle !== false) (out.shuffles ??= []).push({ seat, ...(onTop.length ? { thenTop: onTop } : {}) });
+        if (ofLibrary && e.shuffle !== false) (out.shuffles ??= []).push({ seat, ...(onTop.length ? { thenTop: onTop } : {}) });
         return;
       }
       case 'return_from_graveyard': {
@@ -4256,6 +4273,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           ? [...new Set([...(context.exiledWith ?? Object.entries(ctx.overlay?.exiledWith ?? {}).filter(([, s]) => s === item.source.iid).map(([x]) => x)), ...exiledNow])].filter((x) => table.cards[x] && zoneNow(x) === 'exile')
           : [];
         if (held.length) {
+          // 608.2g: several spells cast while this resolves are cast in the order their player likes: one question, picked in that order.
+          const spells = held.filter((x) => e.mode === 'play' || !/\bland\b/i.test((objInfo(table, x)?.typeLine ?? '').split(' — ')[0]));
+          if (e.who !== 'its_owner' && spells.length > 1) {
+            const max = e.what.quantifier === 'a' ? 1 : spells.length;
+            const a = ask({ kind: 'choose_objects', seat, among: spells, min: e.optional === false ? max : 0, max, ...(max > 1 ? { inOrder: true as const } : {}), text: `${seatName(seat)}: ${srcName} — cast ${max === 1 ? 'one' : 'any'} of them now without paying?${max > 1 ? ' (the first one you pick is cast first)' : ''}`, ask: askKey(max === 1 ? 'castOfOneFree' : 'castOfAnyFree', undefined, { src: srcName }), casts: Object.fromEntries(spells.map((x) => [x, 'exile'])) });
+            if (a === undefined) return manual(`${seatName(seat)} may cast the exiled cards without paying their mana costs`);
+            for (const card of (a as string[]).filter((x) => spells.includes(x)).slice(0, max)) (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: 'exile' } });
+            return;
+          }
           for (const card of held) {
             const caster = e.who === 'its_owner' ? table.cards[card].owner : seat;
             const o = objInfo(table, card);
@@ -4273,15 +4299,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const a = e.optional === false ? true : ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — cast ${o?.name || 'that card'} from exile without paying its mana cost?`, ask: askKey('castExileFree', { card: o?.name || word('thatCard') }, { src: srcName }), casts: { [thatExiled]: 'exile' } });
           if (a === undefined) return manual(`${seatName(seat)} may cast ${o?.name || 'that card'} from exile without paying its mana cost`);
           if (a) (out.casts ??= []).push({ seat, iid: thatExiled, info: { free: true, from: 'exile' } });
-          // 608.2g: several spells cast while this resolves are cast in the order their player likes: one question, picked in that order.
-          const spells = held.filter((x) => e.mode === 'play' || !/\bland\b/i.test((objInfo(table, x)?.typeLine ?? '').split(' — ')[0]));
-          if (e.who !== 'its_owner' && spells.length > 1) {
-            const max = e.what.quantifier === 'a' ? 1 : spells.length;
-            const a = ask({ kind: 'choose_objects', seat, among: spells, min: e.optional === false ? max : 0, max, ...(max > 1 ? { inOrder: true as const } : {}), text: `${seatName(seat)}: ${srcName} — cast ${max === 1 ? 'one' : 'any'} of them now without paying?${max > 1 ? ' (the first one you pick is cast first)' : ''}`, ask: askKey(max === 1 ? 'castOfOneFree' : 'castOfAnyFree', undefined, { src: srcName }), casts: Object.fromEntries(spells.map((x) => [x, 'exile'])) });
-            if (a === undefined) return manual(`${seatName(seat)} may cast the exiled cards without paying their mana costs`);
-            for (const card of (a as string[]).filter((x) => spells.includes(x)).slice(0, max)) (out.casts ??= []).push({ seat, iid: card, info: { free: true, from: 'exile' } });
-            return;
-          }
           return;
         }
         if (zone === 'exile' && (e.what.exiledWith === 'this' || e.what.quantifier === 'that') && item.source.iid) {

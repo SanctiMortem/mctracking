@@ -6,6 +6,7 @@ for (const pick of ['first', 'nonbasic', 'none'] as const) {
   p.act(0, { kind: 'cast', seat: 0, iid: p.hand(0, 'Path to Exile') });
   if (p.ask()) p.answer([g]);
   p.passAll(); 
+  if ((p.ask() as any)?.kind === 'may') p.answer(true);
   const q = p.ask() as any;
   console.log(`\n=== pick ${pick}`); console.log(p.log()); p.lines = [];
   if (q) {

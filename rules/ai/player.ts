@@ -3414,7 +3414,10 @@ export class AiPlayer implements Opponent {
         // Its own creatures aren't tapped for an effect on an opponent's turn, while they may have to block.
         if (about && about.controller === this.seat && view.activeSeat !== this.seat && about.effects.some((e) => e.kind === 'tap' && e.what.controller === 'you' && e.what.quantifier !== 'this')) { set('no (my creatures may have to block)'); return false; }
         // "(You then do it by hand)": nobody does it for the computer, and what it would replace is lost.
-        const own = this.aimedAtOwn(view, s);
+        // (A search offered to it after something was done to its own permanent: finding a card hits nothing.)
+        const does = q.ask?.key === 'may' ? q.ask.p?.do : undefined;
+        const finds = !!does && typeof does === 'object' && 'effects' in does && does.effects[0]?.kind === 'search_library';
+        const own = finds ? null : this.aimedAtOwn(view, s);
         if (own) { set(`no (it would hit my own ${own})`); return false; }
         const trade = this.upgrade(view, s, chars);
         if (trade && trade.gain <= 0) { set('no (what it could find is worth less than what it would give up)'); return false; }
@@ -3425,7 +3428,7 @@ export class AiPlayer implements Opponent {
         // 903.9b: a commander on its way to the hand stays there: no tax to pay again. (To a library: the command zone.)
         if (/\(903\.9b\)/.test(q.text) && !/"to":"library|"kind":"shuffle"/.test(JSON.stringify(s.stack.items.find((i) => s.pending?.kind === 'resolve' && i.id === s.pending.itemId)?.effects ?? []))) { set('no (from my hand it costs no more than before)'); return false; }
         // "You may destroy …" with only my own things chosen for it: no.
-        const mineOnly = this.onlyMine(view, s);
+        const mineOnly = finds ? null : this.onlyMine(view, s);
         if (mineOnly) { set(`no (${mineOnly})`); return false; }
         // The same optional trigger over and over in one turn (what it returns dies at once and comes back): it has to stop somewhere.
         if (this.agreed.turn !== view.turn) this.agreed = { turn: view.turn, by: new Map() };

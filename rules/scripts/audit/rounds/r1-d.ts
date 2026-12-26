@@ -286,7 +286,7 @@ play({
     s.will(/target for Starfleet/i, [kirk]); s.use(c1, equipIx(c1), 0, { pay: ['Forest'] }); s.settle();
     s.will(/target for Starfleet/i, [bear]); s.use(c2, equipIx(c2), 0, { pay: ['Forest'] }); s.settle(); s.show('equipped');
     s.will(/order your triggers/i, (q) => (q.kind === 'order_items' ? [...q.items].sort((a, b) => Number(/search/i.test(a.label)) - Number(/search/i.test(b.label))).map((i) => i.id) : []) as never, 0, true);
-    s.will(/search/i, ['Island']); s.will(/put .*land|land card/i, ['Island']); s.will(/put .*land|land card/i, ['Forest']);
+    s.will(/search where/i, /^Library and/); s.will(/search your/i, ['Island']); s.will(/put .*land|land card/i, ['Island']); s.will(/put .*land|land card/i, ['Forest']);
     s.attack([kirk, bear]); s.show('three triggers'); 
     for (let i = 0; i < 3 && s.snap?.stack.items.length; i++) { one(s); s.show(`after trigger ${i + 1}`); hand(s); }
     s.to('main2'); s.show('after damage'); hand(s); s.note('check after the facts: is the land play of the turn still unused? Playing the Forest that is in hand'); s.land('Forest'); s.show('after trying the land play');

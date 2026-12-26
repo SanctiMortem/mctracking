@@ -458,7 +458,7 @@ describe('more effects the engine does itself', () => {
     g.act({ kind: 'start' });
     const ogre = g.t.players[0].zones.graveyard[0];
     cast(g, 'Summons');
-    settle(g, (q) => { if (q.kind === 'search') { expect(q.among).toContain(ogre); return [ogre]; } return true; });
+    settle(g, (q) => { if (q.kind === 'search') { expect(q.among).toContain(ogre); return [ogre]; } return q.kind === 'choose_option' ? 0 : true; });
     expect(names(g, 'battlefield')).toEqual(['Ogre']);
     expect(names(g, 'graveyard')).toEqual(['Summons']);
   });
