@@ -236,7 +236,8 @@ describe('B13a-07 (702.33d, 702.33g, 603.4): "when you cast this spell, if it wa
 
   it('kicked: the land is asked for and exiled; whether it was kicked is known, never asked', () => {
     const { g, asked } = play(true);
-    expect(asked.map((q) => q.kind)).toEqual(['pay', 'choose_objects']);
+    // (Its two cast triggers do different things: their player orders them, 603.3b.)
+    expect(asked.map((q) => q.kind)).toEqual(['pay', 'order_items', 'choose_objects']);
     expect(asked.some((q) => /is it true/i.test(q.text))).toBe(false);
     expect(names(g, 'exile', 1)).toEqual(['Forest']);
     expect(life(g)).toEqual([41, 40]);
