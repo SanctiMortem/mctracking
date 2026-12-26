@@ -1225,8 +1225,9 @@ class Live {
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
         return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
       };
-      // Identical triggers (same ability, same targets): any order is the same, so don't ask.
-      if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
+      // Identical triggers (the same ability of the same kind of card, same targets): any order is the same, so don't ask.
+      // Two different abilities of one permanent have the same words ("X (trigger)") and are not identical (603.3b).
+      if (new Set(mine.map((x) => `${x.text}|${x.ability ? `${x.ability.face}.${x.ability.index}` : JSON.stringify(x.effects)}|${JSON.stringify(x.targets)}`)).size > 1) {
         const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
@@ -4097,12 +4098,13 @@ class Live {
     const giftHeld: Triggered[] = [...held];
     /** How many items are under the one resolving: a spell this resolution casts goes right above them. */
     const under = this.stack.items.indexOf(top);
-    // "the number of times this ability has resolved this turn" (this time included): counted once per resolution.
+    // "the number of times this ability has resolved this turn" (this time included): counted once per resolution, each
+    // ability of the permanent by itself. `res:<iid>` is the count of the one resolving now (what the condition reads).
     if (!begun && top.source.iid && top.kind !== 'spell') {
       const o = this.snap.overlay;
       const memory = memoryFor(o.memory, this.table.turn);
-      const key = `res:${top.source.iid}`;
-      this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, seen: { ...memory.seen, [key]: (memory.seen[key] ?? 0) + 1 } } }) };
+      const now = `res:${top.source.iid}`, own = `${now}:${top.ability ? `${top.ability.face}.${top.ability.index}` : top.text}`, n = (memory.seen[own] ?? 0) + 1;
+      this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, seen: { ...memory.seen, [own]: n, [now]: n } } }) };
     }
     // Prevention shields used up and what a prevention effect does next (615.5, 615.7), across this item's damage.
     const shields = { overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number> };

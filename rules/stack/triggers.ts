@@ -630,6 +630,9 @@ function fromAnywhere(te: TriggerEvent, ev: GameEvent): boolean {
 
 /** Extra copies from "triggers an additional time" effects the listener's controller has. */
 function additionalTimes(ev: GameEvent, listener: Listener, all: Listener[], doubles?: DetectOptions['doubles']): number {
+  // 603.2d, 110.1: they all say "a triggered ability of a permanent (or creature) you control": one of a card in a
+  // graveyard or hand, or of an emblem, isn't.
+  if (listener.zone !== 'battlefield') return 0;
   let extra = 0;
   for (const p of all) {
     if (p.zone !== 'battlefield' || p.controller !== listener.controller || !p.behaviour) continue;
