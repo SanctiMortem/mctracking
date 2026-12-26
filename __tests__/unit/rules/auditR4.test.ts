@@ -1,5 +1,6 @@
 /** Engine audit, round 4 (docs/ENGINE_AUDIT.md): faults the round found. */
 import { describe as describeEvent } from '../../../game/describe';
+import { devotion } from '../../../rules/engine/conditions';
 import { blockRestriction } from '../../../rules/engine/combat';
 import { viewFor } from '../../../game/view';
 import { Stage } from '../../../rules/scripts/audit/stage';
@@ -150,4 +151,36 @@ it('R4-213: "if it was a Hamster" about a sacrificed token is known, not asked (
   expect(s.lines.join('\n')).not.toMatch(/is it true/);
   expect(s.t.players[1].life).toBe(39);
   expect(s.t.players[0].zones.hand.length).toBe(hand + 1);
+});
+
+it('R4-194: ward and another "becomes the target" trigger of one player are ordered by that player (603.3b)', () => {
+  const s = new Stage('t', [{ battlefield: ['Venerated Rotpriest', 'Adrix and Nev, Twincasters'] }, { battlefield: ['Plains'], hand: ['Swords to Plowshares'] }]);
+  s.act({ kind: 'hold', seat: 1, on: true }, 'hold'); s.pass();
+  s.will(/target/i, ['Adrix and Nev, Twincasters'], 1); s.will(/target/i, ['p1'], 0);
+  let labels: string[] = [];
+  s.will(/order your triggers/i, (q) => { const items = (q as { items: { id: string; label: string }[] }).items; labels = items.map((i) => i.label); return items.map((i) => i.id).reverse(); }, 0);
+  s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'] });
+  expect(labels).toEqual([expect.stringMatching(/Venerated Rotpriest/), expect.stringMatching(/ward \(\{2\}\)/)]);
+  expect(s.snap!.stack.items.map((i) => i.text)).toEqual([expect.stringMatching(/Swords/), expect.stringMatching(/ward/), expect.stringMatching(/Rotpriest/)]);
+});
+
+it('R4-194: ward triggers for a trigger whose only legal target is taken without asking (702.21a)', () => {
+  const s = new Stage('t', [{ battlefield: ['Adrix and Nev, Twincasters'] }, { battlefield: Array(4).fill('Swamp'), hand: ['Ravenous Chupacabra'] }]);
+  s.to('next_turn'); s.settle();
+  if (s.t.step !== 'main1') s.to('main1');
+  s.put('Ravenous Chupacabra', 1, {}, { pay: Array(4).fill('Swamp') }); s.resolveTop();
+  expect(s.snap!.stack.items.map((i) => i.text).join()).toMatch(/Chupacabra.*ward/);
+});
+
+it('R4-195: devotion doesn\'t count the mana cost of a locked door (700.5, 709.5)', () => {
+  const s = new Stage('t', [{ battlefield: [...Array(4).fill('Mountain')], hand: ['Spiked Corridor // Torture Pit'] }, {}]);
+  s.put(s.findAny('Spiked Corridor // Torture Pit', 0), 0, { half: 1 }, { pay: Array(4).fill('Mountain') }); s.settle();
+  expect(devotion({ table: s.t, controller: 0, sourceIid: null } as never, 0, ['R'])).toBe(1);
+});
+
+it('R4-204: an artifact creature may be kept as the artifact, the creature or both: its controller chooses (608.2d)', () => {
+  const s = new Stage('t', [{ battlefield: ['Lab Bear', ...Array(5).fill('Plains')], hand: ['Cataclysmic Gearhulk'] }, {}]);
+  s.will(/keep a creature/i, ['Cataclysmic Gearhulk'], 0);
+  s.put('Cataclysmic Gearhulk', 0, {}, { pay: Array(5).fill('Plains') }); s.settle();
+  expect(s.t.players[0].zones.graveyard.map((x) => s.name(x))).toEqual(['Lab Bear']);
 });

@@ -3227,7 +3227,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           const mine = zonesOf(seat).battlefield.filter((iid) => zoneNow(iid) === 'battlefield' && table.cards[iid]?.controller === seat && fits(iid, { ...e.among, quantifier: 'a', controller: 'you' }, seat));
           const kept = new Set<string>();
           for (const k of e.keep) {
-            const among = mine.filter((iid) => !kept.has(iid) && fits(iid, { ...k, quantifier: 'a', controller: 'you' }, seat));
+            // (A permanent of two of the kinds may be chosen as either or both: an artifact creature as the artifact and the creature.)
+            const among = mine.filter((iid) => fits(iid, { ...k, quantifier: 'a', controller: 'you' }, seat));
             if (!among.length) continue;
             const max = k.quantifier === 'any_number' ? among.length : typeof k.count === 'number' ? k.count : 1;
             const limit = k.totalPower ? (typeof k.totalPower.value === 'number' ? k.totalPower.value : amount(k.totalPower.value)) : undefined;

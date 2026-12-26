@@ -46,8 +46,8 @@ export function devotion(env: CondEnv, seat: SeatId, colors: string[]): number {
   for (const iid of env.table.players.flatMap((p) => p.zones.battlefield)) {
     const card = env.table.cards[iid];
     if (!card || card.controller !== seat || card.faceDown) continue;
-    const def = env.table.defs[card.copyOf ?? card.defId] ?? env.table.defs[card.defId];
-    const cost = def?.manaCost ?? '';
+    // (700.5 with 709.5, 712.8e: a Room's locked half and a card with its back face up have no mana cost of their front.)
+    const cost = objInfo(env.table, iid)?.manaCost ?? '';
     for (const m of cost.matchAll(/\{([^}]+)\}/g)) if (m[1].toUpperCase().split('/').some((x: string) => want.has(x))) n++;
   }
   return n;

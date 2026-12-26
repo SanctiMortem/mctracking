@@ -1103,9 +1103,11 @@ class Live {
    */
   private targeted(itemId: string, chosen: Target[], had: Record<string, Target[]> = {}) {
     const targets = newTargets(chosen, had);
-    if (!targets.length || !this.hears('becomes_target')) return;
     const item = this.stack.items.find((i) => i.id === itemId);
-    if (!item) return;
+    if (!targets.length || !item) return;
+    // 603.3b: ward triggers at the same time as whatever else hears it: one batch, each player ordering their own.
+    this.alsoTriggered.push(...this.ward(item, targets.flatMap((t) => ('iid' in t ? [t.iid] : []))));
+    if (!this.hears('becomes_target')) { this.pushTriggers([]); return; }
     const chars = charsFor(this.view, this.behaviourOf);
     const by = item.kind === 'spell' ? 'spell' as const : 'ability' as const;
     const events: GameEvent[] = [];
@@ -1114,7 +1116,10 @@ class Live {
       else if ('iid' in t && this.zoneOf(t.iid) === 'battlefield') { const obj = chars(t.iid); if (obj) events.push({ kind: 'targeted', obj, by, bySeat: item.controller, stackId: item.id }); }
     }
     this.fire(events);
+    this.pushTriggers([]);
   }
+  /** Triggers that are no card's record (ward), to go on the stack with the next batch. */
+  private alsoTriggered: NewItem[] = [];
 
   /** Remember that something limited to once a turn was used (an ability, a "play one land from your graveyard"). */
   private markUsed(key: string) {
@@ -1214,7 +1219,7 @@ class Live {
       this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
       return false;
     });
-    if (!triggered.length) return;
+    if (!triggered.length && !this.alsoTriggered.length) return;
     if (this.paying) { this.heldTriggers.push(...triggered); return; }
     // 104.4b: the engine doesn't judge loops; when the same one or two triggers have resolved LOOP_SEEN times running with
     // no spell or other ability between and trigger again, the table is told what the rule says (a note, never a result).
@@ -1269,7 +1274,7 @@ class Live {
       return { does: { en: triggerDoes(effects, (e) => e), effects }, ...(iid && this.table.cards[iid] ? { about: publicName(this.table, iid) } : {}), n: like.indexOf(t) + 1, of: like.length };
     };
     const built = triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? (anyPlayer(t, slot) ? `which players (up to ${slot.max})?` : `which opponents (up to ${slot.max})?`) : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max, askKey(`which${anyPlayer(t, slot) ? 'Player' : 'Opponent'}${slot.max > 1 ? 's' : ''}`, { card: t.behaviour.name, max: slot.max }), () => trigOf(t)) : undefined), modesOf);
-    const items = built.filter((_, k) => !noMode.has(triggered[k]));
+    const items = [...built.filter((_, k) => !noMode.has(triggered[k])), ...this.alsoTriggered.splice(0)];
     if (!items.length) return;
     this.stack = applyStack(this.stack, { type: 'trigger', items });
     // 603.3b: in APNAP order, each player puts their own simultaneous triggers on the stack in the order they choose.
@@ -1283,7 +1288,8 @@ class Live {
         return triggerDoes(x.effects, (e) => withKnownAmounts(e, { ...env, before: x.effects.slice(0, Math.max(0, x.effects.indexOf(e))) }));
       };
       const label = (x: StackItem) => {
-        const does = withNumbers(x);
+        // (A ward's own words say it all.)
+        const does = / — ward \(/.test(x.text) && !x.ability ? '' : withNumbers(x);
         const iid = x.context?.iid;
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
         return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
@@ -1549,9 +1555,8 @@ class Live {
    * the targeting player pays or the item is countered (the permanent leaving meanwhile changes
    * nothing; an item that can't be countered stays, 101.2).
    */
-  private ward(itemId: string, targetIds: string[]): boolean {
-    const item = this.stack.items.find((i) => i.id === itemId);
-    if (!item) return false;
+  private ward(item: StackItem, targetIds: string[]): NewItem[] {
+    const out: NewItem[] = [];
     const chars = charsFor(this.view, this.behaviourOf);
     for (const iid of new Set(targetIds)) {
       const c = this.table.cards[iid];
@@ -1561,15 +1566,15 @@ class Live {
       for (const w of wardsOf(this.table, this.behaviourOf, iid, chars(iid)?.keywords ?? [])) {
         // A cost the engine can't take itself ("ward {X}, where X is …"): the player says whether it was paid.
         const costs: Cost[] = w.costs ?? [{ kind: 'unparsed', text: w.words }];
-        this.stack = applyStack(this.stack, { type: 'trigger', items: [{
+        out.push({
           kind: 'triggered', controller: c.controller, source: { iid, oracleId: null, name }, ability: null,
           effects: [{ kind: 'unless_pays', who: 'that_player', costs, effects: [{ kind: 'counter_spell', what: { quantifier: 'that' } }] } as Effect],
           targets: {}, text: `${name} — ward (${w.words}): ${who} pays or ${item.source.name} is countered`, origin: 'engine',
           context: { player: item.controller, stackId: item.id },
-        }] });
+        });
       }
     }
-    return true;
+    return out;
   }
 
   /**
@@ -3104,8 +3109,6 @@ class Live {
     // A spell with a target slot left empty: ask now (601.2c).
     const top = this.stack.items.find((i) => i.source.iid === iid && i.kind === 'spell');
     if (top) this.targeted(top.id, Object.values(top.targets).flat());
-    // (702.21a: ward for the targets chosen before the costs.)
-    if (top && chosenFirst.length && !this.ward(top.id, chosenFirst)) return;
     if (top) this.chooseTargets(top.id);
   }
 
@@ -3893,7 +3896,6 @@ class Live {
     if (costs.length) this.settleCosts(costs, cycled);
     if (top && selfInfo && !byHand && this.hears('activates')) this.fire([{ kind: 'activated', seat, obj: selfInfo, mana: false, stackId: top.id }]);
     if (top) this.targeted(top.id, Object.values(top.targets).flat());
-    if (top && chosenFirst.length && !this.ward(top.id, chosenFirst)) return;
     if (top) this.chooseTargets(top.id);
   }
 
@@ -4015,7 +4017,6 @@ class Live {
       // "Whenever this becomes the target of a spell or ability" (the item's controller chose them, 601.2c).
       const fresh = newTargets(ids.map((x) => this.targetOf(x)), item.targets);
       this.targeted(item.id, fresh);
-      if (!this.ward(item.id, fresh.flatMap((t) => ('iid' in t ? [t.iid] : [])))) return;
       // Any other slot (of this item or another new one) still to choose?
       this.askNextTargets();
       return;
@@ -4512,7 +4513,6 @@ class Live {
     for (const rt of retargeted) {
       if (!rt.fresh.length || !this.stack.items.some((i) => i.id === rt.id)) continue;
       this.targeted(rt.id, rt.fresh);
-      this.ward(rt.id, rt.fresh.flatMap((t) => ('iid' in t ? [t.iid] : [])));
     }
     // Countered spells (by this resolution) go to the graveyard.
     for (const e of r.stackEvents) {
