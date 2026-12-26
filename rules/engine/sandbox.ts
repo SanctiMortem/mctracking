@@ -11,7 +11,7 @@ import { applyOverlay, emptyOverlay, type RulesOverlay } from '../state/overlay'
 import { plainModes, resolveItem, stackItemFrom, stormTrigger, targetLegal, targetSlots, triggerItems, type Answer, type ChoiceTotal, type Question, type Resolution, type TargetSlot } from '../stack/resolve';
 import { applyStack, emptyStack, topItem, type NewItem, type StackItem, type StackState, type Target } from '../stack/stack';
 import { castsThisTurn, listenersOf, type GameEvent, type Triggered } from '../stack/triggers';
-import { detectAndRemember, keywordsOf, settle } from './run';
+import { detectAndRemember, keywordsOf, reflexiveHolds, settle } from './run';
 import { charsFor } from './characteristics';
 import { modifyDamage } from './replace';
 import { addPool, settledYield, type ManaPool } from './mana';
@@ -313,7 +313,7 @@ export class Sandbox {
         const behaviour = { oracleId: `reflexive:${top.id}:${k}`, name, source: 'reader', version: 1, schema: 1,
           faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'unparsed', text: 'when you do' }, effects: x.effects }] }] } as unknown as CardBehaviour;
         return { sourceIid: top.source.iid ?? '', controller: top.controller, behaviour, face: 0, index: 0, event: { kind: 'keyword_action', seat: top.controller, name: 'reflexive' }, copy: 0, context: x.context, caveats: [] };
-      }));
+      }).filter((t) => reflexiveHolds({ table: this.table, overlay: this.overlay }, this.behaviourOf, t)));
     }
     // Spells the effect lets a player cast now ("without paying its mana cost"): cast them (targets are the
     // player's to add). A card that is no longer there isn't cast: cascade's goes to the bottom with the

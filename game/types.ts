@@ -326,6 +326,8 @@ export type TableEvent =
       /** With `destroy`: whose spell or ability destroys them (Karmic Justice). */
       destroyBy?: SeatId;
       noRegen?: boolean;
+      /** Rules engine, to exile: a spell cast from a library, on the stack (601.2a); the table keeps its card in exile meanwhile. */
+      asSpell?: boolean;
       /** Rules engine: a land played from hand as the turn's land drop (305.1), not put onto the battlefield. */
       played?: boolean;
       /** Rules engine, with `faceDown` to exile: no player may look at the card, its owner included (406.3). */

@@ -129,7 +129,7 @@ export interface TriggerContext {
    * 113.7a: the ability's own source as it last was on the battlefield, once it left while the ability was on the stack.
    * Set, the source is gone for good: a permanent back on the battlefield with its id is a new object (400.7).
    */
-  srcLki?: { power?: number; toughness?: number; noPt?: true; counters?: Record<string, number>; keywords?: string[]; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
+  srcLki?: { power?: number; toughness?: number; noPt?: true; counters?: Record<string, number>; keywords?: string[]; /** Its colours and types, for the damage it still deals. */ colors?: string[]; typeLine?: string; /** How it was cast ("if you cast it", its X): what enters with its id later was cast its own way or not at all (400.7d). */ cast?: CastInfo };
   /** When that was (400.7): "this" isn't the card that came back, and what the old object did ends there. */
   srcLeft?: import('../state/delayed').SourceLeft;
   /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */

@@ -146,7 +146,12 @@ describe("the first turn's draw (103.8, 504.1)", () => {
 
   it('"at the beginning of your draw step" and "whenever you draw" trigger on the first draw', () => {
     const g = new LiveTable(CARDS, [['Almanac'], ['Bear'], ['Bear']]).opening().put(0, 'Almanac').act({ kind: 'start' });
-    for (let k = 0; k < 12 && (g.snap.stack.items.length || g.t.step !== 'main1'); k++) g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    for (let k = 0; k < 12 && (g.snap.stack.items.length || g.t.step !== 'main1'); k++) {
+      // (Both wait for the same priority: their player orders them, 603.3b.)
+      const q = g.question;
+      if (q?.kind === 'order_items') g.act({ kind: 'answer', seat: 0, answer: q.items.map((x) => x.id) });
+      else g.act({ kind: 'pass', seat: g.snap.stack.priority! });
+    }
     expect(g.t).toMatchObject({ turn: 1, step: 'main1', activeSeat: 0 });
     expect(g.t.players[0].zones.hand).toHaveLength(1); // drew a Forest
     expect(g.t.players.map((p) => p.life)).toEqual([42, 39, 39]);

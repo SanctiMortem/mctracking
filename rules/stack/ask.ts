@@ -64,6 +64,10 @@ export interface AskData {
   noCast?: Record<string, string>;
   /** The cards this player has drawn or found so far in what is being done, by name: the table doesn't show them yet (121.2). */
   drawn?: string[];
+  /** The cards milled so far in what is being done (anyone's, public): the table doesn't show them in the graveyard yet. */
+  milled?: string[];
+  /** What players asked the same thing before this one answered (101.4b): yes or no, or what they chose (public things only). */
+  others?: { who: string; yes?: boolean; chose?: string[] }[];
   /** A new turn began in what is being done (502.3): these permanents of the player asked are untapped by now, though the table still shows them tapped. */
   untapped?: string[];
 }

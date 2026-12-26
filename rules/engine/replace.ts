@@ -26,7 +26,7 @@ import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
-import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
+import { defIdOf, fitsObject, objInfo, singly, type ObjInfo, groupWords } from './objects';
 import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
 import { defaultRng, shuffled, type Rng } from '@/game/actions';
 import { tableIf, type BehaviourOf, type EngineView } from './run';
@@ -340,17 +340,19 @@ function plusTokens(ev: Extract<TableEvent, { type: 'token_create' }>, rs: Token
 }
 
 /**
- * 608.2c, 608.2h: a resolution's events so far with the tokens in them as the replacement effects in play would make
- * them (doublers, "plus an additional token", "instead"), for its later instructions that count ("+X/+0, where X is
- * the number of artifacts you control"). An order that is the player's to choose (616.1) is asked with `choose`:
+ * 608.2c, 608.2h: a resolution's events so far with the tokens and the counters in them as the replacement effects in
+ * play would make them (doublers, "plus an additional token", "that many plus one", "instead"), for its later
+ * instructions that count or measure ("+X/+0, where X is the number of artifacts you control", "life equal to its power"). An order that is the player's to choose (616.1) is asked with `choose`:
  * the caller gives the same answer when the events happen, so the count and the tokens agree.
  *
  * The resolution knows its tokens by the ids it expects (minted.ts), so those stay: what a replacement adds is
  * created after everything else, and what was done to a token is done to the ones added for it too.
  */
-export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
+export function eventsAsReplaced(events: TableEvent[], overlayEvents: OverlayEvent[], view: EngineView, behaviourOf: BehaviourOf, choose?: ReplaceCtx['choose']): { events: TableEvent[]; overlayEvents: OverlayEvent[] } {
   const makes = (e: TableEvent) => e.type === 'token_create' || e.type === 'copy';
-  if (!events.some(makes)) return { events, overlayEvents };
+  /** Counters being put on a permanent or a player (122.1, 614.16), life gained or lost (614.1a: "twice that much"). */
+  const puts = (e: TableEvent): e is Extract<TableEvent, { type: 'counter' | 'poison' | 'player_counter' | 'life' }> => (e.type === 'life' && e.delta !== 0 && !!view.table.players[e.seat]) || (e.type === 'counter' && (e.delta > 0 || !!e.double)) || ((e.type === 'poison' || e.type === 'player_counter') && e.delta > 0);
+  if (!events.some((e) => makes(e) || puts(e))) return { events, overlayEvents };
   const ctx: ReplaceCtx = { view, behaviourOf, notes: [], ...(choose ? { choose } : {}) };
   // As `replaceEvents` does: each instruction meets the board the ones before it left (608.2c, 614.4). (The instruction
   // being carried out now has no number yet.)
@@ -365,6 +367,15 @@ export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
       if (moved) ctx.view = { ...view, table: tableIf(view.table, before, view.overlay, view.overlay.memory, behaviourOf) };
       moved = false;
     }
+    if (puts(e)) {
+      // (Doubling: as many as are there by now, 701.10e.)
+      if (e.type === 'life') { const got = replaceEvents([e], ctx); before.push(...got); return got; }
+      const { double, ...put } = e as Extract<TableEvent, { type: 'counter' }>;
+      const put2 = double ? { ...put, delta: before.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), view.table.cards[put.iid]?.counters[put.kind] ?? 0) } : e;
+      const got = replaceEvents([put2], ctx);
+      before.push(...got);
+      return got;
+    }
     if (!makes(e)) { moved ||= changesBoard(e, view.table); before.push(e); return [e]; }
     const ids = each(e).map(() => `c${next++}`);
     const made = replaceEvents([e], ctx).flatMap(each);
@@ -377,10 +388,16 @@ export function tokensAsReplaced(events: TableEvent[], overlayEvents: OverlayEve
   if (!added.length) return { events: first, overlayEvents };
   const more = new Map<string, string[]>();
   for (const x of added) more.set(x.of, [...(more.get(x.of) ?? []), `c${next++}`]);
-  const too = events.filter((e) => !makes(e)).flatMap((e) => (('iid' in e && typeof e.iid === 'string' && more.has(e.iid)) ? eventsForMinted(e, more)
+  const too = first.filter((e) => !makes(e)).flatMap((e) => (('iid' in e && typeof e.iid === 'string' && more.has(e.iid)) ? eventsForMinted(e, more)
     : 'iids' in e && e.iids?.some((x) => more.has(x)) ? [{ ...e, iids: e.iids.flatMap((x) => more.get(x) ?? []) } as TableEvent] : []));
   const both = new Map([...more].map(([id, xs]) => [id, [id, ...xs]]));
   return { events: [...first, ...added.map((x) => x.e), ...too], overlayEvents: overlayEvents.flatMap((e) => eventsForMinted(e, both)) };
+}
+
+/** Whether something in play changes life gained or lost ("twice that much instead"): only then a resolution has to work out what its own life changes came to. */
+export function lifeReplaced(view: EngineView, behaviourOf: BehaviourOf): boolean {
+  const reps = liveReplacements(view, behaviourOf);
+  return multiplies(reps, 'life_gain').length > 0 || multiplies(reps, 'life_loss').length > 0;
 }
 
 /** Could this event change which permanents are on the battlefield, or who controls them? */
@@ -1165,7 +1182,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     if (spec === undefined) return true;
     if (typeof spec === 'string') return 'seat' in to && whoCovers(spec === 'each_opponent' ? 'opponent' : spec, to.seat, r.controller);
     if ('seat' in to) return !!spec.orPlayer && whoCovers(spec.orPlayer === 'that_player' ? 'any' : spec.orPlayer, to.seat, r.controller);
-    return !!victim && fitsObject({ ...spec, quantifier: 'a', orPlayer: undefined }, victim, persp(r)) === true;
+    return !!victim && fitsObject({ ...spec, quantifier: singly(spec), orPlayer: undefined }, victim, persp(r)) === true;
   };
   const steps: Step[] = [];
   /**
@@ -1196,7 +1213,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
     const srcSpec = e.source ?? (e.filter && typeof e.filter !== 'string' ? e.filter : undefined);
     // 614.1: "damage equipped / enchanted creature would deal": only the permanent this is attached to (nothing while unattached).
     const worn = srcSpec?.quantifier === 'equipped' || srcSpec?.quantifier === 'enchanted';
-    if (srcSpec && fitsObject({ ...srcSpec, quantifier: worn ? srcSpec.quantifier : 'a', noun: undefined }, source as ObjInfo, worn ? { ...persp(r), attachedTo: table.cards[r.sourceIid]?.attachedTo ?? null } : persp(r)) !== true) continue;
+    if (srcSpec && fitsObject({ ...srcSpec, quantifier: worn ? srcSpec.quantifier : singly(srcSpec), noun: undefined }, source as ObjInfo, worn ? { ...persp(r), attachedTo: table.cards[r.sourceIid]?.attachedTo ?? null } : persp(r)) !== true) continue;
     if (e.noncombatOnly && combat) continue;
     if (e.during && (e.during === 'your_turn') !== (table.activeSeat === r.controller)) continue;
     if (!toMatches(e.to, r)) continue;
@@ -1232,7 +1249,7 @@ export function modifyDamage(source: Chars | ObjInfo, to: DamageTarget, amount: 
   ];
   for (const { r, e } of prevents) {
     if ((e.combatOnly && !combat) || (e.noncombatOnly && combat)) continue;
-    if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: 'a' }, source as ObjInfo, persp(r)) !== true) continue;
+    if (e.damageFrom && fitsObject({ ...e.damageFrom, quantifier: singly(e.damageFrom) }, source as ObjInfo, persp(r)) !== true) continue;
     if (e.damageTo !== undefined && !toMatches(e.damageTo, r)) continue;
     // "Prevent half that damage, rounded up": what is left is the other half.
     if (e.half) { const part = e.half === 'up' ? Math.ceil : Math.floor; steps.push({ label: `${nameOf(table, r.sourceIid)} (prevent half, rounded ${e.half})`, apply: (n) => (n <= 0 ? n : n - part(n / 2)) }); continue; }
@@ -1281,7 +1298,7 @@ function preventFits(x: PreventEffect, source: Chars | ObjInfo, to: DamageTarget
   if (x.toSeat !== undefined && !('seat' in to && to.seat === x.toSeat)) return false;
   if (x.toIid !== undefined && !('iid' in to && to.iid === x.toIid)) return false;
   if (x.fromIid !== undefined && (source as ObjInfo).iid !== x.fromIid) return false;
-  if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: 'a' }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) return false;
+  if (x.fromSpec && fitsObject({ ...x.fromSpec, quantifier: singly(x.fromSpec) }, source as ObjInfo, { controller: x.by ?? affected, sourceIid: x.source ?? null }) !== true) return false;
   return true;
 }
 

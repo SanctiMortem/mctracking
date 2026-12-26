@@ -288,10 +288,10 @@ describe('"each player reveals until a nonland card; you may cast the cards exil
     g.act({ kind: 'start' });
     g.act({ kind: 'activate', seat: 0, iid: g.field('Conqueror')[0], index: 0 });
     settle(g);
-    const asked: string[] = [];
-    for (let k = 0; k < 4 && g.snap.pending; k++) { asked.push(g.snap.pending!.text); answer(g, true); settle(g); }
-    expect(asked.join('\n')).toMatch(/cast Rite/);
-    expect(asked.join('\n')).toMatch(/cast Quick/);
+    // One question for both, answered in the order they are cast (608.2g).
+    const q = g.question as { among: string[] };
+    expect(q.among.map((i) => g.t.defs[g.t.cards[i].defId].name).sort()).toEqual(['Quick', 'Rite']);
+    answer(g, q.among); settle(g);
     expect(notes(g)).not.toMatch(/reveal cards until/);
     expect(names(g, 1, 'exile')).toEqual(['Forest']);
   });

@@ -86,7 +86,7 @@ describe('PG-01: choose one that hasn\'t been chosen this turn', () => {
     const g = setup('Muster');
     cast(g, 'Muster');
     const seen: (Record<string, string> | undefined)[] = [];
-    drive(g, (x) => (x.kind === 'choose_modes' ? (seen.push(x.unavailable), [String(seen.length - 1)]) : x.kind === 'order_items' ? undefined : undefined));
+    drive(g, (x) => (x.kind === 'choose_modes' ? (seen.push(x.unavailable), [String(seen.length - 1)]) : x.kind === 'order_items' ? /* two different modes: their order is the player's (603.3b) */ (x as unknown as { items: { id: string }[] }).items.map((i) => i.id) : undefined));
     expect(seen).toEqual([undefined, { 0: 'already chosen this turn' }]);
     expect(g.t.players[0].life).toBe(43);
   });

@@ -37,13 +37,13 @@ import { shieldEvents } from './shields';
 import { combatChooser } from './combatChoice';
 import { evalCondition } from './conditions';
 import type { ReplaceCtx, UsedShield } from './replace';
-import { conditionWords, effectsWords, effectWords, specWords } from '../stack/words';
+import { capWords, conditionWords, effectsWords, effectWords, specWords } from '../stack/words';
 import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData } from '../stack/ask';
 import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, countersBarred, mayPlayNow } from './restrictions';
-import { drawInstead, modifyDamage, revealFromHand, revealWords, tokensAsReplaced } from './replace';
+import { drawInstead, lifeReplaced, modifyDamage, revealFromHand, revealWords, eventsAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
 import { ALT_KINDS, NOT_ALTERNATIVE, altCosts, altCostWhyNot, emergeChoices, exiledAfter, impendingCounters, overloaded, prototypeOf } from './altCosts';
@@ -51,7 +51,7 @@ import { isPrepared, prepareSpellOf } from './prepared';
 import { BESTOW_TARGET, bestowFromGraveyard } from './altCosts';
 import { grantedListeners, grantedSpellKeywords, keywordCost, withAllGranted } from './keywordAbilities';
 import { liveStatics, choiceAllows, covers, levelOf } from './statics';
-import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
+import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga, keywordsOf, recording, reflexiveHolds, settle, stateTriggers, tableIf, type BehaviourOf } from './run';
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
@@ -59,13 +59,13 @@ import { activationKey, activationProblem, activationsThisTurn, hasFlash, restri
 import { canAct, canRespond } from './autopass';
 import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
-import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec } from '../behaviour/types';
+import type { Ability, Amount, CardBehaviour, Cost, Effect, ObjectSpec, StaticEffect } from '../behaviour/types';
 import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, payLots, payPartly, poolSymbols, poolText, poolUnits, settledYield, sourcesCover, unitsOf, settleYields, splitOptions, type CostParts, type ManaYield, type TiedMana, pickAlike, yieldUnits } from './mana';
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
 import { addPool, asSnow, manaCostValue, MANA_KEYS, poolOf, poolTotal, snowTotal, spendPool, splitSnow, withSnow, type ManaKey, type ManaPool, type SnowPool } from './mana';
-import { attackChoices, attackersLeftOut, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damageAsk, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, mayExert, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
+import { attackChoices, attackersLeftOut, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damageAsk, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, mayExert, needsSecondDamageStep, plannedDamage, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
 import { lastKnown, lastLeft } from '../state/delayed';
@@ -80,6 +80,9 @@ import { castInfo, handsShown, looksAtTop, nextFreeCasts } from './restrictions'
 
 /** Combat steps that pass by themselves when nothing happens in them (once attackers are declared). */
 const AUTO_PASS = new Set<Step>(['declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
+type ManaKeeper = { e: Extract<StaticEffect, { kind: 'keep_mana' }>; seat: SeatId };
+const keepsFor = (k: ManaKeeper, seat: SeatId) => (k.e.who === 'you' ? k.seat === seat : k.e.who === 'each_player' ? true : k.e.who === 'each_opponent' ? k.seat !== seat : false);
+
 /** The steps of the combat phase (506.1): mana kept "until end of combat" stays through these. */
 const COMBAT_STEPS = new Set<string>(['beginning_of_combat', 'declare_attackers', 'declare_blockers', 'combat_damage', 'end_of_combat']);
 /** 601.2a: the cards of the spells on the stack, kept beside the table so that no count takes them for cards of the zone they were cast from. */
@@ -394,7 +397,7 @@ const costWords = (c: Cost): string => {
     case 'mana': return c.mana;
     case 'pay_life': return `pay ${typeof c.amount === 'number' ? c.amount : 'X'} life`;
     case 'discard': return c.amount === 1 ? 'discard a card' : `discard ${typeof c.amount === 'number' ? c.amount : 'X'} cards`;
-    case 'sacrifice': return `sacrifice ${typeof c.what.count === 'number' && c.what.count > 1 ? c.what.count : 'a'} ${(c.what.notTypes ?? []).map((t) => `non${t} `).join('')}${(c.what.types ?? c.what.subtypes ?? ['permanent']).join(' or ')}${typeof c.what.count === 'number' && c.what.count > 1 ? 's' : ''}`;
+    case 'sacrifice': return `sacrifice ${c.what.count === 'X' || (c.what.count ?? 1) > 1 ? c.what.count : 'a'} ${(c.what.notTypes ?? []).map((t) => `non${t} `).join('')}${(c.what.types ?? c.what.subtypes ?? ['permanent']).join(' or ')}${c.what.count === 'X' || (c.what.count ?? 1) > 1 ? 's' : ''}`;
     case 'unparsed': return c.text;
     default: return c.kind.replace(/_/g, ' ');
   }
@@ -787,7 +790,7 @@ class Live {
       const was = before.cards[e.obj.iid]?.faceDown ? before.defs[before.cards[e.obj.iid].defId]?.name : undefined;
       if (was) this.note(`${publicName(before, e.obj.iid)} was ${was}: revealed as it left the battlefield (708.9)`);
     }
-    this.snap = { ...this.snap, overlay: s.overlay };
+    this.snap = { ...this.snap, overlay: this.withoutLostSpells(s.overlay) };
     this.pruneAdventures();
     this.keepDrawn(before, s.happened);
     const revealed = this.miracles(s.happened);
@@ -821,7 +824,7 @@ class Live {
     }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
-    this.pushTriggers([...s.triggered, ...revealed, ...alsoTriggered]);
+    this.pushTriggers([...s.triggered, ...revealed, ...alsoTriggered.filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]);
     if (!this.midResolution) { this.sacrificeFinishedSagas(); this.checkBattles(); }
     // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
     if (!this.midResolution && !this.holdSba) {
@@ -830,6 +833,12 @@ class Live {
       if (now.length) this.pushTriggers(now);
     }
     this.runPendingThen();
+  }
+
+  /** 400.7: what a spell was given ends when it leaves the stack without becoming a permanent (countered): its card is a new object. */
+  private withoutLostSpells(o: RulesOverlay): RulesOverlay {
+    const lost = (x: { spell?: boolean; iid: string }) => !!x.spell && !this.stack.items.some((i) => i.kind === 'spell' && i.source.iid === x.iid);
+    return o.effects?.some(lost) ? { ...o, effects: o.effects.filter((x) => !lost(x)) } : o;
   }
 
   /** 716.3d: a card is "on an adventure" only while it stays in exile; one that left (`gone`: it is a spell now) is a new object (400.7). */
@@ -1225,8 +1234,10 @@ class Live {
         const about = iid && iid !== x.source.iid && this.table.cards[iid] ? publicName(this.table, iid) : '';
         return `${x.text.replace(x.source.name, () => sourceName(this.table, x.source))}${does ? ` — ${does}` : ''}${about ? ` (${about})` : ''}`;
       };
-      // Identical triggers (same ability, same targets): any order is the same, so don't ask.
-      if (new Set(mine.map((x) => `${x.text}|${JSON.stringify(x.targets)}`)).size > 1) {
+      // Identical triggers (they do the same, from the same kind of card, with the same targets; two instances of cascade
+      // or prowess too): any order is the same, so don't ask. Two different abilities of one permanent have the same
+      // words ("X (trigger)") and are not identical (603.3b).
+      if (new Set(mine.map((x) => `${x.text}|${JSON.stringify([x.effects, x.condition, x.optional, x.targets])}`)).size > 1) {
         const a = this.choose({ kind: 'order_items', seat, items: mine.map((x) => ({ id: x.id, label: label(x), effects: x.effects })), text: `${this.table.players[seat]?.name}: order your triggers — the first you pick goes on the stack first; the last one goes on top and resolves first`, ask: askKey('orderTriggers') }) as string[];
         if (a.length === ids.length && ids.every((id) => a.includes(id))) ids = a;
       }
@@ -1738,14 +1749,14 @@ class Live {
     const what = slot.kind === 'object' && spec ? specWords(withKnownAmounts(spec, env)) : slot.kind === 'any' ? 'any target' : '';
     const eff = item.effects[slot.effectIndex];
     // ("Choose target …" on its own says nothing: what the following parts do with it.)
-    const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1)) : effectWords(withKnownAmounts(eff, env));
+    const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1)) : effectWords(withKnownAmounts(eff, { ...env, noThat: true }));
     const about = item.kind === 'triggered' && item.context?.iid && item.context.iid !== item.source.iid && this.table.cards[item.context.iid] ? publicName(this.table, item.context.iid) : '';
     // ("Deal 4 damage to target creature" already says what the target is: said once.)
     const inDoes = !!what && does.includes(what);
     const why = [inDoes ? '' : does, about && `for ${about}`].filter(Boolean).join('; ');
     const head = part || (inDoes ? ` — ${does}` : what ? ` — ${what}` : '');
     const asSpec = slot.kind === 'object' && spec ? { en: what, spec: withKnownAmounts(spec, env) } : word('anyTarget');
-    const asDone = part && eff ? doing([eff], {}, undefined, effectWords(eff)) : eff?.kind === 'choose' ? doing(item.effects.slice(slot.effectIndex + 1)) : eff ? doing([withKnownAmounts(eff, env)], {}, undefined, does) : null;
+    const asDone = part && eff ? doing([eff], {}, undefined, effectWords(eff)) : eff?.kind === 'choose' ? doing(item.effects.slice(slot.effectIndex + 1)) : eff ? doing([withKnownAmounts(eff, { ...env, noThat: true })], {}, undefined, does) : null;
     return {
       text: `${head}${why ? ` (${why})` : ''}${group ? ` (${group})` : ''}`,
       ask: [
@@ -1838,8 +1849,15 @@ class Live {
     this.snap = { ...this.snap, tied: { ...(this.snap.tied ?? {}), [String(seat)]: [...(this.snap.tied?.[String(seat)] ?? []), entry] } };
     // Tapped to pay a cost right now: the player knows what it is; said only when it's left floating.
     if (quiet) return;
-    const strings = [only ? `only for ${only}` : entry.only ? `for ${entry.only}` : '', onSpent ? 'its ability triggers when it pays for the spell the card names' : '', e.grantsSpell?.cantBeCountered ? "a spell it pays for can't be countered" : '', e.persists ? `it stays ${e.persists === 'end_of_turn' ? 'until end of turn' : e.persists === 'this_combat' ? 'until end of combat' : String(e.persists).replace(/_/g, ' ')}` : '', e.grantsSpell?.entersWith ? `a spell it pays for${e.grantsSpell.entersWith.ifSpell?.is?.includes('commander') ? ', if it is your commander,' : ''} enters with extra ${e.grantsSpell.entersWith.counter} counters` : ''].filter(Boolean);
+    // With something that keeps this player's mana anyway, "until end of combat" would make them spend it for nothing (500.5, 614.1a).
+    const keeps = !!e.persists && MANA_KEYS.every((k) => !mana[k] || this.keepers().some((x) => keepsFor(x, seat) && (!x.e.only || x.e.only.includes(`{${k}}`))));
+    const strings = [only ? `only for ${only}` : entry.only ? `for ${entry.only}` : '', onSpent ? 'its ability triggers when it pays for the spell the card names' : '', e.grantsSpell?.cantBeCountered ? "a spell it pays for can't be countered" : '', e.persists && !keeps ? `it stays ${e.persists === 'end_of_turn' ? 'until end of turn' : e.persists === 'this_combat' ? 'until end of combat' : String(e.persists).replace(/_/g, ' ')}` : '', e.grantsSpell?.entersWith ? `a spell it pays for${e.grantsSpell.entersWith.ifSpell?.is?.includes('commander') ? ', if it is your commander,' : ''} enters with extra ${e.grantsSpell.entersWith.counter} counters` : ''].filter(Boolean);
     this.note(`${source}: ${addsWords(this.table.players[seat]?.name, mana)}${strings.length ? ` (${strings.join('; ')})` : ''}`);
+  }
+
+  /** What keeps mana from emptying as steps and phases end ("you don't lose unspent red mana …"), with its controller. */
+  private keepers(): ManaKeeper[] {
+    return liveStatics(this.view, this.behaviourOf).flatMap((s) => (s.effect.kind === 'keep_mana' ? [{ e: s.effect, seat: s.controller }] : []));
   }
 
   private static tiedTo(e: Extract<Effect, { kind: 'add_mana' }>): boolean { return !!(e.spendOn || e.spendOnly || e.grantsSpell || e.persists || e.spendOnFaceUp || e.notSpendOn); }
@@ -2897,7 +2915,7 @@ class Live {
     this.flushFlex(seat);
     // 601.2a: a spell cast from the library leaves it at once (it isn't the top card any more): it waits
     // in exile, in everyone's sight, until it resolves or is countered.
-    if (zone === 'library') this.settleWith([{ type: 'move', seat: card.owner, iids: [iid], to: 'exile' }], []);
+    if (zone === 'library') this.settleWith([{ type: 'move', seat: card.owner, iids: [iid], to: 'exile', asSpell: true }], []);
     if (grant) this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'may_play_used', iid }) };
     // 716.3d, 400.7: cast from there, it isn't "on an adventure" any more (nor if an effect exiles the spell again).
     this.pruneAdventures(iid);
@@ -3274,6 +3292,18 @@ class Live {
     });
   }
 
+  /** 118.3, 601.2h: the largest X these costs can be paid with, when what they give up says so ("sacrifice X Treasures", "discard X cards"). */
+  private mostX(seat: SeatId, iid: string, costs: Cost[], sources?: Payment['sources']): { max?: number } {
+    const fitting = this.costFitting(seat, iid, sources);
+    const most = costs.flatMap((c): number[] => {
+      if (c.kind === 'sacrifice' && c.what.count === 'X') return [fitting(c.what, 'battlefield').filter((y) => !this.rules.cantSacrifice(y)).length];
+      if (c.kind === 'discard' && c.amount === 'X') return [fitting(c.what ?? { quantifier: 'a', noun: 'card' }, 'hand').length];
+      if (c.kind === 'remove_counters' && c.amount === 'X' && c.from.quantifier === 'this' && c.counter !== 'any') return [this.table.cards[iid]?.counters[c.counter] ?? 0];
+      return [];
+    });
+    return most.length ? { max: Math.min(...most) } : {};
+  }
+
   /** Can this way of paying a cost (one of its options) be paid at all? */
   private wayPayable(seat: SeatId, iid: string, sources?: Payment['sources']): (o: Cost[]) => boolean {
     const fitting = this.costFitting(seat, iid, sources);
@@ -3291,7 +3321,7 @@ class Live {
         if (!('what' in k) && k.kind !== 'discard') return null;
         const spec = 'what' in k ? k.what : undefined;
         if (spec?.quantifier === 'this' || spec?.quantifier === 'that') return null;
-        const n = spec?.quantifier === 'any_number' ? 0 : typeof spec?.count === 'number' ? spec.count : 1;
+        const n = spec?.quantifier === 'any_number' ? 0 : typeof spec?.count === 'number' ? spec.count : spec?.count === 'X' ? 0 : 1;
         switch (k.kind) {
           case 'sacrifice': return { among: fitting(spec!, 'battlefield').filter((y) => !this.rules.cantSacrifice(y)), n };
           case 'discard': return typeof k.amount === 'number' ? { among: fitting(spec ?? { quantifier: 'a', noun: 'card' }, 'hand'), n: k.amount } : null;
@@ -3321,8 +3351,11 @@ class Live {
       if (a && typeof a === 'object') { const n = evalAmount(a as never, { table: this.table, overlay: this.snap.overlay, controller: seat, sourceIid: iid, memory: this.snap.overlay.memory, infoOf: chars }); if (n !== null) return Math.max(0, n); }
       return Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${who}: ${name}, how much ${what}?`, ask: askKey('howMuch', { card: name, what: word(what) }) })) || 0);
     };
+    // 107.3a, 601.2b: "sacrifice X Treasures": the X announced for the spell or ability.
+    const howMany = (what: ObjectSpec): number => (what.count === 'X' ? num('X', 'X') : what.count ?? 1);
     const fitting = this.costFitting(seat, iid, sources);
     const pick = (spec: ObjectSpec, zone: ZoneId, n: number, verb: string, ask?: Ask): string[] => {
+      if (n <= 0) return [];
       const among = fitting(spec, zone);
       if (among.length <= n) return among;
       const distinct = spec.differentNames ? { distinct: { by: 'name' as const, of: Object.fromEntries(among.map((y) => [y, chars(y)?.name || y])) } } : {};
@@ -3369,15 +3402,15 @@ class Live {
             if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'graveyard', sacrifice: true });
             break;
           }
-          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const n = howMany(c.what);
           // 118.3, 201.2c: "… with different names": each has a name and no two share one; fewer such names than needed can't pay it.
           const named = (xs: string[]) => xs.map((y) => chars(y)?.name ?? '').filter(Boolean);
           if (c.what.differentNames && new Set(named(fitting(c.what, 'battlefield'))).size < n) throw new Error(`${name}: it needs ${n} to sacrifice with different names`);
           const ids = pick(c.what, 'battlefield', n, `sacrifice ${n}${c.what.differentNames ? ' with different names' : ''}`, askKey(c.what.differentNames ? 'costSacrificeNames' : 'costSacrifice', { n, card: name }));
           if (c.what.differentNames && new Set(named(ids)).size < ids.length) throw new Error(`${name}: the ones sacrificed must have different names`);
-          if (ids.length < n) throw new Error(`${name}: nothing to sacrifice for it`);
+          if (ids.length < n) throw new Error(c.what.count === 'X' ? `${name}: X is ${n} and you have only ${ids.length} to sacrifice for it (601.2h)` : `${name}: nothing to sacrifice for it`);
           ids.forEach(stuck);
-          out.push({ type: 'move', seat, iids: ids, to: 'graveyard', sacrifice: true });
+          if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'graveyard', sacrifice: true });
           break;
         }
         case 'discard': {
@@ -3410,7 +3443,7 @@ class Live {
             if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'exile' });
             break;
           }
-          const n = c.amount !== undefined ? num(c.amount, 'cards to exile') : typeof c.what.count === 'number' ? c.what.count : 1;
+          const n = c.amount !== undefined ? num(c.amount, 'cards to exile') : howMany(c.what);
           const ids = pick(c.what, zone, n, `exile ${n}`, askKey('costExile', { n, card: name }));
           if (ids.length < n) throw new Error(`${name}: ${zone === 'battlefield' ? 'nothing to exile for it' : 'not enough cards to exile'}`);
           if (ids.length) out.push({ type: 'move', seat, iids: ids, to: 'exile' });
@@ -3453,7 +3486,7 @@ class Live {
           break;
         }
         case 'tap_other': {
-          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const n = howMany(c.what);
           // "Tap three untapped Elves you control": the permanent itself may be one of them (not a {T} cost: 302.6
           // doesn't apply), unless the words say "another" or its own {T} is part of this cost.
           const self = c.what.quantifier !== 'another' && !costs.some((k) => k.kind === 'tap') && !out.some((e) => e.type === 'tap' && e.iids.includes(iid));
@@ -3507,14 +3540,14 @@ class Live {
         case 'return_to_hand': {
           if (c.what.quantifier === 'this') { out.push({ type: 'move', seat, iids: [iid], to: 'hand' }); break; }
           // "Return a Forest you control to its owner's hand": the player picks which.
-          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const n = howMany(c.what);
           const ids = pick(c.what, 'battlefield', n, `return ${n} to hand`, askKey('costReturn', { n, card: name }));
           if (ids.length < n) throw new Error(`${name}: nothing to return to your hand for it`);
           out.push({ type: 'move', seat, iids: ids, to: 'hand' });
           break;
         }
         case 'untap_other': {
-          const n = typeof c.what.count === 'number' ? c.what.count : 1;
+          const n = howMany(c.what);
           const tappedOnes = fitting({ ...c.what, quantifier: 'another' }, 'battlefield').filter((x) => this.table.cards[x].tapped);
           if (tappedOnes.length < n) throw new Error(`${name}: not enough tapped permanents to untap`);
           const ids = tappedOnes.length === n ? tappedOnes : (this.choose({ kind: 'choose_objects', seat, among: tappedOnes, min: n, max: n, text: `${who}: untap ${n} for ${name}`, ask: askKey('untapFor', { n, card: name }) }) as string[]).filter((x) => tappedOnes.includes(x)).slice(0, n);
@@ -3656,7 +3689,7 @@ class Live {
     // the ability's effects use the same X.
     const needsX = !a.isManaAbility && a.costs.some((c) => /"X"|\{X\}/.test(JSON.stringify(c)));
     let x = needsX ? xGiven : undefined;
-    if (needsX && x === undefined) x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${this.table.players[seat]?.name}: choose X for ${b.name}`, ask: askKey('chooseX', { name: b.name }) })) || 0);
+    if (needsX && x === undefined) x = Math.max(0, Number(this.choose({ kind: 'number', seat, text: `${this.table.players[seat]?.name}: choose X for ${b.name}`, ask: askKey('chooseX', { name: b.name }), ...this.mostX(seat, iid, a.costs, pay?.sources) })) || 0);
     if (needsX && x === 0 && xCantBeZero(this.table.defs[card.defId])) throw new Error(`${b.name}: X can't be 0`);
     // 602.5b: "Activate only if …" and "activate only once each turn" (the card menu greys it out with the same words).
     if (!byHand) {
@@ -4013,16 +4046,17 @@ class Live {
     return (b?.faces[c.faceIndex === 0 ? 1 : 0]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind === 'as_transforms' ? a.effect.effects : []));
   }
 
-  /** The board as a resolution's events so far leave it, the tokens it made as the replacement effects make them (608.2c, 614.1a). */
+  /** The board as a resolution's events so far leave it, its tokens and counters as the replacement effects make them (608.2c, 614.1a), with those events. */
   private soFar(evs: TableEvent[], overlayEvents: OverlayEvent[] = []) {
-    const made = tokensAsReplaced(evs, overlayEvents, this.view, this.behaviourOf, this.tokenOrder());
+    const made = eventsAsReplaced(evs, overlayEvents, this.view, this.behaviourOf, this.tokenOrder());
     const overlay = made.overlayEvents.reduce(applyOverlay, this.snap.overlay);
     const table = made.events.length ? tableIf(this.table, made.events, overlay, overlay.memory, this.behaviourOf) : this.table;
-    return { table, overlay, charsOf: charsFor({ table, overlay }, this.behaviourOf) };
+    return { table, overlay, charsOf: charsFor({ table, overlay }, this.behaviourOf), events: made.events };
   }
 
   /** What a resolution reads from the table as it is now (the answers given so far included). */
   private resolveCtx(answers: Answer[], shields: Pick<ReplaceCtx, 'overlayOut' | 'shieldUsed' | 'used'>) {
+    let lifeChanges: boolean | undefined;
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
@@ -4030,6 +4064,7 @@ class Live {
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
+      lifeReplaced: () => (lifeChanges ??= lifeReplaced(this.view, this.behaviourOf)),
       tableSoFar: (evs: TableEvent[]) => this.soFar(evs),
       charsAfter: (evs: OverlayEvent[]) => { let o = this.snap.overlay; for (const e of evs) o = applyOverlay(o, e); return { overlay: o, charsOf: charsFor({ table: this.table, overlay: o }, this.behaviourOf) }; },
       boardSoFar: (evs: TableEvent[], overlayEvents: OverlayEvent[]) => this.soFar(evs, overlayEvents),
@@ -4097,12 +4132,13 @@ class Live {
     const giftHeld: Triggered[] = [...held];
     /** How many items are under the one resolving: a spell this resolution casts goes right above them. */
     const under = this.stack.items.indexOf(top);
-    // "the number of times this ability has resolved this turn" (this time included): counted once per resolution.
+    // "the number of times this ability has resolved this turn" (this time included): counted once per resolution, each
+    // ability of the permanent by itself. `res:<iid>` is the count of the one resolving now (what the condition reads).
     if (!begun && top.source.iid && top.kind !== 'spell') {
       const o = this.snap.overlay;
       const memory = memoryFor(o.memory, this.table.turn);
-      const key = `res:${top.source.iid}`;
-      this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, seen: { ...memory.seen, [key]: (memory.seen[key] ?? 0) + 1 } } }) };
+      const now = `res:${top.source.iid}`, own = `${now}:${top.ability ? `${top.ability.face}.${top.ability.index}` : top.text}`, n = (memory.seen[own] ?? 0) + 1;
+      this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, seen: { ...memory.seen, [own]: n, [now]: n } } }) };
     }
     // Prevention shields used up and what a prevention effect does next (615.5, 615.7), across this item's damage.
     const shields = { overlayOut: [] as OverlayEvent[], shieldUsed: {} as Record<number, number> };
@@ -4317,10 +4353,10 @@ class Live {
       if (ev.type === 'effect' && ev.effect.kind === 'grant' && ev.effect.keywords.length) said.push(`${nameOfCard(this.table, ev.effect.iid)} gains ${ev.effect.keywords.join(', ')}${until(ev.effect.until)}`);
       // A rule about a player ("can't cast spells this turn", "your life total can't change") or keywords they gain.
       // "The next face-down creature spell you cast this turn costs {3} less": said, so everyone knows it is waiting.
-      if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cost_change') said.push(`${ev.effect.next ? 'the next' : 'each'} ${ev.effect.rule.what.is?.includes('face_down') ? 'face-down ' : ''}${[...(ev.effect.rule.what.supertypes ?? []), ...(ev.effect.rule.what.subtypes ?? []), ...(ev.effect.rule.what.types ?? [])].join(' ')} spell ${this.table.players[ev.effect.seat]?.name ?? 'that player'} casts costs ${ev.effect.rule.delta.replace(/^-/, '').replace(/^\+/, '')} ${ev.effect.rule.delta.startsWith('+') ? 'more' : 'less'}${until(ev.effect.until)}`.replace(/ {2,}/g, ' '));
+      if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cost_change') said.push(`${ev.effect.next ? 'the next' : 'each'} ${specWords({ ...ev.effect.rule.what, quantifier: 'a', noun: 'spell', controller: undefined }).replace(/^an? /, '')} ${this.table.players[ev.effect.seat]?.name ?? 'that player'} casts costs ${ev.effect.rule.delta.replace(/^-/, '').replace(/^\+/, '')} ${ev.effect.rule.delta.startsWith('+') ? 'more' : 'less'}${until(ev.effect.until)}`.replace(/ {2,}/g, ' '));
       // (611.2c: a rule about every permanent of a kind, not about that player.)
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant' && ev.effect.rule.what?.quantifier === 'each' && ev.effect.rule.what.noun !== 'spell') said.push(`the ${(ev.effect.rule.what.types ?? ['permanent']).join(' ')}s it names can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}, those that arrive later too`);
-      else if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant') said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'}${ev.effect.rule.action === 'be_countered' ? "'s spells can't be countered" : ` can't ${ev.effect.rule.action === 'life_change' ? 'gain or lose life' : String(ev.effect.rule.action).replace(/_/g, ' ')}`}${ev.effect.rule.action === 'cast_spells' && ev.effect.rule.what?.named?.length ? ` named ${ev.effect.rule.what.named.join(' or ')}` : ''}${until(ev.effect.until)}`);
+      else if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant') said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'}${ev.effect.rule.action === 'be_countered' ? "'s spells can't be countered" : ` ${ev.effect.rule.limit !== undefined ? capWords(ev.effect.rule.action, ev.effect.rule.limit) : `can't ${ev.effect.rule.action === 'life_change' ? 'gain or lose life' : String(ev.effect.rule.action).replace(/_/g, ' ')}`}`}${ev.effect.rule.action === 'cast_spells' && ev.effect.rule.what?.named?.length ? ` named ${ev.effect.rule.what.named.join(' or ')}` : ''}${until(ev.effect.until)}`);
       // 508.1d: "creatures your opponents control attack each combat if able …" (a rule of the game for its duration).
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'must' && ev.effect.rule.action === 'attack' && typeof ev.effect.rule.whom !== 'object') said.push(`the ${(ev.effect.rule.what.types ?? ['creature']).join(' ')}s it names attack each combat if able${ev.effect.rule.whom === 'opponent' ? ` and attack a player other than ${this.table.players[ev.effect.seat]?.name ?? 'its controller'} if able` : ''}${until(ev.effect.until)}, those that arrive later too`);
       if (ev.type === 'player_effect' && ev.effect.keywords?.length) said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'} gains ${ev.effect.keywords.join(', ')}${until(ev.effect.until)}`);
@@ -4421,7 +4457,7 @@ class Live {
     // A card an effect casts as it resolves that can't be cast after all (601.2c: no legal target; "can't cast
     // spells") isn't cast: cascade puts it on the bottom with the rest (702.85a), discover into the hand (701.57a).
     const bottoms = (r.bottomRandom ?? []).map((b) => ({ ...b, iids: [...b.iids] }));
-    const casts = (r.casts ?? []).filter((c) => {
+    const canCast = (c: NonNullable<typeof r.casts>[number]) => {
       if (!this.table.cards[c.iid]) return false;
       const why = this.uncastableNow(c.seat, c.iid, c.info.face);
       if (!why) return true;
@@ -4430,7 +4466,9 @@ class Live {
       if (c.otherwise === 'hand') this.settleWith([{ type: 'move', seat: this.table.cards[c.iid].owner, iids: [c.iid], to: 'hand' }], []);
       if (c.otherwise === 'bottom_random') { const b = bottoms.find((x) => x.seat === c.seat); if (b) b.iids.push(c.iid); else bottoms.push({ seat: c.seat, iids: [c.iid] }); }
       return false;
-    });
+    };
+    // (608.2g: a spell may target one cast before it by the same effect: a later one is judged when its turn comes.)
+    const casts = (r.casts ?? []).filter((c, k) => (k > 0 && !c.otherwise) || canCast(c));
     // 702.85a: cascade's rest go to the bottom in a random order (recorded in the move, so a replay is the same).
     for (const b of bottoms) {
       const iids = shuffled(b.iids.filter((x) => this.zoneOf(x) === 'exile' || this.zoneOf(x) === 'library'), this.rng);
@@ -4446,7 +4484,8 @@ class Live {
     // put on the stack afterwards, so they are above it (they resolve first).
     this.duringAt = under;
     try {
-      for (const c of casts) {
+      for (const [k, c] of casts.entries()) {
+        if (k > 0 && !c.otherwise && !canCast(c)) continue;
         // 305.1: a land is played, never cast: it goes straight onto the battlefield, on its player's own turn and
         // with a land play left (305.2b, 305.3); otherwise it stays where it is.
         const def = this.table.defs[this.table.cards[c.iid]?.defId];
@@ -4532,10 +4571,10 @@ class Live {
     // 106.4: mana pools empty at the end of each step and phase …
     // … unless something says that player doesn't lose it ("if you would lose unspent mana, that mana becomes
     // red instead"; "you don't lose unspent red mana as steps and phases end").
-    const keepers = this.snap.pool || this.snap.tied ? liveStatics(this.view, this.behaviourOf).flatMap((s) => (s.effect.kind === 'keep_mana' ? [{ e: s.effect, seat: s.controller }] : [])) : [];
+    const keepers = this.snap.pool || this.snap.tied ? this.keepers() : [];
     const keptOf = (seat: SeatId, mana: SnowPool): SnowPool => {
       const out: SnowPool = {};
-      const mine = keepers.filter((k) => (k.e.who === 'you' ? k.seat === seat : k.e.who === 'each_player' ? true : k.e.who === 'each_opponent' ? k.seat !== seat : false));
+      const mine = keepers.filter((k) => keepsFor(k, seat));
       for (const key of MANA_KEYS) {
         const n = mana[key] ?? 0;
         if (!n) continue;
@@ -5131,7 +5170,8 @@ class Live {
     const chars = charsFor(this.view, this.behaviourOf);
     const name = (iid: string) => nameOfCard(this.table, iid);
     const seatName = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
-    const words = (lines: ReturnType<typeof damagePlan>['lines']) => lines.map((l) => damageWords(l, name, seatName));
+    // What will be dealt, after what changes it ("that much plus 2"), not what is assigned (120.4b).
+    const dealt = (a: Record<string, Assignment>) => plannedDamage(this.view, this.behaviourOf, { chars, assign: a });
     const assign: Record<string, Assignment> = {};
     let asked = false;
     const tries: Record<string, number> = {};
@@ -5149,7 +5189,7 @@ class Live {
       const a = this.askCombat({
         kind: 'divide', seat: next.seat, total: next.power, parts, preset: next.preset,
         text: `${problem ? `Not allowed: ${problem}. ` : ''}${who}: divide ${name(next.iid)}'s ${next.power} damage — ${rule}`, ask: askKey(next.trample ? 'divideTrample' : 'divideDamage', { card: name(next.iid), x: next.power }, problem ? { refused: problem } : {}),
-        plan: words(plan.lines.filter((l) => l.source !== next.iid)),
+        plan: dealt(assign).filter((l) => l.source !== next.iid).map((l) => damageWords(l, name, seatName)),
       }) as number[];
       asked = true;
       const asg: Assignment = next.options.map((to, i) => ({ to, amount: Math.max(0, Math.floor(Number(a[i]) || 0)) }));
@@ -5163,7 +5203,8 @@ class Live {
       // Nothing to divide: the attacking player sees the plan and deals it.
       // When nobody deals damage (every attacker blocked by nothing it can hurt, all 0 power) there is nothing to see: no question.
       const plan = damagePlan(this.view, this.behaviourOf, { chars, assign });
-      if (plan.lines.length) this.askCombat({ kind: 'choose_option', seat: combat.attackingSeat, options: ['Deal combat damage'], text: `Combat damage${plan.firstStrike ? ' (first strike)' : ''}: ${words(plan.lines).join(' · ')}`, ask: askKey(plan.firstStrike ? 'combatFirst' : 'combatDamage', { lines: { said: plan.lines.map((l) => damageAsk(l, name, seatName)), sep: ' · ' } }), optionAsks: [askKey('opt.dealDamage')] });
+      const lines = dealt(assign);
+      if (plan.lines.length) this.askCombat({ kind: 'choose_option', seat: combat.attackingSeat, options: ['Deal combat damage'], text: `Combat damage${plan.firstStrike ? ' (first strike)' : ''}: ${lines.map((l) => damageWords(l, name, seatName)).join(' · ')}`, ask: askKey(plan.firstStrike ? 'combatFirst' : 'combatDamage', { lines: { said: lines.map((l) => damageAsk(l, name, seatName)), sep: ' · ' } }), optionAsks: [askKey('opt.dealDamage')] });
     }
     return assign;
   }

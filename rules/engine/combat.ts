@@ -1205,9 +1205,12 @@ export function combatDamage(
   const inCombat = [...combat.attackers.map((a) => a.iid), ...Object.keys(combat.blockers)];
   const replace: ReplaceCtx = { view, behaviourOf, notes: out.warnings, overlayOut: [], used: [], ...(opts.choose ? { choose: opts.choose } : {}) };
   const caps = shieldSplits(view, plan.lines, ctx, replace);
-  plan.lines.forEach((h, i) => {
+  // What each line really deals, after what changes or prevents it (120.4b): what the phones read once it is done.
+  const amounts = plan.lines.map((h, i) => {
     replace.shieldCap = caps[i];
+    const from = out.gameEvents.length;
     dealDamage(view, ctx.chars(h.source)!, h.to, h.amount, true, out, { chars: ctx.chars, replace });
+    return out.gameEvents.slice(from).reduce((n, e) => n + (e.kind === 'damage' && e.source.iid === h.source ? e.amount : 0), 0);
   });
   delete replace.shieldCap;
   // "The next time a source would deal damage …": shields this damage used up end, and deal back what they say;
@@ -1229,10 +1232,18 @@ export function combatDamage(
       struckFirst: plan.firstStrike ? [...new Set([...dealt, ...inCombat.filter((iid) => strikesFirst(ctx.chars(iid)))])] : combat.struckFirst,
       fought: [...(combat.fought ?? []), ...combat.attackers.filter((a) => !combat.fought?.some((f) => f.iid === a.iid))],
       // What was dealt, for every phone to read once it's done (names, in case a creature died of it).
-      dealt: [...(combat.dealt ?? []), ...plan.lines.map((l) => ({ ...l, step, firstStrike: plan.firstStrike, sourceName: ctx.name(l.source), ...('iid' in l.to ? { toName: ctx.name(l.to.iid) } : {}) }))],
+      dealt: [...(combat.dealt ?? []), ...plan.lines.map((l, i) => ({ ...l, amount: amounts[i], step, firstStrike: plan.firstStrike, sourceName: ctx.name(l.source), ...('iid' in l.to ? { toName: ctx.name(l.to.iid) } : {}) }))],
     },
   });
   return out;
+}
+
+/** The damage of the step about to happen as it will be dealt (`damagePlan` has what is assigned, before "deals that much plus 2" and prevention, 120.4b). */
+export function plannedDamage(view: EngineView, behaviourOf: BehaviourOf, opts: { chars?: CharsOf; assign?: Record<string, Assignment> } = {}): Pick<DamageLine, 'source' | 'to' | 'amount' | 'kind'>[] {
+  const done = combatDamage(view, behaviourOf, opts);
+  const combat = done.overlayEvents.flatMap((e) => (e.type === 'combat' && e.combat ? [e.combat] : []))[0];
+  if (done.problems.length || !combat) return damagePlan(view, behaviourOf, opts).lines;
+  return (combat.dealt ?? []).filter((d) => d.step === combat.damageSteps);
 }
 
 /**
