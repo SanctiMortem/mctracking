@@ -10,5 +10,11 @@
   "verdict": "right",
   "why": "Played again with every mana ability printed: the blighted Forest has only {C}, not the Lantern's; the untouched Forest gave the red through the Lantern and the spell was cast for two mana.",
   "rule": "613.1f, 613.7a"
+ },
+ {
+  "id": "R4-120",
+  "verdict": "right",
+  "why": "Played again with the script's answers kept apart: Decay destroyed the blocking Grazer, the Dragon stayed blocked and dealt nothing, Opp at 40.",
+  "rule": "509.1h, 510.1c"
  }
 ]

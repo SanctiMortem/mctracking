@@ -1,0 +1,127 @@
+[
+ {
+  "id": "R4-111",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-112",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-113",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-114",
+  "verdict": "right",
+  "words": "Chapter II's target question mentions only the earthbend part, not that the land also becomes an Island."
+ },
+ {
+  "id": "R4-115",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-116",
+  "verdict": "right",
+  "words": "The log says Boros Charm went from hand to graveyard, though it was cast and resolved from the stack (the same for other instants and sorceries in this batch)."
+ },
+ {
+  "id": "R4-117",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-118",
+  "verdict": "right",
+  "words": "The table keeps calling the copy Mockingbird in notes and refusals, while its name is now Dream Trawler; with two Trawlers this helps to tell them apart, but may puzzle."
+ },
+ {
+  "id": "R4-119",
+  "verdict": "right",
+  "words": "Boros Charm's target question says 'any target' before the correct words; the choices offered (players only) are right."
+ },
+ {
+  "id": "R4-120",
+  "verdict": "not_set_up",
+  "why": "Script fault: the standing answer for the Grazer's enters question (pattern /land|battlefield|put/, first choice) also caught Abrupt Decay's target question, because that text contains 'nonland'. So Decay destroyed your own Arboreal Grazer; Opp's was still blocking, and Lab Dragon killed it in combat. The point (the only blocker removed, the attacker stays blocked and deals nothing, 509.1h, 510.1c) was never tested. Rerun with that answer limited to the Grazer's two questions (or used up after them) and Decay aimed at Opp's Grazer (og); then check that no combat damage is dealt or announced and Opp stays at 40."
+ },
+ {
+  "id": "R4-121",
+  "verdict": "right",
+  "words": "The greyed reason for Lab Dragon only repeats its own name; saying that it is suspected would explain it."
+ },
+ {
+  "id": "R4-122",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-123",
+  "verdict": "right",
+  "words": "Enter the Unknown asks whether you may play an additional land, a permission and not a choice; harmless when answered yes."
+ },
+ {
+  "id": "R4-124",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-125",
+  "verdict": "right",
+  "words": "The order of the same two landfall triggers is asked anew at each land."
+ },
+ {
+  "id": "R4-126",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-127",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-128",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-129",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-130",
+  "verdict": "by_hand",
+  "why": "The face-down cast from the top of the library, which Elven Chorus allows (702.168a, 702.168b, 708.4), was refused with words telling the players to do it by hand. After the card was moved to hand, everything else matched: 2/2 with ward and haste, death, return, turned face up, 8/8, blue mana, no card drawn.",
+  "words": "The refusal cites the morph rule (702.37c) for a disguise card."
+ },
+ {
+  "id": "R4-131",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-132",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-133",
+  "verdict": "wrong",
+  "why": "The board is right throughout, but the public note when Wall of Frost's trigger resolves on turn 4 says Lab Bear can't untap until its controller's next untap. Read plainly, that says the Bear is free again in Opp's next untap step, when that is exactly the step it stays tapped in (502.3); it also says the Bear can't be untapped at all before then, which isn't so. The later note on turn 6 is correct.",
+  "words": "The note's duration reads like an internal label; better: doesn't untap during its controller's next untap step."
+ },
+ {
+  "id": "R4-134",
+  "verdict": "right",
+  "words": "The refusal says 'You or their planeswalkers'."
+ },
+ {
+  "id": "R4-135",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-136",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-137",
+  "verdict": "right"
+ },
+ {
+  "id": "R4-138",
+  "verdict": "right"
+ }
+]
