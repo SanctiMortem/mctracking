@@ -868,7 +868,7 @@ class Live {
     const pw = !spec.totalManaValue && typeof spec.totalPower?.value === 'number' ? spec.totalPower.value : null;
     return {
       ...(mv !== null ? { total: { stat: 'mana_value' as const, op: spec.totalManaValue!.op, value: mv, of: each((x) => info(x)?.manaValue ?? null) } } : pw !== null ? { total: { stat: 'power' as const, op: spec.totalPower!.op, value: pw, of: each((x) => info(x)?.power ?? null) } } : {}),
-      ...(spec.differentNames ? { distinct: { by: 'name' as const, of: each((x) => info(x)?.name || x) } } : spec.differentControllers ? { distinct: { by: 'player' as const, of: each((x) => String(this.table.cards[x].controller)) } } : {}),
+      ...(spec.differentNames ? { distinct: { by: 'name' as const, of: each((x) => info(x)?.name || x) } } : spec.differentManaValues ? { distinct: { by: 'mana_value' as const, of: each((x) => String(info(x)?.manaValue ?? x)) } } : spec.differentControllers ? { distinct: { by: 'player' as const, of: each((x) => String(this.table.cards[x].controller)) } } : {}),
     };
   }
   /** "That share a creature type", with a number to choose: the first `n` that do, null when no such group exists (there is no legal choice then, 601.2c). */
@@ -903,6 +903,7 @@ class Live {
     if (spec.differentControllers && new Set(cards.map((x) => this.table.cards[x].controller)).size !== cards.length) return 'choose at most one for each player';
     const { total: limits, distinct } = this.groupLimits(spec, cards, item);
     if (distinct?.by === 'name' && sameTwice(cards, distinct)) return `they must all have different names, and two of those are ${sameTwice(cards, distinct)}`;
+    if (distinct?.by === 'mana_value' && sameTwice(cards, distinct)) return `they must all have different mana values, and two of those are ${sameTwice(cards, distinct)}`;
     if (limits?.stat === 'power') {
       const sum = cards.reduce((n, x) => n + (limits.of[x] ?? 0), 0);
       if (!compareNumbers(sum, limits.op, limits.value)) return `their powers add up to ${sum}; it must be ${limits.op} ${limits.value}`;
@@ -1565,7 +1566,7 @@ class Live {
     for (const asked of targetSlots(item.effects)) {
       const slot = asked.kind === 'player' || out[asked.slot]?.length ? asked : this.sized(weighed, asked);
       // (Players, and limits on the whole choice, are asked the usual way once it is on the stack.)
-      if (slot.kind === 'player' || out[slot.slot]?.length || slot.spec?.totalManaValue || slot.spec?.shareCreatureType || slot.spec?.differentControllers) {
+      if (slot.kind === 'player' || out[slot.slot]?.length || slot.spec?.totalManaValue || slot.spec?.shareCreatureType || slot.spec?.differentControllers || slot.spec?.differentManaValues) {
         if (all && slot.kind !== 'player' && !out[slot.slot]?.length) this.note(`${item.source.name}: its targets are chosen after its cost here — if what it targets changes the cost, settle the difference by hand (601.2f)`);
         continue;
       }

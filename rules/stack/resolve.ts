@@ -494,8 +494,8 @@ export interface PayBuys { pay: boolean; words: string; /** The same as data (ru
  */
 export interface ChoiceTotal { stat: 'mana_value' | 'power'; op: Comparison; value: number; of: Record<string, number | null> }
 
-/** "With different names", "at most one for each player": two chosen cards can't have the same value in `of`. An answer with two that do is refused. */
-export interface ChoiceDistinct { by: 'name' | 'player'; of: Record<string, string> }
+/** "With different names", "each with a different mana value", "at most one for each player": two chosen cards can't have the same value in `of`. An answer with two that do is refused. */
+export interface ChoiceDistinct { by: 'name' | 'player' | 'mana_value'; of: Record<string, string> }
 
 /** What a keyword action needs from the resolution it's part of. */
 export interface KeywordHelpers {
@@ -815,7 +815,7 @@ const FITS_KEYS = new Set([
   'notSharesCreatureTypeWith', 'saddledThis',
 ]);
 /** Parts that aren't about one object: how many, where, the "or a player" part, limits on the whole choice (asked with the choice). */
-const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
+const NOT_PER_OBJECT = new Set(['zone', 'count', 'min', 'orPlayer', 'notThat', 'shareCreatureType', 'totalManaValue', 'singleTarget', 'abilityKind', 'targets', 'countAmount', 'differentNames', 'differentManaValues', 'totalPower', 'differentControllers', 'notPutThereThisWay', 'oneOfEach']);
 
 /**
  * Is a chosen target still legal (608.2b)? An object must still be in the
@@ -3474,7 +3474,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // 701.23d: a search for simply "a card" / "three cards" (no stated quality) must find that many, or as many as there are.
         const must = !e.upTo && !anyNumber && (e.what.noun ?? 'card') === 'card' && Object.keys(e.what).every((k) => ['quantifier', 'count', 'noun', 'zone', 'owner', 'controller'].includes(k)) ? Math.min(n, c.fit.length + c.unsure.length) : 0;
         const total = tmv && tmvLimit !== undefined ? choiceTotal([...c.fit, ...c.unsure], tmv.op, tmvLimit) : undefined;
-        const distinct: ChoiceDistinct | undefined = e.what.differentNames ? { by: 'name', of: Object.fromEntries([...c.fit, ...c.unsure].map((x) => [x, objInfo(table, x)?.name ?? x])) } : undefined;
+        const distinct: ChoiceDistinct | undefined = e.what.differentNames ? { by: 'name', of: Object.fromEntries([...c.fit, ...c.unsure].map((x) => [x, objInfo(table, x)?.name ?? x])) } : e.what.differentManaValues ? { by: 'mana_value', of: Object.fromEntries([...c.fit, ...c.unsure].map((x) => [x, String(objInfo(table, x)?.manaValue ?? x)])) } : undefined;
         // What is looked for, with its limits as numbers ("with mana value 4", Birthing Pod: 1 plus the sacrificed creature's), and where it goes.
         const looked = knownAmounts(st !== undefined && st !== null && e.what.stat ? { ...e.what, stat: { ...e.what.stat, value: st } } : e.what);
         const count = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);
@@ -3493,7 +3493,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (total) checkTotal(picked, total);
         // "That each have different names": two with the same name can't both be found (608.2d): refused, and the question stays.
         const same = distinct ? sameTwice(picked, distinct) : null;
-        if (same) throw new Error(`${item.source.name}: they must all have different names, and two of those are ${same}`);
+        if (same) throw new Error(`${item.source.name}: they must all have different ${distinct!.by === 'name' ? 'names' : 'mana values'}, and two of those are ${same}`);
         const found = picked.map((iid, k) => {
           const dest = (k > 0 && e.restTo ? e.restTo : to) as ZoneId;
           return { iid, to: dest, ...(dest === 'battlefield' && e.tapped && !(k > 0 && e.restTo) ? { tapped: true } : {}) };

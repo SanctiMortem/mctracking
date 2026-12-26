@@ -133,7 +133,7 @@ const chosenFor = (p: Perspective): Record<string, string> | undefined => p.chos
 export const SUPERTYPES = ['legendary', 'basic', 'snow', 'world'];
 
 /** Subtypes that aren't creature types (205.3): what changeling doesn't make a creature. */
-const NON_CREATURE_SUBTYPES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'desert', 'gate', 'cave', 'lair', 'locus', 'mine', 'power-plant', 'tower', 'sphere', 'urza\'s', 'town',
+export const NON_CREATURE_SUBTYPES = new Set(['plains', 'island', 'swamp', 'mountain', 'forest', 'desert', 'gate', 'cave', 'lair', 'locus', 'mine', 'power-plant', 'tower', 'sphere', 'urza\'s', 'town',
   'aura', 'cartouche', 'case', 'class', 'curse', 'role', 'room', 'rune', 'saga', 'shard', 'shrine', 'background',
   'equipment', 'vehicle', 'treasure', 'food', 'clue', 'blood', 'gold', 'map', 'powerstone', 'incubator', 'fortification', 'contraption', 'attraction', 'bobblehead', 'junk', 'lander', 'spacecraft',
   'adventure', 'arcane', 'chorus', 'lesson', 'omen', 'trap']);
@@ -183,7 +183,7 @@ const HANDLED = new Set([
   // How many, not which: the caller counts ("one or two targets", "up to X").
   'min', 'countAmount',
   // About the whole choice, not one object: the caller checks the group (rules/engine/live.ts asks with these words).
-  'shareCreatureType', 'totalManaValue', 'differentNames', 'totalPower', 'oneOfEach',
+  'shareCreatureType', 'totalManaValue', 'differentNames', 'differentManaValues', 'totalPower', 'oneOfEach',
   // "a spell that targets …": judged when the caller knows the spell's targets.
   'targets',
 ]);
@@ -197,6 +197,7 @@ export function groupWords(spec: ObjectSpec | undefined): string {
   const out: string[] = [];
   if (spec.shareCreatureType) out.push('they must share a creature type');
   if (spec.differentNames) out.push('they must all have different names');
+  if (spec.differentManaValues) out.push('they must all have different mana values');
   if (spec.totalPower) out.push(`their powers must add up to ${spec.totalPower.op === '<=' ? 'at most' : spec.totalPower.op === '>=' ? 'at least' : spec.totalPower.op} ${typeof spec.totalPower.value === 'number' ? spec.totalPower.value : 'the amount the card says'}`);
   if (spec.differentControllers) out.push('at most one for each player');
   if (spec.totalManaValue) out.push(`their mana values must add up to ${spec.totalManaValue.op === '<=' ? 'at most' : spec.totalManaValue.op === '>=' ? 'at least' : spec.totalManaValue.op} ${typeof spec.totalManaValue.value === 'number' ? spec.totalManaValue.value : 'the amount the card says'}`);

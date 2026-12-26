@@ -177,6 +177,8 @@ export interface ObjectSpec {
   notNamed?: string[];
   /** The objects chosen must all have different names (a limit on the whole choice). */
   differentNames?: boolean;
+  /** The objects chosen must each have a different mana value (a limit on the whole choice). */
+  differentManaValues?: boolean;
   /** Its printed mana cost is one of these ("with mana cost {0} or {1}"). */
   manaCostIn?: string[];
   /** The chosen objects' powers add up to this at most / at least (a limit on the whole choice). */
@@ -323,6 +325,8 @@ export interface CopyExceptions {
   notLegendary?: boolean;
   addTypes?: string[];
   addSubtypes?: string[];
+  /** "Except it's a Zombie": these creature types replace the original's (707.9b, 205.1a); its other subtypes stay, and an ability of it that defines its creature types isn't copied (707.9d). */
+  setCreatureTypes?: string[];
   power?: Amount;
   toughness?: Amount;
   keywords?: string[];

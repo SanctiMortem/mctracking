@@ -1880,6 +1880,7 @@
       "totalPower": "Total power: {{n}} ({{limit}})",
       "power": "power {{n}}",
       "sameName": "one with this name is picked already",
+      "sameManaValue": "one with this mana value is picked already",
       "samePlayer": "one of this player's is picked already",
       "mustTarget": "Its target has to be chosen. It can't be taken back.",
       "mustTargetNone": "You may choose none. It can't be taken back.",

@@ -54,7 +54,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Isochron Scepter** — copy a card in exile and cast the copy
 - **Mizzix's Mastery** — copy a card in exile and cast the copy
 - **The Scarab God** — copy exception sets colour and creature types
-- **Lazotep Quarry** — copy exception that replaces creature types
 - **Spark Double** — copy exception: counters conditional on type
 - **Chameleon, Master of Disguise** — copy exception: keeps its own name
 - **Adagia, Windswept Bastion** — copy exception: legendary
@@ -206,7 +205,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Bolas's Citadel** — structured alternative cost on casting from a zone (life equal to mana value)
 - **Great Train Heist** — targeted player must be an opponent (conditional target restriction)
 - **Run Away Together** — targets controlled by different players
-- **Agadeem's Awakening // Agadeem, the Undercrypt** — targets with different mana values
 - **Not Dead After All** — token created attached to an object
 - **Kutzil, Malamet Exemplar** — trigger filtered by power above base power
 - **Archivist of Oghma** — trigger on a player searching their library

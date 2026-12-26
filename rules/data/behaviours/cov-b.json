@@ -97,6 +97,194 @@
      ]
     }
    ]
+  },
+  "562d71b9-1646-474e-9293-55da6947a758": {
+   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
+   "typeLine": "Sorcery // Land",
+   "faces": [
+    {
+     "name": "Agadeem's Awakening",
+     "abilities": [
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "return_from_graveyard",
+         "what": {
+          "quantifier": "any_number_target",
+          "types": [
+           "creature"
+          ],
+          "noun": "card",
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "<=",
+           "value": "X"
+          },
+          "differentManaValues": true
+         },
+         "to": "battlefield"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Agadeem, the Undercrypt",
+     "abilities": [
+      {
+       "kind": "replacement",
+       "effect": {
+        "kind": "enters_tapped",
+        "unlessPays": [
+         {
+          "kind": "pay_life",
+          "amount": 3
+         }
+        ]
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{B}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ]
+  },
+  "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169": {
+   "name": "Lazotep Quarry",
+   "typeLine": "Land — Desert",
+   "faces": [
+    {
+     "name": "Lazotep Quarry",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{C}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [],
+         "amount": 1,
+         "choice": "any_color"
+        }
+       ],
+       "isManaAbility": true
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{X}{2}"
+        },
+        {
+         "kind": "tap"
+        },
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "subtypes": [
+           "Desert"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "target",
+          "zone": "graveyard",
+          "controller": "you",
+          "stat": {
+           "stat": "mana_value",
+           "op": "==",
+           "value": "X"
+          },
+          "noun": "card",
+          "types": [
+           "creature"
+          ]
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "copy",
+          "types": [],
+          "copyOf": {
+           "quantifier": "that",
+           "noun": "card"
+          },
+          "exceptions": {
+           "power": 4,
+           "toughness": 4,
+           "colors": [
+            "black"
+           ],
+           "setCreatureTypes": [
+            "Zombie"
+           ]
+          }
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
   }
  }
 }

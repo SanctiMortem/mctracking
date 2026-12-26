@@ -1880,6 +1880,7 @@
       "totalPower": "Fuerza total: {{n}} ({{limit}})",
       "power": "fuerza {{n}}",
       "sameName": "ya elegiste una con este nombre",
+      "sameManaValue": "ya elegiste una con este valor de maná",
       "samePlayer": "ya elegiste una de este jugador",
       "mustTarget": "Hay que elegir su objetivo. No se puede cancelar.",
       "mustTargetNone": "Puedes no elegir ninguno. No se puede cancelar.",

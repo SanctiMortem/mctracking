@@ -1142,12 +1142,6 @@
    "missing": "more than each other player"
   },
   {
-   "oracleId": "562d71b9-1646-474e-9293-55da6947a758",
-   "name": "Agadeem's Awakening // Agadeem, the Undercrypt",
-   "batch": "night2-001",
-   "missing": "targets with different mana values"
-  },
-  {
    "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
    "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
    "batch": "night2-001",
@@ -1194,12 +1188,6 @@
    "name": "Kroxa, Titan of Death's Hunger",
    "batch": "night2-005",
    "missing": "condition \"it escaped\"; players who did not discard a nonland card this way"
-  },
-  {
-   "oracleId": "0d2fa39a-9cac-4a1f-bb1e-b6162e6d5169",
-   "name": "Lazotep Quarry",
-   "batch": "night2-005",
-   "missing": "copy exception that replaces creature types"
   },
   {
    "oracleId": "7cbdba72-ed33-40c6-a9c0-4d65c280a4d0",

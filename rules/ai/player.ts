@@ -3729,11 +3729,13 @@ export class AiPlayer implements Opponent {
             : val(i) + (shapes ? this.asCreature(view, chars, i, eff, s) : 0) + (untaps && view.cards[i]?.tapped ? 100 + 3 * this.manaOf(view, i).next : 0) + (forNow && this.attackReady(view, chars, i) ? 100 : 0) - (copies && ctl(i) === this.seat && /\bLegendary\b/.test(chars(i)?.typeLine ?? '') ? 200 : 0));
           const sorted = [...pool].sort((a, b) => harmful && ctl(a) === this.seat ? val(a) - val(b) : tv(b) - tv(a));
           for (const i of sorted.slice(0, 5)) this.note(`pick:${i}`, 'target', i, spared(i) ? 'it would do nothing to it' : futile(i) ? 'indestructible' : undefined, tv(i));
-          const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : 1, sorted.length));
+          // "Each with a different name / mana value": the best of each; help for several cards at once takes them all.
+          const like = q.distinct?.of;
+          const n = Math.max(q.min, Math.min(q.max, harmful ? 3 : like ? sorted.length : 1, sorted.length));
           // "For each player, up to one permanent that player controls": the best of each controller.
           const apart = !!item && (JSON.stringify(item.effects).includes('"differentControllers":true')
             || item.effects.some((e) => e.kind === 'for_each' && (e.of === 'each_opponent' || e.of === 'each_player') && /"quantifier":"[a-z_]*target","count":1\b.*"controller":"that_player"/.test(JSON.stringify(e.effects))));
-          const picks = apart ? sorted.filter((i, k) => sorted.findIndex((y) => ctl(y) === ctl(i)) === k) : sorted;
+          const picks = like ? sorted.filter((i, k) => sorted.findIndex((y) => (like[y] ?? y) === (like[i] ?? i)) === k) : apart ? sorted.filter((i, k) => sorted.findIndex((y) => ctl(y) === ctl(i)) === k) : sorted;
           // "With total mana value 3 or less": the best that fit under it together.
           const cap = q.text.match(/their (mana values|powers) must add up to at most (\d+)/);
           let room = Number(cap?.[2] ?? 0);
