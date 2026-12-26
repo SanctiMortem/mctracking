@@ -1,5 +1,6 @@
 /** Engine audit, round 2 (docs/ENGINE_AUDIT.md): faults the lead repaired. */
 import { describe as say_ } from '../../../game/describe';
+import { mayPlayWords } from '../../../rules/engine/live';
 import { Stage } from '../../../rules/scripts/audit/stage';
 
 jest.setTimeout(120000);
@@ -58,4 +59,20 @@ it('marks the engine keeps are said in words, or not at all', () => {
   expect(say('castBy', '0')).toBe('');
   expect(say('player', '1')).toBe('Chose Opp for Lab Bear');
   expect(say_(s.t, { type: 'life', seat: 0, delta: 0 } as never, null)).toBe('');
+});
+
+it('a kicker on a spell cast free as another resolves is paid from the lands there (118.9d, 608.2g)', () => {
+  const s = new Stage('t', [{ battlefield: ['Lab Dragon', ...Array(9).fill('Forest')], hand: ["Rishkar's Expertise"], library: ['Forest', 'Forest', 'Forest', 'Forest', 'Inscription of Abundance', ...Array(5).fill('Forest')] }, {}]);
+  s.will(/without paying/i, ['Inscription of Abundance']); s.will(/kick/i, true); s.will(/choose 1 to 3/i, { modes: [0] }); s.will(/target/i, ['Lab Dragon']);
+  s.put("Rishkar's Expertise", 0, {}, { pay: Array(6).fill('Forest') });
+  s.settle();
+  const lands = s.t.players[0].zones.battlefield.filter((x) => s.name(x) === 'Forest');
+  expect(lands.filter((x) => s.t.cards[x].tapped)).toHaveLength(9);
+  expect(s.notes.join('\n')).not.toMatch(/pay it by hand/);
+});
+
+it('the note on what may be cast names every owner', () => {
+  const table = { players: [{ name: 'You' }, { name: 'Opp' }, { name: 'Cara' }], cards: { c1: { owner: 1, defId: 'a' }, c2: { owner: 2, defId: 'b' } }, defs: { a: { name: 'A' }, b: { name: 'B' } } };
+  const words = mayPlayWords(table as never, { tableEvents: [], overlayEvents: [{ type: 'may_play', grant: { seat: 0, iids: ['c1', 'c2'], mode: 'cast', until: 'end_of_turn', limit: 1 } }] } as never, 'Locke');
+  expect(words).toEqual(["Locke: You may cast one of A, B this turn (Opp's and Cara's cards)"]);
 });

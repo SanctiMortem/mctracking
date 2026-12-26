@@ -120,7 +120,7 @@ type PendingKind =
       kind: 'targets'; seat: SeatId; itemId: string; slot: string; text: string;
       /**
        * Set while the spell or ability this very action put on the stack still has a target to choose (601.2c,
-       * 602.2b): cancelling takes the whole cast back (601.2, 730.1). `id`: that item; `state`: the engine as it
+       * 602.2b): cancelling takes the whole cast back (601.2, 734.1). `id`: that item; `state`: the engine as it
        * was before the action; `undo`: the table events that put back what the action changed (lands untapped).
        */
       back?: { id: string; state: RulesSnapshot; undo: TableEvent[] };
@@ -2915,6 +2915,15 @@ class Live {
       const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, { mana: '{0}', label: def.name }, extras, priced);
       if (total && total.total > 0) {
         if (!duringResolution) this.tapSources(seat, pay);
+        // 608.2g, 118.9d: cast as something resolves, there is no payment sheet: what the floating mana doesn't cover comes from the player's untapped sources.
+        else if (!pay) {
+          const key = String(seat);
+          const got = autoPayment(this.view, this.behaviourOf, seat, total.parts, { pool: poolOf(this.snap, key), tied: this.snap.tied?.[key] }, { payFor: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) }, life: this.table.players[seat]?.life });
+          if (got?.length) {
+            this.tapSources(seat, { sources: got.map((s) => ({ iid: s.iid, index: s.index })) });
+            this.note(`${def.name}: ${who} taps ${got.map((s) => nameOfCard(this.table, s.iid)).join(', ')} for it`);
+          }
+        }
         if (!duringResolution) this.offeredPays(seat, iid, def.name, total.parts, { extras, unsure: !!total.unsure?.length, helped: [], typeLine: spellTypeLine, pay });
         this.note(`${def.name}: only its mana cost is free: ${total.lines.slice(1, -1).join(' ').replace(/^\+ /, '')} is still paid (118.9d)`);
         this.payMana(seat, null, 0, def.name, { parts: total.parts, self: pay?.self, short: pay?.short, for: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) } });
@@ -5433,10 +5442,10 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
     if (p && p.seat !== action.seat) return { events: [], error: 'That question is for another player' };
     // A question asked while something resolves (or in combat) can't be dropped on its own: skipping
     // it pauses the engine, and the players carry on by hand.
-    // 601.2, 730.1: a spell (or ability) abandoned while its targets are being chosen is taken back: it leaves
+    // 601.2, 734.1: a spell (or ability) abandoned while its targets are being chosen is taken back: it leaves
     // the stack, what was paid comes back, and the game is as it was before it was announced.
     if (current && p?.kind === 'targets' && p.back && p.seat === action.seat) {
-      const words = `${current.stack.items.find((i) => i.id === p.back!.id)?.source.name ?? 'The spell'}: no target chosen, so it is taken back; what was paid for it is returned (601.2, 730.1)`;
+      const words = `${current.stack.items.find((i) => i.id === p.back!.id)?.source.name ?? 'The spell'}: no target chosen, so it is taken back; what was paid for it is returned (601.2, 734.1)`;
       const snap: RulesSnapshot = { ...p.back.state, private: {}, notes: [...(current.notes ?? []), words].slice(-MAX_NOTES), recent: [words] };
       return { events: [...p.back.undo, { type: 'rules', seat: action.seat, state: snap as unknown as NonNullable<TableState['rules']> }] };
     }
@@ -5792,8 +5801,10 @@ export function mayPlayWords(table: TableState, r: Pick<Resolution, 'overlayEven
     const hidden = g.iids.length - named.length;
     const cards = [...named, ...(hidden ? [hidden === 1 ? 'the card exiled face down' : `${hidden} cards exiled face down`] : [])].join(', ');
     if (!cards) return [];
-    const owner = table.cards[g.iids[0]]?.owner;
-    const from = owner !== undefined && owner !== g.seat && table.players[owner] ? ` (${table.players[owner].name}'s card)` : '';
+    // Whose cards they are, when not the player's own: each owner named, never the first one's name for all of them.
+    const owners = [...new Set(g.iids.map((x) => table.cards[x]?.owner))];
+    const whose = (o: number | undefined) => (o === g.seat ? 'their own' : `${table.players[o ?? -1]?.name ?? 'another player'}'s`);
+    const from = owners.every((o) => o === undefined || o === g.seat) ? '' : owners.length === 1 ? ` (${whose(owners[0])} card${g.iids.length > 1 ? 's' : ''})` : ` (${owners.map(whose).join(' and ')} cards)`;
     const one = g.limit !== undefined && g.iids.length > 1 ? `one of ${cards}` : cards;
     return [`${source}: ${who} may ${g.mode === 'play' ? 'play' : 'cast'} ${one} ${until(String(g.until), g.zone)}${from}${g.free ? ' without paying its mana cost' : ''}${g.lifeForCost ? ', paying life equal to its mana value instead of its mana cost' : ''}`];
   });
@@ -5808,7 +5819,7 @@ export const stuckWords = (what: string) => `The rules engine got stuck on ${wha
  * taps "Try the engine again" (`resume`). Moves by hand still go through, as they are.
  */
 /**
- * The table events that put back what these did (601.2 / 730.1: a cast taken back), newest first; null when
+ * The table events that put back what these did (601.2 / 734.1: a cast taken back), newest first; null when
  * one of them can't be put back by the engine (a card moved, a counter, a reveal).
  */
 /** What waits under a question asked mid-action: that pending and its question (without the question there is nothing to choose: only skipping it, which stops the engine). */
