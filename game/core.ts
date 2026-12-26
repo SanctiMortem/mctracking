@@ -603,6 +603,8 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const repeats = ((event.step === 'cleanup' || event.step === 'combat_damage') && s.step === event.step)
         // 500.8: an additional combat phase starts again after the end of combat, or after a main phase.
         || (event.step === 'beginning_of_combat' && (s.step === 'end_of_combat' || s.step === 'main2'))
+        // 500.8, 614.10: an additional main phase right after a main phase, the combat phase before it being skipped.
+        || (event.step === 'main2' && s.step === 'main2')
         // 725.2d: a combat phase an effect ended goes straight to the next one when there is one.
         || (event.step === 'beginning_of_combat' && to < from && from <= STEPS.indexOf('end_of_combat'));
       if (to < 0 || (to <= from && !repeats)) {
@@ -694,8 +696,17 @@ export function apply(state: TableState, event: TableEvent): TableState {
       }
       if (event.to === event.iid) throw new TableError('A card cannot attach to itself');
       requireOnBattlefield(state, event.to);
-      // No chains: attach to the host's host if the target is itself attached.
       const target = state.cards[event.to];
+      if (state.step !== undefined) {
+        // Rules engine on: exactly where it was told (303.4b, 301.5), what the host is itself attached to doesn't
+        // matter, and what is attached to this card stays on it; the state-based check takes off what may not stay.
+        for (let up: CardInstance | undefined = target; up; up = up.attachedTo ? state.cards[up.attachedTo] : undefined) {
+          if (up.iid === event.iid) throw new TableError('A card cannot attach to its own attachment');
+        }
+        card.attachedTo = target.iid;
+        break;
+      }
+      // By hand, no chains: attach to the host's host if the target is itself attached.
       const hostId = target.attachedTo ?? target.iid;
       if (hostId === event.iid) throw new TableError('A card cannot attach to its own attachment');
       card.attachedTo = hostId;
