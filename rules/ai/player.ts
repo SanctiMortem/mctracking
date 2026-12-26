@@ -83,7 +83,7 @@ const isLandLine = (tl: string | null | undefined) => /\bLand\b/.test(frontType(
 const asOneSource = (mine: ManaSource[]): ManaSource => {
   if (mine.length === 1 || !mine.every((x) => poolTotal(x.makes) === 1)) return [...mine].sort((x, y) => poolTotal(y.makes) - poolTotal(x.makes) || x.rank - y.rank)[0];
   const colours = [...new Set(mine.flatMap((x) => (x.options?.length ? x.options : (Object.keys(x.makes) as ManaKey[]).filter((k) => k !== 'any'))))];
-  return colours.length <= 1 ? mine[0] : { iid: mine[0].iid, index: mine[0].index, makes: { any: 1 }, options: colours, rank: mine[0].rank };
+  return colours.length <= 1 ? mine[0] : { iid: mine[0].iid, index: mine[0].index, makes: { any: 1 }, options: colours, rank: mine[0].rank, ...(mine.every((x) => x.snow) ? { snow: 1 } : {}) };
 };
 /**
  * What a question asks the player to do, in the engine's own words only: without the player's name in front, the
@@ -585,7 +585,9 @@ export class AiPlayer implements Opponent {
         // (One that can make itself a creature is tapped after the mana rocks: untapped, it may attack once the spells are cast.)
         const mayFight = landCard(view, iid) && !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects));
         if (/"(notS|s)pendOn/.test(JSON.stringify(a.effects))) (m.restricted ??= new Map()).set(`${iid}|${index}`, a.effects);
-        mine.push({ iid, index, makes, ...(options.length ? { options } : {}), rank: tapReluctance(ev, chars, iid, a, b!.faces[c.faceIndex].abilities) + (mayFight && !this.isCreature(chars, iid) ? 0.8 : 0) + fighter + (lifeCost ? 1.6 : 0) });
+        // ({S} is paid only with mana from a snow source, 107.4h.)
+        const snow = /\bSnow\b/.test((chars(iid)?.typeLine ?? '').split(' — ')[0]) ? { snow: poolTotal(makes) } : {};
+        mine.push({ iid, index, makes, ...snow, ...(options.length ? { options } : {}), rank: tapReluctance(ev, chars, iid, a, b!.faces[c.faceIndex].abilities) + (mayFight && !this.isCreature(chars, iid) ? 0.8 : 0) + fighter + (lifeCost ? 1.6 : 0) });
       });
       if (!mine.length) continue;
       mine.sort((x, y) => x.rank - y.rank || x.index - y.index);
@@ -3633,8 +3635,9 @@ export class AiPlayer implements Opponent {
       case 'choose_option':
         // "Draw, or reveal until a land / a nonland card" (614.11): the kind it is short of; the card is as good as drawn.
         if (/^drawInstead/.test(q.ask?.key ?? '')) {
-          const lands = [...me.zones.hand, ...me.zones.battlefield].filter((i) => landCard(view, i)).length;
-          const want = lands < 6 && !me.zones.hand.some((i) => landCard(view, i));
+          const drew = (q.drawn ?? []).filter((n) => Object.values(view.cards).some((c) => c.owner === this.seat && view.defs[c.defId]?.name === n && landCard(view, c.iid))).length;
+          const lands = drew + [...me.zones.hand, ...me.zones.battlefield].filter((i) => landCard(view, i)).length;
+          const want = lands < 6 && !drew && !me.zones.hand.some((i) => landCard(view, i));
           const at = q.options.findIndex((o) => /^Reveal until .*land/i.test(o) && /\bnon-?land/i.test(o) !== want);
           if (at >= 0) { set(q.options[at]); return at; }
           return 0;
@@ -3645,7 +3648,9 @@ export class AiPlayer implements Opponent {
         // A card just drawn with miracle (702.94a): shown only when it can pay for it now.
         if (q.ask?.key === 'miracleReveal') {
           const cost = String(q.ask.p?.cost ?? '');
-          const can = (() => { try { return this.payForAbility(view, '', cost.replace(/\{X\}/gi, '')) !== null; } catch { return false; } })();
+          // (Its turn just began: what untapped is ready, though the table asked on shows it tapped.)
+          const now = q.untapped?.length ? { ...view, cards: { ...view.cards, ...Object.fromEntries(q.untapped.flatMap((i) => (view.cards[i] ? [[i, { ...view.cards[i], tapped: false }]] : []))) } } : view;
+          const can = (() => { try { return this.payForAbility(now, '', cost.replace(/\{X\}/gi, '')) !== null; } catch { return false; } })();
           set(can ? 'reveal it: its miracle can be paid' : 'keep it (no mana for its miracle)');
           return can ? [...q.among] : [];
         }
@@ -4996,7 +5001,7 @@ export class AiPlayer implements Opponent {
       }
     }
     this.bare = false;
-    if (best.score < 1000 && !this.attackSplit.size) this.attackBattle = this.siegePlan(view, chars, out, Object.keys(q.forced ?? {}));
+    if (best.score < 1000 && !this.attackSplit.size) this.attackBattle = this.siegePlan(view, chars, out, Object.keys(q.forced ?? {}), best.seat);
     this.attackAt = best.seat;
     this.attackBest = best.score;
     this.planWorth = best.worth;
@@ -5008,12 +5013,15 @@ export class AiPlayer implements Opponent {
    * A battle of mine (310.9b: its controller may attack it) that the attackers already going can defeat this turn: the
    * fewest of them (its other side is a free spell). Never those that must attack somebody, nor through a cost to attack.
    */
-  private siegePlan(view: TableState, chars: CharsOf, out: string[], bound: string[]): Map<string, string> {
+  private siegePlan(view: TableState, chars: CharsOf, out: string[], bound: string[], seat: SeatId | null): Map<string, string> {
     const sieges = view.players.flatMap((p) => p.zones.battlefield).filter((i) => view.cards[i].controller === this.seat && isBattle(chars(i)?.typeLine) && (view.cards[i].counters.defense ?? 0) > 0);
     if (!sieges.length || !out.length || this.attackTaxes(view, chars)) return new Map();
     const can = attackChoices(this.memoFor(view).ev, this.behaviourOf, chars);
     for (const b of sieges.sort((x, y) => (view.cards[x].counters.defense ?? 0) - (view.cards[y].counters.defense ?? 0))) {
       const need = view.cards[b].counters.defense ?? 0;
+      // (Its protector blocks for it, 310.8d: only when the attack goes that way anyway, or nobody there can block.)
+      const guard = Number(view.cards[b].chosen?.protector);
+      if (guard !== seat && view.players[guard]?.zones.battlefield.some((i) => view.cards[i].controller === guard && !view.cards[i].tapped && this.isCreature(chars, i))) continue;
       const able = out.filter((i) => !bound.includes(i) && (chars(i)?.power ?? 0) > 0 && can.find((c) => c.iid === i)?.options.some((o) => o.planeswalker === b));
       const alone = able.filter((i) => chars(i)!.power! >= need).sort((x, y) => chars(x)!.power! - chars(y)!.power!)[0];
       const sent: string[] = alone ? [alone] : [];

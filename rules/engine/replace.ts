@@ -23,7 +23,7 @@ import { apply } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState } from '@/game/types';
 import type { Amount, CardBehaviour, Effect, ObjectSpec, ReplacementEffect, TokenSpec, Who } from '../behaviour/types';
 import type { Continuous, OverlayEvent } from '../state/overlay';
-import { choiceOptions, type Answer, type Question } from '../stack/resolve';
+import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
 import { defIdOf, fitsObject, objInfo, type ObjInfo, groupWords } from './objects';
@@ -653,14 +653,18 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
             const d = drawInsteadOf(src, pick.effect.effects, !!pick.effect.optional)!;
             if (e.asked) continue;
             const others = rest.length > 0;
-            if (exempt && !others) pushDraw({ ...e, count: exempt });
-            let kept = others ? exempt : 0;
+            let kept = 0;
+            /** What was drawn or found so far, by name: said with each question (the hand on the table doesn't show it yet). */
+            const so: string[] = [];
+            const next = () => { const x = (tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf).players[e.seat]?.zones.library ?? [])[kept]; if (x) so.push(nameOf(table, x)); };
+            if (exempt) { next(); if (others) kept = exempt; else pushDraw({ ...e, count: exempt }); }
             for (let left = count - exempt; left > 0; left--) {
               tick('replacement effects');
               const { q, means } = drawQuestion(d, e.seat, who ?? 'A player', left);
-              const a = ctx.choose(q), way = typeof a === 'number' ? means[a] : undefined;
+              const a = ctx.choose(so.length ? { ...q, drawn: [...so] } : q), way = typeof a === 'number' ? means[a] : undefined;
               const plainly = way === undefined || way === 'draw' ? 1 : way === 'all' ? left : 0;
               // (With another replacement effect still to apply, the draws kept go on to it together.)
+              if (plainly === 1) next();
               if (plainly) { if (others) kept += plainly; else pushDraw({ ...e, count: plainly }); if (way === 'all') break; continue; }
               const library = tableIf(table, out, ctx.view.overlay, ctx.view.overlay.memory, ctx.behaviourOf).players[e.seat]?.zones.library ?? [];
               const { until, rest: under } = d.ways[way as number], got = revealTo(table, e.seat, library, until);
@@ -670,6 +674,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
               const said = o && typeof o === 'object' && 'away' in o ? o.away.filter((x) => away.includes(x)) : [];
               const order = under === 'bottom_random' ? shuffled(away, ctx.rng ?? defaultRng) : [...said, ...away.filter((x) => !said.includes(x))];
               out.push(...insteadEvents(e.seat, got.revealed, got.hit, order, under === 'bottom_random' && away.length > 1, got.hit && destination(got.hit, 'hand', ctx, reps) === 'command' ? 'command' : 'hand'));
+              if (got.hit) so.push(nameOf(table, got.hit));
               if (!got.hit) ctx.notes.push(`${src}: ${who} revealed the whole library and found ${specWords(until).replace(/^an? /, 'no ')}`);
             }
             count = kept;
@@ -979,10 +984,11 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'player', value: String(pick) });
         } else {
           // "Choose Mardu or Jeskai", "your choice of a 3/3 with flying, …": the card's own options.
-          const options = (e.choice === 'option' ? e.options ?? [] : choiceOptions(table, e.choice)).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
-          const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'option' ? 'one' : `a ${what}`}`, ask: askKey(e.choice === 'option' ? 'entersOne' : e.choice === 'color' ? 'entersColour' : e.choice === 'creature_type' ? 'entersType' : 'entersWord', { card: nameOf(table, iid), ...(['option', 'color', 'creature_type'].includes(e.choice) ? {} : { what: word(`a_${e.choice}`) }) }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined }) : undefined;
-          if (typeof a !== 'number' || !options[a]) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'option' ? `one of ${options.join(', ')}` : `a ${what}`}`);
-          else out.push({ type: 'choose', seat: c.controller, iid, key: e.choice === 'card_name' ? 'name' : e.choice, value: options[a] });
+          const options = (e.choice === 'option' ? e.options ?? [] : choiceOptions(table, e.choice, c.controller)).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
+          const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, ...(e.choice === 'card_name' ? { names: true as const } : {}), text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'option' ? 'one' : `a ${what}`}`, ask: askKey(e.choice === 'option' ? 'entersOne' : e.choice === 'color' ? 'entersColour' : e.choice === 'creature_type' ? 'entersType' : 'entersWord', { card: nameOf(table, iid), ...(['option', 'color', 'creature_type'].includes(e.choice) ? {} : { what: word(`a_${e.choice}`) }) }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined }) : undefined;
+          const said = optionSaid(options, a);
+          if (!said) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'option' ? `one of ${options.join(', ')}` : `a ${what}`}`);
+          else out.push({ type: 'choose', seat: c.controller, iid, key: e.choice === 'card_name' ? 'name' : e.choice, value: said });
         }
       }
       if (e.kind === 'enters_as_copy' && r.sourceIid === iid) {

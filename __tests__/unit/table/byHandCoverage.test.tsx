@@ -11,6 +11,7 @@ jest.mock('react-native-safe-area-context', () => {
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { CardByHandSheet, PlayerByHandSheet } from '@/components/table/ByHandSheet';
+import { OptionList } from '@/components/table/RulesPanel';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { bearerOf, ringOf } from '@/rules/engine/ring';
 import { BASE, LiveTable } from '../rules/newDecksHelpers';
@@ -48,4 +49,18 @@ it('a Case can be marked solved, and unmarked', () => {
   c.rerender(<CardByHandSheet state={g.t} rules={controls(g)} iid={file} onClose={() => {}} />);
   fireEvent.press(screen.getAllByText('Solved')[0]);
   expect(g.t.cards[file].chosen?.solved).toBeFalsy();
+});
+
+it('naming a card: one of the list, or any other typed (201.4)', () => {
+  const g = new LiveTable({ ...BASE }, [['Bear'], ['Ogre']]);
+  const answer = jest.fn();
+  render(<OptionList names options={['Bear', 'Wolf']} state={g.t} answer={answer} />);
+  expect(screen.queryByText(/Any card/)).toBeNull();
+  fireEvent.changeText(screen.getByTestId('option-search'), 'wolf');
+  expect(screen.queryByText(/Any card/)).toBeNull(); // it is on the list
+  fireEvent.press(screen.getByText('Wolf'));
+  expect(answer).toHaveBeenLastCalledWith(1);
+  fireEvent.changeText(screen.getByTestId('option-search'), ' Ogre ');
+  fireEvent.press(screen.getByText('Any card: name “Ogre”'));
+  expect(answer).toHaveBeenLastCalledWith(['Ogre']);
 });

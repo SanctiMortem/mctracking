@@ -109,6 +109,7 @@ export type Pending = PendingKind & { ask?: Ask };
 type PendingKind =
   | { kind: 'resolve'; seat: SeatId; itemId: string; answers: Answer[]; text: string; /** Triggers its gift set off (702.174j), or a payment made for it, waiting for the resolution to finish (603.3). */ held?: Triggered[];
       /** The question asks for mana (118.12): the payer may make mana for it (608.2g). Everything here is public. */ pay?: ManaAsk;
+      /** The random numbers this resolution already used, as for a replay: it is worked out again with each answer (608.2c). No seat is told them. */ rolls?: number[];
       /** Numbers chosen in secret: no seat is told the answers so far (101.4). */ secret?: true;
       /** Commanders that got to a graveyard or exile while making that mana: 704.6d is checked once it has resolved. */ unchecked?: string[] }
   | { kind: 'step'; seat: SeatId; answers: Answer[]; text: string }
@@ -488,7 +489,8 @@ function fits(q: Question, a: Answer): boolean {
   switch (q.kind) {
     case 'may': return typeof a === 'boolean';
     case 'pay': return typeof a === 'boolean' || ((!!q.mana || !!q.tax) && isPayAnswer(a));
-    case 'choose_option': case 'number': case 'roll': return typeof a === 'number';
+    case 'choose_option': return typeof a === 'number' || (!!q.names && Array.isArray(a));
+    case 'number': case 'roll': return typeof a === 'number';
     case 'choose_objects': case 'search': case 'choose_modes': case 'order_items': return Array.isArray(a);
     case 'divide': return Array.isArray(a) && a.length === q.parts.length && a.every((n) => typeof n === 'number');
     case 'order_library': case 'dig': return typeof a === 'object' && a !== null && !Array.isArray(a);
@@ -544,7 +546,9 @@ function answerProblem(q: Question, a: Answer, asked: Pending['kind']): string |
       if (self !== undefined && self !== true) return "That doesn't answer the question being asked";
       return x === undefined || whole(x, 0, Number.MAX_SAFE_INTEGER) ? null : 'X is a whole number, 0 or more (107.1b)';
     }
-    case 'choose_option': return whole(a, 0, q.options.length - 1) ? null : 'That is not one of the options';
+    case 'choose_option':
+      if (q.names && Array.isArray(a)) return a.length === 1 && typeof a[0] === 'string' && !!a[0].trim() && a[0].length <= 150 ? null : 'Type the name of a card';
+      return whole(a, 0, q.options.length - 1) ? null : 'That is not one of the options';
     case 'number': return whole(a, 0, Number.MAX_SAFE_INTEGER) ? null : 'Choose a whole number, 0 or more (107.1)';
     case 'roll': return whole(a, 1, q.sides) ? null : `A roll of that die is 1 to ${q.sides} (706.2)`;
     case 'choose_modes': return badModes(q, a as unknown[]);
@@ -751,7 +755,7 @@ class Live {
       const a = this.choose({
         kind: 'choose_objects', seat: e.seat, among: [iid], min: 0, max: 1, none: "Don't reveal it",
         text: `${who}: ${name} is the first card you drew this turn — reveal it to cast it for its miracle cost ${act.param}? (702.94a)`, ask: askKey('miracleReveal', { card: name, cost: act.param ?? '' }),
-        quiet: { text: `${who}: a choice about a card they drew`, ask: askKey('drawnChoice') },
+        quiet: { text: `${who}: a choice`, ask: askKey('deciding') },
       }) as string[];
       if (!a.includes(iid)) continue;
       this.table = applyTableEvents(this.table, [{ type: 'reveal', seat: e.seat, iids: [iid] }], this.snap.overlay).table;
@@ -3891,6 +3895,7 @@ class Live {
     if (p.kind === 'combat') { this.nextStep([], p.attackers ? { attackers: p.attackers } : {}, given); return; }
     if (p.kind === 'resolve') {
       this.unchecked = [...(p.unchecked ?? [])];
+      this.rolls = p.rolls ?? [];
       if (answer === WITHDRAWN) { this.resolveTop(given, p.held, p.itemId, 'go_on'); return; }
       // 608.2g: a payment is made now, before the resolution goes on; what it triggers waits for the end (603.3).
       const settled = this.paidAnswer(seat, p.pay, answer);
@@ -3978,6 +3983,7 @@ class Live {
     if (p?.kind !== 'resolve') return;
     delete this.snap.pending;
     if (!this.unchecked.length) this.unchecked = [...(p.unchecked ?? [])];
+    this.rolls = p.rolls ?? [];
     this.resolveTop(p.answers, held ?? p.held, p.itemId, 'ask_again');
   }
 
@@ -4020,7 +4026,7 @@ class Live {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, leftStack: this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, leftStack: this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.resolveRng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
@@ -4069,6 +4075,11 @@ class Live {
     this.note(...s.notes);
   }
 
+  /** What a resolution rolls: the numbers it already used come first (`Pending.rolls`), so an answer meets the same cards. */
+  private rolls: number[] = [];
+  private rolled: number[] = [];
+  private readonly resolveRng: Rng = () => { const n = this.rolled.length < this.rolls.length ? this.rolls[this.rolled.length] : this.rng(); this.rolled.push(n); return n; };
+
   resolveTop(answers: Answer[], held: Triggered[] = [], itemId?: string, again?: 'go_on' | 'ask_again') {
     // The item that was asking goes on, whatever was put above it since (608.2).
     const top = itemId === undefined ? topItem(this.stack) : this.stack.items.find((i) => i.id === itemId);
@@ -4107,6 +4118,8 @@ class Live {
       giftHeld.push(...this.heldTriggers.splice(before));
     }
     const tableBefore = this.table;
+    if (!begun) this.rolls = [];
+    this.rolled = [];
     const r = resolveItem(this.table, top, { ...ctx(), ...(begun ? { begun } : {}), ...(again === 'ask_again' ? { reask: true } : {}) });
     watch.resolving?.(top, r.outcome, r.manual);
     if (r.outcome === 'needs_answer') {
@@ -4114,7 +4127,7 @@ class Live {
       // (Whether the engine's own count covers it stays with the asked player: it could tell the others about a hand.)
       const { cover: _c, ...pay } = q.kind === 'pay' && q.mana ? q.mana : ({} as ManaAsk);
       void _c;
-      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, text: q.text, ...(q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
+      this.ask({ kind: 'resolve', seat: q.seat, itemId: top.id, answers, ...(this.rolled.length ? { rolls: this.rolled } : {}), text: q.text, ...(q.ask ? { ask: q.ask } : {}), ...(giftHeld.length ? { held: giftHeld } : {}), ...(pay.cost !== undefined ? { pay } : {}), ...(this.unchecked.length ? { unchecked: this.unchecked } : {}) }, q);
       return;
     }
     this.note(...(r.notes ?? []));
@@ -4588,6 +4601,8 @@ class Live {
     this.pushTriggers([...triggered, ...this.miracles(r.happened)]);
     // Prevention effects that do something for the damage they prevented in this step (615.5).
     this.runPendingThen();
+    // 704.5x: a battle whose protector left while it was attacked gets its new one as combat ends.
+    this.checkBattles();
     if (r.advance.step === 'cleanup' && (triggered.length || r.sba.length)) this.snap = { ...this.snap, cleanupAgain: true };
     // 514.3: a cleanup step where nothing happened ends the turn without anyone getting priority.
     else if (r.advance.step === 'cleanup' && !this.snap.pending && !this.stack.items.length && !this.stack.pendingTriggers.length) this.nextStep([]);
@@ -5600,7 +5615,8 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
   } catch (err) {
     if (err instanceof AskNeeded) {
       // Nothing of the action happens yet: ask, and replay it with the answer (Pending 'replay').
-      const q = err.question;
+      const again = live.table.turn === table.turn ? [] : table.players[err.question.seat]?.zones.battlefield.filter((x) => table.cards[x].tapped && live.table.cards[x] && !live.table.cards[x].tapped) ?? [];
+      const q: Question = again.length ? { ...err.question, untapped: again } : err.question;
       const base = asked ?? prior;
       // What everyone reads ("waiting: …") never names a card still in a hand or library (the asked seat's own question does).
       const acting = action.kind === 'cast' || action.kind === 'play_land' || action.kind === 'activate' ? action.iid : undefined;

@@ -59,13 +59,15 @@ export class Scene {
   errors: string[] = [];
   crashed?: string;
   steps = 0;
+  private rng?: () => number;
   private seenNotes = new Set<string>();
 
   /**
    * `seats`: per seat, card names per zone (library order as listed, top first). Names are real
    * cards (the Scryfall file) or STOCK ones; `extra` adds made-up defs (with optional behaviours).
    */
-  constructor(seats: Placement[], opts: { extra?: CardDef[]; behaviours?: Record<string, CardBehaviour | null>; turn?: number; names?: string[] } = {}) {
+  constructor(seats: Placement[], opts: { extra?: CardDef[]; behaviours?: Record<string, CardBehaviour | null>; turn?: number; names?: string[]; /** Real dice (a different roll each step) instead of the fixed ones. */ rng?: () => number } = {}) {
+    this.rng = opts.rng;
     const by = oracleCards();
     const defs = new Map<string, CardDef>();
     const defFor = (name: string): CardDef => {
@@ -122,7 +124,7 @@ export class Scene {
   act(a: RulesAction, label: string = a.kind): boolean {
     this.steps++;
     let r;
-    try { r = rulesStep(this.t, a, this.behaviourOf, fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; return false; }
+    try { r = rulesStep(this.t, a, this.behaviourOf, this.rng ?? fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; return false; }
     if (r.error) { this.errors.push(`${label}: ${r.error}`); return false; }
     for (const e of r.events) this.t = apply(this.t, e);
     const s = this.snap;

@@ -1411,6 +1411,8 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
       {onTable && q.kind === 'choose_objects' && q.among.some((id) => onBattlefield(state, id)) ? (
         <Row label={tw('ask.onTable')} hint={tw('ask.onTableHint')} onPress={() => { rules.showPrompt(false); onTable(q.among.filter((id) => onBattlefield(state, id))); }} />
       ) : null}
+      {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
+      {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
       <QuestionBody key={draftKeyOf(rules.snap) ?? pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} draftKey={draftKeyOf(rules.snap) ?? undefined} />
       {pending?.kind === 'replay' ? mustOrder ? (q && movedOn && autoWorthIt(q) ? <Row guard label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null) : <Row label={tw('common.cancel')} hint={tw(pending.action.kind === 'manual' ? 'ask.cancelManual' : 'ask.cancelHint')} onPress={cancel} /> : (
         <>
@@ -1593,7 +1595,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
     case 'pay':
       return (<><Row primary label={payWords(q.costs)} onPress={() => answer(true)} /><Row label={tw('ask.dontPay')} onPress={() => answer(false)} /></>);
     case 'choose_option':
-      return <OptionList options={q.options} asks={q.optionAsks} results={q.optionResults} state={state} answer={answer} />;
+      return <OptionList names={q.names} options={q.options} asks={q.optionAsks} results={q.optionResults} state={state} answer={answer} />;
     case 'roll':
       return <RollBody sides={q.sides} then={q.then} answer={answer} />;
     case 'choose_modes': {
@@ -1776,21 +1778,23 @@ export function orderedOptions(options: string[], state: TableState, search: str
 }
 
 /** "Choose one": plain rows; a long list (creature types) gets a search box, the types in your own deck first, and scrolls. */
-export function OptionList({ options, asks, results, state, answer }: { options: string[]; /** The number each one ends in ("which applies first?"). */ results?: [number, number][]; /** The same as data, where the engine sent it. */ asks?: (Ask | null)[]; state: TableState; answer: (a: Answer) => void }) {
+export function OptionList({ names, options, asks, results, state, answer }: { /** Card names: one not on the list may be typed (201.4). */ names?: true; options: string[]; /** The number each one ends in ("which applies first?"). */ results?: [number, number][]; /** The same as data, where the engine sent it. */ asks?: (Ask | null)[]; state: TableState; answer: (a: Answer) => void }) {
   const styles = useThemedStyles(createStyles);
   const { theme } = useTheme();
   const [search, setSearch] = useState('');
-  const long = options.length > LONG_LIST;
+  const long = options.length > LONG_LIST || !!names;
+  const typed = names ? search.trim() : '';
   const list = useMemo(() => orderedOptions(options, state, search), [options, state, search]);
   const shown = long ? list.slice(0, LIST_SHOWN) : list;
   return (
     <>
       {long ? (
-        <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={tw('choice.searchN', { n: options.length })} placeholderTextColor={theme.colors.text.muted}
+        <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder={names ? tw('st2.typeName') : tw('choice.searchN', { n: options.length })} placeholderTextColor={theme.colors.text.muted}
           autoCorrect={false} autoCapitalize="none" accessibilityLabel={tw('choice.searchA11y')} testID="option-search" />
       ) : null}
       {shown.map((o) => <Row key={`${o.index}`} label={optionWords(o.option, asks?.[o.index])} hint={long && o.mine ? tw('choice.inDeck') : resultWords(results?.[o.index]) || undefined} onPress={() => answer(o.index)} />)}
-      {long && !list.length ? <Text style={styles.hint}>{tw('choice.noMatch')}</Text> : null}
+      {typed && !options.some((o) => o.toLowerCase() === typed.toLowerCase()) ? <Row label={tw('st2.nameTyped', { name: typed })} onPress={() => answer([typed])} /> : null}
+      {long && !list.length && !names ? <Text style={styles.hint}>{tw('choice.noMatch')}</Text> : null}
       {long && list.length > shown.length ? <Text style={styles.hint}>{tw('choice.moreFind', { n: list.length - shown.length })}</Text> : null}
     </>
   );

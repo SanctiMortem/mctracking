@@ -55,4 +55,6 @@ export const SCENES: Record<string, Scene> = {
   "Yuriko, the Tiger's Shadow": { hand: true, run: (s) => { const l = s.lab; l.clear(1, 2); l.walk(() => l.t.step === 'declare_blockers' && l.snap?.stack.priority === 0 && !l.snap.pending, { attackers: (a) => a }); for (const [zone, index] of [['hand', 2], ['command', 3]] as const) l.branch(`ninjutsu from the ${zone}`, () => { if (zone === 'command') l.setup({ type: 'move', seat: 0, iids: [l.me('hand') ?? ''], to: 'command' }); const iid = l.me(zone); l.focus = `0.${index}`; if (iid && l.act({ kind: 'activate', seat: 0, iid, index, face: 0, pay: { self: true } })) l.drain(); }); } },
   // Paid with real mana: how much was spent limits what it copies.
   'Mockingbird': { hand: true, run: (s) => { const l = s.lab; l.press('hoard'); const coins = l.t.players[0].zones.battlefield.filter((x) => l.name(x) === 'Treasure').slice(0, 4); if (l.act({ kind: 'cast', seat: 0, iid: l.me('hand')!, info: { x: 3 }, pay: { sources: coins.map((iid) => ({ iid, index: 0, color: 'U' as const })) } })) l.drain(); } },
+  // Its miracle (702.94a): the first card drawn in your turn, from the top of your library.
+  'Redress Fate': { hand: true, run: (s) => { const l = s.lab; const x = l.me('hand')!; s.turn(1); l.setup({ type: 'move', seat: 0, iids: [x], to: 'library', where: 'top' }); s.turn(0); } },
 };

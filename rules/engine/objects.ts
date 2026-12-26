@@ -279,7 +279,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     const one = (value: string) => (kind === 'creature_type' ? isSub(value)
       : kind === 'color' ? (obj.colors ? obj.colors.includes(CODES[value] ?? value) : null)
       : kind === 'card_type' ? types.includes(value.toLowerCase())
-      : obj.name ? obj.name === value : null);
+      : obj.name ? obj.name.toLowerCase() === value.toLowerCase() : null);
     const each = values.map(one);
     const is = each.some((x) => x === true) ? true : each.some((x) => x === null) ? null : false;
     if (is === null) return null;
