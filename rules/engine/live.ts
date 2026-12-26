@@ -3195,8 +3195,12 @@ class Live {
       this.snap = { ...this.snap, overlay: applyOverlay(this.snap.overlay, { type: 'player_effect_used', seq: pe.seq }) };
       this.note(`${castName} has ${pe.nextSpell.join(', ')}${pe.source ? ` (${pe.source})` : ''}`);
     }
+    // 400.7, 608.2b: what targeted (or was about) the card in the graveyard no longer finds it there.
+    if (this.zoneOf(iid) === 'graveyard') this.stack = applyStack(this.stack, { type: 'targets_left', iids: [iid], fromYard: [iid] });
     const d = detectAndRemember(this.view,
-      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: castColors, ...castPT, ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}), ...(matter ? { targets: aims } : {}) }, priorCasts: prior, info: cast }],
+      [{ kind: 'cast', seat, iid, obj: { iid, name: castName, controller: seat, owner: card.owner, typeLine: castType, keywords: asCast.keywords, colors: castColors, ...castPT, ...(typeof castValue === 'number' ? { manaValue: castValue + (cast.x ?? 0) * ((castCost ?? '').match(/\{X\}/g)?.length ?? 0) } : {}), ...(charsFor(this.view, this.behaviourOf).everyType?.has(iid) ? { allCreatureTypes: true } : {}), ...(matter ? { targets: aims } : {}) }, priorCasts: prior, info: cast },
+        // 601.2a: cast from a graveyard, it left the graveyard now, not as it leaves the stack.
+        ...(this.zoneOf(iid) === 'graveyard' ? [{ kind: 'left_graveyard' as const, obj: objInfo(this.table, iid)!, to: 'stack' as const }] : [])],
       ls, ls, asCast.behaviour ? { iid, controller: seat, zone: 'stack', behaviour: asCast.behaviour, face, cast } : undefined);
     // 702.33d: the spell's own cast triggers know how it was cast (checked again as they resolve, 603.4).
     for (const t of d.triggered) if (t.sourceIid === iid && t.event.kind === 'cast') t.context = { ...t.context, cast };

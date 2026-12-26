@@ -31,7 +31,7 @@ export type GameEvent =
   | { kind: 'dies'; obj: ObjInfo }
   /** Left the battlefield for any zone (null: a token that stopped existing on its way). */
   | { kind: 'leaves'; obj: ObjInfo; to: ZoneId | null }
-  | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId }
+  | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId | 'stack' }
   /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 507.1, 513.1). */
   | { kind: 'step'; step: Step; activeSeat: SeatId; /** A main phase: which one of the turn it is (505.1b). */ mainNth?: number }
   | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
@@ -76,7 +76,7 @@ export type GameEvent =
   /** A player's venture marker moved into a dungeon room (309.4c): the room's ability triggers. */
   | { kind: 'room'; seat: SeatId; dungeon: string; room: string }
   /** A card left a graveyard for another zone (null: it stopped existing). */
-  | { kind: 'left_graveyard'; obj: ObjInfo; to: ZoneId | null }
+  | { kind: 'left_graveyard'; obj: ObjInfo; to: ZoneId | 'stack' | null }
   /** A card was milled (701.13): put from the top of `seat`'s library into their graveyard. */
   | { kind: 'milled'; seat: SeatId; obj: ObjInfo }
   /** A spell or ability chose this permanent or player as a target (601.2c, 603.3d). */
