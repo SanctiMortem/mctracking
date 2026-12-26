@@ -1,0 +1,227 @@
+[
+  {
+    "id": "R2-006",
+    "first": "by_hand",
+    "verdict": "wrong",
+    "agree": false,
+    "why": "Not an illegal try: You had three untapped Forests, chose to pay the kicker, and must get the chance to tap for it while casting during the resolution (601.2g, 601.2h, 608.2g, 118.9d). The kicker question only takes yes or no, the mana was not taken, the spell counted as kicked and three Forests stayed untapped where none should; a note leaves the payment to the players. The by-hand allowance is for plays that are illegal or short, and this one was legal and payable. Everything else is right, and mana floated beforehand is used.",
+    "fault": "An additional mana cost (kicker) of a spell cast free during a resolution is not collected from untapped lands; only already floating mana pays it"
+  },
+  {
+    "id": "R2-009",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Three mana in all, a 1/1 copy, station with a new creature is legal since it has no tap symbol in its cost (702.184a, 302.6), 8 counters, 2 life for the sacrifice above the draw, two land plays (305.2), four landfall triggers of 1: 34."
+  },
+  {
+    "id": "R2-013",
+    "first": "right",
+    "verdict": "wrong",
+    "agree": false,
+    "why": "The board is right throughout: one Treasure from each trigger, 38 each, only one milled card castable, Ragavan's permission separate, dash return (702.109a, 601.3). But Locke's note says of both castable cards that they are Opp's, while Nadier's Nightblade is Cara's and lies in Cara's graveyard (108.3, 404.2): a false line. The refusal for Bonebrute also names the graveyard as a legal place although the card is in one, without saying that the single cast is used up.",
+    "fault": "A permission note covering cards of several owners names only the first card's owner for all of them"
+  },
+  {
+    "id": "R2-015",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The replacement makes two counters three (614.1a, 614.6), the life mode then sees power 5 because modes happen in order (608.2c), and the fight deals 5 each way: Dragon dead, Whisperer 5/6 alive with 5 marked; no draw from its own cast or from an instant."
+  },
+  {
+    "id": "R2-016",
+    "first": "by_hand",
+    "verdict": "by_hand",
+    "agree": true,
+    "why": "In Opp's upkeep nobody has drawn, so the cost is {1}{G} and one Forest is short (601.2f, 601.2h); it was let through with a note saying so. The rest is right: reductions, 2 life for the Phyrexian symbol (107.4f), {G} after the draw, 41, 39, 40 life and one card."
+  },
+  {
+    "id": "R2-021",
+    "first": "by_hand",
+    "verdict": "by_hand",
+    "agree": true,
+    "why": "Neither flash nor flying, so nothing allows the cast from the library (601.3); the plain try went through with notes on both the permission and the mana, and no free way was offered. The second, forced free try shows no note; the first auditor puts that down to the harness printing a repeated note once, which the transcript neither proves nor contradicts. Permanents, costs and phasing are right."
+  },
+  {
+    "id": "R2-028",
+    "first": "by_hand",
+    "verdict": "by_hand",
+    "agree": true,
+    "why": "Lab Bear is no Wolf, so it can't be cast from the library (601.3); it was let through with a note. The draws, the cast of the Prowler from the top, the two-type reduction to {2} and the declined search are right."
+  },
+  {
+    "id": "R2-029",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "A sorcery card is not a permanent card (110.4a), so Explore is no legal target (115.1, 603.3d), yet it was offered. The single trigger for two counters and the empty second adapt are right.",
+    "fault": "Targets described as a permanent card in a graveyard are not filtered by card type: instants and sorceries are offered"
+  },
+  {
+    "id": "R2-030",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The copy is paid for, unprepares its creature and can't be cast twice (723.3c); prowess resolves first; choices in turn order (101.4), 7 cards for the two who accept; flying from the graveyard makes the block illegal (702.9b): 38."
+  },
+  {
+    "id": "R2-031",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Both enter triggers are ordered by You, the Vehicle is a hasty 5/5 creature this turn only, damage 5, only the exiled creature cards are offered (607.2a), and Wood Elves' trigger and search are Yours (110.2a, 603.3a)."
+  },
+  {
+    "id": "R2-033",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The Egg dies while a cost is paid, so its trigger goes above that ability (603.3); it is independent of its source (113.7a); resolution order last in, first out gives 39, Wood Elves, Forest, then the dead Elf."
+  },
+  {
+    "id": "R2-036",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Only the two creatures with power 4 or more on resolution are pumped (608.2h, 611.2c); a counter makes a creature modified (700.9); 4+5+2 leaves 29 and exactly two tapped Forests."
+  },
+  {
+    "id": "R2-040",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "Numbers are right (33, then 30, one {R} left), but the note for Electro's trigger says the {R} lasts only until the end of the step, while his static ability keeps red mana from emptying (against 106.4, 500.5), as the later boards show. False on the point that decides when to spend it.",
+    "fault": "The note for added mana always says it empties at the end of the step, ignoring effects that keep unspent mana"
+  },
+  {
+    "id": "R2-048",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "All three triggers wait for the enter ability to finish and are ordered by You (603.3b); two cards for two counters; no second trigger that turn (603.2h); Forest A ends 4/4 and there are two quest counters, below the threshold."
+  },
+  {
+    "id": "R2-050",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Four mana gives no flying, so the first block is legal; the mana is kept, becoming red instead of being lost (614.1a), and eight makes the second block illegal (702.9b); 7 and 7 damage leave 26, no third combat."
+  },
+  {
+    "id": "R2-052",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The discard makes a reflexive trigger and an ordinary one, ordered by You (603.12, 603.3b); only attackers can be targeted; the sorcery is refused in combat (307.1) and castable afterwards; 2 and 2 damage leave 36."
+  },
+  {
+    "id": "R2-053",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "X is 3; with deathtouch 1 damage is lethal for trample assignment (702.2c, 702.19b); 3+5+8 leaves 24; one trigger, for Fynn only, gives two poison counters."
+  },
+  {
+    "id": "R2-057",
+    "first": "right",
+    "verdict": "wrong",
+    "agree": false,
+    "why": "With the life not paid, two replacement effects apply to Mystic Peak (its own tapped, Horizon Explorer's untapped) and its controller chooses the order, so tapped was a legal outcome (614.12, 616.1, 616.1e; the ruling says so). Nobody was asked, exactly the fault called wrong in R2-089. The question also offers 3 life for entering untapped without saying it can come untapped for free. The Lander's Forest needs no choice, as its tapped is no replacement effect.",
+    "fault": "When a land has its own enters-tapped replacement and another effect makes it enter untapped, the engine silently picks untapped instead of asking the controller which applies first"
+  },
+  {
+    "id": "R2-063",
+    "first": "right",
+    "verdict": "wrong",
+    "agree": false,
+    "why": "Treetop Village's own tapped and Spelunking's untapped both apply and the controller chooses the order (614.12, 616.1, 616.1e; the ruling says so). It came in untapped with no question and no line, the same fault called wrong in R2-089. Mana, draws, unused land play and the 3 damage (37) are right.",
+    "fault": "When a land has its own enters-tapped replacement and another effect makes it enter untapped, the engine silently picks untapped instead of asking the controller which applies first"
+  },
+  {
+    "id": "R2-070",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "One counter doubled twice is four in either order (616.1f), so no question is needed; Toski must attack (508.1d); the counters give ward {1}, which Opp can't pay (702.21a); 35 and one card."
+  },
+  {
+    "id": "R2-075",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Devotion 2, so Iroas is no creature but his statics work; menace refuses one blocker (702.111b); damage to the attacker is prevented while its own 4 is dealt (615.1a); the land loses types and abilities and makes {C}{C}."
+  },
+  {
+    "id": "R2-079",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Enters as a 2/2 (614.1c); last known power 2 allows two basics (608.2h, 603.10a); a nonbasic with basic types is not offered (305.8); lands come untapped, land play unused, 39."
+  },
+  {
+    "id": "R2-083",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "The counters come first, so Throne and Lab Elf are modified (700.9) when hexproof is given (608.2c, 611.2c), but only the Boots got it. Beast Within should have had no legal target (608.2b, 702.11b), yet it destroyed Throne and made a Beast, and Bolt was offered Lab Elf.",
+    "fault": "A grant to a mixed group (Auras, Equipment and modified creatures) reaches only the first kinds; creatures modified by counters, including those just placed, are left out"
+  },
+  {
+    "id": "R2-084",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The damaged player chooses the order (616.1); preventing 4 of 7 and doubling the 3 left gives 6: 34. One trigger, a roll of 1, one token."
+  },
+  {
+    "id": "R2-085",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Total toughness 3+6 gives nine counters as it enters (614.1c, 614.12); they stay after the Wall is gone; trample for all creatures; 1 to the Elf and 2 to Opp: 38."
+  },
+  {
+    "id": "R2-089",
+    "first": "wrong",
+    "verdict": "wrong",
+    "agree": true,
+    "why": "Each land's own tapped and Spelunking's untapped both apply, and the controller picks which first (614.12, 616.1, 616.1e; the ruling says so). Neither land raised a question, so the option of entering tapped was taken away. The rest is right: Bolt, no life, one land play, surveil.",
+    "fault": "When a land has its own enters-tapped replacement and another effect makes it enter untapped, the engine silently picks untapped instead of asking the controller which applies first"
+  },
+  {
+    "id": "R2-091",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Prototyped values are copied (719.3d, 707.2): three red 2/2s; tokens weren't cast so make no more; damage is assigned before doubling (702.19b): 2+4+4 leaves 30."
+  },
+  {
+    "id": "R2-101",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Four different names make Arex 4/4; three landfall triggers; station by new creatures is legal and gives 4+1+1; at six Galileo is a 3/3 flyer that may attack: 37."
+  },
+  {
+    "id": "R2-103",
+    "first": "by_hand",
+    "verdict": "by_hand",
+    "agree": true,
+    "why": "Without Urborg the Mountains give only red, so the black part can't be paid (611.3b, 601.2h); it was let through with a note that the mana doesn't cover it. Station, sacrifice for the same cost, trigger before draw, two land plays and the paid Grasp are right. The note on taking a cast back cites 730.1, which in this edition is subgames; illegal actions are 734."
+  },
+  {
+    "id": "R2-105",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "Base power and toughness follow the newest effect with counters on top (613.4b, 613.4c, 613.7b): 3/3, 2/2, 5/5; 'still a land' keeps the Ape type beside Elemental (205.1b); 37; after cleanup a 2/2 with haste only."
+  },
+  {
+    "id": "R2-107",
+    "first": "right",
+    "verdict": "right",
+    "agree": true,
+    "why": "The Wall may attack and assigns 6 with power 0; free cast with a commander in play (118.9); 5 and 1 kill only the Dragon; 7 damage on toughness 6 doesn't destroy an indestructible creature (702.12b), and both end together at cleanup (514.2)."
+  }
+]

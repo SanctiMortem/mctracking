@@ -1,0 +1,26 @@
+[
+ {
+  "id": "R2-006",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: the kicker could be paid (three untapped Forests) and the player said yes; the engine counted the spell as kicked and collected nothing. The owner's rule for underpaid plays covers a player who pays short, not a legal payment the engine didn't take.",
+  "rule": "118.9d, 608.2g"
+ },
+ {
+  "id": "R2-013",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: the board is right, but the note says both cards are Opp's and one is Cara's. A public line that states something false counts as wrong.",
+  "rule": "601.3"
+ },
+ {
+  "id": "R2-057",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: same omission as R2-089, the order of \"enters tapped\" and \"enters untapped\" is the controller's choice and nobody was asked.",
+  "rule": "616.1, 616.1e"
+ },
+ {
+  "id": "R2-063",
+  "verdict": "wrong",
+  "why": "Settled for the second auditor: same omission as R2-089.",
+  "rule": "616.1, 616.1e"
+ }
+]

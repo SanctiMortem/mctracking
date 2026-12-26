@@ -4,5 +4,11 @@
   "verdict": "wrong",
   "why": "Settled for the second auditor: the underpaid cast with its note is the owner's rule (by hand), but Settle the Wreckage's search is the target player's choice (\"may\", 608.2d) and it was taken without asking, shuffling the library. Same fault as R1-184.",
   "rule": "608.2d, 701.23"
+ },
+ {
+  "id": "R1-082",
+  "verdict": "wrong",
+  "why": "Settled after round 2: both auditors passed it with a remark. Restless Ridgeline's own \"enters tapped\" and \"enters untapped\" from another permanent both apply and its controller chooses the order (616.1, 616.1e); nobody was asked. Round 2 counted the same omission as wrong (R2-057, R2-063, R2-089), so it is counted here too.",
+  "rule": "616.1, 616.1e"
  }
 ]
