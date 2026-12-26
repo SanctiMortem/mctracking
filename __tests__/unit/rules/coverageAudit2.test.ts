@@ -158,22 +158,20 @@ describe('battles', () => {
 
 describe('the computer', () => {
   it('does not send attackers at a battle whose protector can block, when it is attacking somebody else (310.8d)', () => {
-    const s = scene([{ hand: [SIEGE], battlefield: ['Lab Dragon', 'Lab Dragon', 'Lab Dragon'] }, { battlefield: ['Lab Bear'] }, {}], 'main1');
+    const s = scene([{ hand: [SIEGE], battlefield: ['Lab Dragon', 'Lab Dragon', 'Lab Dragon'] }, { battlefield: ['Lab Dragon'] }, {}], 'main1');
     s.cast(SIEGE, 0);
     s.drain('c', (q) => (q.kind === 'choose_objects' && q.among.includes('p1') ? ['p1'] : eagerAnswer(q)));
-    s.setup({ type: 'life', seat: 2, delta: -20 } as never);
     const ai = new AiPlayer(0, s.behaviourOf, { rng: { next: () => 0.5 } as never });
     const turn = s.t.turn;
-    let sent: { planeswalker?: string; defender: number }[] = [];
     for (let i = 0; i < 40 && s.t.turn === turn && s.t.step !== 'main2'; i++) {
       const w = driver.waitingOn(s.t);
       if (w === null || w === undefined) break;
       if (w !== 0) { s.act({ kind: 'pass', seat: w }); continue; }
       for (const e of driver.aiStep(s.t, 0, ai, s.behaviourOf)!.events) s.t = apply(s.t, e);
-      sent = s.snap!.overlay.combat?.attackers ?? sent;
     }
-    expect(sent.length).toBeGreaterThan(0);
-    expect(sent.map((a) => [a.defender, a.planeswalker])).toEqual(sent.map(() => [2, undefined]));
+    // All three at Cara, who has no creatures; none at the battle Opp's Dragon guards.
+    expect(s.t.players.map((p) => p.life)).toEqual([40, 40, 25]);
+    expect(s.t.cards[s.t.players[0].zones.battlefield.find((x) => /Gobakhan/.test(s.t.defs[s.t.cards[x].defId].name))!].counters.defense).toBe(3);
   });
   it('pays {S} from a snow land, not from a plain one (107.4h)', () => {
     const pays = (land: string) => {
