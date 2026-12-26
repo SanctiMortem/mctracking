@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { Stage, play } from '../stage';
 
 const n = (k: number, c: string) => Array(k).fill(c) as string[];

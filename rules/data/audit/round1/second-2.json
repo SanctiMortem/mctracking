@@ -1,0 +1,244 @@
+[
+ {
+  "id": "R1-111",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "X is worked out once on resolution from the biggest creature, the Dragon at 5 (608.2h, 611.2c). Double strike gives two damage steps; with its blocker gone the blocked trampler assigns all 8 to the player (702.19, 510.4): 40-6-8=26."
+ },
+ {
+  "id": "R1-123",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The count for the entering token covers your creatures other than that token, so the face-up Ooze and the Alarmist make 2 (608.2h, 614.12). The token got one counter and was 1/1.",
+  "fault": "A count of 'other creatures' inside a token's enters-with-counters text leaves out the ability's source (instead of the token)."
+ },
+ {
+  "id": "R1-127",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The last chapter counts the mana values of permanents other than the Saga: 3 for Tuvasa, 0 for lands and tokens (202.3, 608.2h). Opp lost 12, so the Saga's own 9 was counted.",
+  "fault": "A total over 'other permanents you control' includes the source itself."
+ },
+ {
+  "id": "R1-128",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Playing the land is refused, one creature can't block menace (702.111b), the sacrifice as a cost puts two of your triggers above the ability with their order asked (603.3b), the land returns as a new object outside combat (400.7), and the second activation is refused (602.5b)."
+ },
+ {
+  "id": "R1-130",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The mill happens before the optional return, so the player decides knowing the cards (608.2c, 608.2d). The yes/no came before the mill and named no card; my own rerun of the same pattern shows the cards still on the library at that moment. The damage, triggers and Treasures are right.",
+  "fault": "An optional choice that follows a mill in the same ability is asked before the mill is carried out and shown."
+ },
+ {
+  "id": "R1-133",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The creature put in attacking has double strike like the commander, as both attack an opponent of yours. The offered artifact takes {2} off the generic part, seven mana remain (702.48a), and two steps of 7 make 26."
+ },
+ {
+  "id": "R1-134",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Both enter triggers are ordered by their controller (603.3b). Six damage split 5/1 leaves nothing to trample over (702.19b), and the artifact token copy sees itself enter: 46 life and two cards drawn."
+ },
+ {
+  "id": "R1-137",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Milling comes before the choice to take a land (608.2c, 608.2d). In my rerun the yes/no came with the graveyard empty and the three cards still on the library, and it named no card. The land under your control, the damage and retrace are right.",
+  "fault": "An optional choice that follows a mill in the same ability is asked before the mill is carried out and shown."
+ },
+ {
+  "id": "R1-148",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The goaded creature can't block and the other can't block menace alone (702.111b). On its own turn the goaded one must attack, and a player other than the goader if able (701.15b); the unforced one may stay home. Totals 37 and 35 are right."
+ },
+ {
+  "id": "R1-149",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The floating mana lasts through the step (500.5), one creature has a +1/+1 counter so one card is drawn, indestructible keeps the Elf with 3 damage (702.12b), and the seventh counter makes the attacker 7/7: Opp at 33."
+ },
+ {
+  "id": "R1-150",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The source may tap itself for mana to pay for its own ability. The 1 damage stays marked, so the Elf's 1 is lethal for the 6/2 Bear, and the replacement set up earlier exiles it (614.1, 704.5g)."
+ },
+ {
+  "id": "R1-158",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "Drawing comes first and the discard choice after it, with the new cards known (608.2c, 608.2d). In my rerun the question came with the drawn cards still on the library and only the old hand visible. Refusing the instant as a target and the copied trigger are right.",
+  "fault": "A choice that follows a draw in the same spell is asked before the draw is carried out and shown."
+ },
+ {
+  "id": "R1-160",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Shroud leaves no legal target for the removal spell in combat (601.2c, 702.18). The token isn't attacking and lacks shroud while equip waits; once it is exiled equip has no legal target and the Equipment stays where it was (608.2b)."
+ },
+ {
+  "id": "R1-168",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Five mana with the kicker. The modes are done in printed order (608.2c): counters first, so 4 life and a 4/4 Bear that kills the 3/3 and survives 3 damage. The three modes were chosen by the script, so the mode question itself isn't shown."
+ },
+ {
+  "id": "R1-171",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The land creatures are legal targets and legal Elves to sacrifice; targets come before costs (601.2c, 602.2b). The once-a-turn limit holds (602.5b), and the land played this turn is a creature without haste, so it can't tap for mana (302.6)."
+ },
+ {
+  "id": "R1-172",
+  "first": "by_hand",
+  "verdict": "by_hand",
+  "agree": true,
+  "why": "Controlling another player's turn (724) is left to the table by an open note, and Opp's seat had to act. The target player was never asked for or recorded (601.2c, 602.2b), which belongs to the same unmodelled ability. The experience counter, earthbend 1 and 38 life are right."
+ },
+ {
+  "id": "R1-179",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The enters trigger needs a target as it goes on the stack (603.3d), and three were legal. None was asked for; the graveyard card was exiled and no opposing permanent was, with no note.",
+  "fault": "A target that sits in the 'if you do' part of an enters trigger is never asked for, and that part is silently dropped."
+ },
+ {
+  "id": "R1-181",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Two legendary creatures take {2} off, and the legendary artifact doesn't count. The return isn't targeted and is chosen after the mill (608.2c); only one card qualified, so nothing was left to choose."
+ },
+ {
+  "id": "R1-183",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Five cards, then X=6 with the turn's draw. The returned back face is a new object that can't tap yet (302.6, 400.7), hexproof stops the opposing removal (702.11), and trample puts 2 on the blocker and 4 on Opp: 36."
+ },
+ {
+  "id": "R1-184",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The tax is for noncreature spells only, but the public note says each spell of Opp's costs {2} more, which is false. The search granted by the removal spell is optional (608.2d), yet declining still counted as a search and shuffled the library.",
+  "fault": "The note for a cost increase drops the restriction on which spells are taxed; an optional library search can't be declined without a shuffle."
+ },
+ {
+  "id": "R1-191",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The damage trigger and the evoke sacrifice trigger together under one controller, who orders them (603.3b). No order was asked and the sacrifice was put on top. The other results (Cara 36, Dani 38) are right.",
+  "fault": "The evoke sacrifice trigger is left out of the order question when it triggers together with the creature's own enters trigger."
+ },
+ {
+  "id": "R1-193",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The face-down creature has haste, trades with the Bear, returns face down and is turned up in the same resolution, without a megamorph counter (702.37). Its own trigger then has a single legal target, so setting it automatically takes no choice away."
+ },
+ {
+  "id": "R1-194",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Turning up is a special action and the target stays the same object (708.8). Both triggers were ordered and resolved above the sorcery, the fight costs 1 damage, and the power on resolution is 3 (608.2h): both opponents at 37, the 4/5 survives."
+ },
+ {
+  "id": "R1-201",
+  "first": "by_hand",
+  "verdict": "wrong",
+  "agree": false,
+  "why": "The uncovered cast (5 of 6 mana) went through with a note and is by_hand. But as that spell resolved, its optional search was taken for You without a question and Your library was shuffled (608.2d); the log doesn't say whose. My rerun with the spell fully paid and no attackers did the same. The exchange, energy, adventure and tax are right.",
+  "fault": "An optional library search for as many cards as were exiled is carried out unasked when that number is 0, shuffling the player's library."
+ },
+ {
+  "id": "R1-202",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "The doubled counters make the Bear 4/4 before it deals damage, and its power is read then (608.2c, 608.2h). The Wall was dealt 3 and lived; it must take 4 and die (704.5g).",
+  "fault": "Damage equal to a creature's power after counters in the same spell uses the undoubled number of counters, not its real power at that moment."
+ },
+ {
+  "id": "R1-203",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Only the damage to Opp is damage to an opponent of the trigger's controller. The trigger is independent of its source once on the stack (113.7a), and the attacker's controller decides, pays 1 life and draws."
+ },
+ {
+  "id": "R1-205",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The delayed trigger waits for your next main phase and gives five colourless, the countered spell's mana value. With two Islands that pays seven; the permanent turns over still tapped, and its combat trigger has no legal target and is removed (603.3d)."
+ },
+ {
+  "id": "R1-207",
+  "first": "wrong",
+  "verdict": "wrong",
+  "agree": true,
+  "why": "A tapped permanent can't be tapped, so that option may not be offered (608.2d). Opp was asked anyway, said yes, the log claimed the land was tapped, and the token was made regardless. Tokens and the other two triggers are right.",
+  "fault": "An 'unless they tap it' choice is offered, and logged as done, for a permanent that is already tapped."
+ },
+ {
+  "id": "R1-208",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "One nonland card gives at most one target; the other two triggers count both discarded cards: 2 damage and +4/+0. Three triggers were ordered by You (603.3b), 40-2-9=29, and the stun counter comes off instead of the untap (122.1d)."
+ },
+ {
+  "id": "R1-210",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "The trigger from the sacrificed cost goes above the ability (603.3), and the returned card is a nameless Forest that taps at once. The artifact's one counter is read from its last existence (608.2h), and with only a tapped Forest the new land must be sacrificed."
+ },
+ {
+  "id": "R1-211",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Four deaths refuse the ability; the sacrificed token is the fifth, and there is still priority in the end step. The search question says 'up to 1' although a card must be found (701.23d); it changed nothing here."
+ },
+ {
+  "id": "R1-212",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Played as its land face for 3 life, it is the fifth land, so a plain token is made. With the sixth land the second trigger copies the creature from last known information (608.2h). Life 40-3+1=38."
+ },
+ {
+  "id": "R1-218",
+  "first": "right",
+  "verdict": "right",
+  "agree": true,
+  "why": "Counters move as chosen on resolution. The sacrificed creature's three counters are copied to the artifact from last known information (603.10a, 608.2h), and all three then move together: the Bear is 4/4 with hexproof."
+ }
+]
