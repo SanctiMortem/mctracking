@@ -64,6 +64,21 @@ export const ownManaCost = (def: Pick<CardDef, 'manaCost'> | undefined | null): 
   return c && c.includes(' // ') ? c.split(' // ')[0].trim() || null : c;
 };
 
+/**
+ * What a card is anywhere but on the battlefield and the stack: its front face (712.8a), its permanent half (716.4), a split
+ * card's two halves together (709.4). A land with an Adventure has no mana cost: the one printed is its Adventure's.
+ */
+export function cardFront(def: Def | undefined | null): { name: string; typeLine: string; manaCost: string | null } {
+  const f = def?.faces?.[0];
+  if (f) return { name: f.name, typeLine: f.typeLine ?? '', manaCost: f.manaCost ?? def!.manaCost ?? null };
+  if (!def || layoutOf(def) !== 'adventure') return { name: def?.name ?? '', typeLine: ownTypeLine(def), manaCost: def?.manaCost ?? null };
+  const typeLine = ownTypeLine(def);
+  return { name: ownName(def), typeLine, manaCost: (def.manaCost ?? '').includes(' // ') || !/\bLand\b/.test(typeLine.split(' — ')[0]) ? ownManaCost(def) : '' };
+}
+
+/** Every name a card can be named by (201.4b: one half's or one face's, never both together). */
+export const namesOf = (def: Def | undefined | null): string[] => (def?.faces?.length ? def.faces.map((f) => f.name) : halvesOf(def)?.map((h) => h.name) ?? (def ? [def.name] : []));
+
 /** "{2}{W}{W}" → 4 (X as 0; a hybrid symbol counts its largest part, 202.3f: {W/U} 1, {2/B} 2): a half's mana value. */
 export function halfManaValue(cost: string | null): number {
   let n = 0;
@@ -77,6 +92,54 @@ export function costColors(cost: string | null | undefined): string[] {
   for (const m of (cost ?? '').matchAll(/\{([^}]+)\}/g)) for (const ch of m[1].split('/')) if ('WUBRG'.includes(ch) && ch.length === 1) seen.add(ch);
   return [...'WUBRG'].filter((ch) => seen.has(ch));
 }
+
+/**
+ * What a card is as a spell: the part of it that is cast, and the way it is cast. `half`: one half of a split card, adventurer
+ * card or Room (709.3b, 716.3a); `back`: a double-faced card's back face (712.8c); `alt`: 'disturb' (its back face with the
+ * front's mana value, 702.146a), 'bestow' (an Aura, not a creature, 702.103b), 'prototype' (its second set of values, 719.3b).
+ */
+export interface CastAs { half?: 0 | 1 | 'fuse'; back?: boolean; alt?: string }
+
+/** `face`: the part of the card's record with the part's own abilities. `size`: a prototype's power and toughness. */
+export interface SpellPart { name: string; typeLine: string; manaValue: number; manaCost?: string | null; colors?: string[]; text?: string; face?: number; size?: { power: number; toughness: number } }
+
+/** 702.103b: the type line of a card cast bestowed: an Aura enchantment spell, not a creature spell. */
+export const bestowedLine = (typeLine: string): string => `${typeLine.split(' — ')[0].replace(/\s*\bCreature\b/i, '').trim()} — Aura`;
+
+/** The part of a card a spell is, when that isn't the card as printed (its front, its permanent half); undefined when it is. */
+export function spellPart(def: CardDef | undefined, how: CastAs): SpellPart | undefined {
+  if (!def) return undefined;
+  if (how.back || how.alt === 'disturb') {
+    const f = def.faces?.[1];
+    if (!f) return undefined;
+    // (202.3b: a back face without a mana cost of its own, cast as a spell, has its front's mana value.)
+    const own = how.back && (isModalDfc(def) || !!f.manaCost);
+    return { name: f.name, typeLine: f.typeLine ?? '', manaCost: how.back ? f.manaCost : def.manaCost, manaValue: own ? halfManaValue(f.manaCost ?? null) : def.manaValue ?? 0, colors: f.colors ?? (f.manaCost ? costColors(f.manaCost) : def.colors ?? []), text: f.oracleText ?? '', face: 1 };
+  }
+  if (how.half === 0 || how.half === 1) {
+    const h = halvesOf(def)?.[how.half];
+    return h ? { name: h.name, typeLine: h.typeLine, manaCost: h.manaCost, manaValue: halfManaValue(h.manaCost), colors: costColors(h.manaCost), text: h.text, face: layoutOf(def) === 'room' ? 0 : how.half } : undefined;
+  }
+  if (how.alt !== 'bestow' && how.alt !== 'prototype') return undefined;
+  const front = def.faces?.[0];
+  const card = { name: front?.name ?? ownName(def), typeLine: front?.typeLine ?? ownTypeLine(def), text: front?.oracleText ?? def.oracleText ?? '', face: 0 };
+  if (how.alt === 'bestow') return { ...card, typeLine: bestowedLine(card.typeLine), manaCost: ownManaCost(def), manaValue: def.manaValue ?? 0, colors: def.colors ?? [] };
+  const m = card.text.match(/^prototype ((?:\{[^}]+\})+)\s*[—-]\s*(\d+)\/(\d+)/im);
+  return m ? { ...card, manaCost: m[1], manaValue: halfManaValue(m[1]), colors: costColors(m[1]), size: { power: Number(m[2]), toughness: Number(m[3]) } } : undefined;
+}
+
+/** The part of its card a spell on the stack is, from how it was cast (`spellPart`). */
+export const castPart = (def: CardDef | undefined, cast: { half?: 0 | 1 | 'fuse'; face?: number; alt?: string } | undefined): SpellPart | undefined =>
+  spellPart(def, { half: cast?.half, back: cast?.face === 1, alt: cast?.alt });
+
+/** 708.2a, 708.4: a spell cast face down: a creature spell with no name, colour, text or mana cost, whatever the card is. */
+export const FACE_DOWN_PART: SpellPart = { name: '', typeLine: 'Creature', manaCost: null, manaValue: 0, colors: [], text: '', size: { power: 2, toughness: 2 } };
+
+/** What the engine's object matcher reads of a part (rules/engine/objects.ts ObjInfo); its size is for the caller to work out. */
+export const partInfo = (part: SpellPart) => ({
+  name: part.name, typeLine: part.typeLine, manaValue: part.manaValue, manaCost: part.manaCost ?? '', hasXInCost: /\{X\}/.test(part.manaCost ?? ''),
+  ...(part.colors ? { colors: part.colors } : {}), power: part.size?.power, toughness: part.size?.toughness,
+});
 
 /**
  * A Room on the battlefield has the name and mana cost of its unlocked doors only (709.5): with one

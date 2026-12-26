@@ -1,0 +1,283 @@
+[
+ {
+  "id": "R5-058",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "A discarded madness card goes to the graveyard instead of exile, and the madness cost is not taken from the pool",
+  "rule": "702.35a, 601.2h",
+  "why": "With the madness trigger waiting the board shows 'graveyard: Fiery Temper, Gamble' and 'You exile: empty'. The {R} floated for it is still there after Fiery Temper was cast and resolved ('floating mana: R 1'). Gamble's search is also offered as 'up to 1', though 701.23d makes the player find a card."
+ },
+ {
+  "id": "R5-059",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Yedora's return is offered though the card has left the graveyard",
+  "rule": "608.2d, 400.7",
+  "why": "The earthbend return resolved first and Lab Bear is on the battlefield as a new object; You is still asked 'return it to the battlefield face down…?' An impossible option may not be offered; the yes does nothing, without a line. Board and numbers are right."
+ },
+ {
+  "id": "R5-069",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Drakuseth is missing among the legal targets for the 3 damage",
+  "rule": "115.4, 115.3",
+  "why": "With Opp chosen for the 4, any other creature, player, planeswalker or battle is legal for the 3s. The second question offers only You, Bloodletter, Lab Dragon, Lab Bear. Its words 'target creatures, planeswalkers or battles' leave out players although You is offered. Life and deaths are right (32, then 18)."
+ },
+ {
+  "id": "R5-079",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The two Bog triggers read the same in the ordering question",
+  "rule": "603.3b",
+  "why": "One trigger already targets You, the other Opp, and the order matters; both entries read 'Bojuka Bog (trigger) — exile target graveyard'. Stack, exiles and the refusal are right."
+ },
+ {
+  "id": "R5-081",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "The second draw must be decided before the cards revealed for the first are shown",
+  "rule": "121.2, 614.11, 701.20a",
+  "why": "The first of the two draws is complete, Sol Ring and Lab Bear publicly revealed and put on the bottom, before the second draw is considered. The second question tells only 'drawn or found so far: Forest'; the reveal line comes after the answer. The cards seen bear on draw, land or nonland."
+ },
+ {
+  "id": "R5-095",
+  "verdict": "expected_wrong",
+  "fault": "",
+  "rule": "117.5, 603.3, 605.3b",
+  "why": "The Treasure was used while You had priority, before the Bolt was announced, so Lannery's trigger is put on the stack before You can cast, and the Bolt goes above it. The expected order would need the Treasure to be used while paying for the Bolt (601.2g). Tokens, 34, 41 and Thopter 1/1 are right."
+ },
+ {
+  "id": "R5-112",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Elspeth keeps the planeswalker type Elspeth while she is no planeswalker",
+  "rule": "205.1a",
+  "why": "With Luxior the type line is 'Legendary Creature — Elspeth'. Losing the card type planeswalker takes its subtypes along, unless a type she still has uses them; creature does not. The rest is right."
+ },
+ {
+  "id": "R5-122",
+  "verdict": "right",
+  "fault": "",
+  "rule": "702.16e, 719.3b",
+  "why": "Board, life, choices and refusals are as due. The one complaint, a missing second line '2 damage from Skitterbeam Battalion is prevented', is not shown by the transcript: in all eight transcripts no note text is ever printed twice within an item, and R5-163 prints Nissa's extra mana note for one of three taps. The two Battalions' notes would be word for word the same, so this looks like the printer. To confirm: whether the app itself shows both."
+ },
+ {
+  "id": "R5-134",
+  "verdict": "right",
+  "fault": "",
+  "rule": "614.1a, 702.21a, 508.1d",
+  "why": "The automatic pass for a seat without a raised hand is the app's agreed way. All else is due: level 3 for {3}{G}, two counters, Toski 3/3 with ward {1}, You choose the attacked player, Dani can't pay and Swords is countered, Cara 37, one card drawn. Swords was cast in the damage step instead of declare attackers; every fact was still tested."
+ },
+ {
+  "id": "R5-150",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "One returned card is logged as two moves",
+  "rule": "610.3",
+  "why": "After the copy dies the log has 'Llanowar Elves: exile → hand' and also 'a card → hand', but Opp's hand gains one card only. No other return to hand in the eight transcripts has such a second line. Zones, copy, haste, shroud and mana are right."
+ },
+ {
+  "id": "R5-174",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "The delayed return takes a creature that left and came back",
+  "rule": "400.7, 603.7c",
+  "why": "The Closet exiled Lab Dragon and returned it as a new object; Ilharg's delayed ability must no longer find it. The log still says 'Lab Dragon: battlefield → hand' and it ends in hand instead of on the battlefield."
+ },
+ {
+  "id": "R5-185",
+  "verdict": "expected_wrong",
+  "fault": "",
+  "rule": "702.37b, 702.37e",
+  "why": "Checked against the card dump the batch sheets were made from: it gives Den Protector Megamorph {1}{G}, so taking {1}{G} of the four {G} follows that text, and the {3}{G} of the setup does not. Free face-down cast, Forest land only, one counter (3/2), two triggers with a target each are right."
+ },
+ {
+  "id": "R5-062",
+  "verdict": "right",
+  "fault": "",
+  "rule": "702.85a, 702.81a",
+  "why": "Order asked, Invocation reveals four and casts Bolt, no Invocation trigger for Bolt or the retrace cast, both cascades and the bottom of the library right."
+ },
+ {
+  "id": "R5-073",
+  "verdict": "right",
+  "fault": "",
+  "rule": "707.9a, 302.6",
+  "why": "Only the copy has the upkeep trigger, copy asked anew, +2 life, returned copy can't attack, +1/+1 on the others only, Opp 34."
+ },
+ {
+  "id": "R5-074",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.12, 701.15b",
+  "why": "Doubled tokens, loyalty 6, tapping the new Citizens allowed, target chosen only in the second trigger, attack without the goaded Bear refused, Opp 37."
+ },
+ {
+  "id": "R5-075",
+  "verdict": "right",
+  "fault": "",
+  "rule": "614.1a, 702.21a",
+  "why": "Two counters, ward counters the Bolt, 3 damage, 4 poison."
+ },
+ {
+  "id": "R5-076",
+  "verdict": "right",
+  "fault": "",
+  "rule": "614.1a, 120.6",
+  "why": "Spite 3 undoubled, Titania 8, Elf 2 finishing the Dragon, Dragon's 5 undoubled, Opp 32."
+ },
+ {
+  "id": "R5-077",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.2d, 113.7a",
+  "why": "Cost 0, two triggers, 2/2 then 1/1 Saprolings, second trigger resolves without the Hermit, 8 tokens, 41."
+ },
+ {
+  "id": "R5-091",
+  "verdict": "right",
+  "fault": "",
+  "rule": "614.1d, 608.2b",
+  "why": "Crystal enters tapped, discount only once it is out, division 1/1 kept, the Bear's share lost, Manglehorn 4/4."
+ },
+ {
+  "id": "R5-096",
+  "verdict": "right",
+  "fault": "",
+  "rule": "704.5f, 603.10a",
+  "why": "2 life paid as a cost, four triggers each with its target, fourth transforms, 3/3 flier, 42/37/37. The two identical '(Lab Bear)' entries in the ordering question both target Cara, so nothing is hidden that matters here."
+ },
+ {
+  "id": "R5-099",
+  "verdict": "right",
+  "fault": "",
+  "rule": "614.6, 603.7",
+  "why": "Lifelink 2, both die, only the Elves targetable, haste mana, exiled instead of dying. The Whip's delayed trigger is not put on the stack at the end step; it would do nothing, so no outcome or choice changes."
+ },
+ {
+  "id": "R5-102",
+  "verdict": "right",
+  "fault": "",
+  "rule": "118.7a, 702.176a",
+  "why": "2 life for the Phyrexian mana, flash cast for {U}{U}, noncreature with 4 counters, no legal Swords or attack, 3 counters after your own end step only."
+ },
+ {
+  "id": "R5-108",
+  "verdict": "right",
+  "fault": "",
+  "rule": "701.66a, 603.12",
+  "why": "No follow-up at three counters, Forest 8/8 untapped, Kyoshi untargetable for Opp, +8 life, returned tapped, follow-up at four, 7/7 trample, Opp 35."
+ },
+ {
+  "id": "R5-110",
+  "verdict": "right",
+  "fault": "",
+  "rule": "707.2, 603.6a",
+  "why": "Tracker resolves first, right copy choices, no draw for a Sol Ring entering, mana usable at once, Opp 37."
+ },
+ {
+  "id": "R5-111",
+  "verdict": "right",
+  "fault": "",
+  "rule": "508.1c, 608.2b, 506.4b",
+  "why": "Refused at Saryth power 3, allowed at 5, hexproof lost when tapped and back when untapped, Swords does nothing, Rhonas still deals 5."
+ },
+ {
+  "id": "R5-113",
+  "verdict": "right",
+  "fault": "",
+  "rule": "613.1d, 614.1a",
+  "why": "2 counters without Ozolith, 4/4, then 8/8, Opp 32; in Opp's upkeep a land creature without Elemental, still equipped."
+ },
+ {
+  "id": "R5-121",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.2, 702.34a",
+  "why": "Losing the last counter is no entering, land token draws nothing, flashback exiles, Opp 34, one card for the Elves."
+ },
+ {
+  "id": "R5-125",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.3, 702.85a",
+  "why": "Both cast during the resolution, cascades above both spells, each cascade right, only Etali deals damage, Opp 31."
+ },
+ {
+  "id": "R5-128",
+  "verdict": "right",
+  "fault": "",
+  "rule": "601.2f, 509.1h",
+  "why": "Cost {5} for five names, targets before the sacrifice, Bear dies, 3 cards, 43 life, blocked Dragon deals nothing."
+ },
+ {
+  "id": "R5-129",
+  "verdict": "right",
+  "fault": "",
+  "rule": "508.1d, 702.12b",
+  "why": "Attack without Toski refused, Toski survives deathtouch, one card, tapped Toski can't block, Sniper blocks the flier and both die."
+ },
+ {
+  "id": "R5-132",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.2d, 601.2c",
+  "why": "Life trigger twice, land play used, only Opp's creature targetable, one token not attacking, nobody dies."
+ },
+ {
+  "id": "R5-146",
+  "verdict": "right",
+  "fault": "",
+  "rule": "119.4, 608.2h, 510.1a",
+  "why": "Joint attack refused, Opp to 1, no combat damage, Swords on Terror not payable, 46, 6 damage by last known power, Opp loses."
+ },
+ {
+  "id": "R5-158",
+  "verdict": "right",
+  "fault": "",
+  "rule": "608.2b, 603.4",
+  "why": "Returns as a noncreature enchantment, no party trigger, Swords without a target, hexproof chosen on resolution for the Bear only, one card."
+ },
+ {
+  "id": "R5-163",
+  "verdict": "right",
+  "fault": "",
+  "rule": "605.4a, 608.2h",
+  "why": "Two mana per Forest, 3/3 then 4/4, last known power 1, Opp 36, still untapped, {G}{G} afterwards."
+ },
+ {
+  "id": "R5-175",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.10a, 122.2",
+  "why": "Counters copied to The Ozolith, Forest back tapped, Toph's power follows, Mite's trigger first, no counters moved once The Ozolith is gone."
+ },
+ {
+  "id": "R5-181",
+  "verdict": "right",
+  "fault": "",
+  "rule": "601.2f, 603.3",
+  "why": "Copter for {1}, no legal Swords target before the trigger resolves, 3/3 attacker with haste, Opp 37, no creature on Opp's turn."
+ },
+ {
+  "id": "R5-183",
+  "verdict": "right",
+  "fault": "",
+  "rule": "707.10f, 608.2g",
+  "why": "Copy resolves first as a token, Elves cast in the resolution so no draw, X is 1, Mountain tapped, land play still open, no Clue, Opp 37."
+ },
+ {
+  "id": "R5-189",
+  "verdict": "right",
+  "fault": "",
+  "rule": "702.85a, 603.6a",
+  "why": "Only cascade triggers, Ascendancy cast free and in play first, card drawn, haste attack, Opp 35."
+ },
+ {
+  "id": "R5-193",
+  "verdict": "right",
+  "fault": "",
+  "rule": "508.4, 704.5g, 120.6",
+  "why": "Sephara attacks Opp without a choice, Kaalia survives by indestructible, 33/47, then 54, and Kaalia dies at once with 5 damage marked."
+ }
+]

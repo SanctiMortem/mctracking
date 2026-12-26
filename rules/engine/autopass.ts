@@ -122,6 +122,8 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
   if (!me || me.lost) return false;
   const bOf = (iid: string) => { const c = table.cards[iid]; return c ? behaviourOf(c.copyOf ?? c.defId) : null; };
   const mine = table.players.flatMap((p) => p.zones.battlefield).filter((i) => table.cards[i]?.controller === seat && !table.cards[i].faceDown);
+  let charsMemo: ReturnType<typeof charsFor> | null = null;
+  const chars = () => (charsMemo ??= charsFor(view, behaviourOf));
   let bound: number | null = null;
   const mana = () => {
     if (bound !== null) return bound;
@@ -132,7 +134,7 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
       let most = 0;
       for (const a of abilitiesOf(bOf(i), c.faceIndex)) if (a.kind === 'activated' && a.isManaAbility) for (const e of a.effects) if (e.kind === 'add_mana') most = Math.max(most, typeof e.amount === 'number' ? e.amount : e.amount !== undefined ? 9 : e.choice ? 1 : Math.max(1, e.produces.reduce((n, p) => n + (p.match(/\{/g)?.length ?? 0), 0)));
       // (A land whose mana is given by something else, "lands you control have …".)
-      bound += most || (/\bLand\b/.test(table.defs[c.defId]?.typeLine ?? '') ? 1 : 0);
+      bound += most || (/\bLand\b/.test(chars()(i)?.typeLine ?? '') ? 1 : 0);
     }
     return bound;
   };
@@ -152,8 +154,6 @@ export function canRespond(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
   for (const p of table.players) for (const iid of p.zones.exile) if (table.cards[iid] && (mayPlayNow(view, behaviourOf).some((m) => m.seat === seat && m.iids.includes(iid)) || !!exiledWithGrant(view, behaviourOf, seat, iid)) && quick(iid)) return true;
   const top = me.zones.library[0];
   if (top && table.cards[top] && mayPlayFrom(view, behaviourOf, seat, top, 'cast') && quick(top)) return true;
-  let charsMemo: ReturnType<typeof charsFor> | null = null;
-  const chars = () => (charsMemo ??= charsFor(view, behaviourOf));
   for (const iid of mine) {
     const c = table.cards[iid];
     for (const a of abilitiesOf(bOf(iid), c.faceIndex)) {

@@ -283,7 +283,7 @@ describe('"for each colour, put a +1/+1 counter on a Dragon you control of that 
     const g = start(['White Wyrm', 'Blue Wyrm', 'Black Wyrm', 'Red Wyrm', 'Green Wyrm']);
     settle(g);
     for (const n of ['White Wyrm', 'Blue Wyrm', 'Black Wyrm', 'Red Wyrm', 'Green Wyrm']) expect(g.t.cards[g.field(n)[0]].counters['+1/+1']).toBe(1);
-    expect(g.t.players[1].lost).toBe('card_effect');
+    expect(g.t.players[1].lost).toBe('other_won');
   });
 
   it('a five-coloured Dragon can take several of the counters, but then fewer than five Dragons got one: no win', () => {

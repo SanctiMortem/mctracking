@@ -1,0 +1,153 @@
+[
+ {
+  "id": "R5-057",
+  "verdict": "right",
+  "words": "The discover question names only Dragonhawk, not the Mountain exiled before it (the cascade question does list all cards). 'You may play … until their next end step' mixes you and their. The target question says 'among 3 targets' although one or two are allowed."
+ },
+ {
+  "id": "R5-058",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Discarded madness card lies in the graveyard, and its madness cost is not taken from the mana pool",
+  "rule": "702.35a, 118.3a, 601.2h",
+  "why": "While the madness trigger waits the board shows 'graveyard: Fiery Temper, Gamble' and 'You exile: empty'; the card must be in exile. After {R} was floated and the pay question answered yes, Fiery Temper was cast and 'floating mana: {\"0\":{\"R\":1}}' was still there after it resolved: the cost was never paid. Log line 'Fiery Temper: graveyard → graveyard' follows from the wrong zone. Also, Gamble's search was offered as 'up to 1', though a search for just a card must find one (701.23d).",
+  "words": "stack line. The madness question says it costs {R} but not that the player has to tap for it"
+ },
+ {
+  "id": "R5-059",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Yedora's return is offered when the card has already left the graveyard",
+  "rule": "608.2d, 400.7",
+  "why": "Lab Bear is on the battlefield face up when You is asked 'Yedora, Grave Gardener (Lab Bear) — return it to the battlefield face down, then it becomes a Forest land?'. Yes can't be done, so it may not be offered; after the yes nothing happens and no line says why. The board itself is right in every step.",
+  "words": "'Face-down land 1 died' never says in the log that the card shown was Lab Bear (708.9); it can only be seen in the graveyard"
+ },
+ {
+  "id": "R5-060",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-061",
+  "verdict": "right",
+  "words": "No line says that an additional combat phase follows; it just begins."
+ },
+ {
+  "id": "R5-062",
+  "verdict": "right",
+  "words": "stack line (also 'Throes of Chaos: graveyard → graveyard' after the retrace cast)"
+ },
+ {
+  "id": "R5-063",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-064",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-065",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-066",
+  "verdict": "right",
+  "words": "No line says that one more land may be played this turn after Hearthhull's ability."
+ },
+ {
+  "id": "R5-067",
+  "verdict": "right",
+  "words": "No line says that no counter was put on anything because Sulu is gone."
+ },
+ {
+  "id": "R5-068",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-069",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Drakuseth itself is not offered as a target for the 3 damage",
+  "rule": "115.4, 115.3",
+  "why": "The second target question offers 'You, Bloodletter of Aclazotz, Lab Dragon, Lab Bear 0-2'. The other targets only have to differ from the one picked for the 4 damage (Opp), so Drakuseth is legal too. The question's words, 'other target creatures, planeswalkers or battles', are also false: players are legal, and You is in its own list. All damage, life and deaths are right."
+ },
+ {
+  "id": "R5-070",
+  "verdict": "right",
+  "words": "The 4 copies are logged as two lines of 2 tokens, though they enter together."
+ },
+ {
+  "id": "R5-071",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-072",
+  "verdict": "right",
+  "words": "The note that the ability costs {0} shows for the first Mutagen only. The cost of Mutagen Man is printed as {X}{G}{G} without the value of X until it resolves."
+ },
+ {
+  "id": "R5-073",
+  "verdict": "right",
+  "words": "The note asks the players to play with the top card revealed by hand, while the log says 'Playing with the top card revealed'; Courser is a helper card and this part was not tested."
+ },
+ {
+  "id": "R5-074",
+  "verdict": "right",
+  "words": "'target creature that player controls' does not say which player."
+ },
+ {
+  "id": "R5-075",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-076",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-077",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-078",
+  "verdict": "right",
+  "words": "'Forest: battlefield → graveyard' gives no reason: nothing says it became a 0/0 creature and died. Its return isn't logged as tapped either."
+ },
+ {
+  "id": "R5-079",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The two Bog triggers can't be told apart in the ordering question",
+  "rule": "603.3b",
+  "why": "After choosing You for '1 of 2' and Opp for '2 of 2', You must order 'Bojuka Bog (trigger) — exile target graveyard | Bojuka Bog (trigger) — exile target graveyard'. Neither entry names its target, though the order matters here; the targets show only once both are on the stack. The board and the stack are right."
+ },
+ {
+  "id": "R5-080",
+  "verdict": "right",
+  "words": "stack line. 'Simic Growth Chamber: battlefield → hand' does not say that it is the Sakashima's Protege card."
+ },
+ {
+  "id": "R5-081",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "The second draw is decided before the cards revealed for the first are shown",
+  "rule": "121.2, 701.20a",
+  "why": "For Divination's second draw You is told only 'drawn or found so far: Forest'. 'Revealed Sol Ring, Lab Bear, Forest' is logged after that answer. The first draw is finished before the second one, so all players have seen Sol Ring and Lab Bear go to the bottom, which bears on whether to replace the second draw and with which kind. Hand and library end right.",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-082",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-083",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-084",
+  "verdict": "right",
+  "words": "stack line"
+ }
+]

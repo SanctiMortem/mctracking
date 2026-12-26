@@ -6,7 +6,7 @@
  */
 import { apply } from '@/game/core';
 import { logTextFor } from '@/game/logText';
-import type { CardDef, SeatId, TableEvent, ZoneId } from '@/game/types';
+import type { CardDef, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import { fixedRolls } from '@/game/actions';
 import { altCosts } from '../../engine/altCosts';
 import { optionalCosts, optionalExtras, spellCost, spellPart, type OptionalCost } from '../../engine/costs';
@@ -26,6 +26,9 @@ const BASICS = [basic('Plains', 'W'), basic('Island', 'U'), basic('Swamp', 'B'),
  */
 export type Say = boolean | number | string | string[] | RegExp | { modes: number[] } | { top?: string[]; away?: string[] } | { divide: number[] } | { raw: Answer } | ((q: Question, s: Stage) => Answer);
 export interface Rule { seat?: SeatId; when: RegExp | string; say: Say; /** Used once unless `always`. */ always?: boolean; used?: number }
+
+/** Told every step of every stage (rules/scripts/invariants/corpus.ts); nothing is there when a round is played by hand. */
+export const stageWatch: { step?: (s: Stage, before: TableState, a: RulesAction, events: TableEvent[], after: TableState) => void } = {};
 
 export class Stage extends Scene {
   lines: string[] = [];
@@ -52,7 +55,9 @@ export class Stage extends Scene {
     try { r = rulesStep(this.t, a, this.behaviourOf, (this as unknown as { rng?: () => number }).rng ?? fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashed = `${label}: ${(err as Error).message}`; this.say_(`! CRASH ${this.crashed}`); return false; }
     this.say_(`> ${'seat' in a ? `${this.t.players[a.seat]?.name}: ` : ''}${label}`);
     if (r.error) { this.errors.push(`${label}: ${r.error}`); this.say_(`  REFUSED: ${r.error}`); return false; }
+    const before = this.t;
     for (const e of r.events) { this.log(e); }
+    stageWatch.step?.(this, before, a, r.events, this.t);
     const s = this.snap;
     for (const n of s?.recent ?? []) if (!this.notes.includes(n)) { this.notes.push(n); this.say_(`  note: ${n}`); }
     if (s?.stuck) { this.errors.push(`STUCK on ${s.stuck.what}`); this.say_(`! STUCK on ${s.stuck.what}`); }
@@ -100,6 +105,7 @@ export class Stage extends Scene {
     if (!q || !p) { this.asked = ''; return; }
     const line = `  ? ${this.t.players[p.seat].name} is asked (${q.kind}): ${q.text}${this.choices(q)}`;
     if (line !== this.asked) this.say_(line);
+    if (line !== this.asked && q.revealed?.length) this.say_(`    (their phone also says: revealed so far: ${q.revealed.join(', ')})`);
     if (line !== this.asked && q.milled?.length) this.say_(`    (their phone also says: milled so far: ${q.milled.join(', ')})`);
     if (line !== this.asked && q.others?.length) this.say_(`    (their phone also says: already answered: ${q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || 'none' : o.yes ? 'yes' : 'no'}`).join('; ')})`);
     if (line !== this.asked && q.drawn?.length) this.say_(`    (their phone also says: drawn or found so far: ${q.drawn.join(', ')})`);

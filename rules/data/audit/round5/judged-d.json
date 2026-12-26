@@ -1,0 +1,134 @@
+[
+ {
+  "id": "R5-085",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-086",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-087",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-088",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-089",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-090",
+  "verdict": "right",
+  "words": "stack line. The note that a stun counter comes off instead of untapping appears the first time only; the untap step and the second Beast show just \"−1 stun on Baloth Prime\"."
+ },
+ {
+  "id": "R5-091",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-092",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-093",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-094",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-095",
+  "verdict": "expected_wrong",
+  "rule": "117.5, 603.3, 605.3b",
+  "why": "I expected Lannery's trigger above Lightning Bolt. The Treasure was tapped as a separate step before the Bolt was cast (\"activates Treasure\", then \"casts Lightning Bolt (taps nothing)\"), so the trigger goes on the stack before You get priority to cast, and the Bolt goes above it. My order holds only when the Treasure is tapped while paying for the spell (601.2g). Everything else came out as expected: four tokens, Lannery 3/2, Opp 34, You 41, Thopter 1/1.",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-096",
+  "verdict": "right",
+  "words": "stack line. The question that orders the four death triggers does not say which opponent each one already targets, and has two identical entries \"(Lab Bear)\". The emblem is named after the front face, though the back face gives it."
+ },
+ {
+  "id": "R5-097",
+  "verdict": "right",
+  "words": "No line says that Rielle became a blue artifact when Unctus' ability resolved; only the card shows it."
+ },
+ {
+  "id": "R5-098",
+  "verdict": "right",
+  "words": "\"Milled 4 cards (You)\" does not name the cards. No line says that a Bolt dealt 3 damage to Lumra; the log only has \"Lightning Bolt → graveyard\"."
+ },
+ {
+  "id": "R5-099",
+  "verdict": "right",
+  "words": "The Whip's delayed exile never goes on the stack at the end step once the Elves are gone; by 603.7c it would trigger and do nothing, so nothing in the game changes. Mutavault's type line reads \"Land Creature\" with no sign of its creature types, and no line announces the animation."
+ },
+ {
+  "id": "R5-100",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-101",
+  "verdict": "right",
+  "words": "The Sword's target question says \"exile up to one target creature (for Lab Bear)\" without saying it must be a creature you own; the choices are right. The second +3/+3 of Craterhoof has no note, the first had one."
+ },
+ {
+  "id": "R5-102",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-103",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-104",
+  "verdict": "right",
+  "words": "\"choose X for {X}{R}\" gives no highest payable X."
+ },
+ {
+  "id": "R5-105",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-106",
+  "verdict": "right",
+  "words": "\"enters as a copy of which permanent?\" where only creatures may be chosen."
+ },
+ {
+  "id": "R5-107",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-108",
+  "verdict": "right",
+  "words": "The follow-up trigger reads \"if 4 is at least 4, put a +1/+1 counter on target creature you control, then it gains trample (for Forest)\"."
+ },
+ {
+  "id": "R5-109",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-110",
+  "verdict": "right",
+  "words": "\"Tapped Sol Ring\" is logged for the Mirrormade copy while Opp also has a Sol Ring, and the card is still shown as Mirrormade."
+ },
+ {
+  "id": "R5-111",
+  "verdict": "right",
+  "words": "The refusal reads \"Rhonas the Indomitable can't attack (Rhonas the Indomitable)\" and does not say that a creature with power 4 or greater is missing."
+ },
+ {
+  "id": "R5-112",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "a planeswalker that stops being one keeps its planeswalker type",
+  "rule": "205.1a",
+  "why": "With Luxior attached the transcript shows Elspeth as \"Legendary Creature — Elspeth\". Elspeth is a planeswalker type, and once the planeswalker card type is removed it goes too, as no card type she still has uses it: due is a legendary creature with no subtypes. All numbers, legal targets, loyalty use and Rancor's return are right."
+ }
+]

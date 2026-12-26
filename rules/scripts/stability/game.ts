@@ -15,7 +15,7 @@ import { aiStep, faults, waitingOn } from '@/rules/ai/driver';
 import { AiPlayer } from '@/rules/ai/player';
 import { rngOf, type Opponent } from '@/rules/ai/types';
 import { BUDGET, workDone } from '@/rules/engine/budget';
-import { rulesStep, snapshotOf } from '@/rules/engine/live';
+import { rulesStep, snapshotOf, type RulesAction } from '@/rules/engine/live';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { LeakCheck } from './leaks';
 
@@ -35,7 +35,7 @@ export interface GameResult {
   end: 'win' | 'turn_limit' | 'stall' | 'engine_stuck' | 'exception' | 'step_limit';
   turns: number;
   steps: number;
-  problems: { kind: 'stall' | 'engine_stuck' | 'exception' | 'refused' | 'leak' | 'random' | 'step_limit' | 'window'; at: number; turn: number; what: string }[];
+  problems: { kind: 'stall' | 'engine_stuck' | 'exception' | 'refused' | 'leak' | 'random' | 'step_limit' | 'window' | 'invariant'; at: number; turn: number; what: string }[];
   /** The table after each step, in a few characters. */
   chain: string[];
   /** Everything there was to know about the table at the end. */
@@ -44,7 +44,7 @@ export interface GameResult {
   maxPermanents: number;
 }
 
-export interface GameOptions { seed: number; maxTurns: number; maxSteps?: number; /** Check what every seat is sent. */ leaks?: boolean; trace?: (line: string) => void; /** Told every step: the table before it, its events, the table after, its number. */ onStep?: (before: TableState, events: TableEvent[], after: TableState, at: number) => void }
+export interface GameOptions { seed: number; maxTurns: number; maxSteps?: number; /** Check what every seat is sent. */ leaks?: boolean; trace?: (line: string) => void; /** Told every step: the table before it, its events, the table after, its number. */ onStep?: (before: TableState, events: TableEvent[], after: TableState, at: number, action: RulesAction | null) => void }
 
 /** Milliseconds of work: the smaller of clock and processor time (another program holding the machine, or V8's own helpers, is not the engine's doing). */
 function stopwatch(): () => number {
@@ -76,12 +76,12 @@ export function playGame(decks: TableDeck[], names: string[], behaviourOf: Behav
   const leaks = o.leaks ? new LeakCheck(t) : null;
   let window = 0, windowKey = '';
   /** `apply`, each step's tables kept while every seat's view of them is checked. */
-  const put = (events: TableEvent[]) => {
+  const put = (events: TableEvent[], action: RulesAction | null) => {
     const before = t;
     const mids = new Map<TableEvent, TableState>();
     for (const e of events) { t = apply(t, e); mids.set(e, t); }
     if (leaks) for (const l of leaks.withApply((_, e) => mids.get(e)!).step(before, events, t)) problem('leak', `${l}${process.env.EVENTS ? ` ${JSON.stringify(events.filter((e) => e.type !== 'rules')).slice(0, 1500)}` : ''}`);
-    o.onStep?.(before, events, t, out.steps);
+    o.onStep?.(before, events, t, out.steps, action);
     out.chain.push(fingerprint(t));
   };
   try {
@@ -93,7 +93,7 @@ export function playGame(decks: TableDeck[], names: string[], behaviourOf: Behav
       if (t.phase === 'playing' && !t.rules) {
         const r = rulesStep(t, { kind: 'start', flow: 'auto' }, behaviourOf, rng);
         if (r.error) { out.end = 'exception'; problem('exception', `start refused: ${r.error}`); break; }
-        put(r.events);
+        put(r.events, { kind: 'start', flow: 'auto' });
         continue;
       }
       const s = snapshotOf(t);
@@ -112,7 +112,7 @@ export function playGame(decks: TableDeck[], names: string[], behaviourOf: Behav
       if (!step) { out.end = 'stall'; problem('stall', `seat ${seat} had no accepted move in ${t.step} (${s?.pending ? `asked: ${s.pending.text}` : `priority ${s?.stack.priority}`})`); break; }
       for (const r of step.refusals) problem('refused', `seat ${seat} (${names[seat]}) in ${t.step}: ${JSON.stringify(r.action).slice(0, 200)}${'iid' in r.action ? ` = ${t.defs[t.cards[(r.action as { iid: string }).iid]?.defId]?.name}` : ''}: ${r.error}${s?.pending ? ` [asked: ${s.pending.text.slice(0, 160)}]` : ''}`);
       o.trace?.(`${out.steps} T${t.turn} ${t.step ?? '-'} seat ${seat}: ${step.action?.kind ?? 'events'} — ${step.why}${step.text ? ` [${step.text}]` : ''} | ${field.length} permanents | ${Math.round(deciding)}+${Math.round(ms - deciding)} ms`);
-      put(step.events);
+      put(step.events, step.action);
       const key = `${t.turn}|${t.step}|${t.phase}`;
       window = key === windowKey ? window + 1 : 0;
       windowKey = key;

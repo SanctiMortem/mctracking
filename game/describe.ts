@@ -56,7 +56,7 @@ const STEP_NAMES: Record<Step, string> = {
 };
 const LOSS_NAMES: Record<LossReason, string> = {
   life: '0 or less life', poison: '10 poison counters', commander_damage: '21 commander damage',
-  empty_library: 'drew from an empty library', conceded: 'conceded', card_effect: 'a card says so',
+  empty_library: 'drew from an empty library', conceded: 'conceded', card_effect: 'a card says so', other_won: 'another player won it',
 };
 
 /** " (Ana)": whose it was, at a table with more than one player (the line's actor may be someone else). */
@@ -74,13 +74,20 @@ const isCreature = (state: TableState, iid: string) => {
   return !!c && (c.faceDown || /\bCreature\b/.test(def?.faces?.[c.faceIndex ?? 0]?.typeLine ?? def?.typeLine ?? ''));
 };
 
+/** A spell's card, which the table keeps in the zone it was cast from until it leaves the stack. */
+const onStack = (t: TableState, iid: string) => !!(t.rules as { overlay?: { spells?: string[] } } | undefined)?.overlay?.spells?.includes(iid);
+
 /** `was`: where a moved card really was, when `before` is one seat's view (a card in another hand isn't found there). The zone it leaves is public. */
 export function describe(before: TableState, event: TableEvent, was?: { zone: ZoneId; seat: number } | null): string {
   switch (event.type) {
     case 'shuffle':
       return 'Shuffled the library';
-    case 'draw':
-      return `${event.count === 1 ? 'Drew a card' : `Drew ${plural(event.count, 'card')}`}${whose(before, event.seat)}`;
+    case 'draw': {
+      // 121.4: only what the library held is drawn; the rest of the draw is a try that failed.
+      const n = Math.min(event.count, before.players[event.seat]?.zones.library.length ?? event.count);
+      if (n < 1) return `Couldn't draw: the library is empty${whose(before, event.seat)}`;
+      return `${n === 1 ? 'Drew a card' : `Drew ${plural(n, 'card')}`}${whose(before, event.seat)}${n < event.count ? ', and the library is empty' : ''}`;
+    }
     case 'mill':
       // 701.17b: as many as the library held.
       return `Milled ${plural(Math.min(event.count, before.players[event.seat]?.zones.library.length ?? event.count), 'card')}${whose(before, event.seat)}`;
@@ -108,18 +115,23 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       // 800.4a: a player left the game and their cards with them (nothing is put into a library).
       if (event.leftGame) return from === 'hand' ? `${plural(event.iids.length, 'card')} in hand left the game` : `${what} left the game`;
       if (event.to === 'library') {
+        if (event.shuffled) return `Shuffled ${what} into the library`;
         const where = event.where === 'bottom' ? 'bottom' : 'top';
         if (event.random) return `Put ${names(before, [...event.iids].sort((a, b) => cardName(before, a).localeCompare(cardName(before, b))))} on the ${where} of the library in a random order`;
         if (event.under && where === 'top') return `Put ${what} into the library, ${event.under} card${event.under === 1 ? '' : 's'} below the top`;
         return `Put ${what} on the ${where} of the library`;
       }
+      const offStack = event.resolved || (event.iids.length > 0 && event.iids.every((i) => onStack(before, i)));
       if (event.to === 'graveyard' && event.iids.length) {
         const left = was ?? locate(before, event.iids[0]);
         // 701.9a: from a hand it is a discard, but not a spell leaving the stack (its card waits in the hand).
-        if (left?.zone === 'hand' && !event.resolved) return `Discarded ${what}${whose(before, left.seat)}`;
+        if (left?.zone === 'hand' && !offStack) return `Discarded ${what}${whose(before, left.seat)}`;
         if (from === 'battlefield' && event.sacrifice) return `${what} ${event.iids.length > 1 ? 'were' : 'was'} sacrificed`;
         if (from === 'battlefield' && event.iids.every((i) => isCreature(before, i))) return `${what} died`;
       }
+      if (event.discarded) return `Discarded ${what}${whose(before, (was ?? locate(before, event.iids[0]))?.seat ?? event.seat)} → ${ZONE_NAMES[event.to]}`;
+      // 608.2n, 701.5a: a spell leaving the stack; the table kept its card where it was cast from.
+      if (offStack) return `${what}: stack → ${ZONE_NAMES[event.to]}`;
       if (from) return `${what}: ${ZONE_NAMES[from]} → ${ZONE_NAMES[event.to]}`;
       return `${what} → ${ZONE_NAMES[event.to]}`;
     }
@@ -176,7 +188,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       return `Revealed ${names(before, event.iids, true)}`;
     case 'become_copy':
       return event.of === null
-        ? `${cardName(before, event.iid)} is no longer a copy`
+        ? `${before.defs[before.cards[event.iid]?.defId ?? '']?.name ?? cardName(before, event.iid)} is no longer a copy` // its own name again (707.2)
         : `${cardName(before, event.iid)} became a copy of ${before.defs[event.of]?.name ?? 'a card'}`;
     case 'search_library': {
       if (!event.found.length) return 'Searched their library and found nothing';

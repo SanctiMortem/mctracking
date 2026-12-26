@@ -22,9 +22,21 @@ Settling rules, fixed in rounds 1 and 2 and applied to every round alike:
 | 2 | 20261227 | 40728ee3 (round 1 repairs) | 220 | 194 | 22 | 4 | 0 | **10.2%** (7.9% before the late finds) |
 | 3 | 20261228 | 4d3ae7dd (round 2 repairs) | 220 | 185 | 25 | 10 | 0 | **11.9%** |
 | 4 | 20261229 | c3e976a4 (round 3 repairs) | 220 | 196 | 21 | 3 | 0 | **9.7%** (8.3% before the late finds) |
+| 5 | 20261230 | d32f6674 (general checks, and what they found repaired) | 220 | 196 | 21 | 3 | 0 | **9.7%** |
 
 **The gate is not passed.** It asks for two rounds in a row under 2%; no round came under 9%. After round 1 the rate stands at about one interaction in
-ten: 10.2, 11.9 and 9.7% are the same number as far as 220 samples can tell (the margin is about 4 points either way). See "Where it is stuck".
+ten: 10.2, 11.9, 9.7 and 9.7% are the same number as far as 220 samples can tell (the margin is about 4 points either way). See "Where it is stuck".
+
+From round 5 on the rate is read in two parts, and the 2% is asked of the first: **wrong results** (a wrong board or outcome, or a choice taken away) and
+**misleading text only**. The earlier rounds by the same split:
+
+| Round | Wrong results | Misleading text only |
+|---|---|---|
+| 1 | 31 of 218, 14.2% | 10, 4.6% |
+| 2 | 15 of 216, 6.9% | 7, 3.2% |
+| 3 | 16 of 210, 7.6% | 9, 4.3% |
+| 4 | 8 of 217, 3.7% | 13, 6.0% |
+| 5 | **13 of 217, 6.0%** (3.5 to 10.0%) | **8, 3.7%** (1.9 to 7.1%) |
 
 
 The late finds. A second auditor in round 3 noticed that after a trigger's target was chosen, priority went to the player who chose it instead of the
@@ -163,6 +175,45 @@ Disagreements: 1 of 68 that wasn't a replay: R4-058 (right → wrong, the same l
 right. R4-092: the first auditor's expectation was wrong and the engine right. The lead moved R4-102, 185 and 215 to wrong (the search above).
 By hand: R4-012, 018 (probes with a short payment or without a permission, let through with a note), R4-130.
 
+## Round 5
+
+Sample: 220 items, seed 20261230 (8 first auditors, 73 second opinions: every wrong and a random fifth of the right). Played on the engine with the general checks of
+`docs/ENGINE_INVARIANTS.md` and everything they had found repaired. 196 right, 21 wrong, 3 by hand (R5-008, 020, 025).
+
+| Id | Kind | Rule | Fault | Repair |
+|---|---|---|---|---|
+| R5-017 | result | 608.2b, 115.7 | A spell whose target no longer fitted its words resolved all the same | judged by its words again as the spell resolves |
+| R5-023 | text | 701.24a | The log put a card on top of the library that was shuffled into it | "Shuffled … into the library" |
+| R5-034 | text | 608.2c | "One creature card and one land card" told as "up to two" | says one of each |
+| R5-035 | choice | 106.1b, 608.2d | The color of mana added by a trigger was never asked | asked as it is added; any split among three colors or more in one question |
+| R5-037 | text | 115.7a | "Change the target" told as "choose new targets" | says what it does |
+| R5-042 | text | 608.2h | "Cards you discarded this turn" told as the number of times | "the number of cards you discarded this turn" |
+| R5-057 | choice | 701.57a, 608.2c | The question of discover didn't name the cards exiled on the way | names them, as cascade does |
+| R5-058 | result | 702.35a | A discarded card with madness went to the graveyard, and its cost was not taken | exiled, cast from there for its cost, else to the graveyard |
+| R5-059 | choice | 608.2d | A return was offered of a card that was no longer there | not asked; a note says why |
+| R5-069 | choice | 115.3 | "Other targets" left out the source of the ability | the source is among them |
+| R5-079 | text | 603.3b | Two triggers with different targets read the same in the ordering question | each says its target |
+| R5-081 | choice | 608.2c, 121.2 | The second draw was asked about before the cards revealed for the first were shown | the question says what was revealed so far |
+| R5-112 | result | 205.1a | A permanent that stopped being a planeswalker kept its planeswalker type | subtypes go with their card type |
+| R5-150 | text | 400.7 | One card that came back was logged twice | a return with nothing to return is not set up |
+| R5-169 | text | 115.7a | "Change the target" told as "choose new targets" | as R5-037 |
+| R5-174 | result | 400.7, 603.7c | A delayed trigger took a creature that had left and come back | the ability knows what left while it waited |
+| R5-198 | choice | 115.3 | "Other targets" left out the source of the ability | as R5-069 |
+| R5-205 | choice | 101.4b | A player chose without seeing what the ones before kept with no choice | everybody is told what the ones before keep, forced or not |
+| R5-206 | choice | 701.23a | The kind of card was asked before the library was seen | one search for either kind, placed by what is found |
+| R5-212 | choice | 701.59b | A number was accepted that the graveyard could not pay | no more than the graveyard adds up to |
+| R5-216 | text | 104.2b | A win was told as a loss, under another rule | "another player won it", 104.2b |
+
+Tests: `auditR5.test.ts` plays each fault's own scene. On the measured engine's transcripts all of them fail.
+
+Second opinions overturned 12 first verdicts. Settled by the lead: R5-043 right (a delayed trigger with nothing left to do is left out on purpose; counted wrong, it
+and R5-099 would add 2), R5-057 wrong, R5-164 right, R5-169 wrong as R5-037.
+Two things to know: the second auditor of batch h could see the first one's expectations, so those 9 weren't blind. And batches a and b, with part of c to e, were
+played with a slip of this work's own in the engine (one question could stop a resolution); it changed none of their verdicts, was found by the suite, and is
+repaired.
+Counted apart: a spell that had resolved was logged as leaving the hand ("hand → graveyard") in 81 of the 220 transcripts. No auditor of any round counted it. It says
+"stack → graveyard" now.
+
 ## Where it is stuck, and why
 
 - **Every round finds new causes.** The 21 faults of round 4 have 14 causes, the 25 of round 3 have 18, and none is a repair of an earlier round that failed.
@@ -172,12 +223,16 @@ By hand: R4-012, 018 (probes with a short payment or without a permission, let t
   and "created"). 8 of 217 (3.7%) gave a wrong board or took a choice away from a player.
 - **By rate the weakest kinds** in round 4 were multiplayer (4 of 14) and the stack (5 of 24); zone changes (0 of 18) and abilities no game had reached before (0 of 16)
   came out clean. The groups are small.
-- **What would move it faster than a fifth round:** checks that hold for every game and need no auditor, run over the replay library and the simulated games: a
+- **What would move it faster than a fifth round** (written after round 4; done since, `docs/ENGINE_INVARIANTS.md`): checks that hold for every game and need no auditor, run over the replay library and the simulated games: a
   log line only for something that changed, a source's controller equal to its spell's, every reader of mana cost, colours and types going through the
   characteristics as they are now and never the printed card, every pair of simultaneous triggers of one player asked for or identical.
 
+**After round 5.** Those checks were built and what they found was repaired. The rate didn't move: 21 wrong
+again, and by the split above more of them wrong results than in round 4 (13 against 8, within chance). What is left is mostly the engine not asking, or not knowing, something the card says. The checks can't see that, and twenty random interactions in two hundred
+keep finding new ones. Reading the records of the 35 decks against their cards, clause by clause, is the next thing worth trying.
+
 ## What this audit can't tell
 
-- The last repairs have their own tests and the whole suite, but no fresh sample has been played against them: the rate after round 4's repairs is unknown.
+- The last repairs have their own tests and the whole suite, but no fresh sample has been played against them: the rate after round 5's repairs is unknown.
 - It is played through the live engine and the questions it sends, not on phones: how the sheets look and feel was not checked.
 - The auditors are models reading the same rules file; an error they share stays invisible. The two late finds show that some faults were overlooked at first.

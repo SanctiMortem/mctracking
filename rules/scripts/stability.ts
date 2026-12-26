@@ -1,7 +1,7 @@
 /**
  * The stability gate: plays seeded games between computers with every deck of the app (two seats and four) and fails
  * on any stall, stuck engine, exception, refused action of the computer, hidden information in what a seat is sent,
- * chance that isn't from the seed, or game that comes out differently when played again in another process.
+ * chance that isn't from the seed, anything the general checks find (docs/ENGINE_INVARIANTS.md), or game that comes out differently when played again in another process.
  *
  *   npx tsx rules/scripts/stability.ts                      # the gate: 300 games (200 with two seats, 100 with four), each twice
  *                                                           # and then every deck card through the coverage guard
@@ -11,6 +11,7 @@
  *
  * Flags: --two N, --four N, --seed N (7001: the first two-seat game; the four-seat ones start 1000 later), --turns2 40,
  * --turns4 30, --shards 2 (processes at a time), --out file.json, --once (no second playing),
+ * --deep 40 (the general checks that compare tables: one step in so many),
  * --no-census (without the coverage guard, which only the whole gate runs).
  * The exit code says whether it passed. What each game is checked for: rules/scripts/stability/game.ts and leaks.ts.
  *
@@ -29,7 +30,9 @@ import { buildCatalog, type CouncilRecords } from '../engine/catalog';
 import { appDecks, tableDeckOf } from './judge-sim/decks';
 import { bundle, runBundled } from './stability/bundle';
 import { DECISION_MS, ENGINE_MS } from './stability/budgets';
+import { theGames, type Game } from './stability/games';
 import { playGame, type GameResult, type StepTime } from './stability/game';
+import { CHECKS, Watch } from './invariants';
 
 const args = process.argv.slice(2);
 const opt = (k: string, d: string) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
@@ -39,26 +42,22 @@ const FOUR = Number(opt('four', quick ? '8' : '100'));
 const SEED = Number(opt('seed', '7001'));
 const SHARDS = Math.max(1, Math.min(3, Number(opt('shards', '2'))));
 const TURNS: Record<number, number> = { 2: Number(opt('turns2', '40')), 4: Number(opt('turns4', '30')) };
+/** Of the general checks that compare whole tables, one step in this many (they cost several steps each). */
+const DEEP = Number(opt('deep', '40'));
 const only = opt('decks', '').split(',').map((s) => s.trim()).filter(Boolean);
-
-interface Game { seats: 2 | 4; seed: number; decks: number[] }
-
-/** The games: the decks walked so that each plays as often as the others, against ones that change every round. */
-function theGames(decks: number): Game[] {
-  const two = Array.from({ length: TWO }, (_, g) => { const a = g % decks; return { seats: 2 as const, seed: SEED + g, decks: [a, (a + 1 + (Math.floor(g / decks) * 11 + 5) % Math.max(1, decks - 1)) % decks] }; });
-  const four = Array.from({ length: FOUR }, (_, g) => ({ seats: 4 as const, seed: SEED + 1000 + g, decks: [0, 1, 2, 3].map((k) => (g * 4 + k * (1 + Math.floor((g * 4) / decks))) % decks) }));
-  // Short and long ones mixed, so the processes end together.
-  return [...two, ...four].map((g, i) => ({ g, at: g.seats === 2 ? i / Math.max(1, TWO) : (i - TWO) / Math.max(1, FOUR) })).sort((a, b) => a.at - b.at).map((x) => x.g);
-}
 
 const listed = appDecks().filter((d) => !only.length || only.some((n) => d.name.toLowerCase() === n.toLowerCase() || d.commanders.some((c) => c.toLowerCase().includes(n.toLowerCase()))));
 if (!listed.length) throw new Error('No such deck');
-const games = theGames(listed.length);
+const games = theGames(listed.length, TWO, FOUR, SEED);
 
 function play(g: Game, leaks: boolean, trace?: (l: string) => void): GameResult {
   const decks = g.decks.map((i) => tableDeckOf(listed[i]));
   const catalog = buildCatalog(decks.map((s, seat) => ({ seat, defs: [...s.deck.commanders, ...s.deck.library.map((l) => l.def)] })), RECORDS as unknown as CouncilRecords);
-  return playGame(decks.map((d) => d.deck), decks.map((d) => d.deck.name), catalog.behaviourOf, { seed: g.seed, maxTurns: TURNS[g.seats], leaks, trace });
+  // What must hold after every step, whatever the cards (docs/ENGINE_INVARIANTS.md); the comparisons with a twin table one step in DEEP.
+  const watch = leaks ? new Watch(catalog.behaviourOf, CHECKS.filter((c) => !c.whole), DEEP) : null, broken: GameResult['problems'] = [];
+  const r = playGame(decks.map((d) => d.deck), decks.map((d) => d.deck.name), catalog.behaviourOf, { seed: g.seed, maxTurns: TURNS[g.seats], leaks, trace,
+    onStep: watch ? (before, events, after, at, action) => { for (const v of watch.step(before, action, events, after)) if (broken.length < 50) broken.push({ kind: 'invariant', at, turn: after.turn, what: `${v.check} · ${v.sort}: ${v.what}` }); } : undefined });
+  return { ...r, problems: [...r.problems, ...broken] };
 }
 
 type Row = GameResult & { key: string; pass: number };
@@ -122,7 +121,7 @@ async function main(): Promise<void> {
     if (at >= 0 || r.chain.length !== b.chain.length || r.final !== b.final) different.push(`${r.key} (${r.decks.join(' v ')}): ${at >= 0 ? `from step ${at}, turn ${r.times[at - 1]?.turn ?? '?'}` : 'only in the last table'}`);
   }
   const times: (StepTime & { key: string })[] = first.flatMap((r) => r.times.map((x, i) => { const y = again.get(r.key)?.times[i]; return { ...x, key: r.key, decide: Math.min(x.decide, y?.decide ?? x.decide), engine: Math.min(x.engine, y?.engine ?? x.engine) }; }));
-  const kinds = ['stall', 'window', 'engine_stuck', 'exception', 'refused', 'leak', 'random', 'step_limit'] as const;
+  const kinds = ['stall', 'window', 'engine_stuck', 'exception', 'refused', 'leak', 'random', 'step_limit', 'invariant'] as const;
   const count = (k: string) => first.reduce((n, r) => n + r.problems.filter((p) => p.kind === k).length, 0);
   const ended = (seats: number, e: string) => first.filter((r) => r.key.startsWith(`${seats}-`) && r.end === e).length;
   console.log(`\nSTABILITY: ${first.length} games${again.size ? ', each played twice' : ''}, ${Math.round((Date.now() - from) / 1000)} s; ${new Set(first.flatMap((r) => r.decks)).size} decks; ${first.reduce((n, r) => n + r.turns, 0)} turns, ${times.length} steps of the computer`);

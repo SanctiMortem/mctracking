@@ -1255,7 +1255,7 @@ function Stepper({ label, value, steps, onChange, big }: { label: string; value:
   );
 }
 
-const LOSS = ['life', 'poison', 'commander_damage', 'empty_library', 'conceded', 'card_effect'];
+const LOSS = ['life', 'poison', 'commander_damage', 'empty_library', 'conceded', 'card_effect', 'other_won'];
 const lossWords = (why: string) => (LOSS.includes(why) ? tw(`loss.${why}`) : why);
 
 /** What the engine left to the players, then what it changed by itself, one note at a time, whole; "See card" opens that card's own menu, where it is done. */

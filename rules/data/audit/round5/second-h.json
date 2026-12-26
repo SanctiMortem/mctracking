@@ -1,0 +1,84 @@
+[
+ {
+  "id": "R5-198",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Drakuseth is not offered as one of its own \"other\" targets, and the question says only creatures, planeswalkers or battles",
+  "rule": "115.3, 115.4, 601.2c",
+  "why": "The 4 damage is aimed at Dani; the second question then offers You, Opp, Cara, Dromoka, Beledros and Lab Dragon, but not Drakuseth, which the first question did offer. \"Other targets\" excludes only the target already chosen, not the source, so Drakuseth is legal. The question also reads \"up to 2 other target creatures, planeswalkers or battles\" while players are legal and offered. Both refusals, the damage, lifelink, the Pest and the life totals (42/30/35/36) are as due."
+ },
+ {
+  "id": "R5-205",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Cara chooses for Cataclysmic Gearhulk without being shown the choices of You and Opp",
+  "rule": "101.4, 101.4b",
+  "why": "Opp's question carries \"already answered: You: Bumi, Unleashed\"; Cara's \"keep an artifact\" question carries no such line, and nothing in the log says that You kept Bumi and Opp kept Lab Bear. A player knows the earlier players' choices when choosing. The Cub's extra {G}, the simultaneous sacrifices, the untap, the additional combat, Gearhulk's refusal and the life totals are as due."
+ },
+ {
+  "id": "R5-206",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "the search of Archdruid's Charm asks for land or creature before the library is seen",
+  "rule": "701.23a, 608.2c",
+  "why": "On resolution Opp must first answer \"search your library for a land card ... | search your library for a nonland creature card\" and is then shown Forests only. It is one search for a creature or land card: Opp looks at the whole library, finds either kind, and the found card decides where it goes. The rest is as due: Forest enters tapped, counter first and 7 damage, Opp's Llanowar Elves returns to hand, nobody draws."
+ },
+ {
+  "id": "R5-212",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "X=2 is accepted for collect evidence with only 1 mana value in the graveyard",
+  "rule": "701.59b, 608.2d",
+  "why": "The number question says the graveyard's cards \"add up to 1\" and still takes 2. Both payments are then refused and only \"none\" goes through, so the ability ends with no way back to the legal X=1. An impossible X can't be chosen. The X=1 run is as due: 33 life, reanimation and Llanowar Elves first, reflexive trigger, 1 deathtouch damage kills both creatures."
+ },
+ {
+  "id": "R5-216",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the win is told as a loss given to Opp by a card, and under the wrong rule",
+  "rule": "104.2b, 104.2a",
+  "why": "Log: \"Opp lost the game (a card says so)\"; note: \"You wins the game (104.2a)\". The card says that You win, which is 104.2b; no card says Opp loses, and 104.2a is the win when all opponents have left. The right player is named the winner, and the trigger order, the refusal of Swords, the Dragons offered per color and the five counters are as due. The table staying open is not counted."
+ },
+ {
+  "id": "R5-195",
+  "verdict": "right",
+  "fault": "",
+  "rule": "508.4, 614.1a, 903.10a, 603.3",
+  "why": "Only the stack line is off. Three tapped Treasures; Bloodletter tapped and attacking Opp; two losses of 4 (32) with 2 commander damage; Smaug's trigger resolves above the Bolt for one card and 1 life (39); Cara loses 6 (34)."
+ },
+ {
+  "id": "R5-196",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.10a, 608.2h, 715.4, 704.5s",
+  "why": "Karmic Justice stays silent for the creature Enduring Vitality, sees its own destruction and offers only Cara's permanents; Vitality is back as a plain enchantment; chapter IV deals 3+1 = 4 to each opponent; Bahamut is sacrificed only after the chapter has left the stack."
+ },
+ {
+  "id": "R5-201",
+  "verdict": "right",
+  "fault": "",
+  "rule": "701.14a, 702.12b, 704.5g, 704.5j, 701.23a",
+  "why": "The bounce and indestructible come first; the Hulk dies and your Kogla stays with 6 damage; 6+1 = 7 is refused and Kogla alone accepted; both Koglas stay; Opp may target Cara's Lab Dragon, which dies, and Opp's Kogla has 5 damage."
+ },
+ {
+  "id": "R5-209",
+  "verdict": "right",
+  "fault": "",
+  "rule": "608.2c, 305.4, 701.22a, 603.3",
+  "why": "The Temple enters tapped by choice, no card is drawn, the scry triggers afterwards and is shown only to You, Sol Ring goes to the bottom, and the Forest can still be played as the land for the turn. The reveal is logged only after the answer, but no other player had a choice to make in between."
+ },
+ {
+  "id": "R5-210",
+  "verdict": "right",
+  "fault": "",
+  "rule": "608.2d, 701.21a, 603.10a, 122.1d",
+  "why": "Only the stack line is off. Opp chooses between Slasher and Lab Bear, not the token; Slasher returns tapped with two stun counters and is not sacrificed again; in Opp's untap step the Bear untaps and Slasher loses one counter and stays tapped."
+ },
+ {
+  "id": "R5-220",
+  "verdict": "right",
+  "fault": "",
+  "rule": "614.1a, 702.2c, 702.19b, 611.3a",
+  "why": "Only the stack line is off. Opp's 3 life resolves first (43); only Birds of Paradise is offered to the flying mode; Vorinclex gets two counters (8/8) and untaps; the tapped Bow still gives deathtouch, so 1 is lethal and 7 tramples over (36); 2 damage marked."
+ }
+]

@@ -26,6 +26,7 @@ import type { Continuous, OverlayEvent } from '../state/overlay';
 import { choiceOptions, optionSaid, type Answer, type Question } from '../stack/resolve';
 import { charsFor, type Chars } from './characteristics';
 import { evalAmount, evalCondition } from './conditions';
+import { cardFront } from './halves';
 import { defIdOf, fitsObject, objInfo, singly, type ObjInfo, groupWords } from './objects';
 import { drawInsteadOf, drawQuestion, insteadEvents, revealTo, type DrawInstead } from './drawInstead';
 import { defaultRng, shuffled, type Rng } from '@/game/actions';
@@ -461,6 +462,12 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
    */
   const doubled = ({ double: _, ...put }: Extract<TableEvent, { type: 'counter' }>): TableEvent =>
     ({ ...put, delta: out.reduce((n, x) => n + (x.type === 'counter' && x.iid === put.iid && x.kind === put.kind ? x.delta : 0), table.cards[put.iid]?.counters[put.kind] ?? 0) });
+  /** Whether a card is in its owner's hand as this event would happen: what this batch did before counts (searched for or drawn, then discarded). */
+  const inHand = (iid: string): boolean => {
+    const touched = out.some((x) => (x.type === 'move' ? x.iids.includes(iid) : x.type === 'search_library' ? x.found.some((f) => f.iid === iid) : x.type === 'draw'));
+    const t = touched ? tableIf(table, out, now.overlay, now.overlay.memory, ctx.behaviourOf) : table;
+    return !!t.players[t.cards[iid]?.owner]?.zones.hand.includes(iid);
+  };
   for (const [at, event] of events.entries()) {
     nextInstruction(event);
     const e = event.type === 'counter' && event.double ? doubled(event) : event;
@@ -591,8 +598,11 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
         const after: TableEvent[] = [];
         const first: TableEvent[] = [];
         for (const iid of e.iids) {
-          const to = destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after);
-          moved.push({ ...e, iids: [iid], to, ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
+          // 701.9: a discard whose card ends up somewhere else is still a discard ("whenever you discard a card").
+          const discarded = e.to === 'graveyard' && !e.resolved && !e.discarded && inHand(iid);
+          // 702.35a: madness: discarded, it is exiled instead (its owner's choice among several such effects, 616.1: only this one lets them cast it).
+          const to = discarded && hasMadness(iid, ctx) ? 'exile' : destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked);
+          moved.push({ ...e, iids: [iid], to, ...(discarded && to !== 'graveyard' ? { discarded: true as const } : {}), ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
         }
         // Keep one event when nothing changed, so the log reads the same.
         out.push(...first);
@@ -764,13 +774,18 @@ function entersInstead(iid: string, ctx: ReplaceCtx, first: TableEvent[]): 'batt
 }
 
 /** Where a card that would move to `to` actually goes (graveyard "exile instead", the commander's choice). */
-function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[], after?: TableEvent[]): typeof to {
+const hasMadness = (iid: string, ctx: ReplaceCtx) => {
+  const c = ctx.view.table.cards[iid];
+  return !c.isToken && !!ctx.behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities.some((a) => a.kind === 'keyword' && a.name.toLowerCase() === 'madness');
+};
+
+function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'], ctx: ReplaceCtx, reps: ActiveReplacement[], after?: TableEvent[], asked = false): typeof to {
   const { table } = ctx.view;
   const card = table.cards[iid];
   if (!card) return to;
   // 903.9b: a commander that would go to a hand or library may go to the command zone instead.
   // (Leaving the command zone for the hand — Command Beacon — the choice would change nothing: not asked.)
-  if (card.commander && (to === 'hand' || to === 'library') && !table.players[card.owner]?.zones.command.includes(iid)) {
+  if (!asked && card.commander && (to === 'hand' || to === 'library') && !table.players[card.owner]?.zones.command.includes(iid)) {
     const a = ctx.choose?.({ kind: 'may', seat: card.owner, text: `${table.players[card.owner]?.name}: put ${nameOf(table, iid)} in the command zone instead? (903.9b)`, ask: askKey('commandInstead', { card: nameOf(table, iid) }) });
     if (a === undefined) ctx.notes.push(`${nameOf(table, iid)}: its owner may put it in the command zone instead (903.9b); assumed yes`);
     if (a !== false) return 'command';
@@ -785,7 +800,7 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   const chars = fromBattlefield ? charsFor(ctx.view, ctx.behaviourOf)(iid) : null;
   const d = table.defs[defIdOf(card)];
   // (A spell cast by a player who doesn't own the card is controlled by its caster until it leaves the stack.)
-  const obj: ObjInfo = chars ?? { iid, name: d?.name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: d?.typeLine ?? '', isToken: card.isToken };
+  const obj: ObjInfo = chars ?? { iid, name: cardFront(d).name, controller: card.chosen?.castBy !== undefined ? Number(card.chosen.castBy) : card.owner, owner: card.owner, typeLine: cardFront(d).typeLine, isToken: card.isToken };
   // "If it would die this turn, exile it instead" (614.6): a one-shot replacement a resolved spell put on this object (700.4: dies).
   if (fromBattlefield && /\b(creature|planeswalker)\b/i.test(obj.typeLine) && (ctx.view.overlay.effects ?? []).some((x) => x.kind === 'exile_if_dies' && x.iid === iid)) {
     ctx.notes.push(`${nameOf(table, iid)} would die: it's exiled instead`);
@@ -843,9 +858,12 @@ function destination(iid: string, to: Extract<TableEvent, { type: 'move' }>['to'
   // (616.1, 616.1e); the plain choice is the first the engine can do itself.
   let pick = exiles.find((x) => x.rest) ?? exiles[0];
   if (new Set(exiles.map(outcome)).size > 1) {
-    const options = exiles.map((x) => nameOf(table, x.r.sourceIid));
-    const a = ctx.choose?.({ kind: 'choose_option', seat: obj.controller, options, text: `${table.players[obj.controller]?.name}: ${nameOf(table, iid)} would go to the graveyard — several effects replace that; which one applies? (616.1)`, ask: askKey('graveyardOrder', { card: nameOf(table, iid) }) });
-    if (typeof a === 'number' && exiles[a]) pick = exiles[a];
+    // (Two of the same card: whose each one is tells them apart; two of one player's do the same.)
+    const same = (x: (typeof exiles)[number], y: (typeof exiles)[number]) => nameOf(table, x.r.sourceIid) === nameOf(table, y.r.sourceIid);
+    const each = exiles.filter((x, i) => exiles.findIndex((y) => same(x, y) && x.r.controller === y.r.controller) === i);
+    const options = each.map((x) => `${nameOf(table, x.r.sourceIid)}${each.some((y) => y !== x && same(x, y)) ? ` (${table.players[x.r.controller]?.name})` : ''}`);
+    const a = options.length < 2 ? 0 : ctx.choose?.({ kind: 'choose_option', seat: obj.controller, options, text: `${table.players[obj.controller]?.name}: ${nameOf(table, iid)} would go to the graveyard — several effects replace that; which one applies? (616.1)`, ask: askKey('graveyardOrder', { card: nameOf(table, iid) }) });
+    if (typeof a === 'number' && each[a]) pick = each[a];
     else ctx.notes.push(`${options.join(', ')}: each would replace ${nameOf(table, iid)} going to the graveyard; ${nameOf(table, pick.r.sourceIid)} was applied — its ${chars ? 'controller' : 'owner'} chooses (616.1)`);
   }
   if (!pick.rest) {
@@ -1086,7 +1104,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         me = charsFor({ table: apply(table, becomes), overlay }, ctx.behaviourOf)(iid) ?? me;
         todo.splice(todo.indexOf(r) + 1, 0, ...(ctx.behaviourOf(defIdOf(target))?.faces[target.faceIndex]?.abilities ?? []).flatMap((a) => (a.kind === 'replacement' && a.effect.kind !== 'enters_as_copy' ? [{ ...r, effect: a.effect }] : [])));
         if (/\bsaga\b/i.test(me.typeLine) && !/\bsaga\b/i.test(printedMe.typeLine)) out.push({ type: 'counter', seat: c.controller, iid, kind: 'lore', delta: 1 });
-        const loyal = Number(table.defs[defIdOf(target)]?.loyalty);
+        const model = table.defs[defIdOf(target)], loyal = Number(target.faceIndex ? model?.faces?.[target.faceIndex]?.loyalty : model?.loyalty);
         if (/\bplaneswalker\b/i.test(me.typeLine) && !/\bplaneswalker\b/i.test(printedMe.typeLine) && loyal > 0) out.push({ type: 'counter', seat: c.controller, iid, kind: 'loyalty', delta: loyal });
         // 310.4b, 310.12a: so do a battle's defense counters and the choice of its protector.
         if (isBattle(me.typeLine) && !isBattle(printedMe.typeLine)) battleEntry(iid, me.typeLine, defIdOf(target), target.faceIndex);

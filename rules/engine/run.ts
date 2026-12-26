@@ -28,7 +28,8 @@ import { eventsForMinted, mintedMap, withMinted } from './minted';
 import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { withReturned } from '../stack/stack';
-import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
+import { cardFront, ownTypeLine } from './halves';
+import { defIdOf, hasType, objInfo, rememberTable, type ObjInfo } from './objects';
 import { faceDownTypeLine, publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
@@ -92,7 +93,7 @@ export function isSaga(table: TableState, iid: string): boolean {
   const c = table.cards[iid];
   if (!c || c.faceDown) return false;
   const d = table.defs[c.copyOf ?? c.defId];
-  return hasType(d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '', 'saga');
+  return hasType(d?.faces?.[c.faceIndex]?.typeLine ?? ownTypeLine(d), 'saga');
 }
 
 /**
@@ -174,8 +175,8 @@ function leaveGame(out: Settled, seats: SeatId[]): TableEvent[] {  const gone = 
 /** 304.4, 307.4: an instant or sorcery card (one that was face down on the battlefield, say) can't come back onto the battlefield: the note saying it stays in exile, or null. */
 function cantEnter(t: TableState, iid: string): string | null {
   const c = t.cards[iid];
-  const front = c.isToken || c.copyOf ? '' : (t.defs[c.defId]?.faces?.[0]?.typeLine ?? t.defs[c.defId]?.typeLine ?? '').split(' — ')[0];
-  return /\b(Instant|Sorcery)\b/.test(front) ? `${t.defs[c.defId]?.name ?? 'That card'} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays in exile (400.4a)` : null;
+  const front = c.isToken || c.copyOf ? '' : cardFront(t.defs[c.defId]).typeLine.split(' — ')[0];
+  return /\b(Instant|Sorcery)\b/.test(front) ? `${publicName(t, iid, 'That card')} is ${/Instant/.test(front) ? 'an instant' : 'a sorcery'} card: it can't be put onto the battlefield and stays in exile (400.4a)` : null;
 }
 
 /**
@@ -341,7 +342,7 @@ function enchantPlayers(out: Settled, behaviourOf: BehaviourOf, choose?: (q: Que
     if (!c || c.chosen?.player !== undefined || c.attachedTo || c.faceDown) continue;
     // Only Auras (a quick look at the type line before the record).
     const d = out.table.defs[c.copyOf ?? c.defId];
-    if (!/\bAura\b/.test(d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '')) continue;
+    if (!/\bAura\b/.test(d?.faces?.[c.faceIndex]?.typeLine ?? ownTypeLine(d))) continue;
     const kind = enchantsPlayer(out.table, iid, behaviourOf);
     if (!kind) continue;
     const among = out.table.players.filter((x) => !x.lost && (kind === 'player' || x.seat !== c.controller)).map((x) => x.seat);
@@ -423,7 +424,7 @@ export function applyTableEvents(
     const c = t.cards[iid];
     if (!c) return null;
     if (behaviourOf && overlay && t.players.some((p) => p.zones.battlefield.includes(iid))) return charsFor({ table: t, overlay }, behaviourOf)(iid);
-    return objInfo(t, iid, { pt: currentPT(c, t.defs[c.defId], overlay) });
+    return objInfo(t, iid, { pt: currentPT(c, t.defs[defIdOf(c)], overlay) });
   };
   const priorDraws = (seat: SeatId) => [...(memory?.turn === table.turn ? memory.events : []), ...happened].filter((e) => e.kind === 'draws' && e.seat === seat).length;
   const drewThisDrawStep = (seat: SeatId) => {
@@ -499,7 +500,8 @@ export function applyTableEvents(
         if (toZone === 'graveyard' && isCreature(o)) happened.push({ kind: 'dies', obj: o });
       }
       // A spell finishing (its card waited in hand while on the stack) isn't a discard (701.9a, 608.2n).
-      if (toZone === 'graveyard' && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
+      // (One a replacement effect sent elsewhere was discarded all the same: 701.9, 614.6.)
+      if ((toZone === 'graveyard' || (e.type === 'move' && e.discarded)) && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
         happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from });
         // 701.13: milled = put from the top of a library into the graveyard by a mill.
@@ -784,10 +786,10 @@ export function settle(
       if (e.type === 'flip' && e.faceDown === false) {
         const c = out.table.cards[e.iid];
         const more: TableEvent[] = [];
-        for (const a of (c ? behaviourOf(c.copyOf ?? c.defId) : null)?.faces[0]?.abilities ?? []) {
+        for (const a of (c ? behaviourOf(c.copyOf ?? c.defId) : null)?.faces[c?.faceIndex ?? 0]?.abilities ?? []) {
           if (a.kind !== 'replacement' || a.effect.kind !== 'turned_face_up_with_counters') continue;
           if (typeof a.effect.amount === 'number') more.push({ type: 'counter', seat: e.seat, iid: e.iid, kind: a.effect.counter, delta: a.effect.amount });
-          else out.notes.push(`${out.table.defs[c!.defId]?.name ?? 'That permanent'}: put the ${a.effect.counter} counters it gets as it is turned face up on it by hand`);
+          else out.notes.push(`${publicName(apply(out.table, e), e.iid, 'That permanent')}: put the ${a.effect.counter} counters it gets as it is turned face up on it by hand`);
         }
         if (more.length) return [e, ...more];
       }
@@ -1069,6 +1071,7 @@ export function settle(
       overlay: out.overlay, keywordsOf: options.keywordsOf ?? ((iid) => chars(iid)?.keywords ?? []), eliminated: options.eliminated,
       toughnessOf: (iid) => chars(iid)?.toughness ?? null,
       typeLineOf: (iid) => chars(iid)?.typeLine ?? null,
+      qualityOf: (iid) => { const o = chars(iid); return o && { colors: o.colors ?? [], ...(o.manaValue !== undefined ? { manaValue: o.manaValue } : {}) }; },
       nameOf: (iid) => chars(iid)?.name,
       auras: true,
       // The table keeps commander damage (a 'commander_damage' event per hit; it also marks 21 → lost).
@@ -1115,7 +1118,7 @@ export function settle(
       } else if (p.kind === 'commander_to_command_zone' && options.choose) {
         if (declined.has(p.iid)) continue;
         const who = out.table.players[p.owner]?.name;
-        const name = out.table.defs[out.table.cards[p.iid]?.defId]?.name ?? 'your commander';
+        const name = publicName(out.table, p.iid, 'your commander');
         const a = options.choose({ kind: 'may', seat: p.owner, text: `${who}: move ${name} from your ${p.from} to the command zone? (903.9a)`, ask: askKey('commandFrom', { card: name, zone: word(p.from) }) });
         if (a === false) { declined.add(p.iid); continue; }
         decided.push(...(p.events ?? []));
@@ -1128,7 +1131,15 @@ export function settle(
     if (!automatic.length && !decided.length) break;
     out.sba.push(...automatic);
     const beforeLoss = out.table;
-    batch([...automatic.flatMap((p) => p.events!), ...decided], [], [], true);
+    // 704.3: all of it is one event: what two of them would put somewhere (the legend rule and toughness 0) goes there once.
+    const going = new Set<string>();
+    const once = [...automatic.flatMap((p) => p.events!), ...decided].flatMap((e): TableEvent[] => {
+      if (e.type !== 'move') return [e];
+      const iids = e.iids.filter((x) => !going.has(x));
+      for (const x of iids) going.add(x);
+      return iids.length === e.iids.length ? [e] : iids.length ? [{ ...e, iids }] : [];
+    });
+    batch(once, [], [], true);
     // 726.4 / 727.4: a monarch who left hands it to the active player (or the next one).
     const handed = handOverDesignations(beforeLoss, out.table);
     if (handed.length) batch(handed, [], handed.flatMap((e) => (e.type === 'designation' ? [{ kind: 'keyword_action' as const, seat: e.seat, name: e.which }] : [])));
@@ -1146,7 +1157,8 @@ export function settle(
   // … and the table is told who won (104.2a), or that nobody did (104.4a: everyone lost at once).
   if (out.lost.length && out.table.players.length > 1) {
     const left = out.table.players.filter((p) => !p.lost);
-    if (left.length === 1) out.notes.push(`${left[0].name} wins the game (104.2a)`);
+    // (104.2b: "you win the game" says so itself.)
+    if (left.length === 1) out.notes.push(`${left[0].name} wins the game (${out.table.players.some((p) => p.lost === 'other_won') ? '104.2b' : '104.2a'})`);
     else if (!left.length) out.notes.push('The game is a draw: everyone lost at once (104.4a)');
   }
   return out;

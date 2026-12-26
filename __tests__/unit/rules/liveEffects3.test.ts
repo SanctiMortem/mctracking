@@ -394,7 +394,7 @@ describe('amounts and divisions', () => {
     g.act({ kind: 'start' });
     cast(g, 'Cleanse');
     const asked: string[] = [];
-    settle(g, (q) => { if (q.kind === 'number') { asked.push(q.text); return /stun/.test(q.text) ? 1 : 5; } return q.kind === 'choose_objects' ? [bear] : true; });
+    settle(g, (q) => { if (q.kind === 'number') { asked.push(q.text); return /stun/.test(q.text) ? 1 : q.max!; } return q.kind === 'choose_objects' ? [bear] : true; });
     expect(asked).toHaveLength(2);
     expect(g.t.cards[bear].counters['-1/-1'] ?? 0).toBe(0);
     expect(g.t.cards[bear].counters.stun).toBe(1);

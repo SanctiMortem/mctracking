@@ -1,0 +1,46 @@
+/**
+ * The watch over a game: told every step, it says what doesn't hold (docs/ENGINE_INVARIANTS.md). One per game.
+ *
+ *   const w = new Watch(behaviourOf);
+ *   w.step(before, action, events, after)   // → violations of this step
+ */
+import { apply } from '@/game/core';
+import type { TableEvent, TableState } from '@/game/types';
+import type { RulesAction } from '@/rules/engine/live';
+import type { BehaviourOf } from '@/rules/engine/run';
+import { lastingEnds, nothingDangles } from './lasting';
+import { logTruth, noGhosts, nothingSilent, stepOf } from './log';
+import { combatSteps, priority, rememberActor } from './priority';
+import { sba } from './sba';
+import { manaHasColor, newObject, typesTogether } from './objects';
+import { layout, triggerOrder } from './order';
+import { goesOn, questionTruth, takenBack } from './questions';
+import { TWINS } from './twin';
+import { byHand, freshMemory, type Check, type Memory, type Violation } from './types';
+import { readable } from './words';
+import { commanderHome, zones } from './zones';
+
+export const CHECKS: Check[] = [goesOn, logTruth, noGhosts, nothingSilent, zones, commanderHome, sba, lastingEnds, nothingDangles, priority, readable, combatSteps, typesTogether, newObject, manaHasColor, ...TWINS, triggerOrder, layout, questionTruth, takenBack];
+export type { Check, Violation } from './types';
+
+export class Watch {
+  private memory: Memory = freshMemory();
+  constructor(readonly behaviourOf: BehaviourOf, readonly checks: Check[] = CHECKS, /** Of the deep checks, only one step in this many (each its own steps): for a quick look. */ readonly every = 1) {}
+  /** The table was set by hand (a scene goes on from another one): what was remembered of it no longer counts. */
+  jump(): void { this.memory = { ...freshMemory(), byHand: this.memory.byHand }; }
+  step(before: TableState, action: RulesAction | null, events: TableEvent[], after?: TableState): Violation[] {
+    const tables = [before];
+    for (const e of events) tables.push(apply(tables[tables.length - 1], e));
+    const s = stepOf({ before, action, events, after: after ?? tables[tables.length - 1], behaviourOf: this.behaviourOf, tables });
+    if (byHand(action) && action) this.memory.byHand = true;
+    rememberActor(s, this.memory);
+    const out: Violation[] = [];
+    for (const [k, c] of this.checks.entries()) {
+      if (c.deep && !c.whole && this.every > 1 && (this.memory.steps * 7 + k * 3) % this.every) continue;
+      try { c.run(s, (sort, what) => out.push({ check: c.name, sort, what }), this.memory); }
+      catch (err) { out.push({ check: c.name, sort: 'the check itself fell over', what: (err as Error).stack?.split('\n').slice(0, 4).join(' | ') ?? String(err) }); }
+    }
+    this.memory.steps++;
+    return out;
+  }
+}

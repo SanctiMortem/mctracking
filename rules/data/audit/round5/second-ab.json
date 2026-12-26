@@ -1,0 +1,170 @@
+[
+ {
+  "id": "R5-003",
+  "verdict": "right",
+  "fault": "",
+  "rule": "702.81a, 702.85a, 202.3",
+  "why": "Only the stack line is off. Each retrace costs {3}{R} plus one land; the first cascade offers only Up the Beanstalk (Simulacrum's 4 is not less than 4), which draws one card for entering; the second offers Sol Ring; Throes (4) and Sol Ring (1) draw nothing; the final board and graveyard are as due."
+ },
+ {
+  "id": "R5-008",
+  "verdict": "by_hand",
+  "fault": "",
+  "rule": "118.3, 608.2b",
+  "why": "The last try is let through: \"no mana was paid for {5}; pay it by hand\", and Survey Mechan is sacrificed. Everything before it is as due: {4} for Mechan, forced 1 and 1 split, only Lab Bear offered to Swords, life 42, Mechan 3/5 and the Bear's share lost."
+ },
+ {
+  "id": "R5-017",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Not of This World resolves and counters Beast Within although its target became illegal",
+  "rule": "608.2b, 117.3b",
+  "why": "Beast Within targets only Lab Dragon. Swords exiles it, so when Not of This World comes to resolve, its target no longer targets a permanent You control and is illegal (the card's ruling of 2010-06-15 says the same). It must leave the stack without countering anything; Beast Within stays, players get priority again, and it then fails to resolve for its own illegal target. In the transcript one pair of passes gives both \"Not of This World: hand → graveyard\" and \"Beast Within → graveyard\", exactly as in the first run where the Bolt really is countered: the engine countered Beast Within, and one resolution and one round of priority are missing. The final zones happen to be the same. Besides, the try against the Bolt is accepted with a pay by hand note. (Priority goes to You and not to Opp after Swords resolves on Opp's turn; the script moved the turn by hand here, and R5-037 has it right, so I count it as a set-up artefact.)"
+ },
+ {
+  "id": "R5-020",
+  "verdict": "by_hand",
+  "fault": "",
+  "rule": "601.3, 702.73a",
+  "why": "The try at Lab Bear from the top of the library, with Elf chosen, is let through with \"check that a card does (done by hand)\". The rest is as due: type chosen on resolution, Realmwalker and Lab Bear offered for Bear, a separate choice of Elf, Llanowar Elves cast from the library for {G}."
+ },
+ {
+  "id": "R5-023",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the log says Green Sun's Zenith was put on top of the library",
+  "rule": "608.2c, 701.24a",
+  "why": "\"Put Green Sun's Zenith on the top of the library\", then two shuffles. The card is shuffled into the library and is never put on top; the public line states something false. Board, choices, Force of Vigor's alternative cost and the one card drawn are as due."
+ },
+ {
+  "id": "R5-025",
+  "verdict": "by_hand",
+  "fault": "",
+  "rule": "601.3",
+  "why": "The first try at Llanowar Elves without coven (powers 2, 2, 1) is let through with \"check that a card does (done by hand)\". The second run is as due: X = 3, one of two spells cast, the rest on the bottom before Giant Growth resolves, Augur 5/6, coven on, Elves cast for {G}."
+ },
+ {
+  "id": "R5-033",
+  "verdict": "right",
+  "fault": "",
+  "rule": "613.7, 603.7, 400.7",
+  "why": "Only the stack line is off. Forest A stays a green Treefolk, is 8/8 with haste, deals 8, is a legal nontoken green creature to sacrifice, and returns tapped as a plain Forest before Flare resolves. No line for the Druid's trigger is a remark: the board shows it."
+ },
+ {
+  "id": "R5-034",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the ordering question misstates what Ojer Kaslem's trigger lets you put",
+  "rule": "608.2c",
+  "why": "The ordering question describes the damage trigger as \"put up to 2 creature or land cards onto the battlefield\". The card allows at most one creature card and one land card, so two creatures are promised that may not be taken; the later question puts it right. The board, damage 5/1, Athreos's payment and the empty last trigger are as due."
+ },
+ {
+  "id": "R5-035",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "the color of Nissa's mana is never asked; it floats as any color",
+  "rule": "608.2d, 106.1b",
+  "why": "The ability resolves twice and You is never asked for a color; the pool holds {\"any\":2}. The color must be chosen as the ability resolves and is then known and fixed. Everything else is as due."
+ },
+ {
+  "id": "R5-036",
+  "verdict": "right",
+  "fault": "",
+  "rule": "601.2f, 101.2, 605.3a",
+  "why": "Only the stack line is off. The Bolt in response costs 3 more life (37), Silence then stops Swords but not Sol Ring's mana ability, the trigger deals 1 (36), the attack 5 (31), Terror keeps 3 damage. No line for the damage on Terror is a remark."
+ },
+ {
+  "id": "R5-037",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the target question describes a change of target as choosing new targets",
+  "rule": "115.7a, 115.7d",
+  "why": "I agree with the verdict, but not for the stack line. The target question reads \"choose new targets for target spell or ability\"; the card says \"Change the target of target spell or ability with a single target\". Those are two different effects: with the first the player could leave the target as it is, with the second it must change if it can. The later question (one new target, not optional) and the result are right: Forest A exiled, life 41, back tapped. (No mode question because the script sent the mode.)"
+ },
+ {
+  "id": "R5-040",
+  "verdict": "right",
+  "fault": "",
+  "rule": "500.5, 603.12",
+  "why": "Only the stack line is off. Electro's trigger adds {R}; the {G} is lost and three {R} stay through the phases and, after Electro leaves, until the end step ends; X is chosen on resolution, the target only for the reflexive trigger; Dani 37."
+ },
+ {
+  "id": "R5-041",
+  "verdict": "expected_wrong",
+  "fault": "",
+  "rule": "502.3, 509.1a, 701.60c",
+  "why": "The Goat attacked on Your turn and has had no untap step of Yours since, so it is tapped and cannot block; the engine is right to refuse it and the 2 damage (38) follows. Menace, the move of the suspicion, no trigger for Elvish Mystic and the Elves unable to block are as due."
+ },
+ {
+  "id": "R5-042",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Spider-Man's question counts times discarded instead of cards discarded",
+  "rule": "608.2c",
+  "why": "Both the ordering and the yes/no question say \"X is the number of times discards happened this turn\". The card counts cards discarded; Kiora's two cards were one discard. The player decides on a false number, though the engine draws the right 5."
+ },
+ {
+  "id": "R5-043",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "dash's delayed return trigger is missing in the end step",
+  "rule": "702.109a, 603.7b, 603.7c",
+  "why": "At the beginning of the end step dash's delayed trigger must trigger and go on the stack, even though Ragavan has died: only on resolution does 603.7c make it do nothing. The transcript reaches the end step with an empty stack. In R5-051 the engine does put the same kind of empty trigger on the stack. It changes no zone or number here, but a trigger that is due is missing. All the rest is as due (split second from the Treasure, Bolt refused and later allowed, Shadow draws, Swords in Opp's graveyard)."
+ },
+ {
+  "id": "R5-045",
+  "verdict": "right",
+  "fault": "",
+  "rule": "601.2f, 614.1a",
+  "why": "Only the stack line is off. Recovery costs {1}{G}, Elves {G} (only generic mana is reduced), Marwyn gets two counters and makes {G}{G}{G}, the Crystal's ability is paid in full and gives two counters each: 5/5 and 3/3."
+ },
+ {
+  "id": "R5-049",
+  "verdict": "right",
+  "fault": "",
+  "rule": "701.6a, 611.2b",
+  "why": "Only the stack line is off. The named cards of Brainstorm are the printer's, and a countered trigger without a line of its own is a remark. The Signpost may be tapped before the Tidebinder trigger resolves, the redirect is countered, 2 damage, abilities gone while Tidebinder stays and back when it is exiled, then {U} again next turn."
+ },
+ {
+  "id": "R5-006",
+  "verdict": "right",
+  "fault": "",
+  "rule": "903.8, 702.184a, 305.2",
+  "why": "Cost 6 with the tax, 2 charge counters, Szarel's trigger resolves above the ability with Tannuk as the only possible target, no loss of life since the 8+ ability is not on, two Tannuk triggers and one card, the third land refused."
+ },
+ {
+  "id": "R5-010",
+  "verdict": "right",
+  "fault": "",
+  "rule": "601.2f, 608.2g, 601.3",
+  "why": "Etali costs 5; each player exiles down to the first nonland card; only the four nonland cards are offered; Sol Ring, Elves, Bolt resolve in that order; Swords cannot be cast later; Goreclaw 5/4 with trample, Etali 8/8, Opp 32. Asking the Bolt's target after all three are on the stack changes nothing a player could notice."
+ },
+ {
+  "id": "R5-018",
+  "verdict": "right",
+  "fault": "",
+  "rule": "702.111b, 702.4b, 305.1",
+  "why": "Only the stack line is off. You make Opp's block choices, menace turns down the lone blocker; 5 damage, then 5 (35, 30), one Treasure trigger in each step; the Mountain is refused in combat and played in the second main phase; Sol Ring cast for {1}."
+ },
+ {
+  "id": "R5-039",
+  "verdict": "right",
+  "fault": "",
+  "rule": "603.2, 614.1a, 702.2b",
+  "why": "Life 41 and 42 from the two Elves; the mana trigger resolves above Elvish Mystic and gives two counters; one attack trigger gives both attackers deathtouch; Riders and Dragon die, Opp 35."
+ },
+ {
+  "id": "R5-051",
+  "verdict": "right",
+  "fault": "",
+  "rule": "602.5b, 603.7c, 701.23d",
+  "why": "The first try is refused, six creatures die at once, the Opportunist draws one card, the second activation is allowed, the delayed sacrifice triggers and does nothing. Whether finding no card would be accepted (701.23d) was not tried."
+ },
+ {
+  "id": "R5-052",
+  "verdict": "right",
+  "fault": "",
+  "rule": "701.15b, 508.1d, 603.3b",
+  "why": "An attack without the goaded Bear is refused; both triggers are Yours to order; 1 damage to Opp (39), one card drawn, Dragon unblocked (35), Lab Bear and Lab Elf die."
+ }
+]

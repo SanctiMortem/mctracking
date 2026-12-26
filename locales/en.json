@@ -2059,7 +2059,8 @@
       "commander_damage": "21 damage from one commander",
       "empty_library": "you had to draw from an empty library",
       "conceded": "you conceded",
-      "card_effect": "a card says so"
+      "card_effect": "a card says so",
+      "other_won": "another player won the game"
     },
     "paused": {
       "text": "The rules are paused. Finish this step by hand, then turn them back on.",
@@ -2464,6 +2465,7 @@
       "manifestHandOf": "Manifest a card from your hand ({{k}} of {{of}}) (it enters face down as a 2/2 creature)",
       "blight": "Blight {{n}} — put {{n}} -1/-1 counters on a creature you control",
       "blight_one": "Blight {{n}} — put {{n}} -1/-1 counter on a creature you control",
+      "discoverThen": "Discover {{x}} exiled {{others}}, then {{card}}: cast {{card}} without paying its mana cost? (Otherwise it goes to your hand.)",
       "discover": "Discover {{x}} found {{card}}: cast it without paying its mana cost? (Otherwise it goes to your hand.)",
       "recruit": "Recruit — discard a card (a nonland card makes a 1/1 Human Soldier)",
       "bolster": "Bolster {{x}} — which of your creatures with the least toughness?",
@@ -2623,6 +2625,9 @@
       "castOfAny": "Cast any of them now? (the first one you pick is cast first)",
       "castOfOneFree": "Cast one of them now without paying?",
       "castOfAnyFree": "Cast any of them now without paying? (the first one you pick is cast first)",
+      "manaColour": "Add {{count}} mana of which color?",
+      "manaColour_one": "Add one mana of which color?",
+      "manaSplitAll": "{{x}} mana in any combination of {{syms}}: how much of each?",
       "manaSplit": "{{x}} mana in any combination of {{syms}}: how many {{sym}}?",
       "removeHowMany": "Remove how many {{counter}} counters from {{card}}? (it has {{x}})",
       "counterFrom": "Remove which counter from {{card}}?",
@@ -2659,6 +2664,7 @@
       "goes_one_battlefield_tapped": " and put it onto the battlefield tapped",
       "goes_many_battlefield_tapped": " and put them onto the battlefield tapped",
       "goes_split_battlefield_tapped": " (the first one goes onto the battlefield tapped, the rest into your hand)",
+      "goes_landUp": " (a land card goes onto the battlefield tapped, any other into your hand)",
       "goes_one_hand": " and put it into your hand",
       "goes_many_hand": " and put them into your hand",
       "goes_split_hand": " (the first one goes into your hand, the rest into your hand)",
@@ -3383,7 +3389,8 @@
         "commander_damage": "21 damage from one commander",
         "empty_library": "had to draw from an empty library",
         "conceded": "conceded",
-        "card_effect": "a card says so"
+        "card_effect": "a card says so",
+        "other_won": "another player won the game"
       },
       "changed": "The engine changed the declaration: {{what}}",
       "noPopulate": "{{name}}: {{who}} has no creature token to copy, so populate does nothing",
@@ -3546,6 +3553,7 @@
       "noCast": "{{name}} can't be cast now: {{why}}. If you choose to, it isn't cast.",
       "noCastYet": "{{name}} can't be cast yet: {{why}}. If that is still so when its turn comes, it isn't cast.",
       "drawnSoFar": "So far you drew: {{names}}",
+      "revealedSoFar": "Revealed so far: {{names}}",
       "milledSoFar": "Milled so far: {{names}}",
       "othersSoFar": "Already answered: {{list}}",
       "choseNone": "none",

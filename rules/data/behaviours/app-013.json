@@ -80,46 +80,29 @@
          "modes": [
           [
            {
-            "kind": "choose_one",
+            "kind": "search_library",
             "who": "you",
-            "options": [
-             [
-              {
-               "kind": "search_library",
-               "who": "you",
-               "what": {
-                "quantifier": "a",
-                "types": [
-                 "land"
-                ],
-                "noun": "card"
-               },
-               "to": "battlefield",
-               "tapped": true,
-               "reveal": true,
-               "shuffle": true
-              }
+            "what": {
+             "quantifier": "a",
+             "anyTypes": [
+              "creature",
+              "land"
              ],
-             [
-              {
-               "kind": "search_library",
-               "who": "you",
-               "what": {
-                "quantifier": "a",
-                "types": [
-                 "creature"
-                ],
-                "notTypes": [
-                 "land"
-                ],
-                "noun": "card"
-               },
-               "to": "hand",
-               "reveal": true,
-               "shuffle": true
-              }
-             ]
-            ]
+             "noun": "card"
+            },
+            "to": "hand",
+            "orTo": {
+             "what": {
+              "quantifier": "a",
+              "types": [
+               "land"
+              ]
+             },
+             "to": "battlefield",
+             "tapped": true
+            },
+            "reveal": true,
+            "shuffle": true
            }
           ],
           [

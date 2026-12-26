@@ -134,6 +134,8 @@ export interface TriggerContext {
   srcLeft?: import('../state/delayed').SourceLeft;
   /** Objects it is about that left the graveyard since it triggered: the card is a new object now, and "it" no longer finds it (603.6, 400.7). */
   gone?: string[];
+  /** Permanents it is about that left the battlefield while it waited: one there with that id again is a new object (400.7, 603.7c). */
+  left?: string[];
   /** The cards its source had exiled when it left the battlefield (607.2a): "return the exiled card". */
   exiledWith?: string[];
   /** The die result rolled just before this "when you do" ability triggered (706, 603.12): "X is the result". */
@@ -205,7 +207,7 @@ export type StackEvent =
    */
   | { type: 'counter'; id: string; by: SeatId; exiled?: boolean; reason?: string; /** The name of the spell or ability that countered or exiled it. */ with?: string }
   // ── Fixes: any seat may make them; each is logged with who and why ──
-  | { type: 'fix_remove'; seat: SeatId; id: string; reason: string }
+  | { type: 'fix_remove'; seat: SeatId; id: string; reason: string; /** The game removes it (603.3d, 724), nobody fixed anything: who has priority doesn't change by it. */ own?: true }
   | { type: 'fix_move'; seat: SeatId; id: string; /** New index, 0 = bottom. */ to: number; reason: string }
   | { type: 'fix_targets'; seat: SeatId; id: string; targets: Record<string, Target[]>; reason: string; /** The game chose them (casting, a trigger, a copy), nobody corrected it: not shown as edited. */ own?: true }
   /** 601.2d: the division of its damage or counters among its targets, as announced. */
@@ -400,7 +402,9 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       const i = find(s, event.id);
       const [item] = s.items.splice(i, 1);
       s.history.push({ item, outcome: 'removed', by: event.seat, reason: event.reason });
-      fixed(s, event.seat, `removed "${item.text}": ${event.reason}`);
+      // (603.3d, 117.3b: a trigger without a legal target never was on the stack: whoever had priority has it.)
+      if (event.own) s.fixes.push({ seq: s.seq, by: event.seat, what: `removed "${item.text}": ${event.reason}` });
+      else fixed(s, event.seat, `removed "${item.text}": ${event.reason}`);
       break;
     }
     case 'fix_move': {
@@ -502,7 +506,11 @@ export function applyStack(state: StackState, event: StackEvent): StackState {
       const mark = <T extends { targets: Record<string, Target[]> }>(it: T): T => (Object.values(it.targets).flat().some((t) => 'iid' in t && !t.gone && event.iids.includes(t.iid))
         ? { ...it, targets: Object.fromEntries(Object.entries(it.targets).map(([k, ts]) => [k, ts.map((t) => ('iid' in t && event.iids.includes(t.iid) ? { ...t, gone: true as const } : t))])) } : it);
       const about = (it: StackItem): StackItem => {
-        if (it.kind !== 'triggered' || !event.fromYard?.length) return it;
+        if (it.kind !== 'triggered') return it;
+        // 400.7, 603.7c: a permanent the ability is about left the battlefield while it waited: one that comes back is another object.
+        const left = [it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.iids.includes(x) && !event.fromYard?.includes(x) && !it.context?.left?.includes(x));
+        if (left.length) it = { ...it, context: { ...it.context, left: [...(it.context?.left ?? []), ...new Set(left)] } };
+        if (!event.fromYard?.length) return it;
         const gone = [it.source.iid, it.context?.iid, ...(it.context?.iids ?? [])].filter((x): x is string => !!x && event.fromYard!.includes(x) && !it.context?.gone?.includes(x));
         return gone.length ? { ...it, context: { ...(it.context ?? {}), gone: [...(it.context?.gone ?? []), ...new Set(gone)] } } : it;
       };

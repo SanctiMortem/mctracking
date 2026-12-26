@@ -12,6 +12,8 @@ import { keywordCost } from './keywordAbilities';
 import type { BehaviourOf, EngineView } from './run';
 import { exiledWithGrant, freeCast, grantedAltCosts, mayPlayNow, playFrom, tableRules } from './restrictions';
 import { liveStatics } from './statics';
+import { publicName } from '@/game/faceDown';
+import { cardFront } from './halves';
 import { fitsObject, hasType, objInfo } from './objects';
 import { charsFor } from './characteristics';
 import { castsThisTurn } from '../stack/triggers';
@@ -19,6 +21,8 @@ import { conditionWords, specWords } from '../stack/words';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
+  /** The cost is "its mana cost": cast as one half or face, that one's (709.3b, 716.3a; rules/engine/costs.ts). */
+  ofManaCost?: boolean;
   /** "Overload {2}{W}{W}", "Dash {1}{R}", "Without paying its mana cost". */
   label: string;
   /** The mana it costs instead ("{2}{W}{W}"), '{0}' when free. */
@@ -156,6 +160,8 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
   const card = view.table.cards[iid];
   const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
   if (!card) return [];
+  // "Equal to its mana cost" off the battlefield: its front's, or its permanent half's (712.8a, 716.4).
+  const ownCost = cardFront(view.table.defs[card.copyOf ?? card.defId]).manaCost ?? '';
   const out: AltCost[] = [];
   for (const a of b ? b.faces[card.faceIndex]?.abilities ?? b.faces[0].abilities : []) {
     if (a.kind === 'keyword') {
@@ -182,7 +188,7 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
       const em = k === 'emerge' && (inHand || inCommand) ? emergeOf(a.param) : null;
       if (em && emergeChoices(view, behaviourOf, seat, em.from).length) out.push({ alt: 'emerge', label: `Emerge ${em.mana} (sacrifice a ${em.from}: its mana value comes off)`, mana: em.mana, costs: [], emergeFrom: em.from });
       // 702.133a: jump-start, cast from the graveyard for its mana cost by also discarding a card; exiled as it leaves the stack.
-      if (k === 'jump-start' && inYard) out.push({ alt: 'jump-start', label: 'Jump-start (discard a card)', mana: view.table.defs[card.defId]?.manaCost ?? '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card' } }] });
+      if (k === 'jump-start' && inYard) out.push({ alt: 'jump-start', label: 'Jump-start (discard a card)', ofManaCost: true, mana: ownCost || '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card' } }] });
       if (k === 'overload' && mana) out.push({ alt: 'overload', label: `Overload ${mana}`, mana, costs: [] });
       if (k === 'dash' && mana) out.push({ alt: 'dash', label: `Dash ${mana}`, mana, costs: [] });
       // 702.34a: flashback, cast from the graveyard for this cost (mana, or the record's worded cost:
@@ -198,7 +204,7 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
         if (costs) out.push({ alt: 'escape', label: `Escape (${costs.map((c) => (c.kind === 'mana' ? c.mana : describeCost(c))).join(', ')})`, mana: costs.flatMap((c) => (c.kind === 'mana' ? [c.mana] : [])).join('') || '{0}', costs: costs.filter((c) => c.kind !== 'mana') });
       }
       // 702.81a: retrace, cast from the graveyard for its mana cost by also discarding a land card.
-      if (k === 'retrace' && inYard) out.push({ alt: 'retrace', label: 'Retrace (discard a land card)', mana: view.table.defs[card.defId]?.manaCost ?? '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
+      if (k === 'retrace' && inYard) out.push({ alt: 'retrace', label: 'Retrace (discard a land card)', ofManaCost: true, mana: ownCost || '{0}', costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
       // 702.185a: warp, from the hand; the permanent is exiled at the beginning of the next end step.
       if (k === 'warp' && mana && inHand) out.push({ alt: 'warp', label: `Warp ${mana}`, mana, costs: [] });
       // 702.176a: "Impending N—[cost]": it enters with N time counters and isn't a creature while it has one.
@@ -246,8 +252,7 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
   }
   // "Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus …"
   // (a permanent's static ability gives cards in its controller's graveyard a keyword to cast them with).
-  const def = view.table.defs[card.copyOf ?? card.defId];
-  if (view.table.players[seat]?.zones.graveyard.includes(iid) && def?.manaCost) {
+  if (view.table.players[seat]?.zones.graveyard.includes(iid) && ownCost) {
     const me = objInfo(view.table, iid);
     for (const s of liveStatics(view, behaviourOf)) {
       const e = s.effect;
@@ -258,12 +263,12 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
       if (e.keywordCost !== 'its_mana_cost' && !retrace) continue;
       if (e.what.noun === 'permanent' && /\b(Instant|Sorcery)\b/.test(me.typeLine.split(' — ')[0])) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
-      const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+      const from = publicName(view.table, s.sourceIid, 'an effect');
       const rest = e.keywordExtraCosts ?? [];
       for (const k of e.keywords.map((x) => x.toLowerCase())) {
-        if (k === 'retrace' && !out.some((o) => o.alt === k)) out.push({ alt: k, label: `Retrace (discard a land card) (${from})`, mana: def.manaCost, costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
+        if (k === 'retrace' && !out.some((o) => o.alt === k)) out.push({ alt: k, label: `Retrace (discard a land card) (${from})`, ofManaCost: true, mana: ownCost, costs: [{ kind: 'discard', amount: 1, what: { quantifier: 'a', noun: 'card', types: ['land'] } }] });
         if ((k !== 'escape' && k !== 'flashback') || e.keywordCost !== 'its_mana_cost' || out.some((o) => o.alt === k)) continue;
-        out.push({ alt: k, label: `${k === 'escape' ? 'Escape' : 'Flashback'} ${def.manaCost}${rest.length ? `, ${rest.map(describeCost).join(', ')}` : ''} (${from})`, mana: def.manaCost, costs: rest });
+        out.push({ alt: k, label: `${k === 'escape' ? 'Escape' : 'Flashback'} ${ownCost}${rest.length ? `, ${rest.map(describeCost).join(', ')}` : ''} (${from})`, ofManaCost: true, mana: ownCost, costs: rest });
       }
     }
   }
@@ -276,7 +281,7 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
       const e = s.effect;
       if (e.kind !== 'grant_all' || e.what.zone !== 'hand' || s.controller !== seat || !e.abilities?.length) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
-      const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+      const from = publicName(view.table, s.sourceIid, 'an effect');
       for (const a of e.abilities) {
         const mana = a.kind === 'keyword' && a.name.toLowerCase() === 'warp' && a.param && MANA.test(a.param.trim()) ? a.param.trim() : null;
         if (mana && !out.some((o) => o.alt === 'warp' && o.mana === mana)) out.push({ alt: 'warp', label: `Warp ${mana} (${from})`, mana, costs: [] });
@@ -285,15 +290,15 @@ function everyAltCost(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, 
   }
   // 702.152a with 601.3e: "each creature spell you cast with mana value 4 or greater has blitz; the blitz cost is equal to
   // its mana cost": the card in the hand (or command zone) is judged as the spell it would be.
-  if (def?.manaCost && (view.table.players[seat]?.zones.hand.includes(iid) || view.table.players[seat]?.zones.command.includes(iid))) {
+  if (ownCost && (view.table.players[seat]?.zones.hand.includes(iid) || view.table.players[seat]?.zones.command.includes(iid))) {
     const me = objInfo(view.table, iid);
     for (const s of me ? liveStatics(view, behaviourOf) : []) {
       const e = s.effect;
       if (e.kind !== 'grant_all' || e.what.noun !== 'spell' || e.keywordCost !== 'its_mana_cost' || s.controller !== seat || !e.keywords.some((k) => k.toLowerCase() === 'blitz')) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, controller: undefined, owner: undefined, noun: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) !== true) continue;
-      if (out.some((o) => o.alt === 'blitz' && o.mana === def.manaCost)) continue;
-      const from = view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
-      out.push({ alt: 'blitz', label: `Blitz ${def.manaCost} (${from})`, mana: def.manaCost, costs: [] });
+      if (out.some((o) => o.alt === 'blitz' && o.mana === ownCost)) continue;
+      const from = publicName(view.table, s.sourceIid, 'an effect');
+      out.push({ alt: 'blitz', label: `Blitz ${ownCost} (${from})`, ofManaCost: true, mana: ownCost, costs: [] });
     }
   }
   // 118.9: "you may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast" (a permanent gives its controller's spells the cost).

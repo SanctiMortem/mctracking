@@ -1,0 +1,136 @@
+[
+ {
+  "id": "R5-167",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-168",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-169",
+  "verdict": "right",
+  "words": "stack line. The target question for Untimely Malfunction says \"choose new targets for target spell or ability\": that is Deflecting Swat's instruction; here the target must be changed (115.7a), and only something with a single target may be chosen. The question at resolution is right."
+ },
+ {
+  "id": "R5-170",
+  "verdict": "right",
+  "words": "No public line says that Ba Sing Se became a 0/0 creature with haste; the log has only \"+2 +1/+1 on Ba Sing Se\"."
+ },
+ {
+  "id": "R5-171",
+  "verdict": "right",
+  "words": "stack line. The refusal \"activate only if the damage dealt this turn is at least 4\" leaves out that it is noncombat damage by red sources you controlled."
+ },
+ {
+  "id": "R5-172",
+  "verdict": "right",
+  "words": "stack line. The fights leave no line of the damage dealt: only \"Lab Bear died\" and \"Lab Dragon died\"; the 2 and 5 on the Altisaur are seen only on the permanent."
+ },
+ {
+  "id": "R5-173",
+  "verdict": "right",
+  "words": "\"Face-down creature 1 died\" doesn't name the card that is revealed as it dies (708.9); it is seen in the graveyard."
+ },
+ {
+  "id": "R5-174",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "the delayed return to hand takes the creature that has left and come back as a new object",
+  "rule": "400.7, 603.7c",
+  "why": "Conjurer's Closet, on top, exiles Lab Dragon and returns it untapped (\"Lab Dragon: battlefield → exile\", \"Put Lab Dragon onto the battlefield from the exile\"). Ilharg's delayed ability then still logs \"Lab Dragon: battlefield → hand\". The returned Dragon is a new object, so that ability must do nothing and the Dragon must stay on your battlefield; the transcript ends with it in your hand. Everything before that is right: 34 / 35 / 40, the choice of the attacked player, the order of the triggers."
+ },
+ {
+  "id": "R5-175",
+  "verdict": "right",
+  "words": "The Ozolith's first ability is labelled \"move all counters from it onto this\"; it puts the same counters there and moves nothing."
+ },
+ {
+  "id": "R5-176",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-177",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-178",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-179",
+  "verdict": "right",
+  "words": "stack line. The target question and the note for The Pride's ability name only \"+1/+0\"; the draw ability and attacking despite defender are given but not told."
+ },
+ {
+  "id": "R5-180",
+  "verdict": "right",
+  "words": "stack line. A second note says Opp may cast the Bolt \"for as long as it stays exiled\", without the plot timing that the note before it gives."
+ },
+ {
+  "id": "R5-181",
+  "verdict": "right",
+  "words": "No line tells that Kolodin's ability made Smuggler's Copter an artifact creature."
+ },
+ {
+  "id": "R5-182",
+  "verdict": "right",
+  "words": "The sacrifice of the token is logged as \"Dr. Leonard \"Bones\" McCoy was sacrificed\", which reads the same as for the original that stays."
+ },
+ {
+  "id": "R5-183",
+  "verdict": "right",
+  "words": "While Llanowar Elves, cast from the library, is on the stack, the board lists it in exile."
+ },
+ {
+  "id": "R5-184",
+  "verdict": "right",
+  "words": "No line tells that an additional combat phase will follow."
+ },
+ {
+  "id": "R5-185",
+  "verdict": "expected_wrong",
+  "rule": "702.37b, 702.37e",
+  "why": "Only the amount differs. The setup gave Den Protector's megamorph cost as {3}{G}, from memory, since the card is not on the batch's sheet; the runner notes that the card text in use reads {1}{G}, and the engine took {1}{G} (\"floating mana G:2\" left of 4 Forests). The printed cost was not checked independently by the judge. All else is as due: face-down cost 0, back as a face-down Forest land only, turned up without the stack, one +1/+1 counter (3/2), two triggers with a target each, both cards to hand.",
+  "words": "To verify: whether the card record's Megamorph {1}{G} matches the printed card; if the printed cost is {3}{G}, this is a wrong/result (cost) fault of the record."
+ },
+ {
+  "id": "R5-186",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-187",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-188",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-189",
+  "verdict": "right",
+  "words": "The cascade's Forest and Temur Ascendancy get their lines only after the cast is chosen; the question itself names both."
+ },
+ {
+  "id": "R5-190",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-191",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-192",
+  "verdict": "right",
+  "words": "The log tells the Saga's sacrifice before the deathtouch of its last chapter, though it happens after."
+ },
+ {
+  "id": "R5-193",
+  "verdict": "right"
+ }
+]

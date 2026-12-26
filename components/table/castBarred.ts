@@ -7,6 +7,7 @@
  * the Cast button. Pure; worked out once per table state.
  */
 import type { SeatId, TableState } from '@/game';
+import { isModalDfc, spellPart } from '@/rules/engine/halves';
 import { castVerdict } from '@/rules/engine/restrictions';
 
 import type { PtEngine } from './pt';
@@ -35,7 +36,11 @@ export function castBarred(state: TableState, seat: SeatId, engine?: PtEngine): 
   for (const iid of state.players[seat].zones.hand) {
     if (isLandCard(state, iid)) continue;
     try {
-      const why = castVerdict(view, engine.behaviourOf, seat, iid, 'hand').refuse;
+      // (709.3b, 712.8c: a card with a half or a back face that may still be cast isn't barred.)
+      const c = state.cards[iid], def = state.defs[c.copyOf ?? c.defId];
+      const parts = [spellPart(def, { half: 0 }), spellPart(def, { half: 1 }), ...(def && isModalDfc(def) && !/\bLand\b/.test(def.faces?.[1]?.typeLine ?? '') ? [spellPart(def, { back: true })] : [])].filter((p) => p !== undefined);
+      const whys = [undefined, ...parts].map((p) => castVerdict(view, engine.behaviourOf, seat, iid, 'hand', p).refuse);
+      const why = whys.every(Boolean) ? whys[0] : undefined;
       if (why) out.set(iid, why);
     } catch { /* an old save or a card the engine can't read: never dimmed for it */ }
   }

@@ -1,0 +1,149 @@
+[
+ {
+  "id": "R5-194",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-195",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-196",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-197",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-198",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Drakuseth itself cannot be chosen as one of the \"other\" targets, and the question denies that players can be",
+  "rule": "601.2c, 115.4, 115.3",
+  "why": "After Dani was chosen for the 4 damage, the second question offers \"You, Opp, Cara, Dragonlord Dromoka, Beledros Witherbloom, Lab Dragon\". Drakuseth, Maw of Flames is missing, though the first question offered it: \"other\" only rules out the target already chosen, so Drakuseth is legal for the 3 damage. The question also reads \"up to 2 other target creatures, planeswalkers or battles\", while players are legal and are in fact offered. Everything else is as expected (30, 37, 36, 35, 42 life, both refusals, the Pest).",
+  "words": "The 3 damage marked on Lab Dragon has no log line."
+ },
+ {
+  "id": "R5-199",
+  "verdict": "right",
+  "words": "The log for the draw ability says only \"Drew 2 cards\"; nothing tells the table that You may play an additional land this turn."
+ },
+ {
+  "id": "R5-200",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-201",
+  "verdict": "right",
+  "words": "The damage of both fights has no log line (6 on your Kogla, 5 on Opp's); only the deaths are logged."
+ },
+ {
+  "id": "R5-202",
+  "verdict": "right",
+  "words": "Three clumsy lines. The question that orders the two end step triggers names them \"(Mountain)\" and \"(Sol Ring)\", after cards that were already played, while the cards they count are Lightning Bolt and Lab Shrine. The note reads \"You may play … until their next end step\". For Lightning Bolt the engine asks \"Does a card or effect let you?\" although it knows its own permission has just ended."
+ },
+ {
+  "id": "R5-203",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-204",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-205",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "a later player is not told the choices already made for Cataclysmic Gearhulk",
+  "rule": "101.4, 101.4b",
+  "why": "Opp's question shows \"already answered: You: Bumi, Unleashed\", but Cara is asked \"keep an artifact\" (Lab Relic, Sol Ring) with no such line, although You kept Bumi and Opp kept Lab Bear, and no log line says it either. Each player must know the earlier players' choices before choosing. The mana, the sacrifices, the untap, the extra combat and the life totals are right.",
+  "words": "Earthbend is logged only as \"+1 +1/+1 on Plains\", not that the Plains became a creature."
+ },
+ {
+  "id": "R5-206",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Archdruid's Charm makes the player pick land or creature before looking at the library",
+  "rule": "701.23a, 608.2c",
+  "why": "As Opp's Charm resolves the first question is \"choose one: search your library for a land card … | search your library for a nonland creature card\"; only then is the library shown, with lands only. The search is a single one for a creature or land card: Opp should see the whole library and take either kind, and what happens to the card depends on what was found. All later results are right (Forest tapped, 7 damage, Llanowar Elves back to Opp's hand, no draws).",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-207",
+  "verdict": "right",
+  "words": "stack line. The note \"Zendikar Resurgent adds 1 more\" appears for the first Forest and the Island, not for the second Forest, though its mana was added."
+ },
+ {
+  "id": "R5-208",
+  "verdict": "right",
+  "words": "stack line. The combat summary and the log call the creature by both faces at once (\"Sephiroth, Fabled SOLDIER // Sephiroth, One-Winged Angel deals 3 …\"); the emblem's trigger is written in lower case."
+ },
+ {
+  "id": "R5-209",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-210",
+  "verdict": "right",
+  "words": "stack line"
+ },
+ {
+  "id": "R5-211",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-212",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "an X for collect evidence that cannot be paid is accepted",
+  "rule": "701.59b, 608.2d",
+  "why": "With only Sol Ring and Forest in the graveyard the number question itself says \"your graveyard's cards add up to 1\", yet it takes X=2 and goes on to ask for cards of \"total mana value 2 or more\". Every payment is then refused and only \"none\" goes through, so a player who said yes ends with no evidence and no way back to X=1. X=2 had to be refused at the number. The X=1 run is right: 33 life, 1 deathtouch damage kills Lab Dragon and Lab Bear.",
+  "words": "The backup note says only that Incinerator \"gains deathtouch until end of turn\"; it leaves out the reanimation trigger it also gained (and which did trigger)."
+ },
+ {
+  "id": "R5-213",
+  "verdict": "right",
+  "words": "The log for Nissa's +1 gives the counters and the untap, not that the Forest became a creature; the attack of the vigilant Forest has no log line."
+ },
+ {
+  "id": "R5-214",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-215",
+  "verdict": "right",
+  "words": "Neither the blocks nor the two resolved block triggers get a line; nothing tells the table that the Bears will go back to hand at end of combat."
+ },
+ {
+  "id": "R5-216",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the win is reported as Opp losing by a card and under the wrong rule",
+  "rule": "104.2b, 104.2a, 104.1",
+  "why": "The log says \"Opp lost the game (a card says so)\" and the note \"You wins the game (104.2a)\". No card says that Opp loses: Call the Spirit Dragons says that You win, which is 104.2b; 104.2a is the win because all opponents have left. The counters, the choices by color, the refusal of Swords to Plowshares and the winner are right, and no Pest is made.",
+  "words": "After the win the transcript still shows Beledros' trigger on the stack with \"priority You\" and the phase as playing; the game has ended at that point."
+ },
+ {
+  "id": "R5-217",
+  "verdict": "right",
+  "words": "The board printer lists Lab Bear and the Forest on your side after Opp took control; the log, the card data and the block question show Opp as controller."
+ },
+ {
+  "id": "R5-218",
+  "verdict": "right"
+ },
+ {
+  "id": "R5-219",
+  "verdict": "right",
+  "words": "stack line. The target question is garbled: \"the target's controller pay {2}s, or counter target noncreature spell\"."
+ },
+ {
+  "id": "R5-220",
+  "verdict": "right",
+  "words": "stack line"
+ }
+]

@@ -11,6 +11,7 @@
  *
  * The engine only proposes: moving a card by hand is never checked here.
  */
+import { publicName } from '@/game/faceDown';
 import type { SeatId, TableState } from '@/game/types';
 import type { Ability, CardBehaviour } from '../behaviour/types';
 import type { StackState } from '../stack/stack';
@@ -23,11 +24,12 @@ import type { BehaviourOf, EngineView } from './run';
 import { liveStatics, covers } from './statics';
 import { splitSecondOnStack, withAllGranted } from './keywordAbilities';
 import { offeringChoices, reduceBy } from './costs';
+import { halvesOf, partInfo, spellPart, type SpellPart } from './halves';
 import { activateVerdict, castVerdict } from './restrictions';
 
 export type TimedAction =
-  /** `typeLine` / `half`: the half being cast of a split, adventurer or Room card (its own type decides the timing; flash is the first half's). */
-  | { kind: 'cast'; typeLine?: string; half?: number }
+  /** `typeLine` / `half`: the half being cast of a split, adventurer or Room card, or the back face (its own type and flash decide the timing); `part`: the same, already worked out. */
+  | { kind: 'cast'; typeLine?: string; half?: number; part?: SpellPart }
   | { kind: 'land' }
   | { kind: 'activate'; index: number; face?: number };
 
@@ -44,17 +46,19 @@ function kw(b: CardBehaviour | null, face: number, name: string): boolean {
 }
 
 /** Has the card flash, printed or given ("you may cast spells as though they had flash")? */
-export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, withoutOffering = false, /** 601.3b: the type line of the spell as it will be cast (bestowed: an Aura, not a creature spell), for permissions that name a kind of spell. */ asType?: string): boolean {
+export function hasFlash(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId, iid: string, withoutOffering = false, /** 601.3b, 709.3b, 712.8c: the part of the card that is cast (a half, a back face; bestowed: an Aura, not a creature spell). */ part?: SpellPart): boolean {
   const card = view.table.cards[iid];
   if (!card) return false;
   const def = view.table.defs[card.defId];
-  const b = behaviourOf(card.copyOf ?? card.defId);
-  if (kw(b, 0, 'flash') || /^flash\b/im.test(def?.oracleText ?? '')) return true;
+  // (Cast face down it has none of its card's abilities, 708.4.)
+  const b = part && part.face === undefined ? null : behaviourOf(card.copyOf ?? card.defId), face = part?.face ?? 0;
+  // (Only the part cast: flash on a back face or on the other half gives this one none.)
+  if (kw(b, face, 'flash') || /^flash\b/im.test(part?.text ?? def?.faces?.[0]?.oracleText ?? halvesOf(def)?.[0].text ?? def?.oracleText ?? '')) return true;
   // 702.48a: with something to offer, a spell with offering may be cast any time you could cast an instant.
-  if (!withoutOffering && kw(b, 0, 'offering') && offeringChoices(view, behaviourOf, seat, iid, charsFor(view, behaviourOf)).length) return true;
+  if (!withoutOffering && kw(b, face, 'offering') && offeringChoices(view, behaviourOf, seat, iid, charsFor(view, behaviourOf)).length) return true;
   const real = objInfo(view.table, iid);
   if (!real) return false;
-  const me = asType ? { ...real, typeLine: asType } : real;
+  const me = part ? { ...real, ...partInfo(part) } : real;
   return liveStatics(view, behaviourOf).some((s) => s.effect.kind === 'cast_as_though_flash' && s.controller === seat
     && (s.effect.who === 'you' || s.effect.who === 'each_player')
     && fitsObject({ ...s.effect.what, quantifier: 'a', zone: undefined, noun: undefined }, me, { controller: seat, sourceIid: s.sourceIid }) !== false);
@@ -156,7 +160,7 @@ export function activationTotal(view: EngineView, behaviourOf: BehaviourOf, seat
     const env = { table: view.table, overlay: view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: view.overlay.memory, infoOf };
     if (fitsObject({ ...e.what, quantifier: e.what.quantifier === 'this' ? 'this' : 'a', noun: undefined, abilityKind: undefined, zone: undefined }, src!, { controller: s.controller, sourceIid: s.sourceIid }) !== true) continue;
     if (e.condition !== undefined && evalCondition(e.condition, env) !== true) continue;
-    const from = s.sourceName ?? view.table.defs[view.table.cards[s.sourceIid]?.defId]?.name ?? 'an effect';
+    const from = s.sourceName ?? publicName(view.table, s.sourceIid, 'an effect');
     const d = e.delta.match(/^([+-])\{(\d+)\}$/);
     const per = e.per === undefined ? 1 : evalAmount(e.per, { ...env, context: { iid, player: seat } });
     if (!d || per === null || e.extraCosts?.length || e.minimum) { byHand.push(`${from} changes what it costs to activate — work that part out by hand`); continue; }
@@ -218,10 +222,13 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   if (!card) return null;
   const b = what.kind === 'activate' ? withAllGranted(view, behaviourOf, iid, behaviourOf(card.copyOf ?? card.defId)) : behaviourOf(card.copyOf ?? card.defId);
   const face = what.kind === 'activate' ? what.face ?? card.faceIndex : 0;
+  // The part of the card being cast (709.3b, 712.8c): a half, or the back face of a double-faced card.
+  const def0 = table.defs[card.defId];
+  const part = what.kind !== 'cast' ? undefined : what.part ?? (what.half === undefined ? undefined : def0?.faces?.length ? spellPart(def0, { back: what.half === 1 }) : spellPart(def0, { half: what.half as 0 | 1 }));
   const ability = what.kind === 'activate' ? b?.faces[face]?.abilities[what.index] : undefined;
   // 101.2: a "can't" rule comes first ("your opponents can't cast spells during your turn", "its
   // activated abilities can't be activated"): said with the card that makes it.
-  const barred = what.kind === 'cast' ? castVerdict(view, behaviourOf, seat, iid).refuse : what.kind === 'activate' ? activateVerdict(view, behaviourOf, seat, iid, ability).refuse : undefined;
+  const barred = what.kind === 'cast' ? castVerdict(view, behaviourOf, seat, iid, undefined, part).refuse : what.kind === 'activate' ? activateVerdict(view, behaviourOf, seat, iid, ability).refuse : undefined;
   if (barred) return barred;
   // 708.2: a face-down permanent has no abilities to activate.
   if (what.kind === 'activate' && card.faceDown && ability?.kind !== 'activated' && table.players.some((p) => p.zones.battlefield.includes(iid))) return 'A face-down permanent has no abilities (708.2): turn it face up first';
@@ -262,9 +269,9 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
   }
   if (what.kind === 'cast') {
     const def = table.defs[card.defId];
-    const typeLine = what.typeLine ?? charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
+    const typeLine = what.typeLine ?? part?.typeLine ?? charsFor(view, behaviourOf)(iid)?.typeLine ?? def?.typeLine ?? '';
     if (/\bInstant\b/.test(typeLine.split(' — ')[0])) return null; // 117.1a
-    if (!what.half && hasFlash(view, behaviourOf, seat, iid, false, what.typeLine)) return null; // 702.8a
+    if (hasFlash(view, behaviourOf, seat, iid, false, part)) return null; // 702.8a
     // (The rule of its own type: an artifact creature or an enchantment creature is a creature spell first.)
     const kinds = typeLine.split(' — ')[0];
     return sorcery(([['Sorcery', '307.1'], ['Creature', '302.1'], ['Planeswalker', '306.1'], ['Battle', '310.1'], ['Enchantment', '303.1']] as const).find(([t]) => new RegExp(`\\b${t}\\b`).test(kinds))?.[1] ?? '301.1');
@@ -281,7 +288,7 @@ export function timingProblem(view: EngineView, rules: TimingState, behaviourOf:
     if (loyalty) {
       const used = loyaltyUsedThisTurn(view, iid);
       const allowed = loyaltyAllowance(view, seat);
-      if (used >= allowed) return `${table.defs[card.defId]?.name ?? 'This planeswalker'} has already used ${allowed > 1 ? `${allowed} loyalty abilities` : 'a loyalty ability'} this turn (606.3)`;
+      if (used >= allowed) return `${publicName(table, iid, 'This planeswalker')} has already used ${allowed > 1 ? `${allowed} loyalty abilities` : 'a loyalty ability'} this turn (606.3)`;
     }
     // "You may activate her loyalty abilities any time you could cast an instant" (while the static says so).
     const anyTime = loyalty && loyaltyAnyTime(view, behaviourOf, seat, iid);

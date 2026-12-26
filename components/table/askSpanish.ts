@@ -6,7 +6,7 @@
  * Card names, creature types, land types and keywords stay in English, as the cards show them.
  */
 import type { Amount, Condition, Cost, Effect, ObjectSpec, StaticEffect, TokenSpec } from '@/rules/behaviour/types';
-import { anyGraveyard } from '@/rules/stack/words';
+import { anyGraveyard, isAnyTarget } from '@/rules/stack/words';
 
 /** Thrown inside, null outside. */
 class NoWords extends Error {}
@@ -68,6 +68,22 @@ function spec(s: ObjectSpec | undefined, env: Env = {}, plain = false): string {
   if (s.zones?.length) {
     if (!reads(s.controller ?? s.owner ?? 'any', env) || s.zones.some((z) => !ZONE_YOURS[z])) no();
     return `${spec({ ...s, zones: undefined, controller: undefined, owner: undefined, zone: undefined, noun: 'card' }, env, plain)} de tu ${s.zones.map((z) => ZONE_YOURS[z]).join(' y/o ')}`;
+  }
+  // 115.4: "any target"; and the players a target may be besides the permanents.
+  if (isAnyTarget(s)) {
+    const n = typeof s.count === 'number' ? s.count : 1;
+    switch (s.quantifier) {
+      case 'target': return n === 1 ? 'cualquier objetivo' : `${n} objetivos`;
+      case 'up_to_target': return n === 1 ? 'hasta un objetivo' : `hasta ${n} objetivos`;
+      case 'another_target': return n === 1 ? 'otro objetivo' : `${n} otros objetivos`;
+      case 'up_to_another_target': return n === 1 ? 'hasta otro objetivo' : `hasta ${n} otros objetivos`;
+      default: return no();
+    }
+  }
+  if (s.orPlayer) {
+    const p = ({ any: 'un jugador', opponent: 'un oponente', you: 'tú' } as Record<string, string>)[s.orPlayer] ?? no();
+    const said = spec({ ...s, orPlayer: undefined }, env, plain);
+    return plain || (s.count ?? 1) !== 1 ? no() : `${said} o ${/target/.test(s.quantifier) && p !== 'tú' ? p.replace('un ', 'el ') + ' objetivo' : p}`;
   }
   const zoned = s.zone && s.zone !== 'battlefield' && s.zone !== 'stack' ? s.zone : null;
   if (s.quantifier === 'that' && env.it && s.noun !== 'permanent') return env.it;
@@ -248,7 +264,7 @@ const FIELDS: Record<string, string> = {
   join_attack: 'what whom', damage: 'to targets upTo amount source divided', destroy: 'what noRegenerate random', exile: 'what until faceDown', sacrifice: 'who what', bounce: 'what to', tap: 'what', untap: 'what', transform: 'what', phase_out: 'what', regenerate: 'what',
   turn_face_up: 'what', turn_face_down: 'what', counter_spell: 'what', copy_spell: 'who what newTargets times exceptions', fight: 'a b', attach: 'what to player', gain_control: 'what duration', pump: 'what power toughness duration',
   grant: 'what keywords abilities remove removeAll duration', add_counters: 'what counter amount distribute newEvent', remove_counters: 'what counter amount', create_token: 'who amount token newEvent',
-  move: 'what from to nthFromTop tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle',
+  move: 'what from to nthFromTop tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle orTo',
   shuffle: 'who what zones', choose: 'who choice what', target: 'who anyNumber upTo', extra_land: 'who amount duration', add_mana: 'produces amount who choice', reveal_until: 'who until to tapped optional rest count attacking',
   keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
   choose_one: 'who options', trade_for_card: 'a b', piles: 'by what who chosen rest', choose_modes: 'min max modes repeat',
@@ -337,7 +353,9 @@ function effect(e: Effect, env: Env): string {
       const many = n !== 1;
       const what = spec({ ...e.what, quantifier: e.what.quantifier === 'any_number' ? 'any_number' : e.upTo && many ? 'up_to' : 'a', controller: undefined, owner: undefined, zone: undefined, noun: 'card' }, env);
       const them = many ? 'ponerlas' : 'ponerla';
-      const to = e.to === 'battlefield' ? `${them} en el campo de batalla${arrives(e, true, many)}` : e.to === 'hand' ? '' : e.to === 'graveyard' ? `${them} en ${your(e.who, env)} cementerio` : e.to === 'library_top' ? `${them} arriba` : no();
+      const landUp = !!e.orTo && !many && e.to === 'hand' && e.orTo.to === 'battlefield' && e.orTo.what.types?.join() === 'land';
+      if (e.orTo && !landUp) no();
+      const to = landUp ? `ponerla en el campo de batalla${e.orTo!.tapped ? ' girada' : ''} si es una carta de tierra, o en tu mano si no lo es` : e.to === 'battlefield' ? `${them} en el campo de batalla${arrives(e, true, many)}` : e.to === 'hand' ? '' : e.to === 'graveyard' ? `${them} en ${your(e.who, env)} cementerio` : e.to === 'library_top' ? `${them} arriba` : no();
       if (!mine(e.who, env) || !reads(e.who, env)) no();
       return `${e.optional ? 'puedes ' : ''}buscar en tu biblioteca ${what}${to ? ` y ${to}` : ''}`;
     }
@@ -380,7 +398,7 @@ function effect(e: Effect, env: Env): string {
     }
     case 'rule': return e.next ? no() : `${rule(e.rule, env)}${lasts(e.duration)}`;
     case 'reveal': return typeof e.what === 'string' ? no() : `${act(e.who, env, 'mostrar', 'muestra')} ${e.what.quantifier === 'that' ? env.it ?? 'esa carta' : spec(e.what, env)}`;
-    case 'change_targets': return e.to ? no() : `elegir nuevos objetivos para ${spec(e.what, env)}`;
+    case 'change_targets': return e.to ? no() : e.what.singleTarget ? `cambiar el objetivo de ${spec({ ...e.what, singleTarget: undefined }, env)} con un solo objetivo` : `elegir nuevos objetivos para ${spec(e.what, env)}`;
     case 'cast_free': return e.alt || !mine(e.who, env) ? no() : `${e.optional ? 'puedes ' : ''}${e.mode === 'play' ? 'jugar' : 'lanzar'} ${e.what.quantifier === 'that' ? env.it ?? 'esa carta' : spec(e.what, env)} sin pagar su coste de maná`;
     case 'becomes': {
       const all = [...(e.setTypes ?? e.addTypes ?? []), ...(e.addSubtypes ?? [])];

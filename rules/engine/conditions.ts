@@ -14,7 +14,7 @@ import type { Amount, Condition, Effect, ObjectSpec, Who } from '../behaviour/ty
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
 import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
-import { compare, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
+import { compare, defIdOf, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
 
 export interface CondEnv {
   table: TableState;
@@ -61,7 +61,7 @@ function castInfo(env: CondEnv): CastInfo | undefined {
 function info(env: CondEnv, iid: string): ObjInfo | null {
   if (env.infoOf) return env.infoOf(iid);
   const c = env.table.cards[iid];
-  const o = c ? objInfo(env.table, iid, { pt: currentPT(c, env.table.defs[c.defId], env.overlay) }) : null;
+  const o = c ? objInfo(env.table, iid, { pt: currentPT(c, env.table.defs[defIdOf(c)], env.overlay) }) : null;
   if (!o || !env.overlay) return o;
   // In combat or not is known from the combat itself ("as long as this creature is attacking").
   const atk = env.overlay.combat?.attackers.find((a) => a.iid === iid);
