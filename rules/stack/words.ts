@@ -81,7 +81,7 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
   const typed = s.types?.length ? s.types.join(' ') : anyPermanent ? 'permanent' : s.anyTypes?.length ? (several && s.noun !== 'card' && s.noun !== 'spell' ? orList(s.anyTypes.map(plural)) : orList(s.anyTypes)) : '';
   // ("Creature cards from a graveyard": with a zone the plural is on "cards".)
   const zoned = (s.zone === 'hand' && (s.controller !== undefined || s.owner !== undefined)) || s.zone === 'graveyard' || s.zone === 'library' || s.zone === 'exile';
-  const noun = s.is?.includes('commander') ? 'commander' : typed ? (s.noun === 'spell' || (s.noun === 'card' && !zoned) ? `${typed} ${s.noun}` : typed) : plainNoun?.replace(/_/g, ' ') ?? (s.subtypes?.length ? '' : 'permanent');
+  const noun = s.is?.includes('ring_bearer') ? 'Ring-bearer' : s.is?.includes('commander') ? 'commander' : typed ? (s.noun === 'spell' || (s.noun === 'card' && !zoned) ? `${typed} ${s.noun}` : typed) : plainNoun?.replace(/_/g, ' ') ?? (s.subtypes?.length ? '' : 'permanent');
   // "Bears": a subtype on its own is the noun.
   if (s.subtypes?.length) bits.push(noun || !several ? orList(s.subtypes) : orList(s.subtypes.map(plural)));
   if (noun) bits.push(several && !zoned ? plural(noun) : noun);
@@ -170,7 +170,7 @@ const CONDITIONS: Record<string, string> = {
   did: 'that was done', did_not: "that wasn't done", kicked: 'it was kicked', foretold: 'it was foretold', cleave_paid: 'its cleave cost was paid', alt_cost_paid: 'its alternative cost was paid',
   cast_from_graveyard: 'it was cast from a graveyard', cast_from_hand: 'it was cast from a hand', cast_from_exile: 'it was cast from exile', was_cast: 'it was cast', cast_this_way: 'it was cast this way', escaped: 'it escaped',
   gift_promised: 'the gift was promised', city_blessing: "you have the city's blessing", full_party: 'you have a full party',
-  renowned: 'it is renowned', monstrous: 'it is monstrous', saddled: 'it is saddled', suspected: 'it is suspected',
+  renowned: 'it is renowned', monstrous: 'it is monstrous', saddled: 'it is saddled', suspected: 'it is suspected', solved: 'it is solved', harnessed: 'it is harnessed',
   any_combat: "it's a combat phase", your_combat: "it's combat on your turn", your_main_phase: "it's your main phase", first_combat_this_turn: "it's the first combat phase this turn", not_exerted_this_turn: "it hasn't been exerted this turn",
 };
 
@@ -181,6 +181,7 @@ export function conditionWords(c: Condition): string {
   if (typeof c === 'string') return c;
   const k = c as { kind: string } & Record<string, unknown>;
   switch (k.kind) {
+    case 'ring_tempted': return `the Ring has tempted you ${Number(k.atLeast)} or more times`;
     case 'controls': {
       const x = c as Extract<Condition, { kind: 'controls' }>;
       // "You control a legendary creature" (not "1 or more legendary creatures").
@@ -228,6 +229,7 @@ export function pastEventWords(ev: Record<string, unknown> | undefined): string 
   switch (on) {
     case 'attack_declared': {
       const min = typeof ev.min === 'number' ? ev.min : 1;
+      if (typeof ev.totalPower === 'number') return `${who} attacked with creatures with total power ${ev.totalPower} or greater`;
       return min > 1 ? `${who} attacked with ${NUM[min] ?? min} or more creatures` : `${who} attacked`;
     }
     case 'attacks': return `${what('a creature')} attacked`;
@@ -402,6 +404,7 @@ function ruleWords(r: StaticEffect): string {
       const acts: Record<string, string> = {
         attack_you: "can't attack you", attack_owner: "can't attack its owner", lose: "can't lose the game", win: "can't win the game",
         draw_extra: "can't draw extra cards", be_countered: "can't be countered",
+        be_attacked: "can't be attacked",
         assign_combat_damage: manyOf ? 'deal no combat damage' : 'deals no combat damage',
         have_counters_put: "can't have counters put on it", have_keyword: `can't have ${r.detail ?? 'that ability'}`, attack_same_player_again: "can't attack the same player again",
       };
@@ -410,7 +413,7 @@ function ruleWords(r: StaticEffect): string {
     case 'must': return r.action === 'be_blocked' ? `${about} must be blocked if able` : `${about} ${does(r.action)}${r.whom === 'you' ? ' you' : r.whom ? ' an opponent' : ''} each combat if able`;
     // ("Each player gains control of all creatures they own", Homeward Path.)
     case 'control': return r.who === 'its_owner' ? `each player gains control of ${about} they own` : `${whoWords(r.who)} ${r.who === undefined || r.who === 'you' ? 'gain' : 'gains'} control of ${about}`;
-    case 'add_types': return r.subtypes === 'every_creature_type' ? `${about} ${does('gain')} all creature types` : `${about} ${does('become')} ${[...(Array.isArray(r.subtypes) ? r.subtypes : r.subtypes ? [r.subtypes.replace(/_/g, ' ')] : []), ...(r.types ?? [])].join(' ')} in addition to other types`;
+    case 'add_types': return r.subtypes === 'every_creature_type' ? `${about} ${does('gain')} all creature types` : `${about} ${does('become')} ${[...(r.supertypes ?? []), ...(Array.isArray(r.subtypes) ? r.subtypes : r.subtypes ? [r.subtypes.replace(/_/g, ' ')] : []), ...(r.types ?? [])].join(' ')}${r.supertypes && !r.types && !r.subtypes ? '' : ' in addition to other types'}`;
     case 'set_pt': return `${about} ${manyOf ? 'have' : 'has'} base power and toughness ${plainAmount(r.power) && plainAmount(r.toughness) ? `${String(r.power)}/${String(r.toughness)}` : `X/X, where X is ${amountWords(r.power)}`}`;
     case 'pump_all': return `${about} ${does('get')} ${sizeChange(r.power, r.toughness)}`;
     case 'grant_all': return `${about} ${does('gain')} ${r.keywords.join(', ') || 'an ability'}`;
@@ -427,6 +430,7 @@ function ruleWords(r: StaticEffect): string {
     case 'cast_as_though_flash': return `${whoWords(r.who)} may cast ${specWords(r.what, true)} as though they had flash`;
     case 'no_max_hand_size': return `${whoWords(r.who)} ${r.who === 'you' ? 'have' : 'has'} no maximum hand size`;
     case 'extra_land': return `${whoWords(r.who)} may play ${r.amount} more land${r.amount === 1 ? '' : 's'}`;
+    case 'activate_more': return `${specWords(r.what, true)} can ${r.keyword} ${r.times === 2 ? 'twice' : `${r.times} times`} each turn`;
     case 'unparsed': return r.text;
     default: return `${about ? `${about}: ` : ''}${r.kind.replace(/_/g, ' ')}`;
   }
@@ -648,7 +652,8 @@ function say(raw: Effect, st: WordsState): string {
       case 'fight': return `${specWords(e.a)} fights ${specWords(e.b)}`;
       case 'remove_from_combat': return `remove ${what} from combat`;
       case 'extra_turn': return `${by(e.who, 'take')} an extra turn`;
-      case 'extra_combat': return `there is an additional combat phase${e.thenMainPhase ? ' and main phase' : ''} after this one${e.untap ? ` (untap ${specWords(e.untap)})` : ''}`;
+      case 'extra_combat': return `there is an additional combat phase${e.thenMainPhase ? ' and main phase' : ''} after this one${e.untap ? ` (untap ${specWords(e.untap)})` : ''}${e.only ? `; only ${specWords({ ...e.only, quantifier: 'each' }, true)} can attack in it` : ''}`;
+      case 'must_attack_each_other': return `choose ${e.count} ${whoWords(e.who)}s: the creatures each controls attack the other each combat if able${FOR_NOW[e.duration] ?? ''}`;
       case 'extra_land': return `${mayDo(e.who)} play ${e.amount === 1 ? 'an additional land' : `${e.amount} additional lands`}${FOR_NOW[e.duration] ?? ''}`;
       case 'end_turn': return 'end the turn';
       case 'end_combat': return 'end the combat phase';
@@ -711,7 +716,7 @@ export function cardWords(s: ObjectSpec, many = false): string {
 }
 const asCard = (s: ObjectSpec) => cardWords(s);
 /** How a card arrives: " tapped", " face down", " transformed". */
-const stateWords = (e: { tapped?: boolean; faceDown?: boolean; transformed?: boolean }) => `${e.tapped ? ' tapped' : ''}${e.faceDown ? ' face down' : ''}${e.transformed ? ' transformed' : ''}`;
+const stateWords = (e: { tapped?: boolean; faceDown?: boolean; faceDownAs?: string[]; transformed?: boolean }) => `${e.tapped ? ' tapped' : ''}${e.faceDown ? ` face down${e.faceDownAs ? ` as ${[...e.faceDownAs].reverse().join(' ')}s` : ''}` : ''}${e.transformed ? ' transformed' : ''}`;
 
 /**
  * The words of each option of a choice: the card's own bullet lines when there is one per option

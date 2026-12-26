@@ -29,7 +29,7 @@ import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { withReturned } from '../stack/stack';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
-import { publicName } from '@/game/faceDown';
+import { faceDownTypeLine, publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
 import { askKey, word } from '../stack/ask';
@@ -779,11 +779,6 @@ export function settle(
     const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo })] : [];
     // 715.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
-    // 310: the engine doesn't run battles (defense counters, the protector, attacks on it, 704.5v-y): said as one enters.
-    for (const iid of entered) {
-      const c = first.table.cards[iid], d = c && first.table.defs[c.copyOf ?? c.defId];
-      if (c && !c.faceDown && /\bBattle\b/i.test((d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine ?? '').split(' — ')[0])) out.notes.push(`${publicName(first.table, iid)} is a battle, and the engine doesn't run battles yet (310) — by hand: put its defense counters on it, choose the opponent who protects it, move its counters when it is dealt damage, and when the last one is gone do what its text says (a Siege: exile it, then cast its other face)`);
-    }
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);
     // A delayed trigger about tokens this resolution made ("sacrifice it at the next end step").
     for (const dl of overlay.delayed ?? []) {
@@ -812,6 +807,9 @@ export function settle(
     // What entered is described as it is once it has entered (614.1c: tapped, with its counters). The counters it
     // enters with were put on it (122.6): "whenever counters are put on" abilities see them.
     const asEntered = (e: GameEvent): GameEvent => {
+      // 708.2a: face down as what the effect said ("artifact creatures", "a Forest land"): that is what enters.
+      const set = e.kind === 'enters' && e.obj.iid && e.obj.faceDown ? faceDownTypeLine(overlay.effects, e.obj.iid) : null;
+      if (set && e.kind === 'enters') e = { ...e, obj: { ...e.obj, typeLine: set } };
       if (e.kind !== 'enters' || !e.obj.iid || !entry.length) return e;
       const c = table.cards[e.obj.iid];
       return c && table.players.some((p) => p.zones.battlefield.includes(e.obj.iid!)) ? { ...e, obj: { ...e.obj, tapped: c.tapped, counters: c.counters } } : e;

@@ -1549,7 +1549,11 @@
       "engineOffConfirm": "Apagarlo",
       "cancel": "Cancelar",
       "countersExile": "Contadores…",
-      "countersExileHint": "de tiempo (suspender), de vacío"
+      "countersExileHint": "de tiempo (suspender), de vacío",
+      "solved": "Resuelto",
+      "harnessed": "Dominada",
+      "ringBearer": "Portador del Anillo",
+      "ringTempted": "Veces que el Anillo le ha tentado"
     },
     "handShown": {
       "theirs": "Mano de {{name}}, mostrada a ti · {{n}}",
@@ -1674,7 +1678,8 @@
       "be_sacrificed": "No puede ser sacrificada",
       "be_targeted": "No puede ser objetivo de hechizos ni habilidades",
       "be_regenerated": "No puede regenerarse",
-      "assign_combat_damage": "No asigna daño de combate"
+      "assign_combat_damage": "No asigna daño de combate",
+      "be_attacked": "No puede ser atacado"
     },
     "notes": {
       "chosenPlayers": "jugadores elegidos",
@@ -1692,10 +1697,16 @@
       "poweredUp": "Potenciación usada",
       "poweredUpHint": "se activó su habilidad de potenciación",
       "faceDownMine": "Tu carta boca abajo: toca para ver cuál es",
+      "protector": "La protege {{name}}",
+      "protectorHint": "una batalla: todos menos quien la protege pueden atacarla, y quien la protege bloquea por ella",
       "renowned": "Renombrada",
       "renownedHint": "renombre: sigue renombrada hasta que deje el campo de batalla",
       "monstrous": "Monstruosa",
-      "monstrousHint": "monstruosidad: sigue monstruosa hasta que deje el campo de batalla"
+      "monstrousHint": "monstruosidad: sigue monstruosa hasta que deje el campo de batalla",
+      "solved": "Resuelto",
+      "solvedHint": "su habilidad de «Resuelto» ya funciona, hasta que deje el campo de batalla",
+      "harnessed": "Dominada",
+      "harnessedHint": "su habilidad ∞ ya funciona, hasta que deje el campo de batalla"
     },
     "number": {
       "minus": "Menos 1",
@@ -2263,6 +2274,7 @@
       "enterUntapped": "¿Pagar {{cost}} para que {{card}} entre enderezada?",
       "entersNumber": "{{card}} entra: elige un número",
       "entersOpponent": "{{card}} entra: elige un oponente",
+      "entersProtector": "{{card}} entra: elige al oponente que la protege",
       "entersPlayer": "{{card}} entra: elige un jugador",
       "entersOne": "{{card}} entra: elige una opción",
       "entersColour": "{{card}} entra: elige un color",
@@ -2618,7 +2630,8 @@
       "upkeepPay": "Cumulative upkeep: {{cost}} por {{card}} ({{n}} contadores age) o sacrifícalo",
       "upkeepPay_one": "Cumulative upkeep: {{cost}} por {{card}} ({{n}} contador age) o sacrifícalo",
       "damageTo": "{{x}} de daño a {{to}}",
-      "countersTo": "{{x}} contador(es) {{counter}} en {{to}}"
+      "countersTo": "{{x}} contador(es) {{counter}} en {{to}}",
+      "ringBearer": "El Anillo te tienta — ¿qué criatura es tu portador del Anillo?"
     },
     "creatureNow": {
       "creature": "criatura {{pt}}",
@@ -2734,7 +2747,10 @@
         "prepared": " · preparada",
         "bestowed": " · otorgada",
         "renowned": " · renombrada",
-        "and": "y"
+        "and": "y",
+        "solved": " · resuelto",
+        "harnessed": " · dominada",
+        "ringBearer": " · portador del Anillo"
       },
       "cantPlayer": {
         "life_change": "Su total de vidas no puede cambiar",
@@ -2763,7 +2779,9 @@
         "be_targeted": "No puede ser objetivo",
         "be_regenerated": "No puede regenerarse",
         "be_countered": "No puede ser contrarrestada",
-        "have_counters_put": "No se le pueden poner contadores"
+        "have_counters_put": "No se le pueden poner contadores",
+        "be_attacked": "No puede ser atacado",
+        "be_turned_face_up": "No se puede poner boca arriba"
       },
       "printed": "impreso",
       "printedPt": "impresa {{pt}}",
@@ -2779,7 +2797,18 @@
       "showEmblem": "Mostrar el emblema",
       "nothingYet": "Todavía nada más que vidas.",
       "nothing": "Nada más que vidas.",
-      "addCounter": "Añadir un contador"
+      "addCounter": "Añadir un contador",
+      "ringBearer": "Portador del Anillo",
+      "ringTempted_one": "El Anillo le ha tentado una vez",
+      "ringTempted": "El Anillo le ha tentado {{n}} veces",
+      "ringBearerIs": "Portador: {{name}}",
+      "ringNoBearer": "sin portador ahora",
+      "ringLevel": {
+        "1": "legendario, y no lo pueden bloquear criaturas con más fuerza",
+        "2": "al atacar: roba y luego descarta",
+        "3": "cada criatura que lo bloquee se sacrifica al final del combate",
+        "4": "su daño de combate a un jugador: cada oponente pierde 3 vidas"
+      }
     },
     "whyNot": {
       "onlyBattlefield": "esa habilidad solo funciona en el campo de batalla",
@@ -2884,7 +2913,9 @@
       "otherChoice": "esa habilidad es de {{name}}, que no se eligió",
       "tapAnother": "necesitas otra criatura enderezada que girar",
       "sacrificeNames": "necesita sacrificar {{n}} con nombres distintos",
-      "noReveal": "no tienes en la mano nada que mostrar para ello ({{what}})"
+      "noReveal": "no tienes en la mano nada que mostrar para ello ({{what}})",
+      "timesTurn": "solo se activa {{n}} veces cada turno",
+      "faceUpStopped": "No se puede poner boca arriba ({{name}})"
     },
     "sheets": {
       "emblemSub": "Emblema · se queda el resto de la partida",
@@ -3363,7 +3394,16 @@
       "capAttackWhomOne": "No puede atacar a {{whom}} más de 1 criatura en este combate",
       "capAttackOne": "No puede atacar más de 1 criatura en este combate",
       "capBlockOne": "{{name}} no puede bloquear con más de 1 criatura en este combate",
-      "capThemOne": "No puede atacarle más de 1 criatura en cada combate"
+      "capThemOne": "No puede atacarle más de 1 criatura en cada combate",
+      "cantAttackPhase": "{{name}} no puede atacar en esta fase de combate: solo pueden {{what}}",
+      "cantBeAttacked": "{{name}} no puede ser atacado",
+      "capAll": "No pueden atacar más de {{n}} criaturas en cada combate",
+      "capAllOne": "No puede atacar más de 1 criatura en cada combate",
+      "capBlocks": "No puede bloquear con más de {{n}} criaturas en cada combate",
+      "capBlocksOne": "No puede bloquear con más de 1 criatura en cada combate",
+      "onlyAttack": "En esta fase de combate solo pueden atacar {{what}}",
+      "onlyAttackNext": "En el combate adicional solo pueden atacar {{what}}",
+      "mustAttackSeat": "Las criaturas deben atacar a {{name}} en cada combate si pueden"
     },
     "sa": {
       "none": {

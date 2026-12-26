@@ -503,7 +503,8 @@
          }
         }
        },
-       "oncePerTurn": true
+       "oncePerTurn": true,
+       "keyword": "boast"
       }
      ]
     }

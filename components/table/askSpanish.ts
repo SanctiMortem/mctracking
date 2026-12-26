@@ -317,7 +317,7 @@ function effect(e: Effect, env: Env): string {
     case 'create_token': return e.newEvent ? no() : `${act(e.who, env, 'crear', 'crea')} ${token(e.token, e.amount, env)}`;
     case 'move': {
       const from = e.what.zone ?? e.from;
-      if (e.attacking) no();
+      if (e.attacking || e.faceDownAs) no();
       if (!reads('you', env)) no();
       const what = spec(from ? { ...e.what, zone: from } : e.what, { ...env, card: true });
       const many = typeof e.what.count === 'number' && e.what.count > 1;

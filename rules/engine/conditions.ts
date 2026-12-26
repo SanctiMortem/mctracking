@@ -258,6 +258,11 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if ('ref' in a) {
     const who = typeof a.of === 'string' ? seatsOf(a.of, env, pick) : a.of === undefined ? [env.controller] : null;
     const one = who && who.length === 1 ? who[0] : null;
+    // "The life your opponents lost this turn", "cards in all players' hands": of several players, the total.
+    if (who && who.length !== 1 && (a.ref === 'life_lost_this_turn' || a.ref === 'life_gained_this_turn' || a.ref === 'cards_in_hand')) {
+      const all = who.map((s) => evalAmount({ ...a, of: 'you' }, { ...env, controller: s }));
+      return all.some((n) => n === null) ? null : all.reduce<number>((n, x) => n + x!, 0);
+    }
     switch (a.ref) {
       // The goldfish (solo table, seat -1) keeps its life beside the table.
       case 'life_total': return one === null ? null : one < 0 ? env.overlay?.goldfish?.life ?? null : env.table.players[one]?.life ?? null;
@@ -559,10 +564,13 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       if (env.overlay?.cityBlessing?.[String(env.controller)]) return true;
       if (env.table.players.flatMap((p) => p.zones.battlefield).filter((iid) => env.table.cards[iid]?.controller === env.controller).length >= 10) return true;
       return env.overlay ? false : null;
+    case 'ring_tempted': return env.overlay ? (env.overlay.ringTempted?.[String(env.controller)] ?? 0) >= c.atLeast : null; // 701.54c
     // 701.60: suspected is a designation the permanent remembers.
     case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
     // 702.112b: renowned, until it leaves the battlefield (kept as `chosen.renowned`, which a zone change clears).
     case 'renowned': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.renowned : null; }
+    // 720.3b, 701.64b: designations of the permanent the ability is on (never of what the trigger is about).
+    case 'solved': case 'harnessed': return env.sourceIid ? !!env.table.cards[env.sourceIid]?.chosen?.[c.kind] : null;
     // 701.37b: monstrous, until it leaves the battlefield.
     case 'monstrous': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.monstrous : null; }
     case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }

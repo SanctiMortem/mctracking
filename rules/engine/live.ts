@@ -42,7 +42,7 @@ import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, 
 import { unknownNote } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
-import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, castVerdict, countersBarred, exiledWithGrant, mayPlayNow, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom } from './restrictions';
+import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, countersBarred, mayPlayNow } from './restrictions';
 import { drawInstead, modifyDamage, revealFromHand, revealWords, tokensAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost } from './halves';
@@ -55,7 +55,7 @@ import { applyTableEvents, detectAndRemember, enchantsPlayer, happenedIf, isSaga
 import { defaultAnswer } from './sandbox';
 import { shuffleEvents } from './search';
 import { canAdvance, hasPriority, startNextStep } from './turn';
-import { activationKey, activationProblem, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
+import { activationKey, activationProblem, activationsThisTurn, hasFlash, restrictionHolds, timingProblem, type TimedAction } from './timing';
 import { canAct, canRespond } from './autopass';
 import { mark, PART } from '../stack/parts';
 import { compare as compareNumbers, creatureTypes, fitsObject, groupWords, lastSize, objInfo, type ObjInfo, type SpellTarget } from './objects';
@@ -73,6 +73,7 @@ import { STEPS } from '@/game/types';
 import { BUDGET, budgetOver, EngineStuck, tick, withBudget, worked } from './budget';
 import { manaFromTapping, manaYields, onlyForWords, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
 import type { EngineView } from './run';
+import { attackedSeat, isBattle, protectorsFor } from './battles';
 import { landsLeft, loyaltyUsedThisTurn } from './timing';
 import { activationTotal, exhaustKey, powerUpKey } from './timing';
 import { castInfo, handsShown, looksAtTop, nextFreeCasts } from './restrictions';
@@ -817,7 +818,7 @@ class Live {
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
     this.pushTriggers([...s.triggered, ...revealed, ...alsoTriggered]);
-    if (!this.midResolution) this.sacrificeFinishedSagas();
+    if (!this.midResolution) { this.sacrificeFinishedSagas(); this.checkBattles(); }
     // 603.8: a state trigger, once: not again while the same ability of the same permanent waits or is on the stack.
     if (!this.midResolution && !this.holdSba) {
       const waits = new Set([...this.stack.items, ...this.stack.pendingTriggers].flatMap((i) => (i.kind === 'triggered' && i.source.iid && i.ability ? [`${i.source.iid}|${i.ability.face}|${i.ability.index}`] : [])));
@@ -904,6 +905,33 @@ class Live {
       if (busy.has(iid)) continue;
       done.push({ type: 'move', seat: c.controller, iids: [iid], to: 'graveyard', sacrifice: true });
       this.note(`${nameOfCard(this.table, iid)}: its last chapter is done, so it's sacrificed (715.4)`);
+    }
+    if (done.length) this.settleWith(done, []);
+  }
+
+  /**
+   * 704.5v-w, 310.11: a battle with no defense goes to its owner's graveyard once its own "last counter" trigger is done
+   * (a Siege's trigger exiles it, so that is one whose trigger was countered); one whose protector left the game, and isn't
+   * being attacked, gets another: the next opponent in turn order (with one opponent left there is no choice to make).
+   */
+  private checkBattles() {
+    const done: TableEvent[] = [];
+    for (const p of this.table.players) for (const iid of p.zones.battlefield) {
+      const c = this.table.cards[iid], d = this.table.defs[c.copyOf ?? c.defId];
+      const typeLine = d?.faces?.[c.faceIndex]?.typeLine ?? d?.typeLine;
+      if (c.faceDown || !isBattle(typeLine)) continue;
+      if (c.counters.defense !== undefined && c.counters.defense <= 0) {
+        if ([...this.stack.items, ...this.stack.pendingTriggers].some((i) => i.kind === 'triggered' && i.source.iid === iid)) continue;
+        done.push({ type: 'move', seat: c.owner, iids: [iid], to: 'graveyard' });
+        this.note(`${nameOfCard(this.table, iid)} has no defense left (704.5v)`);
+        continue;
+      }
+      const among = protectorsFor(this.table, c.controller, typeLine ?? '');
+      const now = c.chosen?.protector;
+      if ((now !== undefined && among.includes(Number(now))) || this.snap.overlay.combat?.attackers.some((a) => a.planeswalker === iid)) continue;
+      if (!among.length) { if (now !== undefined) done.push({ type: 'move', seat: c.owner, iids: [iid], to: 'graveyard' }); continue; }
+      done.push({ type: 'choose', seat: c.controller, iid, key: 'protector', value: String(among[0]) });
+      if (this.table.players.length > 1) this.note(`${this.table.players[among[0]].name} now protects ${nameOfCard(this.table, iid)} (310.11)`);
     }
     if (done.length) this.settleWith(done, []);
   }
@@ -1112,7 +1140,7 @@ class Live {
       const ab = t.behaviour.faces[t.face]?.abilities[t.index];
       const modal = ab?.kind === 'triggered' ? ab.effects.find((e) => e.kind === 'choose_modes') : undefined;
       if (!modal || modal.kind !== 'choose_modes' || modal.min <= 0) return true;
-      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
+      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length, undefined, t.context);
       if (roomFor(modal, unavailable) >= modal.min) return true;
       this.note(`${t.behaviour.name}: ${this.noModesWhy(unavailable)}, so the trigger is removed and does nothing (700.2b, 603.3c)`);
       return false;
@@ -1139,7 +1167,7 @@ class Live {
       const def = t.sourceIid ? this.table.defs[this.table.cards[t.sourceIid]?.defId] : undefined;
       const options = modeWords(def?.oracleText, modal.modes);
       // 700.2a: a mode with no legal target can't be chosen (shown greyed, with why).
-      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length);
+      const unavailable = this.unavailableModes(t.behaviour, t.face, t.index, t.sourceIid, t.controller, modal.modes.length, undefined, t.context);
       const free = roomFor(modal, unavailable);
       if (free < modal.min) {
         // 700.2b, 603.3c: no mode chosen (simultaneous triggers of one Galadriel past the third): removed, below.
@@ -1195,7 +1223,17 @@ class Live {
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
     }
-    void before;
+    // "Whenever a creature you control attacking causes a triggered ability of that creature to trigger": what hears it
+    // triggers after that ability did, so it goes on the stack above it.
+    if (this.hears('ability_triggers')) {
+      const chars = charsFor(this.view, this.behaviourOf);
+      const own = new Set(triggered.filter((t) => t.event.kind === 'attacks' && !!t.sourceIid && (t.event.obj.iid === t.sourceIid || t.context.iids?.includes(t.sourceIid))).map((t) => `${t.sourceIid}|${t.face}|${t.index}|${t.context.iid ?? t.context.iids?.join()}`));
+      this.fire(this.stack.items.flatMap((i): GameEvent[] => {
+        if (before.has(i.id) || i.kind !== 'triggered' || !i.source.iid || !own.has(`${i.source.iid}|${i.ability?.face}|${i.ability?.index}|${i.context?.iid ?? i.context?.iids?.join()}`)) return [];
+        const obj = chars(i.source.iid);
+        return obj ? [{ kind: 'ability_triggered', seat: i.controller, obj, cause: 'attacks', stackId: i.id }] : [];
+      }));
+    }
     // A new trigger with an object target nobody picked yet ("up to one" included): ask its controller.
     this.askNextTargets();
   }
@@ -1527,7 +1565,7 @@ class Live {
       attack: () => {
         const now = this.snap.overlay.combat;
         const isCreature = /\bCreature\b/.test(charsFor(this.view, this.behaviourOf)(src)?.typeLine ?? '');
-        const pwOk = !nj.planeswalker || (this.zoneOf(nj.planeswalker) === 'battlefield' && this.table.cards[nj.planeswalker]?.controller === nj.defender);
+        const pwOk = !nj.planeswalker || (this.zoneOf(nj.planeswalker) === 'battlefield' && attackedSeat(this.table, nj.planeswalker) === nj.defender);
         if (this.zoneOf(src) !== 'battlefield') return;
         // 506.3a: a noncreature never attacks; 508.4a: the player left, or the planeswalker is gone: it enters, not attacking.
         if (!now || now.attackingSeat !== this.table.cards[src].controller || !isCreature || (nj.defender !== GOLDFISH && this.table.players[nj.defender]?.lost) || !pwOk) {
@@ -2084,7 +2122,7 @@ class Live {
     return { problem: null, unavailable: {}, legal };
   }
 
-  private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo): Record<string, string> {
+  private unavailableModes(b: CardBehaviour, face: number, index: number, sourceIid: string | null, controller: SeatId, count: number, cast?: CastInfo, context?: Triggered['context']): Record<string, string> {
     const out: Record<string, string> = {};
     // "Choose one that hasn't been chosen this turn": modes this permanent's ability already used this turn (400.7: this object only).
     const ab = b.faces[face]?.abilities[index];
@@ -2094,7 +2132,7 @@ class Live {
     }
     for (let m = 0; m < count; m++) {
       if (out[String(m)]) continue;
-      const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid, controller, targets: {}, modes: [m], ...(cast ? { cast } : {}) }), id: '__mode' } as StackItem;
+      const item = { ...stackItemFrom({ behaviour: b, face, index, sourceIid, controller, targets: {}, modes: [m], ...(cast ? { cast } : {}), ...(context ? { context } : {}) }), id: '__mode' } as StackItem;
       for (const slot of targetSlots(item.effects)) {
         if (slot.kind === 'player' || slot.min <= 0) continue;
         if (!this.candidatesOf(item, slot).length) { out[String(m)] = 'no legal target'; break; }
@@ -2266,7 +2304,7 @@ class Live {
     const twoHalves = !info.faceDown && !!layoutOf(this.table.defs[card.defId]);
     // 712.11b: a modal double-faced card cast as its back face is cast when that face's type allows.
     const backDef = info.face === 1 && !info.faceDown ? this.table.defs[card.defId]?.faces?.[1] : undefined;
-    if (info.face === 1 && (!backDef || !isModalDfc(this.table.defs[card.defId]))) throw new Error(`${this.table.defs[card.defId]?.name ?? 'That card'}: only its front face can be cast (712.8a)`);
+    if (info.face === 1 && (!backDef || !(isModalDfc(this.table.defs[card.defId]) || (duringResolution && info.free)))) throw new Error(`${this.table.defs[card.defId]?.name ?? 'That card'}: only its front face can be cast (712.8a)`);
     if (backDef && /\bLand\b/.test((backDef.typeLine ?? '').split(' — ')[0])) throw new Error(`${backDef.name} is a land: play it, don't cast it (305.9)`);
     // 305.9, 300.2a: a land card is played, never cast, whatever its other types (a two-part card: its own rules).
     const landFace = !backDef && !info.faceDown && !twoHalves ? this.table.defs[card.defId]?.faces?.[0]?.typeLine ?? (this.table.defs[card.defId]?.typeLine ?? '').split(' // ')[0] : '';
@@ -3134,6 +3172,8 @@ class Live {
     if (this.stack.priority !== seat) throw new Error('Wait until you have priority (116.2b)');
     const ways = faceUpCost(this.table, this.behaviourOf, iid, this.snap.overlay.castOf?.[iid]?.faceDown);
     if (!ways) throw new Error(`${publicName(this.table, iid)} can't be turned face up: it has no morph or disguise and isn't a creature card (701.40b)`);
+    const stopped = cantTurnFaceUp(this.view, this.behaviourOf, iid);
+    if (stopped) throw new Error(`It can't be turned face up (${stopped})`);
     const was = publicName(this.table, iid);
     // 701.40c-d, 701.58c-d: a manifested or cloaked card with morph or disguise: either way, its controller's choice.
     const up = ways.other && ways.other.cost !== ways.cost && Number(this.choose({ kind: 'choose_option', seat, options: [`Its ${ways.how} cost ${faceUpWords(ways)}`, `Its mana cost ${ways.other.cost}`], text: `${this.table.players[seat]?.name}: turn ${was} face up — pay which cost?`, ask: askKey('faceUpCost', { card: was }), optionAsks: [askKey('opt.itsCost', { how: ways.how, cost: faceUpWords(ways) }), askKey('opt.itsMana', { cost: ways.other.cost })] })) === 1 ? ways.other : ways;
@@ -3663,7 +3703,7 @@ class Live {
     // 702.184a: the creature tapped to station is "that creature" for the ability.
     const crewedBy = a.keyword === 'station' ? costs.flatMap((e) => (e.type === 'tap' && e.tapped ? e.iids : [])).find((x) => x !== iid) : undefined;
     if (crewedBy) item = { ...item, context: { iid: crewedBy, player: seat } };
-    if (a.oncePerTurn && !byHand) this.markUsed(activationKey(this.view, iid, face, index));
+    if (a.oncePerTurn && !byHand) { const key = activationKey(this.view, iid, face, index), n = activationsThisTurn(this.view, key); this.markUsed(n ? `${key}#${n + 1}` : key); }
     // 606.3: count this planeswalker's loyalty activation for the turn.
     if (a.costs.some((c) => c.kind === 'loyalty')) {
       const entered = this.snap.overlay.entered?.[iid]?.seq ?? 0;
@@ -3973,7 +4013,7 @@ class Live {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, leftStack: this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, drawInstead: (seat: SeatId) => drawInstead(this.view, this.behaviourOf, seat), shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       drawnThisTurn: this.snap.drawn?.turn === this.table.turn ? this.snap.drawn.iids : [],
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
@@ -4262,7 +4302,7 @@ class Live {
       if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant' && ev.effect.rule.what?.quantifier === 'each' && ev.effect.rule.what.noun !== 'spell') said.push(`the ${(ev.effect.rule.what.types ?? ['permanent']).join(' ')}s it names can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}, those that arrive later too`);
       else if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'cant') said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'}${ev.effect.rule.action === 'be_countered' ? "'s spells can't be countered" : ` can't ${ev.effect.rule.action === 'life_change' ? 'gain or lose life' : String(ev.effect.rule.action).replace(/_/g, ' ')}`}${ev.effect.rule.action === 'cast_spells' && ev.effect.rule.what?.named?.length ? ` named ${ev.effect.rule.what.named.join(' or ')}` : ''}${until(ev.effect.until)}`);
       // 508.1d: "creatures your opponents control attack each combat if able …" (a rule of the game for its duration).
-      if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'must' && ev.effect.rule.action === 'attack') said.push(`the ${(ev.effect.rule.what.types ?? ['creature']).join(' ')}s it names attack each combat if able${ev.effect.rule.whom === 'opponent' ? ` and attack a player other than ${this.table.players[ev.effect.seat]?.name ?? 'its controller'} if able` : ''}${until(ev.effect.until)}, those that arrive later too`);
+      if (ev.type === 'player_effect' && ev.effect.rule?.kind === 'must' && ev.effect.rule.action === 'attack' && typeof ev.effect.rule.whom !== 'object') said.push(`the ${(ev.effect.rule.what.types ?? ['creature']).join(' ')}s it names attack each combat if able${ev.effect.rule.whom === 'opponent' ? ` and attack a player other than ${this.table.players[ev.effect.seat]?.name ?? 'its controller'} if able` : ''}${until(ev.effect.until)}, those that arrive later too`);
       if (ev.type === 'player_effect' && ev.effect.keywords?.length) said.push(`${this.table.players[ev.effect.seat]?.name ?? 'A player'} gains ${ev.effect.keywords.join(', ')}${until(ev.effect.until)}`);
       if (ev.type === 'effect' && ev.effect.kind === 'rule' && ev.effect.rule.kind === 'cant') said.push(`${nameOfCard(this.table, ev.effect.iid)} can't ${String(ev.effect.rule.action).replace(/_/g, ' ')}${until(ev.effect.until)}`);
     }
@@ -4592,7 +4632,7 @@ class Live {
     const between = step === 'combat_damage' && needsSecondDamageStep(this.view);
     if (step === 'end_of_combat' || (step === 'combat_damage' && !between)) return false;
     const combat = this.snap.overlay.combat;
-    const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && this.table.cards[a.planeswalker]?.controller === seat));
+    const inCombat = !!combat?.attackers.some((a) => a.defender === seat || (a.planeswalker !== undefined && attackedSeat(this.table, a.planeswalker) === seat));
     if (this.flowOn() && passLevelOf(this.snap, seat) === 'computer') {
       // On its own turn: after blocks (a trick, a swap). On another's: attacked, before blocks and after them (or none), and the end step.
       const fight = step === 'declare_blockers' || between;
@@ -4837,7 +4877,7 @@ class Live {
     const who = seat === this.table.activeSeat ? this.table.players[seat]?.name : `${this.table.players[seat]?.name} (for ${this.table.players[this.table.activeSeat]?.name})`;
     const chooserFor = seat === this.table.activeSeat ? {} : { for: this.table.players[this.table.activeSeat]?.name };
     const seatWord = (s: SeatId) => (s === GOLDFISH ? 'the goldfish' : this.table.players[s]?.name ?? `Seat ${s + 1}`);
-    const label = (o: { defender: SeatId; planeswalker?: string }) => (o.planeswalker ? `${nameOfCard(this.table, o.planeswalker)} (${seatWord(o.defender)}'s planeswalker)` : seatWord(o.defender));
+    const label = (o: { defender: SeatId; planeswalker?: string }) => (o.planeswalker ? `${nameOfCard(this.table, o.planeswalker)} (${seatWord(o.defender)}${isBattle(chars(o.planeswalker)?.typeLine) ? ' protects it' : "'s planeswalker"})` : seatWord(o.defender));
     const same = (x: { defender: SeatId; planeswalker?: string }, y: { defender: SeatId; planeswalker?: string }) => x.defender === y.defender && x.planeswalker === y.planeswalker;
     // Every player and planeswalker somebody could attack, players first.
     const targets: { defender: SeatId; planeswalker?: string }[] = [];
@@ -5912,6 +5952,7 @@ function swapOverlaySeats(o: RulesOverlay, sw: (s: SeatId) => SeatId): RulesOver
     ...(o.playerEffects ? { playerEffects: o.playerEffects.map((e) => ({ ...e, seat: sw(e.seat), ...(e.by !== undefined ? { by: sw(e.by) } : {}) })) } : {}),
     ...(o.skips ? { skips: o.skips.map((s) => ({ ...s, seat: sw(s.seat) })) } : {}),
     ...(o.cityBlessing ? { cityBlessing: bySeat(o.cityBlessing) } : {}),
+    ...(o.ringTempted ? { ringTempted: bySeat(o.ringTempted) } : {}),
     ...(o.extraTurns ? { extraTurns: o.extraTurns.map(sw) } : {}),
     ...(o.orderFrom !== undefined ? { orderFrom: sw(o.orderFrom) } : {}),
     // What happened this turn ("lost 3 life", lands played, "if you gained life"), and what is coming up later: whose it is.
@@ -5955,7 +5996,7 @@ export function swapActionSeats(action: RulesAction, a: SeatId, b: SeatId): Rule
       const ed = action.edit;
       const edit: HandEdit | undefined = !ed ? undefined
         : ed.what === 'control' ? { ...ed, to: sw(ed.to) }
-        : ed.what === 'extra_turn' || ed.what === 'skip' || ed.what === 'city_blessing' ? { ...ed, who: sw(ed.who) }
+        : ed.what === 'extra_turn' || ed.what === 'skip' || ed.what === 'city_blessing' || ed.what === 'ring_tempted' ? { ...ed, who: sw(ed.who) }
         : ed.what === 'forget_order' ? { ...ed, key: ed.key.replace(/\|(-?\d+)$/, (_m, s: string) => `|${sw(Number(s))}`) }
         : ed;
       // A player chosen for a card ("choose an opponent") is a seat number too.

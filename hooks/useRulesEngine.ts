@@ -52,8 +52,8 @@ function sheetExtras(ask: Pick<PayAsk, 'modes' | 'emerge' | 'choice' | 'ifTarget
   ];
 }
 import { charsFor, summoningSick } from '@/rules/engine/characteristics';
+import { activatesAsThoughHaste, cantTurnFaceUp, exiledWithGrant, playFrom, mayPlayNow } from '@/rules/engine/restrictions';
 import { onlyIfText } from '@/components/table/mayPlay';
-import { activatesAsThoughHaste, exiledWithGrant, mayPlayNow, playFrom } from '@/rules/engine/restrictions';
 import { abilityMana, manaFromTapping, manaYields, needsChosenColor, tiedMayPay, yieldColours, type PayFor } from '@/rules/engine/manaBoost';
 import { faceUpCost, faceUpWords } from '@/rules/engine/faceDown';
 import { sourcesFor, strictSources, tapReluctance, withoutPhyrexian } from '@/rules/engine/manaSources';
@@ -973,7 +973,8 @@ export function useRulesEngine(game: BoardGame, catalog: TableCatalog | null): {
     // Your face-down permanent: turn it face up (116.2b special action, no stack).
     if (zone === 'battlefield' && card.faceDown) {
       const up = faceUpCost(g.state, catalog.behaviourOf, iid, s.overlay.castOf?.[iid]?.faceDown);
-      const d = s.stack.priority !== SEAT ? 'Wait until you have priority (116.2b)' : s.pending ? 'Answer the question first' : !up ? "It can't be turned face up (no morph or disguise; not a creature card)" : undefined;
+      const stopped = up ? cantTurnFaceUp({ table: g.state, overlay: s.overlay }, catalog.behaviourOf, iid) : null;
+      const d = stopped ? `It can't be turned face up (${stopped})` : s.stack.priority !== SEAT ? 'Wait until you have priority (116.2b)' : s.pending ? 'Answer the question first' : !up ? "It can't be turned face up (no morph or disguise; not a creature card)" : undefined;
       out.push({ label: up ? `Turn face up · ${faceUpWords(up)}` : 'Turn face up', hint: d ?? 'a special action: no stack', disabled: d, onPress: () => turnFaceUp(iid) });
     }
     // Abilities activated from the hand (ninjutsu 702.49a, channel).

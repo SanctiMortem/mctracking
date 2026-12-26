@@ -1130,42 +1130,6 @@
    "missing": "more than each other player"
   },
   {
-   "oracleId": "fb81e4d3-1d8c-4779-be62-87cf49277e51",
-   "name": "Birgi, God of Storytelling // Harnfel, Horn of Bounty",
-   "batch": "night2-001",
-   "missing": "boast twice each turn"
-  },
-  {
-   "oracleId": "1fef13d8-5da2-46a6-91ed-7a31bd46e538",
-   "name": "Bumi, Unleashed",
-   "batch": "night2-001",
-   "missing": "attack restriction during the extra combat"
-  },
-  {
-   "oracleId": "2380fd04-6d19-4f5a-8a9e-c17d9ae09fb6",
-   "name": "Case of the Locked Hothouse",
-   "batch": "night2-002",
-   "missing": "Case solved state"
-  },
-  {
-   "oracleId": "9c6ac895-0644-47ea-8a40-8f35cbbeba42",
-   "name": "Cybership",
-   "batch": "night2-002",
-   "missing": "face-down permanents with set characteristics"
-  },
-  {
-   "oracleId": "81c2913f-42b7-4cfa-adc0-b3416fbe2ec6",
-   "name": "Desert Were-Worm",
-   "batch": "night2-002",
-   "missing": "attack with total power N or more"
-  },
-  {
-   "oracleId": "96cc63af-69d1-4493-b241-0cb244a9e48a",
-   "name": "Firebender Ascension",
-   "batch": "night2-003",
-   "missing": "trigger: a creature's attack makes its own triggered ability trigger"
-  },
-  {
    "oracleId": "a806f4ee-f48a-46c3-8772-5aaabebe4c7e",
    "name": "Mindslaver",
    "batch": "night2-005",
@@ -1176,30 +1140,6 @@
    "name": "Scheming Silvertongue // Sign in Blood",
    "batch": "night2-007",
    "missing": "prepared"
-  },
-  {
-   "oracleId": "483c747a-b602-4747-95bc-72c2c17ed509",
-   "name": "The Aetherspark",
-   "batch": "night2-008",
-   "missing": "permanent can't be attacked"
-  },
-  {
-   "oracleId": "43040c34-acad-4d62-893d-fd606fa9d8fe",
-   "name": "The Brothers' War",
-   "batch": "night2-008",
-   "missing": "two target players"
-  },
-  {
-   "oracleId": "92cfba68-12f6-4f97-9187-0f6a39656a0f",
-   "name": "The Soul Stone",
-   "batch": "night2-008",
-   "missing": "harness and harnessed-only ability"
-  },
-  {
-   "oracleId": "3d240726-5214-4493-8537-29bf65db1e4b",
-   "name": "Unable to Scream",
-   "batch": "night2-009",
-   "missing": "cant action: be turned face up"
   },
   {
    "oracleId": "3416ac84-c5ef-44be-894f-ab3b89e592ce",
@@ -1218,12 +1158,6 @@
    "name": "Witness Protection",
    "batch": "night2-009",
    "missing": "static animate that sets the name"
-  },
-  {
-   "oracleId": "7b03910a-2ca7-40cb-9c71-1c2cc856a287",
-   "name": "Archpriest of Shadows",
-   "batch": "dec22-001",
-   "missing": "combat damage to a battle"
   }
  ]
 }

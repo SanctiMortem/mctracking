@@ -29,6 +29,7 @@ Remote Commander games on a virtual table, plus a rules engine that runs them. B
 ## Test and diagnostic tools
 
 - Jest: `npx jest --watchAll=false rules game table hooks` (~1,600 passing; add `i18n` for the locale parity test). 46 service unit tests already fail at HEAD; ignore them.
+- Coverage census: `npx tsx rules/scripts/engine-census.ts --write` (every ability of every deck card; see "Engine coverage" at the end).
 - Trigger bench: `npx tsx rules/scripts/trigger-bench.ts` (168/168).
 - Judge-sim: `npx tsx rules/scripts/judge-sim.ts --seed N` (add `--decks "A,B,C,D"`, `NODE_OPTIONS=--max-old-space-size=1536`). Probes in `rules/scripts/judge-sim/probes/`. Round 1: `docs/JUDGE_SIM_FINDINGS.md` (all 50 resolved). Round 2: `docs/JUDGE_SIM_ROUND2_FINDINGS.md`.
 - Solo sim / profiling: `npx tsx rules/scripts/solo-sim.ts`.
@@ -321,3 +322,19 @@ open: `docs/INTERACTIONS_COUNCIL.md`.
 ## Bot council (2026-12-25)
 
 A second pass on the computer player: regressions of the strategy council read game by game, three more decks, several opponents, combos, planned turns. Numbers, what got worse, open weaknesses and engine faults found: `docs/BOT_COUNCIL.md`.
+
+## Engine coverage (2026-12-25)
+
+How much of the app's decks the engine runs, per card and per deck, and the short list left by hand on purpose: `docs/ENGINE_COVERAGE.md`
+(written by the census; don't edit it).
+
+- **The census** (`rules/scripts/engine-census.ts`) puts each card on a made-up board (`census/kit.ts`), tries every way to use it
+  (`census/lab.ts`) and listens to the engine through `rules/stack/watch.ts`. An ability is "full" only when it was seen resolving
+  with nothing left to the players. It doesn't judge whether the result is right: the councils' tests and audits do.
+- **A card that needs one exact situation** gets a scene in `census/special.ts`: it sets the board and makes legal moves, nothing else.
+- **The guard** (`__tests__/unit/rules/engineCensus*.test.ts`) runs the committed cards (`rules/data/census/deck-cards.json`, no card text)
+  by the scenarios that proved them, and fails when a clean card stops being clean or a new deck card has no result.
+- **New decks**: `rules/scripts/app-decks.ts` (read only), then `engine-census.ts --write`. A card that comes out not full: write its
+  record or the missing mechanic. By hand on purpose: `rules/data/census/by-hand.json`, plus its path in `coverageByHand.test.ts`.
+- **Faster**: `ORACLE_CARDS=<file>` with a file made by `rules/scripts/slim-cards.ts` cuts the start from ~11 s to under 1 s. Keep that file
+  out of the repository (card text).

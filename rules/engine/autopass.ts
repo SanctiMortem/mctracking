@@ -21,7 +21,7 @@ import type { Ability, CardBehaviour } from '../behaviour/types';
 import { hasFlash } from './timing';
 import { altCosts } from './altCosts';
 import { charsFor, summoningSick } from './characteristics';
-import { activatesAsThoughHaste, exiledWithGrant, mayPlayNow, playFrom } from './restrictions';
+import { activatesAsThoughHaste, cantTurnFaceUp, exiledWithGrant, playFrom, mayPlayNow } from './restrictions';
 import { faceUpCost } from './faceDown';
 import { costTotal, parseCost, poolTotal, type ManaPool } from './mana';
 import type { BehaviourOf, EngineView } from './run';
@@ -86,7 +86,7 @@ export function canAct(view: EngineView, behaviourOf: BehaviourOf, seat: SeatId,
       const c = table.cards[iid];
       if (!c || c.controller !== seat) continue;
       // 116.2b, 702.37e: a face-down permanent with a way to be turned face up.
-      if (c.faceDown && faceUpCost(table, behaviourOf, iid, view.overlay.castOf?.[iid]?.faceDown)) return true;
+      if (c.faceDown && faceUpCost(table, behaviourOf, iid, view.overlay.castOf?.[iid]?.faceDown) && !cantTurnFaceUp(view, behaviourOf, iid)) return true;
       if (c.faceDown) continue; // 708.2: it has no abilities while face down
       for (const a of abilitiesOf(bOf(iid), c.faceIndex)) {
         if (unreadActivated(a)) return true;

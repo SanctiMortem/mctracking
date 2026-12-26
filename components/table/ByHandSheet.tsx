@@ -26,6 +26,7 @@ import { handViewers } from '@/game/view';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { RulesControls } from '@/hooks/useRulesEngine';
 import { SKIP_KINDS, type HandEdit, type SkipWhat } from '@/rules/engine/byHand';
+import { bearerOf, ringEmblem, ringOf } from '@/rules/engine/ring';
 import type { Continuous, PlayerEffect } from '@/rules/state/overlay';
 import type { Target } from '@/rules/stack/stack';
 
@@ -118,7 +119,7 @@ const CHOICE_KEYS: { key: string; label: string }[] = [
   { key: 'basic_land_type', label: 'byHand.mark.landType' },
 ];
 /** What the engine keeps on a card for itself (links, doors, preparation): not a mark to set or clear here. */
-const ENGINE_KEYS = /^(door\d|exiledWith|createdWith|castBy|prepared|exertedBy|level|suspected|saddled|exerted|renowned)$/;
+const ENGINE_KEYS = /^(door\d|exiledWith|createdWith|castBy|prepared|exertedBy|level|suspected|saddled|exerted|renowned|solved|harnessed|ringBearer)$/;
 const COLOURS: [string, string][] = [['W', 'white'], ['U', 'blue'], ['B', 'black'], ['R', 'red'], ['G', 'green']];
 const FIELD_COUNTERS = ['+1/+1', '-1/-1', 'shield', 'stun'];
 const EXILE_COUNTERS = ['time'];
@@ -153,6 +154,9 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
   const delayed = (ov.delayed ?? []).filter((d) => d.objects.includes(iid) || d.tracked?.includes(iid) || d.source === iid);
   const coming = delayed.length ? pendingAll(state, SEAT) : [];
   const chosen = Object.entries(card.chosen ?? {}).filter(([k]) => !ENGINE_KEYS.test(k));
+  // 720.3b, 701.64b: a Case may be solved, an Infinity Stone harnessed.
+  const typeWords = card.faceDown ? '' : def?.typeLine ?? '';
+  const isCase = /\bCase\b/.test(typeWords) || !!card.chosen?.solved, isStone = /\bInfinity Stone\b/.test(typeWords) || !!card.chosen?.harnessed;
   const isClass = (!card.faceDown && /\bClass\b/.test(def?.typeLine ?? '')) || card.chosen?.level !== undefined;
   const others = livePlayers(state).filter((p) => p.seat !== card.controller);
   const copyables = field ? [...new Map(state.players.flatMap((p) => p.zones.battlefield).filter((x) => x !== iid && !state.cards[x]?.faceDown).map((x) => [state.cards[x].copyOf ?? state.cards[x].defId, x] as const)).entries()].slice(0, 30) : [];
@@ -243,6 +247,9 @@ export function CardByHandSheet({ state, rules, iid, onClose }: { state: TableSt
             <IconChip icon="zap" label={tw('byHand.exerted')} active={card.chosen?.exerted !== undefined} onPress={() => (card.chosen?.exerted !== undefined ? run([{ type: 'choose', seat: SEAT, iid, key: 'exerted', value: null }, { type: 'choose', seat: SEAT, iid, key: 'exertedBy', value: null }], undefined, false) : run([{ type: 'choose', seat: SEAT, iid, key: 'exerted', value: String(state.turn) }, { type: 'choose', seat: SEAT, iid, key: 'exertedBy', value: String(card.controller) }], undefined, false))} />
             <IconChip icon="anchor" label={tw('byHand.saddled')} active={card.chosen?.saddled === String(state.turn)} onPress={() => flag('saddled', card.chosen?.saddled === String(state.turn), String(state.turn))} />
             <IconChip icon="star" label={tw('byHand.renowned')} active={!!card.chosen?.renowned} onPress={() => flag('renowned', !!card.chosen?.renowned, 'renowned')} />
+            {state.players.some((_, s) => ringOf(state, s)) ? <IconChip icon="disc" label={tw('byHand.ringBearer')} active={!!card.chosen?.ringBearer} onPress={() => { const was = card.chosen?.ringBearer ? null : bearerOf(state, card.controller); run([...(was ? [{ type: 'choose' as const, seat: SEAT, iid: was, key: 'ringBearer', value: null }] : []), { type: 'choose', seat: SEAT, iid, key: 'ringBearer', value: card.chosen?.ringBearer ? null : 'yes' }], undefined, false); }} /> : null}
+            {isCase ? <IconChip icon="check-circle" label={tw('byHand.solved')} active={!!card.chosen?.solved} onPress={() => flag('solved', !!card.chosen?.solved, '1')} /> : null}
+            {isStone ? <IconChip icon="link" label={tw('byHand.harnessed')} active={!!card.chosen?.harnessed} onPress={() => flag('harnessed', !!card.chosen?.harnessed, '1')} /> : null}
           </View>
 
           {!blind ? <SectionLabel>{tw('byHand.copy')}</SectionLabel> : null}
@@ -330,6 +337,7 @@ export function PlayerByHandSheet({ state, rules, seat, onClose }: { state: Tabl
         <IconChip icon="flag" label={state.initiative === seat ? tw('byHand.hasInitiative', { name: who }) : tw('byHand.giveInitiative')} active={state.initiative === seat} onPress={() => { if (state.initiative !== seat) run([{ type: 'designation', seat, which: 'initiative' }]); }} />
         <IconChip icon="home" label={tw('byHand.cityBlessing')} active={blessed} onPress={() => run(undefined, { what: 'city_blessing', who: seat, on: !blessed })} />
       </View>
+      <Stepper label={tw('byHand.ringTempted')} value={ov.ringTempted?.[String(seat)] ?? 0} onStep={(d) => { if (d < 0 && !(ov.ringTempted?.[String(seat)] ?? 0)) return; run(d > 0 && !ringOf(state, seat) ? [{ type: 'token_create', seat, def: ringEmblem(), count: 1, emblem: true }] : undefined, { what: 'ring_tempted', who: seat, delta: d > 0 ? 1 : -1 }); }} testID="hand-ring" />
       {p.dungeon ? <EndLine text={tw('byHand.inDungeon', { dungeon: p.dungeon.name, room: p.dungeon.room })} label={tw('byHand.completeDungeon')} onEnd={() => run([{ type: 'dungeon_completed', seat }])} /> : null}
       <ChipRow>
         {DUNGEONS.map((d) => <Chip key={d} label={d} active={dungeon === d} onPress={() => setDungeon(dungeon === d ? null : d)} />)}
