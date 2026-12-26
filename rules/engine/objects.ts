@@ -62,7 +62,7 @@ export interface ObjInfo {
   exiledWith?: string[];
   /** Its printed mana cost ("{1}{G}"; '' for none, as a land), when known. */
   manaCost?: string;
-  /** For a token: the permanent whose ability created it, when the engine noted it. */
+  /** For a token: the permanent whose ability created it, when the engine noted it (once that left: which object it was, `objectKey` in rules/state/lastKnown.ts). */
   createdWith?: string;
   /** The permanents this creature saddled this turn (702.171c). */
   saddled?: string[];
@@ -530,7 +530,7 @@ export function objInfo(
     // 202.3a: an object with no mana cost has mana value 0 (a land whose card data gives no number).
     ...(c.faceDown ? { manaValue: 0 } : room ? { manaValue: room.manaValue } : backValue !== null ? { manaValue: backValue } : typeof d.manaValue === 'number' ? { manaValue: d.manaValue } : !d.manaCost && !(face as { manaCost?: string | null } | undefined)?.manaCost ? { manaValue: 0 } : {}),
     ...(c.faceDown ? {} : room ? { hasXInCost: false, manaCost: room.manaCost } : back ? { hasXInCost: false, manaCost: (isModalDfc(d) ? backCost : null) ?? '' } : { hasXInCost: /\{X\}/.test(cardFront(d).manaCost ?? ''), manaCost: cardFront(d).manaCost ?? '' }),
-    ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.createdWith } : {}),
+    ...(c.isToken && c.chosen?.createdWith ? { createdWith: c.chosen.makerLeft ?? c.chosen.createdWith } : {}),
     // "cards exiled with this": the engine notes the exiling permanent on the card while it stays in exile.
     ...(c.chosen?.exiledWith ? { exiledWith: [c.chosen.exiledWith] } : {}),
     ...(extra.pt ? { power: extra.pt.power, toughness: extra.pt.toughness } : {}),

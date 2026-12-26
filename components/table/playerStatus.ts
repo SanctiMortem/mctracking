@@ -222,7 +222,7 @@ export function preventWords(state: TableState, e: Extract<Continuous, { kind: '
 }
 
 /** Keys of `CardInstance.chosen` that are the engine's own notes, each shown its own way (not "chosen …"). */
-const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'protector', 'solved', 'harnessed', 'ringBearer']);
+const NOTE_KEYS = new Set(['level', 'suspected', 'saddled', 'exerted', 'exertedBy', 'exiledWith', 'createdWith', 'makerLeft', 'option', 'player', 'opponent', 'players', 'bestowed', 'foretoldTurn', 'castBy', 'prepared', 'renowned', 'protector', 'solved', 'harnessed', 'ringBearer']);
 /** Engine notes written with a number in the key: a Room's doors (709.5), power-up and exhaust abilities used (702.177a). */
 const NOTE_PATTERNS = [/^door\d$/, /^powerup:\d+:\d+$/, /^exhaust:\d+:\d+$/];
 /** The player's own choices "as it enters" / "choose a …" (607.2d), shown as "chosen …". */
@@ -269,6 +269,7 @@ export function permanentStatus(state: TableState, iid: string, viewer: SeatId =
   const doors = onField && !card.faceDown && layoutOf(def) === 'room' ? halvesOf(def) : null;
   for (const [k, v] of Object.entries(card.chosen ?? {})) {
     if (/^door\d$/.test(k)) { if (!doors) out.push({ name: tw('status.unlocked', { name: `${tw('status.door')} ${Number(k.slice(4)) + 1}` }), source: tw('status.unlockedHint') }); continue; }
+    if (k === 'makerLeft') continue; // (the engine's own: which object made this token)
     if (k === 'level') out.push({ name: tw('st.level', { n: v }), source: tw('st.levelHint') });
     else if (k === 'ringBearer') { if (v) out.push({ name: tw('st.ringBearer'), source: tw('st.ringLevel.1') }); }
     else if (k === 'suspected') out.push({ name: tw('st.suspected'), source: tw('st.suspectedHint') });

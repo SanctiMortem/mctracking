@@ -56,7 +56,7 @@ export function markFound(t: Triggered, happened: readonly GameEvent[], leaving:
     const iid = l.event.obj.iid!, k = happened.indexOf(l.event);
     if (iid !== t.sourceIid && iid !== context.iid && !context.iids?.includes(iid)) continue;
     // (Set off by what a resolution did, not by one of these events: only what is gone for good is known to have left.)
-    if (at < 0 ? inPlay(iid) : k < at && happened.slice(k, at).some((e) => e.kind === 'enters' && e.obj.iid === iid)) continue;
+    if (at < 0 ? inPlay(iid) : k < at && happened.slice(k, at + 1).some((e) => e.kind === 'enters' && e.obj.iid === iid)) continue;
     const about = 'obj' in t.event && t.event.obj?.iid === iid;
     const after = k > at;
     // An event before it that took "it" away is no news to a trigger that found the card where it went (400.7e).

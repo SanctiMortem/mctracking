@@ -49,7 +49,7 @@ import { AGE, mark, PART, startsEvent, STEP, unmark, verbOf, verbsIn } from './p
 import { excessDamage, lifelinkGain } from '../engine/excess';
 import { permanentUntargetable, sourceOf, type QualitySource } from '../engine/protection';
 import { mergeCopyExceptions } from '../engine/copyExceptions';
-import { asItLeft, chosenOf, hostOf, lastKnown, onceKey, seqOf, sourceWas, whatLeft, type LastKnown } from '../state/lastKnown';
+import { asItLeft, chosenOf, hostOf, lastKnown, objectKey, onceKey, seqOf, sourceWas, whatLeft, type LastKnown } from '../state/lastKnown';
 
 // ─── Target slots ─────────────────────────────────────────────────────────────
 
@@ -840,6 +840,9 @@ function fitsSpec(
       ...(extra.exiledNow?.includes(iid) && extra.sourceIid ? [extra.sourceIid] : []),
     ];
   }
+  // "Tokens created with this", asked by a permanent that left: the ones of the object it was (rules/engine/run.ts notes which).
+  const maker = spec.createdWith && info.createdWith ? sourceWas(table, extra.context, extra.sourceIid) : undefined;
+  if (maker?.was && extra.sourceIid) info.createdWith = info.createdWith === objectKey(extra.sourceIid, maker) ? extra.sourceIid : undefined;
   const quantifier = /another/.test(spec.quantifier) ? 'another' : 'a';
   // What isn't about one object (how many, where, an "or player" part) is the caller's; every other part goes
   // to the matcher. A part nobody can check is said out loud, never dropped quietly.
@@ -4190,7 +4193,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         if (!who || who.length !== 1) return manual(`${e.who.replace(/_/g, ' ')} may …`);
         // "Do this only once each turn": remembered for the turn, per ability of this object.
-        const once = e.oncePerTurn ? onceKey('may', ctx.overlay, item.source.iid ?? item.source.name, item.ability ? `${item.ability.face}:${item.ability.index}` : 'x', seqOf(srcWas)) : null;
+        const once = e.oncePerTurn ? onceKey('may', ctx.overlay, item.source.iid ?? item.source.name, item.ability ? `${item.ability.face}:${item.ability.index}` : 'x') : null;
         if (once && ctx.memory?.turn === table.turn && (ctx.memory.seen[once] ?? 0) > 0) { tally.did = false; return; }
         if (once && !ctx.memory && !ctx.overlay) return manual('may (once each turn: check whether it was used)');
         // "You may cast it without paying its mana cost. If you don't, …": casting is the one thing decided, asked once, by the

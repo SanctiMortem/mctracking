@@ -94,10 +94,14 @@ export function hostOf(table: TableState, overlay: RulesOverlay | undefined, sou
  * The turn-memory key of something an object does so many times a turn. The one place that builds them: the card id
  * alone would take a permanent that left and came back for the one that left (400.7). `seq`: which time it was on the
  * battlefield, when the overlay no longer says (it left).
+ * "Do this only once each turn" (`may`) asks whether its controller took the action this turn (603.2h), not whether
+ * this object did: a flicker doesn't reset it.
  */
 export function onceKey(kind: 'may' | 'playfrom' | 'res', overlay: Pick<RulesOverlay, 'entered'> | undefined, iid: string, ability?: string, seq?: number): string {
-  return `${kind}:${iid}@${seq ?? overlay?.entered?.[iid]?.seq ?? 0}${ability !== undefined ? `:${ability}` : ''}`;
+  return `${kind}:${iid}${kind === 'may' ? '' : `@${seq ?? overlay?.entered?.[iid]?.seq ?? 0}`}${ability !== undefined ? `:${ability}` : ''}`;
 }
+/** The name of an object that left, among all that had its card id. */
+export const objectKey = (iid: string, was: LastKnown): string => `${iid}@${was.was?.entered?.seq ?? 0}`;
 /** For an ability whose source may have left: which object it was, for `onceKey`. */
 export const seqOf = (was: LastKnown | undefined): number | undefined => (was?.was ? was.was.entered?.seq ?? 0 : undefined);
 

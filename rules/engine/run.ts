@@ -38,7 +38,7 @@ import { ageOf, carryMarks, fillMarks, sameMarks, stepOf } from '../stack/parts'
 import { ascended, grantedListeners } from './keywordAbilities';
 import { enchantSpec } from './catalog';
 import { fitsObject } from './objects';
-import { asItLeft } from '../state/lastKnown';
+import { asItLeft, objectKey } from '../state/lastKnown';
 
 export interface EngineView {
   table: TableState;
@@ -875,6 +875,13 @@ export function settle(
     if (entered.length) for (const p of first.table.players) for (const iid of p.zones.exile) {
       const host = first.table.cards[iid]?.chosen?.exiledWith;
       if (host && entered.includes(host) && !marks.some((m) => m.type === 'choose' && m.iid === iid && m.key === 'exiledWith')) marks.push({ type: 'choose', seat: first.table.cards[iid].owner, iid, key: 'exiledWith', value: null });
+    }
+    // The tokens of a permanent that left stay its own ("destroy all tokens created with this", as it leaves): said with which object
+    // it was, so one that comes back with its id doesn't take them for the ones it makes.
+    const makers = new Map(first.happened.flatMap((e) => (e.kind === 'leaves' && e.obj.iid ? [[e.obj.iid, objectKey(e.obj.iid, e.obj)] as const] : [])));
+    if (makers.size) for (const p of first.table.players) for (const iid of p.zones.battlefield) {
+      const to = makers.get(first.table.cards[iid]?.chosen?.createdWith ?? '');
+      if (to && !first.table.cards[iid].chosen?.makerLeft) marks.push({ type: 'choose', seat: first.table.cards[iid].controller, iid, key: 'makerLeft', value: to });
     }
     const second = entry.length || marks.length
       ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay }, entering: entered }) : [])], overlay, overlay.memory, behaviourOf)

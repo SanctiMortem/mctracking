@@ -300,7 +300,8 @@ export function matches(
       if (from === 'not_battlefield' ? ev.from === 'battlefield' : from !== 'anywhere' && from !== ev.from) return false;
       // 111.6: a token isn't a card: "whenever a creature card is put into a graveyard" doesn't see one.
       if (te.what.noun === 'card' && ev.obj.isToken) return false;
-      return fits({ ...te.what, noun: te.what.noun === 'card' ? undefined : te.what.noun }, ev.obj);
+      // 603.10a: "an artifact you control is put into a graveyard from the battlefield": what it was there, not the card it became.
+      return fits({ ...te.what, noun: te.what.noun === 'card' ? undefined : te.what.noun }, from === 'battlefield' && te.what.noun !== 'card' ? ev.last ?? ev.obj : ev.obj);
     }
     case 'step': {
       if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
@@ -814,7 +815,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         }
         // "You may …. Do this only once each turn" as the whole ability: once it was done this turn, the ability
         // has nothing left to do and doesn't trigger again (ruling on Riveteers Ascendancy).
-        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[onceKey('may', undefined, l.iid, `${face}:${index}`, opts.entered?.(l) ?? l.entered ?? 0)] ?? 0) > 0) return;
+        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[onceKey('may', undefined, l.iid, `${face}:${index}`)] ?? 0) > 0) return;
         // Intervening "if" (603.4): checked when it would trigger.
         if (a.condition !== undefined) {
           const ok = opts.condition ? opts.condition(a.condition, l, context) : null;
