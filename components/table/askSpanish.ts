@@ -388,7 +388,7 @@ function effect(e: Effect, env: Env): string {
       const as = [...(cards.length ? cards.map((x) => noun(x)[0]) : ['permanente']), ...subs, ...(e.colors?.length ? [list(e.colors.map((x) => agree(COLOUR[x] ?? no(), cards.length ? noun(cards[0])[2] : false, false)), false)] : []),
         ...(e.power !== undefined ? [[e.power, e.toughness].map((x) => (typeof x === 'object' ? no() : x)).join('/')] : [])].join(' ');
       const w = e.what, many = !['each', 'another_each', 'this', 'that'].includes(w.quantifier) && w.count !== undefined && w.count !== 1;
-      return `hacer que ${spec(w, env)} se ${many ? 'conviertan' : 'convierta'} en ${as}${e.keywords?.length ? ` con ${list(e.keywords, false)}` : ''}${e.setTypes || !all.length ? '' : ' además de sus otros tipos'}${lasts(e.duration)}`;
+      return `hacer que ${spec(w, env)} se ${many ? 'conviertan' : 'convierta'} en ${as}${e.keywords?.length ? ` con ${list(e.keywords, false)}` : ''}${e.setTypes || !all.length ? '' : ' además de sus otros tipos'}${e.name ? ` llamado ${e.name}` : ''}${e.loseAbilities ? `, ${many ? 'pierdan' : 'pierda'} ${e.abilities?.length ? 'las demás' : 'todas sus'} habilidades` : ''}${e.abilities?.length ? ` y ${many ? 'ganen' : 'gane'} ${e.abilities.length > 1 ? `${e.abilities.length} habilidades nuevas` : 'una habilidad nueva'}` : ''}${lasts(e.duration)}`;
     }
     case 'piles': return `${act(e.by, env, 'separar', 'separa')} ${spec(e.what, env)} en dos montones; ${act(e.who, env, 'elegir', 'elige')} uno: ${effects(e.chosen, { ...env, actor: e.who })}${e.rest?.length ? `; con el otro: ${effects(e.rest, { ...env, actor: e.who })}` : ''}`;
     case 'choose_one': return `${act(e.who, env, 'elegir', 'elige')} una opción: ${e.options.map((o) => effects(o, env)).join(' / ')}`;

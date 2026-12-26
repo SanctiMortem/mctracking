@@ -2467,6 +2467,8 @@ class Live {
       } else {
         if (cast.half !== 'fuse' && !can.includes(cast.half)) throw new Error(`${def.name}: it was exiled on an adventure, so only ${halves![0].name} can be cast from there`);
         // (The half without aftermath, named outright from the graveyard: by hand, with the usual word.)
+        // 702.102a: both halves together only from the hand.
+        if (cast.half === 'fuse' && zone !== 'hand') throw new Error(`${def.name}: both halves are cast together (fused) only from your hand (702.102a)`);
         if (yardOnlyAftermath && cast.half !== 'fuse' && !aftermath(cast.half)) this.permissionFor(seat, iid, zone as ZoneId, 'cast');
         const p = cast.half === 'fuse' ? problem(0) ?? problem(1) : problem(cast.half);
         if (p) throw new Error(p);
@@ -2852,9 +2854,11 @@ class Live {
       if (!pay?.self) this.note(`${castName}: the engine doesn't know this face's mana cost — pay it by hand${cast.commanderTax ? ` (plus {${cast.commanderTax}} commander tax, 903.8)` : ''}`);
     } else if (!cast.free && (!duringResolution || paidNow)) {
       const beforePay = this.snap;
+      // 601.2f: the total cost, with the reductions and taxes the engine knows: settled before any mana is made for it
+      // (601.2g), so a creature sacrificed for mana doesn't make a spell that counts creatures dearer.
+      const asPriced = this.view;
+      const total = spellCost(asPriced, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, priced);
       this.tapSources(seat, pay);
-      // 601.2f: the total cost, with the reductions and taxes the engine knows.
-      const total = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, priced);
       // "The next … spell you cast this turn costs less": that effect is used up by this spell.
       if (total?.usedEffects?.length) this.snap = { ...this.snap, overlay: total.usedEffects.reduce((o, seq) => applyOverlay(o, { type: 'player_effect_remove', seq }), this.snap.overlay) };
       // A reduction of its own the engine couldn't judge (it looks at the spell's targets, chosen after the cost here): said, never dropped silently.
@@ -2889,7 +2893,7 @@ class Live {
       // 601.2c, 601.2f: the sheet was paid before the targets were chosen. When they make it cost more ("spells that
       // target this cost {2} more") and what was chosen paid the price shown, the rest comes from the player's other sources.
       else if (paidNow && pay && !pay.self && parts && total && priced.targets) {
-        const shown = spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, { ...priced, targets: undefined });
+        const shown = spellCost(asPriced, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, { ...priced, targets: undefined });
         const key = String(seat), pool = poolOf(this.snap, key);
         if (shown && total.total > shown.total && payFromPool(pool, shown.parts) && !payFromPool(pool, parts)) {
           const got = autoPayment(this.view, this.behaviourOf, seat, parts, { pool, tied: this.snap.tied?.[key] }, { payFor: { kind: 'spell', iid, ...(spellTypeLine ? { typeLine: spellTypeLine } : {}) }, exclude: helped.flatMap((ev) => ('iids' in ev ? ev.iids : [])), life: this.table.players[seat]?.life });
@@ -2900,7 +2904,7 @@ class Live {
         }
       }
       if (!duringResolution && parts && total) {
-        const costs = (list: ExtraCost[], as: Parameters<typeof spellCost>[7]) => spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, list, as);
+        const costs = (list: ExtraCost[], as: Parameters<typeof spellCost>[7]) => spellCost(asPriced, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, list, as);
         const targets = !!priced.targets && total.total > (costs(extras, { ...priced, targets: undefined })?.total ?? total.total);
         const later = targets || extras.some((x) => x.asked);
         this.offeredPays(seat, iid, def.name, parts, { extras, targets, before: later ? costs(extras.filter((x) => !x.asked), { ...priced, targets: undefined })?.parts : null, unsure: !!total.unsure?.length, helped, typeLine: spellTypeLine, pay });

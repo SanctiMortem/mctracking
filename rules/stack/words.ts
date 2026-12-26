@@ -2,7 +2,7 @@
  * Plain words for the notes players read: what an object description, an amount or a condition
  * says ("you control three or more Bears", "the number of creatures you control"), never JSON.
  */
-import type { Amount, Condition, Effect, ObjectSpec, StaticEffect, TokenSpec, Who } from '../behaviour/types';
+import type { Ability, Amount, Condition, Effect, ObjectSpec, StaticEffect, TokenSpec, Who } from '../behaviour/types';
 
 const UNCHANGED = /^(Equipment|Merfolk|Plains|Pegasus|Samurai|Treefolk|Vedalken|life|damage)$/;
 /** "Elf" → "Elves", "ability" → "abilities", "creature card" → "creature cards". */
@@ -389,6 +389,15 @@ function becomesWords(x: Extract<Effect, { kind: 'becomes' }>): string {
   return `${body}${body && extra ? ' ' : ''}${extra}`;
 }
 
+/** An ability something gains, told as the card would: `"{3}: attach this to …"`, `"equipped creature gets +3/+3"`. */
+function gainedWords(a: Ability): string {
+  if (a.kind === 'keyword') return a.name;
+  if (a.kind === 'static') return `“${ruleWords(a.effect)}”`;
+  if (a.kind !== 'activated') return a.kind === 'triggered' ? `a triggered ability (${effectsWords(a.effects)})` : 'an ability';
+  const costs = a.costs.map((c) => (c.kind === 'mana' ? c.mana : c.kind === 'tap' ? '{T}' : c.kind === 'pay_life' ? `pay ${String(c.amount)} life` : c.kind === 'sacrifice' && c.what ? `sacrifice ${specWords(c.what)}` : c.kind.replace(/_/g, ' ')));
+  return `“${costs.join(', ')}: ${effectsWords(a.effects)}”`;
+}
+
 /** What a rule an effect sets up says ("it attacks each combat if able", "its controller can't cast spells"). */
 function ruleWords(r: StaticEffect): string {
   const about = 'what' in r && r.what ? specWords(r.what as ObjectSpec) : '';
@@ -716,7 +725,7 @@ function say(raw: Effect, st: WordsState): string {
       case 'rule': return `${e.next ? 'the next one this turn: ' : ''}${ruleWords(e.rule)}${e.rule.kind === 'must' && e.duration === 'this_combat' ? '' : FOR_NOW[e.duration] ?? ''}`;
       case 'becomes': {
         const now = becomesWords(e);
-        return `${now ? `${does('become')} ${now}` : ''}${e.loseAbilities ? `${now ? ' and' : what} ${isMany(e.what) ? 'lose' : 'loses'} all abilities` : ''}${now || e.loseAbilities ? '' : `${does('change')}`}${FOR_NOW[e.duration] ?? ''}`;
+        return `${now ? `${does('become')} ${now}` : ''}${e.loseAbilities ? `${now ? ' and' : what} ${isMany(e.what) ? 'lose' : 'loses'} all ${e.abilities?.length ? 'other ' : ''}abilities` : ''}${e.abilities?.length ? `${now || e.loseAbilities ? ' and' : what} ${isMany(e.what) ? 'gain' : 'gains'} ${e.abilities.map(gainedWords).join(' and ')}` : ''}${now || e.loseAbilities || e.abilities?.length ? '' : `${does('change')}`}${FOR_NOW[e.duration] ?? ''}`;
       }
       case 'pay': return `pay ${((x.costs as { kind: string; amount?: number; mana?: string }[]) ?? []).map((c) => (c.kind === 'pay_life' ? `${c.amount} life` : c.kind === 'mana' ? String(c.mana) : c.kind.replace(/_/g, ' '))).join(', ')}`;
       default: return x.kind.replace(/_/g, ' ');
