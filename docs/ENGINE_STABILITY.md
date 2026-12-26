@@ -16,7 +16,18 @@ Gate 3 of the rules engine: the same game always ends the same way, no game gets
 short scenes taken from the rules tests (layers, triggers, replacement effects, state-based actions, zones, copies).
 Every step is played again and the table has to be identical, step by step.
 
-@@LIBRARY@@
+| | |
+|---|---|
+| Whole games | 21 (15 with two seats, 6 with four), chosen from 75 recorded for what each adds |
+| Scenes | 308 |
+| Steps played again | 6,286 |
+| Mechanics seen working, of those on the cards in these decks | 267 of 332: 97 of 110 effects, 59 of 89 keywords, 33 of 40 triggers, 26 of 33 static abilities, 11 of 13 replacements, 14 of 17 costs, 27 of 30 conditions |
+| Cards played | 478 of 1,585 |
+| Size | under 1 MB |
+| Time | about 60 s of processor for all; the test suite plays the scenes and every third game |
+
+`replay-library.ts coverage` prints this with what is missing. The count is careful: a few keywords it calls missing
+(foretell, cleave) do have a scene. The tests of the rules themselves cover more; this is about games staying the same.
 
 **What it keeps.** The solo log's format, compressed. Each card's behaviour record is kept with the games, so a change to
 a card's record doesn't break them: only the engine's own changes do. No printed card text, no deck names or owners;
@@ -47,11 +58,14 @@ What it found, all fixed:
 | Found | Fixed |
 |---|---|
 | **The answer to a question shuffled again.** "Pay 2 life to have this land enter untapped?" was asked about one card, and after the answer another card entered. A step that asks in the middle runs again from its start, with new luck | What chance gave before the question is kept, on the server only, and used again (`replayChance.test.ts`) |
+| **Nobody could pass any more.** A spell with replicate was countered by ward first, its copies had "nothing to copy", and the error came back as a refusal of every pass | The copies are made from the spell as it last was (608.2h). And any error of the engine after a pass now stops the engine, so the player gets the controls instead of a dead table (`passGoesOn.test.ts`) |
+| **A hidden-information leak.** "Choose a card name" listed every card at the table, the other decks' included | It lists your own cards and what lies open (`nameChoices.test.ts`) |
 | The engine's own plain answer to a die roll was not from the game's seed: the same game went two ways | Seeded |
 | The computer paid with a land that deals 2 damage, at 1 life | It never taps for more damage than it can take (`aiPaysRight.test.ts`) |
 | It said yes to offspring, squad and escalate without the mana, and the spell failed | It counts the mana for both first |
 | It cast a spell for two targets with one there | It checks how many the spell needs |
-| It paid for an ability with the only token the ability had to sacrifice | It pays another way, or doesn't use it |
+| It paid for an ability or a spell with the only thing left to sacrifice for it | It pays another way, or doesn't do it |
+| It cast a plotted instant outside its main phase | It waits for its own main phase |
 | `aiWatchdog` failed now and then | The test's fault: dealt at random, about one hand in six was a mulligan, which is another right answer. Now dealt from seeds, with both cases tested |
 | `allWillBeOne` and `soloResume` failed on a busy computer | They measured the clock. Now they count the engine's work and processor time; what they prove is the same |
 
@@ -69,7 +83,22 @@ slower**, taking the worst. This is an estimate. The checklist asks for the slow
 A step that would take longer (a long pile of triggers) stops by itself after about two seconds and says "N more on the
 stack: pass to go on resolving". It was four seconds, which looked like a table that takes no taps.
 
-@@SPEED@@
+Milliseconds here, best of several runs on a busy laptop (`speed-bench.ts`). "Without JIT" is how the phone's engine works.
+
+| Board | Before | After | After, without JIT |
+|---|---|---|---|
+| The computer declares attackers: 27 creatures against three boards like it | 1,694 | **393** | 1,450 |
+| The computer in its main phase, 160 permanents | 76 | **16** | 59 |
+| The turn passed, 160 permanents, four seats | 34 | **15 to 37** | 32 |
+| A sweep of 100 creatures with 3 death triggers each | 591 | **312 to 484** | 390 |
+| 120 counters at once, a trigger for each | 334 | **223** | 713 |
+| A land with 32 landfall creatures that copy themselves (81 permanents) | 356 | **280** | 214 |
+| The same with 128 (267 permanents) | 2,028 | **1,781** | 2,143 |
+| The same with 512 (575 permanents) | 1,652 | **1,094** | 2,351 |
+
+The last two are over the budget: they are one step that resolves 122 and 46 triggers. On a phone such a step ends by
+the clock after about two seconds and the player passes to go on; with 500 triggers that is some 25 passes. The game
+stays right and never locks, but it is slow. The attack without JIT is over it too if the phone is as slow as assumed.
 
 What made the difference: the layers are worked out once for a board and not for every attacker and blocker pair; they are
 skipped where nothing on the table can take abilities away; the search for cards that count as every creature type no
@@ -84,9 +113,13 @@ moment, so a busy computer doesn't fail it.
 the hooks and the server's functions. `rules/engine/wayForward.ts` says who can move the game on and with what; tests walk
 seeded games through conceding, undo, New game, reopening and switching the engine off and on, and ask at every step.
 
+**None of these is proven to be the one the owner saw.** The best matches are three: a pass refused for ever (the
+replicate case above, in any game), an engine step of many seconds (now stopped at about two), and, at a table game, a
+line that died without closing. The checklist ends with what to send if it happens again.
+
 | Stuck on | Now |
 |---|---|
-| A line that died without closing (wifi to mobile data): cards still dragged, and nothing the server decides came back | **The likeliest cause of the report.** What is sent has to be answered in 12 seconds, or the line is opened again |
+| A line that died without closing (wifi to mobile data): cards still dragged, and nothing the server decides came back | What is sent has to be answered in 12 seconds, or the line is opened again |
 | A request that is never answered held the table | Sent three times, then given up, in words |
 | The host is away, so nobody could move the game on for a missing player | The next player at the table stands in after the same minute |
 | Somebody left before keeping a hand, or the engine was off in an absent player's turn | Not waited for; the host can keep the hand or pass the turn |
@@ -99,11 +132,18 @@ seeded games through conceding, undo, New game, reopening and switching the engi
 
 The table server has to be deployed with this for the away-player changes to work at table games.
 
+To decide: when the host is away, the next player may now act for a missing one. That widens the earlier rule that only
+the host could; the notes say who did it.
+
 ## Still open
 
+- "Choose a card name" can't name a card you haven't seen: there is no way to type one yet.
 - Nothing was tried on real phones, with a real bad line, or with two people.
 - While one engine step runs, no button answers: up to two seconds for a pile of triggers, and eight at the very worst.
   Taking the engine off the screen's thread would end that; it is a project of its own.
-- Resolving a trigger on a board of hundreds of permanents still takes about 15 ms here, 60 on a phone. A pile of 500
-  needs several passes.
+- Piles of hundreds of triggers (Scute Swarm past 250 permanents) need many passes: each trigger takes 15 to 25 ms here.
+  Going on by itself after each pause would spare the taps.
 - The phone factor is an estimate.
+- When the host keeps a hand for an away player, the log line probably reads as if the host had kept their own.
+- `soloWayForward.test.ts` is slow on a busy computer (minutes): its frozen clock keeps the engine's time limit from
+  working. It was so before.
