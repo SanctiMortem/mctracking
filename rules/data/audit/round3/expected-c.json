@@ -1,0 +1,585 @@
+[
+  {
+    "id": "R3-056",
+    "status": "ok",
+    "setup": "Two players. You control Goldspan Dragon and Reckless Fireweaver, 2 Mountains (left untapped, not needed). Your hand: Abrade, Lightning Bolt. Opp controls Lab Bear and 1 Plains, hand: Swords to Plowshares. Both at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Go to combat and attack Opp with Goldspan Dragon alone.",
+      "Let its attack trigger resolve (first Treasure enters), then let Reckless Fireweaver's trigger resolve.",
+      "Still in declare attackers, Opp taps the Plains and casts Swords to Plowshares on Goldspan Dragon.",
+      "Let the Dragon's becomes-a-target trigger resolve (second Treasure), then Fireweaver's trigger.",
+      "With Swords still on the stack, sacrifice one Treasure choosing red and pay for Abrade entirely with that mana, damage mode, on Lab Bear. Let Abrade resolve.",
+      "Let Swords resolve. Finish combat with no attacker left.",
+      "Main phase 2: sacrifice the other Treasure choosing red, and cast Lightning Bolt at Opp with that mana."
+    ],
+    "expect": [
+      {
+        "what": "The Dragon triggers twice this turn: once on attacking and once on being targeted by Swords. The second trigger resolves before Swords, so the second Treasure exists while Swords is still on the stack.",
+        "rule": "603.2, 603.3b, 508.1m"
+      },
+      {
+        "what": "Reckless Fireweaver sees each Treasure enter and deals 1 damage to Opp each time: 40 to 39 to 38 before Swords resolves.",
+        "rule": "603.6a, 120.3a"
+      },
+      {
+        "what": "The Treasure sacrificed while the Dragon is on the battlefield makes RR by itself, enough to pay all of Abrade ({1}{R}) with no land tapped. Lab Bear dies.",
+        "rule": "605.3b, 604.2, 704.5g"
+      },
+      {
+        "what": "Swords exiles Goldspan Dragon and You gain 4 life (its power): You at 44. No combat damage is dealt to Opp.",
+        "rule": "608.2h, 506.4"
+      },
+      {
+        "what": "After the Dragon is gone the remaining Treasure gives only one mana. It pays for Lightning Bolt with nothing left over; Opp ends at 35.",
+        "rule": "604.2, 111.10a"
+      }
+    ]
+  },
+  {
+    "id": "R3-057",
+    "status": "ok",
+    "setup": "Two players. You control Faldorn, Dread Wolf Herald (ready), 2 Mountains and 2 Forests. Your hand: one Forest. Library from the top: Violent Outburst, Forest, Cultivate, Ignoble Hierarch, then Forests. Opp has nothing relevant. Your turn 3, main phase 1.",
+    "play": [
+      "Activate Faldorn: pay {1} with a Forest, tap Faldorn, discard the Forest. Violent Outburst is exiled from the top of the library.",
+      "Cast Violent Outburst from exile for {1}{R}{G} with the other three lands.",
+      "Two of your triggers go on the stack: put cascade first and Faldorn's on top, so Faldorn's resolves first.",
+      "Resolve cascade: cast Ignoble Hierarch from exile for free.",
+      "Let Faldorn's new trigger resolve, then Ignoble Hierarch, then Violent Outburst."
+    ],
+    "expect": [
+      {
+        "what": "Casting Violent Outburst from exile triggers both its cascade and Faldorn. You choose their order. A first 2/2 green Wolf is created.",
+        "rule": "603.3b, 702.85a"
+      },
+      {
+        "what": "Cascade exiles Forest, Cultivate and Ignoble Hierarch, in that order. Cultivate (mana value 3) is not lower than 3, so it does not stop the exiling; Ignoble Hierarch (1) does and may be cast free.",
+        "rule": "702.85a, 202.3"
+      },
+      {
+        "what": "Casting Ignoble Hierarch out of cascade is also casting from exile: Faldorn triggers again and makes a second Wolf, before the Hierarch resolves.",
+        "rule": "603.2, 702.85a"
+      },
+      {
+        "what": "Violent Outburst resolves last, so it affects everything made meanwhile: Faldorn 4/3, both Wolves 3/2, Ignoble Hierarch 1/1 until end of turn.",
+        "rule": "608.2h, 611.2c"
+      },
+      {
+        "what": "Forest and Cultivate, not cast, go to the bottom of the library in random order; neither is left in exile. The discarded Forest is in your graveyard.",
+        "rule": "702.85a"
+      }
+    ]
+  },
+  {
+    "id": "R3-058",
+    "status": "ok",
+    "setup": "Two players. You control Aura Shards, Realmwalker (chosen type: Elf), 2 Forests. Your hand: Packsong Pup. Opp controls Sol Ring and 1 Mountain, hand: Lightning Bolt. You at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Packsong Pup with the two Forests; it resolves.",
+      "Aura Shards triggers: target Opp's Sol Ring, and on resolution choose to destroy it.",
+      "Move to combat. At the beginning of combat Packsong Pup's trigger goes on the stack; let it resolve.",
+      "Still in the beginning of combat step, Opp casts Lightning Bolt on Packsong Pup and it resolves.",
+      "Let the Pup's death trigger resolve."
+    ],
+    "expect": [
+      {
+        "what": "Packsong Pup entering triggers Aura Shards once. The target is chosen as the trigger goes on the stack, and both Opp's Sol Ring and your own Aura Shards are legal targets; whether to destroy is decided on resolution.",
+        "rule": "603.3d, 601.2c, 608.2d"
+      },
+      {
+        "what": "Sol Ring is destroyed and put into Opp's graveyard.",
+        "rule": "701.8a"
+      },
+      {
+        "what": "Realmwalker is every creature type, so it counts as another Wolf even though Elf was the chosen type: the combat trigger fires and gives the Pup one +1/+1 counter (2/2).",
+        "rule": "702.73a, 603.4"
+      },
+      {
+        "what": "Lightning Bolt kills the 2/2 Pup. The death trigger uses its power as it last was on the battlefield, 2 and not the printed 1: You go to 42.",
+        "rule": "608.2h, 603.10a"
+      }
+    ]
+  },
+  {
+    "id": "R3-059",
+    "status": "ok",
+    "setup": "Three players (You, Opp, Cara). You control Ilharg, the Raze-Boar (ready). Your hand: Old Gnawbone. Opp controls Lab Bear. Cara controls no creatures. All at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Attack Opp with Ilharg alone.",
+      "Resolve Ilharg's trigger: choose to put Old Gnawbone onto the battlefield, attacking Cara.",
+      "Opp blocks Ilharg with Lab Bear; Cara has no block.",
+      "Combat damage: Ilharg assigns 2 to Lab Bear and 4 to Opp; Old Gnawbone deals 7 to Cara.",
+      "Resolve both of Old Gnawbone's triggers (any order).",
+      "Go to the end step and let the delayed trigger resolve."
+    ],
+    "expect": [
+      {
+        "what": "Old Gnawbone enters tapped and attacking, and You may choose Cara for it although Ilharg attacks Opp.",
+        "rule": "508.4, 802.2a"
+      },
+      {
+        "what": "Ilharg tramples over the Bear: lethal is 2, so 4 goes to Opp (36). Old Gnawbone deals 7 to Cara (33). Lab Bear dies.",
+        "rule": "702.19b, 510.2, 704.5g"
+      },
+      {
+        "what": "Old Gnawbone was on the battlefield when damage was dealt, so it triggers separately for each creature: 4 Treasures for Ilharg's damage and 7 for its own, 11 in total. The 2 damage to Lab Bear counts for nothing.",
+        "rule": "603.2c, 603.2"
+      },
+      {
+        "what": "At the beginning of the end step Old Gnawbone returns to your hand; the 11 Treasures stay with You.",
+        "rule": "603.7a, 603.7c"
+      }
+    ]
+  },
+  {
+    "id": "R3-060",
+    "status": "ok",
+    "setup": "Two players. You control Utvara Hellkite, Scion of the Ur-Dragon, Ignoble Hierarch (all ready) and 1 Mountain. Library holds Balefire Dragon and Forests. Opp controls Lab Dragon and Lab Bear, neither will block. Opp at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Attack Opp with Scion of the Ur-Dragon alone; Utvara Hellkite and Ignoble Hierarch stay home.",
+      "Resolve both triggers (exalted and Utvara Hellkite), any order.",
+      "Still in declare attackers, activate Scion for {2}: tap Ignoble Hierarch for one mana (black) and the Mountain for the other. Find Balefire Dragon.",
+      "Opp does not block. Combat damage. Resolve the damage trigger."
+    ],
+    "expect": [
+      {
+        "what": "Scion is a Dragon, so Utvara Hellkite triggers although it is not attacking itself, and You get one 6/6 red flying Dragon token. The token is untapped and not attacking.",
+        "rule": "603.2, 508.4"
+      },
+      {
+        "what": "Only one creature was declared as an attacker, so exalted triggers once and Scion is 5/5 until end of turn. The new Dragon token doesn't change that.",
+        "rule": "702.83a, 702.83b, 506.5"
+      },
+      {
+        "what": "Balefire Dragon goes from the library to your graveyard and Scion becomes a copy of it until end of turn, keeping the exalted bonus: a 7/7 flyer that is still attacking. No new attack trigger happens.",
+        "rule": "707.2, 613.4c, 506.4"
+      },
+      {
+        "what": "It deals 7 combat damage: Opp at 33.",
+        "rule": "510.2, 120.3a"
+      },
+      {
+        "what": "The copied ability triggers for 7 (the damage really dealt, not 6) to each creature Opp controls: Lab Dragon and Lab Bear both die. Your creatures are untouched.",
+        "rule": "603.2, 707.2a, 704.5g"
+      }
+    ]
+  },
+  {
+    "id": "R3-061",
+    "status": "ok",
+    "setup": "Two players. You control Skullbriar, the Walking Grave (no counters, not a commander here), Luxior, Giada's Gift (unattached), 1 Swamp and 9 Forests. Your hand: Vraska Joins Up, Thickest in the Thicket. Opp controls Old Gnawbone (7/7), which will not block. Opp at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Pay {3} (Forests) to equip Luxior to Skullbriar.",
+      "Cast Vraska Joins Up (Swamp and a Forest); resolve it and its enters trigger.",
+      "Cast Thickest in the Thicket (five Forests); its enters trigger targets Skullbriar; resolve it.",
+      "Attack Opp with Skullbriar. No block. Resolve the two damage triggers.",
+      "Go to your end step and resolve Thickest in the Thicket's trigger."
+    ],
+    "expect": [
+      {
+        "what": "With only Luxior attached and no counters Skullbriar is still 1/1. The deathtouch counter from Vraska Joins Up then counts for Luxior: 2/2 with deathtouch.",
+        "rule": "613.4c, 122.1b"
+      },
+      {
+        "what": "Thickest in the Thicket counts Skullbriar's power as the trigger resolves, 2: two +1/+1 counters. Skullbriar now has 3 counters and is 6/6 (1 base, +2 from the +1/+1 counters, +3 from Luxior).",
+        "rule": "608.2h, 613.4c"
+      },
+      {
+        "what": "Skullbriar deals 6 to Opp (34). Two triggers: Skullbriar puts one +1/+1 counter on itself and Vraska Joins Up draws You one card (Skullbriar is legendary).",
+        "rule": "603.2, 603.3b, 510.3a"
+      },
+      {
+        "what": "Skullbriar ends at 8/8: four counters in all (1 deathtouch, 3 +1/+1), 1+3+4.",
+        "rule": "613.4c"
+      },
+      {
+        "what": "At your end step Skullbriar's 8 beats Old Gnawbone's 7, so You draw two cards (three cards drawn in the turn, with Vraska's).",
+        "rule": "603.2b, 608.2h"
+      }
+    ]
+  },
+  {
+    "id": "R3-062",
+    "status": "ok",
+    "setup": "Two players. You control Satyr Enchanter, 4 Forests, 4 Plains, 6 Islands. Your hand: Overlord of the Hauntwoods, Restricted Office // Lecture Hall. Opp controls Lab Dragon (5/5), 1 Plains, hand: Swords to Plowshares. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Overlord of the Hauntwoods for its impending cost {1}{G}{G} with three Forests. Resolve Satyr Enchanter's trigger, the spell, then the Overlord's enters trigger.",
+      "Cast the Restricted Office half for {2}{W}{W} with four Plains. Resolve Satyr Enchanter's trigger, the spell, then the unlock trigger.",
+      "With the stack empty, unlock Lecture Hall paying {5}{U}{U} with six Islands and the last Forest.",
+      "Opp tries to cast Swords to Plowshares on Satyr Enchanter.",
+      "Go to your end step and resolve the Overlord's impending trigger."
+    ],
+    "expect": [
+      {
+        "what": "Both casts are enchantment spells, the Overlord included even though it is paid for with impending: Satyr Enchanter draws two cards in total. Unlocking Lecture Hall is a special action, not a cast, and draws nothing.",
+        "rule": "603.2, 702.176a, 116.2m"
+      },
+      {
+        "what": "The Overlord enters with four time counters and is not a creature. Its enters trigger still works: one tapped colourless land token named Everywhere with all five basic land types.",
+        "rule": "702.176a, 603.6a"
+      },
+      {
+        "what": "Unlocking Restricted Office on entering destroys every creature with power 3 or more: Lab Dragon dies. The Overlord survives because it isn't a creature now, and Satyr Enchanter (power 2) survives.",
+        "rule": "709.5d, 709.5h, 701.8a"
+      },
+      {
+        "what": "Once Lecture Hall is unlocked, Satyr Enchanter has hexproof, so Opp can't target it with Swords; the cast on it is refused. The Room itself has no hexproof.",
+        "rule": "702.11b, 601.2c, 709.5e"
+      },
+      {
+        "what": "At your end step one time counter comes off the Overlord: three left, still not a creature.",
+        "rule": "702.176a"
+      }
+    ]
+  },
+  {
+    "id": "R3-063",
+    "status": "ok",
+    "setup": "Two players. You control 10 Forests. Your hand: Avenger of Zendikar, Spelunking, Temple of Mystery. Library from the top: Secret Tunnel, then Forests. You at 40. No land played yet. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Avenger of Zendikar with seven Forests; resolve its enters trigger.",
+      "Cast Spelunking with the other three Forests. Resolve its enters trigger: draw (Secret Tunnel) and put Secret Tunnel onto the battlefield.",
+      "Resolve Avenger's landfall trigger, choosing to put the counters.",
+      "Play Temple of Mystery as the land for the turn, choosing to have it enter untapped. Resolve its scry (keep the card on top) and Avenger's landfall trigger, again choosing to put the counters."
+    ],
+    "expect": [
+      {
+        "what": "Avenger makes ten 0/1 Plants, one for each land You control as the trigger resolves.",
+        "rule": "608.2h, 701.7a"
+      },
+      {
+        "what": "The card drawn by Spelunking can be the land put onto the battlefield. Secret Tunnel is a Cave, so You gain 4 life (44).",
+        "rule": "608.2c, 205.3i"
+      },
+      {
+        "what": "Putting Secret Tunnel onto the battlefield is not a land play but does trigger landfall: all ten Plants become 1/2. The land play for the turn is still available for Temple of Mystery.",
+        "rule": "305.2a, 603.6a, 116.2a"
+      },
+      {
+        "what": "Temple of Mystery's own enters-tapped effect and Spelunking's enters-untapped effect both apply and You choose the order, so it can enter untapped and be tapped for mana at once.",
+        "rule": "616.1, 614.1d"
+      },
+      {
+        "what": "The second land gives a second counter to each Plant: ten 2/3 Plants (still ten, although there are now twelve lands).",
+        "rule": "603.2, 613.4c"
+      }
+    ]
+  },
+  {
+    "id": "R3-064",
+    "status": "ok",
+    "setup": "Two players. You control Lab Elf, 7 Mountains and 6 Forests. Your hand: Akroma, Angel of Fury and Showstopping Surprise. Deathmist Raptor is in your graveyard. Opp controls Lab Dragon (5/5) and Lab Bear. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Akroma face down for {3} with Forests (use three Forests); it resolves.",
+      "Cast Showstopping Surprise with five Mountains, targeting the face-down Akroma. It resolves.",
+      "Deathmist Raptor's trigger goes on the stack; on resolution choose to return it face down.",
+      "Turn Deathmist Raptor face up for its megamorph cost {4}{G}, with the last two Mountains and three Forests."
+    ],
+    "expect": [
+      {
+        "what": "Showstopping Surprise turns Akroma face up with no morph cost paid, and she uses her real power: 6 damage to each other creature (not 2). Lab Dragon, Lab Bear and your own Lab Elf die; Akroma isn't damaged.",
+        "rule": "708.8, 608.2c, 608.2h, 704.5g"
+      },
+      {
+        "what": "Turning Akroma face up triggers Deathmist Raptor from the graveyard, but the trigger waits until Showstopping Surprise has finished resolving. Raptor comes back after the damage and takes none of it.",
+        "rule": "603.2, 603.3, 113.6k"
+      },
+      {
+        "what": "You choose on resolution whether Raptor returns, and whether face up or face down. Face down it is a 2/2 with no name or abilities; You can look at it.",
+        "rule": "608.2d, 708.2a, 708.5"
+      },
+      {
+        "what": "Turning Raptor up for its megamorph cost is a special action that uses no stack and puts a +1/+1 counter on it: a 4/4 with deathtouch.",
+        "rule": "702.37b, 702.37e, 116.2b"
+      },
+      {
+        "what": "Raptor being turned face up does not trigger its own graveyard ability, because it is on the battlefield at that moment.",
+        "rule": "113.6k, 603.2"
+      }
+    ]
+  },
+  {
+    "id": "R3-065",
+    "status": "ok",
+    "setup": "Two players. You control Toph, the First Metalbender, Haywire Mite, Lab Bear, 4 Plains and 2 Forests. Your hand: Cataclysmic Gearhulk. Opp controls Sol Ring, Lab Relic, Lab Bear, Lab Dragon. You at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Cataclysmic Gearhulk with four Plains and one Forest; it resolves and its trigger goes on the stack.",
+      "The trigger resolves. You choose first: Toph as your creature. Then Opp chooses Sol Ring as the artifact and Lab Dragon as the creature.",
+      "After the sacrifices, activate Haywire Mite: pay {G} with the last Forest and sacrifice it, targeting Opp's Sol Ring. Resolve the Mite's death trigger, then the ability."
+    ],
+    "expect": [
+      {
+        "what": "Because of Toph, Cataclysmic Gearhulk and Haywire Mite are lands as well as artifact creatures, so they are not among the nonland permanents: You can't pick them and they aren't sacrificed. Your only possible picks are Toph or Lab Bear, as the creature.",
+        "rule": "613.1d, 608.2c, 608.2d"
+      },
+      {
+        "what": "You choose first as the active player, then Opp knowing your choice; then everything not chosen is sacrificed at the same time: your Lab Bear, and Opp's Lab Relic and Lab Bear. No lands go.",
+        "rule": "101.4, 701.21a"
+      },
+      {
+        "what": "Afterwards You still have Toph, Gearhulk, Haywire Mite and all six lands; Opp has Sol Ring and Lab Dragon.",
+        "rule": "701.21a"
+      },
+      {
+        "what": "Haywire Mite can be sacrificed for its ability. Its death trigger resolves first and You gain 2 life (42), then Sol Ring is exiled, not destroyed.",
+        "rule": "602.2, 603.3, 603.6c"
+      }
+    ]
+  },
+  {
+    "id": "R3-066",
+    "status": "ok",
+    "setup": "Two players. You control Goro-Goro and Satoru, Lab Elf and Lab Bear (all there since before this turn), 1 Island, 1 Swamp. Your hand: Ingenious Infiltrator. Opp controls no creatures, at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Attack Opp with Lab Elf and Lab Bear. No blocks.",
+      "In the declare blockers step activate Ingenious Infiltrator's ninjutsu for {U}{B}, returning Lab Elf to hand. Let it resolve.",
+      "Combat damage. Resolve the triggers in any order."
+    ],
+    "expect": [
+      {
+        "what": "Ninjutsu can be used only once blocks are declared. Returning Lab Elf is part of the cost, so it is in hand before the ability resolves; Infiltrator then enters tapped and attacking Opp.",
+        "rule": "702.49a, 702.49c, 509.1h"
+      },
+      {
+        "what": "Infiltrator deals 2 and Lab Bear 2: Opp at 36. No Elf damage.",
+        "rule": "510.2, 506.4"
+      },
+      {
+        "what": "Ingenious Infiltrator is a Ninja and sees its own damage: You draw one card. Lab Bear's damage draws nothing.",
+        "rule": "603.2"
+      },
+      {
+        "what": "Infiltrator came onto the battlefield this turn and dealt combat damage to a player, so Goro-Goro and Satoru triggers exactly once: one 5/5 red flying Dragon Spirit. It enters untapped and isn't attacking. Not having been declared as an attacker makes no difference.",
+        "rule": "603.2c, 508.4"
+      }
+    ]
+  },
+  {
+    "id": "R3-067",
+    "status": "ok",
+    "setup": "Three players (You, Opp, Cara). You control Dragon Mage and Balefire Dragon (ready). Your hand: one Forest. Opp controls Solemn Simulacrum and Lab Dragon, untapped, and won't block; Opp's hand: Forest and Lightning Bolt. Cara controls Lab Bear, hand empty. Opp at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Attack Opp with both Dragons. No blocks.",
+      "After damage, put Dragon Mage's trigger on the stack first and Balefire Dragon's on top of it.",
+      "Resolve Balefire Dragon's trigger. Solemn Simulacrum's death trigger goes on top of Dragon Mage's; Opp chooses to draw.",
+      "Resolve Dragon Mage's trigger."
+    ],
+    "expect": [
+      {
+        "what": "5 and 6 combat damage at once: Opp at 29. Both triggers are yours and You choose the order.",
+        "rule": "510.2, 603.3b"
+      },
+      {
+        "what": "Balefire Dragon deals 6 noncombat damage to each creature Opp controls: Solemn Simulacrum and Lab Dragon (toughness 5) die. Cara's Lab Bear isn't touched.",
+        "rule": "603.2, 704.5g"
+      },
+      {
+        "what": "Solemn Simulacrum's trigger, controlled by Opp, resolves before Dragon Mage's: Opp draws a card and holds three.",
+        "rule": "603.3b, 603.10a"
+      },
+      {
+        "what": "Dragon Mage's trigger affects all three players, Cara included: Opp discards three cards (the one from Solemn too), You discard one, Cara none, and each draws seven. All three end with seven cards in hand.",
+        "rule": "101.4, 608.2f, 121.2"
+      },
+      {
+        "what": "Opp's library is down eight cards in total and Opp's graveyard holds five cards: Solemn Simulacrum, Lab Dragon and the three discards.",
+        "rule": "121.2, 701.9a"
+      }
+    ]
+  },
+  {
+    "id": "R3-068",
+    "status": "ok",
+    "setup": "Four players. You control Arcades, the Strategist, Lightning Greaves (unattached), 4 Plains. Your graveyard: Wall of Blossoms, Overgrown Battlement, Solemn Simulacrum. Your hand: Raise the Past, Packsong Pup. The others have nothing relevant. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Raise the Past with the four Plains; it resolves.",
+      "Resolve all the enters triggers (any order).",
+      "Try to tap Overgrown Battlement for mana.",
+      "Equip Lightning Greaves to Overgrown Battlement for {0} and let it resolve.",
+      "Tap Overgrown Battlement for mana and cast Packsong Pup with it."
+    ],
+    "expect": [
+      {
+        "what": "Both Walls (mana value 2) return at the same time. Solemn Simulacrum (mana value 4) stays in the graveyard.",
+        "rule": "202.3, 608.2c"
+      },
+      {
+        "what": "Three triggers, three cards drawn: Arcades once for each defender that entered, and Wall of Blossoms once for itself.",
+        "rule": "603.2c, 603.6a"
+      },
+      {
+        "what": "Overgrown Battlement can't be tapped for mana at first: it came in this turn and has no haste.",
+        "rule": "302.6, 602.5a"
+      },
+      {
+        "what": "With Greaves it has haste, and it gives GG: one for each creature You control with defender (the two Walls). Arcades has no defender and doesn't count.",
+        "rule": "702.10c, 605.3b, 608.2h"
+      },
+      {
+        "what": "That GG pays the whole cost of Packsong Pup, with no land available.",
+        "rule": "601.2g, 106.4"
+      }
+    ]
+  },
+  {
+    "id": "R3-069",
+    "status": "ok",
+    "setup": "Two players. You control Lab Bear and 5 Plains. Your hand: Savai Triome, Timeless Lotus, Iroas, God of Victory, Overgrown Battlement. Opp controls Lab Bear and Lab Elf. Your turn 3, main phase 1.",
+    "play": [
+      "Play Savai Triome.",
+      "Cast Timeless Lotus with the five Plains; it resolves. Try to tap Timeless Lotus for mana.",
+      "End the turn; Opp does nothing on turn 4.",
+      "On your turn 5, main phase 1, tap Timeless Lotus ({W}{U}{B}{R}{G}) and Savai Triome for {R}. Cast Iroas with {R} and {W} from the Lotus plus {U}{B}. Then cast Overgrown Battlement with the {G} and the Triome's {R}.",
+      "Attack Opp with Lab Bear. Opp first tries to block with Lab Bear alone, then blocks with both Lab Bear and Lab Elf.",
+      "You assign both damage from your Bear to Opp's Lab Bear."
+    ],
+    "expect": [
+      {
+        "what": "Savai Triome and Timeless Lotus both enter tapped: on turn 3 neither can be tapped for mana. Both untap in your next untap step.",
+        "rule": "614.1c, 603.6d, 502.3"
+      },
+      {
+        "what": "On turn 5 one tap of the Lotus and one of the Triome give six mana that pay for both Iroas (four) and Overgrown Battlement (two), with no Plains tapped.",
+        "rule": "106.4, 601.2g, 305.6"
+      },
+      {
+        "what": "Your devotion to red and white is only 2 (both from Iroas), so it is an enchantment and not a creature. It can't attack, but its other abilities work.",
+        "rule": "700.5, 613.1d"
+      },
+      {
+        "what": "Your Lab Bear has menace: one blocker alone is refused, the double block is legal.",
+        "rule": "702.111b, 509.1b"
+      },
+      {
+        "what": "All the damage to your attacking Lab Bear is prevented and it survives; it kills Opp's Lab Bear. Opp's Lab Elf survives.",
+        "rule": "615.1, 615.6, 510.2, 704.5g"
+      }
+    ]
+  },
+  {
+    "id": "R3-070",
+    "status": "ok",
+    "setup": "Four players. You control Dauthi Voidwalker (ready) and 1 Mountain. Your hand: Lightning Bolt. Opp controls Baleful Strix. Cara controls 1 Mountain, hand: Lightning Bolt. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Lightning Bolt on Opp's Baleful Strix.",
+      "Tap and sacrifice Dauthi Voidwalker, choosing Baleful Strix as the ability resolves.",
+      "Cast Baleful Strix from exile without paying; let it resolve and resolve its enters trigger.",
+      "Cara casts Lightning Bolt on Baleful Strix."
+    ],
+    "expect": [
+      {
+        "what": "Baleful Strix never reaches Opp's graveyard: it is exiled with a void counter on it. Your own Lightning Bolt goes to your graveyard normally.",
+        "rule": "614.1a, 614.6"
+      },
+      {
+        "what": "Voidwalker is sacrificed as a cost and goes to your graveyard (its replacement cares only about opponents' graveyards). The exiled Strix can still be chosen and played this turn.",
+        "rule": "602.2, 701.21a"
+      },
+      {
+        "what": "You cast Baleful Strix for no mana. It enters under your control and You, not Opp, draw the card.",
+        "rule": "608.3a, 603.3a"
+      },
+      {
+        "what": "When Cara's Lightning Bolt kills it, Voidwalker is gone, so the Strix goes to the graveyard of Opp, its owner, and not to exile or your graveyard. Cara's Bolt goes to Cara's graveyard.",
+        "rule": "614.4, 704.5g, 400.3"
+      }
+    ]
+  },
+  {
+    "id": "R3-071",
+    "status": "ok",
+    "setup": "Four players. You control Spelunking, 4 Islands and 3 Plains. Your hand: Estrid's Invocation, Skybridge Towers. The others have nothing relevant. You at 40. You have not played a land. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Estrid's Invocation with three Islands. As it enters, choose to copy Spelunking.",
+      "Resolve the enters trigger of the copy: draw a card, then put Skybridge Towers onto the battlefield from hand, choosing to have it enter untapped.",
+      "Activate Skybridge Towers' card-drawing ability with the last Island and the three Plains."
+    ],
+    "expect": [
+      {
+        "what": "Estrid's Invocation enters already as Spelunking, with no chance to respond to the choice, so the copied enters trigger fires: You draw one card, once.",
+        "rule": "614.1c, 707.5, 614.12a"
+      },
+      {
+        "what": "The copy also has the additional upkeep ability; the original Spelunking doesn't have it.",
+        "rule": "707.9a"
+      },
+      {
+        "what": "Skybridge Towers' own enters-tapped effect and the enters-untapped effects of both Spelunkings all apply; You choose the order and can have the land untapped.",
+        "rule": "616.1, 616.1f, 614.1d"
+      },
+      {
+        "what": "Skybridge Towers is not a Cave: no life gained, You stay at 40. It wasn't played either, so a land play is still available this turn.",
+        "rule": "305.2a, 205.3i"
+      },
+      {
+        "what": "Being untapped, it can pay its {T} cost at once: {2}{W}{U}, tap and sacrifice, and You draw a second card. It ends in your graveyard.",
+        "rule": "602.2, 701.21a"
+      }
+    ]
+  },
+  {
+    "id": "R3-072",
+    "status": "ok",
+    "setup": "Two players. You control Cool but Rude (level 1), 4 Mountains and 4 Islands. Your hand: Variable Chaser, Forest, Forest, Lightning Bolt. Opp's hand: two Forests. Opp at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Pay {1}{R} (two Mountains) to take Cool but Rude to level 2; let it resolve.",
+      "Cast Variable Chaser ({2}{U}) with three Islands, leaving one Island and two Mountains; it resolves.",
+      "Cast the prepared copy of Arc of Fortune from exile for {2}{U} with those three lands. Resolve prowess, then the spell: You choose to discard and draw, then Opp chooses to do so too.",
+      "Resolve the triggers of Cool but Rude."
+    ],
+    "expect": [
+      {
+        "what": "Variable Chaser enters prepared: a copy of Arc of Fortune sits in exile and You may cast it for {2}{U} at once, although the Chaser came in this turn (no tapping involved). As it is cast the Chaser stops being prepared.",
+        "rule": "614.1c, 723.3a, 723.3c"
+      },
+      {
+        "what": "Casting the copy is casting a noncreature spell: prowess makes the Chaser 3/4 until end of turn.",
+        "rule": "702.108a"
+      },
+      {
+        "what": "You discard three cards and draw seven; Opp discards two and draws seven. You choose first.",
+        "rule": "101.4, 608.2d"
+      },
+      {
+        "what": "Cool but Rude at level 2 triggers once for each card You discard: three triggers of 2 damage, 6 in total, Opp at 34. Opp's own discards trigger nothing.",
+        "rule": "603.2c, 717.2a, 120.3a"
+      },
+      {
+        "what": "The copy of Arc of Fortune ceases to exist after resolving; it isn't left in the graveyard or exile and can't be cast again.",
+        "rule": "704.5e, 723.3c"
+      }
+    ]
+  },
+  {
+    "id": "R3-073",
+    "status": "ok",
+    "setup": "Two players. You control Toph, Hardheaded Teacher and exactly 3 Forests. Your hand: Spelunking, Bojuka Bog. Library: Forests. Opp controls 1 Mountain, hand: Lightning Bolt; Opp's graveyard: Llanowar Elves. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Spelunking tapping all three Forests. Toph triggers: target one of the tapped Forests; resolve it.",
+      "Resolve Spelunking, then its enters trigger: draw a card and put Bojuka Bog onto the battlefield, choosing to have it enter untapped. Resolve the Bog's trigger targeting Opp.",
+      "Opp casts Lightning Bolt on the animated Forest.",
+      "Resolve the delayed trigger that returns the Forest."
+    ],
+    "expect": [
+      {
+        "what": "Toph's trigger resolves before Spelunking: the chosen Forest is a 1/1 land creature with haste (0/0 with one +1/+1 counter), still tapped. Spelunking isn't a Lesson, so there is no second counter.",
+        "rule": "603.3b, 701.66a, 613.4b, 613.4c"
+      },
+      {
+        "what": "Bojuka Bog meets two effects, its own enters-tapped and Spelunking's enters-untapped; You choose the order and can have it untapped. Its trigger exiles Opp's graveyard. No life gain (not a Cave).",
+        "rule": "616.1, 614.1d"
+      },
+      {
+        "what": "Lightning Bolt kills the Forest and the earthbend delayed trigger returns it to the battlefield under your control.",
+        "rule": "701.66a, 603.7a, 704.5g"
+      },
+      {
+        "what": "It is returned with an instruction to be tapped, but Spelunking changes that: it enters untapped, so You can tap it for {G} although it was tapped when it died.",
+        "rule": "614.1d, 614.12, 400.7"
+      },
+      {
+        "what": "The returned Forest is a new object: a plain noncreature land with no counters.",
+        "rule": "400.7, 122.2"
+      }
+    ]
+  }
+]

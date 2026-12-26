@@ -1,0 +1,970 @@
+[
+ {
+  "id": "R3-166",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. You: Quirion Ranger, Wilderness Reclamation, Llanowar Elves, 4 Forests, all untapped. Hand: Harmonize, Elven Ambush. Library: Forests. Opp: no creatures, no plays.",
+  "play": [
+   "Attack Opp with Llanowar Elves alone (1 damage).",
+   "Main phase 2: tap all 4 Forests, cast Harmonize, draw 3 Forests. Play no land.",
+   "Go to your end step: the Wilderness Reclamation trigger goes on the stack. With it on the stack, activate Quirion Ranger: return one tapped Forest to hand, target the tapped Llanowar Elves. Let the ability resolve.",
+   "Still with the Reclamation trigger on the stack, try to activate Quirion Ranger again (return another Forest).",
+   "Let the Reclamation trigger resolve.",
+   "Still in the end step, tap the 3 Forests and Llanowar Elves for GGGG and cast Elven Ambush; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Reclamation trigger uses the stack at the beginning of your end step and you can respond; the Ranger's cost accepts a tapped Forest, which is in your hand before the ability resolves",
+    "rule": "513.1, 603.3, 602.2b, 601.2h"
+   },
+   {
+    "what": "The Ranger's ability resolves first and untaps Llanowar Elves; the Reclamation trigger is still waiting",
+    "rule": "405.5"
+   },
+   {
+    "what": "The second Ranger activation in the same turn is refused; no Forest is returned",
+    "rule": "602.5b"
+   },
+   {
+    "what": "The Reclamation trigger untaps the 3 Forests left on the battlefield (the returned one is in hand and stays there)",
+    "rule": "608.2c, 608.2h, 400.7"
+   },
+   {
+    "what": "Elven Ambush can be paid in the end step with those 3 Forests plus Llanowar Elves, and makes 2 Elf Warriors (Ranger and Llanowar Elves are the two Elves)",
+    "rule": "608.2h, 601.2h"
+   },
+   {
+    "what": "At the end: Opp at 39, you have 4 Forest cards in hand and 3 Forests on the battlefield",
+    "rule": "120.3, 121.1"
+   }
+  ]
+ },
+ {
+  "id": "R3-167",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Evolution Sage (3/2), 4 untapped Forests; hand: Forest, Ruinous Intrusion. Opp: Wilderness Reclamation, Quest for Renewal with 3 quest counters. Opp makes no plays.",
+  "play": [
+   "Play the Forest: Evolution Sage triggers. Keep priority with the trigger on the stack.",
+   "Tap 4 Forests, cast Ruinous Intrusion: first target Opp's Wilderness Reclamation, second target your Evolution Sage. It resolves.",
+   "Let the landfall trigger resolve: proliferate choosing only Evolution Sage, not Opp's Quest for Renewal."
+  ],
+  "expect": [
+   {
+    "what": "Ruinous Intrusion has two targets, an artifact or enchantment and a creature you control, and resolves before the proliferate trigger",
+    "rule": "601.2c, 405.5"
+   },
+   {
+    "what": "Wilderness Reclamation goes to Opp's exile zone and Evolution Sage gets 4 +1/+1 counters (mana value of the exiled permanent): 7/6",
+    "rule": "608.2h, 400.3, 613.4c"
+   },
+   {
+    "what": "The choice of what to proliferate is made as the trigger resolves, so the Sage, which had no counter when the trigger went on the stack, can be chosen",
+    "rule": "701.34a, 608.2d"
+   },
+   {
+    "what": "Opp's Quest for Renewal is offered as well but may be left out: it stays at 3 quest counters",
+    "rule": "701.34a"
+   },
+   {
+    "what": "The Sage gets exactly one more +1/+1 counter: 5 counters, 8/7",
+    "rule": "701.34a, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R3-168",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Lab Dragon, Lab Elf, 8 untapped Swamps; hand: two Blood Curdles. Opp: Lab Bear (2/2), Lab Elf, 1 untapped Forest; hand: Snakeskin Veil.",
+  "play": [
+   "Tap 4 Swamps, cast Blood Curdle targeting Opp's Lab Bear.",
+   "Opp responds: taps the Forest, casts Snakeskin Veil on Lab Bear. Both resolve in stack order.",
+   "Try to cast the second Blood Curdle on Opp's Lab Bear.",
+   "Instead cast it (4 Swamps) targeting Opp's Lab Elf. No responses. On resolution put the menace counter on your Lab Dragon."
+  ],
+  "expect": [
+   {
+    "what": "Veil resolves first: Opp's Bear has a +1/+1 counter (3/3) and hexproof until end of turn",
+    "rule": "405.5, 613.4c, 611.2c"
+   },
+   {
+    "what": "The first Blood Curdle's only target is now illegal, so it does not resolve: the Bear lives, you are not asked for a creature and no menace counter is put anywhere; Curdle goes to your graveyard",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "Opp's Lab Bear is not a legal target for the second Blood Curdle",
+    "rule": "702.11b, 601.2c"
+   },
+   {
+    "what": "The second Curdle destroys Opp's Lab Elf, and only then you choose which creature you control gets the counter (Dragon or your own Elf); it is not a target chosen on casting",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "Lab Dragon has a menace counter and therefore menace, with no end-of-turn limit",
+    "rule": "122.1b, 613.1f"
+   }
+  ]
+ },
+ {
+  "id": "R3-169",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Elvish Warmaster (2/2), 10 untapped Forests; hand: Llanowar Visionary. Library: Forests. Opp: nothing relevant.",
+  "play": [
+   "Tap 3 Forests, cast Llanowar Visionary; it resolves.",
+   "Two triggers: put the Warmaster's token trigger on the stack first (bottom) and the Visionary's draw on top.",
+   "Before either resolves, tap the other 7 Forests and activate the Warmaster's pump ability. It resolves.",
+   "Let the draw resolve, then the Warmaster trigger.",
+   "Try to tap Llanowar Visionary for mana."
+  ],
+  "expect": [
+   {
+    "what": "The Visionary entering triggers both abilities and you choose their order on the stack",
+    "rule": "603.3b, 603.6a"
+   },
+   {
+    "what": "The pump resolves first: Warmaster and Visionary are each 4/4 with deathtouch until end of turn",
+    "rule": "405.5, 611.2c"
+   },
+   {
+    "what": "You draw one card, then the Warmaster trigger makes one Elf Warrior token",
+    "rule": "405.5, 608.2c"
+   },
+   {
+    "what": "The token is a plain 1/1 without deathtouch: the set of pumped Elves was fixed when the pump resolved",
+    "rule": "611.2c"
+   },
+   {
+    "what": "The token, itself another Elf entering, does not trigger the Warmaster again this turn: exactly one token",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "The Visionary's mana ability is refused: it came under your control this turn",
+    "rule": "302.6, 602.5a"
+   }
+  ]
+ },
+ {
+  "id": "R3-170",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1. You: 6 untapped Forests; hand: Harmonize. Library: Forests. Opp: Reidane, God of the Worthy (front face) on the battlefield, 3 untapped Plains; hand: Aven Interrupter.",
+  "play": [
+   "Cast Harmonize, tapping all 6 Forests.",
+   "Opp responds: taps 3 Plains and casts Aven Interrupter; it resolves; its enters trigger targets Harmonize and resolves.",
+   "Still in your main phase with an empty stack, try to cast Harmonize from exile.",
+   "End your turn. Opp's turn: Opp does nothing and does not attack. Your next turn: untap, draw, play no land; in main phase 1 cast Harmonize from exile as a plotted card, tapping 4 Forests. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Harmonize costs {4}{G}{G}, 6 mana, the first time (mana value 4, noncreature, Opp's Reidane)",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Aven Interrupter can be cast at instant speed and its trigger exiles Harmonize from the stack: you draw nothing, and the card is in your exile zone, plotted",
+    "rule": "702.8a, 603.6a, 702.170c"
+   },
+   {
+    "what": "Harmonize can't be cast from exile on the turn it became plotted",
+    "rule": "702.170d"
+   },
+   {
+    "what": "On your next turn it costs {4}: no mana cost, plus {2} for Reidane and plus {2} for the Interrupter. It is not free, and not only {2}",
+    "rule": "702.170d, 118.9d, 601.2f"
+   },
+   {
+    "what": "It resolves: you draw 3 cards beyond the turn's draw, Harmonize goes to your graveyard, and 2 Forests are left untapped",
+    "rule": "608.2n, 121.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-171",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1. You: Daily Bugle Newspaper, 5 untapped Islands; hand: You Find the Villains' Lair, Lab Elf, Lab Bear. Library: Forests. Opp: 3 untapped Islands, hand: You Find the Villains' Lair. Cara: 3 untapped Islands, hand: You Find the Villains' Lair.",
+  "play": [
+   "Tap 2 Islands and the Newspaper: activate its ability. Keep priority.",
+   "Tap 3 Islands, cast your Lair in the draw-two mode.",
+   "Opp casts their Lair in the counter mode; check what can be targeted; target your Lair.",
+   "Cara casts their Lair in the counter mode targeting Opp's Lair. Everybody passes until the stack is empty.",
+   "When your Lair resolves discard Lab Elf and Lab Bear. When the Newspaper's ability resolves discard a Forest."
+  ],
+  "expect": [
+   {
+    "what": "Opp's counter mode can target your Lair but not the Newspaper's ability, which is not a spell",
+    "rule": "112.1, 601.2c"
+   },
+   {
+    "what": "Cara's Lair resolves first and counters Opp's Lair, which goes to Opp's graveyard; your Lair is not countered",
+    "rule": "405.5, 701.6a"
+   },
+   {
+    "what": "Your Lair then draws 2 and afterwards you discard 2, before anything of the Newspaper happens",
+    "rule": "405.5, 608.2c"
+   },
+   {
+    "what": "The Newspaper's ability resolves last: draw a card, discard a card, then a Treasure token is created under your control",
+    "rule": "608.2c, 111.10a"
+   },
+   {
+    "what": "At the end: your hand is 2 Forests; your graveyard holds Lab Elf, Lab Bear, one Forest and your Lair; you have one untapped Treasure",
+    "rule": "608.2n, 701.9a"
+   }
+  ]
+ },
+ {
+  "id": "R3-172",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1. You: Lab Dragon (5/5 flying), Avacyn's Pilgrim (1/1 Human), 9 Forests, 2 Mountains; hand: Pyrewood Gearhulk, Return of the Wildspeaker. Opp: Lab Dragon untapped, 1 Plains, 1 Mountain, hand: Deflecting Palm. Cara: Lab Bear untapped.",
+  "play": [
+   "Tap 2 Mountains and 4 Forests, cast Pyrewood Gearhulk; it resolves. Its trigger goes on the stack.",
+   "In response tap 5 Forests, cast Return of the Wildspeaker in the +3/+3 mode. It resolves, then the Gearhulk trigger resolves.",
+   "Attack Opp with Lab Dragon and Cara with Avacyn's Pilgrim.",
+   "Opp tries to block Lab Dragon with their Lab Dragon alone; Cara tries to block the Pilgrim with Lab Bear alone. Then no blocks.",
+   "In the declare blockers step Opp casts Deflecting Palm and, as it resolves, chooses your Lab Dragon as the source. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Return resolves first: Gearhulk 10/10 and your Dragon 8/8; the Pilgrim stays 1/1 because it is a Human",
+    "rule": "405.5, 611.2c, 613.4c"
+   },
+   {
+    "what": "The Gearhulk trigger then makes Lab Dragon 10/10 and the Pilgrim 3/3, both with vigilance and menace; the Gearhulk itself stays 10/10",
+    "rule": "611.2c, 613.4c"
+   },
+   {
+    "what": "Attacking taps neither Lab Dragon nor the Pilgrim",
+    "rule": "702.20b"
+   },
+   {
+    "what": "Both single-creature blocks are refused",
+    "rule": "702.111b, 509.1b"
+   },
+   {
+    "what": "Deflecting Palm prevents nothing this turn: Opp takes the full 10 (40 to 30), and since nothing was prevented it deals no damage back: you stay at 40",
+    "rule": "615.12"
+   },
+   {
+    "what": "Cara takes 3: 40 to 37",
+    "rule": "510.2, 120.3"
+   }
+  ]
+ },
+ {
+  "id": "R3-173",
+  "status": "ok",
+  "setup": "4 seats, your turn 3, main phase 1. Command zone: Averna, the Chaos Bloom (your commander, not cast yet). You: Rashmi, Eternities Crafter, 5 Forests, 3 Islands, 2 Mountains; hand: Growth Spiral. Library from the top: Cultivate, Llanowar Elves, then Forests. Opp: 1 untapped Plains, hand: Swords to Plowshares. Cara and Dani: nothing.",
+  "play": [
+   "Cast Averna from the command zone (Forest, Island, Mountain). Rashmi triggers; let the trigger resolve, then Averna.",
+   "Opp casts Swords to Plowshares on Averna; it resolves. You put Averna into the command zone.",
+   "Cast Averna from the command zone again: Forest, Island, Mountain and 2 more Forests. It resolves.",
+   "End your turn without attacking. On Opp's turn, in Opp's main phase, tap a Forest and an Island: cast Growth Spiral. Rashmi triggers; cast the revealed card. Then let Growth Spiral resolve: draw, and put a Forest from hand onto the battlefield."
+  ],
+  "expect": [
+   {
+    "what": "Casting the commander from the command zone is a spell cast, so Rashmi triggers, and the trigger resolves before Averna",
+    "rule": "601.2i, 603.2, 405.5"
+   },
+   {
+    "what": "Cultivate is revealed; its mana value 3 is not less than Averna's 3, so you may not cast it and it goes to your hand",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Averna, exiled by Swords, may go to the command zone; you gain 4 life (44)",
+    "rule": "903.9a, 608.2h"
+   },
+   {
+    "what": "The second casting costs 5 mana (commander tax {2}) and does not trigger Rashmi, as it is your second spell this turn",
+    "rule": "903.8, 603.2"
+   },
+   {
+    "what": "On Opp's turn Growth Spiral is your first spell of that turn: Rashmi triggers again, reveals Llanowar Elves (mana value 1, less than 2) and you may cast it at once, free, although it is a creature and not your turn",
+    "rule": "603.2, 608.2g, 118.9"
+   },
+   {
+    "what": "Llanowar Elves resolves before Growth Spiral; then you draw a Forest and may put a Forest onto the battlefield on Opp's turn, untapped",
+    "rule": "405.5, 305.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-174",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, 40 life each. Command zone: Kambal, Profiteering Mayor (your commander, not cast yet). You: 5 Plains, 5 Swamps; hand: Angelic Ascension. Opp: Lab Dragon, 2 untapped Plains; hand: Angelic Ascension.",
+  "play": [
+   "Cast Kambal from the command zone (3 mana). It resolves.",
+   "Opp casts Angelic Ascension on Kambal; it resolves. You put Kambal into the command zone.",
+   "Cast Kambal again (5 mana). It resolves.",
+   "Tap a Plains and another land: cast your Angelic Ascension on Opp's Lab Dragon. It resolves; let every trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Kambal is exiled and may then be put into the command zone; you, Kambal's controller, get a 4/4 flying Angel, not Opp",
+    "rule": "608.2c, 903.9a"
+   },
+   {
+    "what": "That first Angel triggers nothing: Kambal was already gone when it entered. Life totals stay 40 and 40",
+    "rule": "603.6a, 608.2c"
+   },
+   {
+    "what": "The second casting of Kambal costs 5 mana",
+    "rule": "903.8"
+   },
+   {
+    "what": "Opp's Dragon is exiled and Opp gets an Angel; Kambal triggers and you create a tapped 4/4 white flying Angel, a copy of that token",
+    "rule": "603.2, 707.2, 111.1"
+   },
+   {
+    "what": "Your new token entering triggers Kambal's other ability once: Opp to 39, you to 41",
+    "rule": "603.6a, 603.2c, 119.3"
+   },
+   {
+    "what": "At the end you control Kambal, one untapped Angel and one tapped Angel; Opp controls one untapped Angel",
+    "rule": "707.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-175",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Daring Piracy, 3 Mountains; hand: Ragavan, Nimble Pilferer, Lab Elf. Library: Forests. Opp: Lab Bear untapped; library top card: Volcanic Spite, then Forests.",
+  "play": [
+   "Tap 2 Mountains: cast Ragavan for its dash cost; it resolves.",
+   "Beginning of combat: the Daring Piracy trigger makes a Pirate. Attack Opp with Ragavan and the Pirate. Opp chooses not to block.",
+   "Combat damage; the Ragavan trigger resolves.",
+   "Main phase 2: cast Volcanic Spite from exile with the third Mountain and the Treasure, targeting Opp's Lab Bear. On resolution put Lab Elf on the bottom of your library and draw.",
+   "Go to the end step and let the triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Both Ragavan (dash) and the new Pirate token have haste and may attack; Opp goes to 37 (2+1)",
+    "rule": "702.109a, 702.10b, 510.2"
+   },
+   {
+    "what": "You create a Treasure and Opp's top card, Volcanic Spite, is exiled face up; you, not Opp, may cast it this turn, paying its cost {1}{R}",
+    "rule": "603.2, 601.3, 601.2f"
+   },
+   {
+    "what": "Spite kills Lab Bear, and the optional part uses your own hand and library: Lab Elf goes to the bottom of your library and you draw a Forest",
+    "rule": "704.5g, 608.2c"
+   },
+   {
+    "what": "After resolving, Volcanic Spite goes to Opp's graveyard, since Opp owns it",
+    "rule": "608.2n, 400.3"
+   },
+   {
+    "what": "At the beginning of the end step Ragavan returns to your hand and the Pirate token is exiled and ceases to exist; both triggers are yours, in the order you choose",
+    "rule": "702.109a, 603.7b, 603.3b, 111.7"
+   }
+  ]
+ },
+ {
+  "id": "R3-176",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: 2 Plains; hand: Fury, Lightning Bolt, Momentary Blink. Opp: Lab Dragon (5/5), Lab Bear (2/2), Lab Elf (1/1). Opp makes no plays.",
+  "play": [
+   "Cast Fury for its evoke cost, exiling Lightning Bolt from hand. It resolves.",
+   "Two triggers: put the evoke sacrifice on the stack first and the damage trigger on top, dividing 2 to Lab Bear, 1 to Lab Elf, 1 to Lab Dragon.",
+   "Before either resolves, tap 2 Plains and cast Momentary Blink on Fury. It resolves; Fury's new enters trigger: all 4 damage to Lab Dragon.",
+   "Let the whole stack resolve."
+  ],
+  "expect": [
+   {
+    "what": "Evoke needs no mana; only a red card from hand can be exiled for it (Lightning Bolt, not the white Momentary Blink), and Bolt is in your exile zone",
+    "rule": "702.74a, 118.9"
+   },
+   {
+    "what": "Both enters triggers are yours to order, and the damage division is announced as the trigger goes on the stack",
+    "rule": "603.3b, 603.3d"
+   },
+   {
+    "what": "Blink returns Fury as a new object whose evoke cost was not paid: it triggers the damage ability again but no second sacrifice",
+    "rule": "400.7, 702.74a"
+   },
+   {
+    "what": "The new trigger resolves first (4 to the Dragon, which survives); then the first trigger still deals its 2, 1 and 1 although its Fury has left, so Bear, Elf and Dragon (5 in all) die",
+    "rule": "405.5, 113.7a, 608.2h, 704.5g"
+   },
+   {
+    "what": "The original evoke trigger resolves and sacrifices nothing: Fury stays on the battlefield",
+    "rule": "400.7, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R3-177",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Oviya, Automech Artisan (untapped, not summoning sick), 4 Forests, 1 Swamp; hand: Takenuma, Abandoned Mire only. Library from the top: Honest Rutstein, Wall of Blossoms, Forest, then Forests. Graveyard empty. Opp: nothing.",
+  "play": [
+   "Activate Takenuma's channel ability from hand, paying with the Swamp and 2 Forests.",
+   "On resolution mill 3, then return Honest Rutstein to hand.",
+   "Tap Oviya and a Forest: put Honest Rutstein onto the battlefield from hand. Its trigger targets Wall of Blossoms. It resolves.",
+   "Tap the last Forest: cast Wall of Blossoms. It resolves, draw a card."
+  ],
+  "expect": [
+   {
+    "what": "The channel ability costs {2}{B}: one less for the one legendary creature you control (Oviya). Takenuma is discarded as part of the cost",
+    "rule": "601.2f, 602.2b, 701.9a"
+   },
+   {
+    "what": "The three cards are milled first and the card to return is chosen on resolution with no target: Honest Rutstein and Wall of Blossoms are choices, the lands (Takenuma included) are not",
+    "rule": "608.2c, 608.2d, 701.17a"
+   },
+   {
+    "what": "Oviya puts Rutstein onto the battlefield without casting it, with no +1/+1 counters since it is not an artifact; its enters ability still triggers",
+    "rule": "603.6a, 608.2c"
+   },
+   {
+    "what": "The trigger can target Wall of Blossoms, the only creature card in your graveyard, and returns it to your hand",
+    "rule": "603.3d, 601.2c"
+   },
+   {
+    "what": "Wall of Blossoms costs just {G} with Rutstein on the battlefield, and draws a card on entering",
+    "rule": "601.2f, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R3-178",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Daring Piracy, Chandra, Acolyte of Flame (loyalty 4), Hawkeye, Young Avenger (2/4), 1 Mountain; Lightning Bolt in your graveyard. Opp: 40 life, no creatures.",
+  "play": [
+   "Activate Chandra's -2 targeting Lightning Bolt in your graveyard. On resolution cast it, paying R with the Mountain, targeting Opp. It resolves.",
+   "Try to activate one of Chandra's 0 abilities.",
+   "Beginning of combat: Daring Piracy makes a Pirate. Attack Opp with Hawkeye and the Pirate; no blocks.",
+   "Go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "Chandra goes to loyalty 2 as a cost; Bolt is cast while the ability resolves and still costs {R}",
+    "rule": "606.4, 608.2g"
+   },
+   {
+    "what": "Bolt deals 5 to Opp instead of 3 (plus Hawkeye's power 2): 35",
+    "rule": "614.1, 120.3"
+   },
+   {
+    "what": "Bolt ends in your exile zone, not in the graveyard",
+    "rule": "614.6, 608.2n"
+   },
+   {
+    "what": "A second loyalty ability of Chandra this turn is refused",
+    "rule": "606.3"
+   },
+   {
+    "what": "Combat damage is not increased: Hawkeye 2 and Pirate 1, Opp at 32",
+    "rule": "510.2, 614.1"
+   },
+   {
+    "what": "At the beginning of the end step the Pirate token is exiled and ceases to exist",
+    "rule": "603.7b, 111.7"
+   }
+  ]
+ },
+ {
+  "id": "R3-179",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1. You: Six, Shigeki, Jukai Visionary (untapped, not summoning sick), 8 Forests; hand: 1 Forest. Library from the top: Forest, Harmonize, Llanowar Visionary, Forest, then Forests. Graveyard empty. Opp and Cara: nothing relevant.",
+  "play": [
+   "Tap 2 Forests and Shigeki, returning Shigeki to hand: activate its first ability. On resolution put one Forest onto the battlefield tapped.",
+   "Look at what may be cast from your graveyard.",
+   "Channel Shigeki with X=1 (4 Forests), discarding it, targeting Harmonize. It resolves.",
+   "Cast Shigeki from your graveyard using retrace: 2 Forests and discard the Forest from hand. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Shigeki is back in your hand before the ability resolves (it is a cost) and the ability still resolves: a Forest enters tapped, Harmonize, Llanowar Visionary and the other Forest go to your graveyard",
+    "rule": "601.2h, 113.7a, 608.2c"
+   },
+   {
+    "what": "On your turn Llanowar Visionary in the graveyard has retrace; Harmonize (not a permanent card) and the Forest do not",
+    "rule": "702.81a, 611.3a"
+   },
+   {
+    "what": "Channel with X=1 costs {1}{1}{G}{G}, 4 mana, with exactly one target; Harmonize returns to your hand and Shigeki is in the graveyard",
+    "rule": "107.3a, 601.2f, 601.2c, 701.9a"
+   },
+   {
+    "what": "Shigeki in the graveyard also has retrace thanks to Six: castable for {1}{G} plus discarding a land card",
+    "rule": "702.81a, 601.2f"
+   },
+   {
+    "what": "At the end: Shigeki on the battlefield and unable to use its tap ability this turn; hand: Harmonize; graveyard: Llanowar Visionary and 2 Forests",
+    "rule": "302.6, 608.3"
+   }
+  ]
+ },
+ {
+  "id": "R3-180",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: Rivaz of the Claw (untapped, not summoning sick), 4 Mountains, 5 Swamps; hand: Living Death; graveyard: Savage Ventmaw, Twinflame Tyrant. Opp: Lab Bear on the battlefield, Lab Elf in the graveyard. No commanders involved.",
+  "play": [
+   "Tap Rivaz for R and G and tap 4 Mountains: cast Savage Ventmaw from your graveyard. The Rivaz trigger resolves, then Ventmaw.",
+   "Try to cast Twinflame Tyrant from your graveyard as well.",
+   "Tap 5 Swamps: cast Living Death. It resolves; let any trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Savage Ventmaw may be cast from the graveyard for its full {4}{R}{G}, and Rivaz's restricted mana may be spent on it; it triggers Rivaz, which resolves first",
+    "rule": "601.3, 106.6, 601.2i, 405.5"
+   },
+   {
+    "what": "A second Dragon from the graveyard in the same turn is refused",
+    "rule": "601.3"
+   },
+   {
+    "what": "Living Death exiles Twinflame Tyrant (yours) and Lab Elf (Opp's), then Rivaz, Ventmaw and Opp's Lab Bear are sacrificed, then Tyrant returns to your side and Lab Elf to Opp's",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Neither Ventmaw, Rivaz nor Lab Bear comes back: they reached the graveyard after the exiling",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Ventmaw kept the ability Rivaz gave it as a spell: it triggers on being sacrificed and, after Living Death has finished, exiles Ventmaw from the graveyard. Rivaz stays in your graveyard",
+    "rule": "400.7, 700.4, 603.10a, 603.3"
+   }
+  ]
+ },
+ {
+  "id": "R3-181",
+  "status": "ok",
+  "setup": "4 seats, your turn 3, main phase 1, 40 life each. Command zone: Atla Palani, Nest Tender (your commander, not cast yet). You: 3 Plains, 1 Mountain, 3 Forests; hand: Teferi's Protection. Opp: Lab Dragon, 1 untapped Plains; hand: Swords to Plowshares. Cara, Dani: nothing.",
+  "play": [
+   "Cast Atla from the command zone: Mountain, Plains, Forest, Forest. It resolves.",
+   "Opp casts Swords to Plowshares on Atla. You respond with Teferi's Protection: 2 Plains and the last Forest. Both resolve in stack order.",
+   "End your turn. Opp's turn: Opp attacks you with Lab Dragon; no blocks, combat damage. Cara's and Dani's turns: nothing.",
+   "Your next turn: untap, upkeep, draw; in main phase 1 tap 2 lands and Atla: create an Egg."
+  ],
+  "expect": [
+   {
+    "what": "Teferi's Protection resolves first: Atla and all 7 of your lands phase out, and Teferi's Protection goes to exile, not to the graveyard",
+    "rule": "405.5, 702.26b, 608.2c"
+   },
+   {
+    "what": "Swords has no legal target and does nothing: Atla is not exiled, you gain no life, and you are not asked about the command zone",
+    "rule": "608.2b, 702.26b, 702.26d"
+   },
+   {
+    "what": "Opp may still attack you, but the Dragon's damage is prevented: you stay at 40",
+    "rule": "702.16j, 702.16e"
+   },
+   {
+    "what": "Nothing phases in during the other players' untap steps; Atla and your lands phase in during your own untap step before you untap",
+    "rule": "502.1, 702.26a"
+   },
+   {
+    "what": "Atla is the same permanent, with no new enters event and no commander tax; she can use her tap ability that very turn and makes one 0/1 Egg",
+    "rule": "702.26d, 302.6"
+   }
+  ]
+ },
+ {
+  "id": "R3-182",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, 40 life each. Command zone: Marisi, Breaker of the Coil (your commander, not cast yet). You: 3 Mountains, 3 Plains, 5 Forests; hand: Naya Charm. Opp: 2 untapped Swamps; hand: Infernal Grasp.",
+  "play": [
+   "Cast Marisi from the command zone with Mountain, Plains, Forest, Forest. It resolves.",
+   "Opp casts Infernal Grasp on Marisi; it resolves. You choose to leave Marisi in the graveyard.",
+   "Tap Mountain, Plains, Forest: cast Naya Charm in the return-a-card mode, targeting Marisi in your graveyard. On resolution choose the hand, not the command zone.",
+   "Cast Marisi from hand with the last Mountain, Plains and 2 Forests. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "When Marisi dies you are given the choice of the command zone and may decline; Opp loses 2 life (38)",
+    "rule": "903.9a, 119.3"
+   },
+   {
+    "what": "Naya Charm can target Marisi in the graveyard, and only the chosen mode's target is asked for",
+    "rule": "601.2b, 601.2c, 700.2a"
+   },
+   {
+    "what": "As Marisi would go to your hand you are given the choice of the command zone again, and may decline: it is in your hand",
+    "rule": "903.9b"
+   },
+   {
+    "what": "Cast from hand Marisi costs 4 mana: no commander tax, though it was cast from the command zone before",
+    "rule": "903.8"
+   },
+   {
+    "what": "Marisi is back as a new permanent that can't attack this turn; Naya Charm is in your graveyard",
+    "rule": "400.7, 302.6, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R3-183",
+  "status": "ok",
+  "setup": "2 seats, your turn 3, main phase 1, 40 life each. Command zone: Skullbriar, the Walking Grave (your commander, not cast yet). You: 4 Swamps, 5 Forests; hand: Call of the Death-Dweller; graveyard: Llanowar Elves. Opp: no creatures, 2 Swamps, 1 Plains untapped; hand: Infernal Grasp, Swords to Plowshares.",
+  "play": [
+   "Cast Skullbriar from the command zone (Swamp, Forest). Attack Opp with it; combat damage; its trigger resolves.",
+   "Still in the combat damage step Opp casts Infernal Grasp on Skullbriar. You choose to leave it in the graveyard.",
+   "Main phase 2: tap a Swamp and 2 Forests, cast Call of the Death-Dweller targeting Skullbriar and Llanowar Elves. Put both the deathtouch and the menace counter on Skullbriar.",
+   "Opp casts Swords to Plowshares on Skullbriar. You put it into the command zone.",
+   "Cast Skullbriar from the command zone with 2 Swamps and 2 Forests. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Skullbriar has haste, deals 1 to Opp and gets a +1/+1 counter; in the graveyard it still has that counter",
+    "rule": "702.10b, 603.2, 122.2"
+   },
+   {
+    "what": "Both cards are legal targets together: mana values 2 and 1, 3 in all; the counter does not change the mana value",
+    "rule": "601.2c"
+   },
+   {
+    "what": "Skullbriar comes back with its +1/+1 counter and gets the two others: 2/2 with haste, deathtouch and menace; Llanowar Elves returns without counters",
+    "rule": "122.1b, 613.4c"
+   },
+   {
+    "what": "Swords gives you 2 life (42), its power counting the +1/+1 counter; exile and command zone keep all three counters",
+    "rule": "608.2h, 903.9a"
+   },
+   {
+    "what": "The last casting costs 4 mana (one earlier casting from the command zone) and Skullbriar enters 2/2 with the +1/+1, deathtouch and menace counters",
+    "rule": "903.8, 122.1b"
+   },
+   {
+    "what": "Opp ends at 37 (1 combat damage, 2 from Infernal Grasp)",
+    "rule": "119.3, 120.3"
+   }
+  ]
+ },
+ {
+  "id": "R3-184",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1, 40 life each. Command zone: Henzie \"Toolbox\" Torre (your commander, not cast yet). You: 10 Forests, 1 Swamp, 1 Mountain; hand: Kogla, the Titan Ape, Hivespine Wolverine. Library: Forests. Opp: Lab Relic, no creatures. Cara: Lab Dragon (5/5), Lab Relic. No plays by the others.",
+  "play": [
+   "Cast Henzie from the command zone (Swamp, Mountain, Forest).",
+   "Cast Kogla for its blitz cost with 5 Forests. Its enters trigger targets Cara's Lab Dragon; it resolves.",
+   "Cast Hivespine Wolverine for its blitz cost with 4 Forests. For its enters trigger check the modes on offer; choose the +1/+1 counter, targeting Kogla.",
+   "Attack Opp with Kogla and the Wolverine. Kogla's attack trigger destroys Opp's Lab Relic. No blocks, combat damage.",
+   "Go to your end step and let the triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Blitz costs are {2}{G}{G}{G} (5) for Kogla and {2}{G}{G} (4) for the Wolverine: each one less for the one casting of Henzie from the command zone",
+    "rule": "601.2f, 702.152a, 118.9d"
+   },
+   {
+    "what": "Kogla and Lab Dragon deal 7 and 5 to each other: the Dragon dies, Kogla (toughness 6) survives",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "The Wolverine's fight mode can't be chosen: there is no creature token on the battlefield, and Kogla or Henzie are not tokens",
+    "rule": "603.3c, 700.2a"
+   },
+   {
+    "what": "Kogla's attack trigger can target Opp's Lab Relic but not Cara's, who isn't the defending player",
+    "rule": "603.3d, 508.3a"
+   },
+   {
+    "what": "Both blitzed creatures have haste and attack: 8 (Kogla with the counter) plus 5, Opp at 27",
+    "rule": "702.152a, 702.10b, 613.4c"
+   },
+   {
+    "what": "At the end step both Kogla and the Wolverine are sacrificed and you draw a card for each, 2 in all; Henzie stays",
+    "rule": "702.152a, 603.7b"
+   }
+  ]
+ },
+ {
+  "id": "R3-185",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. You: 8 Islands; hand: two Seasoned Cryomancers. Library: Forests. Opp: Lab Dragon and Lab Bear, both untapped.",
+  "play": [
+   "Tap 3 Islands, cast one Seasoned Cryomancer. Its enters trigger resolves: draw 2 Forests, then discard the other Cryomancer and one Forest.",
+   "The follow-up trigger goes on the stack: target Opp's Lab Dragon. It resolves.",
+   "Tap 5 Islands and exile the Cryomancer in your graveyard: activate its ability. It resolves.",
+   "End your turn. Opp's turn: untap step, then Opp tries to attack with Lab Dragon."
+  ],
+  "expect": [
+   {
+    "what": "You draw first and then choose the discards, with the drawn cards available",
+    "rule": "608.2c"
+   },
+   {
+    "what": "The tapping part is a separate trigger that goes on the stack after the discard, its targets being chosen only then; players can respond",
+    "rule": "603.12"
+   },
+   {
+    "what": "Only one nonland card was discarded, so at most one creature can be targeted, not two: Lab Dragon is tapped with one stun counter, Lab Bear untouched",
+    "rule": "603.12, 601.2c"
+   },
+   {
+    "what": "The Cryomancer in the graveyard is exiled as part of the cost, then you draw 2: hand of 3 Forests",
+    "rule": "601.2h, 602.2b, 121.2"
+   },
+   {
+    "what": "In Opp's untap step Lab Dragon loses its stun counter instead of untapping: it is still tapped and can't attack this turn",
+    "rule": "122.1d, 508.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-186",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, no land played yet. You: Averna, the Chaos Bloom, Faldorn, Dread Wolf Herald (untapped, neither summoning sick), 5 Forests, 1 Island, 1 Mountain; hand: Etherium-Horn Sorcerer. Library from the top: Forest, Harmonize, then Forests. Opp: nothing.",
+  "play": [
+   "Tap the Island, the Mountain and 4 Forests: cast Etherium-Horn Sorcerer. Cascade resolves: put the exiled Forest onto the battlefield with Averna, then cast Harmonize for free.",
+   "Let the whole stack resolve.",
+   "Tap the last untapped Forest and Faldorn, discarding a Forest: exile the top card of your library, a Forest.",
+   "Play that Forest from exile. Let the trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Cascade resolves before the Sorcerer: Forest and Harmonize (mana value 4, less than 6) are exiled; you may put the Forest onto the battlefield tapped before deciding on Harmonize",
+    "rule": "702.85a, 702.85b, 405.5"
+   },
+   {
+    "what": "Faldorn triggers twice, once for the Forest entering from exile and once for Harmonize cast from exile: two 2/2 Wolves, both made before Harmonize resolves",
+    "rule": "603.2, 603.3, 405.5"
+   },
+   {
+    "what": "The Sorcerer itself, cast from hand, makes no Wolf; Harmonize draws 3 cards, then the Sorcerer resolves",
+    "rule": "603.2, 405.5"
+   },
+   {
+    "what": "The Forest put in by Averna was not a land play, so the Forest exiled by Faldorn can still be played this turn, untapped",
+    "rule": "305.4, 305.2"
+   },
+   {
+    "what": "Playing it makes a third Wolf: 3 Wolves at the end, and 2 Forest cards in hand",
+    "rule": "603.2, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R3-187",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, 40 life each. You: Elvish Warmaster (2/2), Parallel Lives, 3 Forests; hand: Llanowar Visionary. Library: Forests. Opp: 2 untapped Plains; hand: two Swords to Plowshares.",
+  "play": [
+   "Tap 3 Forests, cast Llanowar Visionary; it resolves. Put the Warmaster's trigger on the stack first and the Visionary's draw on top.",
+   "With both triggers on the stack Opp casts Swords to Plowshares on Elvish Warmaster; it resolves.",
+   "Let the draw and the Warmaster trigger resolve.",
+   "Opp casts the second Swords to Plowshares on one of the Elf Warrior tokens; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Elvish Warmaster is exiled and you gain 2 life (42)",
+    "rule": "608.2h, 119.3"
+   },
+   {
+    "what": "The Warmaster's trigger still resolves without its source",
+    "rule": "113.7a"
+   },
+   {
+    "what": "Parallel Lives doubles it: two 1/1 Elf Warrior tokens instead of one",
+    "rule": "614.1a, 614.6"
+   },
+   {
+    "what": "The second Swords exiles one token only: you gain 1 (43), the token ceases to exist and is not a card in exile",
+    "rule": "111.7, 704.5d, 608.2h"
+   },
+   {
+    "what": "You end with Llanowar Visionary, Parallel Lives and exactly one Elf Warrior token",
+    "rule": "614.6, 111.7"
+   }
+  ]
+ },
+ {
+  "id": "R3-188",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1. You: Avacyn, Angel of Hope, Lab Bear (2/2), Lab Elf; library: Forests. Avacyn is not your commander. Opp: 1 untapped Mountain, hand: Lightning Bolt. Cara: 1 untapped Plains, hand: Path to Exile.",
+  "play": [
+   "You pass priority with an empty stack; Opp casts Lightning Bolt on your Lab Bear. It resolves.",
+   "You and Opp pass priority again; Cara casts Path to Exile on Avacyn. It resolves: search for a Forest."
+  ],
+  "expect": [
+   {
+    "what": "Bolt marks 3 damage on Lab Bear, but it is not destroyed because Avacyn makes it indestructible",
+    "rule": "702.12b, 704.5g"
+   },
+   {
+    "what": "Path can target and exile Avacyn: indestructible does not stop exile",
+    "rule": "702.12b, 701.13a"
+   },
+   {
+    "what": "You, Avacyn's controller (not Cara, not Opp), may search for a basic land; a Forest enters tapped under your control and you shuffle",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "With Avacyn gone Lab Bear loses indestructible with 3 damage marked, and is destroyed as a state-based action once Path has finished resolving, that is after the search",
+    "rule": "611.3a, 704.3, 704.5g"
+   },
+   {
+    "what": "Lab Elf, undamaged, stays; Avacyn is in your exile zone",
+    "rule": "704.5g, 400.3"
+   }
+  ]
+ },
+ {
+  "id": "R3-189",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1, 40 life each. You: Tilonalli's Summoner (not summoning sick), 5 Forests, 1 Mountain: 7 permanents in all. Library: Forests. Opp: no creatures, 4 untapped Plains; hand: Settle the Wreckage.",
+  "play": [
+   "Attack Opp with Tilonalli's Summoner. Its trigger resolves: pay X=3 with the Mountain and 3 Forests.",
+   "In the same declare attackers step Opp taps 4 Plains and casts Settle the Wreckage targeting you. It resolves; search for 3 basic lands although 4 are allowed.",
+   "Finish combat and go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "X is chosen and paid as the trigger resolves (4 mana for X=3): three 1/1 Elementals enter tapped and attacking",
+    "rule": "107.3f, 608.2g, 508.4"
+   },
+   {
+    "what": "With the tokens you control 10 permanents and get the city's blessing at once, before Opp can respond",
+    "rule": "702.131b, 702.131c"
+   },
+   {
+    "what": "Settle targets you, not the creatures, and exiles all four attackers, the tokens included",
+    "rule": "601.2c, 608.2c"
+   },
+   {
+    "what": "You may search for up to 4 basic lands, tokens counting; finding 3 is allowed and they enter tapped: 9 lands",
+    "rule": "608.2h, 701.23b"
+   },
+   {
+    "what": "You keep the city's blessing with only 9 permanents",
+    "rule": "702.131b"
+   },
+   {
+    "what": "No combat damage is dealt (Opp at 40), and the end step trigger has nothing to exile",
+    "rule": "506.4, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R3-190",
+  "status": "ok",
+  "setup": "2 seats, your main phase 1. Command zone: Toph, Hardheaded Teacher (your commander, not cast yet). You: 5 Forests, 2 Mountains; hand: Lightning Bolt; graveyard: Shared Roots. Library: Forests. Opp: 1 untapped Mountain; hand: Lightning Bolt.",
+  "play": [
+   "Cast Toph from the command zone with 2 Mountains and 2 Forests. It resolves.",
+   "Toph's enters trigger targets Shared Roots. On resolution discard Lightning Bolt.",
+   "Tap 2 Forests: cast Shared Roots. Toph's trigger targets the one Forest still untapped; it resolves, then Shared Roots resolves (find a Forest).",
+   "Opp casts Lightning Bolt on the earthbent Forest. It resolves; let the return trigger resolve."
+  ],
+  "expect": [
+   {
+    "what": "Casting Toph does not trigger Toph's own cast ability, since it isn't on the battlefield yet: no earthbend",
+    "rule": "113.6, 601.2i"
+   },
+   {
+    "what": "The target of the enters trigger is chosen before the discard, so Shared Roots is the only possible target and the Bolt discarded on resolution can't be returned; Shared Roots goes to your hand",
+    "rule": "603.3d, 608.2c"
+   },
+   {
+    "what": "Shared Roots is a Lesson: the trigger resolves before it and the Forest becomes a creature with two +1/+1 counters, 2/2 with haste, still a land that taps for {G}",
+    "rule": "701.66a, 405.5, 613.4c"
+   },
+   {
+    "what": "Opp's Bolt kills that Forest and it returns to the battlefield tapped under your control",
+    "rule": "704.5g, 701.66a"
+   },
+   {
+    "what": "The returned Forest is a new object: just a land, no counters, not a creature. You end with 8 lands",
+    "rule": "400.7, 122.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-191",
+  "status": "ok",
+  "setup": "3 seats, your main phase 1, 40 life each. You: Ilharg, the Raze-Boar (6/6), Avatar Roku, Firebender (6/6), neither summoning sick, no lands; hand: Lab Dragon (5/5). Opp and Cara: no creatures, no plays.",
+  "play": [
+   "Attack Opp with Ilharg and Cara with Roku.",
+   "Two triggers: put Roku's on the stack first and Ilharg's on top. Ilharg's resolves: put Lab Dragon onto the battlefield tapped and attacking Cara. Then Roku's resolves.",
+   "Spend no mana in the declare attackers step. In the declare blockers step (no blocks) pay RRR for Roku's ability targeting Ilharg; it resolves.",
+   "Combat damage. Go to main phase 2 and try to use Roku's ability again. Then go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "Roku triggers once although two players are attacked: six R, not twelve",
+    "rule": "508.3d, 603.2c"
+   },
+   {
+    "what": "You choose which player Lab Dragon attacks, and it may be another one than Ilharg's; its entering attacking causes no further attack triggers",
+    "rule": "508.4, 508.3a"
+   },
+   {
+    "what": "The six R are still there in the declare blockers step, so the ability can be paid: Ilharg is 9/6",
+    "rule": "500.5, 106.4"
+   },
+   {
+    "what": "Opp takes 9 (31); Cara takes 6 plus 5 (29)",
+    "rule": "510.2"
+   },
+   {
+    "what": "The three R left are lost when combat ends: in main phase 2 you have no mana and the activation can't be paid",
+    "rule": "500.5, 106.4"
+   },
+   {
+    "what": "At the beginning of the end step Lab Dragon returns to your hand",
+    "rule": "603.7b, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R3-192",
+  "status": "ok",
+  "setup": "4 seats, your turn 3, main phase 1, 40 life each. You: Quest for Renewal with 3 quest counters, Growing Rites of Itlimoc (front face), Llanowar Elves, Elvish Mystic, Lab Bear, Lab Dragon, all untapped and not summoning sick; no lands; hand: Elven Ambush. The others: no creatures, no plays.",
+  "play": [
+   "Attack Opp with Lab Bear and Cara with Lab Dragon. Put a counter on Quest for Renewal for every trigger. No blocks, combat damage.",
+   "Go to your end step: Growing Rites triggers and resolves.",
+   "Still in the end step tap Itlimoc for its second mana ability and cast Elven Ambush with that mana. It resolves.",
+   "Opp's turn: untap step; in Opp's upkeep tap Llanowar Elves for mana (it goes unused), counter on Quest for Renewal. Opp does nothing else.",
+   "Cara's turn: untap step."
+  ],
+  "expect": [
+   {
+    "what": "The two attackers becoming tapped trigger Quest for Renewal twice, a may each time: 5 counters. Opp at 38, Cara at 35",
+    "rule": "508.1f, 603.2c, 603.2e"
+   },
+   {
+    "what": "With four creatures at the beginning of your end step and on resolution, Growing Rites transforms into Itlimoc, a land you can tap at once",
+    "rule": "603.4, 701.27a, 302.6"
+   },
+   {
+    "what": "Itlimoc makes GGGG (4 creatures), which pays for Elven Ambush: 2 tokens for the two Elves, 6 creatures in all",
+    "rule": "608.2h, 601.2h"
+   },
+   {
+    "what": "In Opp's untap step your Lab Bear and Lab Dragon untap; Itlimoc, no creature, stays tapped",
+    "rule": "502.3"
+   },
+   {
+    "what": "Tapping Llanowar Elves for mana on Opp's turn also triggers the Quest (6 counters), and Llanowar Elves untaps in Cara's untap step",
+    "rule": "603.2e, 502.3"
+   }
+  ]
+ },
+ {
+  "id": "R3-193",
+  "status": "ok",
+  "setup": "4 seats, your main phase 1, 40 life each. You: Aerid Konstrari (5/4, not summoning sick, placed on the battlefield: ignore commander damage), 11 Forests, 1 Mountain; hand: Gilded Goose, Mjölnir, Hammer of Thor. Opp: Lab Bear. Cara: Lab Dragon. Dani: no creatures.",
+  "play": [
+   "Tap a Forest, cast Gilded Goose; its enters trigger makes a Food.",
+   "Tap the Mountain and 3 Forests, cast Mjölnir; its enters trigger targets Opp's Lab Bear and resolves.",
+   "Try to equip Gilded Goose. Then pay {1} to equip Aerid Konstrari.",
+   "Attack Dani with Aerid. In the declare attackers step tap the last 6 Forests for Aerid's {6} ability; it resolves. No blocks, combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Mjölnir's trigger deals 4, not 8, to Lab Bear only (it is unattached), and the Bear dies; one creature at most is hit",
+    "rule": "603.6a, 704.5g"
+   },
+   {
+    "what": "Equip accepts Aerid (legendary, red, no Villain) and refuses Gilded Goose (neither legendary nor red or white)",
+    "rule": "702.6c, 700.16"
+   },
+   {
+    "what": "The {6} ability first creates the Heartwood, then counts artifacts: Food, Mjölnir and Heartwood, X=3, Aerid is 8/4 until end of turn",
+    "rule": "608.2c, 608.2h, 111.10"
+   },
+   {
+    "what": "The combat damage is doubled: 16 to Dani, 40 to 24; Aerid's power itself stays 8",
+    "rule": "614.1, 510.2"
+   },
+   {
+    "what": "Opp and Cara keep 40 life, and Cara's Lab Dragon is unharmed",
+    "rule": "510.2, 603.6a"
+   }
+  ]
+ }
+]

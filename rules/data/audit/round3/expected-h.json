@@ -1,0 +1,940 @@
+[
+ {
+  "id": "R3-194",
+  "status": "ok",
+  "setup": "4 seats, all at 40. Your turn 3, main phase 1. You: Lab Bear (2/2) on the battlefield; lands 3 Forest, 2 Island, 2 Mountain (untapped); hand T'Pring, Never Parted and two Lightning Bolts. Opp: nothing. Cara: Lab Dragon (5/5). Dani: Lab Elf (1/1).",
+  "play": [
+   "You cast T'Pring with 3 Forest and 2 Island. She resolves.",
+   "Her enters trigger: You choose your Lab Bear and Cara's Lab Dragon as the two targets.",
+   "On resolution You answer yes to the fight.",
+   "After the Bear's death trigger has resolved, You cast Lightning Bolt (Mountain) on Cara's Lab Dragon.",
+   "After everything has resolved, You cast the second Lightning Bolt (Mountain) on Dani's Lab Elf."
+  ],
+  "expect": [
+   {
+    "what": "When targets are chosen T'Pring herself is not a legal choice for your creature, and a creature of any of the three opponents may be the other target (Cara's Dragon and Dani's Elf are both offered).",
+    "rule": "115.1, 102.3"
+   },
+   {
+    "what": "You are asked on resolution whether they fight. The Bear deals 2 to the Dragon and the Dragon 5 to the Bear; the Bear dies, the Dragon stays with 2 damage marked.",
+    "rule": "701.14a, 608.2d, 704.5g"
+   },
+   {
+    "what": "The Bear's death makes You draw one card.",
+    "rule": "603.7b, 603.7e"
+   },
+   {
+    "what": "The first Bolt brings the Dragon to 5 damage; it dies this same turn, and You (not Cara) draw another card although the fight is long over.",
+    "rule": "603.7b, 603.7e, 704.5g"
+   },
+   {
+    "what": "Dani's Elf dies without anyone drawing: it did not fight. T'Pring gave exactly 2 draws in total.",
+    "rule": "603.7a, 603.2g"
+   }
+  ]
+ },
+ {
+  "id": "R3-195",
+  "status": "ok",
+  "setup": "4 seats, all at 40. Start in YOUR upkeep of turn 3. You: Klothys, God of Destiny; Raphael, Tag Team Tough; Silverback Elder (5/7), all untapped and there since before the turn. Dani's graveyard: Lab Elf (the only card in any graveyard). Opp: 1 Plains, Swords to Plowshares in hand. No opponent has creatures.",
+  "play": [
+   "Go through draw to your first main phase. Klothys' trigger targets the Lab Elf card in Dani's graveyard; let it resolve.",
+   "Combat: Raphael attacks Opp, Klothys attacks Cara; Silverback Elder stays home. No blocks. Combat damage.",
+   "Let Raphael's trigger resolve, finish that combat phase.",
+   "In the additional combat phase Raphael and Klothys both attack Dani. In the declare attackers step Opp casts Swords to Plowshares on Raphael; it resolves. No blocks. Combat damage.",
+   "Go on to the second main phase."
+  ],
+  "expect": [
+   {
+    "what": "Klothys' trigger exiles a nonland card: You go to 42, and each of the three opponents takes 2 (38 each); no mana is added.",
+    "rule": "102.3, 120.3a, 608.2c"
+   },
+   {
+    "what": "Devotion to red and green is 2 (Klothys) + 2 (Raphael) + 3 (Elder) = 7, so Klothys is a 4/5 creature and may attack. After the first combat damage Opp is at 33 and Cara at 34.",
+    "rule": "700.5, 510.1b"
+   },
+   {
+    "what": "Raphael's trigger untaps both Raphael and Klothys, and the additional combat phase comes straight after this one with no main phase between, so both can attack again.",
+    "rule": "500.8, 508.1a"
+   },
+   {
+    "what": "Swords exiles Raphael and You gain 5 (47). Devotion falls to 5, Klothys stops being a creature at once and is removed from combat, though it stays on the battlefield (tapped).",
+    "rule": "506.4, 700.5"
+   },
+   {
+    "what": "No combat damage is dealt in the second combat: Dani stays at 38. There is no third combat phase.",
+    "rule": "506.4, 510.1"
+   },
+   {
+    "what": "Klothys does not trigger again in the main phase after the combats: it is not the first main phase of the turn. Final: You 47, Opp 33, Cara 34, Dani 38.",
+    "rule": "505.1a, 505.1b"
+   }
+  ]
+ },
+ {
+  "id": "R3-196",
+  "status": "ok",
+  "setup": "3 seats, all at 40. Your turn 3, main phase 1. You: 1 Plains, 5 Swamp; hand Silence, Patriarch's Bidding; graveyard Lab Dragon, Lab Elf. Opp: 2 Island, Counterspell in hand; graveyard Lab Elf, Lab Bear. Cara: 1 Mountain, Lightning Bolt in hand; graveyard Lab Dragon, Lab Bear, Morophon, the Boundless. No creatures on the battlefield.",
+  "play": [
+   "You cast Silence (Plains). In response Cara casts Lightning Bolt (Mountain) targeting You. Bolt resolves, then Silence.",
+   "You cast Patriarch's Bidding (5 Swamp). Opp tries to cast Counterspell.",
+   "Bidding resolves: You choose Dragon, then Opp chooses Elf, then Cara chooses Dragon.",
+   "As Morophon enters, Cara chooses Dragon."
+  ],
+  "expect": [
+   {
+    "what": "Cara's Bolt in response to Silence is legal and resolves: You are at 37.",
+    "rule": "608.2, 601.3"
+   },
+   {
+    "what": "Once Silence has resolved, Opp can't cast Counterspell with Bidding on the stack (it is refused or not offered), so Bidding resolves.",
+    "rule": "101.2, 601.3"
+   },
+   {
+    "what": "All three players choose a type, in the order You, Opp, Cara; Silence doesn't keep opponents from choosing, and Cara may repeat Dragon.",
+    "rule": "101.4, 608.2e"
+   },
+   {
+    "what": "Every player gets back their cards of any chosen type, not just the type they named: You get Lab Dragon AND Lab Elf, Opp gets Lab Elf, Cara gets Lab Dragon and Morophon. The Lab Bears of Opp and Cara stay in their graveyards.",
+    "rule": "608.2e, 608.2f"
+   },
+   {
+    "what": "Morophon returns because it has every creature type in the graveyard too; Cara chooses a type for it as it enters.",
+    "rule": "702.73a, 614.1c"
+   },
+   {
+    "what": "With Dragon chosen, Cara's Lab Dragon is 6/6; yours stays 5/5, and Morophon stays 6/6.",
+    "rule": "613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R3-197",
+  "status": "ok",
+  "setup": "3 seats, all at 40. OPP's turn 4, main phase 1. You: The Queen of Dale, Elesh Norn, Mother of Machines, Impact Tremors on the battlefield; empty hand; library top to bottom: Lab Bear, Forest, then Forests. Opp: 4 Plains; hand Banishing Light, Sol Ring; no creatures. Cara: 1 Mountain, Lightning Bolt in hand.",
+  "play": [
+   "Opp casts Banishing Light (3 Plains). The Queen's trigger goes on the stack above it and resolves: You draw Lab Bear and discard it.",
+   "The triggers that follow from the token entering resolve. Then Banishing Light resolves.",
+   "Opp casts Sol Ring (last Plains); it resolves.",
+   "Still in Opp's main phase, Cara casts Lightning Bolt (Mountain) targeting Opp. The Queen's trigger resolves first: You draw Forest and discard it. Then Bolt resolves."
+  ],
+  "expect": [
+   {
+    "what": "Banishing Light being cast makes the Queen trigger exactly once: casting is not a permanent entering, so Elesh Norn adds nothing. You draw, then discard the Bear, and create one 1/1 white Human Soldier.",
+    "rule": "603.2d, 701.70a"
+   },
+   {
+    "what": "The Soldier entering makes Impact Tremors trigger twice: Opp and Cara each lose 2 (38 each).",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Banishing Light enters but its own enters ability doesn't trigger at all: Opp is asked for no target and nothing of yours is exiled.",
+    "rule": "603.2d, 101.2"
+   },
+   {
+    "what": "Sol Ring is Opp's second noncreature spell this turn: the Queen doesn't trigger.",
+    "rule": "603.2"
+   },
+   {
+    "what": "Cara's Bolt is Cara's first noncreature spell of the turn, so the Queen triggers again even though Opp already set her off this turn. Discarding a land makes no token.",
+    "rule": "603.2, 701.70a"
+   },
+   {
+    "what": "Final life: You 40, Opp 35, Cara 38; exactly one Soldier.",
+    "rule": "120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R3-198",
+  "status": "ok",
+  "setup": "4 seats, all at 40. Your turn 3, main phase 1. You: Viscera Seer, Lab Elf, two Lab Bears (A, B); 3 Swamp, 1 Mountain; hand Sephiroth, Fabled SOLDIER and Lightning Bolt. Cara: Charismatic Conqueror. Opp and Dani: no creatures.",
+  "play": [
+   "You cast Sephiroth (3 Swamp). He enters untapped; both triggers go on the stack.",
+   "Cara's Conqueror trigger resolves: You choose NOT to tap Sephiroth.",
+   "Sephiroth's enters trigger resolves: You sacrifice Lab Elf and draw. The death trigger targets Opp; resolve it.",
+   "Sacrifice Bear A to Viscera Seer; death trigger targets Cara; resolve all (scry: keep on top).",
+   "Sacrifice Bear B to Viscera Seer; death trigger targets Dani; resolve all (keep).",
+   "Sacrifice Viscera Seer to its own ability; death trigger targets Opp; resolve all (keep).",
+   "You cast Lightning Bolt (Mountain) on Cara's Vampire token; whatever triggers targets Dani."
+  ],
+  "expect": [
+   {
+    "what": "You are the active player, so your enters trigger goes on the stack first and Cara's Conqueror trigger resolves before it. It is You, Sephiroth's controller, who is asked about tapping.",
+    "rule": "603.3b, 101.4"
+   },
+   {
+    "what": "You decline, so Cara (not You) creates a 1/1 white Vampire with lifelink.",
+    "rule": "608.2d"
+   },
+   {
+    "what": "Each of the four deaths gives one trigger: the target opponent loses 1, You gain 1. After the fourth: You 44, Opp 38, Cara 39, Dani 39.",
+    "rule": "603.2, 119.3"
+   },
+   {
+    "what": "Sephiroth transforms exactly as the fourth of those triggers resolves, not earlier: he becomes a 5/5 flyer (same permanent) and You get an emblem.",
+    "rule": "701.27a, 701.27c, 701.27i, 114.2"
+   },
+   {
+    "what": "When the Vampire dies, only the emblem triggers (once; the back face has no such ability): Dani 38, You 45.",
+    "rule": "712.6d, 114.4"
+   },
+   {
+    "what": "The scry from sacrificing the Seer to itself still happens. Your draws from Sephiroth: one.",
+    "rule": "113.7a, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R3-199",
+  "status": "ok",
+  "setup": "4 seats, all at 40. Your turn 3, main phase 1, no land played yet. You: Hearthhull, the Worldseed with 0 charge counters, untapped; Lab Dragon (5/5), two Lab Bears (A, B); Evolving Wilds and 2 Forest untapped; hand 3 Forest.",
+  "play": [
+   "Try Hearthhull's draw ability at 0 counters.",
+   "Station: tap Lab Dragon.",
+   "Activate Evolving Wilds: tap and sacrifice it, fetch a Swamp (tapped).",
+   "Station: tap Bear A. Station: tap Bear B.",
+   "Activate Hearthhull's draw ability: {1} from Forest 1, tap Hearthhull, sacrifice Forest 2. Resolve everything.",
+   "Play a Forest from hand, then a second one, then try a third."
+  ],
+  "expect": [
+   {
+    "what": "At 0 counters the draw ability doesn't exist yet and can't be activated.",
+    "rule": "722.2a"
+   },
+   {
+    "what": "After tapping the Dragon there are 5 charge counters and Hearthhull is still only an artifact, not a creature. Sacrificing Evolving Wilds now costs no opponent any life.",
+    "rule": "702.184a, 722.2a, 722.2b"
+   },
+   {
+    "what": "The Bears bring it to 7, then 9. At 7 it isn't a creature; at 9 it is a 6/7 artifact creature with flying, vigilance and haste.",
+    "rule": "702.184a, 722.2b"
+   },
+   {
+    "what": "Sacrificing the Forest as a cost triggers Hearthhull; that trigger resolves before the draw ability. Opp, Cara and Dani each lose 2 (38 each); You stay at 40.",
+    "rule": "601.2h, 602.2b, 603.3b"
+   },
+   {
+    "what": "You then draw two cards.",
+    "rule": "121.2"
+   },
+   {
+    "what": "You may play two lands this turn: the second Forest from hand is allowed, the third is refused. The Swamp fetched earlier didn't count.",
+    "rule": "305.2a, 305.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-200",
+  "status": "ok",
+  "setup": "3 seats, all at 40. Start in YOUR upkeep of turn 3 (nobody has drawn a card this turn). You: Lab Dragon (5/5), Lab Elf (1/1); 2 Plains; hand Invasion of Gobakhan. Opp: 8 Island; hand Faerie Mastermind and a Forest; no creatures. Cara: no creatures.",
+  "play": [
+   "Draw step: You draw your card for the turn.",
+   "Main phase 1: You cast Invasion of Gobakhan (2 Plains) and choose Cara as its protector. The enters trigger targets Opp; You exile Faerie Mastermind from Opp's hand.",
+   "You pass priority once in main phase 1; Opp casts Faerie Mastermind from exile. It resolves.",
+   "Combat: Lab Dragon and Lab Elf both attack the Invasion. No blocks (Opp tries to block with Faerie Mastermind). Damage.",
+   "The Invasion's defeat trigger resolves: You cast it transformed; Lightshield Array resolves.",
+   "Main phase 2: Opp activates Faerie Mastermind's ability with the last 4 Islands. Resolve it and what it triggers.",
+   "Go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "Cara may be the protector while Opp is the target of the look: the two choices are separate. The Forest in Opp's hand can't be exiled.",
+    "rule": "310.12a, 115.1"
+   },
+   {
+    "what": "Opp may cast Faerie Mastermind from exile during your turn (flash) and pays {3}{U}, that is 4 mana and not 2.",
+    "rule": "601.2f, 601.3"
+   },
+   {
+    "what": "You may attack your own Siege. Opp's Faerie Mastermind can't block those attackers: only Cara, the protector, could.",
+    "rule": "310.9b, 310.9c"
+   },
+   {
+    "what": "The Siege loses its last defense counter, is exiled, and You cast Lightshield Array for free; no player loses life from that combat.",
+    "rule": "310.6, 310.12b, 712.8a"
+   },
+   {
+    "what": "Opp's ability: You, Opp and Cara each draw one. For You it is the second draw of the turn (the draw step counted), so Faerie Mastermind triggers once and Opp draws one more. Cara drew only once and causes nothing. Opp drew 2 in all.",
+    "rule": "121.1, 121.2c, 603.2"
+   },
+   {
+    "what": "At your end step Lightshield Array puts a +1/+1 counter on Lab Dragon (6/6) and Lab Elf (2/2), though it wasn't on the battlefield when they attacked; Faerie Mastermind gets none.",
+    "rule": "608.2i, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-201",
+  "status": "ok",
+  "setup": "4 seats, all at 40. Your turn 3, main phase 1. You: 9 untapped Forests (call them A to I), there since before the turn; hand Solid Ground and Earth Rumble; no creatures. Cara: Lab Dragon (5/5). Opp and Dani: no creatures.",
+  "play": [
+   "You cast Solid Ground, tapping Forests C, D, E, F. Its enters trigger targets Forest A.",
+   "You cast Earth Rumble, tapping Forests B, G, H, I, targeting the tapped Forest B.",
+   "The follow-up trigger targets Forest B (your creature) and Cara's Lab Dragon; they fight.",
+   "Let Forest B's return trigger resolve.",
+   "Combat: Forest A attacks Opp. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "Solid Ground already modifies its own trigger: Forest A gets 4 +1/+1 counters, not 3, and is a 4/4 land creature with haste.",
+    "rule": "614.16, 701.66a"
+   },
+   {
+    "what": "Earth Rumble puts 3 counters (2 plus 1) on Forest B: 3/3.",
+    "rule": "614.16, 701.66a"
+   },
+   {
+    "what": "The fight's targets are chosen only after the earthbend, when Forest B is already a creature, so B can be the fighter; the opposing target could be any opponent's creature.",
+    "rule": "603.12, 115.1"
+   },
+   {
+    "what": "Forest B deals 3 to the Dragon, which survives; the Dragon deals 5 to B, which dies.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "Forest B returns to the battlefield tapped under your control as an ordinary Forest: not a creature, no counters. You again have 9 lands.",
+    "rule": "701.66a, 400.7"
+   },
+   {
+    "what": "Forest A can attack this turn and deals 4: Opp 36. Cara's life is untouched (40).",
+    "rule": "510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R3-202",
+  "status": "ok",
+  "setup": "4 seats, all at 40, nobody poisoned. Your turn 3, main phase 1. You: Venerated Rotpriest, Bloated Contaminator (4/4) on the battlefield; 5 Forest; hand Hunter's Talent, Snakeskin Veil. Dani: Lab Bear. Opp and Cara: no creatures.",
+  "play": [
+   "You cast Hunter's Talent (2 Forest). Its enters trigger targets Contaminator and Dani's Lab Bear; resolve.",
+   "You activate level 2 (2 Forest); resolve.",
+   "Combat: Contaminator alone attacks Opp. The level 2 trigger targets Contaminator; resolve.",
+   "Declare blockers (none). You cast Snakeskin Veil (last Forest) on Contaminator; Rotpriest's trigger targets Cara. Resolve all.",
+   "Combat damage. Proliferate: You choose Opp, Cara and Contaminator."
+  ],
+  "expect": [
+   {
+    "what": "The Talent's enters trigger and its attack trigger both target Contaminator, but they are abilities, not spells: Rotpriest doesn't trigger for either.",
+    "rule": "603.2, 115.1"
+   },
+   {
+    "what": "Contaminator deals 4 to Dani's Lab Bear, which dies; Dani gets no poison counter (toxic counts only combat damage to a player).",
+    "rule": "120.3e, 120.3g"
+   },
+   {
+    "what": "Snakeskin Veil makes Rotpriest trigger once, before the Veil resolves; You choose any one opponent. Cara has 1 poison counter.",
+    "rule": "603.3b, 115.1"
+   },
+   {
+    "what": "Contaminator is 6/5 at damage (4, +1 counter, +1 from the Talent): Opp goes to 34 and gets exactly 1 poison counter from toxic 1.",
+    "rule": "120.3a, 120.3g, 702.164c"
+   },
+   {
+    "what": "Contaminator's trigger comes after the toxic counter is there: proliferating leaves Opp with 2 poison, Cara with 2, Contaminator with 2 +1/+1 counters.",
+    "rule": "701.34a, 120.3g"
+   },
+   {
+    "what": "Dani has no counters and can't be chosen; the Class level is not a counter, so Hunter's Talent can't be chosen either and stays level 2.",
+    "rule": "701.34a, 717.2b"
+   }
+  ]
+ },
+ {
+  "id": "R3-203",
+  "status": "ok",
+  "setup": "3 seats, all at 40. Your turn 3, main phase 1. You: Yarus, Roar of the Old Gods on the battlefield; 3 Mountain; hand Ashcloud Phoenix. Cara: 3 Forest, Beast Within in hand. Opp: 1 Mountain, Lightning Bolt in hand; no creatures.",
+  "play": [
+   "You cast Ashcloud Phoenix face down for {3}; it resolves.",
+   "Combat: only the face-down creature attacks Opp. No blocks. Damage; resolve Yarus' draw.",
+   "Main phase 2: You pass priority once; Cara casts Beast Within on the face-down creature. Resolve everything.",
+   "Opp then casts Lightning Bolt on the face-up Ashcloud Phoenix. Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "The face-down 2/2 can attack the turn it is cast (haste from Yarus); it deals 2 to Opp (38) and Yarus draws You one card.",
+    "rule": "702.37c, 708.2a, 302.6"
+   },
+   {
+    "what": "Beast Within destroys it and You, its controller, create the 3/3 Beast, not Cara.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "Only Yarus' trigger goes on the stack: face down, the Phoenix had no abilities, so its own dies ability doesn't trigger.",
+    "rule": "603.10a, 708.2a"
+   },
+   {
+    "what": "Yarus returns it face down and turns it face up at no cost: a 4/1 flyer. Its turned-face-up trigger deals 2 to EACH player, You included: You 38, Opp 36, Cara 38.",
+    "rule": "708.8, 120.3a"
+   },
+   {
+    "what": "After the Bolt the reverse is true: it died face up, so Yarus doesn't trigger, but the Phoenix' own ability does and returns it face down under your control.",
+    "rule": "603.10a, 603.6c"
+   },
+   {
+    "what": "It stays face down this time, a 2/2 with no name or abilities, and nobody takes damage; life stays You 38, Opp 36, Cara 38.",
+    "rule": "708.2a, 708.3"
+   }
+  ]
+ },
+ {
+  "id": "R3-204",
+  "status": "ok",
+  "setup": "4 seats, all at 40. Start in YOUR upkeep of turn 3. You: Portal to Phyrexia, Lab Dragon (5/5) on the battlefield; 3 Mountain; empty hand; library top to bottom: Anger of the Gods, Forest, then Forests. Cara's graveyard: Dragonhawk, Fate's Tempest (the only card in any graveyard). Opp: Lab Bear. Dani: Lab Elf. Cara: no creatures.",
+  "play": [
+   "Upkeep: Portal's trigger targets Dragonhawk in Cara's graveyard; resolve. Resolve Dragonhawk's enters trigger.",
+   "Draw step as usual.",
+   "Main phase 1: You cast Anger of the Gods from exile (3 Mountain); resolve. Do not play the exiled Forest.",
+   "Combat: You try to attack with Dragonhawk; then attack with nothing.",
+   "Go to your end step and resolve what triggers."
+  ],
+  "expect": [
+   {
+    "what": "Dragonhawk enters under YOUR control from Cara's graveyard and is a Phyrexian besides Bird Dragon. The enters trigger is yours: X is 2 (Dragonhawk itself and your Lab Dragon), so your top two cards, Anger and Forest, are exiled face up.",
+    "rule": "608.2h, 613.1d, 603.6"
+   },
+   {
+    "what": "You may cast Anger from exile in your main phase, paying its full {1}{R}{R}.",
+    "rule": "601.2f, 601.3"
+   },
+   {
+    "what": "Anger deals 3 to every creature. Opp's Lab Bear and Dani's Lab Elf are exiled instead of going to the graveyard; both your Dragons survive with 3 damage.",
+    "rule": "614.6, 120.3e, 704.5g"
+   },
+   {
+    "what": "Dragonhawk can't attack this turn: You haven't controlled it since the turn began.",
+    "rule": "302.6, 508.1a"
+   },
+   {
+    "what": "The next end step is this turn's. Only the Forest is still exiled (Anger went to your graveyard), so Dragonhawk deals 2 to each opponent: Opp, Cara and Dani 38, You 40.",
+    "rule": "603.7b, 608.2h, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R3-205",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Your turn 3, main phase 1. You: Garna, Bloodfist of Keld; Lab Bear; Lab Elf; 1 Mountain; hand Lightning Bolt. Opp: Lab Dragon (5/5), untapped.",
+  "play": [
+   "Combat: only Lab Bear attacks Opp. Opp blocks with Lab Dragon. Damage. Resolve Garna's trigger.",
+   "Main phase 2: You cast Lightning Bolt (Mountain) on your own Lab Elf. Resolve Garna's trigger."
+  ],
+  "expect": [
+   {
+    "what": "The Bear dies while attacking: You draw exactly one card and Garna deals no damage (Opp still 40).",
+    "rule": "603.10a, 608.2h"
+   },
+   {
+    "what": "The game uses the Bear as it last existed on the battlefield: it counts as attacking although it is in the graveyard when the trigger resolves.",
+    "rule": "608.2h, 603.10a"
+   },
+   {
+    "what": "The Elf wasn't attacking: Garna deals 1 to Opp (39) and You draw nothing, even though a creature attacked this turn.",
+    "rule": "608.2h, 120.3a"
+   },
+   {
+    "what": "Neither trigger offers a choice between drawing and damage.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R3-206",
+  "status": "ok",
+  "setup": "3 seats, all at 40. Your turn 3, main phase 1. You: Peregrin Took (2/3); Marketback Walker with four +1/+1 counters (4/4); 7 Forest; hand only Lifestream's Blessing. Cara: 3 Forest, Beast Within in hand. No tokens anywhere.",
+  "play": [
+   "You foretell Lifestream's Blessing, paying {2} with 2 Forests; try to cast it this same turn. Attack with nothing and end the turn.",
+   "Opp's turn 4, upkeep: You cast the Blessing from exile for its foretell cost, tapping your 5 untapped Forests.",
+   "In response Cara casts Beast Within (3 Forest) on Marketback Walker. Resolve the whole stack."
+  ],
+  "expect": [
+   {
+    "what": "Foretelling costs {2} and uses no stack; casting the card the same turn is refused; on Opp's turn it costs {4}{G} (5 mana).",
+    "rule": "702.143a, 116.2h, 702.143b"
+   },
+   {
+    "what": "Beast Within resolves first: the Walker is destroyed and You create the 3/3 Beast plus exactly one Food (Took applies though the spell is Cara's).",
+    "rule": "614.1a, 614.16, 616.1"
+   },
+   {
+    "what": "The Walker's dies trigger resolves before the Blessing and draws You 4, for the four counters it last had.",
+    "rule": "603.10a, 608.2h"
+   },
+   {
+    "what": "The Blessing still uses X = 4, fixed as it was cast, not 3 for the Beast now on the battlefield: You draw 4.",
+    "rule": "608.2i, 601.2i"
+   },
+   {
+    "what": "It was cast from exile, so You gain 8: life 48. You drew 8 cards in all and hold 8.",
+    "rule": "119.3, 702.143a"
+   }
+  ]
+ },
+ {
+  "id": "R3-207",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Your turn 3, main phase 1. You: Ancient Brass Dragon (7/6 flyer) on the battlefield; graveyard Marketback Walker. Opp: no creatures; graveyard Llanowar Elves, Viscera Seer. The d20 shows 1.",
+  "play": [
+   "Combat: Ancient Brass Dragon attacks Opp, no block. Damage. The trigger resolves: roll the d20, result 1.",
+   "The follow-up trigger: You try to target Llanowar Elves AND Viscera Seer (total 2), then target Llanowar Elves and Marketback Walker (total 1). Resolve."
+  ],
+  "expect": [
+   {
+    "what": "Opp is at 33. The die is rolled first; targets are chosen only afterwards, for the second trigger, with X = 1 known.",
+    "rule": "603.12, 120.3a"
+   },
+   {
+    "what": "Elves plus Seer have total mana value 2 and are refused together; cards in either player's graveyard are legal targets.",
+    "rule": "115.1, 202.3"
+   },
+   {
+    "what": "Marketback Walker counts as mana value 0 in the graveyard, so Elves plus Walker is legal with X = 1.",
+    "rule": "202.3e"
+   },
+   {
+    "what": "Llanowar Elves enters under your control, although Opp owns it; Viscera Seer stays in Opp's graveyard.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Marketback Walker enters with no counters, a 0/0, and goes straight back to your graveyard; its dies trigger draws nothing.",
+    "rule": "704.5f, 107.3g, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R3-208",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Your turn 3, main phase 1, no land played yet. You: Tireless Provisioner; 1 untapped Forest; hand Evolving Wilds.",
+  "play": [
+   "You play Evolving Wilds. Provisioner's trigger resolves: You choose Treasure.",
+   "You activate Evolving Wilds (tap, sacrifice), fetch a Forest. Provisioner's trigger resolves: You choose Food.",
+   "You activate the Food, paying {2} with the untapped Forest and the Treasure."
+  ],
+  "expect": [
+   {
+    "what": "Each trigger lets You choose Food or Treasure, one token, and the choice is made as it resolves.",
+    "rule": "608.2d, 603.3"
+   },
+   {
+    "what": "Playing Evolving Wilds gives one Treasure.",
+    "rule": "111.10a, 603.2"
+   },
+   {
+    "what": "The Forest put onto the battlefield by Evolving Wilds triggers Provisioner again though it wasn't played; it enters tapped. You get one Food.",
+    "rule": "305.4, 603.2, 111.10b"
+   },
+   {
+    "what": "Sacrificing the Treasure gives one mana that pays for the Food; You gain 3 (43). Both tokens are gone and leave no card in the graveyard.",
+    "rule": "111.10a, 111.10b, 704.5d"
+   }
+  ]
+ },
+ {
+  "id": "R3-209",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Start in YOUR upkeep of turn 3. You: 1 Forest, 1 Island untapped; hand Coiling Oracle, Ephemerate; library top to bottom: Plains, Forest, Lightning Bolt, then Forests. Opp: Faerie Mastermind on the battlefield.",
+  "play": [
+   "Draw step: You draw the Plains.",
+   "Main phase 1: play the Plains. Cast Coiling Oracle (Forest, Island); resolve it and its trigger.",
+   "Cast Ephemerate (Plains) on Coiling Oracle; resolve it and the new enters trigger.",
+   "Tap the Forest that the Oracle put onto the battlefield for mana."
+  ],
+  "expect": [
+   {
+    "what": "The first trigger reveals the Forest and puts it onto the battlefield untapped, even though You already played a land this turn.",
+    "rule": "305.4, 110.5b"
+   },
+   {
+    "what": "That Forest can be tapped for {G} at once.",
+    "rule": "110.5b, 302.6"
+   },
+   {
+    "what": "Ephemerate returns the Oracle at once as a new object: it triggers again and reveals Lightning Bolt, which goes to your hand, not onto the battlefield.",
+    "rule": "400.7, 603.6"
+   },
+   {
+    "what": "Putting the Bolt into your hand is not drawing: You have drawn one card this turn, so Opp's Faerie Mastermind doesn't trigger and Opp draws nothing.",
+    "rule": "121.5"
+   },
+   {
+    "what": "You are given no choice whether to put the card where it goes. Ephemerate is exiled, not put into the graveyard, as it was cast from hand (rebound).",
+    "rule": "608.2c, 702.88a"
+   }
+  ]
+ },
+ {
+  "id": "R3-210",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Your turn 3, main phase 1, no land played yet. You: Earthbender Ascension with 2 quest counters; Lab Bear (2/2); hand Evolving Wilds. Opp: Lab Elf (1/1), untapped.",
+  "play": [
+   "You play Evolving Wilds; resolve the landfall trigger.",
+   "You activate Evolving Wilds, fetch a Forest; resolve the landfall trigger and what follows, targeting Lab Bear.",
+   "Combat: Lab Bear attacks Opp; Opp blocks with Lab Elf. You assign 1 to the Elf and 2 to Opp.",
+   "End the turn."
+  ],
+  "expect": [
+   {
+    "what": "The first landfall brings the Ascension to 3 quest counters; no counter goes on the Bear and You get no benefit from a target.",
+    "rule": "603.12, 603.2"
+   },
+   {
+    "what": "The second brings it to 4. Only then, after the quest counter is put on, is a creature targeted.",
+    "rule": "603.12, 115.1"
+   },
+   {
+    "what": "Lab Bear gets one +1/+1 counter and trample: a 3/3 trampler.",
+    "rule": "122.1a, 613.1f"
+   },
+   {
+    "what": "The block doesn't stop the excess: the Elf dies, 2 damage goes to Opp (38). The Bear survives with 1 damage.",
+    "rule": "702.19b, 120.3a"
+   },
+   {
+    "what": "After the turn ends the Bear is still 3/3 but no longer has trample.",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-211",
+  "status": "ok",
+  "setup": "2 seats, both at 40, no poison. Your turn 3, main phase 1, no land played yet. You: Felidar Retreat; Earthbender Ascension with 3 quest counters; Inkmoth Nexus (there since before the turn); Lab Bear (2/2); 1 Plains untapped; hand Forest. Opp: no creatures.",
+  "play": [
+   "You activate Inkmoth Nexus' animation, paying {1} with the Plains; resolve.",
+   "You play the Forest. Put the Ascension trigger on the stack first and Felidar Retreat's on top, choosing the counters mode.",
+   "Retreat's trigger resolves. Then the Ascension trigger resolves; the follow-up trigger targets Inkmoth Nexus; resolve.",
+   "Combat: Inkmoth Nexus and Lab Bear attack Opp. No blocks. Damage.",
+   "End the turn; look at the board in Opp's turn."
+  ],
+  "expect": [
+   {
+    "what": "Felidar Retreat's mode is chosen as the trigger goes on the stack; with the counters mode no Cat Beast is made.",
+    "rule": "700.2b, 603.3c"
+   },
+   {
+    "what": "Retreat puts one +1/+1 counter on Lab Bear (3/3) and on Inkmoth Nexus (2/2, a creature now) and none on the Forest or Plains; both creatures gain vigilance.",
+    "rule": "608.2f, 122.1a"
+   },
+   {
+    "what": "The Ascension reaches 4 quest counters and its follow-up gives Inkmoth Nexus a second counter and trample: 3/3 with flying, infect, vigilance, trample.",
+    "rule": "603.12, 122.1a"
+   },
+   {
+    "what": "Both attack without tapping, so Inkmoth Nexus can still be tapped for {C} afterwards.",
+    "rule": "702.20b, 508.1f"
+   },
+   {
+    "what": "Opp gets 3 poison counters from Inkmoth Nexus and loses life only to the Bear: Opp at 37 with 3 poison.",
+    "rule": "702.90b, 120.3a, 120.3b"
+   },
+   {
+    "what": "After the turn ends Inkmoth Nexus is only a land again but keeps its two +1/+1 counters; the Bear stays 3/3 without vigilance.",
+    "rule": "514.2, 122.1"
+   }
+  ]
+ },
+ {
+  "id": "R3-212",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Your turn 3, main phase 1. You: Orthion, Hero of Lavabrink; Solemn Simulacrum with one +1/+1 counter, tapped; 2 Mountain. Opp: no creatures.",
+  "play": [
+   "You activate Orthion's first ability ({1}{R}, tap), targeting Solemn Simulacrum; resolve.",
+   "The token's enters trigger: You fetch a Forest.",
+   "Combat: the token attacks Opp; no block.",
+   "End step: resolve the sacrifice trigger, then the token's dies trigger; You choose to draw."
+  ],
+  "expect": [
+   {
+    "what": "The token is a Solemn Simulacrum, 2/2 and untapped with haste: neither the +1/+1 counter nor the tapped state is copied.",
+    "rule": "707.2, 110.5b"
+   },
+   {
+    "what": "Its enters trigger works: You may fetch a basic land onto the battlefield tapped.",
+    "rule": "603.6, 707.2"
+   },
+   {
+    "what": "It can attack at once and deals 2: Opp 38.",
+    "rule": "302.6, 510.1b"
+   },
+   {
+    "what": "At the beginning of THIS turn's end step You sacrifice the token, not at Opp's; the original Solemn Simulacrum stays.",
+    "rule": "603.7b, 701.21a"
+   },
+   {
+    "what": "The token dies, so its dies ability triggers and You may draw one card; then the token has ceased to exist.",
+    "rule": "700.4, 603.10a, 704.5d"
+   }
+  ]
+ },
+ {
+  "id": "R3-213",
+  "status": "ok",
+  "setup": "4 seats, all at 40. Your turn 3, main phase 1. You: 4 Plains, 4 Island; hand Dance of the Manse; graveyard Eidolon of Blossoms, Ghostly Prison, Sol Ring, Darksteel Citadel, Stoneskin; no creatures. Opp: Lab Bear. Cara: 7 Plains, Final Showdown in hand; no creatures.",
+  "play": [
+   "You cast Dance of the Manse with X = 6 (all 8 lands), targeting Eidolon of Blossoms, Ghostly Prison, Sol Ring and Darksteel Citadel. Resolve it and the Eidolon triggers.",
+   "You try to tap Sol Ring for mana.",
+   "You pass priority once in the main phase; Cara casts Final Showdown with the lose-all-abilities mode and the destroy-all mode, paying with 7 Plains. Resolve."
+  ],
+  "expect": [
+   {
+    "what": "X = 6 costs 8 mana. Stoneskin can't be a target (it is an Aura); four targets are fine because up to six are allowed.",
+    "rule": "601.2f, 115.1, 107.3a"
+   },
+   {
+    "what": "All four enter at once as 4/4 creatures besides their other types: Eidolon is 4/4, not 2/2, and Ghostly Prison, Sol Ring and the Citadel are creatures too.",
+    "rule": "613.1d, 613.4b"
+   },
+   {
+    "what": "Eidolon of Blossoms sees itself and Ghostly Prison enter together: two triggers, You draw 2. Sol Ring and the Citadel aren't enchantments and give nothing.",
+    "rule": "603.6, 603.2"
+   },
+   {
+    "what": "Sol Ring is a creature that came under your control this turn without haste, so its mana ability can't be used.",
+    "rule": "302.6"
+   },
+   {
+    "what": "Final Showdown costs Cara {W}+{1}+{3}{W}{W}, 7 mana, one single spell with both modes carried out in printed order.",
+    "rule": "702.172a, 601.2f, 608.2c"
+   },
+   {
+    "what": "The Citadel loses indestructible first and is then destroyed with everything else: Eidolon, Prison, Sol Ring, Citadel go to your graveyard and Opp's Lab Bear to Opp's. No creature is left.",
+    "rule": "608.2c, 613.1f, 702.12b"
+   }
+  ]
+ },
+ {
+  "id": "R3-214",
+  "status": "ok",
+  "setup": "4 seats, all at 40. Your turn 3, main phase 1. You: Bane, Lord of Darkness; Lab Bear with one +1/+1 counter (3/3); 1 Mountain; hand Lightning Bolt, Wingmantle Chaplain (0/3), Lab Dragon (5/5). Cara: 1 Mountain, Lightning Bolt in hand. No other creatures.",
+  "play": [
+   "You cast Lightning Bolt (Mountain) on your own Lab Bear.",
+   "Bane's trigger targets Dani. On resolution Dani does not let You draw; You put Wingmantle Chaplain onto the battlefield.",
+   "Resolve the Chaplain's enters trigger.",
+   "You pass priority once in the main phase; Cara casts Lightning Bolt on the Bird token."
+  ],
+  "expect": [
+   {
+    "what": "You choose which opponent Bane targets; Dani, and nobody else, decides whether You draw. Dani refuses, so You draw nothing.",
+    "rule": "115.1, 608.2d"
+   },
+   {
+    "what": "The limit is the toughness the Bear last had, 3 (counter included, damage ignored; not Bane's 2): Wingmantle Chaplain may be put in, Lab Dragon with toughness 5 may not.",
+    "rule": "608.2h, 603.10a"
+   },
+   {
+    "what": "The Chaplain is put onto the battlefield without being cast or paid for; You could also have chosen nothing.",
+    "rule": "608.2d"
+   },
+   {
+    "what": "The Chaplain's own enters trigger counts itself as the only defender: one 1/1 flying Bird, and no second one from its other ability.",
+    "rule": "603.6, 608.2h"
+   },
+   {
+    "what": "The Bird is a token, so its death doesn't trigger Bane.",
+    "rule": "603.2, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R3-215",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Your turn 3, main phase 1. You: Mogis, God of Slaughter and no other permanent except 2 Swamp. Opp: Lab Bear and 2 Forest. Nobody attacks or plays anything in this line.",
+  "play": [
+   "End your turn 3.",
+   "Opp's turn 4, upkeep: Mogis triggers; Opp chooses not to sacrifice.",
+   "Pass through your turn 5.",
+   "Opp's turn 6, upkeep: Mogis triggers; Opp chooses to sacrifice Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "Your devotion to black and red is 2, so Mogis isn't a creature; the trigger works all the same.",
+    "rule": "700.5, 603.2"
+   },
+   {
+    "what": "In turn 4's upkeep it is Opp who is asked, and only as the trigger resolves. Opp declines and takes 2: 38. The Bear stays.",
+    "rule": "118.12a, 120.3a, 608.2d"
+   },
+   {
+    "what": "Nothing triggers in your own upkeep of turn 5: You stay at 40.",
+    "rule": "603.2"
+   },
+   {
+    "what": "In turn 6's upkeep Opp sacrifices the Bear and takes no damage: Opp is still at 38.",
+    "rule": "118.12a, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R3-216",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Start in YOUR upkeep of turn 3. You: Generous Plunderer; Roaming Throne with Rogue as the chosen type; 4 Mountain; hand Great Train Heist. Opp: no artifacts, no creatures.",
+  "play": [
+   "Upkeep: Plunderer's upkeep ability triggers; each time it resolves You create the Treasure, and each follow-up trigger targets Opp.",
+   "Main phase 1: nothing. Combat: Plunderer and Roaming Throne attack Opp. Resolve Plunderer's attack triggers.",
+   "Declare blockers (none). You cast Great Train Heist with the second mode (+1/+0 and first strike) and the third mode (Treasure on combat damage), choosing Opp, with 4 Mountain.",
+   "Combat damage; resolve the triggers."
+  ],
+  "expect": [
+   {
+    "what": "Roaming Throne makes the upkeep ability trigger twice; You create 2 untapped Treasures.",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Each of those makes the follow-up trigger once only: it is a reflexive trigger, which Throne doesn't double. Opp gets 2 tapped Treasures, not 4.",
+    "rule": "603.2d, 603.12"
+   },
+   {
+    "what": "The attack ability also triggers twice, each dealing 2 (Opp controls two artifacts; yours don't count): Opp 36.",
+    "rule": "603.2d, 608.2h, 508.5"
+   },
+   {
+    "what": "Great Train Heist with these two modes costs {R}+{2}+{R}, 4 mana.",
+    "rule": "702.172a, 601.2f"
+   },
+   {
+    "what": "Both attackers get +1/+0: Plunderer deals 3 and Throne 5, in the first strike damage step only: Opp 28.",
+    "rule": "702.7b, 613.4c"
+   },
+   {
+    "what": "Each of the two creatures gives You one tapped Treasure (2 in all). That trigger comes from the Heist, not from a Rogue, so Throne doesn't double it. You end with 4 Treasures, 2 of them tapped.",
+    "rule": "603.7d, 603.2d"
+   }
+  ]
+ },
+ {
+  "id": "R3-217",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Your turn 3, main phase 1, no land played yet. You: Silverback Elder; 1 Forest, 1 Swamp; hand Llanowar Elves, Viscera Seer; library top to bottom: Lightning Bolt, Swamp, Lab Bear, Forest, Sol Ring, Lab Dragon, then Forests. No artifact or enchantment is on the battlefield.",
+  "play": [
+   "You cast Llanowar Elves (Forest). Silverback Elder's trigger: choose the look-at-five mode. On resolution put the Swamp onto the battlefield.",
+   "Llanowar Elves resolves.",
+   "You cast Viscera Seer with the untapped Swamp. The trigger: choose the life mode. Resolve all."
+  ],
+  "expect": [
+   {
+    "what": "With no artifact or enchantment to target, the destroy mode can't be chosen; the other two can.",
+    "rule": "603.3c, 700.2b"
+   },
+   {
+    "what": "The trigger resolves while Llanowar Elves is still on the stack.",
+    "rule": "603.3, 601.2i"
+   },
+   {
+    "what": "You look at exactly Lightning Bolt, Swamp, Lab Bear, Forest and Sol Ring; only one of the two lands may be put onto the battlefield (or none). It enters tapped and leaves your land play unused.",
+    "rule": "608.2d, 305.4"
+   },
+   {
+    "what": "The other four go to the bottom of the library in random order, none to hand or graveyard; Lab Dragon is now the top card.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Viscera Seer triggers it anew and a different mode may be picked: You gain 4 (44).",
+    "rule": "700.2b, 119.3"
+   }
+  ]
+ },
+ {
+  "id": "R3-218",
+  "status": "ok",
+  "setup": "3 seats, all at 40. Start in YOUR upkeep of turn 3. You: Necropotence and no other permanent; hand 6 Forests; library top to bottom: Lightning Bolt, Lab Bear, Lab Elf, Lab Dragon, then Forests. No player casts anything else, and You play no land in this line.",
+  "play": [
+   "Go through your draw step to main phase 1.",
+   "You activate Necropotence three times (1 life each) and let each resolve.",
+   "Go to your end step; resolve the three triggers. Cleanup: You discard Lightning Bolt and Lab Bear. Resolve what triggers.",
+   "Opp's turn 4, main phase: You activate Necropotence once more; it resolves. Go through Opp's whole turn 4 and Cara's turn 5.",
+   "Your turn 6: go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "Your draw step is skipped: You still have 6 cards in main phase 1.",
+    "rule": "614.10"
+   },
+   {
+    "what": "Each activation costs 1 life as a payment (You go to 37) and exiles the top card face down: Bolt, Bear, Elf. No player, You included, may look at them; they are not in your hand yet.",
+    "rule": "118.3b, 119.4, 406.3"
+   },
+   {
+    "what": "At the beginning of your end step all three cards go to your hand (9 cards). This is not drawing.",
+    "rule": "603.7b, 121.5"
+   },
+   {
+    "what": "In cleanup You discard down to 7; Necropotence triggers for each of the two discarded cards and exiles both from your graveyard. As abilities triggered, players get priority and another cleanup step follows.",
+    "rule": "514.1, 514.3a, 603.2"
+   },
+   {
+    "what": "The card exiled in Opp's turn (Lab Dragon, You at 36) stays exiled through the end steps of Opp and Cara and comes to your hand only at the beginning of YOUR end step in turn 6.",
+    "rule": "603.7b, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R3-219",
+  "status": "ok",
+  "setup": "3 seats, all at 40. OPP's turn 4, main phase 1. You: Wall of Junk (0/7), Wingmantle Chaplain (0/3), 3 Plains; hand Stoneskin; no tokens. Opp: Lab Bear with six +1/+1 counters (8/8). Cara: nothing.",
+  "play": [
+   "Combat: Lab Bear attacks You. You block with Wall of Junk only. Resolve the Wall's block trigger if it is on the stack.",
+   "Still in declare blockers, You cast Stoneskin (3 Plains) on Wall of Junk.",
+   "Combat damage. End of combat: Wall of Junk's return happens.",
+   "Go through the rest of Opp's turn and Cara's turn 5 without attacks.",
+   "Your turn 6, main phase 1: You cast Wall of Junk ({2}); resolve it and what triggers."
+  ],
+  "expect": [
+   {
+    "what": "Stoneskin can be cast in Opp's turn (flash). The Wall becomes 0/17 and survives the Bear's 8 damage; without it the Wall would have died. You stay at 40.",
+    "rule": "601.3, 613.4c, 704.5g"
+   },
+   {
+    "what": "Wall of Junk is not returned when it blocks but only as the end of combat step begins, after damage; it goes to your hand.",
+    "rule": "511.2, 603.7a"
+   },
+   {
+    "what": "Stoneskin does not go to hand with it: attached to nothing, it goes to your graveyard.",
+    "rule": "704.5m, 303.4c"
+   },
+   {
+    "what": "Wingmantle Chaplain did not block and stays; blocking and returning made no Bird.",
+    "rule": "603.2"
+   },
+   {
+    "what": "When Wall of Junk is cast again and enters, the Chaplain triggers once: one 1/1 white flying Bird (not one per defender).",
+    "rule": "603.2, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R3-220",
+  "status": "ok",
+  "setup": "2 seats, both at 40. Your turn 3, main phase 1. You: Junji, the Midnight Sky; Ojer Kaslem, Deepest Growth; 8 Swamp; hand Bringer of the Last Gift; graveyard Lab Elf. Opp: Lab Bear on the battlefield; graveyard Lab Dragon.",
+  "play": [
+   "You cast Bringer of the Last Gift (8 Swamp); it resolves. Resolve its enters trigger.",
+   "Junji's and Ojer Kaslem's dies triggers: put Ojer Kaslem's on the stack first and Junji's on top. Junji: choose the return mode, targeting the Ojer Kaslem card in your graveyard.",
+   "Resolve Junji's trigger, then Ojer Kaslem's."
+  ],
+  "expect": [
+   {
+    "what": "Bringer was cast, so its ability triggers: Junji, Ojer Kaslem and Opp's Lab Bear are sacrificed; Bringer itself stays.",
+    "rule": "603.4, 701.21a"
+   },
+   {
+    "what": "Then only the creature cards that weren't sacrificed this way return: Lab Elf to You and Lab Dragon to Opp. Junji, Ojer Kaslem and Lab Bear are still in the graveyards.",
+    "rule": "608.2c, 608.2e"
+   },
+   {
+    "what": "Both dies triggers wait until Bringer's ability has finished; You choose their order. For Junji's return mode neither Junji nor any other Dragon card is a legal target; Lab Bear and Ojer Kaslem are.",
+    "rule": "603.3b, 603.3c, 115.1"
+   },
+   {
+    "what": "Junji's trigger puts Ojer Kaslem onto the battlefield with its front face up, untapped, a 6/5 creature; then You lose 2 life (38). Opp loses nothing and discards nothing.",
+    "rule": "712.11, 110.5b, 119.3"
+   },
+   {
+    "what": "Ojer Kaslem's own trigger then does nothing: the card has left the graveyard and is a new object. It is not turned into the tapped land.",
+    "rule": "603.6, 400.7, 400.7e"
+   },
+   {
+    "what": "Final: You control Bringer, Lab Elf, Ojer Kaslem; Opp controls Lab Dragon. Junji stays in your graveyard.",
+    "rule": "608.2c"
+   }
+  ]
+ }
+]

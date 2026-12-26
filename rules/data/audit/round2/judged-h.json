@@ -1,0 +1,125 @@
+[
+  {
+    "id": "R2-194",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-195",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-196",
+    "verdict": "right",
+    "words": "The refusal says You already played 'your land' this turn, when two were allowed and both were used; 'no land plays left' would be true to the board."
+  },
+  {
+    "id": "R2-197",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-198",
+    "verdict": "right",
+    "words": "The line saying Twinflame Tyrant was cast appears only when it resolves, after Cara's Clue."
+  },
+  {
+    "id": "R2-199",
+    "verdict": "right",
+    "words": "T'Pring's question says 'whenever it dies', which doesn't tell that either of the two fighting creatures counts."
+  },
+  {
+    "id": "R2-200",
+    "verdict": "wrong",
+    "why": "Everything on the board is right, but the public note as The Warring Triad's ability resolves says Cara adds one mana of any type. The card gives a mana of any colour, and colourless is a type, not a colour (105.4, 106.1a, 106.1b), so the line tells the table something false. Also, Cara was never asked for the colour on resolution (608.2d); it sits in the pool as 'any'. That deferral alone I would accept, since Cara still makes the choice when spending it."
+  },
+  {
+    "id": "R2-201",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-202",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-203",
+    "verdict": "right",
+    "words": "The target question for Chandra's Ignition mentions only the damage to each other creature and leaves out the damage to each opponent (which was dealt)."
+  },
+  {
+    "id": "R2-204",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-205",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-206",
+    "verdict": "right",
+    "words": "When the first Fatal Push did nothing, no line said why."
+  },
+  {
+    "id": "R2-207",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-208",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-209",
+    "verdict": "right",
+    "words": "The log says Ajani was put onto the battlefield and then transformed; it enters already transformed (712.11a). Same result."
+  },
+  {
+    "id": "R2-210",
+    "verdict": "right",
+    "words": "As with Ajani: 'put onto the battlefield' and then 'transformed' for what is one entry."
+  },
+  {
+    "id": "R2-211",
+    "verdict": "right",
+    "words": "The token is called 'meteorite' in lower case in questions and refusals."
+  },
+  {
+    "id": "R2-212",
+    "verdict": "wrong",
+    "why": "Malcolm's ability reaches its fourth counter, but the free cast isn't offered during the resolution (608.2g): a note says to do it by hand and even asks which card, though the discarded card is known. Following the note, casting Sign in Blood free from the graveyard, is REFUSED as main phase only (307.1), a restriction that doesn't apply to a cast allowed by a resolving ability: a legal play is refused right after the table asked for it. The note alone would have been by_hand. The rest (Opp's two draws, loss of 2, King T'Challa's second trigger) was therefore never reached; what did happen (38 life, fourth counter, T'Challa on Your second draw, Reconnaissance Mission) is right."
+  },
+  {
+    "id": "R2-213",
+    "verdict": "right",
+    "words": "The extra mana is shown as 'any' and its colour is never asked when the land is tapped; the choice stays with You until it is spent, so I accept it. The Lab Dragon's return is logged after the Pests, though it comes back as soon as the Aura leaves (610.3); nothing here depended on it."
+  },
+  {
+    "id": "R2-214",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-215",
+    "verdict": "right",
+    "words": "The target question reads 'if 6 is at least 7 ...': true but odd; 'You have 6 cards in the graveyard, 7 are needed' would be clear."
+  },
+  {
+    "id": "R2-216",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-217",
+    "verdict": "right",
+    "words": "The log says 'Chose yes for Frantic Scapegoat' and 'Chose yes for Pirate' where it means that they became suspected; the first was no choice at all, and no line or mark a player sees says who is suspected."
+  },
+  {
+    "id": "R2-218",
+    "verdict": "right",
+    "words": "The public log line 'Chose 3 for Face-down card 1' after foretelling means nothing to a player, and nobody chose 3."
+  },
+  {
+    "id": "R2-219",
+    "verdict": "right"
+  },
+  {
+    "id": "R2-220",
+    "verdict": "right",
+    "words": "The log line 'Chose 1 for Springheart Nantuko' means nothing to a player."
+  }
+]

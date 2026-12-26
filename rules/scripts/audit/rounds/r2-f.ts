@@ -124,20 +124,21 @@ play({
     s.use(ew, ab(s, ew, /sacrifice/), 0, { pay: 'self' }); lower(s); s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('Wilds resolved, landfall on the stack'); s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('second landfall resolved'); chars(s, me);
     fin(s); s.show('main 2'); lives(s); s.abilities('Survey Mechan'); s.note(`untapped lands: ${s.t.players[0].zones.battlefield.filter((i) => !s.t.cards[i].tapped && /Forest|Mountain|Tunnel|Plains/.test(s.name(i))).map((i) => s.name(i)).join(', ')}`);
     s.will(/target/i, (q: any) => { s.note(`Mechan ability target question: ${q.text} :: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); const opp = q.among.find((i: string) => s.label(i) === 'Opp'), you = q.among.find((i: string) => s.label(i) === 'You'); return [/draw|gain|player/i.test(q.text) && !/damage|any target/i.test(q.text) ? you : opp]; }, 0, true);
-    s.use(me, ab(s, me, /sacrifice/), 0); s.show('Mechan activated'); s.note(`lands tapped: ${s.t.players[0].zones.battlefield.filter((i) => s.t.cards[i].tapped).map((i) => s.name(i)).join(', ')}`); s.settle(); s.show('end'); lives(s); hand(s);
+    s.use(me, ab(s, me, /sacrifice/), 0, { pay: ['Forest', 'Forest', 'Forest', 'Mountain', 'Mountain', 'Secret Tunnel'] }); s.show('Mechan activated'); s.note(`lands tapped: ${s.t.players[0].zones.battlefield.filter((i) => s.t.cards[i].tapped).map((i) => s.name(i)).join(', ')}`); s.settle(); s.show('end'); lives(s); hand(s);
   },
 
   'R2-145': () => {
     const s = ok(new Stage('R2-145', [{ battlefield: ['Ingris Stingerquill', 'Sword of the Animist', ...n(3, 'Mountain'), 'Swamp', 'Swamp'], graveyard: ['Undead Sprinter'], hand: ['Lightning Bolt'], library: ['Swamp'] }, { battlefield: ['Lab Elf'] }, {}, { battlefield: ['Lab Bear'] }]));
     order(s);
     const sw = bf(s, 'Sword of the Animist'), elf = bf(s, 'Lab Elf', 1), ob = bf(s, 'Lab Bear', 3), sp = s.find('Undead Sprinter', 0, 'graveyard');
-    s.note('try: cast Undead Sprinter before anything has died'); alts(s, 'Undead Sprinter', 0, 'graveyard'); s.put('Undead Sprinter', 0, {}, { from: 'graveyard', pay: ['Mountain', 'Swamp'] });
-    s.will(/target/i, [elf], 0); s.put('Lightning Bolt', 0, {}, { pay: ['Mountain'] }); s.settle(); s.show('Bolt resolved');
-    const a = alts(s, 'Undead Sprinter', 0, 'graveyard');
-    s.put('Undead Sprinter', 0, a[0] ? { alt: a[0].alt } : {}, { from: 'graveyard', pay: ['Mountain', 'Swamp'] }); s.settle(); s.show('Sprinter resolved'); chars(s, sp);
+    s.note('try: cast Undead Sprinter before anything has died'); alts(s, 'Undead Sprinter', 0, 'graveyard'); s.put('Undead Sprinter', 0, {}, { from: 'graveyard', pay: ['Mountain', 'Swamp'] }); s.show('after the try');
+    const early = (s.snap?.stack.items ?? []).length > 0; s.note(`stack after the try: ${(s.snap?.stack.items ?? []).length} object(s)`);
+    if (early) { s.note('CHANGED: the cast was accepted before anything had died; it is let resolve here, then the Bolt is cast, and there is no second cast'); s.settle(); s.show('Sprinter resolved'); chars(s, sp); }
+    s.will(/target/i, [elf], 0); s.put('Lightning Bolt', 0, {}, { pay: ['Mountain'] }); s.settle(); s.show('Bolt resolved'); chars(s, sp);
+    if (!early) { const a = alts(s, 'Undead Sprinter', 0, 'graveyard'); s.put('Undead Sprinter', 0, a[0] ? { alt: a[0].alt } : {}, { from: 'graveyard', pay: ['Mountain', 'Swamp'] }); s.settle(); s.show('Sprinter resolved'); chars(s, sp); }
     s.will(/equip|attach|target/i, [sp], 0); s.use(sw, ab(s, sw, /attach/), 0, { pay: ['Mountain', 'Swamp'] }); s.settle(); s.show('equipped'); chars(s, sp);
     s.will(/search|basic land/i, (q: any) => (q.among ? [q.among.find((i: string) => s.name(i) === 'Swamp')] : true), 0, true);
-    s.will(/block with which/i, [ob], 3); s.will(/assign|divide/i, { divide: [2, 2] });
+    s.will(/block with which/i, [ob], 3); s.will(/divide/i, (q: any) => { const tot = Number(/divide .*?'s (\d+) damage/.exec(q.text)?.[1] ?? 4); s.note(`lethal 2 to the Bear, the rest (${tot - 2}) to Dani`); return { divide: [2, tot - 2] }; });
     for (const i of [1, 2]) s.will(/block with which/i, [], i, true);
     s.attack([[sp, 3]]); s.show('attack triggers'); s.resolveTop(); s.show('first trigger resolved'); lives(s); s.resolveTop(); s.show('second trigger resolved'); lives(s);
     if (s.t.step === 'declare_attackers') s.block([[ob, sp]]); fin(s); s.show('after combat'); lives(s); dmgOf(s, sp, ob);
@@ -165,6 +166,240 @@ play({
     const pa = s.t.players[1].zones.exile.find((i) => /Parlor/.test(s.name(i))); s.note(`Parlor in Opp's exile: ${!!pa}; your own library top untouched:`); lib(s, 0, 3);
     if (pa) { s.note('try: play the exiled Elegant Parlor'); s.act({ kind: 'play_land', seat: 0, iid: pa }, 'plays Elegant Parlor from exile'); s.replies(); s.note('try: cast it'); s.put(pa, 0, {}, { from: 'exile', pay: [] }); s.show('after the tries'); }
     step(s, 'end'); s.show('end step'); s.settle(); s.show('end'); hand(s);
+  },
+
+
+  'R2-148': () => {
+    const s = ok(new Stage('R2-148', [{ battlefield: ['Overlord of the Hauntwoods', 'Forest', 'Forest', 'Forest'] }, { battlefield: ['Island', 'Island'], hand: ['Colossal Skyturtle'] }]));
+    order(s);
+    const ov = bf(s, 'Overlord of the Hauntwoods'), sk = s.find('Colossal Skyturtle', 1, 'hand');
+    s.attack([ov]); s.show('attack trigger on the stack'); give(s, 1); s.abilities(sk);
+    s.will(/target/i, [ov], 1); s.use(sk, ab(s, sk, /"bounce"/), 1, { zone: 'hand', pay: ['Island', 'Island'] }); s.show('channel activated'); lower(s); s.resolveTop(); s.show('channel resolved'); s.settle(); s.show('attack trigger resolved');
+    const lands = () => s.t.players[0].zones.battlefield.filter((i) => s.name(i) === 'Everywhere'); for (const i of lands()) chars(s, i);
+    fin(s); s.show('after combat'); lives(s); hand(s);
+    const a = alts(s, 'Overlord of the Hauntwoods');
+    s.put('Overlord of the Hauntwoods', 0, { alt: a.find((x: any) => /impend/i.test(x.alt))?.alt ?? a[0]?.alt }, { pay: n(3, 'Forest') }); s.resolveTop(); s.show('Overlord resolved'); s.settle(); s.show('enter trigger resolved'); chars(s, ov); for (const i of lands()) chars(s, i);
+    step(s, 'end'); s.show('end step'); s.settle(); s.show('impending resolved'); chars(s, ov);
+  },
+
+  'R2-149': () => {
+    const s = ok(new Stage('R2-149', [{ battlefield: ['Field of the Dead', 'Plains', 'Mountain', 'High Market', 'Command Tower', 'Secret Tunnel'], hand: ['Forest', 'Boros Charm'] }, { battlefield: ['Forest', 'Forest', 'Forest', 'Swamp', 'Swamp'], hand: ['Beast Within', 'Infernal Grasp'] }]));
+    order(s);
+    const fd = bf(s, 'Field of the Dead');
+    s.land('Forest'); s.show('Field trigger');
+    give(s, 1); s.will(/target/i, [fd], 1); s.put('Beast Within', 1, {}, { pay: n(3, 'Forest') }); s.show('Beast Within cast');
+    give(s, 0); s.will(/choose 1 for Boros Charm/i, { modes: [1] }, 0); s.put('Boros Charm', 0, {}, { pay: ['Mountain', 'Plains'] }); s.show('Charm cast');
+    lower(s); s.resolveTop(); s.show('Boros Charm resolved'); s.resolveTop(); s.show('Beast Within resolved'); s.resolveTop(); s.show('Field trigger resolved'); s.settle();
+    const z = s.t.players[0].zones.battlefield.find((i) => /Zombie/.test(s.name(i)));
+    if (z) { chars(s, z); give(s, 1); s.will(/target/i, [z], 1); s.put('Infernal Grasp', 1, {}, { pay: ['Swamp', 'Swamp'] }); lower(s); s.settle(); s.show('Grasp resolved'); lives(s); }
+    else s.note('no Zombie token');
+  },
+
+  'R2-150': () => {
+    const s = ok(new Stage('R2-150', [{ battlefield: ['Nissa, Who Shakes the World', 'Forest'], hand: ["Sazh's Chocobo"], library: n(5, 'Forest') }, { battlefield: ['Mountain', 'Forest', 'Forest', 'Forest'], hand: ['Lightning Bolt', 'Beast Within'] }]));
+    order(s);
+    const ni = bf(s, 'Nissa, Who Shakes the World'), fo = bf(s, 'Forest'), om = bf(s, 'Mountain', 1);
+    { const have = Number((s.t.cards[ni].counters as any).loyalty ?? 0); s.setup({ type: 'counter', seat: 0, iid: ni, kind: 'loyalty', delta: 8 - have }); }
+    s.note(`Nissa loyalty at the start: ${JSON.stringify(s.t.cards[ni].counters)}`);
+    s.act({ kind: 'activate', seat: 0, iid: fo, index: ab(s, fo, /add_mana/) ?? 0, pay: { sources: [] } }, 'taps the Forest for mana'); s.replies(); s.show('Forest tapped'); s.note(`pool: ${JSON.stringify(s.snap?.pool)}`);
+    s.put("Sazh's Chocobo", 0, {}, { pay: [] }); s.settle(); s.show('Chocobo resolved'); s.note(`pool: ${JSON.stringify(s.snap?.pool)}`);
+    const ch = bf(s, "Sazh's Chocobo");
+    s.will(/search/i, (q: any) => { s.note(`search question: ${q.text} (up to ${q.max ?? q.upTo})`); return (q.among ?? []).filter((i: string) => s.name(i) === 'Forest').slice(0, 3); }, 0, true);
+    s.abilities('Nissa, Who Shakes the World');
+    s.use(ni, ab(s, ni, /search_library/), 0); s.show('ultimate activated'); s.resolveTop(); s.show('ultimate resolved'); s.settle(); s.show('landfall resolved'); chars(s, ch);
+    const nf = s.t.players[0].zones.battlefield.filter((i) => s.name(i) === 'Forest' && i !== fo); for (const i of nf.slice(0, 1)) chars(s, i);
+    give(s, 1); s.will(/target/i, [ch], 1); s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); lower(s); s.settle(); s.show('Bolt resolved'); dmgOf(s, ch); chars(s, ch);
+    give(s, 1); s.will(/target/i, [nf[0]], 1); s.put('Beast Within', 1, {}, { pay: n(3, 'Forest') }); lower(s); s.settle(); s.show('Beast Within resolved'); s.note(`targeted Forest is now in: ${s.zoneOf(nf[0])}`);
+  },
+
+  'R2-151': () => {
+    const s = ok(new Stage('R2-151', [{ battlefield: ['Lab Elf', ...n(7, 'Island')], hand: ['Cyclonic Rift'] }, { battlefield: ['Survey Mechan', 'Colossal Skyturtle', 'Forest', 'Forest', 'Forest'], command: ['Fynn, the Fangbearer'], hand: ['Dragon Sniper'] }], { turn: 4, active: 1 }));
+    order(s);
+    const fy = s.find('Fynn, the Fangbearer', 1, 'command'), me = bf(s, 'Survey Mechan', 1), sk = bf(s, 'Colossal Skyturtle', 1);
+    s.put(fy, 1, {}, { from: 'command', pay: ['Forest', 'Forest'] }); s.settle(); s.show('Fynn resolved');
+    s.put('Dragon Sniper', 1, {}, { pay: ['Forest'] }); s.show('Sniper on the stack'); give(s, 0);
+    const a = alts(s, 'Cyclonic Rift');
+    s.will(/command/i, (q: any) => { s.note(`question to ${s.t.players[q.seat]?.name ?? q.seat} (${q.kind}): ${q.text}`); return q.among ? [q.among[0]] : true; }, undefined, true);
+    s.put('Cyclonic Rift', 0, { alt: a.find((x: any) => /overload/i.test(x.alt))?.alt ?? a[0]?.alt }, { pay: n(7, 'Island') }); s.show('Rift cast'); lower(s); s.resolveTop(); s.show('Rift resolved'); s.settle(); s.show('Sniper resolved');
+    hand(s, 1); s.note(`Fynn is in: ${s.zoneOf(fy)}; command tax: ${JSON.stringify((s.t as any).commanderTax ?? (s.t.cards[fy] as any).castCount ?? (s.snap?.overlay as any)?.commanderCasts ?? null)}`);
+    s.note(`what casting Fynn from the command zone would cost now:`); s.cost(fy, 1);
+  },
+
+  'R2-152': () => {
+    const s = ok(new Stage('R2-152', [{ battlefield: ['Raphael, Ninja Destroyer', 'Mountain', 'Mountain'], hand: ['Volcanic Spite', 'Ojer Axonil, Deepest Might // Temple of Power', 'Mountain'], library: ['Lab Relic'] }, { battlefield: ['Lab Elf'] }, {}]));
+    order(s);
+    const ra = bf(s, 'Raphael, Ninja Destroyer'), elf = bf(s, 'Lab Elf', 1), ax = byName(s, /Axonil/, 0, 'hand'), mt = s.find('Mountain', 0, 'hand');
+    s.will(/bottom/i, (q: any) => { s.note(`question (${q.kind}): ${q.text}`); return q.among ? [mt] : true; }, 0, true);
+    s.will(/target/i, [ra], 0); s.put('Volcanic Spite', 0, {}, { pay: n(2, 'Mountain') }); s.resolveTop(); s.show('Spite resolved'); hand(s); dmgOf(s, ra); s.resolveTop(); s.show('enrage resolved'); s.note(`pool: ${JSON.stringify(s.snap?.pool)}`);
+    s.will(/block with which/i, [], 1); s.will(/block with which/i, [elf], 1); s.will(/blocks which/i, 'Raphael', 1);
+    s.attack([[ra, 1]]); s.show('attack'); if (s.t.step === 'declare_attackers') { s.note('try: Opp declares no block'); s.block([]); s.show('after no block'); if (s.t.step === 'declare_attackers') s.block([[elf, ra]]); } s.show('blocks');
+    if (s.t.step === 'declare_blockers') step(s, 'combat_damage'); s.show('combat damage'); s.settle(); fin(s); s.show('main 2'); lives(s); s.note(`pool: ${JSON.stringify(s.snap?.pool)}`);
+    s.put(ax, 0, {}, { pay: [] }); s.settle(); s.show('Axonil cast'); s.note(`pool: ${JSON.stringify(s.snap?.pool)}`);
+  },
+
+  'R2-153': () => {
+    const s = ok(new Stage('R2-153', [{ battlefield: ['Atla Palani, Nest Tender', 'Lab Elf', ...n(7, 'Mountain')], hand: ['Etali, Primal Conqueror // Etali, Primal Sickness'], library: ['Forest', 'Shields of Velis Vel', 'Mountain', 'Lab Bear'] }, { library: ['Forest', 'Lightning Bolt'] }]));
+    order(s);
+    const at_ = bf(s, 'Atla Palani, Nest Tender'), elf = bf(s, 'Lab Elf'), et = byName(s, /Etali/, 0, 'hand');
+    s.will(/cast|choose|spell/i, (q: any) => { s.note(`question (${q.kind}): ${q.text} :: ${q.among?.map((i: string) => s.label(i)).join(', ') ?? ''}`); if (/target/i.test(q.text)) return q.among?.includes(elf) && !/player/i.test(q.text) ? [elf] : ['p0']; const pick = (re: RegExp) => q.among?.find((i: string) => re.test(s.name(i))); return q.among ? [pick(/Lightning Bolt/) ?? pick(/Shields/)].filter(Boolean) : true; }, 0, true);
+    s.put(et, 0, {}, { pay: n(7, 'Mountain') }); s.resolveTop(); s.show('Etali resolved'); s.resolveTop(); s.show('Etali trigger resolved'); lib(s, 0, 4);
+    s.resolveTop(); s.show('first of the free spells resolved'); chars(s, et); chars(s, at_); chars(s, elf); s.resolveTop(); s.show('second resolved'); s.resolveTop(); s.show('Atla trigger resolved'); s.settle();
+    const be = s.t.players[0].zones.battlefield.find((i) => s.name(i) === 'Lab Bear'); if (be) chars(s, be); lib(s, 0, 4);
+    for (const p of [0, 1]) s.note(`${s.t.players[p].name} exile: ${s.t.players[p].zones.exile.map((i) => s.name(i)).join(', ') || 'nothing'}; graveyard: ${s.t.players[p].zones.graveyard.map((i) => s.name(i)).join(', ') || 'nothing'}`);
+  },
+
+
+  'R2-154': () => {
+    const s = ok(new Stage('R2-154', [{ battlefield: ['Beast Whisperer', 'Forest', 'Swamp', 'Swamp'], hand: ['Spore Frog', 'Unexpected Fangs'] }, { battlefield: ['Mountain'], hand: ['Lightning Bolt'] }]));
+    order(s);
+    const bw = bf(s, 'Beast Whisperer');
+    s.will(/sacrifice/i, false, 0, true);
+    s.put('Spore Frog', 0, {}, { pay: ['Forest'] }); s.show('Frog cast, trigger'); give(s, 1); s.will(/target/i, [bw], 1); s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); s.show('Bolt cast');
+    give(s, 0); s.will(/target/i, [bw], 0); s.put('Unexpected Fangs', 0, {}, { pay: ['Swamp', 'Swamp'] }); s.show('Fangs cast'); lower(s);
+    s.resolveTop(); s.show('after 1st resolution'); chars(s, bw); s.resolveTop(); s.show('after 2nd'); dmgOf(s, bw); s.resolveTop(); s.show('after 3rd'); hand(s); s.resolveTop(); s.show('after 4th'); s.settle(); hand(s);
+    s.attack([bw]); if (s.t.step === 'declare_attackers') s.block([]); fin(s); s.show('after combat'); lives(s);
+  },
+
+  'R2-155': () => {
+    const s = ok(new Stage('R2-155', [{ battlefield: ['Threefold Thunderhulk', 'Plains', 'Plains', ...n(4, 'Island')], hand: ['Momentary Blink'] }, { battlefield: ['Mountain', 'Mountain'], hand: ['Volcanic Spite', 'Forest'] }]));
+    order(s);
+    const th = bf(s, 'Threefold Thunderhulk'), mb = s.find('Momentary Blink', 0, 'hand');
+    s.setup({ type: 'counter', seat: 0, iid: th, kind: '+1/+1', delta: 3 }); chars(s, th);
+    s.will(/bottom/i, (q: any) => { s.note(`question to ${s.t.players[q.seat]?.name} (${q.kind}): ${q.text}`); return q.among ? [] : false; }, 1, true);
+    give(s, 1); s.will(/target/i, [th], 1); s.put('Volcanic Spite', 1, {}, { pay: ['Mountain', 'Mountain'] }); s.show('Spite cast');
+    give(s, 0); s.will(/target/i, [th], 0); s.put('Momentary Blink', 0, {}, { pay: ['Plains', 'Plains'] }); s.show('Blink cast'); lower(s);
+    s.resolveTop(); s.show('Blink resolved'); chars(s, th); s.resolveTop(); s.show('enter trigger resolved'); s.resolveTop(); s.show('Spite resolved'); dmgOf(s, th); hand(s, 1); s.settle();
+    const a = alts(s, 'Momentary Blink', 0, 'graveyard'); s.will(/target/i, [th], 0);
+    s.put('Momentary Blink', 0, { alt: a.find((x: any) => /flashback/i.test(x.alt))?.alt ?? a[0]?.alt }, { from: 'graveyard', pay: n(4, 'Island') }); s.show('flashback cast'); s.settle(); s.show('end'); chars(s, th); s.note(`Momentary Blink is in: ${s.zoneOf(mb)}`); hand(s, 1);
+  },
+
+  'R2-156': () => {
+    const s = ok(new Stage('R2-156', [{ battlefield: ['Yedora, Grave Gardener', 'Wilderness Reclamation', 'Spore Frog', 'Forest', 'Forest'], hand: ['Beast Within'] }, { battlefield: ['Lab Relic'] }]));
+    order(s);
+    const fr = bf(s, 'Spore Frog'), rl = bf(s, 'Lab Relic', 1), forests = () => s.t.players[0].zones.battlefield.filter((i) => s.name(i) === 'Forest' && i !== fr);
+    step(s, 'end'); s.show('end step, Reclamation trigger'); give(s, 0);
+    s.will(/Yedora|face down|may/i, true, 0);
+    s.use(fr, ab(s, fr, /sacrifice/), 0, { pay: 'self' }); s.show('Frog activated'); s.resolveTop(); s.show('Frog ability resolved'); give(s, 0); s.resolveTop(); s.show('Yedora resolved'); chars(s, fr); give(s, 0);
+    s.abilities(fr);
+    s.will(/target/i, [rl], 0); s.put('Beast Within', 0, {}, { pay: [...forests(), fr] }); s.show('Beast Within cast'); s.resolveTop(); s.show('Beast Within resolved'); give(s, 0); s.resolveTop(); s.show('Reclamation resolved'); for (const i of [...forests(), fr]) s.note(`${s.name(i)} (${i}) tapped: ${s.t.cards[i]?.tapped}`);
+  },
+
+  'R2-157': () => {
+    const s = ok(new Stage('R2-157', [{ battlefield: ['Lathril, Blade of the Elves', 'Ozolith, the Shattered Spire', ...n(3, 'Forest')], hand: ["Archdruid's Charm"] }, { battlefield: ['Lab Bear', 'Lab Elf', 'High Market'] }]));
+    order(s);
+    const la = bf(s, 'Lathril, Blade of the Elves'), ob = bf(s, 'Lab Bear', 1), oe = bf(s, 'Lab Elf', 1), hm = bf(s, 'High Market', 1);
+    s.will(/choose 1 for Archdruid/i, { modes: [1] }, 0); s.will(/target.*Archdruid|Archdruid.*target/i, (q: any) => { s.note(`Charm target question: ${q.text} :: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); return [q.among.includes(la) ? la : ob]; }, 0, true);
+    s.put("Archdruid's Charm", 0, {}, { pay: n(3, 'Forest') }); s.show('Charm cast'); give(s, 1);
+    s.will(/sacrifice/i, [ob], 1); s.use(hm, ab(s, hm, /gain_life/), 1); s.show('Market activated'); lower(s); s.resolveTop(); s.show('Market resolved'); lives(s); s.resolveTop(); s.show('Charm resolved'); chars(s, la); s.settle();
+    s.will(/block with which/i, [oe], 1); s.will(/blocks which/i, 'Lathril', 1);
+    s.attack([la]); s.show('attack'); if (s.t.step === 'declare_attackers') { s.note('try: Lab Elf blocks alone'); s.block([[oe, la]]); s.show('after the try'); if (s.t.step === 'declare_attackers') s.block([]); }
+    if (s.t.step === 'declare_blockers') step(s, 'combat_damage'); s.show('combat damage'); s.settle(); fin(s); s.show('end'); lives(s); for (const i of s.t.players[0].zones.battlefield.filter((x) => /Elf Warrior/.test(s.name(x))).slice(0, 1)) chars(s, i); chars(s, la);
+  },
+
+  'R2-158': () => {
+    const s = ok(new Stage('R2-158', [{ battlefield: ['Malcolm, Alluring Scoundrel', 'Lab Elf', 'Abandoned Air Temple', ...n(5, 'Plains')], hand: ['Swords to Plowshares'] }, { battlefield: ['Island', 'Island', 'Island'], hand: ["Tishana's Tidebinder"] }]));
+    order(s);
+    const ma = bf(s, 'Malcolm, Alluring Scoundrel'), elf = bf(s, 'Lab Elf'), tm = bf(s, 'Abandoned Air Temple');
+    s.will(/block with which/i, [], 1, true);
+    s.attack([ma]); if (s.t.step === 'declare_attackers') s.block([]); if (s.t.step === 'declare_blockers') step(s, 'combat_damage'); s.show('combat damage, Malcolm trigger'); lives(s); give(s, 1);
+    s.will(/target/i, (q: any) => { s.note(`Tidebinder trigger question: ${q.text} :: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); return [q.among[0]]; }, 1);
+    s.put("Tishana's Tidebinder", 1, {}, { pay: n(3, 'Island') }); s.show('Tidebinder cast'); lower(s); s.act({ kind: 'hold', seat: 1, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('Tidebinder entered'); lower(s); s.resolveTop(); s.show('Tidebinder trigger resolved'); chars(s, ma); hand(s); s.settle(); fin(s); s.show('main 2'); hand(s); chars(s, ma);
+    const tb = bf(s, "Tishana's Tidebinder", 1);
+    s.use(tm, ab(s, tm, /counter/), 0, { pay: n(4, 'Plains') }); s.settle(); s.show('Temple resolved'); chars(s, ma); chars(s, elf); chars(s, tb, 1);
+    s.will(/target/i, [tb], 0); s.put('Swords to Plowshares', 0, {}, { pay: ['Plains'] }); s.settle(); s.show('Swords resolved'); lives(s); chars(s, ma); s.abilities(ma);
+  },
+
+  'R2-159': () => {
+    const s = ok(new Stage('R2-159', [{ battlefield: ['Kaalia of the Vast', 'Reconnaissance'], hand: ['Lab Dragon'] }, { battlefield: ['Plains', 'Swamp'], hand: ['Fracture'] }]));
+    order(s);
+    const ka = bf(s, 'Kaalia of the Vast'), rc = bf(s, 'Reconnaissance'), dr = s.find('Lab Dragon', 0, 'hand');
+    s.will(/Kaalia.*(put|choose)|onto the battlefield/i, (q: any) => (q.among ? [dr] : true), 0, true);
+    s.will(/block with which/i, [], 1, true);
+    s.attack([ka]); s.show('Kaalia trigger'); s.settle(); s.show('trigger resolved'); chars(s, dr); if (s.t.step === 'declare_attackers') s.block([]); s.show('after blocks');
+    give(s, 1); if (s.t.step !== 'combat_damage') at(s, 1, 'combat_damage'); s.show('combat damage step'); lives(s);
+    s.will(/target/i, [rc], 1); s.put('Fracture', 1, {}, { pay: ['Plains', 'Swamp'] }); s.show('Fracture cast'); give(s, 0);
+    s.will(/target/i, [ka], 0); s.use(rc, ab(s, rc, /./), 0, { pay: [] }); s.show('first activation'); give(s, 0);
+    s.will(/target/i, [dr], 0); s.use(rc, ab(s, rc, /./), 0, { pay: [] }); s.show('second activation'); lower(s); s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('both activations resolved'); chars(s, ka); chars(s, dr); lives(s);
+    lower(s); s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('Fracture resolved');
+    at(s, 0, 'end_of_combat'); s.note('try: activate Reconnaissance again'); s.use(rc, ab(s, rc, /./), 0, { pay: [] }); s.show('after the try'); lives(s);
+  },
+
+  'R2-160': () => {
+    const s = ok(new Stage('R2-160', [{ battlefield: ['Mind Stone', 'Mountain'] }, { battlefield: ['Plains', 'Swamp'], hand: ['Fracture'] }, { battlefield: ['Island', 'Island', 'Island'], hand: ["Tishana's Tidebinder"] }, {}]));
+    order(s);
+    const ms = bf(s, 'Mind Stone'), mt = bf(s, 'Mountain');
+    give(s, 1); s.will(/target/i, [ms], 1); s.put('Fracture', 1, {}, { pay: ['Plains', 'Swamp'] }); s.show('Fracture cast'); give(s, 0);
+    s.use(ms, ab(s, ms, /draw/), 0, { pay: ['Mountain'] }); s.show('Mind Stone activated'); s.note(`Mind Stone in ${s.zoneOf(ms)}; Mountain tapped ${s.t.cards[mt].tapped}`); give(s, 2);
+    s.will(/target/i, (q: any) => { s.note(`Tidebinder trigger question: ${q.text} :: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); const hit = q.among.find((i: string) => /Mind Stone/.test(s.label(i))); return [hit ?? q.among[0]]; }, 2);
+    s.put("Tishana's Tidebinder", 2, {}, { pay: n(3, 'Island') }); s.show('Tidebinder cast'); lower(s); s.act({ kind: 'hold', seat: 2, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('Tidebinder entered'); lower(s); s.resolveTop(); s.show('Tidebinder trigger resolved'); hand(s); s.resolveTop(); s.show('Fracture resolved'); s.settle(); hand(s);
+    const tb = bf(s, "Tishana's Tidebinder", 2); chars(s, tb, 2); s.note(`Fracture in: graveyard of Opp: ${s.t.players[1].zones.graveyard.map((i) => s.name(i)).join(', ')}`);
+  },
+
+
+  'R2-161': () => {
+    const s = ok(new Stage('R2-161', [{ battlefield: n(5, 'Island'), hand: ['Forceful Denial'], library: ['Forest', 'Sol Ring', 'Forest', 'Forest'] }, { battlefield: ['Island', 'Island'], hand: ['Sol Ring', 'Swan Song'] }], { turn: 4, active: 1 }));
+    order(s);
+    const os = s.find('Sol Ring', 1, 'hand'), fd = s.find('Forceful Denial', 0, 'hand');
+    s.put(os, 1, {}, { pay: ['Island'] }); s.show('Sol Ring cast'); give(s, 0);
+    s.will(/target/i, (q: any) => { s.note(`Denial choices: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); return [q.among[0]]; }, 0);
+    s.put(fd, 0, {}, { pay: n(5, 'Island') }); s.show('Denial cast, cascade'); give(s, 1);
+    s.will(/target/i, (q: any) => { s.note(`Swan Song choices: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); return [q.among.find((i: string) => /Forceful/.test(s.label(i))) ?? q.among[0]]; }, 1);
+    s.put('Swan Song', 1, {}, { pay: ['Island'] }); s.show('Swan Song cast'); lower(s); s.resolveTop(); s.show('Swan Song resolved');
+    s.will(/cast|Sol Ring/i, (q: any) => { s.note(`question (${q.kind}): ${q.text}`); return q.among ? [q.among.find((i: string) => s.name(i) === 'Sol Ring')] : true; }, 0, true);
+    s.resolveTop(); s.show('cascade resolved'); lib(s, 0, 3); s.resolveTop(); s.show('your Sol Ring resolved'); s.resolveTop(); s.show("Opp's Sol Ring resolved"); s.settle();
+    for (const p of [0, 1]) for (const i of s.t.players[p].zones.battlefield.filter((x) => s.name(x) === 'Sol Ring')) s.note(`${s.t.players[p].name} has Sol Ring (${i}) tapped ${s.t.cards[i].tapped}`);
+  },
+
+  'R2-162': () => {
+    const s = ok(new Stage('R2-162', [{ battlefield: ["Clive, Ifrit's Dominant // Ifrit, Warden of Inferno", ...n(6, 'Mountain')], hand: ['Forest'] }, { battlefield: ['Threefold Thunderhulk', 'Lab Relic', 'Lab Relic', ...n(4, 'Forest')] }]));
+    order(s);
+    const cl = byName(s, /Clive/), th = bf(s, 'Threefold Thunderhulk', 1), relics = s.t.players[1].zones.battlefield.filter((i) => s.name(i) === 'Lab Relic');
+    s.setup({ type: 'counter', seat: 1, iid: th, kind: '+1/+1', delta: 3 }); chars(s, th, 1);
+    s.abilities(cl);
+    s.will(/target/i, (q: any) => { s.note(`chapter I question: ${q.text} :: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); return [th]; }, 0);
+    s.use(cl, ab(s, cl, /exile|transform/), 0, { pay: n(6, 'Mountain') }); s.show('activated'); s.resolveTop(); s.show('Ifrit entered, chapter I'); chars(s, cl); hand(s); give(s, 1);
+    let k = 0; s.will(/sacrifice/i, (q: any) => { s.note(`sacrifice choices: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); return [relics[k++]]; }, 1, true);
+    s.use(th, ab(s, th, /sacrifice/), 1, { pay: ['Forest', 'Forest'] }); s.show('first activation'); give(s, 1);
+    s.use(th, ab(s, th, /sacrifice/), 1, { pay: s.t.players[1].zones.battlefield.filter((i) => s.name(i) === 'Forest' && !s.t.cards[i].tapped) }); s.show('second activation'); lower(s); s.act({ kind: 'hold', seat: 1, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('one resolved'); s.act({ kind: 'hold', seat: 1, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('two resolved'); chars(s, th, 1); lower(s); s.resolveTop(); s.show('chapter I resolved'); chars(s, cl); dmgOf(s, cl, th);
+    s.settle(); s.note('try: attack with Ifrit'); s.attack([cl]); s.show('after the try');
+  },
+
+  'R2-163': () => {
+    const s = ok(new Stage('R2-163', [{ battlefield: ['Vraska, Golgari Queen', 'Swamp', 'Swamp', ...n(4, 'Forest')], hand: ['Aftermath Analyst'], library: ['Forest', 'Swamp', 'Lightning Bolt', 'Lab Relic'] }, {}]));
+    order(s);
+    const vr = bf(s, 'Vraska, Golgari Queen');
+    { const have = Number((s.t.cards[vr].counters as any).loyalty ?? 0); if (have !== 4) s.setup({ type: 'counter', seat: 0, iid: vr, kind: 'loyalty', delta: 4 - have }); }
+    s.put('Aftermath Analyst', 0, {}, { pay: ['Forest', 'Swamp'] }); s.resolveTop(); s.show('Analyst resolved'); s.settle(); s.show('mill resolved');
+    const an = bf(s, 'Aftermath Analyst');
+    s.will(/sacrifice|Vraska/i, (q: any) => { s.note(`Vraska question (${q.kind}): ${q.text} :: ${q.among?.map((i: string) => `${s.label(i)} ${s.t.cards[i]?.tapped ? '[T]' : ''}`).join(', ') ?? ''}`); if (!q.among) return true; const back = q.among.find((i: string) => s.name(i) === 'Forest' && ret.includes(i)); return [back ?? q.among.find((i: string) => s.name(i) === 'Forest')]; }, 0, true);
+    let ret: string[] = [];
+    s.abilities(vr); s.use(vr, ab(s, vr, /draw/), 0, { pay: [] }); s.show('Vraska +2 on the stack'); give(s, 0);
+    const before = [...s.t.players[0].zones.battlefield];
+    s.use(an, ab(s, an, /sacrifice/), 0, { pay: [...s.t.players[0].zones.battlefield.filter((i) => s.name(i) === 'Forest' && !s.t.cards[i].tapped).slice(0, 3), ...s.t.players[0].zones.battlefield.filter((i) => s.name(i) === 'Swamp' && !s.t.cards[i].tapped).slice(0, 1)] }); s.show('Analyst ability'); lower(s); s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('Analyst ability resolved'); ret = s.t.players[0].zones.battlefield.filter((i) => !before.includes(i)); s.note(`returned: ${ret.map((i) => `${s.name(i)} (${i})`).join(', ')}`);
+    lower(s); s.resolveTop(); s.show('Vraska ability resolved'); s.settle(); lives(s); hand(s); s.note(`lands: ${s.t.players[0].zones.battlefield.filter((i) => /Forest|Swamp/.test(s.name(i))).length}`);
+  },
+
+  'R2-164': () => {
+    const s = ok(new Stage('R2-164', [{ battlefield: ['Atla Palani, Nest Tender', 'Anointed Procession', 'High Market', ...n(6, 'Plains')], hand: ['Wrath of God'], library: ['Forest', 'Lab Bear', 'Mountain', 'Lab Dragon'] }, { battlefield: ['Lab Elf'] }]));
+    order(s);
+    const at_ = bf(s, 'Atla Palani, Nest Tender'), hm = bf(s, 'High Market');
+    s.use(at_, ab(s, at_, /create_token/), 0, { pay: n(2, 'Plains') }); s.settle(); s.show('Eggs'); const eggs = s.t.players[0].zones.battlefield.filter((i) => s.name(i) === 'Egg'); for (const i of eggs) chars(s, i);
+    s.put('Wrath of God', 0, {}, { pay: n(4, 'Plains') }); s.show('Wrath cast'); give(s, 0);
+    s.will(/sacrifice/i, [eggs[0]], 0); s.use(hm, ab(s, hm, /gain_life/), 0); s.show('High Market activated'); lower(s);
+    s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('first resolution'); lib(s, 0, 3); lives(s); s.act({ kind: 'hold', seat: 0, mode: 'all' }, 'raises a hand (hold all)'); s.resolveTop(); s.show('second resolution'); lives(s); lower(s); s.resolveTop(); s.show('third resolution'); s.resolveTop(); s.show('Atla trigger from Wrath resolved'); s.settle(); lib(s, 0, 4);
+  },
+
+  'R2-165': () => {
+    const s = ok(new Stage('R2-165', [{ battlefield: ['Mountain', 'Mountain', 'Island'], hand: ['Final Fortune', 'Swan Song'] }, { battlefield: ['Island'], hand: ['Swan Song'] }, {}, {}]));
+    order(s);
+    const ff = s.find('Final Fortune', 0, 'hand'), mine = s.find('Swan Song', 0, 'hand'), theirs = s.find('Swan Song', 1, 'hand');
+    s.put(ff, 0, {}, { pay: ['Mountain', 'Mountain'] }); s.show('Fortune cast'); give(s, 1);
+    s.will(/target/i, (q: any) => [q.among.find((i: string) => /Fortune/.test(s.label(i))) ?? q.among[0]], 1); s.put(theirs, 1, {}, { pay: ['Island'] }); s.show("Opp's Swan Song"); give(s, 0);
+    s.will(/target/i, (q: any) => { s.note(`your Swan Song choices: ${q.among?.map((i: string) => s.label(i)).join(', ')}`); return [q.among.find((i: string) => /Swan/.test(s.label(i))) ?? q.among[0]]; }, 0); s.put(mine, 0, {}, { pay: ['Island'] }); s.show('your Swan Song'); lower(s);
+    s.settle(); s.show('stack resolved');
+    step(s, 'end'); s.show('end step of turn 3'); s.settle(); s.to('next_turn'); s.show('the next turn'); lives(s); hand(s);
+    if (s.t.activeSeat === 0) { step(s, 'end'); s.show('end step of the extra turn'); s.settle(); s.show('after the delayed trigger'); lives(s); } else s.note(`the next turn is ${s.t.players[s.t.activeSeat].name}'s`);
+    s.note(`active: ${s.t.players[s.t.activeSeat].name}, turn ${s.t.turn}, step ${s.t.step}; lost: ${JSON.stringify(s.t.players.map((p: any) => [p.name, p.lost ?? p.hasLost ?? false]))}`);
   },
 
 });

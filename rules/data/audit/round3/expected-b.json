@@ -1,0 +1,937 @@
+[
+ {
+  "id": "R3-029",
+  "status": "ok",
+  "setup": "You: Kolodin, Triumph Caster and 8 Plains on the battlefield, Parhelion II in hand. Opp: Lab Dragon (5/5 flying), untapped. Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Parhelion II with the 8 Plains; it resolves and Kolodin's trigger resolves. Nobody crews it.",
+   "Go to combat and attack Opp with Parhelion II only (Kolodin stays home). Its attack trigger resolves; both Angels attack Opp.",
+   "Opp blocks Parhelion II with Lab Dragon. No other blocks. Deal all combat damage.",
+   "Finish your turn, with nothing else done, and pass into Opp's turn."
+  ],
+  "expect": [
+   {
+    "what": "Kolodin's trigger makes the Vehicle a 5/5 artifact creature without crewing, and Kolodin gives it haste, so attacking with it this turn is legal; it stays untapped (vigilance).",
+    "rule": "603.6a, 301.7b, 702.10b, 702.20b"
+   },
+   {
+    "what": "Exactly two 4/4 flying, vigilance Angels arrive already attacking Opp; they arrive untapped, and nothing triggers from them attacking because they were never declared.",
+    "rule": "508.4, 508.3a"
+   },
+   {
+    "what": "Parhelion deals 5 in the first-strike damage step and Lab Dragon dies before dealing damage: Parhelion has no damage marked.",
+    "rule": "702.7b, 510.4, 704.5g"
+   },
+   {
+    "what": "The two unblocked Angels deal 8 in the regular step: Opp ends at 32, none of it from Parhelion.",
+    "rule": "510.4, 120.3a"
+   },
+   {
+    "what": "On Opp's turn Parhelion II is a plain noncreature Vehicle artifact again, while the two Angel tokens are still on the battlefield.",
+    "rule": "514.2, 301.7a"
+   }
+  ]
+ },
+ {
+  "id": "R3-030",
+  "status": "ok",
+  "setup": "You: 11 Islands and 2 Plains on the battlefield; Wingmantle Chaplain, Corrupted Shapeshifter and Mnemonic Wall in hand; Ponder in the graveyard. Opp: nothing. Command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Wingmantle Chaplain (1 Plains + 3 Islands). It enters; its enter trigger resolves.",
+   "Cast Corrupted Shapeshifter (4 Islands). As it enters choose the 0/12 with defender. Resolve what triggers.",
+   "Cast Mnemonic Wall (4 Islands + the other Plains). Put both triggers on the stack: Mnemonic Wall's (target Ponder) first, Chaplain's on top. Resolve both; say yes to returning Ponder."
+  ],
+  "expect": [
+   {
+    "what": "The Chaplain counts itself when its enter trigger resolves: one Bird. Its other ability does not trigger on its own arrival.",
+    "rule": "608.2h, 603.6a"
+   },
+   {
+    "what": "The Shapeshifter's form is chosen before it is on the battlefield, not by a trigger that can be responded to; it arrives as a colorless 0/12 with defender.",
+    "rule": "614.12a, 208.2b, 702.114a"
+   },
+   {
+    "what": "Because it already has defender as it enters, the Chaplain triggers for it: a second Bird.",
+    "rule": "603.6a, 603.6b"
+   },
+   {
+    "what": "Mnemonic Wall causes two triggers under your control, in an order you choose; the Chaplain's makes a third Bird and the Wall's returns Ponder to your hand.",
+    "rule": "603.3b, 603.6a"
+   },
+   {
+    "what": "Final board: exactly three 1/1 white flying Birds. Birds have no defender, so none of them caused another.",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-031",
+  "status": "ok",
+  "setup": "Opp's turn, main phase 1. You: The Queen of Dale (2/1), Galadriel, Light of Valinor (3/3), Arasta of the Endless Web (3/5) on the battlefield; only Rampant Growth in hand; library all Forests. Opp: 2 Islands, hand Ponder and Brainstorm. Command zones empty.",
+  "play": [
+   "Opp casts Ponder (1 Island). You put Arasta's trigger on the stack first and the Queen's on top.",
+   "Resolve the Queen's trigger: draw a Forest, discard Rampant Growth. Galadriel triggers for the token: choose the +1/+1 counter mode and resolve it.",
+   "Resolve Arasta's trigger. Galadriel triggers for the Spider: choose scry 2 then draw; leave both cards on top.",
+   "Ponder resolves (Opp keeps the order, does not shuffle, draws).",
+   "Opp casts Brainstorm (the other Island). Resolve your triggers, including Galadriel's for the new Spider; then Brainstorm resolves (Opp puts back any two)."
+  ],
+  "expect": [
+   {
+    "what": "Ponder triggers both the Queen and Arasta, both yours to order, and both resolve before Ponder.",
+    "rule": "603.3b, 603.2"
+   },
+   {
+    "what": "Discarding the nonland card gives a 1/1 Human Soldier, and Galadriel triggers for it while Arasta's trigger is still waiting on the stack.",
+    "rule": "701.70a, 603.3"
+   },
+   {
+    "what": "The counter mode, resolved with four creatures out, gives Queen 3/2, Galadriel 4/4, Arasta 4/6 and Human 2/2; the first Spider comes later and stays 1/2.",
+    "rule": "608.2h, 122.1a"
+   },
+   {
+    "what": "Galadriel's second trigger may not take the counter mode again; its mode is chosen as it goes on the stack.",
+    "rule": "700.2b, 603.3c"
+   },
+   {
+    "what": "Brainstorm is Opp's second noncreature spell of the turn: the Queen does not trigger, Arasta does (second Spider).",
+    "rule": "603.2"
+   },
+   {
+    "what": "For that Spider only the mana mode is left: you get GGG while Brainstorm is still on the stack.",
+    "rule": "603.3c, 700.2b, 106.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-032",
+  "status": "ok",
+  "setup": "Three seats. You: Yedora, Grave Gardener, Arcane Signet and 7 Forests on the battlefield, Ainok Survivalist in hand. Opp: Sol Ring. Cara: Lab Relic, 1 Mountain, Lightning Bolt in hand. Command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Ainok Survivalist face down for its morph alternative (3 Forests); it resolves.",
+   "Turn it face up for its megamorph cost (2 Forests). Its trigger targets Opp's Sol Ring; resolve it.",
+   "Cara casts Lightning Bolt on the Survivalist. Yedora triggers: say yes.",
+   "Turn the returned face-down Forest face up for the megamorph cost (your last 2 of the original Forests). Its trigger targets Cara's Lab Relic; resolve it."
+  ],
+  "expect": [
+   {
+    "what": "Face down it is a nameless, colorless 2/2; turning it up uses no stack and leaves it a 2/1 with one +1/+1 counter (3/2).",
+    "rule": "702.37a, 702.37b, 702.37e, 116.2b"
+   },
+   {
+    "what": "Its trigger may target only artifacts or enchantments of opponents (Sol Ring, Lab Relic), never your Arcane Signet. Sol Ring is destroyed.",
+    "rule": "603.3d, 115.1"
+   },
+   {
+    "what": "The Bolt kills it, and Yedora returns the card face down, untapped, as a Forest land that is not a creature and has no counters.",
+    "rule": "603.6c, 400.7, 708.2"
+   },
+   {
+    "what": "That Forest can still be turned face up for {1}{G}, since the card has megamorph. It stops being a Forest and is again a green Dog Shaman, 3/2 with one new counter.",
+    "rule": "702.37e, 708.8, 702.37b"
+   },
+   {
+    "what": "Being turned face up triggers it a second time: Lab Relic is destroyed.",
+    "rule": "603.2, 708.8"
+   }
+  ]
+ },
+ {
+  "id": "R3-033",
+  "status": "ok",
+  "setup": "You: Tyvar the Bellicose (5/4), Elvish Warmaster (2/2), High Perfect Morcant (4/4) and Llanowar Elves (1/1) on the battlefield, no lands, Elvish Mystic in hand. Opp: Lab Dragon (5/5) and Lab Bear (2/2). Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Elvish Mystic, tapping Llanowar Elves for the G. Resolve the trigger that results, then the Mystic.",
+   "The Mystic's arrival triggers Morcant and Warmaster: put Morcant's on the stack first, Warmaster's on top. Resolve everything; each time Opp is asked, Opp puts the -1/-1 counter on Lab Dragon.",
+   "Activate Morcant's ability by tapping Warmaster, the Mystic and the Elf Warrior token. Proliferate, choosing Llanowar Elves and Lab Dragon.",
+   "Attack Opp with Tyvar and Morcant. Opp blocks Tyvar with Lab Bear; the Dragon does not block. Deal damage."
+  ],
+  "expect": [
+   {
+    "what": "Tyvar's granted ability uses the stack and resolves above the Mystic: Llanowar Elves gets one +1/+1 counter (2/2) before the Mystic enters.",
+    "rule": "605.1b, 603.3, 122.1a"
+   },
+   {
+    "what": "Warmaster makes one Elf Warrior token; that token triggers Morcant again but not Warmaster.",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "Opp blights twice in all, and Opp, not you, picks the creature each time: Lab Dragon has two -1/-1 counters and is 3/3.",
+    "rule": "701.68a, 608.2d"
+   },
+   {
+    "what": "The Mystic and the token, which arrived this turn, can be tapped for Morcant's cost, because that cost has no tap symbol of theirs.",
+    "rule": "302.6"
+   },
+   {
+    "what": "Proliferating adds one of each: Llanowar Elves has two +1/+1 counters (3/3), Lab Dragon three -1/-1 counters (2/2).",
+    "rule": "701.34a"
+   },
+   {
+    "what": "Attacking with two Elves gives a single Tyvar trigger, and both have deathtouch. Lab Bear dies, Tyvar survives with 2 damage, and Morcant takes Opp to 36.",
+    "rule": "508.1m, 603.2c, 702.2b"
+   }
+  ]
+ },
+ {
+  "id": "R3-034",
+  "status": "ok",
+  "setup": "You: 16 Mountains on the battlefield, Etali, Primal Conqueror in hand; library from the top: Mountain, Wall of Omens, then Forests. Opp: Lab Bear; library from the top: Forest, Lightning Greaves, then Forests. Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Etali (7 Mountains). Resolve its enter trigger: cast Wall of Omens first, then Lightning Greaves, both free.",
+   "Resolve the Greaves, then the Wall and its draw.",
+   "Transform Etali: 9 Mountains and 2 life for the green Phyrexian symbol.",
+   "Equip Lightning Greaves to Etali ({0}).",
+   "Attack Opp with Etali. Opp blocks with Lab Bear. Assign 2 to the Bear and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "You exile Mountain and Wall of Omens, Opp exiles Forest and Lightning Greaves; you are offered both nonland cards, Opp's included, and neither land. Opp is offered nothing.",
+    "rule": "608.2c, 608.2g"
+   },
+   {
+    "what": "Both are cast while Etali's trigger resolves and only resolve afterwards, the last cast first. The Greaves enter under your control although Opp owns them.",
+    "rule": "608.2g, 608.3a"
+   },
+   {
+    "what": "The Phyrexian symbol can be paid with life: you go to 38 and Etali becomes the 11/11 trample, indestructible back face, still the same permanent.",
+    "rule": "107.4f, 701.27c"
+   },
+   {
+    "what": "You may equip the Greaves you control, and with haste Etali can attack the turn it was cast.",
+    "rule": "702.6a, 702.10b"
+   },
+   {
+    "what": "Etali assigns 2 to the Bear and 9 to Opp: Opp is at 31 with 9 poison counters. Opp has not lost, since that is not ten.",
+    "rule": "702.19b, 603.2, 704.5c"
+   }
+  ]
+ },
+ {
+  "id": "R3-035",
+  "status": "ok",
+  "setup": "You: 6 Islands on the battlefield; Archaeomancer and Arcane Signet in hand; Mana Drain in the graveyard. Opp: 1 Plains and 2 Forests; Swords to Plowshares and Heroic Intervention in hand. Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Archaeomancer (4 Islands); it enters and its trigger targets Mana Drain.",
+   "In response Opp casts Swords to Plowshares on Archaeomancer; it resolves. Then resolve the trigger.",
+   "Still in main phase 1, when you pass priority, Opp casts Heroic Intervention (2 Forests). You answer with Mana Drain on it (2 Islands).",
+   "Go through combat without attacking and into main phase 2. Resolve the delayed trigger, then cast Arcane Signet with that mana."
+  ],
+  "expect": [
+   {
+    "what": "Archaeomancer's trigger does not depend on it still being there: Mana Drain returns to your hand after Archaeomancer is exiled.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "Swords gives you 1 life, Archaeomancer's power: you are at 41.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Mana Drain counters Heroic Intervention, and you get no mana at that moment nor during combat.",
+    "rule": "603.7a, 603.7b"
+   },
+   {
+    "what": "The mana comes at the start of this same turn's second main phase, the next main phase of yours, not on your next turn.",
+    "rule": "505.1, 603.7b"
+   },
+   {
+    "what": "It is exactly two colorless mana, the countered spell's mana value, and pays for Arcane Signet with all your Islands tapped.",
+    "rule": "202.3, 106.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-036",
+  "status": "ok",
+  "setup": "You: Beorn the Fierce, Silverback Elder and 2 Forests on the battlefield; Masked Vandal in hand; Lab Bear in the graveyard. Opp: Sol Ring and Lab Relic. Command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Masked Vandal (2 Forests). Silverback Elder triggers: choose the destroy mode, target Sol Ring. Resolve it, then the Vandal.",
+   "The Vandal's enter trigger targets Lab Relic. On resolution, exile Lab Bear from your graveyard.",
+   "Move to combat. Beorn's trigger targets Silverback Elder; resolve it. End there."
+  ],
+  "expect": [
+   {
+    "what": "The Elder's trigger, with its mode and target chosen as it goes on the stack, resolves before the Vandal: Sol Ring is destroyed first.",
+    "rule": "603.3c, 603.3d, 603.2"
+   },
+   {
+    "what": "The Vandal is every creature type, so it is a Bear: 3/5 beside Beorn. The Elder is not a Bear yet and stays 5/7.",
+    "rule": "702.73a, 613.4c"
+   },
+   {
+    "what": "The Vandal's target is chosen as the trigger goes on the stack; whether to exile a creature card, and which, is asked only as it resolves.",
+    "rule": "603.3d, 608.2d"
+   },
+   {
+    "what": "Lab Bear is exiled from your graveyard and Lab Relic is exiled, not destroyed: it is not in Opp's graveyard, while Sol Ring is.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "At combat the Elder gets a trample counter and becomes a Bear as well as an Ape Shaman, so Beorn makes it 7/9.",
+    "rule": "205.1b, 122.1b, 613.4c"
+   },
+   {
+    "what": "Beorn, the Vandal and the Elder are three Bears when that same trigger checks: you draw two cards.",
+    "rule": "608.2c, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R3-037",
+  "status": "ok",
+  "setup": "You: Skullbriar, the Walking Grave as commander in the command zone; 5 Swamps and 4 Forests on the battlefield; only Void Beckoner in hand. Opp: 1 Plains, Swords to Plowshares in hand, no creatures. Both 40 life. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Skullbriar from the command zone (1 Swamp + 1 Forest).",
+   "Cycle Void Beckoner (3 Swamps). Its cycling trigger targets Skullbriar. Resolve that, then the draw.",
+   "Attack Opp with Skullbriar. Damage is dealt; resolve Skullbriar's trigger.",
+   "Still in the combat damage step, Opp casts Swords to Plowshares on Skullbriar. You put it into the command zone.",
+   "In main phase 2 cast Skullbriar again (1 Swamp + 3 Forests)."
+  ],
+  "expect": [
+   {
+    "what": "The counter trigger goes on the stack above the cycling ability: Skullbriar has the deathtouch counter before you draw.",
+    "rule": "702.29c, 603.3"
+   },
+   {
+    "what": "The counter gives Skullbriar deathtouch, and it can attack at once with haste: Opp goes to 39 and Skullbriar gets a +1/+1 counter (2/2).",
+    "rule": "122.1b, 702.10b, 120.3a"
+   },
+   {
+    "what": "Swords exiles it and you gain 2 life (its power then): you are at 42. You are then asked about the command zone.",
+    "rule": "608.2h, 903.9a"
+   },
+   {
+    "what": "Both counters stay on the card in exile and in the command zone, where it is still 2/2.",
+    "rule": "122.1a, 400.7"
+   },
+   {
+    "what": "The second cast costs {2}{B}{G}, using exactly your last four lands, and it enters as a 2/2 with haste and deathtouch, with one deathtouch counter and one +1/+1 counter.",
+    "rule": "903.8, 122.1b"
+   }
+  ]
+ },
+ {
+  "id": "R3-038",
+  "status": "ok",
+  "setup": "You: Evolution Sage (3/2), Lab Bear (2/2) and Lab Elf (1/1) with two +1/+1 counters, plus 4 Forests, on the battlefield; Evolving Wilds and Slippery Bogbonder in hand. Opp: 1 Plains, Swords to Plowshares in hand. Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Play Evolving Wilds. Evolution Sage triggers.",
+   "In response Opp casts Swords to Plowshares on Lab Bear.",
+   "In response you cast Slippery Bogbonder with flash (4 Forests). It enters; its trigger targets Lab Bear. On resolution move both +1/+1 counters from Lab Elf to Lab Bear.",
+   "Resolve the rest of the stack; proliferate choosing Lab Bear.",
+   "Tap and sacrifice Evolving Wilds for a Forest. Proliferate again, choosing Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "Bogbonder can be cast at that moment and resolves, with its trigger, before Swords and before the Sage's trigger.",
+    "rule": "702.8a, 603.3"
+   },
+   {
+    "what": "You choose how many counters to move and from which creatures as it resolves. Lab Elf ends 1/1 with none, Lab Bear is 4/4 with two +1/+1 counters and one hexproof counter.",
+    "rule": "122.5, 608.2d"
+   },
+   {
+    "what": "With hexproof from the counter, Lab Bear is an illegal target: Swords does nothing, the Bear stays and you stay at 40 life.",
+    "rule": "122.1b, 702.11b, 608.2b"
+   },
+   {
+    "what": "The first proliferate adds one counter of each kind: three +1/+1 and two hexproof. Lab Elf, now without counters, cannot be chosen.",
+    "rule": "701.34a"
+   },
+   {
+    "what": "The fetched Forest enters tapped and triggers the Sage again: Lab Bear ends with four +1/+1 and three hexproof counters, 6/6.",
+    "rule": "603.6a, 701.34a, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R3-039",
+  "status": "ok",
+  "setup": "Opp's turn, main phase 1. You: Havi, the All-Father and Toph, Earthbending Master on the battlefield; in the graveyard Galadriel, Light of Valinor, Marisi, Breaker of the Coil and The Queen of Dale. Opp: 4 Plains, Wrath of God in hand. Command zones empty.",
+  "play": [
+   "Opp casts Wrath of God; it resolves.",
+   "Put the trigger for Toph on the stack first, targeting The Queen of Dale, and the trigger for Havi on top, targeting Galadriel.",
+   "Resolve Havi's trigger, then Toph's.",
+   "Galadriel triggers when the Queen enters: choose the +1/+1 counter mode and resolve it."
+  ],
+  "expect": [
+   {
+    "what": "With only three historic cards in your graveyard Havi is not indestructible as Wrath resolves; both die together, and Toph arriving in the graveyard does not save him.",
+    "rule": "702.12b, 608.2h"
+   },
+   {
+    "what": "Havi sees his own death and Toph's: two separate triggers.",
+    "rule": "603.10a, 603.2c"
+   },
+   {
+    "what": "The trigger for Havi (mana value 6) may target Galadriel, Marisi, the Queen or Toph, who is already in the graveyard, but not Havi.",
+    "rule": "603.3d, 202.3"
+   },
+   {
+    "what": "The trigger for Toph (mana value 4) may target only The Queen of Dale (2): not Marisi (4), not Galadriel (5), not Toph.",
+    "rule": "603.3d, 202.3"
+   },
+   {
+    "what": "Galadriel and the Queen return tapped, one after the other, so Galadriel is there to trigger for the Queen: Galadriel 4/4, the Queen 3/2.",
+    "rule": "603.6a, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-040",
+  "status": "ok",
+  "setup": "You: Toph, the First Metalbender and Lotus Cobra on the battlefield, no lands; Slagwoods Bridge and Sol Ring in hand. Opp: 1 Mountain, Lightning Bolt in hand. Command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Play Slagwoods Bridge. Resolve Lotus Cobra's trigger choosing green.",
+   "Cast Sol Ring with that mana; it enters. Resolve what triggers, choosing green.",
+   "Go to your end step without attacking. Toph's trigger targets Slagwoods Bridge; resolve it.",
+   "Opp casts Lightning Bolt on Slagwoods Bridge; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Bridge enters tapped and triggers the Cobra once; that trigger uses the stack and is no mana ability, so Opp could respond.",
+    "rule": "603.6a, 605.1b"
+   },
+   {
+    "what": "Under Toph, Sol Ring enters as an artifact land, so the Cobra triggers for it too and you get another mana.",
+    "rule": "603.6a, 603.6b, 613.1d"
+   },
+   {
+    "what": "Casting Sol Ring is not a land play, and it keeps its own ability for two colorless mana; Toph gives it no other.",
+    "rule": "305.4, 205.1b"
+   },
+   {
+    "what": "At your end step both the Bridge and Sol Ring, being lands you control, are legal targets for Toph; Lotus Cobra is not.",
+    "rule": "603.3d, 701.66a"
+   },
+   {
+    "what": "The Bridge becomes a 2/2 creature with haste that is still an artifact and a land and still indestructible.",
+    "rule": "701.66a, 205.1b, 122.1a"
+   },
+   {
+    "what": "The Bolt marks 3 damage on it but it is not destroyed: it stays, with its two counters, and never leaves to come back.",
+    "rule": "702.12b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R3-041",
+  "status": "ok",
+  "setup": "You: Aura Shards, 1 Mountain and 2 Forests on the battlefield; Agitator Ant in hand. Opp: Lab Dragon (5/5), Lab Bear (2/2), Sol Ring, Lab Relic. Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Agitator Ant (3 lands). It enters; Aura Shards triggers targeting Sol Ring; on resolution say yes.",
+   "Go to your end step without attacking. The Ant's trigger resolves: you put the counters on Agitator Ant, Opp puts theirs on Lab Dragon.",
+   "Opp's turn: at the declaration of attackers Opp first tries to attack with nothing, then attacks you with Lab Dragon only. You do not block."
+  ],
+  "expect": [
+   {
+    "what": "Aura Shards triggers for the Ant; the target is chosen when it triggers and the yes or no is asked on resolution. Sol Ring is destroyed, Lab Relic stays.",
+    "rule": "603.3d, 608.2d"
+   },
+   {
+    "what": "At your end step each player chooses for their own creature, you first and Opp after knowing your choice; Opp may also decline.",
+    "rule": "101.4, 608.2e"
+   },
+   {
+    "what": "The Ant is 4/4 and Lab Dragon 7/7, and both are goaded by you; Lab Bear is not.",
+    "rule": "701.15a, 122.1a"
+   },
+   {
+    "what": "On Opp's turn not attacking with Lab Dragon is illegal; Lab Bear may stay home.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "With only two players, attacking you is legal and still required although you did the goading: 7 damage, you are at 33.",
+    "rule": "701.15b, 508.1d"
+   }
+  ]
+ },
+ {
+  "id": "R3-042",
+  "status": "ok",
+  "setup": "You: Henzie \"Toolbox\" Torre, Silverback Elder and 8 Swamps on the battlefield; only Archon of Cruelty in hand; library all Forests. Opp: Lab Dragon and Lab Bear on the battlefield; two Forests in hand. Both 40 life, command zones empty (you have never cast a commander). Your turn 3, main phase 1.",
+  "play": [
+   "Cast Archon of Cruelty for its blitz cost (8 Swamps). Silverback Elder triggers: choose the 4 life mode. Resolve it, then the Archon.",
+   "The Archon's enter trigger targets Opp: Opp sacrifices Lab Bear and discards a Forest.",
+   "Attack Opp with the Archon only. Its trigger targets Opp: Opp sacrifices Lab Dragon and discards the other Forest. Damage is dealt.",
+   "Go to your end step and resolve everything there."
+  ],
+  "expect": [
+   {
+    "what": "Blitz costs the full {6}{B}{B}, with no reduction as no commander was cast from the command zone; and it is still casting a creature spell, so the Elder triggers and you go to 44 before the Archon arrives.",
+    "rule": "702.152a, 118.9, 603.3"
+   },
+   {
+    "what": "The Archon triggers on entering and again on attacking, which blitz haste allows this turn.",
+    "rule": "702.152a, 702.10b, 508.3a"
+   },
+   {
+    "what": "Each time Opp, not you, picks the creature and the card; Opp loses 3, you draw a card and gain 3.",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "Opp has no creature left to block: 6 combat damage. Opp ends at 28 and you at 50.",
+    "rule": "120.3a"
+   },
+   {
+    "what": "At the end step you sacrifice the Archon, and it dying draws you a card from blitz: three Forests in your hand in all.",
+    "rule": "702.152a, 603.6c"
+   }
+  ]
+ },
+ {
+  "id": "R3-043",
+  "status": "ok",
+  "setup": "You: Ozai, the Phoenix King as commander in the command zone; The Irencrag (untapped), Enduring Courage, 7 Mountains and 4 Swamps on the battlefield. Opp: Lab Bear, untapped. Both 40 life. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Ozai from the command zone (4 Mountains + 2 Swamps). Both triggers resolve; say yes to The Irencrag's.",
+   "Equip Everflame to Ozai (3 Mountains).",
+   "Attack Opp with Ozai only. Resolve firebending. Then, still in the declare attackers step, tap the last 2 Swamps for mana and spend nothing.",
+   "In the declare blockers step Opp tries to block with Lab Bear. Deal damage. Move on to main phase 2 without spending mana."
+  ],
+  "expect": [
+   {
+    "what": "Ozai entering triggers both The Irencrag and Enduring Courage, in the order you like: Ozai gets +2/+0 (9/7) and haste.",
+    "rule": "603.3b, 603.6a"
+   },
+   {
+    "what": "The Irencrag becomes a legendary Equipment named Everflame, Heroes' Legacy: it has equip {3} and no longer has its mana ability or its trigger. Equipped, Ozai is 12/10.",
+    "rule": "205.1b, 613.1f, 613.4c, 702.6a"
+   },
+   {
+    "what": "Firebending adds four red. With the two black that makes six unspent mana, so Ozai has flying and indestructible.",
+    "rule": "702.189a, 106.4"
+   },
+   {
+    "what": "As the step ends the two black mana become red instead of being lost: six red in the declare blockers step.",
+    "rule": "500.5, 614.1a"
+   },
+   {
+    "what": "Lab Bear cannot block the flying Ozai; Opp goes to 28.",
+    "rule": "702.9b, 120.3a"
+   },
+   {
+    "what": "In main phase 2 you still have all six red mana, although firebending's own protection ended with combat.",
+    "rule": "500.5, 500.5a, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-044",
+  "status": "ok",
+  "setup": "You: Masked Vandal (1/3) and 5 Forests on the battlefield; Amanda Grayson, Logic's Link, Farseek and a Forest in hand; Irrigated Farmland in the library. Opp: nothing. Command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Amanda Grayson with exactly 3 Forests.",
+   "Cast Farseek with the other 2 Forests and find Irrigated Farmland. Amanda triggers: target Amanda.",
+   "Play the Forest from your hand. Amanda triggers: target Masked Vandal."
+  ],
+  "expect": [
+   {
+    "what": "Masked Vandal is every creature type, so it is a Vulcan: Amanda costs {2}{G}, three mana.",
+    "rule": "702.73a, 702.41a"
+   },
+   {
+    "what": "The Farmland has the types Plains and Island, so Farseek may find it though it is not basic.",
+    "rule": "305.6, 701.23a"
+   },
+   {
+    "what": "The Farmland enters tapped and triggers landfall although it was not played: Amanda becomes 4/5.",
+    "rule": "603.6a, 305.4, 122.1a"
+   },
+   {
+    "what": "The land put in by Farseek did not use your land play: the Forest can be played and triggers again; the Vandal becomes 3/5.",
+    "rule": "305.4, 603.6a"
+   },
+   {
+    "what": "Each trigger targets only a creature you control, chosen as it goes on the stack.",
+    "rule": "603.3d"
+   }
+  ]
+ },
+ {
+  "id": "R3-045",
+  "status": "ok",
+  "setup": "You: Savage Ventmaw and 1 Forest on the battlefield; Temple of Abandon and Surrak and Goreclaw in hand; library from the top: Lightning Bolt, then Forests. Opp: 1 Plains, Swords to Plowshares in hand. Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Attack Opp with Savage Ventmaw; resolve its trigger. Then, in the declare attackers step, tap the Forest for G and spend nothing.",
+   "In the declare blockers step Opp casts Swords to Plowshares on Savage Ventmaw.",
+   "Go on to main phase 2. Play Temple of Abandon; scry 1, putting Lightning Bolt on the bottom.",
+   "Cast Surrak and Goreclaw with the floating mana."
+  ],
+  "expect": [
+   {
+    "what": "The attack trigger gives RRRGGG; with the Forest you have seven mana in the declare attackers step.",
+    "rule": "508.1m, 106.4"
+   },
+   {
+    "what": "When that step ends the Forest's G is lost, while the six from Ventmaw stay: RRRGGG.",
+    "rule": "500.5, 106.4"
+   },
+   {
+    "what": "Swords exiles Ventmaw and you gain 4 (44); no combat damage, Opp stays at 40. The six mana are still there although Ventmaw has gone.",
+    "rule": "608.2h, 611.2a"
+   },
+   {
+    "what": "Temple of Abandon enters tapped and its scry trigger shows you Lightning Bolt; after the scry your top card is a Forest.",
+    "rule": "603.6a, 701.22a"
+   },
+   {
+    "what": "In main phase 2 the six floating mana pay all of Surrak and Goreclaw, leaving none; no land is tapped for it.",
+    "rule": "601.2h, 106.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-046",
+  "status": "ok",
+  "setup": "Three seats. You: Combat Celebrant (4/1) and Elturel Survivors (0/4) on the battlefield. Opp: 3 Forests, no creatures. Cara: 5 Forests, no creatures. All at 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Attack Opp with both creatures and exert Combat Celebrant as it attacks.",
+   "Put the Celebrant's trigger on the stack first and myriad on top. Resolve myriad (make the token for Cara), then the Celebrant's trigger.",
+   "No blocks; deal damage; finish that combat.",
+   "In the additional combat attack Cara with Elturel Survivors only; myriad makes a token attacking Opp. Deal damage and finish combat."
+  ],
+  "expect": [
+   {
+    "what": "Exerting is chosen while declaring attackers. Myriad makes one token, tapped and attacking Cara, and that token does not trigger myriad.",
+    "rule": "508.1g, 702.116a, 508.4, 508.3a"
+   },
+   {
+    "what": "The Celebrant's trigger untaps the Survivors and the token, not the Celebrant itself.",
+    "rule": "701.43d, 603.11"
+   },
+   {
+    "what": "Each copy counts the lands of the player it is attacking: the Survivors 3/4, the token 5/4. Opp takes 3 + 4 and is at 33; Cara is at 35.",
+    "rule": "702.116a, 613.4c"
+   },
+   {
+    "what": "The token is exiled at end of combat, and a new combat phase follows directly with no main phase between.",
+    "rule": "702.116a, 500.8"
+   },
+   {
+    "what": "In the second combat the Celebrant is still tapped and cannot attack, so it cannot be exerted again.",
+    "rule": "508.1a, 701.43d"
+   },
+   {
+    "what": "The second attack: Survivors 5 to Cara (30), a new token 3 to Opp (30); that token is exiled as well.",
+    "rule": "702.116a, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R3-047",
+  "status": "ok",
+  "setup": "You: Tannuk, Steadfast Second as commander in the command zone; 3 Mountains on the battlefield; Ugin's Labyrinth, The Irencrag, Kozilek, Butcher of Truth and Void Beckoner in hand. Opp: nothing. Your turn 3, main phase 1.",
+  "play": [
+   "Play Ugin's Labyrinth. Resolve its trigger, exiling Kozilek.",
+   "Tap the Labyrinth for mana and cast The Irencrag with it.",
+   "Tap The Irencrag for mana and the 3 Mountains, and cast Tannuk from the command zone.",
+   "The Irencrag triggers: say yes."
+  ],
+  "expect": [
+   {
+    "what": "Only Kozilek may be exiled: Void Beckoner costs 8 but is black, and The Irencrag is colorless but costs 2.",
+    "rule": "105.2c, 202.3, 608.2d"
+   },
+   {
+    "what": "With Kozilek exiled the Labyrinth taps for two colorless mana, enough for all of The Irencrag's cost.",
+    "rule": "607.2a, 106.4"
+   },
+   {
+    "what": "The Irencrag can be tapped for mana the turn it arrives, as it is no creature; {C} plus RRR pays {2}{R}{R} for Tannuk.",
+    "rule": "302.6, 107.4b"
+   },
+   {
+    "what": "Tannuk is a legendary creature, so The Irencrag triggers, and you are asked whether to change it.",
+    "rule": "603.6a, 608.2d"
+   },
+   {
+    "what": "It becomes Everflame, Heroes' Legacy, still tapped, an Equipment with equip {3} that has lost the mana ability and the trigger.",
+    "rule": "205.1b, 613.1f"
+   },
+   {
+    "what": "Kozilek stays in exile, tied to the Labyrinth, whose return ability cannot be used now because it needs the tap already spent.",
+    "rule": "607.2a, 602.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-048",
+  "status": "ok",
+  "setup": "Four seats. You: Lab Bear and 3 Swamps on the battlefield; only Victimize in hand; Kogla, the Titan Ape and Archon of Cruelty in the graveyard. Cara: Lab Dragon as only creature, one Forest in hand. Opp: Lab Elf. Dani: nothing. All at 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Victimize (3 Swamps) targeting Kogla and Archon of Cruelty. On resolution sacrifice Lab Bear.",
+   "Put Kogla's trigger on the stack first, targeting Lab Dragon; put the Archon's on top, targeting Cara.",
+   "Resolve the Archon's trigger, then Kogla's."
+  ],
+  "expect": [
+   {
+    "what": "The two targets are chosen on casting, when Lab Bear is still on the battlefield; the sacrifice is part of the resolution, not a cost.",
+    "rule": "601.2c, 608.2c"
+   },
+   {
+    "what": "Kogla and the Archon enter together, both tapped, and both enter triggers go on the stack in the order you choose.",
+    "rule": "603.3b, 603.6a"
+   },
+   {
+    "what": "The Archon's trigger makes Cara sacrifice Lab Dragon, discard the Forest and lose 3 (37); you draw a card and gain 3 (43).",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "Kogla's only target is gone, so its trigger does nothing: no fight, Kogla has no damage, and no other creature may be chosen instead.",
+    "rule": "608.2b, 701.14b"
+   },
+   {
+    "what": "Neither returned creature is sacrificed or exiled later; Lab Bear stays in your graveyard.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R3-049",
+  "status": "ok",
+  "setup": "You: 6 Mountains on the battlefield; Rain of Riches, Arcane Signet and Lightning Bolt in hand; library from the top: Mountain, Sylvan Library, Sol Ring, then Forests. Opp: nothing, 40 life. Command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Rain of Riches with 5 Mountains; resolve its enter trigger.",
+   "Cast Arcane Signet with the last Mountain and one Treasure. Resolve cascade and cast the card found.",
+   "Resolve that spell, then Arcane Signet.",
+   "Cast Lightning Bolt at Opp with red mana from the other Treasure."
+  ],
+  "expect": [
+   {
+    "what": "Rain of Riches makes two Treasures. Its own casting used no Treasure mana, so it does not count as the first such spell.",
+    "rule": "603.6a, 111.10a"
+   },
+   {
+    "what": "Arcane Signet has cascade: partial payment with one Treasure is enough, and cascade resolves before the Signet.",
+    "rule": "702.85a, 603.3"
+   },
+   {
+    "what": "Cascade passes the Mountain and Sylvan Library (mana value 2, not less than 2) and stops at Sol Ring (1), which you may cast free.",
+    "rule": "702.85a, 202.3"
+   },
+   {
+    "what": "Sol Ring resolves before Arcane Signet and does not cascade; the Mountain and Sylvan Library go to the bottom of your library.",
+    "rule": "608.2g, 702.85a"
+   },
+   {
+    "what": "Lightning Bolt is the second spell with Treasure mana this turn: no cascade, just 3 damage, Opp at 37.",
+    "rule": "702.85a, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R3-050",
+  "status": "ok",
+  "setup": "You: Yedora, Grave Gardener, Lightning Greaves (unattached) and 8 Forests on the battlefield; Proteus Machine and Bumi, Eclectic Earthbender in hand. Opp: 1 Mountain, Lightning Bolt in hand, no creatures. Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Proteus Machine face down (3 Forests). Leave it face down.",
+   "Opp casts Lightning Bolt on it. Yedora triggers: say yes.",
+   "Cast Bumi (5 Forests). His enter trigger targets the face-down Forest; resolve it.",
+   "Turn that permanent face up for its morph cost of {0}. Its trigger resolves: choose Elf.",
+   "Equip Lightning Greaves to Bumi ({0}). Attack Opp with Bumi and Proteus Machine, resolve Bumi's trigger, deal damage."
+  ],
+  "expect": [
+   {
+    "what": "The face-down 2/2 dies and Yedora returns it face down as a Forest land, not a creature, which can tap for G.",
+    "rule": "702.37a, 708.2, 603.6c"
+   },
+   {
+    "what": "Bumi's trigger may target it: it becomes a face-down Forest land creature, 0/0 with one +1/+1 counter, with haste.",
+    "rule": "701.66a, 708.2"
+   },
+   {
+    "what": "It can be turned face up for {0}, and its turned-up trigger works. It is then Proteus Machine, an Elf, no longer a Forest and no longer a Shapeshifter.",
+    "rule": "702.37e, 708.8, 205.1a"
+   },
+   {
+    "what": "Earthbending still applies to it face up: an artifact land creature with haste whose base size is 0/0, not 2/2, so it is 1/1 with its counter.",
+    "rule": "708.8, 701.66a, 613.4b, 613.4c"
+   },
+   {
+    "what": "It may attack this turn, as may Bumi with the Greaves. As a land creature it gets two more counters from Bumi: 3/3.",
+    "rule": "702.10b, 508.1m, 122.1a"
+   },
+   {
+    "what": "Opp takes 4 + 3 and is at 33.",
+    "rule": "120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R3-051",
+  "status": "ok",
+  "setup": "Start in your upkeep of turn 3. You: Sylvan Library and 8 Forests on the battlefield; only Lab Bear in hand; library from the top: Elvish Warmaster, Surrak and Goreclaw, Cultivate, then Forests. Opp: Lab Elf. Both 40 life, command zones empty.",
+  "play": [
+   "Go to the draw step: draw for the turn, then Sylvan Library's trigger resolves; say yes to drawing two.",
+   "Choose Surrak and Goreclaw and Cultivate: pay 4 life for Surrak and Goreclaw, put Cultivate back on top.",
+   "Main phase 1: cast Surrak and Goreclaw (6 Forests), then Elvish Warmaster (2 Forests). Resolve Surrak's trigger.",
+   "Attack Opp with Elvish Warmaster only. Opp blocks with Lab Elf; assign 1 to the Elf and the rest to Opp."
+  ],
+  "expect": [
+   {
+    "what": "The normal draw comes first, then the Library's two: you have drawn three cards.",
+    "rule": "504.1, 504.2, 603.2b"
+   },
+   {
+    "what": "You choose two of the three cards drawn this turn, the Warmaster included; Lab Bear, held from before, may not be chosen.",
+    "rule": "608.2d"
+   },
+   {
+    "what": "For each of the two you decide apart: you pay 4 once (36 life), and Cultivate is again the top card.",
+    "rule": "119.4, 608.2d"
+   },
+   {
+    "what": "Surrak triggers for the nontoken Warmaster: a +1/+1 counter (3/3) and haste. Surrak got neither from itself and could not attack.",
+    "rule": "603.6a, 302.6, 702.10b"
+   },
+   {
+    "what": "The Warmaster also has trample from Surrak: 2 go through, Opp is at 38, Lab Elf dies and the Warmaster survives.",
+    "rule": "702.19b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R3-052",
+  "status": "ok",
+  "setup": "Opp's turn, main phase 1. You: The Queen of Dale, Lab Dragon and Lab Relic on the battlefield; only Rampant Growth in hand; library all Forests. Opp: 7 Plains and Lab Bear; White Sun's Twilight in hand. Both 40 life, command zones empty.",
+  "play": [
+   "Opp casts White Sun's Twilight with X = 5 (7 Plains). The Queen of Dale triggers.",
+   "Resolve that trigger: draw a Forest, then discard Rampant Growth.",
+   "White Sun's Twilight resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Queen's trigger resolves before the sorcery; the draw comes first, then you choose the discard from both cards.",
+    "rule": "603.3, 701.70a"
+   },
+   {
+    "what": "You discarded a nonland card, so you have a 1/1 white Human Soldier token before Twilight resolves.",
+    "rule": "701.70a"
+   },
+   {
+    "what": "Opp gains 5 (45) and gets five 1/1 colorless Phyrexian Mite artifact creatures with toxic 1 that cannot block.",
+    "rule": "107.3a, 608.2c"
+   },
+   {
+    "what": "As X is 5, all creatures other than those Mites are destroyed: the Queen, the Human token, Lab Dragon and also Opp's own Lab Bear.",
+    "rule": "608.2c, 701.8a"
+   },
+   {
+    "what": "The five Mites survive, and so does your noncreature Lab Relic.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R3-053",
+  "status": "ok",
+  "setup": "Four seats. You: Avatar Kyoshi, Earthbender, Toph, Earthbending Master and 1 Mountain on the battlefield; Evolving Wilds and Sol Ring in hand; no experience counters. Opp: 1 Plains, Swords to Plowshares in hand, no creatures. Cara and Dani: nothing. All at 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Play Evolving Wilds, then tap and sacrifice it for a Forest. Cast Sol Ring with the Mountain.",
+   "Go to combat. Kyoshi's trigger targets the Mountain; resolve it.",
+   "Attack Cara with Kyoshi and Opp with the Mountain. Toph triggers, targeting the Mountain; resolve it.",
+   "In the declare blockers step Opp casts Swords to Plowshares on the Mountain. Resolve everything, then deal damage."
+  ],
+  "expect": [
+   {
+    "what": "Evolving Wilds and the fetched Forest each trigger Toph: you, the player, have two experience counters.",
+    "rule": "603.6a, 122.1"
+   },
+   {
+    "what": "Kyoshi's trigger makes the tapped Mountain an 8/8 land creature with haste and untaps it, so it can attack.",
+    "rule": "701.66a, 702.10b, 508.1a"
+   },
+   {
+    "what": "Toph triggers once for the whole attack although she does not attack; X is 2, so the Mountain has ten +1/+1 counters and is 10/10, base still 0/0.",
+    "rule": "508.3d, 608.2h, 701.66a"
+   },
+   {
+    "what": "Kyoshi has hexproof on your turn, so Opp could not aim Swords at her; on the Mountain it exiles it and you gain 10 (50).",
+    "rule": "702.11b, 608.2h"
+   },
+   {
+    "what": "Both earthbends left a return trigger; the Mountain comes back only once, under your control, tapped, a plain land with no counters and out of combat.",
+    "rule": "701.66a, 603.7c, 400.7, 506.4"
+   },
+   {
+    "what": "That return is one more landfall: three experience counters. Opp takes no damage (40), Cara takes 6 from Kyoshi (34).",
+    "rule": "603.6a, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R3-054",
+  "status": "ok",
+  "setup": "Three seats. You: Combat Celebrant and Crystalline Giant on the battlefield; the Giant starts with one counter each of flying, first strike, deathtouch, hexproof, lifelink, menace, reach, trample and +1/+1 (all of its list but vigilance). Opp: no creatures. Cara: Lab Dragon as only creature. All at 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Go to combat; resolve the Giant's trigger.",
+   "Attack Cara with the Giant and Opp with Combat Celebrant, exerting the Celebrant; resolve its trigger.",
+   "Cara tries to block the Giant with Lab Dragon. Deal damage.",
+   "In the additional combat resolve the Giant's trigger, attack Cara with the Giant only, no block, deal damage."
+  ],
+  "expect": [
+   {
+    "what": "The only kind missing is vigilance, so the Giant must get a vigilance counter, whatever the random result.",
+    "rule": "603.2b, 608.2c"
+   },
+   {
+    "what": "The counters work: the Giant is 4/4 and attacks without tapping.",
+    "rule": "122.1a, 122.1b, 702.20b"
+   },
+   {
+    "what": "Lab Dragon alone may not block it, flying or not, because of menace.",
+    "rule": "702.111b, 122.1b"
+   },
+   {
+    "what": "First combat: Cara to 36, you to 44 from lifelink, Opp to 36 from the Celebrant.",
+    "rule": "702.15b, 120.3a"
+   },
+   {
+    "what": "The extra combat phase has its own beginning, so the Giant triggers again; with all ten kinds it gets no counter and stays 4/4 with one of each.",
+    "rule": "500.8, 603.2b"
+   },
+   {
+    "what": "Second combat: Cara at 32 and you at 48.",
+    "rule": "702.15b, 120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R3-055",
+  "status": "ok",
+  "setup": "You: Kolodin, Triumph Caster, The Regalia and 7 Plains on the battlefield; Gloryheath Lynx and Salvation Engine in hand; Sol Ring in the graveyard; library from the top: Lab Bear, Mountain, Plains, then Forests. Opp: no creatures. Both 40 life, command zones empty. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Gloryheath Lynx (2 Plains); resolve Kolodin's trigger. Cast Salvation Engine (5 Plains); resolve Kolodin's trigger.",
+   "Crew The Regalia by tapping Kolodin.",
+   "Attack Opp with the Lynx, Salvation Engine and The Regalia.",
+   "Put the triggers on the stack with the Lynx's first, Salvation Engine's (target Sol Ring) next and The Regalia's on top. Resolve all three; the Lynx finds the Plains.",
+   "No blocks; deal damage."
+  ],
+  "expect": [
+   {
+    "what": "Kolodin saddles the Lynx and turns Salvation Engine into an artifact creature as they enter, with no saddle or crew cost, and both have haste.",
+    "rule": "603.6a, 702.171b, 702.10b"
+   },
+   {
+    "what": "Kolodin alone (power 2) can crew The Regalia, and goes on giving haste while tapped.",
+    "rule": "702.122a"
+   },
+   {
+    "what": "The Regalia is 6/6 thanks to Salvation Engine, which stays 6/10 itself; the Lynx, no artifact, stays 2/3.",
+    "rule": "613.4c, 301.7b"
+   },
+   {
+    "what": "The Regalia reveals Lab Bear and Mountain: the Mountain enters tapped, Lab Bear goes to the bottom of the library.",
+    "rule": "508.3a, 608.2c"
+   },
+   {
+    "what": "Salvation Engine returns Sol Ring to the battlefield; and as the Lynx was saddled when it attacked, you find a Plains and put it in your hand.",
+    "rule": "508.3a, 702.171b, 701.23a"
+   },
+   {
+    "what": "Damage is 2 + 6 + 6: Opp at 26; only the Lynx has lifelink, so you are at 42.",
+    "rule": "120.3a, 702.15b"
+   }
+  ]
+ }
+]

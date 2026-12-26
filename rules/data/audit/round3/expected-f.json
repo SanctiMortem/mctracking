@@ -1,0 +1,933 @@
+[
+ {
+  "id": "R3-139",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: The Gitrog Monster, Lightning Greaves (unattached), 6 Forests, Evolving Wilds (untapped) on the battlefield; Lumra, Bellow of the Woods in hand; no land in your graveyard. Your library from the top: Forest, Swamp, Lab Bear, Forest, Lab Elf, Lab Relic, then Forests. Opp: Lab Dragon.",
+  "play": [
+   "Cast Lumra with the 6 Forests; let it and its enter trigger resolve (keep Evolving Wilds untouched).",
+   "Let the Gitrog draw trigger resolve.",
+   "Equip Lightning Greaves (cost 0) to Lumra.",
+   "Attack Opp with Lumra and Gitrog.",
+   "Opp blocks Lumra with Lab Dragon; Gitrog is unblocked.",
+   "In the declare blockers step activate Evolving Wilds (tap, sacrifice). Resolve everything on the stack; fetch a basic Forest.",
+   "Combat damage; go to main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "Lumra's trigger mills Forest, Swamp, Lab Bear, Forest and, in the same resolution, returns the three lands tapped; only Lab Bear stays in the graveyard. You then control 10 lands and Lumra is 10/10.",
+    "rule": "701.17a, 608.2c, 613.4a"
+   },
+   {
+    "what": "Three lands hit the graveyard at once, so Gitrog triggers exactly once, and still triggers although the lands are already back on the battlefield. It goes on the stack only after Lumra's trigger has finished. You draw one card (Lab Elf).",
+    "rule": "603.2c, 603.3"
+   },
+   {
+    "what": "Lumra can attack the turn she was cast because of the Greaves, and stays untapped (vigilance); Gitrog taps.",
+    "rule": "702.10b, 702.20b"
+   },
+   {
+    "what": "Sacrificing Evolving Wilds as a cost at once makes Lumra 9/9 and triggers Gitrog; that trigger is above the Wilds ability, so you draw (Lab Relic) before you search. After the Forest enters tapped Lumra is 10/10 again.",
+    "rule": "602.2b, 603.3, 613.4a"
+   },
+   {
+    "what": "Lumra deals 10 to Lab Dragon, which dies, and survives with 5 damage; no damage tramples over from her. Gitrog deals 6: Opp is at 34.",
+    "rule": "510.1b, 510.1c, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R3-140",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Skullbriar, the Walking Grave in the command zone (your commander, never cast yet), Vorinclex, Monstrous Raider and 3 Forests, 3 Swamps on the battlefield. Opp: Lab Bear, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "Cast Skullbriar from the command zone for {B}{G} (Swamp + Forest).",
+   "Attack Opp with Skullbriar and Vorinclex.",
+   "Opp blocks Vorinclex with Lab Bear. You assign 2 damage to the Bear and 4 to Opp.",
+   "Resolve Skullbriar's trigger.",
+   "In the end of combat step Opp casts Path to Exile on Skullbriar. You decline the search. You choose to put Skullbriar into the command zone.",
+   "Main phase 2: cast Skullbriar again with the other 4 lands."
+  ],
+  "expect": [
+   {
+    "what": "Skullbriar (haste) deals 1 and Vorinclex tramples over for 4: Opp is at 35; Skullbriar has dealt 1 commander damage; Lab Bear dies.",
+    "rule": "702.10b, 702.19b, 903.10a"
+   },
+   {
+    "what": "The trigger puts two +1/+1 counters on Skullbriar instead of one, because you control Vorinclex: 3/3.",
+    "rule": "614.1a, 616.1, 122.1a"
+   },
+   {
+    "what": "Skullbriar goes to exile and you, its owner, are asked whether to put it into the command zone. In both zones it keeps its two +1/+1 counters (a 3/3 card in the command zone).",
+    "rule": "903.9a, 122.1a, card text (counters stay)"
+   },
+   {
+    "what": "The second cast costs {2}{B}{G}, exactly one commander tax for the one earlier cast.",
+    "rule": "903.8"
+   },
+   {
+    "what": "It enters with exactly two +1/+1 counters, 3/3, not four: the counters are kept, not put on it, so Vorinclex doesn't double them.",
+    "rule": "122.6, card ruling"
+   }
+  ]
+ },
+ {
+  "id": "R3-141",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Lab Dragon, Lab Bear, 2 Mountains, Untimely Malfunction in hand. Opp: Lab Dragon, Lab Bear, Lab Elf, 1 Mountain, Bolt Bend in hand.",
+  "play": [
+   "Attack Opp with Lab Dragon and Lab Bear.",
+   "In the declare attackers step cast Untimely Malfunction with the third mode (can't block), targets: Opp's Lab Dragon and Opp's Lab Bear.",
+   "With it on the stack Opp tries to cast Bolt Bend on it.",
+   "Let Untimely Malfunction resolve.",
+   "Opp tries to block with Lab Dragon, then with Lab Bear; then blocks your Lab Bear with Lab Elf.",
+   "Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "You choose exactly one mode while casting, and then one or two creature targets; both of Opp's creatures are accepted. The cost is {1}{R}.",
+    "rule": "700.2a, 601.2c"
+   },
+   {
+    "what": "Opp can't target Untimely Malfunction with Bolt Bend: it was given two targets, and Bolt Bend needs a spell or ability with a single target. Bolt Bend stays in hand, unpaid.",
+    "rule": "115.9a, 601.2c"
+   },
+   {
+    "what": "Neither Opp's Lab Dragon nor Opp's Lab Bear may be declared as a blocker this turn.",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Lab Elf was not a target and may block your Lab Bear.",
+    "rule": "509.1a"
+   },
+   {
+    "what": "Your Lab Dragon is unblocked and deals 5: Opp is at 35. Lab Elf dies; your Lab Bear survives with 1 damage.",
+    "rule": "510.1b, 510.1c, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R3-142",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Lightning Greaves (unattached), 5 Mountains, Moltensteel Dragon in hand. Opp: Lab Bear, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "Cast Moltensteel Dragon: 4 Mountains for {4}, 2 life for each of the two Phyrexian red symbols. It resolves.",
+   "Equip Lightning Greaves ({0}) to the Dragon.",
+   "Attack Opp with the Dragon.",
+   "In the declare attackers step Opp tries to cast Path to Exile on the Dragon.",
+   "No block is possible. In the declare blockers step activate the Dragon's pump three times: once with {R} from the fifth Mountain, twice with 2 life each. Resolve them.",
+   "Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The spell can be cast with only 4 mana: each Phyrexian symbol is offered as {R} or 2 life. After casting you are at 36.",
+    "rule": "107.4f, 601.2b, 119.4"
+   },
+   {
+    "what": "With the Greaves the Dragon has haste and may attack the turn it came.",
+    "rule": "702.10b, 302.6"
+   },
+   {
+    "what": "Path to Exile can't target the Dragon (shroud); the only legal target is Opp's own Lab Bear.",
+    "rule": "702.18a, 601.2c"
+   },
+   {
+    "what": "The pump doesn't target, so shroud doesn't stop it. Each activation chooses its own payment: after three you are at 32 and the Dragon is 7/4.",
+    "rule": "702.18a, 107.4f, 602.2b"
+   },
+   {
+    "what": "Lab Bear can't block a flier; 7 damage: Opp is at 33.",
+    "rule": "702.9b, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R3-143",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Vorinclex, Monstrous Raider, Toski, Bearer of Secrets, Fynn, the Fangbearer on the battlefield. Opp: Lab Bear, Lab Dragon, no poison counters.",
+  "play": [
+   "Try to attack with only Vorinclex and Fynn, leaving Toski home.",
+   "Then attack Opp with Vorinclex, Toski and Fynn.",
+   "Opp blocks Vorinclex with Lab Bear and Toski with Lab Dragon.",
+   "Vorinclex assigns 2 to Lab Bear and 4 to Opp. Combat damage, then resolve all triggers."
+  ],
+  "expect": [
+   {
+    "what": "An attack that leaves an untapped, able Toski at home is illegal; Toski has to be among the attackers.",
+    "rule": "508.1d"
+   },
+   {
+    "what": "Opp takes 4 from Vorinclex and 1 from Fynn: 35 life. Lab Bear dies.",
+    "rule": "702.19b, 510.2"
+   },
+   {
+    "what": "Toski takes 5 from Lab Dragon and stays on the battlefield (indestructible).",
+    "rule": "702.12b"
+   },
+   {
+    "what": "Toski's ability triggers once for each of your creatures that dealt combat damage to Opp: Vorinclex and Fynn, so you draw exactly 2 cards. Toski itself, blocked, gives none.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Fynn's trigger happens once (only Fynn has deathtouch) and gives Opp 4 poison counters, not 2, since you put them and control Vorinclex.",
+    "rule": "614.1a, 616.1"
+   }
+  ]
+ },
+ {
+  "id": "R3-144",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Nylea, Keen-Eyed, Vorinclex, Monstrous Raider, Lumra, Bellow of the Woods, 3 Forests on the battlefield (devotion to green 1+2+2 = 5); Nightpack Ambusher in hand. Opp: no creatures, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "Attack Opp with Nylea and Vorinclex (Lumra stays home). No blocks.",
+   "In the declare blockers step Opp casts Path to Exile on Vorinclex. You decline the search.",
+   "Still in that step, cast Nightpack Ambusher (flash). It resolves.",
+   "Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Nylea is a 5/6 creature with devotion exactly 5 and may attack.",
+    "rule": "700.5, 508.1a"
+   },
+   {
+    "what": "When Vorinclex is exiled your devotion is 3: at once Nylea is no creature and is removed from combat. She stays on the battlefield as a legendary enchantment.",
+    "rule": "700.5, 506.4"
+   },
+   {
+    "what": "Though not a creature, Nylea still makes the creature spell cheaper: Nightpack Ambusher costs {1}{G}{G}, paid with your 3 Forests.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "With the Ambusher devotion is 5 again and Nylea is a 5/6 creature again, but she isn't attacking any more.",
+    "rule": "700.5, 506.4, card ruling"
+   },
+   {
+    "what": "No combat damage is dealt: Opp stays at 40. Nylea remains tapped.",
+    "rule": "510.1, 110.5c"
+   }
+  ]
+ },
+ {
+  "id": "R3-145",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Cadira, Caller of the Small, Skullclamp (unattached), 4 Plains, Raise the Alarm in hand. Opp: Lab Bear.",
+  "play": [
+   "Cast Raise the Alarm (2 Plains): two Soldier tokens.",
+   "Equip Skullclamp to Cadira ({1}).",
+   "Attack Opp with Cadira alone.",
+   "Opp blocks with Lab Bear. Cadira assigns 2 to Lab Bear and 2 to Opp.",
+   "Combat damage; put your two triggers on the stack in either order and resolve them.",
+   "Main phase 2: equip Skullclamp to one of the Rabbits ({1}) and resolve what triggers."
+  ],
+  "expect": [
+   {
+    "what": "Cadira is 4/2 with Skullclamp; she tramples 2 damage over Lab Bear: Opp is at 38.",
+    "rule": "613.4c, 702.19b"
+   },
+   {
+    "what": "Cadira (toughness 2, 2 damage) and Lab Bear both die, at the same time.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Cadira's trigger still happens and resolves although she is dead: two tokens under your control, so two 1/1 white Rabbits.",
+    "rule": "603.3, 113.7a, 608.2h"
+   },
+   {
+    "what": "Skullclamp triggers on Cadira's death (you draw 2); you choose the order of the two triggers. Skullclamp stays on the battlefield unattached.",
+    "rule": "603.10a, 603.3b, 704.5n"
+   },
+   {
+    "what": "The equipped Rabbit becomes 2/0 and is put into the graveyard; Skullclamp triggers again, 2 more cards (4 in all). You end with two Soldiers and one Rabbit.",
+    "rule": "704.5f, 700.4, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R3-146",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Kaalia of the Vast on the battlefield (an ordinary permanent here, not in the command zone at the start); Ancient Copper Dragon and Toski, Bearer of Secrets in hand; no lands. Opp: Lab Bear, 1 Mountain, Lightning Bolt in hand.",
+  "play": [
+   "Attack Opp with Kaalia.",
+   "With Kaalia's trigger on the stack Opp casts Lightning Bolt on Kaalia; it resolves.",
+   "Kaalia's trigger resolves: you put Ancient Copper Dragon onto the battlefield.",
+   "Opp has no legal block. Combat damage.",
+   "Resolve the Dragon's trigger (the d20 shows 1)."
+  ],
+  "expect": [
+   {
+    "what": "Kaalia dies to the Bolt, but her trigger is still on the stack and resolves.",
+    "rule": "113.7a, 704.5g"
+   },
+   {
+    "what": "You may choose Ancient Copper Dragon from your hand; Toski (no Angel, Demon or Dragon) is not offered. No mana is paid.",
+    "rule": "608.2d"
+   },
+   {
+    "what": "The Dragon enters tapped and attacking Opp, even though it just came and has no haste.",
+    "rule": "508.4, 508.4c"
+   },
+   {
+    "what": "Lab Bear can't block it (flying). It deals 6: Opp is at 34; Kaalia deals nothing.",
+    "rule": "702.9b, 510.1b"
+   },
+   {
+    "what": "The Dragon's combat damage trigger works although it never was declared as an attacker: a d20 is rolled and with a 1 you get exactly one Treasure.",
+    "rule": "603.2, 706.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-147",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Ashcloud Phoenix (face up), Panoptic Projektor, 6 Mountains on the battlefield. Opp: Lab Dragon.",
+  "play": [
+   "Attack Opp with Ashcloud Phoenix.",
+   "Opp blocks with Lab Dragon. Combat damage.",
+   "Resolve the Phoenix's dies trigger.",
+   "Still in the combat damage step, with priority, turn the face-down Phoenix face up by paying its morph cost {4}{R}{R} with the 6 Mountains.",
+   "Resolve everything on the stack."
+  ],
+  "expect": [
+   {
+    "what": "The Phoenix dies and its dies trigger happens once; the Projektor adds nothing to it. Lab Dragon survives with 4 damage.",
+    "rule": "704.5g, 603.2d"
+   },
+   {
+    "what": "The Phoenix card returns face down under your control: a colorless 2/2 creature with no name and no abilities, untapped and not attacking.",
+    "rule": "708.2a, 708.3, 110.5b"
+   },
+   {
+    "what": "You may turn it face up right there in combat for {4}{R}{R}: a special action, it doesn't use the stack and nobody can respond to it, although this card was never cast face down.",
+    "rule": "116.2b, 708.7"
+   },
+   {
+    "what": "Its turned-face-up ability triggers twice because of the Projektor: two separate abilities on the stack.",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Each one deals 2 to each player, you included: you 36, Opp 36. Lab Dragon takes none of it. The Phoenix is a 4/1 flier again.",
+    "rule": "608.2c, 708.8"
+   }
+  ]
+ },
+ {
+  "id": "R3-148",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Goldlust Triad, Siren Stormtamer, 7 Mountains, 1 Island on the battlefield; Great Train Heist in hand. Opp (your only opponent): no creatures, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "Attack Opp with Goldlust Triad and Siren Stormtamer. Resolve myriad.",
+   "No blocks. In the declare blockers step cast Great Train Heist with all three modes, Opp as the target, paying with the 7 Mountains. It resolves.",
+   "Combat damage; resolve all triggers. Leave the Treasures alone.",
+   "Go on to the additional combat phase; attack Opp with both creatures again.",
+   "With myriad resolved or on the stack, Opp casts Path to Exile on Goldlust Triad. You answer with Siren Stormtamer's ability ({U} from the Island, sacrifice it), target Path to Exile.",
+   "No blocks; combat damage; resolve triggers."
+  ],
+  "expect": [
+   {
+    "what": "Myriad gives no token in either combat, since Opp is your only opponent.",
+    "rule": "702.116a"
+   },
+   {
+    "what": "Great Train Heist with all three modes costs {R} plus {2}{R}, {2} and {R}: 7 mana.",
+    "rule": "601.2f, 700.2d"
+   },
+   {
+    "what": "The attackers untap but stay in combat. With +1/+0 and first strike they deal 5 and 2 once, in the first combat damage step: Opp is at 33.",
+    "rule": "506.4b, 510.4"
+   },
+   {
+    "what": "After the first combat you have 3 Treasures: one untapped from the Triad's own trigger and two tapped from the Heist (one per creature).",
+    "rule": "603.2c, 603.7b"
+   },
+   {
+    "what": "The second combat phase follows directly, without a main phase between; both creatures may attack again.",
+    "rule": "500.8, 508.1a"
+   },
+   {
+    "what": "The Stormtamer's ability may target Path to Exile, as that targets a creature you control; Path is countered and the Triad stays. It deals 5: Opp is at 28, and you end with 5 Treasures (2 untapped, 3 tapped).",
+    "rule": "115.9b, 510.1b, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-149",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Llanowar Loamspeaker, Skullclamp (unattached), exactly two lands: Forest A and Forest B; Crop Rotation in hand. Your library from the top: Lab Bear, Lab Elf, Oran-Rief, the Vastwood, then Forests. Opp: nothing.",
+  "play": [
+   "Loamspeaker's second ability ({T}), target Forest A. It resolves.",
+   "Tap Forest B for {G} and equip Skullclamp to Forest A.",
+   "Cast Crop Rotation: tap Forest A for {G} to pay for it and sacrifice Forest A as the additional cost.",
+   "Resolve the stack; search for Oran-Rief, the Vastwood."
+  ],
+  "expect": [
+   {
+    "what": "Forest A is a 3/3 Elemental land creature and a legal target for equip; with Skullclamp it is 4/2.",
+    "rule": "702.6a, 613.4b, 613.4c"
+   },
+   {
+    "what": "The same Forest A can be tapped for mana and then sacrificed for the same spell.",
+    "rule": "601.2g, 601.2h, 605.3a"
+   },
+   {
+    "what": "Forest A was a creature, so it dies: Skullclamp triggers. The trigger goes on the stack above Crop Rotation, and you draw Lab Bear and Lab Elf before the search.",
+    "rule": "700.4, 603.10a, 603.3"
+   },
+   {
+    "what": "Crop Rotation then puts Oran-Rief onto the battlefield, tapped by its own text (Crop Rotation itself doesn't say tapped).",
+    "rule": "614.12, 603.6d"
+   },
+   {
+    "what": "At the end: lands Forest B and Oran-Rief, both tapped; Skullclamp on the battlefield, unattached; Forest A in the graveyard.",
+    "rule": "704.5n"
+   }
+  ]
+ },
+ {
+  "id": "R3-150",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. Four players. You: Solemn Simulacrum, Lab Relic, 9 Islands on the battlefield; Temporal Tribulation in hand. Cara: 1 Plains, Path to Exile in hand. Opp and Dani: nothing.",
+  "play": [
+   "You pass priority in main phase 1 with an empty stack; Cara casts Path to Exile on Solemn Simulacrum.",
+   "In response tap 3 Islands and cast Temporal Tribulation; targets: Solemn Simulacrum and one of the Islands just tapped. Resolve the stack.",
+   "Go to your end step without attacking. The delayed trigger resolves; Solemn's enter trigger: search, take an Island.",
+   "Still in your end step cast Temporal Tribulation from the graveyard with flashback (6 untapped Islands), targets: Solemn Simulacrum and Lab Relic. It resolves.",
+   "Opp takes the turn and does nothing. At Opp's end step resolve the delayed trigger, then Solemn's enter trigger: take an Island."
+  ],
+  "expect": [
+   {
+    "what": "Solemn and the Island are exiled; Path to Exile has no legal target and doesn't resolve, so nobody is offered its land search. Solemn's dies trigger doesn't happen.",
+    "rule": "608.2b, 700.4"
+   },
+   {
+    "what": "At the beginning of your end step both cards return at once under your control, the Island untapped, and Solemn's enter trigger fetches an Island tapped (you now have 10 lands).",
+    "rule": "603.7, 110.5b, 603.6a"
+   },
+   {
+    "what": "Flashback is offered from the graveyard at instant speed for {5}{U}; after resolving the card is exiled, not put into the graveyard.",
+    "rule": "702.34a"
+   },
+   {
+    "what": "The second delayed trigger, made during the end step, does nothing in this end step: Solemn and Lab Relic stay exiled through Opp's turn until Opp's end step begins.",
+    "rule": "513.2, 603.7a"
+   },
+   {
+    "what": "At Opp's end step both return under your control and Solemn triggers again: a second Island, 11 lands in all.",
+    "rule": "603.7, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R3-151",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Lazotep Quarry (untapped), 6 Mountains; Solemn Simulacrum and Satyr Wayfinder in the graveyard. Opp: 3 Plains, Generous Gift in hand.",
+  "play": [
+   "Activate Lazotep Quarry's last ability with X=4: first try Satyr Wayfinder as the target, then choose Solemn Simulacrum. Pay {6} with the Mountains, tap the Quarry and sacrifice the Quarry itself as the Desert.",
+   "It resolves; the token's enter trigger goes on the stack.",
+   "In response Opp casts Generous Gift on the token. It resolves.",
+   "Resolve your triggers: draw with the dies trigger; search for a basic Mountain with the enter trigger."
+  ],
+  "expect": [
+   {
+    "what": "With X=4 only a creature card with mana value 4 is a legal target: Satyr Wayfinder (2) is refused, Solemn is accepted. The mana to pay is 6.",
+    "rule": "601.2b, 601.2c, 202.3"
+   },
+   {
+    "what": "The Quarry is itself a Desert and may be the sacrificed one; the ability resolves anyway.",
+    "rule": "602.2b, 113.7a"
+   },
+   {
+    "what": "Solemn's card is exiled and you get a token named Solemn Simulacrum: a black 4/4 artifact creature whose only creature type is Zombie (no Golem), mana value 4, with Solemn's abilities.",
+    "rule": "707.2, 707.9b"
+   },
+   {
+    "what": "The token triggers on entering. After Generous Gift destroys it, its dies trigger goes above the enter trigger and you may draw a card first; the token then ceases to exist.",
+    "rule": "603.3, 603.10a, 111.7"
+   },
+   {
+    "what": "You, the token's controller, get the 3/3 green Elephant. The enter trigger still resolves: a basic land onto the battlefield tapped.",
+    "rule": "113.7a, 608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R3-152",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Imperious Perfect, Llanowar Loamspeaker, 1 Forest. Opp: 1 Mountain, 1 Plains, Lightning Bolt and Path to Exile in hand.",
+  "play": [
+   "Activate Imperious Perfect's token ability ({G} from the Forest, {T}).",
+   "In response Opp casts Lightning Bolt on Llanowar Loamspeaker; it resolves.",
+   "The token ability is still on the stack: Opp casts Path to Exile on Imperious Perfect; it resolves. You accept and fetch a Forest.",
+   "Resolve the token ability."
+  ],
+  "expect": [
+   {
+    "what": "Loamspeaker, an Elf, is 2/4 next to the Perfect and survives the Bolt with 3 damage. The Perfect doesn't pump itself: 2/2.",
+    "rule": "613.4c, 704.5g"
+   },
+   {
+    "what": "As soon as the Perfect is exiled Loamspeaker is 1/3 with 3 damage marked and is destroyed.",
+    "rule": "704.5g, 302.7"
+   },
+   {
+    "what": "You, controller of the exiled creature, choose whether to search; the Forest enters tapped.",
+    "rule": "608.2d"
+   },
+   {
+    "what": "The token ability resolves without its source: one 1/1 green Elf Warrior token, 1/1 on the battlefield, not 2/2.",
+    "rule": "113.7a, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R3-153",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Branching Evolution, Lab Relic, 3 Plains, Oran-Rief, the Vastwood (untapped); Generous Gift in hand; no creatures. Opp: 3 Plains, a Generous Gift in hand.",
+  "play": [
+   "Cast Generous Gift (3 Plains) on your own Lab Relic. It resolves.",
+   "Activate Oran-Rief's second ability ({T}: counters).",
+   "In response Opp casts Generous Gift on Branching Evolution. It resolves.",
+   "Resolve Oran-Rief's ability."
+  ],
+  "expect": [
+   {
+    "what": "Generous Gift may target any permanent, your own Relic too; you get a 3/3 green Elephant.",
+    "rule": "115.1a, 608.2c"
+   },
+   {
+    "what": "Opp's Gift destroys Branching Evolution and you, its controller, get the second Elephant, not Opp.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Oran-Rief's ability looks at the creatures on resolution: both Elephants are green and entered this turn, also the one that came after the activation.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Branching Evolution is gone by then, so nothing is doubled: each Elephant gets one +1/+1 counter and both are 4/4.",
+    "rule": "614.4, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-154",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Weaver of Harmony, Eidolon of Blossoms, 4 Plains, 4 Forests on the battlefield; Castle Ardenvale and Branching Evolution in hand; no land played yet. Opp: nothing.",
+  "play": [
+   "Play Castle Ardenvale.",
+   "Cast Branching Evolution with 3 Forests; it resolves; Eidolon of Blossoms triggers.",
+   "With that trigger on the stack activate Castle Ardenvale's token ability (4 Plains, {T}).",
+   "With both on the stack activate Weaver of Harmony ({G} from the last Forest, {T}): first try to target the Castle's ability, then target the Eidolon's trigger.",
+   "Resolve the stack."
+  ],
+  "expect": [
+   {
+    "what": "Castle Ardenvale enters untapped because you control a Plains, so its {T} ability can be used at once.",
+    "rule": "614.12, 602.5a"
+   },
+   {
+    "what": "The Castle's ability is no legal target for the Weaver: its source is a land, not an enchantment. The Eidolon's trigger is legal.",
+    "rule": "115.1c, 601.2c"
+   },
+   {
+    "what": "The copy of the trigger goes on top of the stack and resolves first: you draw. Then the Castle's ability, then the original trigger: a second card. Two cards in all.",
+    "rule": "707.10, 405.5"
+   },
+   {
+    "what": "The Human token is 1/1: it is no enchantment creature, so the Weaver doesn't pump it, while Eidolon of Blossoms is 3/3 and the Weaver itself stays 2/2.",
+    "rule": "613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R3-155",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Cybership, Fortune, Loyal Steed, Lab Dragon on the battlefield. Opp: no creatures, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "Crew Cybership by tapping Lab Dragon (power 5). It resolves.",
+   "Saddle Fortune by tapping Cybership (now a creature with power 8). It resolves.",
+   "Attack Opp with Fortune alone; resolve its attack trigger. No blocks; combat damage.",
+   "At end of combat the delayed trigger goes on the stack. In response Opp casts Path to Exile on Fortune; you decline the search.",
+   "Resolve the delayed trigger; choose Cybership."
+  ],
+  "expect": [
+   {
+    "what": "A crewed Cybership is an untapped creature you control, so it may be tapped for saddle 1.",
+    "rule": "702.122a, 702.171a, 702.171c"
+   },
+   {
+    "what": "Fortune deals 2: Opp is at 38. Its attack trigger exiles nothing yet; the exile waits for the end of combat step.",
+    "rule": "603.7a, 511.2"
+   },
+   {
+    "what": "Fortune's removal doesn't stop the delayed trigger. On resolution you may choose up to one creature that saddled Fortune this turn: only Cybership is offered. Lab Dragon only crewed.",
+    "rule": "113.7a, 608.2d, 702.171c"
+   },
+   {
+    "what": "Cybership is exiled and comes right back under your control as a new object: untapped, no longer crewed, so an artifact and not a creature.",
+    "rule": "400.7, 110.5b"
+   },
+   {
+    "what": "Fortune, exiled by Path and not by this ability, stays in exile and doesn't scry.",
+    "rule": "603.7c, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R3-156",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: 4 Forests; Satyr Wayfinder and U.S.S. Defiant, Mirror Migrant in hand. Your library from the top: Lab Dragon, Forest, Lab Bear, Lab Relic, then Forests. Opp: 1 Mountain, Lightning Bolt in hand.",
+  "play": [
+   "Cast Satyr Wayfinder (2 Forests). It resolves and its enter trigger goes on the stack.",
+   "In response Opp casts Lightning Bolt on Satyr Wayfinder.",
+   "In response cast U.S.S. Defiant (flash, 2 Forests). It resolves; its enter trigger targets Satyr Wayfinder and resolves.",
+   "Resolve Lightning Bolt, then the Wayfinder's trigger: put the Forest into your hand.",
+   "End the turn without anything else; Opp's turn passes; your next untap step and upkeep."
+  ],
+  "expect": [
+   {
+    "what": "Defiant may be cast with other things on the stack; its trigger phases out both Defiant and Satyr Wayfinder. Neither dies or leaves the battlefield.",
+    "rule": "702.8a, 702.26b, 702.26d"
+   },
+   {
+    "what": "Lightning Bolt's only target is phased out and so illegal: the Bolt doesn't resolve and goes to Opp's graveyard.",
+    "rule": "702.26b, 608.2b"
+   },
+   {
+    "what": "The Wayfinder's trigger still resolves although its source is phased out: four cards revealed, the Forest to your hand, Lab Dragon, Lab Bear and Lab Relic to the graveyard.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "Both stay phased out through Opp's turn and phase in during your next untap step. No enter ability triggers again.",
+    "rule": "702.26a, 702.26d"
+   },
+   {
+    "what": "Defiant has no charge counters and is an artifact, not a creature.",
+    "rule": "722.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-157",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: 5 Plains, 4 Forests; Staff of the Storyteller, Aura Mutation, Grand Crescendo in hand. Opp: Branching Evolution, 1 Mountain, Lightning Bolt in hand.",
+  "play": [
+   "Cast Staff of the Storyteller (Plains + Forest). Resolve it and its triggers.",
+   "Cast Aura Mutation (Forest + Plains) on Opp's Branching Evolution and keep priority.",
+   "Cast Grand Crescendo with X=2 (2 Plains for {W}{W}, 2 Forests for X). Resolve it and the Staff's trigger, then Aura Mutation and the Staff's trigger.",
+   "Opp casts Lightning Bolt on a Citizen token; it resolves.",
+   "Activate the Staff ({W} from the last Plains, {T}, remove a story counter)."
+  ],
+  "expect": [
+   {
+    "what": "The Spirit made by the Staff's own enter trigger already counts: the Staff gets its first story counter.",
+    "rule": "603.2, 603.6a"
+   },
+   {
+    "what": "Grand Crescendo resolves before Aura Mutation: two Citizens, one story counter for both together (2 now); the Spirit and the Citizens gain indestructible.",
+    "rule": "405.5, 603.2c, 611.2c"
+   },
+   {
+    "what": "Aura Mutation destroys Branching Evolution and makes 3 Saprolings (its mana value is 3), for one story counter: 3 now. The Saprolings, made later, don't have indestructible.",
+    "rule": "202.3, 608.2h, 603.2c, 611.2c"
+   },
+   {
+    "what": "The Citizen takes 3 damage and stays on the battlefield.",
+    "rule": "702.12b"
+   },
+   {
+    "what": "The Staff can use its {T} ability the turn it came (it is no creature): you draw a card; 2 story counters remain. You control 6 creature tokens.",
+    "rule": "302.6, 602.5a"
+   }
+  ]
+ },
+ {
+  "id": "R3-158",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Llanowar Loamspeaker, Forest A and three other Forests on the battlefield; Earthbending Student in hand. Opp: no creatures, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "Cast Earthbending Student with the three other Forests. Its enter trigger targets Forest A; resolve it.",
+   "Activate Loamspeaker's second ability ({T}), target Forest A; resolve it.",
+   "Attack Opp with Forest A alone.",
+   "In the declare attackers step Opp casts Path to Exile on Forest A. You accept the search and take a Forest.",
+   "Resolve what triggers; finish combat."
+  ],
+  "expect": [
+   {
+    "what": "After earthbend Forest A is a land and a creature with base 0/0 and two +1/+1 counters: 2/2 with haste.",
+    "rule": "701.66a, 613.4b, 613.4c"
+   },
+   {
+    "what": "Loamspeaker's later effect sets the base to 3/3 and the counters stay on top: Forest A is 5/5 until end of turn.",
+    "rule": "613.4b, 613.4c, 613.7"
+   },
+   {
+    "what": "Forest A attacks without tapping, since the Student gives your land creatures vigilance.",
+    "rule": "702.20b"
+   },
+   {
+    "what": "Path exiles Forest A; you search, as its controller, and the Forest enters tapped. The earthbend trigger, which counts exile too, resolves only after that.",
+    "rule": "701.66a, 603.7, 603.3"
+   },
+   {
+    "what": "Forest A returns tapped under your control as a plain Forest: no creature, no counters, not attacking. You have 5 lands and Opp stays at 40.",
+    "rule": "701.66a, 400.7, 122.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-159",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. Four players. You: Oran-Rief, the Vastwood (untapped), 3 Forests, Lab Elf on the battlefield; Imperious Perfect in hand. Opp: 1 Plains, Path to Exile in hand. Cara: 3 Plains, Generous Gift in hand. Dani: Lab Relic.",
+  "play": [
+   "Cast Imperious Perfect with the 3 Forests; it resolves.",
+   "You pass priority once; Cara casts Generous Gift on Dani's Lab Relic; it resolves.",
+   "Activate Oran-Rief's second ability ({T}: counters).",
+   "In response Opp casts Path to Exile on Imperious Perfect; you accept and fetch a Forest.",
+   "Resolve Oran-Rief's ability."
+  ],
+  "expect": [
+   {
+    "what": "Dani, controller of the Relic, gets the 3/3 green Elephant, not Cara.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Path exiles the Perfect with Oran-Rief's ability still on the stack; you may search and get a Forest tapped. Lab Elf goes from 2/2 back to 1/1.",
+    "rule": "405.5, 613.4c"
+   },
+   {
+    "what": "On resolution Oran-Rief's ability counts green creatures that entered this turn under any player: Dani's Elephant gets a +1/+1 counter and is 4/4.",
+    "rule": "608.2h, card ruling"
+   },
+   {
+    "what": "Lab Elf is green but didn't enter this turn: no counter. The Perfect, in exile, gets none.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The ability targets nothing: nobody is asked to choose a creature.",
+    "rule": "115.1c"
+   }
+  ]
+ },
+ {
+  "id": "R3-160",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. Four players. You: Henzie \"Toolbox\" Torre in the command zone (your commander); Solemn Simulacrum, Incinerator of the Guilty, 1 Swamp, 1 Mountain, 1 Forest on the battlefield; Deadly Rollick in hand; empty graveyard. Opp: Lab Dragon, Lab Bear, The Gitrog Monster. Cara: Lab Dragon. Dani: Lab Bear.",
+  "play": [
+   "Cast Henzie from the command zone with the three lands.",
+   "Attack: Incinerator of the Guilty to Opp, Solemn Simulacrum to Cara.",
+   "In the declare attackers step cast Deadly Rollick without paying its mana cost, target Opp's Lab Dragon. It resolves.",
+   "Cara blocks Solemn with Lab Dragon. Opp can't block. Combat damage.",
+   "Order your triggers: Solemn's dies trigger first (bottom), the Incinerator's trigger on top.",
+   "Incinerator's trigger: collect evidence 8 by exiling Solemn Simulacrum and Deadly Rollick. Resolve the damage trigger, then Solemn's trigger (draw)."
+  ],
+  "expect": [
+   {
+    "what": "Deadly Rollick may be cast for no mana because you control a commander (all your lands are tapped). Its mana value stays 4.",
+    "rule": "118.9, 118.9c"
+   },
+   {
+    "what": "Lab Bear and Gitrog can't block the flying Incinerator: Opp takes 6 and is at 34. Solemn dies to Cara's Lab Dragon before any trigger goes on the stack.",
+    "rule": "702.9b, 704.3"
+   },
+   {
+    "what": "Solemn and Rollick together have mana value 8, so X can be at most 8; more than 8 is not possible.",
+    "rule": "701.59a, 701.59b"
+   },
+   {
+    "what": "The damage is a second trigger that goes on the stack after the evidence is collected; players may respond to it. It doesn't target.",
+    "rule": "603.12"
+   },
+   {
+    "what": "The Incinerator deals 8 to each of Opp's creatures: Lab Bear and Gitrog die. Creatures of Cara and Dani take none of it (Cara's Lab Dragon only has Solemn's 2).",
+    "rule": "608.2c, 704.5g"
+   },
+   {
+    "what": "Solemn's trigger still lets you draw a card although the Solemn card is now in exile.",
+    "rule": "113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R3-161",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. Three players. You: Lab Dragon, 6 Forests on the battlefield; Springbloom Druid and Entish Restoration in hand; enough basic Forests in the library. Cara: 1 Plains, Path to Exile in hand. Opp: nothing.",
+  "play": [
+   "Cast Springbloom Druid (3 Forests); it resolves and its enter trigger goes on the stack.",
+   "In response cast Entish Restoration with the other 3 Forests.",
+   "In response Cara casts Path to Exile on Lab Dragon. It resolves; you accept and fetch a Forest.",
+   "Entish Restoration resolves: sacrifice one of the tapped Forests and take as many basic lands as allowed.",
+   "The Druid's trigger resolves: sacrifice a tapped Forest, take two basic lands."
+  ],
+  "expect": [
+   {
+    "what": "Entish Restoration costs only its mana; the land is sacrificed during resolution, so nothing is sacrificed while Cara can respond.",
+    "rule": "601.2f, 608.2c"
+   },
+   {
+    "what": "Power 4 or greater is checked on resolution: Lab Dragon is gone, so you may take up to two basic lands, not three.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Tapped lands may be sacrificed; you choose which. The sacrifice for Entish Restoration is mandatory, the one for the Druid is optional.",
+    "rule": "701.21a, 608.2d"
+   },
+   {
+    "what": "The Druid's trigger resolves after Entish Restoration and gives two more basics for one sacrificed land.",
+    "rule": "405.5, 608.2c"
+   },
+   {
+    "what": "At the end you control 9 lands, all tapped (6 +1 -1 +2 -1 +2), and two Forests are in your graveyard.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R3-162",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each, two players. You: Galadriel, Light of Valinor in the command zone (your commander); Lab Bear, 11 Plains, 1 Forest, 1 Island on the battlefield; Akroma's Will and Galadriel's Dismissal in hand. Opp: Lab Dragon, 2 Plains, 1 Island, Reflector Mage in hand.",
+  "play": [
+   "Cast Galadriel (Forest, Island, 3 Plains), then end the turn without attacking.",
+   "Opp's turn 4, main phase 1: Opp casts Reflector Mage; its enter trigger targets Galadriel.",
+   "In response cast Akroma's Will (4 Plains) with both modes; it resolves. Then resolve the Mage's trigger.",
+   "Still in Opp's main phase, with the stack empty and Opp passing priority, cast Galadriel's Dismissal: first try it without kicker on your own Lab Bear; then cast it kicked ({W} plus {2}{W}, 4 Plains) with Opp as the target. It resolves.",
+   "Opp goes to combat, then ends the turn. You take turn 5 and do nothing. Opp's turn 6: untap step and upkeep."
+  ],
+  "expect": [
+   {
+    "what": "You may choose both modes of Akroma's Will, as you control your commander while casting it.",
+    "rule": "700.2a, 700.2d"
+   },
+   {
+    "what": "Galadriel now has protection from white and from blue: the trigger of the white-blue Reflector Mage has no legal target and doesn't resolve. She stays on the battlefield.",
+    "rule": "702.16b, 702.16h, 608.2b"
+   },
+   {
+    "what": "The unkicked, white Dismissal can't target your own Lab Bear, which has protection from white.",
+    "rule": "702.16b"
+   },
+   {
+    "what": "Kicked, it costs 4 mana in all and targets a player, not a creature. Reflector Mage and Lab Dragon phase out; your creatures don't.",
+    "rule": "601.2c, 702.33d, 702.26b"
+   },
+   {
+    "what": "Opp has no creature to attack with in turn 4.",
+    "rule": "702.26b, 508.1a"
+   },
+   {
+    "what": "Both of Opp's creatures phase in during Opp's untap step of turn 6, and Reflector Mage's enter ability doesn't trigger.",
+    "rule": "702.26a, 702.26d"
+   }
+  ]
+ },
+ {
+  "id": "R3-163",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Goldspan Dragon, Roxanne, Starfall Savant on the battlefield, no lands, no other tokens; Bolt Bend and Untimely Malfunction in hand. Opp: Lab Dragon, Lab Relic, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "You pass priority in main phase 1 with an empty stack; Opp casts Path to Exile on Goldspan Dragon.",
+   "Goldspan Dragon's trigger resolves first.",
+   "Cast Bolt Bend on Path to Exile, paying with the Treasure (tap and sacrifice it, choose red).",
+   "Keep priority and cast Untimely Malfunction with the red mana left over, first mode (destroy an artifact), target Opp's Lab Relic.",
+   "Resolve the stack; as Bolt Bend resolves choose Opp's Lab Dragon as the new target of Path to Exile. Opp declines the search."
+  ],
+  "expect": [
+   {
+    "what": "Goldspan Dragon triggers on being targeted by the spell and you have the Treasure before Path to Exile resolves.",
+    "rule": "603.3, 405.5"
+   },
+   {
+    "what": "Bolt Bend costs only {R}, as you control a creature with power 4 or greater.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "The Treasure gives {R}{R} because of Goldspan Dragon, and Roxanne adds one more {R}, at once and without using the stack: three red mana.",
+    "rule": "605.1b, 106.12a"
+   },
+   {
+    "what": "The two red mana left after Bolt Bend stay in the pool and pay for Untimely Malfunction; Lab Relic is destroyed.",
+    "rule": "106.4, 701.8a"
+   },
+   {
+    "what": "Bolt Bend targets the spell, not the Dragon, so there is no second Treasure. Path to Exile now exiles Opp's Lab Dragon; Goldspan Dragon stays.",
+    "rule": "115.7a, 603.2"
+   },
+   {
+    "what": "Opp, controller of the exiled creature, is the one offered the land search.",
+    "rule": "608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R3-164",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. You: Arcades, the Strategist in the command zone (your commander); Wall of Omens, Lab Dragon, Access Tunnel, 3 Forests, 2 Plains, 2 Islands on the battlefield. Opp: Lab Bear, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "Cast Arcades from the command zone ({1}{G}{W}{U}: Forest, Forest, Plains, Island).",
+   "Activate Access Tunnel's second ability with the other 3 lands and {T}: first try Lab Dragon, then target Wall of Omens. It resolves.",
+   "Attack Opp with Wall of Omens alone.",
+   "Opp tries to block it with Lab Bear.",
+   "In the declare blockers step Opp casts Path to Exile on Arcades; you decline the search and put Arcades into the command zone.",
+   "Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Lab Dragon (power 5) is no legal target. Wall of Omens is: its power is 0, although with Arcades it would assign 4 damage.",
+    "rule": "601.2c, 510.1a, card ruling"
+   },
+   {
+    "what": "With Arcades on the battlefield the Wall may attack in spite of defender.",
+    "rule": "508.1c, 702.3b"
+   },
+   {
+    "what": "Lab Bear can't block the Wall.",
+    "rule": "509.1b"
+   },
+   {
+    "what": "After Arcades is exiled the Wall remains an attacking, unblocked creature. You are asked whether Arcades goes to the command zone.",
+    "rule": "506.4a, 903.9a"
+   },
+   {
+    "what": "The Wall now assigns damage equal to its power, 0, so it deals none: Opp stays at 40.",
+    "rule": "510.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-165",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, 40 life each. Three players. You: Raph & Mikey, Troublemakers, 2 Forests, 1 Mountain, 1 Plains on the battlefield; Heroic Intervention and Boros Charm in hand. Your library from the top: Lab Relic, Forest, Lab Dragon, then Forests. Opp: Lab Dragon, 1 Plains, Path to Exile in hand. Cara: no creatures, 1 Plains, Path to Exile in hand.",
+  "play": [
+   "Attack Opp with Raph & Mikey.",
+   "With their trigger on the stack cast Heroic Intervention (2 Forests); it resolves.",
+   "Resolve the trigger: Lab Dragon is put onto the battlefield; choose Cara as the player it attacks.",
+   "Opp tries to cast Path to Exile on Raph & Mikey. Then Cara casts Path to Exile on your Lab Dragon; it resolves; you decline the search.",
+   "Opp blocks Raph & Mikey with Opp's Lab Dragon.",
+   "In the declare blockers step cast Boros Charm (Mountain, Plains), third mode, target Raph & Mikey.",
+   "Combat damage: in the first step assign 5 to Lab Dragon and 2 to Opp; then the second step."
+  ],
+  "expect": [
+   {
+    "what": "You reveal Lab Relic, Forest and Lab Dragon and stop there; the Dragon enters tapped and attacking, and you choose whom it attacks, Cara too. The other two go to the bottom.",
+    "rule": "508.4, 608.2c"
+   },
+   {
+    "what": "Opp can't target Raph & Mikey (hexproof).",
+    "rule": "702.11b"
+   },
+   {
+    "what": "Your Lab Dragon entered after Heroic Intervention resolved and has neither hexproof nor indestructible: Cara's Path is legal and exiles it. Cara stays at 40.",
+    "rule": "611.2c, 702.11b"
+   },
+   {
+    "what": "Hexproof doesn't stop your own Boros Charm; Raph & Mikey gain double strike.",
+    "rule": "702.11b, 702.4b"
+   },
+   {
+    "what": "In the first damage step Lab Dragon dies without having dealt damage, and 2 tramples over (Opp 38).",
+    "rule": "510.4, 702.19b, 704.5g"
+   },
+   {
+    "what": "In the second step no blocker is left, so all 7 go to Opp: 31.",
+    "rule": "702.19d, 510.4"
+   }
+  ]
+ }
+]

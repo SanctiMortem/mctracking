@@ -1,0 +1,128 @@
+[
+ {
+  "id": "R2-166",
+  "verdict": "right",
+  "words": "The log says 'Cast Caller of the Claw' when the spell resolves, not when it is cast."
+ },
+ {
+  "id": "R2-167",
+  "verdict": "right",
+  "words": "While an escaped spell is on the stack the board still lists it in the graveyard, and the log then reads 'graveyard → graveyard'. The target question for the redirect mode speaks of new targets for the spell, where a single target is changed."
+ },
+ {
+  "id": "R2-168",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-169",
+  "verdict": "right",
+  "words": "'You's life total can't go up' and 'You gains protection' read badly."
+ },
+ {
+  "id": "R2-170",
+  "verdict": "right",
+  "words": "The search question speaks of X and of cards exiled, without the number; the next question does say two."
+ },
+ {
+  "id": "R2-171",
+  "verdict": "wrong",
+  "why": "The line itself played right, and Lab Bear is never offered for the normal cost. But in the replay paid with two Treasures, the Treasures are sacrificed BEFORE the target is asked for; the player then finds Lab Bear is not on offer and the cancel is refused, with the claim that the payment can't be put back. Targets come before payment (601.2c, then 601.2h), and an illegal or unfinished cast is reversed with its payments cancelled, mana abilities included (734.1). The player is left with two Treasures gone and is forced to bounce something else. See the EXTRA block at the end of R2-171."
+ },
+ {
+  "id": "R2-172",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-173",
+  "verdict": "right",
+  "words": "The death of the face-down creature is logged only as 'Face-down creature 1 died'; its name is learnt from the graveyard (708.9 asks for a reveal)."
+ },
+ {
+  "id": "R2-174",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-175",
+  "verdict": "right",
+  "words": "The note says only that Dragonborn Champion gains haste; it doesn't mention the two other abilities it was given (both worked)."
+ },
+ {
+  "id": "R2-176",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-177",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-178",
+  "verdict": "right",
+  "words": "Daring Fiendbonder is offered as a target although, alone, it already exceeds the total. The question states the limit and the refusal gives the sum (4, allowed 3), the player can choose again or cancel for free, so nobody is misled; greying it out would be better."
+ },
+ {
+  "id": "R2-179",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-180",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-181",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-182",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-183",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-184",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-185",
+  "verdict": "right",
+  "words": "The refusal for the exiled Forest says to play a land from hand; it doesn't say that the permission is only to cast, nor that the land play is used up."
+ },
+ {
+  "id": "R2-186",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-187",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-188",
+  "verdict": "right",
+  "words": "A spell cast from the library is listed among the exiled cards while it is on the stack, next to the really exiled Lab Elf."
+ },
+ {
+  "id": "R2-189",
+  "verdict": "right",
+  "words": "All facts hold. The recast was paid with four Forests because the automatic payment for Astarion's Thirst had used every Swamp; the engine said in a note that this doesn't cover {2}{B}{G} and let it through. The expectation should have named the lands (one Swamp and three Forests for Astarion's Thirst); not an engine fault."
+ },
+ {
+  "id": "R2-190",
+  "verdict": "wrong",
+  "why": "The numbers and the attack rights are right, but at the start of the second and third combats the log says Full Throttle untapped Lab Bear AND Fortune. The Fortune on the battlefield came back from exile and is a new object that never attacked (400.7), so it is not among the creatures to untap; it was already untapped here, but a Fortune tapped since its return would wrongly untap. Also, when saddle resolves the public log says 'Chose 3 for Fortune', a choice nobody made."
+ },
+ {
+  "id": "R2-191",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-192",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-193",
+  "verdict": "wrong",
+  "why": "Opp sacrificed two permanents at once, so two return triggers of It That Betrays went on the stack together. You control both and must be allowed to choose their order, which decides whether Lab Relic or the Forest comes back first (603.3b); no question came and the engine put the Forest's on top. The annihilator and damage triggers of the same card were asked about, just before. Everything else is as expected.",
+  "words": "'You now controls Forest' reads badly. The note after Legolas's Quick Reflexes lists reach and hexproof but not the damage ability it also gave."
+ }
+]
