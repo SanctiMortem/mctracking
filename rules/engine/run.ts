@@ -38,6 +38,7 @@ import { ageOf, carryMarks, fillMarks, sameMarks, stepOf } from '../stack/parts'
 import { ascended, grantedListeners } from './keywordAbilities';
 import { enchantSpec } from './catalog';
 import { fitsObject } from './objects';
+import { asItLeft } from '../state/lastKnown';
 
 export interface EngineView {
   table: TableState;
@@ -493,7 +494,8 @@ export function applyTableEvents(
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });
       }
       if (from === 'battlefield') {
-        const o = (oneEvent && table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(table, iid) : null) ?? info(before, iid)!;
+        const whole = oneEvent && table.players.some((p) => p.zones.battlefield.includes(iid)) ? table : before;
+        const o = asItLeft(whole, overlay, iid, info(whole, iid)!);
         happened.push({ kind: 'leaves', obj: o, to: toZone });
         if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (e.type === 'move' && e.destroy && e.destroyBy !== undefined) happened.push({ kind: 'destroyed', seat: e.destroyBy, obj: o });

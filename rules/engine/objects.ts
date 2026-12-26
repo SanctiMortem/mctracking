@@ -78,6 +78,8 @@ export interface ObjInfo {
   /** Renowned (702.112b) / monstrous (701.37b): designations it keeps until it leaves the battlefield. */
   renowned?: boolean;
   monstrous?: boolean;
+  /** On the events of its leaving the battlefield: what only the battlefield knew of it (608.2h, rules/state/lastKnown.ts). */
+  was?: import('../state/lastKnown').AsItLeft;
 }
 
 /**
@@ -277,7 +279,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
   for (const [want, kind] of [[true, spec.ofChosen], [false, spec.notOfChosen]] as const) {
     if (!kind) continue;
     const chosen = chosenFor(p)?.[kind];
-    if (chosen === undefined) return null; // nothing chosen (yet): the players judge
+    if (chosen === undefined) return dunno(`the chosen ${kind.replace(/_/g, ' ')}`); // nothing chosen (yet): the players judge
     const CODES: Record<string, string> = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
     // Several values when each player chose one ("a type chosen this way"): any of them.
     const values = chosen.split('|');
@@ -334,7 +336,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (i === 'goaded' || i === 'suspected' || i === 'renowned' || i === 'monstrous') { if (!obj[i]) return false; continue; }
     // "enchanted" / "equipped": an Aura / Equipment is attached to it (301.5, 303.4).
     if (i === 'enchanted' || i === 'equipped') {
-      const on = attachedTo(obj.iid);
+      const on = obj.was ? obj.was.wearing ?? [] : attachedTo(obj.iid); // (603.10a: as it left)
       if (on === null) return dunno(`whether it is ${i}`);
       if (!on.some((t) => hasType(t, i === 'enchanted' ? 'aura' : 'equipment'))) return false;
       continue;
@@ -435,7 +437,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (!spec.manaCostIn.includes(obj.manaCost)) return false;
   }
   if (spec.attachedWith) {
-    const on = attachedTo(obj.iid);
+    const on = obj.was ? obj.was.wearing ?? [] : attachedTo(obj.iid);
     if (on === null) return dunno('what is attached to it');
     const each = on.map((typeLine) => fitsObject({ ...spec.attachedWith!, quantifier: 'a', controller: undefined, noun: undefined }, { controller: obj.controller, typeLine }, { controller: p.controller }));
     if (!each.some((x) => x === true)) return each.some((x) => x === null) ? dunno('what is attached to it') : false;
@@ -480,7 +482,9 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
 /** Type lines of the permanents attached to `iid` on the table the engine holds (Auras, Equipment); null when it can't see. */
 function attachedTo(iid: string | undefined): string[] | null {
   const t = choiceTable;
-  if (!t || !iid || !t.cards[iid]) return null;
+  return t && iid && t.cards[iid] ? attachmentLines(t, iid) : null;
+}
+export function attachmentLines(t: TableState, iid: string): string[] {
   const out: string[] = [];
   for (const p of t.players) for (const x of p.zones.battlefield) {
     const c = t.cards[x];
