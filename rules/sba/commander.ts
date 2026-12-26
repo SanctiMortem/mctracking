@@ -267,7 +267,7 @@ export function checkCommanderStateBasedActions(state: TableState, options: SbaO
         const host = state.cards[card.attachedTo];
         const kws = options.keywordsOf(card.attachedTo);
         const hit = host && kws.some((k) => k.startsWith('protection from'))
-          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller }, host.controller)
+          ? qualityHit(permanentQualities({ table: state, overlay: options.overlay }, kws, card.attachedTo, 'protection'), { colors: card.faceDown ? [] : def.colors ?? [], typeLine: options.typeLineOf?.(iid) ?? face.typeLine, controller: card.controller, manaValue: card.faceDown ? 0 : def.manaValue ?? undefined }, host.controller)
           : null;
         if (hit) {
           const hostName = faceDownName(state, card.attachedTo) ?? state.defs[host.copyOf ?? host.defId]?.name ?? 'that permanent';

@@ -356,7 +356,7 @@ export type TableEvent =
     }
   | { type: 'untap_all'; seat: SeatId }
   | { type: 'flip'; seat: SeatId; iid: string; faceDown: boolean }
-  | { type: 'transform'; seat: SeatId; iid: string }
+  | { type: 'transform'; seat: SeatId; iid: string; /** It comes onto the battlefield with that face up: it didn't transform (701.27a, 712.14a). */ enters?: true }
   | { type: 'counter'; seat: SeatId; iid: string; kind: string; delta: number; /** Rules engine: put as a cost (a loyalty ability's +N), not by an effect ("if an effect would put counters" doesn't see it). */ cost?: boolean; /** Rules engine: doubling (701.10e): `delta` is set to what is there when it happens, after the replacements of the counters put just before. Never in a recorded event. */ double?: true }
   | { type: 'attach'; seat: SeatId; iid: string; to: string | null }
   /** Rules engine: a cast taken back (734.1): these public cards are again just as they were, each in its zone at its place (a Treasure sacrificed for mana). */

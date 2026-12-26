@@ -82,9 +82,9 @@ describe('each opponent keeps one permanent of each type and sacrifices the rest
     expect(q).toMatchObject({ kind: 'choose_objects', seat: 1, min: 1, max: 1 });
     expect(q.text).toMatch(/keep an artifact; the rest are sacrificed/);
     g.act({ kind: 'answer', seat: 1, answer: [g.field('Golem', 1)[0]] });
-    // Then a creature, among the ones not kept yet.
+    // Then a creature: the Golem is one too, and may be chosen for both kinds (608.2d).
     q = g.question!;
-    expect(q.kind === 'choose_objects' && q.among.sort()).toEqual([g.field('Bear', 1)[0], g.field('Ogre', 1)[0]].sort());
+    expect(q.kind === 'choose_objects' && q.among.sort()).toEqual([g.field('Golem', 1)[0], g.field('Bear', 1)[0], g.field('Ogre', 1)[0]].sort());
     g.act({ kind: 'answer', seat: 1, answer: [g.field('Ogre', 1)[0]] });
     // One enchantment: nothing to choose. No planeswalker: nothing kept for it.
     expect(g.snap.pending).toBeFalsy();

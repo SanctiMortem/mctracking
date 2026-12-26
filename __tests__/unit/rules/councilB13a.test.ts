@@ -68,6 +68,10 @@ describe('702.21a: ward', () => {
 
   it('B13a-03: each ward ability triggers on its own; every one is paid or the spell is countered', () => {
     const g = aimed(['Twin'], 'Twin');
+    // Two different abilities of one player at the same time: that player orders them (603.3b).
+    const q = g.question!;
+    expect(q).toMatchObject({ kind: 'order_items', seat: 1 });
+    g.act({ kind: 'answer', seat: 1, answer: q.kind === 'order_items' ? q.items.map((i) => i.id) : [] });
     expect(g.stackNames()).toEqual(['Shock', 'Twin', 'Twin']);
     toQuestion(g);
     expect(g.question!.text).toBe('Gabo: Twin — pay 2 life, or Shock is countered');

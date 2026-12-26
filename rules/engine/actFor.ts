@@ -9,20 +9,26 @@
  * the engine's notes, for every phone.
  *
  * The table server (rules/engine/server.ts) checks the host, the seat and how long it has been away; the
- * phone (components/table/AwaySeatBar.tsx) shows the offer only to the host, after the same wait.
+ * phone (components/table/AwaySeatBar.tsx) shows the offer only to the host, after the same wait. When the host
+ * is away themselves, the next player in seat order who is at the table stands in (`hostFrom`), or nobody could.
  */
-import type { SeatId, TableState } from '@/game/types';
+import { apply, seatAfter } from '@/game/core';
+import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { Answer, Question } from '../stack/resolve';
 import { defaultAnswer } from './sandbox';
-import type { RulesAction, RulesSnapshot } from './live';
+import { snapshotOf, type RulesAction, type RulesSnapshot } from './live';
 
 /** How long a seat must have been away before the host may act for it. */
 export const ACT_FOR_WAIT_MS = 60_000;
 
-/** What acting for the seat would do now: answer its question, take back its unfinished cast, pass its priority; null when nothing waits on it. */
-export type ActForWhat = 'answer' | 'cancel' | 'pass';
+/** What acting for the seat would do now: answer its question, take back its unfinished cast, pass its priority, keep its hand (before turn 1), pass its turn (the engine off); null when nothing waits on it. */
+export type ActForWhat = 'answer' | 'cancel' | 'pass' | 'keep' | 'turn';
 
-export function actForWhat(snap: RulesSnapshot | null | undefined, seat: SeatId): ActForWhat | null {
+/** `state`: for what waits on a seat without the engine (a hand to keep, the turn with the engine off or stopped). */
+export function actForWhat(snap: RulesSnapshot | null | undefined, seat: SeatId, state?: TableState): ActForWhat | null {
+  const p0 = state?.players[seat];
+  if (state?.phase === 'mulligan') return p0 && !p0.lost && (!p0.kept || p0.toBottom > 0) ? 'keep' : null;
+  if (state && (!snap || snap.stuck)) return p0 && !p0.lost && state.phase === 'playing' && state.activeSeat === seat ? 'turn' : null;
   if (!snap) return null;
   const p = snap.pending;
   if (p) {
@@ -47,9 +53,40 @@ export function actForAction(snap: RulesSnapshot | null | undefined, seat: SeatI
   return { action: { kind: 'answer', seat, answer }, what };
 }
 
+/** The moves made for an away seat that the engine has no part in: its hand kept (what it owes goes to the bottom), its turn passed on. */
+export function actForByHand(state: TableState, seat: SeatId): TableEvent[] | null {
+  const what = actForWhat(snapshotOf(state), seat, state);
+  const p = state.players[seat];
+  if (what === 'turn') return [{ type: 'next_turn', seat: seatAfter(state, seat) }];
+  if (what !== 'keep') return null;
+  const events: TableEvent[] = p.kept ? [] : [{ type: 'keep', seat }];
+  const now = events.reduce(apply, state).players[seat];
+  const owed = now.zones.hand.slice(now.zones.hand.length - now.toBottom);
+  return now.toBottom > 0 ? [...events, { type: 'move', seat, iids: owed, to: 'library', where: 'bottom' }] : events;
+}
+
+/**
+ * From when (ms) this seat stands in for the host: once everybody still in the game who sits before it has been away
+ * for the wait. The host (seat 0) always may: 0. Null: somebody before it is here. The first seat in line is the
+ * only one whose moment counts, so there is one stand-in at a time.
+ */
+export function hostFrom(state: TableState, seat: SeatId, awaySince: (seat: SeatId) => number | undefined, waitMs = ACT_FOR_WAIT_MS): number | null {
+  if (seat === 0) return 0;
+  if (!state.players[seat] || state.players[seat].lost) return null;
+  let from = 0;
+  for (let s = 0; s < seat; s++) {
+    // (A host who is out but still at the table keeps the job.)
+    if (s > 0 && state.players[s].lost) continue;
+    const at = awaySince(s);
+    if (at === undefined) return null;
+    from = Math.max(from, at + waitMs);
+  }
+  return from;
+}
+
 /** Whether `actor` may act for `seat` now, or why not. `awaySince`: when the server last saw that seat leave (ms), if it is away. */
-export function actForRefusal(state: TableState, actor: SeatId, seat: SeatId, awaySince: number | undefined, now: number, waitMs = ACT_FOR_WAIT_MS): string | null {
-  if (actor !== 0) return 'Only the table host can act for a player who is away';
+export function actForRefusal(state: TableState, actor: SeatId, seat: SeatId, awaySince: number | undefined, now: number, waitMs = ACT_FOR_WAIT_MS, /** `actor` is the host, or stands in for them (hostFrom). */ host = actor === 0): string | null {
+  if (!host) return 'Only the table host can act for a player who is away';
   if (seat === actor) return 'Act for yourself: answer or pass';
   const p = state.players[seat];
   if (!p || p.lost) return 'That player is not in the game';
@@ -61,9 +98,9 @@ export function actForRefusal(state: TableState, actor: SeatId, seat: SeatId, aw
 
 /** The note every phone reads: "Gabo (host) passed for Ana, who is away". */
 export function actForNote(state: TableState, actor: SeatId, seat: SeatId, what: ActForWhat, question?: string): string {
-  const host = state.players[actor]?.name ?? 'The host';
+  const host = `${state.players[actor]?.name ?? 'The host'}${actor === 0 ? ' (host)' : ''}`;
   const name = state.players[seat]?.name ?? 'a player';
-  if (what === 'pass') return `${host} (host) passed priority for ${name}, who is away`;
-  if (what === 'cancel') return `${host} (host) took back ${name}'s unfinished action: ${name} is away`;
-  return `${host} (host) let the engine answer for ${name}, who is away${question ? ` ("${question}")` : ''}: the plain choice was taken; fix it by hand if it matters`;
+  if (what === 'pass') return `${host} passed priority for ${name}, who is away`;
+  if (what === 'cancel') return `${host} took back ${name}'s unfinished action: ${name} is away`;
+  return `${host} let the engine answer for ${name}, who is away${question ? ` ("${question}")` : ''}: the plain choice was taken; fix it by hand if it matters`;
 }

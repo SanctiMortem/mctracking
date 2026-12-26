@@ -139,7 +139,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       // 712.9: a modal double-faced card played as its back face enters with that face up; it doesn't transform (701.27a). Named by the face, true either way.
       const card = before.cards[event.iid];
       const def = card ? before.defs[card.copyOf ?? card.defId] : undefined;
-      if (card && !card.faceDown && isModalDfc(def)) return `${cardName(before, event.iid)}: ${def!.faces![card.faceIndex === 0 ? 1 : 0].name} is face up`;
+      if (card && !card.faceDown && def?.faces && def.faces.length > 1 && (event.enters || isModalDfc(def))) return `${cardName(before, event.iid)}: ${def!.faces![card.faceIndex === 0 ? 1 : 0].name} is face up`;
       return `Transformed ${cardName(before, event.iid)}`;
     }
     case 'counter': {
@@ -155,6 +155,8 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
     case 'token_create':
       // 114.5: an emblem is not a token.
       if (event.emblem) return `${before.players[event.seat]?.name ?? 'A player'}: got ${/emblem$/i.test(event.def.name) ? `${article(event.def.name)} ${event.def.name}` : `the emblem ${event.def.name}`}`;
+      // 608.3f, 111.13: a copy of a permanent spell becomes a token as it resolves: nobody created one.
+      if (event.notCreated) return `${event.def.name}: the copy became a token${whose(before, event.seat)}`;
       return `${event.count === 1 ? `Created ${article(event.def.name)} ${event.def.name} token` : `Created ${event.count} ${event.def.name} tokens`}${whose(before, event.seat)}`;
     case 'token_art':
       return ''; // looks only: no log line

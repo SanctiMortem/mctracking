@@ -16,7 +16,8 @@ import { SHEET_SETTLE_MS } from '@/hooks/useRulesEngine';
 /** Pure: whether the question waits now. `closedAt`: when a board sheet last closed; `askedAt`: when this question appeared. */
 export function sheetHolds(now: number, open: boolean, closedAt: number, askedAt: number | null, settleMs = SHEET_SETTLE_MS): boolean {
   if (open || askedAt === null) return false;
-  return now < closedAt + settleMs && askedAt >= closedAt - settleMs;
+  // (Closed later than now: the phone's clock was set back. It doesn't wait for the clock to catch up.)
+  return now >= closedAt && now < closedAt + settleMs && askedAt >= closedAt - settleMs;
 }
 
 /** True while the pending question (`questionKey`, null when none) should wait for a board sheet's close to settle. */

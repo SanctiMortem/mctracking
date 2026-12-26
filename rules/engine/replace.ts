@@ -1133,7 +1133,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
  */
 export function auraHosts(view: EngineView, behaviourOf: BehaviourOf, iid: string, controller: SeatId, spec: ObjectSpec, chars: ReturnType<typeof charsFor>, not: string[] = [], /** Also those the engine can't tell about. */ unsure = false): string[] {
   const info = chars(iid) ?? objInfo(view.table, iid);
-  const me = sourceOf({ colors: info?.colors, typeLine: info?.typeLine ?? '', controller });
+  const me = sourceOf({ colors: info?.colors, typeLine: info?.typeLine ?? '', controller, manaValue: info?.manaValue });
   return view.table.players.flatMap((p) => p.zones.battlefield).filter((x) => {
     const o = x !== iid && !not.includes(x) ? chars(x) : null;
     const fits = o ? covers({ ...spec, quantifier: 'a', zone: undefined }, o, { controller, sourceIid: iid }) : false;

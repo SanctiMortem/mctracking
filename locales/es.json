@@ -1180,9 +1180,12 @@
       "title": "{{name}} no está",
       "hostWait": "La mesa le espera. En {{s}} s podrás seguir la partida por esa persona.",
       "hostHint": "Eres el anfitrión: puedes seguir la partida por esa persona (todos lo leen en las notas).",
+      "standInHint": "El anfitrión tampoco está: puedes seguir la partida por esa persona (todos lo leen en las notas).",
       "othersWait": "La mesa le espera. En {{s}} s el anfitrión podrá seguir la partida por esa persona.",
       "othersReady": "La mesa le espera. El anfitrión puede seguir la partida por esa persona.",
       "do": {
+        "keep": "Quedarse la mano de {{name}}",
+        "turn": "Pasar el turno de {{name}}",
         "pass": "Pasar por {{name}}",
         "answer": "Que el motor responda por {{name}}",
         "cancel": "Deshacer el lanzamiento a medias de {{name}}"
@@ -1299,6 +1302,29 @@
       "tapToLift": "Toca una carta para levantarla",
       "pickBottom": "Toca las cartas que van al fondo",
       "keepFirst": "Primero quédate la mano o haz mulligan"
+    },
+    "cmdrMove": {
+      "title": "¿Mover {{names}}?",
+      "and": "{{a}} y {{b}}",
+      "mine": {
+        "graveyard": "Esto pone a tu comandante, {{names}}, en tu cementerio.",
+        "libraryTop": "Esto pone a tu comandante, {{names}}, arriba de tu biblioteca, donde nadie puede ver la carta.",
+        "libraryBottom": "Esto pone a tu comandante, {{names}}, en el fondo de tu biblioteca, donde nadie puede ver la carta."
+      },
+      "theirs": {
+        "graveyard": "Esto pone al comandante de {{owner}}, {{names}}, en su cementerio.",
+        "libraryTop": "Esto pone al comandante de {{owner}}, {{names}}, arriba de su biblioteca, donde nadie puede ver la carta.",
+        "libraryBottom": "Esto pone al comandante de {{owner}}, {{names}}, en el fondo de su biblioteca, donde nadie puede ver la carta."
+      },
+      "others": "Las demás cartas van a donde las mandaste, salvo que canceles.",
+      "instead": "Ponerla en la zona de mando en su lugar",
+      "insteadMany": "Ponerlas en la zona de mando en su lugar",
+      "stay": "Dejarla en la zona de mando",
+      "stayMany": "Dejarlas en la zona de mando",
+      "zoneOf": "la zona de mando de {{owner}}",
+      "anyway": "Moverla de todos modos",
+      "anywayMany": "Moverlas de todos modos",
+      "cancel": "Cancelar"
     },
     "dropCast": {
       "title": "¿Lanzar {{name}}?",
@@ -1542,6 +1568,8 @@
       "stackFix": "A mano…",
       "stackFixHint": "objetivos, controlador",
       "stackAdd": "Poner algo en la pila…",
+      "engineOn": "Encender el motor de reglas",
+      "engineOnHint": "desde aquí, con la mesa como está",
       "engineOff": "Apagar el motor de reglas",
       "engineOffHint": "para todos; seguir a mano",
       "engineOffTitle": "¿Apagar el motor de reglas?",
@@ -3238,6 +3266,8 @@
       "computer": "Computadora"
     },
     "live": {
+      "noAnswer": "La mesa no respondió a tu última jugada. Inténtalo de nuevo.",
+      "tooBig": "Es demasiado para enviarlo de una vez. Hazlo por partes.",
       "notOpen": "Esta mesa ya no está abierta.",
       "notFound": "No se encontró la mesa.",
       "table": "Mesa",

@@ -355,7 +355,50 @@ How much of the app's decks the engine runs, per card and per deck, and the shor
   draw replacement beside one that asks per draw is ordered once for the whole draw; (5) mana another card's trigger adds for a snow permanent
   isn't snow; (6) a permanent copying a face-down card with set characteristics is a plain 2/2, with a note (707.2, 708.2a); (7) the computer's
   answers for piles, secret numbers, searching a player's zones, behold and repeated modes have no tests of their own.
+- **The guard**: the normal suite looks at one card in ten; `stability.ts` at all of them (about 12 minutes of one processor), or `CENSUS=all npx jest engineCensus --maxWorkers=2`.
+
+## Stuck states (2026-12-25)
+
+Gabo: "sometimes the table stops taking taps". Every state where the table waits on something that can't come was tried
+through the hooks or the server's functions.
+
+- **`rules/engine/wayForward.ts`** says who can move the game on now, and with what; null is a dead end. Two walks use it
+  (`wayForward.test.ts`: 3 and 4 seats, conceding, undo, the engine giving up; `stuckStates.test.ts`: the solo hooks).
+  `WALKS=200 npx jest wayForward` for a longer one. New waiting states belong in it.
+- **Table games**: what a phone sends has to be answered in 12 s or the line is dropped and opened again (`useSharedTable`);
+  a request sent three times without an answer is given up, in words. Nothing but `hello` goes out before `welcome`.
+- **Away players**: `act_for` also keeps a hand before turn 1 and passes a turn with the engine off. When the host (seat 0)
+  is away too, the next live seat at the table stands in after the same wait (`hostFrom` in `rules/engine/actFor.ts`).
+- **The engine off** can be switched on again from More (`BoardGame.engineOn`). A computer with no move the engine takes
+  stops the engine after the second try (30 s) (`stopHere`), so the player has "Turn on" and the moves by hand.
+- **Open.** One engine step may hold the phone's JS for up to `BUDGET.ms` (8 s): cards still drag, no button answers.
+
+## Stability, replay and speed (2026-12-25)
+
+`docs/ENGINE_STABILITY.md` is the record; `docs/TWO_PHONE_CHECKLIST.md` is the script for real phones.
+
+- **After an engine change**: `npx tsx rules/scripts/replay-library.ts` (a minute). A game that went another way is a
+  bug, or a rule fix to accept with a reason (`accept "…"`); the suite plays a part of the library.
+- **Before a release**: `npx tsx rules/scripts/stability.ts` (300 games, each twice, then every deck card; about half an hour). `--game 2-7097` for one, step by step.
+- **An answer runs the action again from its start.** What chance gave before the question is kept in
+  `Pending.rolls` and used again; no seat is ever sent it (`game/view.ts`). Use the step's `rng` for
+  anything random, never `Math.random`.
+- **An error after a pass** is a stop of the engine (`goingOn` in `live.ts`), not a refusal.
+- **Speed tests** count in `paces` (`__tests__/helpers/pace.ts`), not in milliseconds.
+
 - **The guard is slow** (about 12 minutes of one processor, over four files): alone, `npx jest engineCensus --maxWorkers=2`.
+
+## A commander moved by hand is asked first (2026-12-25)
+
+A commander ended up on top of its owner's library by a move by hand and nobody could find it. Now a move by hand that puts a
+commander into a graveyard or a library asks first: command zone instead (903.9), move it anyway, or cancel.
+
+- **Which moves**: `game/commanderMove.ts` `commandersToAsk` (one zone more: add it to `ASK_BEFORE` and give it words under `table.cmdrMove`).
+- **Where**: `useCommanderMove` (`components/table/CommanderMove.tsx`) wraps the board's `dispatch` and the engine's `by_hand`. A new
+  by-hand control must use the board's wrapped `dispatch` (or `commander.rules`), never `game.dispatch`.
+- **Not asked**: what the engine does itself, Undo, and an unseen commander in a mill (the question would say where it is).
+- With the engine on, "Move it anyway" is followed by the engine's own 903.9 question to the commander's owner.
+- Tests: `__tests__/unit/game/commanderMove.test.ts`, `__tests__/unit/table/commanderMovePhone.test.tsx`.
 
 ## Engine audit by random sample (2026-12-25)
 
