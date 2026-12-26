@@ -1621,8 +1621,9 @@ function readTrigger(head: string): TriggerEvent | null {
   if ((m = h.match(/^At the beginning of enchanted player's (upkeep|end step|draw step)$/))) {
     return { on: 'step', step: m[1] === 'end step' ? 'end' : m[1] === 'draw step' ? 'draw' : 'upkeep', whose: 'enchanted_player' };
   }
-  if ((m = h.match(/^Whenever (you|an opponent) (gains? life|draws? a card)$/))) {
+  if ((m = h.match(/^Whenever (you|an opponent) (gains? life|loses? life|draws? a card)$/))) {
     const w = m[1] === 'you' ? 'you' : 'opponent';
+    if (m[2].startsWith('lose')) return { on: 'loses_life', who: w };
     return m[2].startsWith('gain') ? { on: 'gains_life', who: w } : { on: 'draws', who: w };
   }
   return null;

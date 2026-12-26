@@ -63,6 +63,7 @@ describe('what the first seam scenes and the matrix turned up', () => {
     expect(readEffects('Copy target instant or sorcery spell. You may choose new targets for the copy.').effects).toMatchObject([{ kind: 'copy_spell', newTargets: true }]);
     expect(JSON.stringify(readEffects('Copy target instant or sorcery spell. You may choose new targets for the copy.'))).not.toMatch(/change_targets/);
     expect(readEffects('Each player sacrifices a creature of their choice.').effects).toMatchObject([{ kind: 'sacrifice', who: 'each_player' }]);
+    expect(readLine('Whenever an opponent loses life, you gain 1 life.', false, { name: 'x', keywords: [], rules: new Map() } as never)).toMatchObject([{ kind: 'triggered', event: { on: 'loses_life', who: 'opponent' } }]);
     const line = readLine("If a card would be put into an opponent's graveyard from anywhere, exile it instead.", false, { name: 'x', keywords: [], rules: new Map() } as never);
     expect(line).toMatchObject([{ kind: 'replacement', effect: { event: { what: { owner: 'opponent', noun: 'card' } } } }]);
   });
