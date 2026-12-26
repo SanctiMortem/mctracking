@@ -21,6 +21,6 @@
   "id": "R1-174",
   "verdict": "wrong",
   "why": "Settled after round 2: the log said a card went on top of the library and two cards on top of it, though it went third from the top and nothing else moved. Round 2 counted the same false line as wrong (R2-136), so it is counted here too.",
-  "rule": "401.4, 608.2c"
+  "rule": "401.7, 608.2c"
  }
 ]
