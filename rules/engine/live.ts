@@ -5128,8 +5128,19 @@ export function cantDo(table: TableState, behaviourOf: BehaviourOf, seat: SeatId
   try { return new Live(table, snap, behaviourOf).cantDo(seat, iid, what); } catch { return null; }
 }
 
+/** 104.2a: the game ended with a question open: nobody can answer it any more ("The game is over"), so it isn't asked. */
+function overNow(table: TableState, r: RulesStepResult): RulesStepResult {
+  const last = r.events[r.events.length - 1];
+  const snap = last?.type === 'rules' ? (last.state as unknown as RulesSnapshot | null) : null;
+  if (r.error || last?.type !== 'rules' || !snap?.pending || !r.events.some((e) => e.type === 'player_lost')) return r;
+  try { if (!gameEnded(r.events.reduce(apply, table))) return r; } catch { return r; }
+  const { pending: _p, ...rest } = snap;
+  void _p;
+  return { ...r, events: [...r.events.slice(0, -1), { ...last, state: { ...rest, private: {} } as unknown as typeof last.state }] };
+}
+
 export function rulesStep(table: TableState, action: RulesAction, behaviourOf: BehaviourOf, rng: Rng = defaultRng): RulesStepResult {
-  let r = rulesStepOnce(table, action, behaviourOf, rng);
+  let r = overNow(table, rulesStepOnce(table, action, behaviourOf, rng));
   // 800.4f–h: the player being asked has left the game (they conceded with the question open): the question is
   // withdrawn and what was being done goes on without them (a cost is not paid; what they would have chosen among
   // left with them). Only if the same thing still asks them is the plain answer taken in their place, and said.
@@ -5160,7 +5171,7 @@ function rulesStepOnce(table: TableState, action: RulesAction, behaviourOf: Beha
   if (current?.stuck) {
     if (action.kind === 'resume' || action.kind === 'start') {
       const seat = action.kind === 'resume' ? action.seat : table.activeSeat;
-      const r = resumeStep(table, current, seat);
+      const r = leftWhileStuck(table, resumeStep(table, current, seat), behaviourOf, rng);
       const after = r.events.reduce(apply, table);
       const snap = snapshotOf(after);
       // 603.3d: what is on the stack with a target still to choose (the engine stopped at that question) asks for it now, never resolves without.
@@ -5596,6 +5607,17 @@ function stuckStep(table: TableState, prior: RulesSnapshot, action: RulesAction,
   return { events: [{ type: 'rules', seat: 'seat' in action ? action.seat : table.activeSeat, state: snap as unknown as NonNullable<TableState['rules']> }] };
 }
 
+/**
+ * The computer has no move the engine takes, not even the plain one: the engine stops here and says so, and the player
+ * has "Turn on" and the moves by hand. (Turning it on goes past the step at once: trying again would end the same way.)
+ */
+export function stopHere(table: TableState, seat: SeatId, what: string): TableEvent[] {
+  const snap = snapshotOf(table);
+  if (!snap) return [];
+  const on = snap.stack.items.at(-1)?.id ?? `step:${table.turn}:${table.step}`;
+  return stuckStep(table, { ...snap, jammed: on }, { kind: 'pass', seat }, what, snap.stack.items.at(-1)?.id).events;
+}
+
 /** What moving the game on got stuck on: an item of the stack ("s12"), or the step itself ("step:4:upkeep"). Null for what a player chose to do (a cast): they can just not do it. */
 function jamOf(table: TableState, prior: RulesSnapshot, action: RulesAction, top?: string): string | null {
   if (!['pass', 'answer', 'advance', 'resolve_all', 'cancel'].includes(action.kind)) return null;
@@ -5605,6 +5627,32 @@ function jamOf(table: TableState, prior: RulesSnapshot, action: RulesAction, top
   if (items.length) return items.find((i) => i.id === top)?.id ?? items[items.length - 1].id;
   // (A question of a step the player skipped themselves is no jam: skipping two must not cost them their turn.)
   return table.step !== undefined && action.kind !== 'cancel' ? `step:${table.turn}:${table.step}` : null;
+}
+
+/**
+ * A player who left while the engine was stopped (800.4a): the engine never saw them go, so priority could come back to
+ * them and the table would wait for ever. They leave now, as the engine starts again.
+ */
+function leftWhileStuck(table: TableState, r: RulesStepResult, behaviourOf: BehaviourOf, rng: Rng): RulesStepResult {
+  let events = r.events;
+  for (const seat of snapshotOf(table)?.stack.seats ?? []) {
+    if (!table.players[seat]?.lost) continue;
+    const now = events.reduce(apply, table);
+    if (gameEnded(now)) break;
+    const reason = table.players[seat].lost!;
+    const here = { ...now, players: now.players.map((p) => (p.seat === seat ? { ...p, lost: undefined } : p)) };
+    const step = runStep(here, { kind: 'manual', seat, events: [{ type: 'player_lost', seat, reason }] }, behaviourOf, [], null, rng);
+    const goes = step.events.filter((e) => !(e.type === 'player_lost' && e.seat === seat));
+    try { goes.reduce(apply, now); events = [...events, ...goes]; } catch { /* below */ }
+    // (The engine couldn't follow it: at least nobody waits for them.)
+    const snap = snapshotOf(events.reduce(apply, table));
+    if (!snap) continue;
+    let stack = snap.stack.seats.includes(seat) ? applyStack(snap.stack, { type: 'player_left', seat }) : snap.stack;
+    // Their own turn, every pass already in: the next player takes it on from here (800.4j), it has nobody else to.
+    if (seat === table.activeSeat && !snap.pending && stack.priority === null && !stack.items.length) stack = applyStack(stack, { type: 'new_step', activeSeat: seat });
+    if (stack !== snap.stack) events = [...events, { type: 'rules', seat, state: { ...snap, stack } as unknown as NonNullable<TableState['rules']> }];
+  }
+  return { ...r, events };
 }
 
 /**

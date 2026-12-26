@@ -1180,9 +1180,12 @@
       "title": "{{name}} no está",
       "hostWait": "La mesa le espera. En {{s}} s podrás seguir la partida por esa persona.",
       "hostHint": "Eres el anfitrión: puedes seguir la partida por esa persona (todos lo leen en las notas).",
+      "standInHint": "El anfitrión tampoco está: puedes seguir la partida por esa persona (todos lo leen en las notas).",
       "othersWait": "La mesa le espera. En {{s}} s el anfitrión podrá seguir la partida por esa persona.",
       "othersReady": "La mesa le espera. El anfitrión puede seguir la partida por esa persona.",
       "do": {
+        "keep": "Quedarse la mano de {{name}}",
+        "turn": "Pasar el turno de {{name}}",
         "pass": "Pasar por {{name}}",
         "answer": "Que el motor responda por {{name}}",
         "cancel": "Deshacer el lanzamiento a medias de {{name}}"
@@ -1542,6 +1545,8 @@
       "stackFix": "A mano…",
       "stackFixHint": "objetivos, controlador",
       "stackAdd": "Poner algo en la pila…",
+      "engineOn": "Encender el motor de reglas",
+      "engineOnHint": "desde aquí, con la mesa como está",
       "engineOff": "Apagar el motor de reglas",
       "engineOffHint": "para todos; seguir a mano",
       "engineOffTitle": "¿Apagar el motor de reglas?",
@@ -3156,6 +3161,8 @@
       "computer": "Computadora"
     },
     "live": {
+      "noAnswer": "La mesa no respondió a tu última jugada. Inténtalo de nuevo.",
+      "tooBig": "Es demasiado para enviarlo de una vez. Hazlo por partes.",
       "notOpen": "Esta mesa ya no está abierta.",
       "notFound": "No se encontró la mesa.",
       "table": "Mesa",
