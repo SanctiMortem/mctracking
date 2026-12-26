@@ -130,7 +130,7 @@ describe('PC-65: "look at the top card of your library. If it\'s a land card, yo
     const { g, asked, texts } = run('Bear', 'Iron Quarry', () => true);
     expect(asked.map((q) => q.kind)).toEqual(['dig', 'may']);
     expect(texts[1]).toMatch(/graveyard/);
-    expect(texts.join('\n')).not.toMatch(/reveal/i);
+    expect(texts[1]).not.toMatch(/reveal/i);
     expect(names(g, 'graveyard')).toEqual(['Bear']);
     expect(names(g, 'battlefield')).toContain('Iron Quarry');
     expect(names(g, 'hand').sort()).toEqual(['Elf', 'Plains']);

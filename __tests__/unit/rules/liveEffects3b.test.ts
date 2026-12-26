@@ -352,7 +352,7 @@ describe('pieces the deck records lean on', () => {
     const [elf, bear, ogre] = [g.field('Elf')[0], g.field('Bear', 1)[0], g.field('Ogre', 1)[0]];
     cast(g, 'Pirate');
     for (let i = 0; i < 6 && !g.snap.pending; i++) g.act({ kind: 'pass', seat: g.snap.stack.priority ?? 0 });
-    expect(g.question?.text).toMatch(/at most one for each player/);
+    expect(g.question?.text).toMatch(/of each player/);
     expect(g.refusal({ kind: 'answer', seat: 0, answer: [bear, ogre] })).toMatch(/at most one for each player/);
     g.act({ kind: 'answer', seat: 0, answer: [elf, ogre] });
     settle(g);

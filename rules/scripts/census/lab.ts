@@ -8,6 +8,7 @@
  *
  * What it does not say: that what the ability did is right. That is the audits' job.
  */
+import { askedFirst } from '../../stack/ask';
 import { fixedRolls } from '@/game/actions';
 import { apply, createTable } from '@/game/core';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
@@ -228,7 +229,7 @@ export class Lab {
       case 'may': return this.yes;
       case 'pay': return this.yes ? ({ self: true } as Answer) : false;
       // A cost is paid with something else than what was just targeted, and not with the card itself.
-      case 'choose_objects': if (q.ask?.key.startsWith('cost')) { const own = this.card.def.id; return [...q.among].sort((a, b) => this.worth(a, own) - this.worth(b, own)).slice(0, Math.max(q.min, 1)); }
+      case 'choose_objects': if (askedFirst(q.ask)?.key.startsWith('cost')) { const own = this.card.def.id; return [...q.among].sort((a, b) => this.worth(a, own) - this.worth(b, own)).slice(0, Math.max(q.min, 1)); }
         return first(q.among, Math.max(q.min, this.yes || q.min ? Math.min(1, q.max) : 0));
       case 'order_library': return { top: q.cards.slice(0, 1), away: q.cards.slice(1) };
       case 'choose_option': { const k = this.aim ? q.options.findIndex((o) => o.includes(this.aim!)) : -1; if (k >= 0) return k; const split = this.aim ? (q.optionAsks ?? []).findIndex((o) => o?.key === 'opt.splitUp') : -1; if (split >= 0) return split; }
@@ -258,7 +259,7 @@ export class Lab {
     const s = this.snap!, q = s.private[String(s.pending!.seat)]?.question;
     if (!q) { this.crashes.set(this.focus, `${this.where}: asked "${s.pending!.text}" with no question`); return false; }
     const seat = s.pending!.seat, had = this.refusals.get(this.focus);
-    for (const a of [this.answer(q), ...this.others(q)]) if (this.act({ kind: 'answer', seat, answer: a })) { if (q.ask?.key.startsWith('target')) this.targeted = Array.isArray(a) ? a.map(String) : []; if (had === undefined) this.refusals.delete(this.focus); else this.refusals.set(this.focus, had); return true; }
+    for (const a of [this.answer(q), ...this.others(q)]) if (this.act({ kind: 'answer', seat, answer: a })) { if (askedFirst(q.ask)?.key.startsWith('target')) this.targeted = Array.isArray(a) ? a.map(String) : []; if (had === undefined) this.refusals.delete(this.focus); else this.refusals.set(this.focus, had); return true; }
     this.act({ kind: 'cancel', seat });
     return false;
   }

@@ -51,7 +51,7 @@ const SCENES: Record<string, Record<string, [string, Seen]>> = {
     b23_a_plagon: ['each toughness against its own power', { has: [/Drew 3 cards/] }],
     b23_a_command: ['each mode names its own player (700.2c, 115.3)', { has: [/target which player\? — target player draws 2 cards/, /target which player\? — target player creates a Treasure token/, /Created a Treasure token \(Cara\)/] }],
     b23_e_raphmana: ['damage dealt at once triggers once (603.2c)', { has: [/You add \{R\}\{R\}\{R\}/] }],
-    b23_d_crew: ['an Equipment for each token made', { has: [/attach an Equipment you control to Dwarf Berserker\?/, /choose an Equipment you control \[Lab Blade/, /Attached Lab Blade to Dwarf Berserker/] }],
+    b23_d_crew: ['an Equipment for each token made', { has: [/attach an Equipment you control to Dwarf Berserker\?/, /choose an Equipment you control\..* \[Lab Blade/, /Attached Lab Blade to Dwarf Berserker/] }],
     b25_i_rielle: ['the first discard of the turn, wherever this was', { not: [/Rielle, the Everwise \(trigger\)/] }],
     b25_i_dethrone: ['dethrone looks at an attacked player only (702.105a)', { has: [/−3 loyalty on Liliana/], not: [/Scourge of the Throne \(trigger\)/] }],
     b25_j_selvala: ['its last power decides (608.2h)', { has: [/greatest power among other creatures/, /Lab Dragon was sacrificed/, /Selvala, Heart of the Wilds — draw 1 card\?/], not: [/is it true that/] }],
@@ -110,7 +110,7 @@ const SCENES: Record<string, Record<string, [string, Seen]>> = {
     h_gix: ['said to the player who draws', { has: [/pay 1 life to draw a card\?/], not: [/its controller draws/] }],
     h_study: ['what the commander is chosen for', { has: [/choose a commander you own: draw X cards, then lose X life, where X is its mana value/] }],
     h_conduit: ['what casting it costs the turn', { has: [/cast Lab Bear now, paying its costs\? If you do: you can't cast spells this turn/, /if you didn't cast a spell this turn/] }],
-    h_ilharg: ['that it goes back to the hand', { has: [/tapped and attacking\. If you do: at the beginning of the next end step, return it to its owner's hand/] }],
+    h_ilharg: ['that it goes back to the hand', { has: [/tapped and attacking\. Then: if you do, at the beginning of the next end step, return it to its owner's hand/] }],
     h_ancient: ['that several creatures may get counters', { has: [/move counters onto another creature/, /up to one other creature/], not: [/move the counters onto another creature/, /one another/] }],
     h_wasp: ['all that happens to the target', { has: [/tap up to one target creature, then it loses all abilities for as long as this is on the battlefield/] }],
     h_ascension: ['that the ability is what is copied', { has: [/copy the triggered ability of Lab Charger/] }],
@@ -123,7 +123,7 @@ const SCENES: Record<string, Record<string, [string, Seen]>> = {
     h_curdle: ['whose creature gets the counter', { has: [/put a menace counter on a creature you control/] }],
     h_bane: ['whose hand, and how much toughness', { has: [/from their hand with toughness 2 or less/, /put a creature card from your hand with toughness 2 or less onto the battlefield \[/] }],
     h_ultima: ['the land types go too, and for how long', { has: [/Forest loses all land types and abilities for as long as it has a blight counter on it/] }],
-    h_irencrag: ['equip by its name (702.6a), and the other abilities', { has: [/gains equip \{3\}/, /The Irencrag loses all other abilities/] }],
+    h_irencrag: ['equip by its name (702.6a), and the other abilities', { has: [/gains equip \{3\}/, /The Irencrag becomes .* and loses all other abilities/] }],
   },
 };
 const said: Record<string, string> = {};

@@ -19,6 +19,7 @@
  * Rule of the house: anything we can't do exactly goes to `manual`, with a
  * plain-language instruction, never a guess.
  */
+import { chosenOne, thatOne } from './thatOne';
 import { attackedSeat, isBattle } from '../engine/battles';
 import { watch } from './watch';
 import { announcedShares } from './division';
@@ -1335,6 +1336,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** The next answer; undefined (→ manual step) when no answers were passed at all. */
   /** The instructions being done, the innermost last: what comes after is told by the question it depends on (rules/stack/follows.ts). */
   const frames: Frame[] = [];
+  const thatNow = () => thatOne(table, item.context, item.source.iid, ctx.charsOf);
   /** "… Then: it gains haste": what the answer decides besides itself, when the question doesn't say it yet. */
   const following = (q: Question): Question => {
     const now = frames[frames.length - 1];
@@ -1344,7 +1346,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     const own = q.kind === 'choose_objects' && e.kind !== 'choose' && / — choose /.test(q.text) && 'what' in e && !!e.what && typeof e.what === 'object' && CHOSEN_NOW.has((e.what as ObjectSpec).quantifier) ? [{ ...e, what: { quantifier: 'that' } } as Effect] : [];
     const later = [...own, ...follows(frames, givesOf(e, q))];
     if (!later.length) return q;
-    const env = { last: e.kind, ...('max' in q && typeof q.max === 'number' && q.max > 1 ? { several: true } : {}), ...(q.seat === me ? {} : { actor: 'who' in e && e.who ? e.who : 'that_player' as Who, you: seatName(me) }) };
+    const env = { last: e.kind, that: chosenOne(e), ...('max' in q && typeof q.max === 'number' && q.max > 1 ? { several: true } : {}), ...(q.seat === me ? {} : { actor: 'who' in e && e.who ? e.who : 'that_player' as Who, you: seatName(me) }) };
     // ("If you do, when you do, …": once.)
     const words = effectsWords(later, env).replace(/\bif you do, when you do,/g, 'when you do,');
     if (!words || q.text.includes(words)) return q;
@@ -2926,7 +2928,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** What effects do, in a few words, said to the player who pays ("draw a card", "You: create a Treasure token"). */
   const effectsFor = (effects: Effect[], payer: SeatId, who: Who, word: (w: string) => string = (w) => w): string => effects.map((x) => {
     // (What the player who pays does or suffers is said to them: "lose 3 life", not "that player loses 3 life".)
-    if (who !== 'you' && 'who' in x && x.who === who) return effectsWords([x], { known: knownAmounts, actor: who, you: seatName(me), it: word }).replace(/^you may /, '').replace(/\b(draw|mill|discard) 1 card\b/, '$1 a card');
+    if (who !== 'you' && 'who' in x && x.who === who) return effectsWords([x], { known: knownAmounts, that: thatNow(), actor: who, you: seatName(me), it: word }).replace(/^you may /, '').replace(/\b(draw|mill|discard) 1 card\b/, '$1 a card');
     const w = word(effectWords(knownAmounts(x))).replace(/\b(draw|mill|discard) 1 card\b/, '$1 a card');
     const own = `${String(who).replace(/_/g, ' ')}: `;
     if (who !== 'you' && w.startsWith(own)) return w.slice(own.length);
@@ -2934,7 +2936,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   }).join(', then ');
 
   /** The same as data; none when it is said to a player other than the one it is about (names are put in front then). */
-  const buysData = (effects: Effect[], payer: SeatId, who: Who, words: string, it?: string): EffectsParam => doing(effects, { known: knownAmounts, ...(who !== 'you' ? { actor: who, ...(payer !== me ? { you: seatName(me) } : {}) } : {}) }, it, words);
+  const buysData = (effects: Effect[], payer: SeatId, who: Who, words: string, it?: string): EffectsParam => doing(effects, { known: knownAmounts, that: thatNow(), ...(who !== 'you' ? { actor: who, ...(payer !== me ? { you: seatName(me) } : {}) } : {}) }, it, words);
 
   /** "Each player searches their library": the player searching now, while each does it in turn. */
   let searching: SeatId | null = null;
@@ -3957,7 +3959,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         // shuffle, unlike a search that finds nothing (701.23b). Not asked again inside a "you may" that player said yes to.
         if (e.optional && mayBy !== seat && !(item.optional && seat === me)) {
           if (limit && limit.top <= 0 && !e.alsoFrom?.length) { out.manual.push(`${seatName(seat)} can't search libraries (${limit.source})`); tally.did = false; return; }
-          const does: Effect[] = [{ ...e, optional: undefined }], to = { actor: e.who, you: seatName(me), known: knownAmounts };
+          const does: Effect[] = [{ ...e, optional: undefined }], to = { actor: e.who, you: seatName(me), known: knownAmounts, that: thatNow() };
           const yes = ask({ kind: 'may', seat, text: `${seatName(seat)}: ${srcName} — ${effectsWords(does, to)}?`, ask: askKey('may', { do: doing(does, to), more: { said: [] } }, { src: srcName }) });
           if (yes === undefined) return manual(`${seatName(seat)} may search for ${describeSpec(e.what)}`);
           if (!yes) { tally.did = false; return; }
@@ -4259,7 +4261,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           return;
         }
         // Addressed to the asked player: what they do is said plainly ("discard your hand"), and what follows from the answer.
-        const to = { actor: e.who, you: seatName(me) };
+        const to = { actor: e.who, you: seatName(me), that: thatNow() };
         const does = effectsWords(e.effects, { ...to, known: knownAmounts, it: itWords });
         // "Each player may …. For each opponent who does, …": what a yes sets off comes in the next part: said to the one deciding.
         const later = !e.ifDo?.length && looping && item.effects[loopAt]?.kind === 'for_each' ? item.effects[loopAt + 1] : undefined;
@@ -4379,7 +4381,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (!all.length) return;
         const nameIt = (x: string) => publicName(table, x);
         // (What becomes of the piles is said to the one who makes them too: that is all there is to weigh.)
-        const fate = (to: SeatId, words = (x: Effect[]) => (to === who[0] ? effectsFor(x, to, 'that_player') : effectsWords(x, { known: knownAmounts }).replace(/\bthat player\b/g, seatName(who[0])))) => `${words(e.chosen)}${e.rest?.length ? `; the other pile: ${words(e.rest)}` : ''}`;
+        const fate = (to: SeatId, words = (x: Effect[]) => (to === who[0] ? effectsFor(x, to, 'that_player') : effectsWords(x, { known: knownAmounts, that: thatNow() }).replace(/\bthat player\b/g, seatName(who[0])))) => `${words(e.chosen)}${e.rest?.length ? `; the other pile: ${words(e.rest)}` : ''}`;
         const chooses = who[0] === by[0] ? 'you' : seatName(who[0]);
         const a = ask({ kind: 'choose_objects', seat: by[0], among: all, min: 0, max: all.length, text: `${seatName(by[0])}: ${srcName} — separate these into two piles: which go in the first pile? The rest are the second (either may be empty). Then ${chooses} ${chooses === 'you' ? 'choose' : 'chooses'} a pile: ${fate(by[0])}`,
           ask: askKey(chooses === 'you' ? 'pilesFateYou' : 'pilesFate', { ask: { said: [askKey('pilesSplit')], sep: '' }, who: chooses, do: buysData(e.chosen, who[0], 'that_player', fate(by[0])) }, { src: srcName }) });
@@ -5766,8 +5768,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const about = context.iid && context.iid !== item.source.iid && table.cards[context.iid] ? publicName(table, context.iid, '') : '';
       // The targets chosen as it went on the stack, by name ("return target creature …?" said nothing of which one).
       const aimed = [...new Set(slots.flatMap((s) => legal[s.slot] ?? []).map((t) => ('iid' in t ? (table.cards[t.iid] ? publicName(table, t.iid) : '') : 'seat' in t ? seatName(t.seat) : '')).filter(Boolean))];
-      const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${srcName}${about ? ` (${about})` : ''} — ${effectsWords(item.effects, { known: knownAmounts })}${aimed.length ? ` (target: ${aimed.join(', ')})` : ''}?`,
-        ask: askKey('mayAbout', { do: doing(item.effects, { known: knownAmounts }), aimed: { said: aimed.length ? [askKey('aimed', { names: aimed.join(', ') })] : [] } }, { src: about ? `${srcName} (${about})` : srcName }) });
+      const a = ask({ kind: 'may', seat: me, text: `${seatName(me)}: ${srcName}${about ? ` (${about})` : ''} — ${effectsWords(item.effects, { known: knownAmounts, that: thatNow() })}${aimed.length ? ` (target: ${aimed.join(', ')})` : ''}?`,
+        ask: askKey('mayAbout', { do: doing(item.effects, { known: knownAmounts, that: thatNow() }), aimed: { said: aimed.length ? [askKey('aimed', { names: aimed.join(', ') })] : [] } }, { src: about ? `${srcName} (${about})` : srcName }) });
       if (a === undefined) manual('optional ("you may"): the controller decides');
       else if (!a) optionalDeclined = true;
     }

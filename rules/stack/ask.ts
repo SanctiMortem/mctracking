@@ -75,6 +75,8 @@ export interface AskData {
 }
 
 export const askKey = (key: string, p?: Record<string, AskParam>, more?: Omit<Ask, 'key' | 'p'>): Ask => ({ key, ...(p ? { p } : {}), ...(more ?? {}) });
+/** The question itself, without what its answer decides besides ("… Then: …"): what it is to whoever answers by its key. */
+export const askedFirst = (a: Ask | undefined): Ask | undefined => { const q = a?.key === 'thenAlso' || a?.key === 'thenAfter' ? a.p?.ask : undefined; return q && typeof q === 'object' && 'said' in q && q.said.length === 1 ? askedFirst(q.said[0]) : a; };
 export const word = (w: string): AskParam => ({ w });
 export const colourAsk = (colour: string): Ask => askKey('opt.colour', { colour: word(colour.toLowerCase()) });
 /** What is divided: "damage", "+1/+1 counters". */

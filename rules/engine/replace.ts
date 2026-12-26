@@ -1078,7 +1078,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         const who = table.players[c.controller]?.name;
         const what = e.choice.replace(/_/g, ' ');
         // (… and what it is for: the abilities of this permanent that look at it.)
-        const mine = ctx.behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities;
+        const mine = ctx.behaviourOf(defIdOf(c))?.faces[c.faceIndex]?.abilities;
         const choose = ctx.choose && ((q: Question) => ctx.choose!(mattersFor(q, mine, e.choice === 'number' ? 'number' : e.choice === 'player' || e.choice === 'opponent' ? 'player' : 'value')));
         if (e.choice === 'number') {
           const a = choose?.({ kind: 'number', seat: c.controller, text: `${who}: ${nameOf(table, iid)} enters — choose a number`, ask: askKey('entersNumber', { card: nameOf(table, iid) }) });

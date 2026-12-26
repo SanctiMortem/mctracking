@@ -23,6 +23,7 @@
  *   - mana is paid so that the least of it is wasted, through Signets and filter lands when needed (pay.ts).
  * Every question gets a legal answer; the driver falls back to the engine's plain answer if not.
  */
+import { askedFirst } from '../stack/ask';
 import { apply } from '@/game/core';
 import { publicName } from '@/game/faceDown';
 import type { Ability, CardBehaviour, Effect } from '@/rules/behaviour/types';
@@ -3501,7 +3502,7 @@ export class AiPlayer implements Opponent {
         if (about && about.controller === this.seat && view.activeSeat !== this.seat && about.effects.some((e) => e.kind === 'tap' && e.what.controller === 'you' && e.what.quantifier !== 'this')) { set('no (my creatures may have to block)'); return false; }
         // "(You then do it by hand)": nobody does it for the computer, and what it would replace is lost.
         // (A search offered to it after something was done to its own permanent: finding a card hits nothing.)
-        const does = q.ask?.key === 'may' ? q.ask.p?.do : undefined;
+        const may = askedFirst(q.ask), does = may?.key === 'may' ? may.p?.do : undefined;
         const finds = !!does && typeof does === 'object' && 'effects' in does && does.effects[0]?.kind === 'search_library';
         const own = finds ? null : this.aimedAtOwn(view, s);
         if (own) { set(`no (it would hit my own ${own})`); return false; }
@@ -3741,7 +3742,7 @@ export class AiPlayer implements Opponent {
       }
       case 'choose_option':
         // "Draw, or reveal until a land / a nonland card" (614.11): the kind it is short of; the card is as good as drawn.
-        if (/^drawInstead/.test(q.ask?.key ?? '')) {
+        if (/^drawInstead/.test(askedFirst(q.ask)?.key ?? '')) {
           const drew = (q.drawn ?? []).filter((n) => Object.values(view.cards).some((c) => c.owner === this.seat && view.defs[c.defId]?.name === n && landCard(view, c.iid))).length;
           const lands = drew + [...me.zones.hand, ...me.zones.battlefield].filter((i) => landCard(view, i)).length;
           const want = lands < 6 && !drew && !me.zones.hand.some((i) => landCard(view, i));
@@ -3753,8 +3754,8 @@ export class AiPlayer implements Opponent {
       case 'choose_objects': {
         if (!q.among.length) { set('nothing to choose'); return []; }
         // A card just drawn with miracle (702.94a): shown only when it can pay for it now.
-        if (q.ask?.key === 'miracleReveal') {
-          const cost = String(q.ask.p?.cost ?? '');
+        if (askedFirst(q.ask)?.key === 'miracleReveal') {
+          const cost = String(askedFirst(q.ask)?.p?.cost ?? '');
           // (Its turn just began: what untapped is ready, though the table asked on shows it tapped.)
           const now = q.untapped?.length ? { ...view, cards: { ...view.cards, ...Object.fromEntries(q.untapped.flatMap((i) => (view.cards[i] ? [[i, { ...view.cards[i], tapped: false }]] : []))) } } : view;
           const can = (() => { try { return this.payForAbility(now, '', cost.replace(/\{X\}/gi, '')) !== null; } catch { return false; } })();
@@ -3773,7 +3774,7 @@ export class AiPlayer implements Opponent {
           }
         }
         // 701.54a: my Ring-bearer: one hard to block (creatures with more power can't).
-        if ((q as { ask?: { key?: string } }).ask?.key === 'ringBearer') {
+        if (askedFirst(q.ask)?.key === 'ringBearer') {
           const worth = (i: string) => { const c = chars(i); return -(c?.power ?? 0) * 0.5 + (c?.toughness ?? 0) * 0.2 + ((c?.power ?? 0) > 0 ? 2 : 0) + (c?.keywords?.some((k) => /^(flying|menace|trample|shadow|fear|skulk)$/i.test(k)) ? 1.5 : 0) + (view.cards[i]?.chosen?.ringBearer ? 0.5 : 0); };
           const best = [...q.among].sort((a, b) => worth(b) - worth(a))[0];
           set(`Ring-bearer: ${this.nameOf(view, best)}`);

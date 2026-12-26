@@ -2,6 +2,7 @@
  * Plain words for the notes players read: what an object description, an amount or a condition
  * says ("you control three or more Bears", "the number of creatures you control"), never JSON.
  */
+import { chosenOne, namedThat, namesThat, speaksOfAnother, type ThatOne } from './thatOne';
 import type { Ability, Amount, Condition, CopyExceptions, Cost, Effect, ObjectSpec, StaticEffect, TokenSpec, Who } from '../behaviour/types';
 import { lastsWords, playWords } from './durations';
 
@@ -256,9 +257,11 @@ export function amountWords(a: Amount | undefined): string {
     return `the number of ${a.countOf.quantifier === 'this' ? 'these' : inZone(specWords(s, true))}${s === a.countOf ? '' : ' your opponents control'}`;
   }
   if ('stat' in a && 'of' in a && a.of.quantifier === 'that' && a.of.paid) return a.of.paid === 'chosen' ? `the ${a.stat.replace('_', ' ')} of ${specWords(a.of)}` : `${specWords(a.of)}'s ${a.stat.replace('_', ' ')}`;
+  const named = namedThat(a);
+  if (named && 'stat' in a) return `${named.whose} ${a.stat.replace('_', ' ')}`;
   if ('stat' in a && 'of' in a) return `${a.of.quantifier === 'this' ? "this card's" : a.of.quantifier === 'that' && (a.of.noun === 'spell' || a.of.noun === 'card') ? `that ${a.of.noun}'s` : a.of.quantifier === 'that' && a.of.noun !== 'permanent' ? 'its' : `${specWords(a.of)}'s`} ${a.stat.replace('_', ' ')}`.replace(/^(.*, .*)'s (power|toughness|mana value)$/, 'the $2 of $1');
   if ('aggregate' in a) return `the ${a.aggregate} ${a.stat.replace('_', ' ')} among ${specWords(a.among, true)}`;
-  if ('counters' in a) return typeof a.on === 'string' ? `the number of ${a.counters} counters ${a.on === 'you' ? 'you have' : `${whoWords(a.on)} has`}` : `the number of ${a.counters === 'any' ? '' : `${a.counters} `}counters on ${a.on.quantifier === 'that' ? 'it' : specWords(a.on)}`;
+  if ('counters' in a) return typeof a.on === 'string' ? `the number of ${a.counters} counters ${a.on === 'you' ? 'you have' : `${whoWords(a.on)} has`}` : `the number of ${a.counters === 'any' ? '' : `${a.counters} `}counters ${named ? named.has : `on ${a.on.quantifier === 'that' ? 'it' : specWords(a.on)}`}`;
   // "the mana spent to cast it" names what it is about ("mana spent to cast is 0" said nothing of whom).
   if ('ref' in a && a.ref === 'mana_spent_to_cast') return `the mana spent to cast ${typeof a.of === 'object' && a.of.quantifier === 'that' ? 'it' : 'this'}`;
   if ('ref' in a) return a.ref === 'cards_in_hand' ? `the number of cards in ${!a.of || a.of === 'you' ? 'your' : `${typeof a.of === 'string' ? whoWords(a.of) : specWords(a.of)}'s`} hand` : a.ref === 'life_total' ? `${!a.of || a.of === 'you' ? 'your' : `${typeof a.of === 'string' ? whoWords(a.of) : specWords(a.of)}'s`} life total` : refOf(a.ref, a.of) ?? REFS[a.ref] ?? a.ref.replace(/_/g, ' ');
@@ -645,8 +648,8 @@ function ruleWords(r: StaticEffect, /** It holds for this combat alone. */ once 
  * changed the table the numbers stay in words ("create X tokens, where X is the number of counters on this"), and
  * once an earlier part chose or made a new object, "it" is that object, which nobody knows yet.
  */
-export interface WordsEnv { actor?: Who; you?: string; known?: (e: Effect) => Effect; it?: (words: string) => string; /** The kind of the effect these follow ("was returned this way"). */ last?: string; /** What "it" is when they begin is several objects. */ several?: boolean }
-interface WordsState extends WordsEnv { fresh: boolean; stale: boolean; /** The actor is somebody the sentence speaks of ("that player may …"), not whom it speaks to. */ apart?: boolean; /** Inside a "for each player". */ each?: boolean; /** Several players were chosen as targets before. */ players?: boolean; /** What "it" would be is several objects: tokens just made, targets just exiled. */ several?: boolean; /** Something was exiled before; `exiledApart`: and another object came in between. */ exiledNow?: boolean; exiledApart?: boolean; }
+export interface WordsEnv { actor?: Who; you?: string; known?: (e: Effect) => Effect; it?: (words: string) => string; /** The kind of the effect these follow ("was returned this way"). */ last?: string; /** What "it" is when they begin is several objects. */ several?: boolean; /** What "that" object of an amount is, for naming it where "it" would be another (rules/stack/thatOne.ts). */ that?: ThatOne }
+interface WordsState extends WordsEnv { fresh: boolean; stale: boolean; /** This card was spoken of before: "it" may be read as this. */ ofThis?: boolean; /** An earlier part chose an object: "it" and "that" are that one. */ chose?: ThatOne; /** The actor is somebody the sentence speaks of ("that player may …"), not whom it speaks to. */ apart?: boolean; /** Inside a "for each player". */ each?: boolean; /** Several players were chosen as targets before. */ players?: boolean; /** What "it" would be is several objects: tokens just made, targets just exiled. */ several?: boolean; /** Something was exiled before; `exiledApart`: and another object came in between. */ exiledNow?: boolean; exiledApart?: boolean; }
 const TARGETS_MANY = (s: ObjectSpec) => /target/.test(s.quantifier) && isMany(s);
 /** "It" said of several: "they gain haste", "exile them". */
 const THEM = (w: string) => w
@@ -686,6 +689,7 @@ function sequence(effects: Effect[] | undefined, st: WordsState): string {
     if (st.you && out && 'who' in e && e.who === st.actor && st.actor !== 'you' && !st.apart && out.split(', then ').pop()!.startsWith(`${st.you} `)) w = `you ${w}`;
     if (e.kind === 'target' && e.anyNumber) st.players = true;
     const target = 'what' in e && e.what && typeof e.what === 'object' ? (e.what as ObjectSpec) : undefined;
+    if (target && target.quantifier !== 'that') { st.ofThis = target.quantifier === 'this'; if (!st.ofThis) st.chose = chosenOne(e); } else if (NEW_THAT.has(e.kind)) { st.ofThis = false; st.chose = chosenOne(e); }
     if (e.kind === 'create_token') st.several = e.amount !== 1 && e.amount !== undefined;
     else if (target ? target.quantifier !== 'that' && target.quantifier !== 'this' : NEW_THAT.has(e.kind) && e.kind !== 'draw' && e.kind !== 'scry' && e.kind !== 'surveil') st.several = !!target && TARGETS_MANY(target);
     if (e.kind === 'exile' || e.kind === 'impulse' || e.kind === 'reveal_until') { st.exiledNow = true; st.exiledApart = false; } else if (st.exiledNow && NEW_THAT.has(e.kind)) st.exiledApart = true;
@@ -767,7 +771,9 @@ function say(raw: Effect, st: WordsState): string {
     default:
   }
 
-  const e = st.known && !st.fresh && !st.stale ? st.known(raw) : raw;
+  const now = st.known && !st.fresh && !st.stale ? st.known(raw) : raw;
+  // (Once an earlier part chose an object, "that" is that one.)
+  const e = speaksOfAnother(now) || st.ofThis ? namesThat(now, st.chose ?? st.that) : now;
   /** Where the cards that weren't taken go. */
   const rest = (to: string | undefined, them = 'the rest') => {
     const where = ({ bottom_any_order: 'on the bottom in any order', bottom_random: 'on the bottom in a random order', top_any_order: 'back on top in any order', graveyard: 'into the graveyard', exile: 'into exile', hand: 'into the hand' } as Record<string, string>)[to ?? ''];

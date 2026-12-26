@@ -33,9 +33,6 @@
   {"fn": "describe", "kind": "field", "expr": "before.defs[event.defId]?.name", "why": "The log's words: the copied card or the face is picked on that line, or a card turned up or no longer a copy is itself"},
   {"fn": "describe", "kind": "def", "expr": "before.defs[event.defId]", "why": "The log's words: the copied card or the face is picked on that line, or a card turned up or no longer a copy is itself"}
 ],
-"game/engine.ts": [
-  {"fn": "TableEngine.commit", "kind": "def", "expr": "state.defs[c.defId]", "n": 4, "why": "Hands a seat the definitions of the cards it may see: by definition, not by characteristic"}
-],
 "game/faceDown.ts": [
   {"fn": "shownDef", "kind": "def", "expr": "state.defs[card.defId]", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
   {"fn": "nameNow", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.name", "why": "The reader itself: the starting values (copy and face already picked) before the layers"},
@@ -56,7 +53,7 @@
   {"fn": "hasHideaway", "kind": "field", "expr": "f.oracleText", "why": "The card itself, before or outside any change"}
 ],
 "game/logText.ts": [
-  {"fn": "logTextFor.name", "kind": "def", "expr": "before.defs[c.defId]", "n": 2, "why": "Hands a seat the definitions of the cards it may see: by definition, not by characteristic"}
+  {"fn": "nameShown.name", "kind": "def", "expr": "before.defs[c.defId]", "n": 2, "why": "Hands a seat the definitions of the cards it may see: by definition, not by characteristic"}
 ],
 "game/printedValues.ts": [
   {"fn": "withPrintedValues", "kind": "field", "expr": "d.faces", "n": 3, "why": "About the card definition itself: its record, its layout or its printed values, handed over by the caller (which picks the copied card where one is copied)"},
@@ -717,7 +714,7 @@
   {"fn": "Live.cast", "kind": "field", "expr": "this.table.defs[card.defId]?.manaCost", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.cast", "kind": "field", "expr": "this.table.defs[card.defId]?.manaValue", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.cast.within", "kind": "field", "expr": "def.manaValue", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
-  {"fn": "Live.cast", "kind": "field", "expr": "def.name", "n": 91, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
+  {"fn": "Live.cast", "kind": "field", "expr": "def.name", "n": 94, "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.cast", "kind": "front", "expr": "def.faces?.[0]", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.cast", "kind": "field", "expr": "front?.name", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
   {"fn": "Live.cast", "kind": "field", "expr": "front?.typeLine", "why": "The card before it is cast or played (a copy ends as it changes zones, 400.7): its halves are taken from here by castPart; or the whole card named in words"},
@@ -823,7 +820,7 @@
   {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[0].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
   {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[face].abilities", "n": 2, "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
   {"fn": "Live.cast", "kind": "abilities", "expr": "b.faces[face].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
-  {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "n": 2, "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
+  {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[face]?.abilities", "n": 4, "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
   {"fn": "Live.cast.hasKeyword", "kind": "abilities", "expr": "b?.faces[face].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
   {"fn": "Live.cast.kw", "kind": "abilities", "expr": "b?.faces[face].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
   {"fn": "Live.cast", "kind": "abilities", "expr": "b?.faces[1].abilities", "why": "A spell being cast, or a card in a hand, graveyard, exile or command zone that may be: its own record, with the half or face picked by the caller (709.3b, 712.8c, 715.3b)"},
@@ -913,7 +910,7 @@
   {"fn": "hasMadness", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(c))", "why": "The moving card's own words about its move, in the zone it leaves (hand, stack, library, graveyard)"},
   {"fn": "destination", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(card))", "why": "The moving card's own words about its move, in the zone it leaves (hand, stack, library, graveyard)"},
   {"fn": "destination.srcKeeps", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(table.cards[r.sourceIid]))", "why": "A trait of the card the replacement comes from, already found among the ones in effect"},
-  {"fn": "entryEvents", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(c))", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
+  {"fn": "entryEvents", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(c))", "n": 2, "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
   {"fn": "entryEvents.battleEntry", "kind": "abilities", "expr": "ctx.behaviourOf(defId)", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
   {"fn": "entryEvents", "kind": "abilities", "expr": "ctx.behaviourOf(defIdOf(target))", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},
   {"fn": "entryEvents", "kind": "abilities", "expr": "ctx.behaviourOf(copied?.defId ?? defIdOf(c))", "why": "A card on its way from one zone to another, not a permanent yet: its own record, copy and face picked (614.12)"},

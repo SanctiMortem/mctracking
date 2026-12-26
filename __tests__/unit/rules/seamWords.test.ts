@@ -3,6 +3,8 @@
  * says every lasting change and for how long, a face-down permanent has its own name, and the log says a thing once,
  * where it happens. The scenes are played; the texts are read as the phone gets them.
  */
+import i18n from 'i18next';
+
 import { logTextFor } from '../../../game/logText';
 import { apply } from '../../../game/core';
 import { describe as line } from '../../../game/describe';
@@ -259,7 +261,6 @@ describe('what is found, taken and shown', () => {
     expect(effectsWords([e] as never)).not.toMatch(/reveal/);
   });
   it('the questions of a scene are said in Spanish too', async () => {
-    const { default: i18n } = jest.requireActual<{ default: typeof import('i18next').default }>('i18next');
     const { renderAsk } = jest.requireActual<typeof import('../../../components/table/askData')>('../../../components/table/askData');
     await i18n.init({ lng: 'es', resources: { es: { translation: jest.requireActual('../../../locales/es.json') } }, interpolation: { escapeValue: false } });
     const said: string[] = [];
@@ -271,5 +272,75 @@ describe('what is found, taken and shown', () => {
     expect(said.length).toBeGreaterThan(3);
     for (const q of said) expect(q).not.toMatch(/\b(then|the|choose|sacrifice|creature|put|pile)\b/i);
     expect(said.join('\n')).toMatch(/Luego:/);
+    // What follows can't be said in Spanish yet: the question itself still is.
+    const ask = { key: 'thenAlso', p: { ask: { said: [{ key: 'colour' }], sep: '' }, do: { en: 'do X', effects: [{ kind: 'unparsed', text: 'do X' }] } } };
+    expect(renderAsk({ ...ask, p: { ...ask.p, ask: { said: [{ key: 'thenAlso', p: { ask: 'Elige', do: 'x' } }], sep: '' } } } as never)).toMatch(/Luego: do X/);
+  });
+});
+
+describe('whose number it is: "it" only when nothing else can be it', () => {
+  const { effectsWords } = jest.requireActual<typeof import('../../../rules/stack/words')>('../../../rules/stack/words');
+  const that = { quantifier: 'that' }, target = { quantifier: 'target', types: ['creature'] };
+  const counters = { counters: '+1/+1', on: that }, power = { stat: 'power', of: that };
+  const put = (what: unknown, amount: unknown) => ({ kind: 'add_counters', what, counter: '+1/+1', amount });
+  const says = (e: unknown[], left?: boolean, noun = 'creature') => effectsWords(e as never, left === undefined ? {} : { that: { left, noun } });
+  it('the counters on what entered, or left, put on a target', () => {
+    expect(says([put(target, counters)], false)).toBe('put X +1/+1 counters on target creature, where X is the number of +1/+1 counters that creature has');
+    expect(says([put(target, counters)], true, 'permanent')).toMatch(/counters the permanent that left had$/);
+  });
+  it('power, toughness and mana value, beside a target, this, or any target', () => {
+    expect(says([put(target, power)], false)).toMatch(/where X is that creature's power$/);
+    expect(says([put({ quantifier: 'this' }, { stat: 'toughness', of: that })], false)).toMatch(/that creature's toughness$/);
+    expect(says([put(target, { stat: 'mana_value', of: that })], false, 'permanent')).toMatch(/that permanent's mana value$/);
+    expect(says([{ kind: 'damage', to: 'any_target', amount: power }], false)).toMatch(/that creature's power$/);
+  });
+  it('an effect whose only object is its own target (a spell, a trigger about its own source): "its"', () => {
+    expect(effectsWords([put(target, power)] as never, { that: { left: false, noun: 'creature', target: true } })).toMatch(/where X is its power$/);
+  });
+  it('nothing else spoken of: "it" stays', () => {
+    expect(says([{ kind: 'draw', who: 'you', amount: counters }], false)).toMatch(/counters on it$/);
+    expect(says([{ kind: 'draw', who: 'you', amount: power }], false)).toMatch(/its power$/);
+    expect(says([{ kind: 'damage', source: that, to: 'any_target', amount: power }], false)).toMatch(/its power$/);
+  });
+  it('spoken of before in the same sentence: this card, or one that was chosen', () => {
+    expect(says([put({ quantifier: 'this' }, 1), { kind: 'draw', who: 'you', amount: power }], false)).toMatch(/that creature's power$/);
+    expect(says([{ kind: 'tap', what: target }, { kind: 'draw', who: 'you', amount: power }], true)).toMatch(/its power$/);
+  });
+  it('a trigger on entering with a different target: the question names the one that entered', () => {
+    const name = 'Lab Echo';
+    const s = table([{ hand: [name, 'Lab Ox'], battlefield: ['Lab Bear'] }, {}, {}], {
+      made: [{ id: name, name, typeLine: 'Enchantment', manaCost: '{1}{G}', manaValue: 2, colors: ['G'], oracleText: 'x', power: null, toughness: null, imageNormal: null, imageSmall: null, faces: null }],
+      behaviours: { [name]: { name, source: 'test', faces: [{ name, abilities: [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'a', types: ['creature'], controller: 'you' } }, effects: [put(target, { sum: [counters, power] })] }] }] } },
+    } as unknown as Partial<SeamScene>);
+    s.casts(name); s.all_();
+    s.casts('Lab Ox'); s.all_();
+    const told = [asked(s), s.lines.join('\n')].join('\n');
+    expect(told).toMatch(/put .*counters? on target creature/);
+    expect(told).not.toMatch(/counters on it\b|its power|the creature that left/);
+  });
+});
+
+describe('the leftovers of the scenes', () => {
+  it('a countered spell that is exiled (702.34a): nobody is told to put it anywhere by hand', () => {
+    const s = table([{ graveyard: ['Faithless Looting'] }, { hand: ['Remand'] }, {}]);
+    s.casts('Faithless Looting', 0, { alt: 'flashback', from: 'graveyard' }); s.casts('Remand', 1, { at: 'Faithless Looting' }); s.all_();
+    expect(s.where('Faithless Looting')).toBe('You exile');
+    // (As it is cast, that part of it is still said to be unread: it matters for any other spell.)
+    expect(notes(s)).not.toMatch(/instead of into that player's graveyard/);
+  });
+  it("a trigger about another object names it when its target is asked (the phone's line above the question)", () => {
+    const s = table([{ hand: ['Lab Kill'] }, { battlefield: ['Blood Artist'] }, { battlefield: ['Lab Ox'] }]);
+    const about: (string | undefined)[] = [];
+    const act = s.act.bind(s);
+    s.act = (...a: Parameters<typeof act>) => { const ok = act(...a); if (/Blood Artist/.test(s.question?.text ?? '')) about.push(s.question?.trig?.about); return ok; };
+    s.choose(1, 'Cara'); s.casts('Lab Kill', 0, { at: 'Lab Ox' }); s.all_();
+    expect(about).toContain('Lab Ox');
+  });
+  it('a card in exile that would go to the graveyard and is exiled again: no "exile → exile"', () => {
+    const s = table([{ battlefield: ['Dauthi Voidwalker'], hand: ['Mind Rot'] }, { battlefield: ['Mountain'], hand: ['Fiery Temper', 'Lab Relic'] }, {}]);
+    s.casts('Mind Rot', 0, { at: 'Opp' }); s.no(1); s.all_();
+    expect(s.where('Fiery Temper')).toBe('Opp exile');
+    expect(log(s).join('\n')).not.toMatch(/exile → exile/);
+    expect(log(s).join('\n')).toMatch(/Fiery Temper stays in exile/);
   });
 });

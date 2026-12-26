@@ -14,6 +14,7 @@
  * Where a cast spell is: its card stays where it was cast from (hand, command zone, graveyard)
  * while its item is on the stack, then moves when it resolves, is countered or fizzles.
  */
+import { thatOne, type ThatOne } from '../stack/thatOne';
 import { watch } from '../stack/watch';
 import { castWords } from '@/game/describe';
 import { publicName } from '@/game/faceDown';
@@ -403,8 +404,8 @@ export function modeWords(oracleText: string | null | undefined, modes: Effect[]
  * value" is about that new object, which nobody knows yet: those amounts stay in words, never the triggering
  * creature's number (Yuriko).
  */
-export function triggerDoes(effects: Effect[], known: (e: Effect) => Effect, /** It triggered once for several objects ("one or more"): "it" is each of them. */ several = false): string {
-  return effectsWords(effects, { known, ...(several ? { it: (w: string) => w.replace(/\b(on|untap|tap|exile|sacrifice|destroy|goad) it\b/, '$1 each of them') } : {}) });
+export function triggerDoes(effects: Effect[], known: (e: Effect) => Effect, /** It triggered once for several objects ("one or more"): "it" is each of them. */ several = false, that?: ThatOne): string {
+  return effectsWords(effects, { known, that, ...(several ? { it: (w: string) => w.replace(/\b(on|untap|tap|exile|sacrifice|destroy|goad) it\b/, '$1 each of them') } : {}) });
 }
 
 /** A permanent's ward cost ("{2}", "Pay 3 life"), from its printed ward or a granted "ward {N}"; null without ward. */
@@ -1314,7 +1315,7 @@ class Live {
       const effects = ab?.kind === 'triggered' ? ab.effects : [];
       const like = triggered.filter((x) => x.controller === t.controller && x.behaviour.name === t.behaviour.name && x.index === t.index && x.face === t.face);
       const iid = t.context?.iid;
-      return { does: { en: triggerDoes(effects, (e) => e, (t.context?.iids?.length ?? 0) > 1), effects, ...((t.context?.iids?.length ?? 0) > 1 ? { it: '@each' } : {}) }, ...(iid && this.table.cards[iid] ? { about: publicName(this.table, iid) } : {}), n: like.indexOf(t) + 1, of: like.length };
+      return { does: { en: triggerDoes(effects, (e) => e, (t.context?.iids?.length ?? 0) > 1, thatOne(this.table, t.context, t.sourceIid, charsFor(this.view, this.behaviourOf))), effects, ...((t.context?.iids?.length ?? 0) > 1 ? { it: '@each' } : {}) }, ...(iid && this.table.cards[iid] ? { about: publicName(this.table, iid) } : {}), n: like.indexOf(t) + 1, of: like.length };
     };
     const built = triggerItems(triggered, (t, slot) => (slot.kind === 'player' ? this.choosePlayer(t.controller, `${t.behaviour.name}: ${slot.max > 1 ? `which ${anyPlayer(t, slot) ? 'players' : 'opponents'} (${slot.min === slot.max ? '' : 'up to '}${slot.max})?` : anyPlayer(t, slot) ? 'which player?' : 'which opponent?'}`, anyPlayer(t, slot), t.sourceIid, slot.min, slot.max, askKey(`which${anyPlayer(t, slot) ? 'Player' : 'Opponent'}${slot.max > 1 ? (slot.min === slot.max ? 'sN' : 's') : ''}`, { card: t.behaviour.name, max: slot.max }), () => trigOf(t)) : undefined), modesOf);
     const items = [...built.filter((_, k) => !noMode.has(triggered[k])), ...this.alsoTriggered.splice(0)];
@@ -1328,7 +1329,7 @@ class Live {
       // isn't its own source ("Terror of the Peaks (trigger) — deal 7 damage to any target (Kogla)").
       const withNumbers = (x: StackItem): string => {
         const env = { table: this.table, overlay: this.snap.overlay, controller: x.controller, sourceIid: x.source.iid, ...(x.context ? { context: x.context } : {}), memory: this.snap.overlay.memory, infoOf: charsFor(this.view, this.behaviourOf) };
-        return triggerDoes(x.effects, (e) => withKnownAmounts(e, { ...env, before: x.effects.slice(0, Math.max(0, x.effects.indexOf(e))) }), (x.context?.iids?.length ?? 0) > 1);
+        return triggerDoes(x.effects, (e) => withKnownAmounts(e, { ...env, before: x.effects.slice(0, Math.max(0, x.effects.indexOf(e))) }), (x.context?.iids?.length ?? 0) > 1, thatOne(this.table, x.context, x.source.iid, charsFor(this.view, this.behaviourOf)));
       };
       const label = (x: StackItem) => {
         // (A ward's own words say it all.)
@@ -1902,7 +1903,8 @@ class Live {
     // ("Sacrifice a creature. If you do, return two target cards": what "do" is comes with it.)
     const lead = eff?.kind === 'if' && typeof eff.condition === 'object' && eff.condition.kind === 'did' && slot.effectIndex > 0 ? [item.effects[slot.effectIndex - 1]] : [];
     const all = eff ? [...lead, withKnownAmounts(eff, { ...env, noThat: true }), ...also] : [];
-    const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1)) : effectsWords(all);
+    const that = thatOne(this.table, item.context, item.source.iid, charsFor(this.view, this.behaviourOf));
+    const does = part || !eff ? '' : eff.kind === 'choose' ? effectsWords(item.effects.slice(slot.effectIndex + 1), { that }) : effectsWords(all, { that });
     const about = item.kind === 'triggered' && item.context?.iid && item.context.iid !== item.source.iid ? (this.table.cards[item.context.iid] ? publicName(this.table, item.context.iid) : item.context.lki?.name ?? '') : '';
     // ("Deal 4 damage to target creature" already says what the target is: said once.)
     const inDoes = !!what && does.includes(what);
@@ -4455,7 +4457,7 @@ class Live {
     // 702.34a: a countered spell that goes to exile wherever it would go: "put it into its owner's hand instead" has nothing left to do.
     const sentOff = r.stackEvents.flatMap((e) => (e.type === 'counter' && !e.exiled ? [this.stack.items.find((x) => x.id === e.id) ?? this.stack.history.find((h) => h.item.id === e.id)?.item] : []));
     const settled = sentOff.length > 0 && sentOff.every((x) => x?.kind === 'spell' && this.exiledOffStack(x));
-    this.note(...r.manual.filter((m) => !(settled && /: put (?:it|that card|that spell) [^.]*\binstead\b/i.test(m))).map(asInstruction));
+    this.note(...r.manual.filter((m) => !(settled && /: (?:if that spell is countered this way, )?put (?:it|that card|that spell) [^.]*\binstead\b/i.test(m))).map(asInstruction));
     this.note(...mayPlayWords(this.table, r, top.source.name));
     // 603.7: a delayed trigger about cards that aren't where it looks for them any more: said, so nobody waits for it.
     if (r.outcome === 'resolved' && top.kind === 'triggered' && top.context?.iids?.length && didNothing(r)) {
