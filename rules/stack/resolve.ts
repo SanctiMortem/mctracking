@@ -2288,7 +2288,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }).map((m) => m.iid);
   };
   /** Counters on an object, counting the ones this item already put there. */
-  const countersNow = (iid: string, kind: string) => (kind === 'any' ? Object.values(table.cards[iid]?.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : table.cards[iid]?.counters[kind] ?? 0)
+  const countersNow = (iid: string, kind: string): number => {
+    // (As many as replacement effects made of them, 614.1a: "twice that many".)
+    const put = out.tableEvents.some((ev) => ev.type === 'counter' && ev.iid === iid && ev.delta > 0 && (kind === 'any' || ev.kind === kind));
+    const after = put && !moved[iid] ? ctx.boardSoFar?.(out.tableEvents, out.overlayEvents).table.cards[iid]?.counters : undefined;
+    return after ? (kind === 'any' ? Object.values(after).reduce((x, y) => x + Math.max(0, y), 0) : after[kind] ?? 0) : countersPut(iid, kind);
+  };
+  const countersPut = (iid: string, kind: string) => (kind === 'any' ? Object.values(table.cards[iid]?.counters ?? {}).reduce((x, y) => x + Math.max(0, y), 0) : table.cards[iid]?.counters[kind] ?? 0)
     + out.tableEvents.reduce((k, ev) => k + (ev.type === 'counter' && ev.iid === iid && (kind === 'any' || ev.kind === kind) ? ev.delta : 0), 0);
   const keywordEvent = (seat: SeatId, name: string, iid?: string) => {
     const info = iid && table.cards[iid] ? objInfo(table, iid) : null;
@@ -2732,6 +2738,13 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
    * enough there that fits? (A hidden zone never says so: false.)
    */
   const nothingFor = (x: Effect, chooser: SeatId): boolean => {
+    // Tapping what is already tapped, or untapping what isn't, can't be done (701.26a-b), so it can't be chosen (608.2d).
+    if (x.kind === 'tap' || x.kind === 'untap') {
+      if (x.what.quantifier !== 'this' && x.what.quantifier !== 'that') return false;
+      const it = objects(x.what, -1, chooser);
+      const isTapped = (iid: string) => out.tableEvents.reduce((was, ev) => (ev.type === 'tap' && ev.iids.includes(iid) ? ev.tapped : was), !!table.cards[iid]?.tapped);
+      return !!it && !it.some((iid) => zoneNow(iid) === 'battlefield' && isTapped(iid) === (x.kind === 'untap'));
+    }
     if (x.kind !== 'remove_counters' && x.kind !== 'exile' && x.kind !== 'bounce') return false;
     const spec = x.what as ObjectSpec | undefined;
     if (!spec?.quantifier) return false;

@@ -95,3 +95,22 @@ describe('words that are true', () => {
     expect(specWords(spec, true)).toBe('other creatures you control with an artifact named Badge attached');
   });
 });
+
+describe('what a resolution has already done counts for its next part', () => {
+  it('counters doubled as they were put, for the damage after them (608.2c, 614.1a)', () => {
+    const s = new Stage('t', [{ battlefield: ['Branching Evolution', 'Lab Bear', 'Forest', 'Forest', 'Forest'], hand: ["Archdruid's Charm"] }, { battlefield: ['Wall of Omens'] }]);
+    s.will(/creature you control/i, ['Lab Bear']); s.will(/opponent controls/i, ['Wall of Omens']);
+    s.put("Archdruid's Charm", 0, {}, { modes: [1], pay: ['Forest', 'Forest', 'Forest'] });
+    s.settle();
+    expect(s.t.players[1].zones.graveyard.map((x) => s.name(x))).toContain('Wall of Omens');
+  });
+  it('tapping something already tapped is not offered (701.26a, 608.2d)', () => {
+    const s = new Stage('t', [{ battlefield: ['Lab Relic'], hand: ['Lab Tap'] }, {}], {
+      extra: [made('Lab Tap', 'Sorcery')],
+      behaviours: { 'Lab Tap': rec('Lab Tap', { kind: 'tap', what: { quantifier: 'target', noun: 'permanent' } }, { kind: 'may', who: 'you', effects: [{ kind: 'tap', what: { quantifier: 'that' } }], ifNot: [{ kind: 'gain_life', who: 'you', amount: 3 }] }) },
+    } as never);
+    s.cast('Lab Tap'); s.reply(['Lab Relic']); s.pass(2);
+    expect(s.question).toBeFalsy();
+    expect(s.t.players[0].life).toBe(43);
+  });
+});
