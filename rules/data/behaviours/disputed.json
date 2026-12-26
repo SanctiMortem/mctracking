@@ -1244,12 +1244,6 @@
    "missing": "prepared"
   },
   {
-   "oracleId": "605f719d-01f8-406c-9d4c-3f4992c6a69f",
-   "name": "Smuggler's Surprise",
-   "batch": "night2-007",
-   "missing": "take cards from among the milled cards"
-  },
-  {
    "oracleId": "92eed395-62ca-4293-882b-8565c40daab5",
    "name": "Sylvan Library",
    "batch": "night2-008",

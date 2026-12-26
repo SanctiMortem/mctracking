@@ -1,0 +1,102 @@
+{
+ "batch": "cov-b",
+ "createdAt": "2026-12-25T23:00:00.000Z",
+ "by": "council: engine coverage, builder B",
+ "records": {
+  "605f719d-01f8-406c-9d4c-3f4992c6a69f": {
+   "name": "Smuggler's Surprise",
+   "typeLine": "Instant",
+   "faces": [
+    {
+     "name": "Smuggler's Surprise",
+     "abilities": [
+      {
+       "kind": "keyword",
+       "name": "spree",
+       "rule": "702.172"
+      },
+      {
+       "kind": "spell",
+       "effects": [
+        {
+         "kind": "choose_modes",
+         "min": 1,
+         "max": 3,
+         "modeCosts": [
+          "{2}",
+          "{4}{G}",
+          "{1}"
+         ],
+         "modes": [
+          [
+           {
+            "kind": "mill",
+            "who": "you",
+            "amount": 4
+           },
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "one_of_those",
+             "count": 2,
+             "min": 0,
+             "anyTypes": [
+              "creature",
+              "land"
+             ],
+             "noun": "card",
+             "zone": "graveyard"
+            },
+            "from": "graveyard",
+            "to": "hand"
+           }
+          ],
+          [
+           {
+            "kind": "move",
+            "what": {
+             "quantifier": "up_to",
+             "count": 2,
+             "types": [
+              "creature"
+             ],
+             "noun": "card",
+             "zone": "hand",
+             "controller": "you"
+            },
+            "from": "hand",
+            "to": "battlefield"
+           }
+          ],
+          [
+           {
+            "kind": "grant",
+            "what": {
+             "quantifier": "each",
+             "types": [
+              "creature"
+             ],
+             "controller": "you",
+             "stat": {
+              "stat": "power",
+              "op": ">=",
+              "value": 4
+             }
+            },
+            "keywords": [
+             "hexproof",
+             "indestructible"
+            ],
+            "duration": "end_of_turn"
+           }
+          ]
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

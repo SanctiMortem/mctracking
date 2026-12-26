@@ -204,7 +204,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Call the Coppercoats** — strive (cost more per target) and any number of target players
 - **Twinflame** — strive: extra cost per target beyond the first
 - **Bolas's Citadel** — structured alternative cost on casting from a zone (life equal to mana value)
-- **Smuggler's Surprise** — take cards from among the milled cards
 - **Great Train Heist** — targeted player must be an opponent (conditional target restriction)
 - **Run Away Together** — targets controlled by different players
 - **Agadeem's Awakening // Agadeem, the Undercrypt** — targets with different mana values
