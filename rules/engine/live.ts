@@ -2719,7 +2719,7 @@ class Live {
     // "X can't be 0" (Lair of the Hydra, some X spells): refused as it's cast.
     if (cast.x === 0 && !duringResolution && /\{X\}/.test(castCost ?? '') && xCantBeZero({ oracleText: part?.text ?? def.oracleText })) throw new Error(`${def.name}: X can't be 0`);
     // 601.3a, 202.3e: its mana value counts the X chosen: "can't cast spells with even mana values" is asked again now.
-    if (/\{X\}/.test((part ? part.manaCost : def.manaCost) ?? '') && barred(part, /\{X\}/.test(castCost ?? '') ? cast.x ?? 0 : 0)) return false;
+    if (/\{X\}/.test(castCost ?? '') && barred(part, cast.x ?? 0)) return false;
     const kicker = b?.faces[face]?.abilities.find((a) => a.kind === 'keyword' && /^(multi)?kicker$/.test(a.name.toLowerCase()));
     if (kicker && cast.kicked === undefined) {
       const multi = kicker.kind === 'keyword' && kicker.name.toLowerCase() === 'multikicker';

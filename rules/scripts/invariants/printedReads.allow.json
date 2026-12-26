@@ -545,6 +545,9 @@
   {"fn": "spellCost.consider", "kind": "field", "expr": "def.name", "n": 2, "why": "Copy and face are picked before, the card is off the battlefield, or it is the last resort when the layered reader gives nothing"},
   {"fn": "offeringChoices", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"}
 ],
+"rules/engine/destruction.ts": [
+  {"fn": "replaceDestruction.destroy", "kind": "owner", "expr": "table.cards[armor].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""}
+],
 "rules/engine/faceDown.ts": [
   {"fn": "faceUpCost", "kind": "def", "expr": "table.defs[c.defId]", "why": "What a face-down card really is, for the cost to turn it up (708.7, 701.40b)"},
   {"fn": "faceUpCost", "kind": "front", "expr": "b?.faces[0]", "why": "A card off the battlefield has only its front's abilities (712.8a); a one-face record for the rest"}
@@ -838,7 +841,6 @@
   {"fn": "cantEnter", "kind": "def", "expr": "t.defs[c.defId]", "why": "The physical card as it leaves, is revealed or would enter, or the face that is up with the copy picked before"},
   {"fn": "enchantPlayers", "kind": "field", "expr": "d?.faces?.[c.faceIndex]?.typeLine", "why": "The physical card as it leaves, is revealed or would enter, or the face that is up with the copy picked before"},
   {"fn": "enchantPlayers", "kind": "field", "expr": "d?.faces", "why": "The physical card as it leaves, is revealed or would enter, or the face that is up with the copy picked before"},
-  {"fn": "umbraArmor", "kind": "owner", "expr": "view.table.cards[armor].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "applyTableEvents", "kind": "owner", "expr": "before.cards[iid].owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "settle.batch", "kind": "owner", "expr": "first.table.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "settle.batch", "kind": "owner", "expr": "from.cards[iid].owner", "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
@@ -935,7 +937,7 @@
   {"fn": "knownToughness", "kind": "field", "expr": "def.toughness", "n": 3, "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"},
   {"fn": "deriveCommanderDefIds", "kind": "owner", "expr": "c.owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "checkCommanderStateBasedActions", "kind": "field", "expr": "state.defs[defId]?.name", "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"},
-  {"fn": "checkCommanderStateBasedActions", "kind": "owner", "expr": "card.owner", "n": 13, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
+  {"fn": "checkCommanderStateBasedActions", "kind": "owner", "expr": "card.owner", "n": 15, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
   {"fn": "checkCommanderStateBasedActions", "kind": "field", "expr": "def.colors", "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"},
   {"fn": "checkCommanderStateBasedActions", "kind": "field", "expr": "def.manaValue", "why": "Values used when the engine gives none (hand-played tables), a commander's own name (903.3), or words"},
   {"fn": "checkCommanderStateBasedActions.toGraveyard", "kind": "owner", "expr": "card.owner", "n": 2, "why": "Whose card it is (108.3): the zone it goes to (400.3), who may see it, or words that say \"owner\""},
