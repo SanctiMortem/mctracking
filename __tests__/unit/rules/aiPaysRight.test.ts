@@ -1,0 +1,74 @@
+/**
+ * Payments the stability games caught the computer getting wrong: mana that would kill it, and optional costs it
+ * has no mana for. Made-up cards.
+ */
+import { viewFor } from '@/game/view';
+import { AiPlayer } from '@/rules/ai/player';
+import type { CardBehaviour } from '@/rules/behaviour/types';
+import type { RulesAction } from '@/rules/engine/live';
+import { BASE, LiveTable, rec, setup, type CardSpec } from './newDecksHelpers';
+
+const CARDS: Record<string, CardSpec> = {
+  ...BASE,
+  'Biting Tomb': ['Land', '', undefined, 0],
+  Troll: ['Creature — Troll', '', ['5', '5'], 2, '{2}'],
+  Recruits: ['Creature — Soldier', '', ['3', '3'], 1, '{R}'],
+  Litter: ['Creature — Rat', '', ['3', '3'], 1, '{R}'],
+};
+const RECORDS: Record<string, CardBehaviour> = {
+  'Biting Tomb': rec('Biting Tomb', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}', '{C}'] }, { kind: 'damage', to: 'you', amount: 2 }] }] as never),
+  Recruits: rec('Recruits', [{ kind: 'keyword', name: 'squad', param: '{1}' }] as never),
+  Litter: rec('Litter', [{ kind: 'keyword', name: 'offspring', param: '{1}' }] as never),
+};
+const table = (hand: string[], field: string[], life = 40) => {
+  const g = new LiveTable(CARDS, [[...hand, ...field], ['Bear']], RECORDS).put(0, ...field);
+  if (life !== 40) setup(g, { type: 'life', seat: 0, target: 0, delta: life - 40 } as never);
+  g.act({ kind: 'start' });
+  return g;
+};
+/** The computer plays until it passes; every action it takes has to be accepted (`act` throws on a refusal). */
+function plays(g: LiveTable): RulesAction[] {
+  const ai = new AiPlayer(0, g.behaviourOf), done: RulesAction[] = [];
+  for (let i = 0; i < 15; i++) {
+    const seat = g.snap.pending?.seat ?? g.snap.stack.priority;
+    if (seat !== 0) { if (seat === null) break; g.act({ kind: 'pass', seat }); continue; }
+    const a = ai.decide(viewFor(g.t, 0)) as RulesAction | null;
+    if (!a || (a.kind === 'pass' && !g.snap.stack.items.length) || a.kind === 'advance') break;
+    done.push(a);
+    g.act(a);
+  }
+  return done;
+}
+
+describe('a land that deals 2 damage as it is tapped for mana', () => {
+  it('is used with life to spare', () => {
+    const g = table(['Troll'], ['Biting Tomb']);
+    plays(g);
+    expect(g.field('Troll')).toHaveLength(1);
+    expect(g.t.players[0].life).toBe(38);
+  });
+  it.each([1, 2])('is left alone at %i life', (life) => {
+    const g = table(['Troll'], ['Biting Tomb'], life);
+    expect(plays(g)).toEqual([]);
+    expect(g.t.players[0].life).toBe(life);
+  });
+  it('two of them at 3 life: one is as much as it can take', () => {
+    const g = table(['Troll', 'Troll'], ['Biting Tomb', 'Biting Tomb'], 3);
+    plays(g);
+    expect(g.field('Troll')).toHaveLength(1);
+    expect(g.t.players[0].life).toBe(1);
+  });
+});
+
+describe('an optional cost is paid only with mana for both', () => {
+  it.each([[1, 1], [2, 2], [3, 3]])('squad with %i lands: %i of them on the table', (lands, n) => {
+    const g = table(['Recruits'], Array(lands).fill('Mountain'));
+    plays(g);
+    expect(g.field('Recruits')).toHaveLength(n);
+  });
+  it.each([[1, 1], [2, 2]])('offspring with %i lands: %i creatures', (lands, n) => {
+    const g = table(['Litter'], Array(lands).fill('Mountain'));
+    plays(g);
+    expect(g.t.players[0].zones.battlefield.length - lands).toBe(n);
+  });
+});

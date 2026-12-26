@@ -77,13 +77,15 @@ function check(): void {
   process.exit(bad || !games.length ? 1 : 0);
 }
 
+/** Processor time, so that a busy computer doesn't make the games look longer. */
+const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 function coverageOf(games: Game[], cards: Cards) {
   const each = games.map((g) => {
     const of = behaviourOfGame(g, cards), c = new Coverage(of);
-    let ms = 0, last = performance.now(), prev: TableState | null = null, prevAction: { kind: string } | null = null, maxPermanents = 0;
-    const r = unhurried(() => replayLog(logOf(g, cards), of, { onEntry: (e, _i, before) => { ms += performance.now() - last; if (prev) c.see(before, prevAction); maxPermanents = Math.max(maxPermanents, ...[before.players.reduce((n, p) => n + p.zones.battlefield.length, 0)]); prev = before; prevAction = (e.a as { kind: string } | undefined) ?? null; last = performance.now(); } }));
+    let ms = 0, last = cpu(), prev: TableState | null = null, prevAction: { kind: string } | null = null, maxPermanents = 0;
+    const r = unhurried(() => replayLog(logOf(g, cards), of, { onEntry: (e, _i, before) => { ms += cpu() - last; if (prev) c.see(before, prevAction); maxPermanents = Math.max(maxPermanents, ...[before.players.reduce((n, p) => n + p.zones.battlefield.length, 0)]); prev = before; prevAction = (e.a as { kind: string } | undefined) ?? null; last = cpu(); } }));
     c.see(r.state, prevAction);
-    return { g, c, ms, turns: r.state.turn, maxPermanents };
+    return { g, c, ms, turns: r.state.turn, maxPermanents, same: !r.differences.length };
   });
   return each;
 }
@@ -136,19 +138,27 @@ function choose(): void {
   const all = fs.readdirSync(dir).filter((n) => fs.existsSync(path.join(dir, n, 'cards.json.gz'))).map((n) => {
     const own = path.join(dir, n), cards = readCards(own), [g] = readFile(fileOf(n), own);
     const [x] = coverageOf([g], cards);
-    return { n, g, cards, ms: x.ms, kb: fs.statSync(path.join(own, `${n}.jsonl.gz`)).size / 1024, has: new Set([...x.c.mechanics, ...[...x.c.cards].map((c) => `card ${c}`)]), four: g.head.seats.length > 2 };
+    return { n, g, cards, ms: x.ms, kb: fs.statSync(path.join(own, `${n}.jsonl.gz`)).size / 1024, has: new Set([...x.c.mechanics, ...[...x.c.cards].map((c) => `card ${c}`)]), same: x.same, four: g.head.seats.length > 2 };
   });
+  // (One recorded before the engine changed is no record of what it does now.)
+  const old = all.filter((x) => !x.same);
+  if (old.length) console.log(`left out, the engine plays them differently now: ${old.map((x) => x.n).join(', ')}`);
   const got = new Set<string>(), chosen: typeof all = [];
   // A mechanic nobody has shown yet is worth ten cards.
   const worth = (x: (typeof all)[number]) => [...x.has].reduce((n, k) => n + (got.has(k) ? 0 : k.startsWith('card ') ? 1 : 10), 0);
   let ms = 0, kb = 0;
-  for (;;) {
-    const left = all.filter((x) => !chosen.includes(x) && ms + x.ms <= limitMs && kb + x.kb <= limitKb);
-    const best = left.map((x) => ({ x, v: worth(x) / (x.ms + 100) })).sort((a, b) => b.v - a.v)[0];
-    if (!best || worth(best.x) < 5) break;
-    chosen.push(best.x); ms += best.x.ms; kb += best.x.kb;
-    for (const k of best.x.has) got.add(k);
-  }
+  // (Four seats take longer for what they add, and are what is played: half of the time is theirs first.)
+  const take = (from: typeof all, until: number) => {
+    for (;;) {
+      const left = from.filter((x) => x.same && !chosen.includes(x) && ms + x.ms <= until && kb + x.kb <= limitKb);
+      const best = left.map((x) => ({ x, v: worth(x) / (x.ms + 100) })).sort((p, q) => q.v - p.v)[0];
+      if (!best || worth(best.x) < 5) return;
+      chosen.push(best.x); ms += best.x.ms; kb += best.x.kb;
+      for (const k of best.x.has) got.add(k);
+    }
+  };
+  take(all.filter((x) => x.four), limitMs / 2);
+  take(all, limitMs);
   const cards: Cards = {};
   for (const x of chosen) Object.assign(cards, x.cards);
   for (const f of files(LIBRARY)) if (/^(two|four)-/.test(f)) fs.rmSync(path.join(LIBRARY, f));
