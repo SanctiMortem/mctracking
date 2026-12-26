@@ -2321,6 +2321,8 @@
       "roll": "Roll a d{{sides}}",
       "discardRandom": "Discard a card at random (1 of {{of}})",
       "opt": {
+        "entersUntapped": "It enters untapped",
+        "entersTapped": "It enters tapped",
         "pile": "Pile {{k}}: {{names}}",
         "pileEmpty": "Pile {{k}}: nothing",
         "allAttack": "All attack {{whom}}",
@@ -2512,6 +2514,7 @@
       "deals": "{{card}} deals {{x}} to {{to}}",
       "dealsUnblocked": "Unblocked: {{card}} deals {{x}} to {{to}}",
       "tramplesOver": "{{card}}: {{x}} tramples over to {{to}}",
+      "tappedOrUntapped": "{{card}} would enter tapped, and {{by}} has it enter untapped: which do you apply last?",
       "severalReplace": "{{what}} — several effects change it; which applies first?",
       "tokensOrder": "{{tokens}} tokens would be created — apply the replacement effects in which order?",
       "tokensOrder_one": "{{tokens}} token would be created — apply the replacement effects in which order?",

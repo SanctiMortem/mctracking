@@ -2321,6 +2321,8 @@
       "roll": "Tira un d{{sides}}",
       "discardRandom": "Descarta una carta al azar (1 de {{of}})",
       "opt": {
+        "entersUntapped": "Entra enderezada",
+        "entersTapped": "Entra girada",
         "pile": "Montón {{k}}: {{names}}",
         "pileEmpty": "Montón {{k}}: nada",
         "allAttack": "Todas atacan a {{whom}}",
@@ -2512,6 +2514,7 @@
       "deals": "{{card}} hace {{x}} a {{to}}",
       "dealsUnblocked": "Sin bloquear: {{card}} hace {{x}} a {{to}}",
       "tramplesOver": "{{card}}: {{x}} pasan a {{to}} por trample",
+      "tappedOrUntapped": "{{card}} entraría girada, y {{by}} hace que entre enderezada: ¿cuál aplicas al final?",
       "severalReplace": "{{what}}: varios efectos lo cambian. ¿Cuál se aplica primero?",
       "tokensOrder": "Se crearían {{tokens}} (fichas). ¿En qué orden se aplican los efectos de reemplazo?",
       "tokensOrder_one": "Se crearía {{tokens}} (ficha). ¿En qué orden se aplican los efectos de reemplazo?",

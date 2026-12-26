@@ -916,6 +916,33 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
     const own = reps.filter((r) => r.sourceIid === iid);
     const others = reps.filter((r) => r.sourceIid !== iid);
     const todo = [...own, ...others];
+    /**
+     * 616.1, 616.1e: it would enter tapped, and something says it enters untapped: whichever is applied last counts, and
+     * its controller chooses. Asked once; the answer is remembered for the same permanent (as every order of replacements).
+     */
+    let settled: boolean | undefined;
+    const staysUntapped = (): boolean => {
+      if (settled !== undefined) return settled;
+      const by = others.find((r) => r.effect.kind === 'enters_untapped' && !entered.includes(r.sourceIid) && covers(r.effect.what, me, r) === true);
+      if (!by) return (settled = false);
+      const key = `enters untapped|${c.controller}`;
+      const known = ctx.remembered?.[key] ?? overlay.orderChoice?.[key];
+      if (known?.set === by.sourceIid) settled = known.order[0] !== 'tapped';
+      else {
+        const a = table.players[c.controller] && !table.players[c.controller].lost ? ctx.choose?.({
+          kind: 'choose_option', seat: c.controller, options: ['It enters untapped', 'It enters tapped'], optionAsks: [askKey('opt.entersUntapped'), askKey('opt.entersTapped')],
+          text: `${table.players[c.controller]?.name}: ${nameOf(table, iid)} would enter tapped, and ${nameOf(table, by.sourceIid)} has it enter untapped — which do you apply last? (616.1)`, ask: askKey('tappedOrUntapped', { card: nameOf(table, iid), by: nameOf(table, by.sourceIid) }),
+        }) : undefined;
+        settled = a !== 1;
+        if (a !== undefined) {
+          const entry = { set: by.sourceIid, order: [settled ? 'untapped' : 'tapped'] };
+          (ctx.remembered ??= {})[key] = entry;
+          ctx.overlayOut?.push({ type: 'order_choice', key, ...entry });
+        }
+      }
+      if (settled) untappedBy = by.sourceIid;
+      return settled;
+    };
     for (const r of todo) {
       const e = r.effect;
       // 614.12: a general effect ("permanents enter tapped") doesn't apply to its own source, nor to what enters at the same time as it.
@@ -929,6 +956,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           if (ok === true) continue;
           if (ok === null) { ctx.notes.push(`${nameOf(table, iid)}: enters tapped unless ${typeof e.unless === 'string' ? e.unless : 'a condition'} — check it`); }
         }
+        if (staysUntapped()) continue;
         if (e.unlessPays?.length) {
           // "As this enters, you may reveal a Forest or Swamp card from your hand" (614.12, 701.20):
           // decided as it enters, not on the stack. Only fitting cards can be picked; none is fine.
@@ -955,7 +983,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
       // 723.3a: "enters prepared": the designation (its controller may cast a copy of its prepare spell, 723.3c).
       if (e.kind === 'enters_prepared' && r.sourceIid === iid) out.push({ type: 'choose', seat: c.controller, iid, key: 'prepared', value: '1' });
       // 616.1f: the other entry effects that still apply are applied too ("enters with counters" from another permanent).
-      if (e.kind === 'enters_untapped' && covers(e.what, me, r) === true) { tapped = false; untappedBy ??= r.sourceIid; continue; }
+      if (e.kind === 'enters_untapped' && settled !== false && covers(e.what, me, r) === true) { tapped = false; untappedBy ??= r.sourceIid; continue; }
       if (e.kind === 'enters_with_counters' && (e.what ? covers(e.what, me, r) === true : r.sourceIid === iid)) {
         // 614.12: "… if you cast it from your hand", "if you do": judged as it enters, from the spell it was
         // (a permanent that wasn't cast — put onto the battlefield, a token — gets nothing).
