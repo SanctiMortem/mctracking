@@ -98,6 +98,8 @@ export class Stage extends Scene {
     if (!q || !p) { this.asked = ''; return; }
     const line = `  ? ${this.t.players[p.seat].name} is asked (${q.kind}): ${q.text}${this.choices(q)}`;
     if (line !== this.asked) this.say_(line);
+    if (line !== this.asked && q.milled?.length) this.say_(`    (their phone also says: milled so far: ${q.milled.join(', ')})`);
+    if (line !== this.asked && q.others?.length) this.say_(`    (their phone also says: already answered: ${q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || 'none' : o.yes ? 'yes' : 'no'}`).join('; ')})`);
     if (line !== this.asked && q.drawn?.length) this.say_(`    (their phone also says: drawn or found so far: ${q.drawn.join(', ')})`);
     if (line !== this.asked && q.untapped?.length) this.say_(`    (their phone also says: a new turn began, untapped: ${q.untapped.map((x) => this.label(x)).join(', ')})`);
     this.asked = line;

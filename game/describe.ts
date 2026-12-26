@@ -104,6 +104,7 @@ export function describe(before: TableState, event: TableEvent, was?: { zone: Zo
       if (event.to === 'battlefield' && event.put) return `Put ${what} onto the battlefield${from && from !== 'hand' ? ` from the ${ZONE_NAMES[from]}` : ''}`;
       if (event.to === 'battlefield' && from === 'hand') return `Played ${what}`;
       if (event.to === 'battlefield' && from === 'command') return `Cast ${what} from the command zone`;
+      if (event.asSpell) return `Casting ${what}${from ? ` from the ${ZONE_NAMES[from]}` : ''}`;
       // 800.4a: a player left the game and their cards with them (nothing is put into a library).
       if (event.leftGame) return from === 'hand' ? `${plural(event.iids.length, 'card')} in hand left the game` : `${what} left the game`;
       if (event.to === 'library') {

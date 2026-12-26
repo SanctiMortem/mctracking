@@ -1394,11 +1394,21 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
     );
   }
   const takenBack = pending.kind === 'targets' && !!pending.back;
+  /** What the player would know by now, though the table shows it only once this is done (608.2c). */
+  const told = q ? (
+    <>
+      {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
+      {q.milled?.length ? <Text style={styles.hint}>{tw('st2.milledSoFar', { names: q.milled.join(', ') })}</Text> : null}
+      {q.others?.length ? <Text style={styles.hint}>{tw('st2.othersSoFar', { list: q.others.map((o) => `${o.who}: ${o.chose ? o.chose.join(', ') || tw('st2.choseNone') : tw(o.yes ? 'common.yes' : 'common.no')}`).join('; ') })}</Text> : null}
+      {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
+    </>
+  ) : null;
   // A cost to pay in mana: its own sheet, in this same panel (118.12, 608.2g).
   if (q.kind === 'pay' && q.mana && pending.kind === 'resolve' && rules.resolvePay) {
     return (
       <Panel key={rules.promptNonce} minimise visible={visible} title={payTitle(q)} subtitle={q.mana.source} onClose={() => rules.showPrompt(false)}>
         {about}
+        {told}
         <ResolvePay key={pending.text} state={state} rules={rules} q={q} answer={answer} skip={cancel} />
       </Panel>
     );
@@ -1411,8 +1421,7 @@ export function QuestionPrompt({ state, rules, onTable, held, onBoard }: { state
       {onTable && q.kind === 'choose_objects' && q.among.some((id) => onBattlefield(state, id)) ? (
         <Row label={tw('ask.onTable')} hint={tw('ask.onTableHint')} onPress={() => { rules.showPrompt(false); onTable(q.among.filter((id) => onBattlefield(state, id))); }} />
       ) : null}
-      {q.drawn?.length ? <Text style={styles.hint}>{tw('st2.drawnSoFar', { names: q.drawn.join(', ') })}</Text> : null}
-      {q.untapped?.length ? <Text style={styles.hint}>{tw('st2.untappedNow')}</Text> : null}
+      {told}
       <QuestionBody key={draftKeyOf(rules.snap) ?? pending?.text} q={q} state={state} answer={answer} engine={{ overlay: rules.snap.overlay, behaviourOf: rules.catalog.behaviourOf }} draftKey={draftKeyOf(rules.snap) ?? undefined} />
       {pending?.kind === 'replay' ? mustOrder ? (q && movedOn && autoWorthIt(q) ? <Row guard label={tw('ask.auto')} onPress={() => answer(defaultAnswer(q))} /> : null) : <Row label={tw('common.cancel')} hint={tw(pending.action.kind === 'manual' ? 'ask.cancelManual' : 'ask.cancelHint')} onPress={cancel} /> : (
         <>

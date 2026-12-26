@@ -1189,7 +1189,36 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const seatName = (seat: SeatId) => table.players[seat]?.name ?? 'the goldfish';
   const hasCards = (seat: SeatId) => !!table.players[seat] && !table.players[seat].lost;
 
+  /** Every card this resolution milled (608.2c: "from among those cards"), whatever was done since. */
+  const milledNow: string[] = [];
+  /** The cards this resolution itself drew. */
+  const drawnNow = new Set<string>();
+  /** Cards put into a hand in place of a draw (614.11). */
+  const foundNow = new Set<string>();
+
   let asked = 0;
+  /** What the players asked so far in this resolution answered: the next one asked the same knows it (101.4b, 608.2e). */
+  const answered: { q: Question; a: Answer }[] = [];
+  /** A question without the name in front ("Ana: draw a card?" → "draw a card?"). */
+  const bare = (q: Question) => q.text.replace(`${seatName(q.seat)}: `, '');
+  /** In plain sight: an answer that names it gives nothing away. */
+  const open = (x: string) => /^p\d+$/.test(x) || Object.values(table.players).some((p) => p.zones.battlefield.includes(x) || p.zones.graveyard.includes(x)) && !table.cards[x]?.faceDown;
+  /**
+   * 608.2c: the table shows a resolution only once it is done, so the question itself tells the player what they would know
+   * at that moment: the cards they drew or found and the ones milled so far, and what players asked the same before them chose.
+   */
+  const known = (q: Question): Question => {
+    const names = (xs: Iterable<string>) => [...xs].map((x) => objInfo(table, x)?.name ?? '').filter(Boolean);
+    const drawn = q.drawn ?? names([...drawnNow, ...foundNow].filter((x) => table.cards[x]?.owner === q.seat && moved[x] === 'hand'));
+    const milled = names(milledNow);
+    const others = answered.flatMap(({ q: was, a }): NonNullable<AskData['others']> => {
+      if (was.seat === q.seat || was.kind !== q.kind || bare(was) !== bare(q)) return [];
+      if (typeof a === 'boolean' && was.kind === 'may') return [{ who: seatName(was.seat), yes: a }];
+      if (was.kind === 'choose_objects' && Array.isArray(a) && was.among.every(open)) return [{ who: seatName(was.seat), chose: a.map((x) => (/^p\d+$/.test(String(x)) ? seatName(Number(String(x).slice(1)) as SeatId) : objInfo(table, String(x))?.name ?? '')).filter(Boolean) }];
+      return [];
+    });
+    return { ...q, ...(drawn.length ? { drawn } : {}), ...(milled.length ? { milled } : {}), ...(others.length ? { others } : {}) };
+  };
   /** Every question says which card asks ("Ana: discard a card" → "Ana: Lab Looter — discard a card"). */
   const named = (q: Question): Question => {
     const to = `${seatName(q.seat)}: `;
@@ -1198,8 +1227,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** The next answer; undefined (→ manual step) when no answers were passed at all. */
   const ask = (q: Question): Answer | undefined => {
     if (!ctx.answers) return undefined;
-    if (asked < ctx.answers.length) return ctx.answers[asked++];
-    throw new NeedsAnswer(named(q));
+    if (asked < ctx.answers.length) { const a = ctx.answers[asked++]; answered.push({ q, a }); return a; }
+    throw new NeedsAnswer(known(named(q)));
   };
 
   /**
@@ -1686,12 +1715,6 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let manifestedHere: string[] = [];
   /** Set by "one of those": the set stays the same for the effects after it. */
   let keepAffected: string[] | null = null;
-  /** Every card this resolution milled (608.2c: "from among those cards"), whatever was done since. */
-  const milledNow: string[] = [];
-  /** The cards this resolution itself drew. */
-  const drawnNow = new Set<string>();
-  /** Cards put into a hand in place of a draw (614.11). */
-  const foundNow = new Set<string>();
   /** The card "reveal the top card of your library" showed: "that card" for the cast, the move and the "still on top" check after it. */
   let revealedTop: string | undefined;
   /** Cards this resolution lets a player cast straight from a library: they are no longer in it for the effects after. */

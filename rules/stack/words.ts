@@ -36,7 +36,7 @@ function quantity(s: ObjectSpec, body: string): string {
     case 'any_number': return 'any number of ';
     case 'up_to': return `up to ${several ? n : 'one'} `;
     case 'one_or_more': return 'one or more ';
-    default: return several ? `${n} ` : /^[aeiou]/i.test(body) ? 'an ' : 'a ';
+    default: return s.notThis ? (several ? `${n} other ` : 'another ') : several ? `${n} ` : /^[aeiou]/i.test(body) ? 'an ' : 'a ';
   }
 }
 
@@ -95,12 +95,12 @@ export function specWords(s: ObjectSpec | undefined, many = false): string {
     ...(s.hasKeyword ? [s.hasKeyword] : []),
     ...(s.hasCounter ? [`${s.hasCounter === 'any' ? 'a counter' : `a ${s.hasCounter} counter`} on it`] : []),
   ];
-  const stat = `${limits.length ? ` with ${limits.join(' and ')}` : ''}${s.lacksKeyword ? ` without ${s.lacksKeyword}` : ''}${s.ofChosen ? ` of the chosen ${s.ofChosen.replace('_', ' ')}` : ''}${s.notHost ? ' other than the one this is attached to' : ''}${s.exiledWith ? ' exiled with this' : ''}${s.enteredThisTurn ? ' that entered this turn' : ''}${s.drawnThisTurn ? ' drawn this turn' : ''}${s.saddledThis ? ' that saddled it this turn' : ''}${s.sharesCreatureTypeWith ? ` that share${several ? '' : 's'} a creature type with ${s.sharesCreatureTypeWith === 'commander' ? 'your commander' : s.sharesCreatureTypeWith === 'this' ? 'this' : 'it'}` : ''}`;
+  const stat = `${limits.length ? ` with ${limits.join(' and ')}` : ''}${s.lacksKeyword ? ` without ${s.lacksKeyword}` : ''}${s.ofChosen ? ` of the chosen ${s.ofChosen.replace('_', ' ')}` : ''}${s.notHost ? ' other than the one this is attached to' : ''}${s.attachedWith ? ` with ${specWords({ ...s.attachedWith, quantifier: 'a', count: undefined })} attached` : ''}${s.exiledWith ? ' exiled with this' : ''}${s.enteredThisTurn ? ' that entered this turn' : ''}${s.drawnThisTurn ? ' drawn this turn' : ''}${s.saddledThis ? ' that saddled it this turn' : ''}${s.sharesCreatureTypeWith ? ` that share${several ? '' : 's'} a creature type with ${s.sharesCreatureTypeWith === 'commander' ? 'your commander' : s.sharesCreatureTypeWith === 'this' ? 'this' : 'it'}` : ''}`;
   const named = s.named?.length ? ` named ${orList(s.named)}` : '';
   // "A basic land card or a card named …": each alternative with its own description.
   const alts = s.anyOf?.length ? orList(s.anyOf.map((x, k) => specWords({ noun: s.noun, ...x, quantifier: 'a', count: undefined, zone: undefined }, several).replace(k ? /^$/ : /^an? /, ''))) : '';
   const body = alts || `${bits.join(' ')}`.trim();
-  const q = many ? '' : quantity(s, body);
+  const q = many ? (s.notThis || s.quantifier === 'another' || s.quantifier === 'another_each' ? 'other ' : '') : quantity(s, body);
   const card = several ? 'cards' : 'card';
   const yours = holder === 'you';
   const theirs = holder === 'that_player' ? "that player's" : holder === 'target_player' ? "target player's" : 'a';
@@ -120,6 +120,11 @@ export function compareWords(op: string, v: string): string {
     case '!=': return `other than ${v}`;
     default: return `${op} ${v}`;
   }
+}
+
+/** "can't block with more than one creature" (509.1b): what a rule with a limit forbids. */
+export function capWords(action: string, limit: number): string {
+  return `can't ${action.replace(/_/g, ' ')} with more than ${limit === 1 ? 'one creature' : `${limit} creatures`}`;
 }
 
 /** Numbers an ability works out as it goes, as a player says them. */
@@ -408,6 +413,8 @@ function ruleWords(r: StaticEffect): string {
         assign_combat_damage: manyOf ? 'deal no combat damage' : 'deals no combat damage',
         have_counters_put: "can't have counters put on it", have_keyword: `can't have ${r.detail ?? 'that ability'}`, attack_same_player_again: "can't attack the same player again",
       };
+      // "Can't attack / block with more than one creature": a limit, not a ban.
+      if (r.limit !== undefined && (r.action === 'block' || r.action === 'attack' || r.action === 'attack_you')) return r.what ? `no more than ${r.limit} of ${subject} can ${r.action === 'attack_you' ? 'attack you' : r.action} each combat` : `${subject} ${capWords(r.action, r.limit)}`;
       return `${subject} ${acts[r.action] ?? `can't ${r.action.replace(/_/g, ' ')}`}${r.action === 'block' && r.whom ? ` ${specWords(r.whom)}` : ''}`;
     }
     case 'must': return r.action === 'be_blocked' ? `${about} must be blocked if able` : `${about} ${does(r.action)}${r.whom === 'you' ? ' you' : r.whom ? ' an opponent' : ''} each combat if able`;
@@ -637,7 +644,16 @@ function say(raw: Effect, st: WordsState): string {
         const from = e.what.quantifier === 'this' ? ' from your graveyard' : '';
         return `return ${it}${from} to ${e.to === 'battlefield' ? 'the battlefield' : e.to === 'hand' ? 'your hand' : `your ${String(e.to)}`}${stateWords(e)}`;
       }
-      case 'add_mana': return `${e.who && e.who !== 'you' ? by(e.who, 'add') : 'add'} ${(e.produces ?? []).join(e.choice === 'one_of' ? ' or ' : '') || (e.choice ? `mana (${String(e.choice).replace(/_/g, ' ')})` : 'mana')}`;
+      case 'add_mana': {
+        const made = (e.produces ?? []).join(e.choice === 'one_of' ? ' or ' : '') || (e.choice ? `mana (${String(e.choice).replace(/_/g, ' ')})` : 'mana');
+        const n = e.amount;
+        const head = e.who && e.who !== 'you' ? by(e.who, 'add') : 'add';
+        if (n === undefined || n === 1) return `${head} ${made}`;
+        // "Add {R}{R}{R}{R}" as the card would write a small number of one symbol; else how many times.
+        if (typeof n === 'number' && !e.choice && e.produces?.length && n * e.produces.length <= 10) return `${head} ${made.repeat(n)}`;
+        const many = plainAmount(n) ? String(n) : isThatMuch(n) ? 'that many' : letterFor(n);
+        return `${head} ${many} times ${made}${plainAmount(n) || isThatMuch(n) ? '' : whereIs(letterFor(n), n)}`;
+      }
       case 'keyword_action': {
         // "Suspect one of them": the action with what it is done to.
         const name = e.name.replace(/_/g, ' ');

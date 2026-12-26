@@ -10,7 +10,7 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 
 import type { SeatId, TableState } from '@/game';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
-import { damagePlan, damageWords } from '@/rules/engine/combat';
+import { damagePlan, damageWords, plannedDamage } from '@/rules/engine/combat';
 import type { BehaviourOf } from '@/rules/engine/run';
 import { snapshotOf } from '@/rules/engine/live';
 import type { CombatState } from '@/rules/state/overlay';
@@ -39,7 +39,7 @@ export function combatPanelLines(state: TableState, behaviourOf: BehaviourOf, vi
   const blocksKnown = combat && state.step && BEFORE_DAMAGE.has(state.step) && (state.step === 'declare_blockers' || (combat.damageSteps === 1 && combat.struckFirst.length > 0 && !!snap.pending));
   if (combat && blocksKnown) {
     const p = damagePlan({ table: state, overlay: snap.overlay }, behaviourOf);
-    plan = p.lines.map((l) => damageWords(l, (iid) => cardName(state, iid), seat));
+    plan = plannedDamage({ table: state, overlay: snap.overlay }, behaviourOf).map((l) => damageWords(l, (iid) => cardName(state, iid), seat));
     if (p.firstStrike && plan.length) plan = plan.map((l) => `First strike · ${l}`);
   }
   if (!plan.length && !dealt.length) return null;
