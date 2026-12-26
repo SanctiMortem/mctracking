@@ -35,6 +35,7 @@ import { stepOf as instructionOf } from '../stack/parts';
 import { liveReplacements, liveStatics, covers, type ActiveReplacement } from './statics';
 import { enchantSpec } from './catalog';
 import { tick } from './budget';
+import { mattersFor } from '../stack/matters';
 import { specWords } from '../stack/words';
 import { askKey, eventOf, colourAsk, word } from '../stack/ask';
 import { permanentQualities, playerQualities, qualityHit, qualityWords, sourceOf } from './protection';
@@ -634,7 +635,7 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
           // is skipped here, and may be skipped anywhere, only because one order gives the chooser everything the other does: with madness first
           // casting is still a "may", and a card not cast then meets the other effect on its way to the graveyard. A likely answer is not enough.
           const to = discarded && hasMadness(iid, ctx) ? 'exile' : destination(iid, e.to === 'battlefield' && !e.faceDown && !e.cast?.faceDown ? entersInstead(iid, ctx, first) : e.to, ctx, reps, after, e.asked);
-          moved.push({ ...e, iids: [iid], to, ...(discarded && to !== 'graveyard' ? { discarded: true as const } : {}), ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }) });
+          moved.push({ ...e, iids: [iid], to, ...(discarded && to !== 'graveyard' ? { discarded: true as const } : {}), ...(e.positions ? { positions: [e.positions[e.iids.indexOf(iid)]] } : {}), ...(to === 'library' ? {} : { where: undefined }), ...(to === 'library' && e.to !== 'library' ? { shuffled: true as const } : {}) });
         }
         // Keep one event when nothing changed, so the log reads the same.
         out.push(...first);
@@ -1076,8 +1077,11 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         // 614.12: chosen as it enters; the permanent remembers it ("the chosen type").
         const who = table.players[c.controller]?.name;
         const what = e.choice.replace(/_/g, ' ');
+        // (… and what it is for: the abilities of this permanent that look at it.)
+        const mine = ctx.behaviourOf(c.copyOf ?? c.defId)?.faces[c.faceIndex]?.abilities;
+        const choose = ctx.choose && ((q: Question) => ctx.choose!(mattersFor(q, mine, e.choice === 'number' ? 'number' : e.choice === 'player' || e.choice === 'opponent' ? 'player' : 'value')));
         if (e.choice === 'number') {
-          const a = ctx.choose?.({ kind: 'number', seat: c.controller, text: `${who}: ${nameOf(table, iid)} enters — choose a number`, ask: askKey('entersNumber', { card: nameOf(table, iid) }) });
+          const a = choose?.({ kind: 'number', seat: c.controller, text: `${who}: ${nameOf(table, iid)} enters — choose a number`, ask: askKey('entersNumber', { card: nameOf(table, iid) }) });
           if (typeof a !== 'number') ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose a number`);
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'number', value: String(a) });
         } else if (e.choice === 'player' || e.choice === 'opponent') {
@@ -1085,20 +1089,20 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
           // "Choose two players": that many (all of them when there are no more than that), remembered together.
           if ((e.count ?? 1) > 1) {
             const n = Math.min(e.count!, among.length);
-            const a = among.length > n ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: n, max: n, text: `${who}: ${nameOf(table, iid)} enters — choose ${n} players`, ask: askKey('entersPlayers', { card: nameOf(table, iid), x: n }) }) : among.map((s) => `p${s}`);
+            const a = among.length > n ? choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: n, max: n, text: `${who}: ${nameOf(table, iid)} enters — choose ${n} players`, ask: askKey('entersPlayers', { card: nameOf(table, iid), x: n }) }) : among.map((s) => `p${s}`);
             const picks = Array.isArray(a) ? [...new Set((a as unknown[]).flatMap((x) => (typeof x === 'string' && /^p\d+$/.test(x) && among.includes(Number(x.slice(1))) ? [Number(x.slice(1))] : [])))] : [];
             if (picks.length !== n) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${n} players`);
             else out.push({ type: 'choose', seat: c.controller, iid, key: 'players', value: picks.join(',') });
             continue;
           }
-          const a = among.length > 1 ? ctx.choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}`, ask: askKey(e.choice === 'opponent' ? 'entersOpponent' : 'entersPlayer', { card: nameOf(table, iid) }) }) : among.map((s) => `p${s}`);
+          const a = among.length > 1 ? choose?.({ kind: 'choose_objects', seat: c.controller, among: among.map((s) => `p${s}`), min: 1, max: 1, text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}`, ask: askKey(e.choice === 'opponent' ? 'entersOpponent' : 'entersPlayer', { card: nameOf(table, iid) }) }) : among.map((s) => `p${s}`);
           const pick = Array.isArray(a) && typeof a[0] === 'string' ? Number(a[0].slice(1)) : undefined;
           if (pick === undefined || !among.includes(pick)) { if (among.length) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'opponent' ? 'an opponent' : 'a player'}`); }
           else out.push({ type: 'choose', seat: c.controller, iid, key: 'player', value: String(pick) });
         } else {
           // "Choose Mardu or Jeskai", "your choice of a 3/3 with flying, …": the card's own options.
           const options = (e.choice === 'option' ? e.options ?? [] : choiceOptions(table, e.choice, c.controller)).filter((o) => !(e.exclude ?? []).some((x) => x.toLowerCase() === o.toLowerCase()));
-          const a = options.length ? ctx.choose?.({ kind: 'choose_option', seat: c.controller, options, ...(e.choice === 'card_name' ? { names: true as const } : {}), text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'option' ? 'one' : `a ${what}`}`, ask: askKey(e.choice === 'option' ? 'entersOne' : e.choice === 'color' ? 'entersColour' : e.choice === 'creature_type' ? 'entersType' : 'entersWord', { card: nameOf(table, iid), ...(['option', 'color', 'creature_type'].includes(e.choice) ? {} : { what: word(`a_${e.choice}`) }) }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined }) : undefined;
+          const a = options.length ? choose?.({ kind: 'choose_option', seat: c.controller, options, ...(e.choice === 'card_name' ? { names: true as const } : {}), text: `${who}: ${nameOf(table, iid)} enters — choose ${e.choice === 'option' ? 'one' : `a ${what}`}`, ask: askKey(e.choice === 'option' ? 'entersOne' : e.choice === 'color' ? 'entersColour' : e.choice === 'creature_type' ? 'entersType' : 'entersWord', { card: nameOf(table, iid), ...(['option', 'color', 'creature_type'].includes(e.choice) ? {} : { what: word(`a_${e.choice}`) }) }), optionAsks: e.choice === 'color' ? options.map(colourAsk) : undefined }) : undefined;
           const said = optionSaid(options, a);
           if (!said) ctx.notes.push(`${nameOf(table, iid)}: as it enters, choose ${e.choice === 'option' ? `one of ${options.join(', ')}` : `a ${what}`}`);
           else out.push({ type: 'choose', seat: c.controller, iid, key: e.choice === 'card_name' ? 'name' : e.choice, value: said });
@@ -1174,7 +1178,7 @@ export function entryEvents(entered: string[], ctx: ReplaceCtx): TableEvent[] {
         if (pick) out.push({ type: 'attach', seat: c.controller, iid, to: pick });
       }
     }
-    if (tapped && !c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true });
+    if (tapped && !c.tapped) out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: true, enters: true });
     // 614.1d, 614.12: "[objects] enter untapped" changes how it enters whatever would have it enter tapped: its own
     // text (above), or the spell or ability that put it there ("onto the battlefield tapped", 110.5b).
     else if (untappedBy && c.tapped) { out.push({ type: 'tap', seat: c.controller, iids: [iid], tapped: false }); ctx.notes.push(`${nameOf(table, iid)} enters untapped (${nameOf(table, untappedBy)})`); }

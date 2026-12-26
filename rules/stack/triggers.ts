@@ -609,7 +609,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
       player: ev.obj.controller, iid: ev.obj.iid,
       // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
       ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard' || ev.kind === 'to_command') && (ev.obj.power !== undefined || ev.obj.noPt || ev.obj.manaValue !== undefined)
-        ? { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}), ...(ev.obj.keywords?.length ? { keywords: ev.obj.keywords } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}),
+        ? { lki: { ...(ev.obj.isToken ? { name: ev.obj.name } : {}), ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}), ...(ev.obj.keywords?.length ? { keywords: ev.obj.keywords } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}),
     };
   }
 }

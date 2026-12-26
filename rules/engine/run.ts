@@ -402,6 +402,9 @@ function umbraArmor(events: TableEvent[], view: EngineView, notes: string[], beh
   return { events: out, overlayEvents };
 }
 
+/** A line for the table's log alone, at its place among what happens (nothing changes with it). */
+export function logOnly(e: Extract<TableEvent, { type: 'hand_note' }>): void { recorder?.push(e); }
+
 export function recording<T>(fn: () => T): { result: T; events: TableEvent[] } {
   const outer = recorder;
   const mine: TableEvent[] = [];

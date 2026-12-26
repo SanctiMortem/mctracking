@@ -32,6 +32,7 @@ import { oncePerMoment } from './viewCache';
 import { manaCostValue } from './mana';
 import { publicName } from '@/game/faceDown';
 import { CREATURE_TYPES } from '../data/creatureTypes';
+import { lastsListed } from '../stack/durations';
 
 const CREATURE_TYPE_SET = new Set(CREATURE_TYPES);
 
@@ -219,12 +220,6 @@ const TYPE_ORDER = ['kindred', 'tribal', 'enchantment', 'artifact', 'land', 'cre
 const typeRank = (t: string) => { const i = TYPE_ORDER.indexOf(t.toLowerCase()); return i < 0 ? TYPE_ORDER.length : i; };
 const typeLineOf = (w: Work) => `${[...w.supers, ...[...w.types].sort((a, b) => typeRank(a) - typeRank(b))].join(' ')}${w.subtypes.length ? ` — ${w.subtypes.join(' ')}` : ''}`;
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
-const UNTIL: Record<string, string> = {
-  end_of_turn: 'until end of turn', until_your_next_turn: 'until your next turn', until_end_of_your_next_turn: 'until the end of your next turn',
-  this_combat: 'this combat', while_source_on_battlefield: 'while its source stays', while_you_control_source: 'while its controller controls its source', until_your_next_end_step: 'until your next end step', rest_of_game: 'for the rest of the game',
-};
-/** "until end of turn", "this combat": a duration in words. */
-const untilWords = (d: unknown) => UNTIL[String(d)] ?? String(d).replace(/_/g, ' ');
 
 export interface Computed {
   of: CharsOf;
@@ -711,11 +706,11 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
       if (e.kind === 'grant') {
         if (e.removeAll) w.keywords.clear();
         for (const r of e.remove ?? []) w.keywords.delete(r.toLowerCase());
-        const from: KeywordSource = { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) };
+        const from: KeywordSource = { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: lastsListed(e.until) } : {}) };
         for (const raw of e.keywords) { const k = withChoice(raw.toLowerCase(), e.source).toLowerCase(); w.keywords.add(k); w.kw.set(k, from); }
         for (const a of e.abilities ?? []) if (a.kind === 'keyword') { const k = keywordWithCost(a.name, a.param); w.keywords.add(k); w.kw.set(k, from); }
       }
-      if (e.kind === 'becomes') for (const k of e.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: untilWords(e.until) } : {}) }); }
+      if (e.kind === 'becomes') for (const k of e.keywords ?? []) { w.keywords.add(k.toLowerCase()); w.kw.set(k.toLowerCase(), { source: nameOf(e.source) ?? 'an effect', ...(e.until !== 'permanent' ? { until: lastsListed(e.until) } : {}) }); }
     } }])),
   ]);
   // "Can't have or gain flying" (101.2): whatever gave it, the keyword isn't there. The keyword is the rule's `detail`.
@@ -831,7 +826,7 @@ function compute(view: EngineView, behaviourOf: BehaviourOf): Computed {
     if (!w) continue;
     if (w.power !== undefined) w.power += p.power;
     if (w.toughness !== undefined) w.toughness += p.toughness;
-    w.pt.push({ kind: 'modify', power: p.power, toughness: p.toughness, ...(p.source ? { source: p.source } : {}), until: untilWords(p.until) });
+    w.pt.push({ kind: 'modify', power: p.power, toughness: p.toughness, ...(p.source ? { source: p.source } : {}), until: lastsListed(p.until) });
   }
 
   seen.clear();
