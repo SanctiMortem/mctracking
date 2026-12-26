@@ -6,6 +6,8 @@ import type { CardBehaviour, CardBehaviour as CB } from '@/rules/behaviour/types
 import { behaviourFor } from '@/rules/engine/catalog';
 import { looksAtTop } from '@/rules/engine/restrictions';
 import RECORDS from '@/rules/data/records.json';
+import { aiStep } from '@/rules/ai/driver';
+import { AiPlayer } from '@/rules/ai/player';
 import { canSee, viewFor } from '@/game/view';
 import { type CardSpec, type LiveTable, type Q, chars, kw, life, nameOf, rec, settle, table } from './liveZonesKit';
 import { orPlain } from './liveTable';
@@ -409,6 +411,16 @@ describe('the Ring tempts you (701.54)', () => {
     expect(bearer(g)).toEqual([]);
     g.act({ kind: 'manual', seat: 0, events: [{ type: 'control', seat: 0, iid: raider, controller: 0 }] });
     expect(bearer(g)).toEqual([]);
+  });
+
+  it('the computer chooses its own bearer: never one of two with the same name (704.5j)', () => {
+    const g = begin(CARDS, { ...RECS, Lure: rec('Lure', spell({ ...RING, who: 'each_player' })) }, [['Lure'], []], [[], ['Raider', 'Raider', 'Wall']]);
+    g.act({ kind: 'cast', seat: 0, iid: g.t.players[0].zones.hand[0], pay: { self: true } } as never);
+    run(g, () => undefined, (x) => x.snap.pending?.seat === 1);
+    const ai = new AiPlayer(1, g.behaviourOf);
+    for (let i = 0; i < 4 && g.snap.pending?.seat === 1; i++) g.act(aiStep(g.t, 1, ai, g.behaviourOf)!.action!);
+    expect(bearer(g)).toEqual(['Wall']);
+    expect(g.field('Raider', 1)).toHaveLength(2);
   });
 
   it('the Saga: its first chapter tempts and stops a blocker while you control it', () => {
