@@ -7,7 +7,7 @@
  * "that token", and what the resolution made afterwards sits further down the line. This maps the ids the
  * resolution named to the ones there really are.
  */
-import type { TableEvent } from '@/game/types';
+import type { TableEvent, TableState } from '@/game/types';
 
 /** How many ids an event mints (game/core: `token_create` at least one, `copy` one). */
 const mints = (e: TableEvent): number => (e.type === 'token_create' ? Math.max(1, e.count) : e.type === 'copy' ? 1 : 0);
@@ -42,6 +42,19 @@ export function mintedMap(proposed: TableEvent[], replaced: TableEvent[], origin
     }
   });
   return moved ? map : null;
+}
+
+/**
+ * The table to look ahead on while a resolution's events are still by the ids it expected: a card put into a hidden zone
+ * takes a new id (400.7) and would push those of the tokens along. Unless the events name such new ids themselves
+ * (a library the resolution shuffled or looked into).
+ */
+export function asResolutionKnows(table: TableState, events: TableEvent[]): TableState {
+  if (!table.hiddenIds || !events.some((e) => mints(e))) return table;
+  const made = events.reduce((n, e) => n + mints(e), 0);
+  const expected = new Set(Array.from({ length: made }, (_, k) => `c${table.nextIid + k}`));
+  const named = events.some((e) => e.type === 'shuffle' || (e.type === 'move' && e.iids.some((x) => !table.cards[x] && !expected.has(x))));
+  return named ? table : { ...table, hiddenIds: undefined };
 }
 
 /** Put the real ids into one value: a list grows with the tokens each id stands for, a single id becomes the first of them. */

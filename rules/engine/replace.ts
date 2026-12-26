@@ -474,8 +474,10 @@ export function replaceEvents(events: TableEvent[], ctx: ReplaceCtx, origins?: n
     step = n;
     const over = overlayFor(n), moved = out.slice(seen).some((x) => changesBoard(x, now.table));
     if (!moved && over === now.overlay) return;
+    // (On from the board before the last instruction: a long loop isn't worked out from the start at every pass.)
+    const board = moved ? tableIf(now.table, out.slice(seen), over, over.memory, ctx.behaviourOf) : now.table;
     if (moved) seen = out.length;
-    now = { ...ctx.view, overlay: over, table: moved ? tableIf(table, out, over, over.memory, ctx.behaviourOf) : now.table };
+    now = { ...ctx.view, overlay: over, table: board };
     reps = liveReplacements(now, ctx.behaviourOf);
     chars = charsFor(now, ctx.behaviourOf);
   };

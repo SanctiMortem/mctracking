@@ -106,6 +106,11 @@ describe('what really happened, not what was planned (614.6)', () => {
     s.casts('Lumra, Bellow of the Woods', 0); s.all_();
     expect(s.count('Forest', 0)).toBe(0);
   });
+  it('… but "one of the milled cards" is found in the exile they went to (701.17c)', () => {
+    const s = rite(null, { seats: [{ battlefield: ['Six'], library: ['Forest', 'Lab Bear', 'Lab Ox'] }, { battlefield: ['Rest in Peace'] }] });
+    s.yes(0); s.attacks(['Six'], 1); s.all_();
+    expect([names(s, 0, 'hand'), names(s, 0, 'exile')]).toEqual([['Forest'], ['Lab Bear', 'Lab Ox']]);
+  });
   it('a regenerated creature was not destroyed: it does not count, and stays where it is', () => {
     const s = rite([destroy(E()), gain({ ref: 'destroyed_this_way' })], { seats: [{ battlefield: ['Lab Ox'], hand: ['Wrap in Vigor'] }, { battlefield: ['Lab Bear'] }] });
     s.casts('Wrap in Vigor', 0); s.all_(); cast(s);
@@ -193,9 +198,9 @@ describe('permanents and players as they are by then', () => {
     expect([s.count('Goblin', 0), s.t.players[0].zones.battlefield.filter((x: string) => s.name(x) === 'Goblin').map((x: string) => s.t.cards[x].counters['+1/+1'])]).toEqual([2, [2, 2]]);
   });
   it('a token made after a card went to a hand, where it gets a new id (400.7), is still "it"', () => {
-    const s = rite([{ kind: 'bounce', what: T }, goblins(), counters(that)], { seats: oxBear });
+    const s = rite([{ kind: 'bounce', what: E(), to: 'hand' }, goblins(), counters(that)], { seats: oxBear });
     s.t = { ...s.t, hiddenIds: true };
-    expect(cast(s, 'Lab Ox').pt('Goblin')).toBe('2/2');
+    expect(cast(s).pt('Goblin')).toBe('2/2');
   });
   it('a card surveiled away can be returned', () => {
     const s = rite([{ kind: 'surveil', who: 'you', amount: 1 }, back], { seats: [{ library: ['Lab Ox'] }] });
@@ -242,6 +247,12 @@ describe('permanents and players as they are by then', () => {
     s.activate('Try Keeper'); s.all_();
     expect(s.life(0)).toBe(42);
   });
+});
+
+it('a long loop sees each pass on the board the passes before left', () => {
+  const s = rite([goblins(40), { kind: 'for_each', of: E(), effects: [counters(that), gain(power(that))] }]);
+  cast(s);
+  expect(s.life(0)).toBe(40 + 40 * 2);
 });
 
 describe('sites of the same shape the sweep had not played', () => {
@@ -298,7 +309,7 @@ describe('one board for the whole resolution', () => {
     expect(bad).toEqual([]);
   });
   it('the board from before is read only for ids and for what a library held', () => {
-    expect(inside('stack/resolve.ts').filter((l) => /\btable0\b/.test(l) && !/nextIid|const table0 = |const cameTo = |let sim: |known/.test(l))).toEqual([]);
+    expect(inside('stack/resolve.ts').filter((l) => /\btable0\b/.test(l) && !/nextIid|const table0 = |const cameTo = |let sim: |table0\.cards\[x\] \? null : made/.test(l))).toEqual([]);
   });
   it('every word of a filter is either judged or listed as not about one object, never both', () => {
     const src = lines('stack/resolve.ts').join('\n');

@@ -5,6 +5,7 @@
  */
 import type { SeatId, TableEvent, TableState } from '@/game/types';
 import type { CopyExceptions } from '../behaviour/types';
+import { uncounted } from './budget';
 import { applyOverlay, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import type { Answer, Question } from '../stack/resolve';
 import { memoryFor, type GameEvent, type TurnMemory } from '../stack/triggers';
@@ -35,18 +36,26 @@ export interface BoardSoFar {
 export interface Made {
   by?: string | null;
   copies?: { defId: string; seat: SeatId; exceptions: CopyExceptions }[];
+  /** The resolution already knows a card by the new id a library gave it (400.7). */
+  renamed?: boolean;
+  /** The board some of its events left, and then only the events since: a long loop isn't worked out from the start at every pass. */
+  from?: BoardSoFar;
 }
 
 /** The goldfish (a solo table's dummy opponent) has no seat: its life and poison are kept beside the table. */
 const fishEvent = (e: TableEvent): OverlayEvent[] => (e.type === 'life' && e.delta ? [{ type: 'goldfish', life: e.delta }] : e.type === 'poison' && e.delta ? [{ type: 'goldfish', poison: e.delta }] : []);
 
-export function boardSoFar(view: EngineView, behaviourOf: BehaviourOf, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], gameEvents: GameEvent[], choose: (q: Question) => Answer, of: Made = {}): BoardSoFar {
+export function boardSoFar(before: EngineView, behaviourOf: BehaviourOf, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], gameEvents: GameEvent[], choose: (q: Question) => Answer, of: Made = {}): BoardSoFar {
+  return uncounted(() => work(before, behaviourOf, tableEvents, overlayEvents, gameEvents, choose, of));
+}
+
+function work(before: EngineView, behaviourOf: BehaviourOf, tableEvents: TableEvent[], overlayEvents: OverlayEvent[], gameEvents: GameEvent[], choose: (q: Question) => Answer, of: Made): BoardSoFar {
+  const view: EngineView = of.from ? { table: of.from.table, overlay: of.from.overlay } : before;
   const made = eventsAsReplaced(tableEvents, overlayEvents, view, behaviourOf, choose);
   const seated = (e: TableEvent) => e.seat >= 0;
   let overlay = [...made.overlayEvents, ...made.events.filter((e) => !seated(e)).flatMap(fishEvent)].reduce(applyOverlay, view.overlay);
-  // (Ids stay what the resolution knows them by, unless it already looked at a library that hides them: a card put into a
-  // hidden zone gets a new one only when that really happens.)
-  const table0 = view.table.hiddenIds && !tableEvents.some((e) => e.type === 'shuffle') ? { ...view.table, hiddenIds: undefined } : view.table;
+  // (Ids stay what the resolution knows them by: a card put into a hidden zone gets a new one only when that really happens.)
+  const table0 = view.table.hiddenIds && !of.renamed ? { ...view.table, hiddenIds: undefined } : view.table;
   const mine = made.events.filter(seated);
   // 303.4g: an Aura with nothing to enchant doesn't enter, nor does what was to be done to it.
   const events = mine.some((e) => e.type === 'move' && e.to === 'battlefield') ? withoutFollowUps(tableEvents, aurasStayPut(mine, { table: table0, overlay }, behaviourOf, []), table0) : mine;
@@ -64,7 +73,7 @@ export function boardSoFar(view: EngineView, behaviourOf: BehaviourOf, tableEven
   const now: EngineView = { table: table.hiddenIds === view.table.hiddenIds ? table : { ...table, hiddenIds: view.table.hiddenIds }, overlay };
   const charsOf = charsFor(now, behaviourOf);
   return {
-    ...now, memory: overlay.memory, charsOf, keywordsOf: (iid) => charsOf(iid)?.keywords ?? [], events, happened, ...(made.twins ? { twins: made.twins } : {}),
+    ...now, memory: overlay.memory, charsOf, keywordsOf: (iid) => charsOf(iid)?.keywords ?? [], events: of.from ? [...of.from.events, ...events] : events, happened: of.from ? [...of.from.happened, ...happened] : happened, ...(made.twins ? { twins: made.twins } : {}),
     rules: tableRules(now, behaviourOf), drawInstead: (seat) => drawInstead(now, behaviourOf, seat), lifeReplaced: () => lifeReplaced(now, behaviourOf),
   };
 }

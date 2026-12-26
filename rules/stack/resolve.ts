@@ -1272,11 +1272,18 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   let done: { table: number; overlay: number; game: number } = { table: 0, overlay: 0, game: 0 };
   /** An event the board already holds was changed: it has to be worked out again. */
   let stale = false;
+  /** The board `done` stands for. */
+  let caughtUp: ReturnType<NonNullable<ResolveContext['boardSoFar']>> | null = null;
   let nowKept: { key: string; board: ReturnType<NonNullable<ResolveContext['boardSoFar']>> } | null = null;
   const wholeBoard = () => {
     if (!ctx.boardSoFar || (!out.tableEvents.length && !out.overlayEvents.length && !out.gameEvents?.length)) return null;
     const key = `${out.tableEvents.length}/${out.overlayEvents.length}/${out.gameEvents?.length ?? 0}`;
-    if (nowKept?.key !== key) nowKept = { key, board: ctx.boardSoFar(out.tableEvents, out.overlayEvents, out.gameEvents ?? [], { by: item.source.iid, copies: out.copies }) };
+    if (nowKept?.key !== key) {
+      // (On from the board of the last instruction; from the start when a doubler's tokens have to be lined up anew.)
+      const from = !stale && caughtUp && !caughtUp.twins ? caughtUp : undefined;
+      const of = { by: item.source.iid, copies: out.copies, ...(Object.keys(renamed).length ? { renamed: true } : {}), ...(from ? { from } : {}) };
+      nowKept = { key, board: from ? ctx.boardSoFar(sinceTable(), sinceOverlay(), (out.gameEvents ?? []).slice(done.game), of) : ctx.boardSoFar(out.tableEvents, out.overlayEvents, out.gameEvents ?? [], of) };
+    }
     return nowKept.board;
   };
   /** The board with what the instruction under way did so far; null when it did nothing yet: `table` and `ctx` are it. */
@@ -1303,6 +1310,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       if (info) lastKnown[iid] = { info, card: was.cards[iid] };
     }
     const moves = stale ? out.tableEvents : sinceTable();
+    caughtUp = b;
     stale = false;
     done = { table: out.tableEvents.length, overlay: out.overlayEvents.length, game: out.gameEvents?.length ?? 0 };
     // (A token that stopped existing is still known by its id: "its controller", "that token".)
@@ -1496,6 +1504,9 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           for (const x of fresh) renamed[x] = sim!.cards[x];
           table = { ...table, cards: { ...table.cards, ...renamed } };
           for (const x of fresh) moved[x] = 'library';
+          // (The board has to know it by that id too.)
+          stale = true;
+          nowKept = null;
         }
         library[seat] = [...now];
       }
@@ -2088,20 +2099,22 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   /** A card this item itself put onto the battlefield is judged as it is there (608.2c: "put creature cards onto the battlefield", then "creatures with power 4 or greater gain …"). */
   const cameNow = (iid: string): ObjInfo | null => (moved[iid] === 'battlefield' && zoneOf(table, iid)?.zone !== 'battlefield' ? nowBoard()?.charsOf(iid) ?? null : null);
   const fitsChars = ctx.charsOf ? Object.assign((iid: string) => cameNow(iid) ?? charsNow(iid), { everyType: (ctx.charsOf as { everyType?: Set<string> }).everyType }) : undefined;
-  const fits = (iid: string, spec: ObjectSpec, controller: SeatId) => (!spec.notThat || !theseNow().includes(iid)) && (!spec.milledThisWay || milledNow.includes(iid)) && (!spec.drawnThisTurn || drawnNow.has(iid) || !!ctx.drawnThisTurn?.includes(iid)) && fitsSpec(table, iid, withOwnMarks(iid, spec), controller, zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: fitsChars, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
+  const fits = (iid: string, spec: ObjectSpec, controller: SeatId, ofThose = false) => (!spec.notThat || !theseNow().includes(iid)) && (!spec.milledThisWay || milledNow.includes(iid)) && (!spec.drawnThisTurn || drawnNow.has(iid) || !!ctx.drawnThisTurn?.includes(iid)) && fitsSpec(table, iid, withOwnMarks(iid, spec), controller, (ofThose || spec.milledThisWay) && spec.zone ? (x) => (foundIn(x, spec.zone!) ? (spec.zone as ZoneId) : zoneNow(x)) : zoneNow, { exiledNow, overlay: ctx.overlay, charsOf: fitsChars, sourceIid: item.source.iid, unsure: unsureFilter, chosen: chosenNow, ...(item.cast ? { cast: item.cast } : {}), context, amount: (a) => amount(a) });
 
   /**
    * Objects an effect acts on: chosen targets, "this", "that", every matching object, or a choice
    * — on the battlefield, or in the zone the description names (a graveyard, a hand, exile).
    * `optional`: the player may choose fewer ("up to", "you may put …").
    */
+  /** 701.17c: a card milled this way is found where it went, also when something sent it to exile instead of the graveyard. */
+  const foundIn = (iid: string, zone: string): boolean => zoneNow(iid) === zone || (zone === 'graveyard' && zoneNow(iid) === 'exile' && milledNow.includes(iid));
   /** "One of them": the candidates, without asking (the objects the effect before acted on, else the ones that set it off). */
   const oneOfThose = (spec: ObjectSpec, chooser: SeatId) => {
     const zone = spec.zone ?? 'battlefield';
     const { quantifier: _q, count: _c, min: _m, zone: _z, noun: _n, notThis: _t, ...filter } = spec;
     void _q; void _c; void _m; void _z; void _n; void _t;
     const filtered = Object.keys(filter).length > 0;
-    const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => zoneNow(x) === zone && (!spec.notThis || x !== item.source.iid) && (!filtered || fits(x, { ...filter, quantifier: 'a', zone } as ObjectSpec, chooser)));
+    const those = (Array.isArray(lastAffected) && lastAffected.length ? lastAffected : context.iids ?? []).filter((x) => foundIn(x, zone) && (!spec.notThis || x !== item.source.iid) && (!filtered || fits(x, { ...filter, quantifier: 'a', zone } as ObjectSpec, chooser, true)));
     return { filter, filtered, those };
   };
   /** 603.6, 400.7: the object this trigger is about left the graveyard while it waited: the card is a new object, wherever it is now. */
@@ -2110,7 +2123,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     || (!!item.context?.left?.includes(iid) && zoneOf(table, iid)?.zone === 'battlefield'));
   const objects = (spec: ObjectSpec, i: number, chooser: SeatId = me, verb = choiceVerb(effectNow, spec), optional = false): string[] | null => {
     const zone = spec.zone ?? 'battlefield';
-    const inZone = (iid: string | null | undefined): iid is string => !!iid && zoneNow(iid) === zone && !isNewObject(iid);
+    const inZone = (iid: string | null | undefined): iid is string => !!iid && foundIn(iid, zone) && !isNewObject(iid);
     // "Each creature target player controls": the player this effect targeted (still a legal target).
     if (spec.controller === 'target_player' && !TARGETED_OBJECT.has(spec.quantifier)) {
       const t = i < 0 ? undefined : (legal[`p${i}`] ?? []).find((x) => 'seat' in x);
@@ -2262,7 +2275,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     }
     // (A token a doubler added goes with the one it was added to: what is done to that one is done to it too, minted.ts.)
     const pool = table.players.flatMap((p) => p.zones[zone as ZoneId] ?? []).filter((iid) => zoneNow(iid) === zone && !twins.has(iid) && !spellCards?.has(iid) && !(spec.notPutThereThisWay && moved[iid] === zone))
-      .concat(spec.notPutThereThisWay ? [] : Object.entries(moved).filter(([iid, z]) => z === zone && zoneOf(table, iid)?.zone !== zone).map(([iid]) => iid));
+      .concat(spec.notPutThereThisWay ? [] : Object.entries(moved).filter(([iid, z]) => z === zone && zoneOf(table, iid)?.zone !== zone).map(([iid]) => iid))
+      .concat(spec.milledThisWay ? milledNow.filter((x) => zoneNow(x) !== zone && foundIn(x, zone)) : []);
     if (spec.quantifier === 'each' || spec.quantifier === 'another_each') {
       const there = pool.filter((iid) => fits(iid, { ...spec, zone }, me) && !(spec.quantifier === 'another_each' && iid === item.source.iid));
       // 608.2c / 611.2c: the tokens this very resolution made are among "each …" for what follows (for the
@@ -2556,8 +2570,10 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       const stays = !!table.players[dealer] && !!ctx.rules?.cantChangeLife?.(dealer, n), changed = !stays && !!table.players[dealer] && !!ctx.lifeReplaced?.();
       const sum = () => eventsReally().reduce((k, ev) => k + (ev.type === 'life' && ev.seat === dealer ? ev.delta : 0), 0);
       const had = changed ? sum() : 0;
+      const events = out.tableEvents.length;
       lifelinkGain(out.tableEvents, dealer, `${damageBatch}:${src ?? item.id}`, n);
-      nowKept = null; // (it may have added to an event already there)
+      nowKept = null;
+      if (out.tableEvents.length === events) stale = true; // (it added to an event already there)
       if (dealer === me) tally.life_gained_this_way += stays ? 0 : changed ? sum() - had : n;
     } // 702.15b; one gain per source and effect (120.3f)
   };
@@ -4328,7 +4344,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const those = thoseEff ? oneOfThose(objectOf(thoseEff)!, who[0]).those.filter((x) => zoneNow(x) === 'battlefield' && !table.cards[x]?.faceDown) : [];
         // ("One of them (A, B)" has names the data doesn't give apart: said in English.)
         // (A token made a moment ago, inside "for each of those tokens": by its name.)
-        const madeNow = !shownNow && context.iid && !table.cards[context.iid] ? madeSoFar.find((m) => m.iid === context.iid)?.def.name : undefined;
+        const madeNow = !shownNow && context.iid ? madeSoFar.find((m) => m.iid === context.iid)?.def.name : undefined;
         const itName = shownNow ? publicName(table, thatOne!) : madeNow;
         const itWords = (w: string) => {
           const named = itName ? w.replace(/\bit\b/, itName) : w;
@@ -5273,8 +5289,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         if (carried !== undefined && carried <= 0) return;
         // "When you create a … token this way": one trigger for each token made (603.2c, 603.12a).
         // (As many as really were made: a doubled one too, and none for a token of another kind made instead, 614.1a.)
-        const made = e.each ? nowBoard() : undefined;
-        const times = !e.each ? 1 : made ? made.table.players.flatMap((p) => p.zones.battlefield).filter((x) => { const o = table.cards[x] ? null : made.charsOf(x); return !!o && fitsObject({ ...e.each!, quantifier: 'a' }, o, { controller: me, sourceIid: item.source.iid }) === true; }).length : madeFitting(e.each, me).length;
+        const made = e.each ? wholeBoard() : undefined;
+        const times = !e.each ? 1 : made ? made.table.players.flatMap((p) => p.zones.battlefield).filter((x) => { const o = table0.cards[x] ? null : made.charsOf(x); return !!o && fitsObject({ ...e.each!, quantifier: 'a' }, o, { controller: me, sourceIid: item.source.iid }) === true; }).length : madeFitting(e.each, me).length;
         // "That creature" in it is what the action was done to (the creature sacrificed), as it last was (608.2h);
         // on a trigger about its own source too, where the source would be "this".
         const own = ownThat === '@created' ? (twins.size ? [] : createdNow) : ownThat ?? [];

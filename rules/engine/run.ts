@@ -24,7 +24,7 @@ import { evalAmount, evalCondition } from './conditions';
 import { inChosenOrder, orderMatters } from './entryOrder';
 import { handOverDesignations, inherentTriggers } from './designations';
 import { aurasStayPut, entryEvents, replaceEvents } from './replace';
-import { eventsForMinted, mintedMap, withMinted } from './minted';
+import { asResolutionKnows, eventsForMinted, mintedMap, withMinted } from './minted';
 import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { withReturned } from '../stack/stack';
@@ -776,7 +776,7 @@ export function settle(
     for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}),
+    const rctx = { view: { table: asResolutionKnows(out.table, events), overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}),
       ...(overlayEv.some((e) => stepOf(e) !== undefined && e.type === 'effect') ? { overlayAt: overlaysByStep(overlayEv, overlay, withOverlayEvents) } : {}) };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
@@ -797,7 +797,7 @@ export function settle(
       for (const e of [...regen.overlayEvents, ...armor.overlayEvents]) overlay = applyOverlay(overlay, e);
     }
     const minted = mintedMap(events, fish, origins, out.table.nextIid, toFish, out.table.hiddenIds && fish.some((e) => e.type === 'move' && (e.to === 'hand' || e.to === 'library'))
-      ? (k) => tableIf(out.table, fish.slice(0, k).filter((e) => !toFish(e)), out.overlay, out.overlay.memory, behaviourOf).nextIid : undefined);
+      ? (k) => tableIf(out.table, fish.slice(0, k).filter((e) => !toFish(e) && (e.type === 'move' || e.type === 'token_create' || e.type === 'copy')), out.overlay, out.overlay.memory, behaviourOf).nextIid : undefined);
     if (minted) {
       fish = fish.flatMap((e) => eventsForMinted(e, minted));
       extra = extra.map((e) => withMinted(e, minted));
