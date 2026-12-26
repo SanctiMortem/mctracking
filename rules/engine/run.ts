@@ -701,7 +701,7 @@ export function settle(
     for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[] };
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}) };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
     let fish = replaceEvents(events, rctx, origins);

@@ -37,6 +37,7 @@ import { compare as compareNums, creatureTypes, defIdOf, fitsObject, hasType, la
 import { evalAmount, evalCondition, withKnownAmounts } from '../engine/conditions';
 import { searchCandidates } from '../engine/search';
 import { predefinedTokenDef, tokenTypeLine } from '../engine/tokens';
+import { drawQuestion, insteadEvents, revealTo, type DrawInstead } from '../engine/drawInstead';
 import { keywordAction } from '../engine/keywordActions';
 import type { TurnMemory } from './triggers';
 import { amountWords, conditionWords, cardWords, effectsWords, effectWords, optionWords, specWords } from './words';
@@ -614,6 +615,8 @@ export interface ResolveContext {
    * What casting this card now would cost (608.2g, 601.2f): `why` it can't be cast at all, or its mana cost and whether
    * the player can pay it; a null cost depends on choices made as it is cast (a half, convoke), so it is paid then.
    */
+  /** What this player may do instead of each card they would draw (614.11). */
+  drawInstead?: (seat: SeatId) => DrawInstead | null;
   castCost?: (seat: SeatId, iid: string, exclude: string[], alt?: CastFor) => { why: string } | { cost: string | null; cover: 'covered' | 'unsure' | 'no'; life: number };
   /** This resolution began earlier and goes on (an answer came in, or mana was made for it): what is checked only as it begins (608.2b, 603.4) isn't checked again. */
   begun?: boolean;
@@ -2845,6 +2848,37 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const milled: string[] = [];
         for (const seat of who) {
           if (!hasCards(seat)) continue;
+          const instead = e.kind === 'draw' && n > 0 ? ctx.drawInstead?.(seat) : null;
+          if (instead) {
+            // 121.2, 614.11a: card by card, so what comes next in this resolution finds the cards that are really there.
+            let drew = 0;
+            const draw = (k: number) => {
+              out.tableEvents.push({ type: 'draw', seat, count: k, asked: true });
+              for (const iid of library[seat].slice(0, k)) { moved[iid] = 'hand'; drawnNow.add(iid); }
+              library[seat] = library[seat].slice(k);
+              drew += k;
+            };
+            for (let left = n; left > 0; left--) {
+              const { q, means } = drawQuestion(instead, seat, seatName(seat), left);
+              const a = ask(q);
+              if (a === undefined) { draw(left); manual(`${instead.source}: replace the draws by hand if you want to`); break; }
+              const way = typeof a === 'number' ? means[a] : 'draw';
+              if (way === 'all') { draw(left); break; }
+              if (typeof way !== 'number') { draw(1); continue; }
+              const { until, rest: under } = instead.ways[way], got = revealTo(table, seat, library[seat], until);
+              if (got.unsure) { manual(`${instead.source}: a revealed card can't be judged: reveal and put the cards by hand`); continue; }
+              const away = got.revealed.filter((x) => x !== got.hit);
+              const o = under === 'bottom_any_order' && away.length > 1 ? ask({ kind: 'dig', seat, cards: away, fit: [], min: 0, max: 0, to: 'none', rest: 'bottom_any_order', reveal: true, text: `${seatName(seat)}: order the rest for the bottom`, ask: askKey('orderBottom') }) : null;
+              const said = o && typeof o === 'object' && 'away' in o ? o.away.filter((x) => away.includes(x)) : [];
+              const order = under === 'bottom_random' ? ctx.shuffle?.(away) ?? away : [...said, ...away.filter((x) => !said.includes(x))];
+              out.tableEvents.push(...insteadEvents(seat, got.revealed, got.hit, order, under === 'bottom_random' && away.length > 1));
+              if (got.hit) moved[got.hit] = 'hand';
+              else say(`${instead.source}: ${seatName(seat)} revealed the whole library and found ${specWords(until).replace(/^an? /, 'no ')}`);
+              library[seat] = [...library[seat].slice(got.revealed.length), ...order];
+            }
+            tally.cards_drawn_this_way += drew; tally.drawnBy[seat] = (tally.drawnBy[seat] ?? 0) + drew; didBy[seat] = drew > 0;
+            continue;
+          }
           out.tableEvents.push({ type: e.kind, seat, count: n });
           // Later effects of this item see the drawn / milled cards where they went (Growth Spiral).
           for (const iid of library[seat].slice(0, n)) { moved[iid] = e.kind === 'draw' ? 'hand' : 'graveyard'; if (e.kind === 'draw') drawnNow.add(iid); }

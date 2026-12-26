@@ -23,7 +23,7 @@ import type { SeatId, Step, TableState } from '@/game';
 import { makesWords, type FloatSource, type RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolText, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, USED_UP_RANK } from '@/rules/engine/mana';
+import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolOf, poolText, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, type SnowPool, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { passLevelOf } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
@@ -318,7 +318,7 @@ function PassSetting({ rules, compact, stacked }: { rules: RulesControls; compac
 export function ManaButton({ rules, state, tall }: { rules: RulesControls; /** For whether the floating mana is kept as steps end. */ state?: TableState; /** The landscape rail: as tall as the piles. */ tall?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { snap } = rules;
-  const pool = snap.pool?.[String(SEAT)];
+  const pool = poolOf(snap, SEAT);
   const mana = poolText(pool);
   const tied = tiedOf(snap, SEAT);
   const stays = state ? poolStays(state, snap, rules.catalog?.behaviourOf, SEAT) : null;
@@ -646,8 +646,8 @@ function TappedNote({ state, engine }: { state: TableState; engine?: PtEngine })
 }
 
 /** The mana a set of picked sources makes, with chosen colours in place of "any". */
-export function pickedPool(sources: ManaSource[], picked: string[], colors: Record<string, ManaKey>): ManaPool {
-  let pool: ManaPool = {};
+export function pickedPool(sources: ManaSource[], picked: string[], colors: Record<string, ManaKey>): SnowPool {
+  let pool: SnowPool = {};
   for (const iid of picked) {
     const s = sources.find((x) => x.iid === iid);
     if (!s) continue;
@@ -782,7 +782,7 @@ function ResolvePay({ state, rules, q, answer, skip }: { state: TableState; rule
   const ask = useMemo(() => resolvePay?.(q, x) ?? null, [resolvePay, snap, q, x]);
   useEffect(() => { setPicked(ask?.suggested ?? []); setColors({}); setChoosing(null); }, [ask]);
   if (!ask) return null;
-  const pool = snap.pool?.[String(SEAT)];
+  const pool = poolOf(snap, SEAT);
   const floating = poolTotal(pool) > 0;
   const chosen = ask.sources.filter((s) => picked.includes(s.iid)).map((s) => { const c = colors[s.iid]; return c && s.makes.any ? { ...s, options: [c] } : s; });
   const covers = [ask.parts, ...(ask.lifeParts ? [ask.lifeParts] : [])].some((parts) => sourcesCover(pool, parts, chosen));
@@ -867,7 +867,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const [confirmShort, setConfirmShort] = useState(false);
   useEffect(() => { setPicked(ask?.suggested ?? []); setColors({}); setChoosing(null); setConfirmShort(false); }, [ask]);
   if (!ask) return null;
-  const floatingPool = rules.snap.pool?.[String(SEAT)];
+  const floatingPool = poolOf(rules.snap, SEAT);
   const floating = poolTotal(floatingPool) > 0;
   const paying = addPool(floatingPool, pickedPool(ask.sources, picked, colors));
   const paid = poolTotal(paying);
@@ -1012,7 +1012,7 @@ export function ManaSheet({ state, rules }: { state: TableState; rules: RulesCon
   const only = open === true ? undefined : open;
   const close = () => rules.openManaSheet(null);
   const rows = rules.floatSources(only);
-  const pool = rules.snap.pool?.[String(SEAT)];
+  const pool = poolOf(rules.snap, SEAT);
   const stays = poolStays(state, rules.snap, rules.catalog?.behaviourOf, SEAT);
   const use = (src: FloatSource, color?: ManaKey, sure = false) => {
     if (src.options?.length && !color) { setChoosing(src.key); setConfirm(null); return; }

@@ -40,7 +40,7 @@ import { faceUpCost } from '../../engine/faceDown';
 import { halvesOf, isModalDfc, layoutOf } from '../../engine/halves';
 import { keywordLabel, withAllGranted } from '../../engine/keywordAbilities';
 import { modeWords, rulesStep, snapshotOf, targetCheck, type Payment, type RulesAction, type RulesSnapshot } from '../../engine/live';
-import { costTotal, parseCost, partsText, payFromPool, poolText, poolTotal, type CostParts, type ManaKey, type ManaSource } from '../../engine/mana';
+import { costTotal, parseCost, partsText, payFromPool, poolOf, poolText, poolTotal, type CostParts, type ManaKey, type ManaSource } from '../../engine/mana';
 import { exiledWithGrant, playFrom } from '../../engine/restrictions';
 import type { BehaviourOf, EngineView } from '../../engine/run';
 import { defaultAnswer } from '../../engine/sandbox';
@@ -600,7 +600,7 @@ class Game {
    * paid: never cast "on the player's word". `given`: sources named already for the same total.
    */
   private payment(parts: CostParts, without: readonly string[] = [], given: { iid: string; index: number }[] = []): Payment | undefined {
-    const pool = this.snap?.pool?.[String(ME)];
+    const pool = poolOf(this.snap, ME);
     if (!costTotal(parts) || (!given.length && payFromPool(pool, parts))) return undefined;
     if (!without.length && !given.length) {
       const got = this.payer.payForAbility(this.view, '', partsText(parts));
@@ -838,7 +838,7 @@ class Game {
     const ids = this.pick(having, what);
     if (!ids.length) refuse(`no untapped mana source "${what}"`);
     for (const iid of ids) {
-      const pool = () => this.snap?.pool?.[String(ME)] ?? {};
+      const pool = () => poolOf(this.snap, ME) ?? {};
       const had = pool()[color ?? 'C'] ?? 0, state = this.s.state;
       const errors: string[] = [];
       const done = this.abilities(iid, true).some((a) => {
@@ -848,7 +848,7 @@ class Game {
         if (r.error) { errors.push(r.error); return false; }
         const end = r.events[r.events.length - 1];
         const after = end?.type === 'rules' ? (end.state as unknown as RulesSnapshot) : null;
-        if (color && !after?.pending && (after?.pool?.[String(ME)]?.[color] ?? 0) <= had) return false;
+        if (color && !after?.pending && (poolOf(after, ME)?.[color] ?? 0) <= had) return false;
         this.take(r.events);
         return true;
       });

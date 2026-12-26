@@ -37,7 +37,7 @@ import { activationProblem, hasFlash, landsLeft, timingProblem } from '@/rules/e
 import { activatesAsThoughHaste, exiledWithGrant, mayPlayNow, playerCant, playFrom, untapDuring } from '@/rules/engine/restrictions';
 import { keywordCost } from '@/rules/engine/keywordAbilities';
 import { toxicValue, withAllGranted } from '@/rules/engine/keywordAbilities';
-import { addPool, costTotal, parseCost, payFromPool, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
+import { addPool, costTotal, parseCost, payFromPool, poolOf, poolTotal, sourcesCover, type CostParts, type ManaKey, type ManaPool, type ManaSource } from '@/rules/engine/mana';
 import { choosePayment, type FilterSource } from './pay';
 import { ambush, atEndStep, bestNewTarget, goodFor, inCombat, instantAnswers, onlyAnswers, outlook, respondToStack, type Board, type InstantAnswer, type Play as Reply } from './respond';
 import { targetCheck, wardsOf, type RulesAction, type RulesSnapshot } from '@/rules/engine/live';
@@ -654,7 +654,7 @@ export class AiPlayer implements Opponent {
   private pick(view: TableState, parts: CostParts, fors: PayFor[], exclude?: string, /** So much mana of any colour made or saved on the way. */ coming = 0): { iid: string; index: number }[] | null {
     // More than everything it could tap for: no need to look for a way.
     if (costTotal(parts) > this.available(view) + coming) return null;
-    const pool = snapOf(view)!.pool?.[String(this.seat)];
+    const pool = poolOf(snapOf(view), this.seat);
     const all = this.spendable(view, this.manaSources(view, exclude), fors);
     const sources = this.keepBack.size ? all.filter((x) => !this.keepBack.has(x.iid)) : [...all];
     for (let i = 0; i < coming; i++) sources.push({ iid: `coming${i}`, index: 0, makes: { any: 1 }, rank: 0 });
@@ -709,7 +709,7 @@ export class AiPlayer implements Opponent {
     const tax = this.aims(view, iid) ? (now?.ifTargets ?? []).map((t) => t.mana).filter(Boolean).sort((a, b) => costTotal(parseCost(b)) - costTotal(parseCost(a)))[0] : undefined;
     const sc = tax ? spellCost(this.ev(view), this.behaviourOf, this.seat, iid, x, alt ?? null, [{ mana: tax, label: 'if it targets that' }, ...modes]) : now;
     if (!sc || !costTotal(sc.parts)) return 'none';
-    if (payFromPool(s.pool?.[String(this.seat)], sc.parts)) return 'none';
+    if (payFromPool(poolOf(s, this.seat), sc.parts)) return 'none';
     const sources = this.pick(view, sc.parts, [{ kind: 'spell', iid }]);
     return sources ? { sources } : null;
   }
@@ -733,7 +733,7 @@ export class AiPlayer implements Opponent {
   private payAbilityNow(view: TableState, iid: string, mana: string, x: number): { sources: { iid: string; index: number }[] } | 'none' | null {
     const s = snapOf(view)!;
     const parts = parseCost(mana, x);
-    if (!costTotal(parts) || payFromPool(s.pool?.[String(this.seat)], parts)) return 'none';
+    if (!costTotal(parts) || payFromPool(poolOf(s, this.seat), parts)) return 'none';
     // (A card in hand: another way to cast it, or an ability like cycling; only mana that may pay for either.)
     const fors: PayFor[] = view.players[this.seat].zones.battlefield.includes(iid) ? [{ kind: 'ability', iid }] : [{ kind: 'ability', iid }, { kind: 'spell', iid }];
     const sources = this.pick(view, parts, fors, iid);
@@ -1502,7 +1502,7 @@ export class AiPlayer implements Opponent {
   /** The dearest spell of its hand and command zone that these sources (and the pool) pay for. */
   private reach(view: TableState): (sources: ManaSource[]) => number {
     const me = view.players[this.seat];
-    const filters = this.filterSources(view), pool = snapOf(view)!.pool?.[String(this.seat)];
+    const filters = this.filterSources(view), pool = poolOf(snapOf(view), this.seat);
     const costs = [...me.zones.hand, ...me.zones.command].flatMap((i) => {
       const d = view.defs[view.cards[i]?.defId];
       if (!d || landCard(view, i)) return [];
@@ -3119,7 +3119,7 @@ export class AiPlayer implements Opponent {
       // (What the extra mana costs is paid out of the same lands, and what makes it by {T} makes no mana of its own.)
       const toll = first ? parseCost(first.mana) : null, both: CostParts = toll ? { generic: parts.generic + toll.generic, colored: { ...parts.colored }, hybrid: [...parts.hybrid, ...toll.hybrid] } : parts;
       for (const [k, n] of Object.entries(toll?.colored ?? {})) both.colored[k as 'W'] = (both.colored[k as 'W'] ?? 0) + (n ?? 0);
-      if (!choosePayment(s.pool?.[String(this.seat)], both, [...this.manaSources(view).filter((x) => !this.keepBack.has(x.iid) && x.iid !== first?.iid), ...extra], [])) continue;
+      if (!choosePayment(poolOf(s, this.seat), both, [...this.manaSources(view).filter((x) => !this.keepBack.has(x.iid) && x.iid !== first?.iid), ...extra], [])) continue;
       best = { name: this.nameOf(view, i), gain };
     }
     return best;
@@ -3362,7 +3362,7 @@ export class AiPlayer implements Opponent {
     const me = view.players[this.seat];
     const key = String(this.seat);
     const o = { payFor: { kind: ask.spell ? 'spell' as const : 'resolution' as const, iid: ask.iid ?? '' }, exclude: ask.exclude, life: me.life > 14 ? ask.life : 0 };
-    const have = { pool: s.pool?.[key], tied: s.tied?.[key] };
+    const have = { pool: poolOf(s, key), tied: s.tied?.[key] };
     const ev = this.ev(view);
     // Its own way of paying (rules/ai/pay.ts), from what the engine can tap for this one; else the engine's (life for Phyrexian mana).
     const usable = (g: { iid: string; index: number }) => !ask.exclude?.includes(g.iid) && !!usableSource(ev, this.behaviourOf, this.seat, g.iid, g.index, o.payFor);
@@ -3457,7 +3457,7 @@ export class AiPlayer implements Opponent {
         if (kicked && km) {
           const x = this.pendingX ?? 0;
           const both = spellCost(this.ev(view), this.behaviourOf, this.seat, kicked, x, null, [{ mana: km, label: 'kicker' }]);
-          if (both && !payFromPool(s.pool?.[String(this.seat)], both.parts) && !this.pick(view, both.parts, [{ kind: 'spell', iid: kicked }])) { set("don't kick it (not enough mana for both)"); return false; }
+          if (both && !payFromPool(poolOf(s, this.seat), both.parts) && !this.pick(view, both.parts, [{ kind: 'spell', iid: kicked }])) { set("don't kick it (not enough mana for both)"); return false; }
         }
         // Life for a land that would enter untapped: only when its mana is used this turn.
         if (/\blife\b/i.test(q.costs) && /\benter untapped\b/.test(q.text) && view.activeSeat === this.seat && me.life > 14) {
@@ -3627,7 +3627,16 @@ export class AiPlayer implements Opponent {
         set(`find ${pick.map((t) => this.nameOf(view, t)).join(', ') || 'nothing'}`);
         return pick;
       }
-      case 'choose_option': return this.option(view, q, chars);
+      case 'choose_option':
+        // "Draw, or reveal until a land / a nonland card" (614.11): the kind it is short of; the card is as good as drawn.
+        if (/^drawInstead/.test(q.ask?.key ?? '')) {
+          const lands = [...me.zones.hand, ...me.zones.battlefield].filter((i) => landCard(view, i)).length;
+          const want = lands < 6 && !me.zones.hand.some((i) => landCard(view, i));
+          const at = q.options.findIndex((o) => /^Reveal until .*land/i.test(o) && /\bnon-?land/i.test(o) !== want);
+          if (at >= 0) { set(q.options[at]); return at; }
+          return 0;
+        }
+        return this.option(view, q, chars);
       case 'choose_objects': {
         if (!q.among.length) { set('nothing to choose'); return []; }
         // A card just drawn with miracle (702.94a): shown only when it can pay for it now.
@@ -4434,7 +4443,7 @@ export class AiPlayer implements Opponent {
       sum.hybrid.push(...parts.hybrid);
     }
     sum.generic = Math.max(0, sum.generic - saved);
-    return costTotal(sum) <= made || !!payFromPool(snapOf(view)!.pool?.[String(this.seat)], sum) || this.pick(view, sum, ids.map((iid) => ({ kind: 'spell' as const, iid })), undefined, made) !== null;
+    return costTotal(sum) <= made || !!payFromPool(poolOf(snapOf(view), this.seat), sum) || this.pick(view, sum, ids.map((iid) => ({ kind: 'spell' as const, iid })), undefined, made) !== null;
   }
 
   /** Keep the mana for this instant (undefined: for none): which permanents stay untapped, and why. */

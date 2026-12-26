@@ -15,7 +15,7 @@ import { liveStatics } from './statics';
 import { fitsObject, hasType, objInfo } from './objects';
 import { charsFor } from './characteristics';
 import { castsThisTurn } from '../stack/triggers';
-import { conditionWords } from '../stack/words';
+import { conditionWords, specWords } from '../stack/words';
 
 export interface AltCost {
   alt: NonNullable<CastInfo['alt']>;
