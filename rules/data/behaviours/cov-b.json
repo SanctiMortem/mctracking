@@ -1504,6 +1504,183 @@
      ]
     }
    ]
+  },
+  "c886fa01-bcee-4c73-9c46-2328711fc4f0": {
+   "name": "Thermopod",
+   "typeLine": "Snow Creature — Slug",
+   "faces": [
+    {
+     "name": "Thermopod",
+     "abilities": [
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "mana",
+         "mana": "{S}"
+        }
+       ],
+       "effects": [
+        {
+         "kind": "grant",
+         "what": {
+          "quantifier": "this"
+         },
+         "keywords": [
+          "haste"
+         ],
+         "duration": "end_of_turn"
+        }
+       ],
+       "isManaAbility": false
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "sacrifice",
+         "what": {
+          "quantifier": "a",
+          "types": [
+           "creature"
+          ]
+         }
+        }
+       ],
+       "effects": [
+        {
+         "kind": "add_mana",
+         "produces": [
+          "{R}"
+         ]
+        }
+       ],
+       "isManaAbility": true
+      }
+     ]
+    }
+   ]
+  },
+  "18bdc181-9592-4147-81fb-7f83ce137f70": {
+   "name": "Ugin, the Ineffable",
+   "typeLine": "Legendary Planeswalker — Ugin",
+   "faces": [
+    {
+     "name": "Ugin, the Ineffable",
+     "abilities": [
+      {
+       "kind": "static",
+       "effect": {
+        "kind": "cost_change",
+        "what": {
+         "quantifier": "each",
+         "colors": [
+          "colorless"
+         ],
+         "noun": "spell"
+        },
+        "delta": "-{2}",
+        "who": "you"
+       }
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": 1
+        }
+       ],
+       "effects": [
+        {
+         "kind": "exile",
+         "what": {
+          "quantifier": "a",
+          "noun": "card",
+          "zone": "library",
+          "controller": "you",
+          "position": "top"
+         },
+         "faceDown": true
+        },
+        {
+         "kind": "look_at",
+         "who": "you",
+         "what": {
+          "quantifier": "that"
+         }
+        },
+        {
+         "kind": "create_token",
+         "who": "you",
+         "amount": 1,
+         "token": {
+          "name": "Spirit",
+          "power": "2",
+          "toughness": "2",
+          "colors": [
+           "colorless"
+          ],
+          "types": [
+           "creature",
+           "Spirit"
+          ]
+         }
+        },
+        {
+         "kind": "delayed",
+         "event": {
+          "on": "leaves",
+          "what": {
+           "quantifier": "that",
+           "noun": "token"
+          }
+         },
+         "effects": [
+          {
+           "kind": "move",
+           "what": {
+            "quantifier": "each",
+            "noun": "card",
+            "zone": "exile",
+            "exiledWith": "this"
+           },
+           "from": "exile",
+           "to": "hand"
+          }
+         ],
+         "holdsExiled": true
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      },
+      {
+       "kind": "activated",
+       "costs": [
+        {
+         "kind": "loyalty",
+         "amount": -3
+        }
+       ],
+       "effects": [
+        {
+         "kind": "destroy",
+         "what": {
+          "quantifier": "target",
+          "noun": "permanent",
+          "notColors": [
+           "colorless"
+          ]
+         }
+        }
+       ],
+       "isManaAbility": false,
+       "timing": "sorcery"
+      }
+     ]
+    }
+   ]
   }
  }
 }

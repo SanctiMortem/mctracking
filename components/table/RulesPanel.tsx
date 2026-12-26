@@ -23,7 +23,7 @@ import type { SeatId, Step, TableState } from '@/game';
 import { makesWords, type FloatSource, type RulesControls } from '@/hooks/useRulesEngine';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import type { Answer, Question } from '@/rules/stack/resolve';
-import { addPool, costTotal, MANA_KEYS, payFromPool, poolText, poolTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, USED_UP_RANK } from '@/rules/engine/mana';
+import { addPool, asSnow, costTotal, MANA_KEYS, payFromPool, poolText, poolTotal, snowTotal, sourcesCover, type ManaKey, type ManaPool, type ManaSource, USED_UP_RANK } from '@/rules/engine/mana';
 import { canAct } from '@/rules/engine/autopass';
 import { passLevelOf } from '@/rules/engine/live';
 import { manaStrings } from '@/rules/engine/manaBoost';
@@ -652,7 +652,8 @@ export function pickedPool(sources: ManaSource[], picked: string[], colors: Reco
     const s = sources.find((x) => x.iid === iid);
     if (!s) continue;
     const c = colors[iid];
-    pool = addPool(pool, c && s.makes.any ? { ...s.makes, any: undefined, [c]: (s.makes[c] ?? 0) + s.makes.any } : s.makes);
+    const made: ManaPool = c && s.makes.any ? { ...s.makes, any: undefined, [c]: (s.makes[c] ?? 0) + s.makes.any } : s.makes;
+    pool = addPool(pool, s.snow ? asSnow(made) : made);
   }
   return pool;
 }
@@ -872,6 +873,8 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
   const paid = poolTotal(paying);
   const short = paid < ask.total;
   const covers = payFromPool(paying, ask.parts) !== null;
+  // {S} (107.4h): how much of what is being paid comes from snow sources.
+  const snow = ask.parts.snow ? tw('pay.snow', { n: Math.min(snowTotal(paying), ask.parts.snow), of: ask.parts.snow }) : null;
   // (Your own card being turned up: its name, not "Face-down creature 1 (…)".)
   const name = ask.backFace?.name ?? (ask.kind === 'turn_up' ? state.defs[state.cards[ask.iid]?.defId]?.name : undefined) ?? nameOf(state, ask.iid);
   const kind = ask.kind === 'cast' ? 'Cast' : ask.kind === 'turn_up' ? 'TurnUp' : ask.kind === 'unlock' ? 'Unlock' : 'Activate';
@@ -968,6 +971,7 @@ export function PaySheet({ state, rules }: { state: TableState; rules: RulesCont
         <Text style={styles.hint}>{covers ? tw('pay.paying') : short ? tw('pay.short', { n: paid, total: ask.total }) : tw('pay.wrongColours')}</Text>
         <PoolPips pool={paying} size={18} />
       </View>
+      {snow ? <ManaText style={styles.hint}>{snow}</ManaText> : null}
       <PanelFooter>
       {waiting ? (
         <Row primary disabled label={waiting} onPress={() => {}} />

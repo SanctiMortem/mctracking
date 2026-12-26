@@ -211,7 +211,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       may: { who: 'Who', effects: 'Effect[]', ifDo: 'Effect[]?', ifNot: 'Effect[]?', oncePerTurn: 'boolean?' },
       if: { condition: 'Condition', then: 'Effect[]', else: 'Effect[]?' },
       for_each: { newEvent: 'boolean?', of: 'ObjectSpec / Who', effects: 'Effect[]' },
-      delayed: { event: 'TriggerEvent', effects: 'Effect[]', repeatsUntil: 'Duration?' },
+      delayed: { event: 'TriggerEvent', effects: 'Effect[]', holdsExiled: 'boolean?', repeatsUntil: 'Duration?' },
       choose_modes: { min: 'number', max: 'number', modes: 'Effect[][]', allIf: 'Condition?', notChosenThisTurn: 'boolean?', repeat: 'boolean?', modeCosts: 'string[]?' },
       next_spell: { who: 'Who', keywords: 'string[]' },
       enter_tapped: { what: 'ObjectSpec', duration: 'Duration' }, exile_not_graveyard: { what: 'ObjectSpec', duration: 'Duration' },

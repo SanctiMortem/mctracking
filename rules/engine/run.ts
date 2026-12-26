@@ -70,7 +70,7 @@ export interface Settled extends EngineView {
 
 /** The cards something in the overlay is tied to (a permission, "exiled with", "until …") that these events made new objects: moved to another zone, or exiled again from exile (400.7, 406.7). */
 function movedOn(before: TableState, after: TableState, events: TableEvent[], o: RulesOverlay): [moved: Set<string>, leftExile: Set<string>] {
-  const tied = new Set([...(o.mayPlay ?? []).flatMap((m) => m.iids), ...(o.mayPlaySpent ?? []).flatMap((m) => m.iids), ...Object.keys(o.exiledWith ?? {}), ...(o.delayed ?? []).flatMap((d) => d.objects)]);
+  const tied = new Set([...(o.mayPlay ?? []).flatMap((m) => m.iids), ...(o.mayPlaySpent ?? []).flatMap((m) => m.iids), ...Object.keys(o.exiledWith ?? {}), ...(o.delayed ?? []).flatMap((d) => [...d.objects, ...(d.held ?? [])])]);
   const out = new Set<string>();
   if (!tied.size || before.players === after.players) return [out, out];
   const was = zones(before), is = zones(after);
@@ -642,7 +642,7 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }

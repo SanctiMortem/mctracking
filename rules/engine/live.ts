@@ -64,7 +64,7 @@ import { addsWords, bestYield, costTotal, parseCost, partsText, payFromPool, pay
 import { describeCost } from './altCosts';
 import { dividedPart, targetKey } from '../stack/division';
 import { applyPayHelp, costChoices, offeringChoices, payHelps, spellCost, spellPart, unlockCost, type ExtraCost } from './costs';
-import { addPool, manaCostValue, MANA_KEYS, poolTotal, spendPool, type ManaKey, type ManaPool } from './mana';
+import { addPool, asSnow, manaCostValue, MANA_KEYS, poolTotal, snowTotal, spendPool, type ManaKey, type ManaPool } from './mana';
 import { attackChoices, attackersLeftOut, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damageAsk, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, mayExert, needsSecondDamageStep, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
@@ -1717,6 +1717,12 @@ class Live {
     this.snap.private[String(q.seat)] = { question: q };
   }
 
+  /** The mana this permanent made, marked when it is a snow source (107.4h: for {S}). */
+  private fromSnow(iid: string | undefined | null, mana: ManaPool, view: EngineView = this.view): ManaPool {
+    const line = iid ? charsFor(view, this.behaviourOf)(iid)?.typeLine ?? objInfo(this.table, iid)?.typeLine ?? '' : '';
+    return /\bSnow\b/.test(line.split(' — ')[0]) ? asSnow(mana) : mana;
+  }
+
   /** Add mana to a seat's floating pool. */
   addMana(seat: SeatId, add: ManaPool) {
     if (!poolTotal(add)) return;
@@ -1791,7 +1797,7 @@ class Live {
     const boosted = entry.taps ? manaFromTapping(entry.view, this.behaviourOf, entry.seat, entry.iid, total) : null;
     const k = boosted?.factor ?? 1;
     for (const part of entry.parts) {
-      const mana = Object.fromEntries(Object.entries(part.pool ?? {}).map(([key, n]) => [key, (n ?? 0) * k])) as ManaPool;
+      const mana = this.fromSnow(entry.iid, Object.fromEntries(MANA_KEYS.flatMap((key) => (part.pool?.[key] ? [[key, part.pool[key]! * k]] : []))) as ManaPool, entry.view);
       if (Live.tiedTo(part.effect) || entry.onSpent) this.addTied(entry.seat, mana, part.effect, entry.iid, entry.name, entry.onSpent, entry.quiet);
       else this.addMana(entry.seat, mana);
     }
@@ -1921,14 +1927,10 @@ class Live {
    * `for`: the spell or ability being paid for. Returns what the mana spent gives the spell (106.6).
    */
   payMana(seat: SeatId, cost: string | null, amount: number, what: string, opts: { x?: number; extra?: number; self?: boolean; parts?: CostParts; short?: Payment['short']; for?: PayFor; /** All of it or nothing: refused when the mana there is doesn't cover it (118.3). */ strict?: boolean } = {}): Gives | undefined {
-    // 107.4h: {S} is paid with one mana from a snow source. The pool doesn't remember where mana came from: with no
-    // snow permanent the cost can't be paid at all; with one, the player is told to check it (never a guess).
-    const snow = (cost?.match(/\{S\}/gi) ?? []).length;
-    if (snow) {
-      const mine = this.table.players[seat]?.zones.battlefield ?? [];
+    // 107.4h: with no snow permanent and no such mana floating, {S} can't be paid at all.
+    if (/\{S\}/i.test(cost ?? '') && !opts.self && !snowTotal(this.snap.pool?.[String(seat)])) {
       const chars = charsFor(this.view, this.behaviourOf);
-      if (!mine.some((iid) => /\bSnow\b/.test((chars(iid)?.typeLine ?? '').split(' — ')[0]))) throw new Error(`${what}: {S} is paid only with mana from a snow source, and you control none (107.4h)`);
-      this.note(`${what}: ${snow > 1 ? `${snow} of the mana` : 'one mana'} must come from a snow source (107.4h) — the engine doesn't track which mana is snow: check it by hand`);
+      if (!this.flex.some((f) => f.seat === seat) && !this.table.players.some((p) => p.zones.battlefield.some((x) => this.table.cards[x]?.controller === seat && /\bSnow\b/.test((chars(x)?.typeLine ?? '').split(' — ')[0])))) throw new Error(`${what}: {S} is paid only with mana from a snow source, and you control none (107.4h)`);
     }
     if (opts.self) { this.flushFlex(seat); return undefined; }
     let parts: CostParts = opts.parts ?? (cost ? parseCost(cost, opts.x ?? 0, opts.extra ?? 0) : { generic: amount + (opts.x ?? 0) + (opts.extra ?? 0), colored: {}, hybrid: [] });
@@ -1983,6 +1985,8 @@ class Live {
     const commit = (pool: ManaPool) => { this.snap = { ...this.snap, pool: { ...(this.snap.pool ?? {}), [String(seat)]: pool }, ...(this.snap.tied || after.length ? { tied: { ...(this.snap.tied ?? {}), [String(seat)]: after } } : {}) }; };
     const left = payFromPool(now, rest);
     if (left) { commit(left); return gives; }
+    // 107.4h: enough mana, but not from snow sources: refused (its other mana is no payment for {S}).
+    if (rest.snow && !opts.short && payFromPool(now, { ...rest, snow: undefined })) throw new Error(`${what}: {S} is paid only with mana from a snow source, and ${snowTotal(now) ? 'not enough of the mana paid is' : 'none of the mana paid is'} (107.4h)`);
     if (opts.strict) throw new Error(`${what}: the mana you chose (${[poolText(now), ...tiedOk].filter(Boolean).join(' · ') || 'none'}) doesn't pay ${partsText(parts)}: choose other sources, or don't pay (118.3)`);
     if (opts.short) {
       // Paid less on purpose: the pool gives what it can (up to the total) and everyone sees the difference.
@@ -4312,7 +4316,7 @@ class Live {
       for (const part of y) made = addPool(made, this.pickYield(m.seat, top.source.name, part.made, undefined));
       if (!poolTotal(made)) continue;
       if (Live.tiedTo(e)) this.addTied(m.seat, made, e, top.source.iid ?? undefined, top.source.name);
-      else { this.addMana(m.seat, made); this.note(`${top.source.name}: ${addsWords(this.table.players[m.seat]?.name, made)} (floating until the end of the ${this.table.step === 'main1' || this.table.step === 'main2' ? 'phase' : 'step'})`); }
+      else { this.addMana(m.seat, this.fromSnow(top.source.iid, made)); this.note(`${top.source.name}: ${addsWords(this.table.players[m.seat]?.name, made)} (floating until the end of the ${this.table.step === 'main1' || this.table.step === 'main2' ? 'phase' : 'step'})`); }
     }
     // A card an effect casts as it resolves that can't be cast after all (601.2c: no legal target; "can't cast
     // spells") isn't cast: cascade puts it on the bottom with the rest (702.85a), discover into the hand (701.57a).

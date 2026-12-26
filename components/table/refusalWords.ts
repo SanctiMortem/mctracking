@@ -27,6 +27,7 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^the same target can't be chosen twice for one "target"$/, 'sameTarget', []],
   [/^choose (\d+) targets?$/, 'chooseTargets', ['n']],
   [/^choose (\d+) to (\d+) targets?$/, 'chooseTargetsTo', ['n', 'm']],
+  [/^\{S\} is paid only with mana from a snow source, and (?:not enough|none) of the mana paid is$/, 'snowShort', []],
   [/^\{S\} is paid only with mana from a snow source, and you control none$/, 'snow', []],
   [/^the mana you chose \((.+)\) doesn't pay (.+): choose other sources, or don't pay$/, 'manaShort', ['have', 'cost']],
   [/^(.+) is a land: play it, don't cast it$/, 'isLand', ['name']],

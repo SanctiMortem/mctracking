@@ -1693,7 +1693,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   const newEvent = () => { const before = [...out.tableEvents, ...(out.gameEvents ?? [])]; if (before.length) mark(before, PART, part++); verbs.clear(); };
   /** What the event being made has done so far (the verbs of its effects, see `verbOf`). */
   const verbs = new Set<string>();
-  const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil']) => {
+  const registerDelayed = (event: Extract<Effect, { kind: 'delayed' }>['event'], effects: Effect[], i: number, repeats = false, until?: Extract<Effect, { kind: 'delayed' }>['repeatsUntil'], holdsExiled = false) => {
     // "That creature" / "it": what the last effect moved; else the item's own targets; else the object its trigger was about.
     // (A spell it targeted — "counter target spell. At the beginning of … that spell's mana value / its controller": that spell's card.)
     const spellCards = targetedStackItems().flatMap((x) => (x.kind === 'spell' && !x.copy && x.source.iid ? [x.source.iid] : []));
@@ -1712,7 +1712,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     if (before.length) mark(before, AGE, age++);
     out.overlayEvents.push({ type: 'delayed_add', ...(before.length ? { [AGE]: age } : {}), delayed: {
       id: `${item.id}:${i}:${out.overlayEvents.length}`, controller: me, source: item.source.iid, sourceName: item.source.name,
-      event, effects, ...(left ? { sourceLeft: left } : {}), objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
+      event, effects, ...(holdsExiled ? { held: exiledNow.filter((x) => zoneNow(x) === 'exile') } : {}), ...(left ? { sourceLeft: left } : {}), objects: objs === '@created' ? [] : objs, ...(objs === '@created' ? { bindCreated: true } : {}),
       // 400.7: the ones on the battlefield now are forgotten once they leave it.
       ...(objs !== '@created' && objs.some((x) => zoneNow(x) === 'battlefield') ? { tracked: objs.filter((x) => zoneNow(x) === 'battlefield') } : {}),
       turn: table.turn, ...(table.step ? { step: table.step } : {}), ...(repeats ? { repeats: true } : {}), ...(until ? { until } : {}),
@@ -3913,7 +3913,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         return;
       }
       case 'delayed':
-        registerDelayed(e.event, e.effects, i, !!e.repeatsUntil, e.repeatsUntil);
+        registerDelayed(e.event, e.effects, i, !!e.repeatsUntil, e.repeatsUntil, !!e.holdsExiled);
         return;
       case 'dig': {
         const who = players(e.who, i);
@@ -4916,6 +4916,15 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
         const who = players(e.who, i);
         const of = e.of ? players(e.of, i) : who;
         if (!who || who.length !== 1 || !of || of.length !== 1) return manual('look at the cards');
+        if (typeof e.what !== 'string') {
+          // "Exile it face down and look at it" (406.3): the card this ability just moved, shown to that player alone.
+          const seen = lastAffected, about = (e.what.quantifier === 'that' && Array.isArray(seen) ? seen : objects(e.what, i) ?? []).filter((x) => table.cards[x]);
+          if (!about.length) { if (e.what.quantifier !== 'that' || Array.isArray(seen) && seen.length) return manual('look at the cards'); return; }
+          const a = ask({ kind: 'dig', seat: who[0], cards: about, fit: [], min: 0, max: 0, to: 'none', rest: 'stay', reveal: false, text: `${seatName(who[0])}: ${srcName} — look at the face-down card${about.length === 1 ? '' : 's'}`, ask: askKey('lookFaceDown', undefined, { src: srcName }) });
+          lastAffected = seen;
+          if (a === undefined) return manual('look at the face-down card');
+          return;
+        }
         const cards = e.what === 'hand' ? cardsIn(of[0], 'hand') : e.what === 'top_of_library' ? library[of[0]].slice(0, 1) : null;
         if (cards === null) return manual('look at the cards');
         if (!cards.length) return;

@@ -5,6 +5,8 @@
 import { Scene, eagerAnswer, type Placement } from '../../../rules/scripts/judge-sim/scene';
 import type { Answer, Question } from '../../../rules/stack/resolve';
 import { viewFor } from '@/game/view';
+import { parseCost, partsText, payFromPool, suggestSources, type ManaSource } from '@/rules/engine/mana';
+import { strictSources } from '@/rules/engine/manaSources';
 import { mayPlayNow } from '@/rules/engine/restrictions';
 import { permissionsFor, termsText } from '@/components/table/mayPlay';
 
@@ -555,5 +557,80 @@ describe('behold and exile as an additional cost, linked to the permanent (701.4
     const s = scene([{ hand: [CHAMP], battlefield: ['Lab Bear'] }, { battlefield: ['Lab Elf'] }]);
     expect(castIt(s, s.find(CHAMP))).toBe(false);
     expect(s.errors.join()).toMatch(/behold/);
+  });
+});
+
+describe('{S}: only mana from a snow source pays it (107.4h)', () => {
+  const extra = [made('Snow Forest', 'Snow Land', '{T}: Add {G}.', { manaCost: '', manaValue: 0 }), made('Plain Grove', 'Land', '{T}: Add {G}.', { manaCost: '', manaValue: 0 })];
+  const pod = (...lands: string[]) => scene([{ battlefield: ['Thermopod', ...lands] }, {}], { extra });
+  const haste = (s: Scene, ...lands: string[]) => s.act({ kind: 'activate', seat: 0, iid: s.find('Thermopod'), index: 0, pay: { sources: lands.map((l) => { const x = strictSources({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, 0).find((y) => y.iid === s.find(l))!; return { iid: x.iid, index: x.index }; }) } });
+  test('a snow land pays, a plain one is refused', () => {
+    const s = pod('Snow Forest', 'Plain Grove');
+    expect(haste(s, 'Plain Grove')).toBe(false);
+    expect(s.errors.join()).toMatch(/snow source.*107\.4h/);
+    s.errors.length = 0;
+    expect(haste(s, 'Snow Forest')).toBe(true);
+    s.drain('h');
+    clean(s);
+    expect(s.chars(s.find('Thermopod'))!.keywords).toContain('haste');
+  });
+  test('the mana of a snow creature sacrificed isn\'t snow unless the source is: its own ability is', () => {
+    const s = pod('Lab Bear');
+    s.act({ kind: 'activate', seat: 0, iid: s.find('Thermopod'), index: 1 });
+    s.drain('m', (q) => pick(s, 'Lab Bear')(q));
+    expect(s.snap!.pool?.['0']).toEqual({ R: 1, snow: { R: 1 } });
+    expect(haste(s)).toBe(true);
+    s.drain('h');
+    clean(s);
+  });
+  test('floating mana remembers which of it is snow, by colour; the payer keeps it when other mana can pay', () => {
+    const floating = { G: 1, U: 1, snow: { U: 1 } };
+    expect(payFromPool(floating, parseCost('{S}'))).toEqual({ G: 1 });
+    expect(payFromPool(floating, parseCost('{1}{U}'))).toEqual({});
+    expect(payFromPool(floating, parseCost('{U}'))).toEqual({ G: 1 });
+    expect(payFromPool(payFromPool(floating, parseCost('{G}'))!, parseCost('{S}'))).toEqual({});
+    expect(payFromPool(payFromPool(floating, parseCost('{U}'))!, parseCost('{S}'))).toBeNull();
+    expect(payFromPool(floating, parseCost('{S}{U}'))).toBeNull();
+    expect(partsText(parseCost('{1}{S}{G}'))).toBe('{1}{S}{G}');
+  });
+  test('the sources suggested for it are snow ones, and leave the colour that is needed', () => {
+    const src = (iid: string, k: 'G' | 'U', snow?: number): ManaSource => ({ iid, index: 0, makes: { [k]: 1 }, rank: 0, ...(snow ? { snow } : {}) });
+    const all = [src('forest', 'G'), src('snowforest', 'G', 1), src('isle', 'U')];
+    expect(suggestSources({}, parseCost('{S}'), all)!.map((x) => x.iid)).toEqual(['snowforest']);
+    expect(suggestSources({}, parseCost('{S}{G}'), all)!.map((x) => x.iid).sort()).toEqual(['forest', 'snowforest']);
+    expect(suggestSources({}, parseCost('{S}{S}'), all)).toBeNull();
+  });
+});
+
+describe('a card exiled face down that its player looks at, held by a token (406.3, 603.7c)', () => {
+  const UGIN = 'Ugin, the Ineffable';
+  const twice = () => {
+    const s = scene([{ battlefield: [UGIN], library: ['Lab Dragon', 'Lab Bolt', 'Island'] }, {}, {}]);
+    const looked: string[] = [];
+    for (const _ of [0, 1]) {
+      s.t = { ...s.t, turn: s.t.turn + 3 };
+      expect(s.act({ kind: 'activate', seat: 0, iid: s.find(UGIN), index: 1 })).toBe(true);
+      s.drain('u', (q) => {
+        if (q.kind === 'dig') { expect([q.seat, q.max]).toEqual([0, 0]); looked.push(...q.cards.map((x) => s.name(x))); expect(viewFor(s.t, 0).cards[q.cards[0]]).toBeDefined(); for (const v of [1, 2]) expect(sees(s, v)).not.toContain(looked.at(-1)!); }
+        return eagerAnswer(q);
+      });
+    }
+    clean(s);
+    return { s, looked };
+  };
+  test('only that player is shown each card, then and while it lies there', () => {
+    const { s, looked } = twice();
+    expect(looked).toEqual(['Lab Dragon', 'Lab Bolt']);
+    const [first] = s.t.players[0].zones.exile;
+    expect(viewFor(s.t, 0).cards[first].defId).toBe('Lab Dragon');
+    expect(sees(s, 1)).not.toContain('Lab Dragon');
+  });
+  test('each token gives back its own card', () => {
+    const { s } = twice();
+    const [, second] = s.t.players[0].zones.battlefield.filter((x) => s.t.cards[x].isToken);
+    s.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 0, iids: [second], to: 'graveyard' }] });
+    s.drain('l');
+    expect(names(s, 'hand')).toEqual(['Lab Bolt']);
+    expect(s.t.players[0].zones.exile.map((x) => s.name(x))).toEqual(['Lab Dragon']);
   });
 });
