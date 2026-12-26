@@ -414,7 +414,7 @@ export type Effect =
   | { kind: 'scry' | 'surveil'; who: Who; amount: Amount }
   | { kind: 'return_from_graveyard'; what: ObjectSpec; to: Zone; tapped?: boolean; underControlOf?: Who; faceDown?: boolean; transformed?: boolean }
   /** Any other zone change: "put a land card from your hand onto the battlefield", "exile target player's graveyard" uses `exile`. */
-  | { kind: 'move'; what: ObjectSpec; from?: Zone; to: Zone | 'library_top' | 'library_bottom'; tapped?: boolean; underControlOf?: Who; optional?: boolean; faceDown?: boolean; transformed?: boolean; /** Enters attacking this player. */ attacking?: 'that_player' | 'defending_player' | 'chosen'; /** With `to: 'library_top'`: that many cards down from the top ("third from the top": 3). */ nthFromTop?: number; /** Enters with these counters (only when it matches `if`). */ withCounters?: { counter: string; amount: Amount; if?: ObjectSpec } | { counter: string; amount: Amount; if?: ObjectSpec }[] }
+  | { kind: 'move'; what: ObjectSpec; from?: Zone; to: Zone | 'library_top' | 'library_bottom'; tapped?: boolean; underControlOf?: Who; optional?: boolean; faceDown?: boolean; /** With `faceDown`, onto the battlefield: what the effect says the 2/2 face-down permanents are (708.2a), card types and subtypes together ("they're 2/2 Cyberman artifact creatures"), until turned face up. */ faceDownAs?: string[]; transformed?: boolean; /** Enters attacking this player. */ attacking?: 'that_player' | 'defending_player' | 'chosen'; /** With `to: 'library_top'`: that many cards down from the top ("third from the top": 3). */ nthFromTop?: number; /** Enters with these counters (only when it matches `if`). */ withCounters?: { counter: string; amount: Amount; if?: ObjectSpec } | { counter: string; amount: Amount; if?: ObjectSpec }[] }
   /** Reveal cards from the top of a library until one matches; it goes `to`, the others go to `rest`. */
   | { kind: 'reveal_until'; /** Stop after this many matches (default 1). */ count?: Amount; tapped?: boolean; who: Who; until: ObjectSpec; to: Zone | 'library_top'; optional?: boolean; rest: 'bottom_any_order' | 'bottom_random' | 'graveyard' | 'exile' | 'shuffle'; /** "… onto the battlefield tapped and attacking" (508.4): whom it attacks, as on `move`. */ attacking?: 'that_player' | 'defending_player' | 'chosen' }
   /**
@@ -573,6 +573,8 @@ export type TriggerEvent =
   /** "is put into a graveyard from anywhere". */
   | { on: 'put_into_graveyard'; what: ObjectSpec; from?: Zone | 'anywhere' | 'not_battlefield' }
   | { on: 'leaves_graveyard'; what: ObjectSpec }
+  /** A triggered ability of a permanent fitting `what` triggers because of `cause` ("a creature you control attacking causes a triggered ability of that creature to trigger"); that ability is "that ability". Each time it triggers. */
+  | { on: 'ability_triggers'; what: ObjectSpec; /** That same permanent attacking. */ cause: 'attacks' }
   | { on: 'activates'; who: 'you' | 'opponent' | 'any'; what?: ObjectSpec; manaAbility?: boolean }
   | { on: 'chapter'; chapters: number[] }
   | { on: 'turned_face_up'; what: ObjectSpec }

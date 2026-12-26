@@ -2772,7 +2772,7 @@
       "addCounter": "Añadir un contador",
       "ringBearer": "Portador del Anillo",
       "ringTempted_one": "El Anillo le ha tentado una vez",
-      "ringTempted_other": "El Anillo le ha tentado {{n}} veces",
+      "ringTempted": "El Anillo le ha tentado {{n}} veces",
       "ringBearerIs": "Portador: {{name}}",
       "ringNoBearer": "sin portador ahora",
       "ringLevel": {

@@ -26,7 +26,7 @@ import { costColors, halfManaValue, halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
 import { apply as applyEvent } from '@/game/core';
-import { FACE_DOWN_COPY_DEF, publicName } from '@/game/faceDown';
+import { FACE_DOWN_COPY_DEF, faceDownTypeLine, publicName } from '@/game/faceDown';
 import type { CardDef, CastInfo, SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { Ability, Amount, CardBehaviour, Comparison, Condition, Cost, CopyExceptions, Effect, ObjectSpec, Who, Zone } from '../behaviour/types';
 import { currentPT, GOLDFISH, lastsWithSource, turnMeta, type OverlayEvent, type RulesOverlay } from '../state/overlay';
@@ -567,6 +567,8 @@ export interface ResolveContext {
   charsAfter?: (overlayEvents: OverlayEvent[]) => { overlay: RulesOverlay; charsOf: (iid: string) => ObjInfo | null };
   /** The items on the stack themselves, for "change the target of target spell" (115.7). */
   stackItems?: StackItem[];
+  /** What left the stack, as it last was there (608.2h), oldest first. */
+  leftStack?: StackItem[];
   /** Damage and P/T changes so far (for "its power" and the like). */
   overlay?: RulesOverlay;
   /** Answers to this item's questions so far, in the order asked. Omit to turn every choice into a manual step. */
@@ -1872,6 +1874,12 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
       keepAffected = those;
       return picked;
     }
+    // "The top two cards of that player's library": the first ones of it, as many as there are.
+    if (zone === 'library' && spec.position === 'top' && spec.quantifier === 'each' && typeof spec.count === 'number' && spec.count > 1 && spec.controller && spec.controller !== 'any') {
+      const whose = players(spec.controller as Who, i);
+      if (whose?.length === 1 && whose[0] !== GOLDFISH) return library[whose[0]].slice(0, spec.count);
+      return whose && !whose.length ? [] : null;
+    }
     // (601.2a: a spell's card waits in the zone it was cast from while it is on the stack — this one too: it isn't there.)
     const spellCards = zone === 'battlefield' || zone === 'library' ? null : new Set([...(item.kind === 'spell' && item.source.iid && !moved[item.source.iid] ? [item.source.iid] : []), ...(ctx.stackItems ?? []).flatMap((it) => (it.kind === 'spell' && !it.copy && it.source.iid && !moved[it.source.iid] ? [it.source.iid] : []))]);
     // "That weren't put there this way": not the cards this resolution itself moved into that zone.
@@ -1967,7 +1975,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
   };
   /** Put cards onto the battlefield with the usual riders: tapped, under someone's control, with counters. */
   type EntersWith = { counter: string; amount: Amount; if?: ObjectSpec };
-  const toBattlefield = (all: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: EntersWith | EntersWith[]; attacking?: string; faceDown?: boolean; transformed?: boolean }, i: number) => {
+  const toBattlefield = (all: string[], e: { tapped?: boolean; underControlOf?: Who; withCounters?: EntersWith | EntersWith[]; attacking?: string; faceDown?: boolean; faceDownAs?: string[]; transformed?: boolean }, i: number) => {
     // 712.11a: a card that isn't double-faced, told to enter transformed, stays where it is.
     const told = e.transformed ? all.filter((x) => (table.defs[table.cards[x]?.defId]?.faces?.length ?? 0) > 1) : all;
     for (const x of all) if (!told.includes(x)) manual(`${publicName(table, x)} isn't a double-faced card, so the engine left it where it is (712.11a)`);
@@ -1976,6 +1984,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
     // (400.4a: a card that can't enter is not tapped, given counters or put into combat either.)
     const iids = moveEach(told, 'battlefield', undefined, e.faceDown ? { faceDown: true } : {});
     if (!iids.length) return;
+    // 708.2a: what the effect says they are, there as they enter and gone once turned face up (708.8).
+    if (e.faceDown && e.faceDownAs) for (const iid of iids) out.overlayEvents.push({ type: 'effect', effect: { kind: 'becomes', iid, until: 'permanent', whileFaceDown: true, setTypes: e.faceDownAs, by: me, turn: table.turn, source: null } });
     // 712.14a: "put onto the battlefield transformed": it enters with its back face up (only a double-faced card can).
     if (e.transformed) for (const iid of iids) if ((table.defs[table.cards[iid].defId]?.faces?.length ?? 0) > 1) out.tableEvents.push({ type: 'transform', seat: table.cards[iid].owner, iid });
     if (e.tapped) out.tableEvents.push({ type: 'tap', seat: me, iids, tapped: true });
@@ -3186,7 +3196,7 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
             // 707.2 / 708.2: a copy of a face-down permanent copies what it is while face down: a 2/2 creature with
             // no name, types or abilities. Never the hidden card (nobody learns what it is from the copy).
             const hiddenNow = !!card.faceDown && zoneNow(iid) === 'battlefield';
-            const def = hiddenNow ? customTokenDef({ name: 'Face-down creature', power: '2', toughness: '2', colors: [], typeLine: 'Token Creature' }) : table.defs[defIdOf(card)];
+            const def = hiddenNow ? customTokenDef({ name: 'Face-down creature', power: '2', toughness: '2', colors: [], typeLine: `Token ${faceDownTypeLine(ctx.overlay?.effects, iid) ?? 'Creature'}` }) : table.defs[defIdOf(card)];
             const exceptions: CopyExceptions = mergeCopyExceptions(hiddenNow ? undefined : ctx.overlay?.copyExceptions?.[iid], e.token.exceptions);
             for (const seat of who) {
               // 707.8: a copy of a transformed permanent copies the face that's up (the table's own copy keeps the face).
@@ -3331,6 +3341,8 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (!src) return;
           // 707.2 / 708.2: of a face-down permanent, the nameless 2/2 it is; 707.8: of a double-faced one, the face that is up.
           const down = table.cards[src].faceDown;
+          const set = down ? faceDownTypeLine(ctx.overlay?.effects, src) : null;
+          if (set) manual(`the copy is ${set} too: the face-down permanent is that (707.2, 708.2a)`);
           const defId = down ? FACE_DOWN_COPY_DEF.id : defIdOf(table.cards[src]);
           const upFace = !down && table.defs[defId]?.faces?.length ? { face: table.cards[src].faceIndex } : {};
           for (const iid of iids) {
@@ -4245,7 +4257,14 @@ export function resolveItem(table: TableState, item: StackItem, ctx: ResolveCont
           if (spell) { out.stackEvents.push({ type: 'copy', id: spell.id, times, by, ...ex }); originals.push(spell); }
         }
         else if (q === 'this') { out.stackEvents.push({ type: 'copy', item, times, by, ...ex }); originals.push(item); }
-        else if (q === 'that' && thatSpell) { out.stackEvents.push({ type: 'copy', id: thatSpell, times, by, ...ex }); const o = ctx.stackItems?.find((x) => x.id === thatSpell); if (o) originals.push(o); }
+        else if (q === 'that' && thatSpell) {
+          const o = ctx.stackItems?.find((x) => x.id === thatSpell);
+          // 608.2h: countered or gone in answer, it is copied as it last was on the stack.
+          const gone = o ? undefined : ctx.leftStack?.filter((x) => x.id === thatSpell).at(-1);
+          if (!o && !gone && ctx.stackItems) return manual('copy it (it left the stack)');
+          out.stackEvents.push({ type: 'copy', ...(gone ? { item: gone } : { id: thatSpell }), times, by, ...ex });
+          if (o ?? gone) originals.push((o ?? gone)!);
+        }
         else {
           const ids = (legal[`t${i}`] ?? []).flatMap((t) => ('stackId' in t ? [t.stackId] : []));
           if (!ids.length) return manual(`copy ${describeSpec(e.what)}`);

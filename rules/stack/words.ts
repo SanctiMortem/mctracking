@@ -703,7 +703,7 @@ export function cardWords(s: ObjectSpec, many = false): string {
 }
 const asCard = (s: ObjectSpec) => cardWords(s);
 /** How a card arrives: " tapped", " face down", " transformed". */
-const stateWords = (e: { tapped?: boolean; faceDown?: boolean; transformed?: boolean }) => `${e.tapped ? ' tapped' : ''}${e.faceDown ? ' face down' : ''}${e.transformed ? ' transformed' : ''}`;
+const stateWords = (e: { tapped?: boolean; faceDown?: boolean; faceDownAs?: string[]; transformed?: boolean }) => `${e.tapped ? ' tapped' : ''}${e.faceDown ? ` face down${e.faceDownAs ? ` as ${[...e.faceDownAs].reverse().join(' ')}s` : ''}` : ''}${e.transformed ? ' transformed' : ''}`;
 
 /**
  * The words of each option of a choice: the card's own bullet lines when there is one per option

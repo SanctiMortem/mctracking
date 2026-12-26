@@ -1132,7 +1132,17 @@ class Live {
       }
       this.stack = applyStack(this.stack, { type: 'order_triggers', seat, ids });
     }
-    void before;
+    // "Whenever a creature you control attacking causes a triggered ability of that creature to trigger": what hears it
+    // triggers after that ability did, so it goes on the stack above it.
+    if (this.hears('ability_triggers')) {
+      const chars = charsFor(this.view, this.behaviourOf);
+      const own = new Set(triggered.filter((t) => t.event.kind === 'attacks' && !!t.sourceIid && (t.event.obj.iid === t.sourceIid || t.context.iids?.includes(t.sourceIid))).map((t) => `${t.sourceIid}|${t.face}|${t.index}|${t.context.iid ?? t.context.iids?.join()}`));
+      this.fire(this.stack.items.flatMap((i): GameEvent[] => {
+        if (before.has(i.id) || i.kind !== 'triggered' || !i.source.iid || !own.has(`${i.source.iid}|${i.ability?.face}|${i.ability?.index}|${i.context?.iid ?? i.context?.iids?.join()}`)) return [];
+        const obj = chars(i.source.iid);
+        return obj ? [{ kind: 'ability_triggered', seat: i.controller, obj, cause: 'attacks', stackId: i.id }] : [];
+      }));
+    }
     // A new trigger with an object target nobody picked yet ("up to one" included): ask its controller.
     this.askNextTargets();
   }
@@ -3855,7 +3865,7 @@ class Live {
     return {
       keywordsOf: keywordsOf(this.table, this.behaviourOf, this.snap.overlay), charsOf: charsFor(this.view, this.behaviourOf),
       damageMod: (src: Parameters<typeof modifyDamage>[0], to: Parameters<typeof modifyDamage>[1], n: number, now?: TableState) => modifyDamage(src, to, n, false, { view: now ? { ...this.view, table: now } : this.view, behaviourOf: this.behaviourOf, choose: this.choose, notes: this.snap.notes, ...shields }),
-      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
+      onStack: this.stack.items.map((i) => i.id), stackItems: this.stack.items, leftStack: this.stack.history.map((h) => h.item), overlay: this.snap.overlay, answers, mana: this.manaCoverNow, castCost: this.castCostNow, shuffle: (cards: string[]) => shuffled(cards, this.rng), memory: this.snap.overlay.memory, rules: this.rules,
       asTransforms: (iid: string) => this.asTransformsOf(iid),
       happenedSoFar: (evs: TableEvent[]) => happenedIf(this.table, evs, this.snap.overlay, this.snap.overlay.memory, this.behaviourOf),
       tableSoFar: (evs: TableEvent[]) => this.soFar(evs),

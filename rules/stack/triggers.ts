@@ -81,6 +81,8 @@ export type GameEvent =
   | { kind: 'targeted'; obj?: ObjInfo; seat?: SeatId; by: 'spell' | 'ability'; bySeat: SeatId; stackId?: string }
   /** An ability of `obj` was activated (602.2); `mana`: a mana ability (605.1a). */
   | { kind: 'activated'; seat: SeatId; obj: ObjInfo; mana: boolean; stackId?: string }
+  /** A triggered ability of `obj` triggered because `obj` attacked (508.3a), and is on the stack. */
+  | { kind: 'ability_triggered'; seat: SeatId; obj: ObjInfo; cause: 'attacks'; stackId: string }
   /** A spell was copied (707.10): not cast, but "cast or copy" triggers see it. */
   | { kind: 'spell_copied'; seat: SeatId; obj: ObjInfo; stackId?: string }
   /** One player was attacked (508.1): derived from `attack_declared`, one per defending player. */
@@ -511,6 +513,8 @@ export function matches(
       if (!ev.obj) { const orPlayer = (te.what as ObjectSpec).orPlayer; return orPlayer ? whoMatches(orPlayer === 'that_player' ? 'any' : orPlayer, ev.seat!, listener) : false; }
       return fits(te.what, ev.obj);
     }
+    case 'ability_triggers':
+      return ev.kind === 'ability_triggered' && ev.cause === te.cause ? fits(te.what, ev.obj) : false;
     case 'activates': {
       if (ev.kind !== 'activated') return false;
       // `manaAbility: false` = "that isn't a mana ability"; true = only mana abilities; absent = either.
@@ -589,6 +593,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'milled': return { player: ev.seat, iid: ev.obj.iid };
     case 'targeted': return { player: ev.bySeat, iid: ev.obj?.iid, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
     case 'activated': return { player: ev.seat, iid: ev.obj.iid, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
+    case 'ability_triggered': return { player: ev.seat, iid: ev.obj.iid, stackId: ev.stackId };
     case 'spell_copied': return { player: ev.seat, ...(ev.stackId ? { stackId: ev.stackId } : {}) };
     case 'player_attacked': return { player: ev.seat };
     case 'searched': return { player: ev.seat };

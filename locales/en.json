@@ -2772,7 +2772,7 @@
       "addCounter": "Add a counter",
       "ringBearer": "Ring-bearer",
       "ringTempted_one": "The Ring has tempted them once",
-      "ringTempted_other": "The Ring has tempted them {{n}} times",
+      "ringTempted": "The Ring has tempted them {{n}} times",
       "ringBearerIs": "Ring-bearer: {{name}}",
       "ringNoBearer": "no Ring-bearer now",
       "ringLevel": {

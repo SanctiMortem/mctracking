@@ -1148,18 +1148,6 @@
    "missing": "targets with different mana values"
   },
   {
-   "oracleId": "9c6ac895-0644-47ea-8a40-8f35cbbeba42",
-   "name": "Cybership",
-   "batch": "night2-002",
-   "missing": "face-down permanents with set characteristics"
-  },
-  {
-   "oracleId": "96cc63af-69d1-4493-b241-0cb244a9e48a",
-   "name": "Firebender Ascension",
-   "batch": "night2-003",
-   "missing": "trigger: a creature's attack makes its own triggered ability trigger"
-  },
-  {
    "oracleId": "9fc28e1f-f4ea-4bf8-9442-a36dba3b3b29",
    "name": "Goblin Welder",
    "batch": "night2-004",

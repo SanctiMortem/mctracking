@@ -29,7 +29,7 @@ import { BESTOW_TARGET } from './altCosts';
 import type { Answer, Question } from '../stack/resolve';
 import { withReturned } from '../stack/stack';
 import { hasType, objInfo, rememberTable, type ObjInfo } from './objects';
-import { publicName } from '@/game/faceDown';
+import { faceDownTypeLine, publicName } from '@/game/faceDown';
 import { legendRuleOff, permanentCant, playerCant, ruleSource } from './restrictions';
 import { tick } from './budget';
 import { askKey, word } from '../stack/ask';
@@ -798,6 +798,9 @@ export function settle(
     // What entered is described as it is once it has entered (614.1c: tapped, with its counters). The counters it
     // enters with were put on it (122.6): "whenever counters are put on" abilities see them.
     const asEntered = (e: GameEvent): GameEvent => {
+      // 708.2a: face down as what the effect said ("artifact creatures", "a Forest land"): that is what enters.
+      const set = e.kind === 'enters' && e.obj.iid && e.obj.faceDown ? faceDownTypeLine(overlay.effects, e.obj.iid) : null;
+      if (set && e.kind === 'enters') e = { ...e, obj: { ...e.obj, typeLine: set } };
       if (e.kind !== 'enters' || !e.obj.iid || !entry.length) return e;
       const c = table.cards[e.obj.iid];
       return c && table.players.some((p) => p.zones.battlefield.includes(e.obj.iid!)) ? { ...e, obj: { ...e.obj, tapped: c.tapped, counters: c.counters } } : e;

@@ -93,7 +93,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Lae'zel, Vlaakith's Champion** — extra counters on your permanents or yourself
 - **Cloud, Midgar Mercenary** — extra trigger for own and attached Equipment's abilities
 - **The Cyber-Controller** — face-down permanents with set characteristics
-- **Cybership** — face-down permanents with set characteristics
 - **Kor Spiritdancer** — filter: attached to this (count of Auras/Equipment on it)
 - **Sage's Reverie** — filter: Aura attached to a creature
 - **Call the Spirit Dragons** — for each colour, act on a permanent of that colour
@@ -207,7 +206,6 @@ The schema cannot describe these yet. Each line names what is missing; cards tha
 - **Kaya's Ghostform** — trigger on being put into exile
 - **Forsaken Monument** — trigger on tapping for colourless mana
 - **Midnight Clock** — trigger when the Nth counter is put on
-- **Firebender Ascension** — trigger: a creature's attack makes its own triggered ability trigger
 - **Baral, Chief of Compliance** — trigger: a spell or ability counters a spell
 - **Laelia, the Blade Reforged** — trigger: cards exiled from a library or graveyard
 - **Magda, the Hoardmaster** — trigger: commit a crime

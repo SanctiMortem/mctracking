@@ -6,6 +6,7 @@ import type { CardBehaviour, CardBehaviour as CB } from '@/rules/behaviour/types
 import { behaviourFor } from '@/rules/engine/catalog';
 import { looksAtTop } from '@/rules/engine/restrictions';
 import RECORDS from '@/rules/data/records.json';
+import { canSee, viewFor } from '@/game/view';
 import { type CardSpec, type LiveTable, type Q, chars, kw, life, nameOf, rec, settle, table } from './liveZonesKit';
 import { orPlain } from './liveTable';
 
@@ -363,10 +364,10 @@ describe('the Ring tempts you (701.54)', () => {
   it('one emblem, one bearer at a time, legendary; it triggers with no creature too (701.54a-d)', () => {
     const g = board(['Raider', 'Wall', 'Watcher'], [], 1);
     expect(bearer(g)).toEqual(['Raider']);
-    expect(chars(g, g.field('Raider')[0]).typeLine).toMatch(/^Legendary /);
+    expect(chars(g, g.field('Raider')[0])!.typeLine).toMatch(/^Legendary /);
     tempt(g, 'Wall');
     expect(bearer(g)).toEqual(['Wall']);
-    expect(chars(g, g.field('Raider')[0]).typeLine).not.toMatch(/Legendary/);
+    expect(chars(g, g.field('Raider')[0])!.typeLine).not.toMatch(/Legendary/);
     expect(g.t.players[0].zones.command.filter((i) => nameOf(g, i) === 'The Ring')).toHaveLength(1);
     expect(count(g)).toBe(2);
     expect(count(g, 1)).toBe(0);
@@ -418,5 +419,120 @@ describe('the Ring tempts you (701.54)', () => {
     expect(bearer(g)).toEqual(['Raider']);
     run(g, fight(['Raider'], ['Small']), at('main2'));
     expect(life(g)[1]).toBe(38);
+  });
+});
+
+describe("a creature's own attack triggers, heard and copied (603.2, 707.10)", () => {
+  const name = 'Firebender Ascension';
+  const CARDS: Record<string, CardSpec> = {
+    [name]: ['Enchantment', '', undefined, 2], Archer: ['Creature — Elf', '', ['2', '2'], 2], Plain: ['Creature — Bear', '', ['2', '2'], 2], Drummer: ['Creature — Goblin', '', ['1', '1'], 2],
+  };
+  const RECS = {
+    [name]: council(name),
+    Archer: rec('Archer', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'this' } }, effects: [{ kind: 'damage', amount: 3, to: 'any_target' }] }] as never),
+    // Hears every attack: only its own attack counts as "that creature attacking" causing it.
+    Drummer: rec('Drummer', [{ kind: 'triggered', event: { on: 'attacks', what: { quantifier: 'a', types: ['creature'], controller: 'you' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }] as never),
+  };
+  const quest = (g: LiveTable) => g.t.cards[g.field(name)[0]].counters.quest ?? 0;
+  const with3 = (g: LiveTable) => g.act({ kind: 'manual', seat: 0, events: [{ type: 'counter', seat: 0, iid: g.field(name)[0], kind: 'quest', delta: 3 }] });
+
+  it('a quest counter for each such trigger, above it on the stack; none for a creature with no trigger', () => {
+    const g = begin(CARDS, RECS, [[], []], [[name, 'Archer', 'Plain', 'Drummer'], []]);
+    let stack: string[] = [];
+    run(g, (q, x) => (/target/.test(q.text) && q.kind === 'choose_objects' ? ['p1'] : fight(['Archer', 'Plain'])(q, x)), (x) => { if (x.snap.stack.items.length > stack.length) stack = x.snap.stack.items.map((i) => i.source.name); return at('main2')(x); });
+    expect(quest(g)).toBe(1); // the Archer's; the Drummer stayed home, so its triggers weren't its own attack
+    expect(stack.at(-1)).toBe(name);
+    expect(life(g)).toEqual([42, 33]);
+    const h = begin(CARDS, RECS, [[], []], [[name, 'Plain', 'Drummer'], []]);
+    run(h, fight(['Plain', 'Drummer']), at('main2'));
+    expect(quest(h)).toBe(1); // two Drummer triggers, one of them for itself attacking
+  });
+
+  it('four counters: you may copy it, with a new target; "no" copies nothing (three players)', () => {
+    for (const yes of [true, false]) {
+      const g = begin(CARDS, RECS, [[], [], []], [[name, 'Archer'], [], []]);
+      with3(g);
+      let nth = 0;
+      const asked: string[] = [];
+      run(g, (q, x) => {
+        if (q.kind === 'may') return yes;
+        if (/target/i.test(q.text) && q.kind === 'choose_objects') return [nth++ ? 'p2' : 'p1'];
+        return fight(['Archer'], [], /Ana/)(q, x);
+      }, at('main2'), asked);
+      expect(quest(g)).toBe(4);
+      expect(asked.some((x) => /copy/i.test(x))).toBe(true);
+      expect(life(g).reduce((a, b) => a + b, 0)).toBe(120 - 2 - 3 * (yes ? 2 : 1));
+      if (yes) expect(life(g).slice(1).every((x) => x < 40)).toBe(true);
+    }
+  });
+
+  it("an opponent's attacking creature is not yours, and its own token firebends", () => {
+    const g = begin(CARDS, RECS, [[name], []], [[], ['Archer']]);
+    g.act({ kind: 'cast', seat: 0, iid: g.t.players[0].zones.hand[0], pay: { self: true } } as never);
+    run(g, () => undefined, at('main1', 1));
+    settle(g);
+    expect(g.field('Soldier')).toHaveLength(1);
+    run(g, (q, x) => (/target/i.test(q.text) && q.kind === 'choose_objects' ? ['p0'] : x.t.activeSeat === 1 ? fight(['Archer'])(q, x) : undefined), at('main1', 3));
+    expect(life(g)[0]).toBe(35);
+    expect(quest(g)).toBe(0);
+    run(g, fight(['Soldier']), at('main2', 3));
+    expect(quest(g)).toBe(1);
+  });
+});
+
+describe('put onto the battlefield face down with set characteristics (708.2a, 708.5)', () => {
+  const name = 'Cybership';
+  const CARDS: Record<string, CardSpec> = {
+    [name]: ['Artifact — Vehicle', 'Flying\nCrew 4', ['8', '8'], 6], Crew: ['Creature — Human', '', ['4', '4'], 4],
+    Secret: ['Sorcery', '', undefined, 2], Morphling: ['Creature — Shapeshifter', 'Morph {1}', ['5', '5'], 5], Forge: ['Enchantment', '', undefined, 1], Mirror: ['Sorcery', '', undefined, 1],
+  };
+  const RECS = {
+    [name]: council(name),
+    Forge: rec('Forge', [{ kind: 'triggered', event: { on: 'enters', what: { quantifier: 'a', types: ['artifact'], subtypes: ['Cyberman'], controller: 'you' } }, effects: [{ kind: 'gain_life', who: 'you', amount: 1 }] }] as never),
+    Mirror: rec('Mirror', [{ kind: 'spell', effects: [{ kind: 'create_token', who: 'you', amount: 1, token: { name: 'copy', types: [], copyOf: { quantifier: 'target', types: ['creature'], controller: 'you' } } }] }] as never),
+  };
+  /** Seat 1's top two cards are Secret and Morphling; seat 0's crewed Vehicle hits them. */
+  const hit = () => {
+    const g = begin(CARDS, RECS, [['Mirror'], ['Secret', 'Morphling'], []], [[name, 'Crew', 'Forge'], [], []]);
+    g.act({ kind: 'manual', seat: 1, events: [{ type: 'move', seat: 1, iids: g.t.players[1].zones.hand, to: 'library', position: 'top' } as never] });
+    const tops = g.t.players[1].zones.library.slice(0, 2);
+    const index = g.behaviourOf(name)!.faces[0].abilities.findIndex((a) => a.kind === 'activated' && a.keyword === 'crew');
+    g.act({ kind: 'activate', seat: 0, iid: g.field(name)[0], index } as never);
+    run(g, (q, x) => (/crew/i.test(q.text) && q.kind === 'choose_objects' ? named(x, q, 'Crew') : fight([name], [], /Ana/)(q, x)), at('main2'));
+    return { g, tops };
+  };
+
+  it('both cards enter under your control as 2/2 Cyberman artifact creatures, whatever they are; they enter as that', () => {
+    const { g, tops } = hit();
+    expect(tops.map((i) => g.t.defs[g.t.cards[i].defId].name).sort()).toEqual(['Morphling', 'Secret']);
+    for (const i of tops) {
+      expect(g.t.cards[i]).toMatchObject({ faceDown: true, controller: 0, owner: 1 });
+      expect(chars(g, i)).toMatchObject({ typeLine: 'Artifact Creature — Cyberman', power: 2, toughness: 2, name: '', colors: [] });
+    }
+    expect(life(g)[0]).toBe(42);
+  });
+
+  it('you may look at them; their owner and the third player may not (708.5)', () => {
+    const { g, tops } = hit();
+    for (const i of tops) expect([0, 1, 2].map((v) => canSee(g.t, i, v))).toEqual([true, false, false]);
+    const shared = JSON.stringify([viewFor(g.t, 1), viewFor(g.t, 2)]);
+    expect(shared).not.toMatch(/Secret|Morphling/);
+  });
+
+  it('one with morph turns face up for its morph cost and is only itself; a sorcery card stays down (708.8)', () => {
+    const { g, tops } = hit();
+    const [secret, morph] = ['Secret', 'Morphling'].map((n) => tops.find((i) => g.t.defs[g.t.cards[i].defId].name === n)!);
+    expect(g.refusal({ kind: 'turn_face_up', seat: 0, iid: secret, pay: { self: true } } as never)).toBeTruthy();
+    g.act({ kind: 'turn_face_up', seat: 0, iid: morph, pay: { self: true } } as never);
+    settle(g);
+    expect(chars(g, morph)).toMatchObject({ typeLine: 'Creature — Shapeshifter', power: 5, toughness: 5 });
+  });
+
+  it('a copy of one is a 2/2 Cyberman artifact creature too (707.2, 708.2)', () => {
+    const { g, tops } = hit();
+    g.act({ kind: 'cast', seat: 0, iid: g.t.players[0].zones.hand.find((i) => nameOf(g, i) === 'Mirror')!, pay: { self: true } } as never);
+    run(g, (q) => (/target/i.test(q.text) && q.kind === 'choose_objects' ? [tops[0]] : undefined), (x) => !x.snap.stack.items.length && !x.snap.pending);
+    const token = Object.values(g.t.cards).find((c) => c.isToken)!;
+    expect(chars(g, token.iid)).toMatchObject({ typeLine: 'Artifact Creature Token — Cyberman', power: 2, toughness: 2 });
   });
 });
