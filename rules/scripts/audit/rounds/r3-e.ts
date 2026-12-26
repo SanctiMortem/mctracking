@@ -34,6 +34,21 @@ const unblockedDmg = (s: Stage) => { if (['declare_attackers', 'declare_blockers
 const topLand = (s: Stage, seat = 0) => { const iid = s.t.players[seat].zones.library[0]; const ok = s.act({ kind: 'play_land', seat, iid }, `plays ${s.name(iid)} from the top of the library`); if (ok) s.replies(); return ok; };
 const top = (s: Stage) => s.note(`top of library: ${s.t.players[0].zones.library.slice(0, 3).map((i) => s.name(i)).join(', ')}`);
 
+/** Pass (never answering) until something is asked. */
+const toPending = (s: Stage) => { for (let i = 0; i < 8 && !s.snap?.pending && s.snap?.stack.priority != null; i++) s.act({ kind: 'pass', seat: s.snap.stack.priority }, 'pass'); };
+const pri = (s: Stage) => (s.snap?.stack.priority == null ? null : s.snap.stack.priority);
+const where = (s: Stage) => s.note(`step ${s.t.step}, priority ${s.t.players[pri(s)]?.name ?? '-'}`);
+/** Pass (answering) until `seat` has priority with the stack as it is: it raises a hand first, so it keeps it. */
+const get = (s: Stage, seat: number) => { hold(s, seat); for (let i = 0; i < 6 && pri(s) !== seat && pri(s) !== null; i++) { s.act({ kind: 'pass', seat: pri(s) }, 'pass'); s.replies(); } where(s); };
+/** Pass until this step, with `seat` holding priority in it. */
+const till = (s: Stage, step: string, seat = 0) => { hold(s, seat); for (let i = 0; i < 20; i++) { s.replies(); const p = pri(s); if (p === null || (s.t.step === step && p === seat)) break; s.act({ kind: 'pass', seat: p }, 'pass'); if (p === seat) hold(s, seat); } where(s); };
+/** Attack without answering what follows: the block question (if it comes at once) is left open. */
+const att = (s: Stage, who: string[], defender: any = 1) => s.act({ kind: 'advance', seat: s.t.activeSeat, until: 'declare_attackers', attackers: who.map((iid, i) => ({ iid, defender: Array.isArray(defender) ? defender[i] : defender })) }, `attacks with ${who.map((i) => s.label(i)).join(', ')}`);
+const blockers = (s: Stage, seat: number, who: string[], at: string | RegExp = '') => { s.will(/block with which/i, offer(s, 'blockers', who), seat); if (who.length) s.will(/blocks which attacker/i, (q) => { s.note(`attackers offered to the blocker: ${q.options.join(' | ')}`); return Math.max(0, q.options.findIndex((o) => (at instanceof RegExp ? at : new RegExp(at)).test(o))); }, seat); };
+/** Pass (answering) until something is on the stack. */
+const toTrig = (s: Stage) => { for (let i = 0; i < 10; i++) { s.replies(); if (s.snap?.stack.items.length || pri(s) === null || s.t.step === 'main2') break; s.act({ kind: 'pass', seat: pri(s) }, 'pass'); } where(s); };
+const split = (s: Stage, parts: number[]) => s.will(/divide .*damage/i, (q) => { s.note(`damage question: ${q.text}; parts ${q.parts.map((x) => x.label).join(' | ')}; preset ${q.preset}`); return parts; }, 0);
+const dmg = (s: Stage, ...ids: string[]) => s.note(`damage marked: ${ids.map((i) => `${s.label(i)} ${s.snap?.overlay.damage[i] ?? 0}`).join(', ')}`);
 play({
   'R3-111': () => {
     const s = new Stage('R3-111', [{ battlefield: ['Enduring Curiosity', 'Falcon and Redwing', 'Plains', 'Island', 'Forest'], graveyard: ['Dorothea, Vengeful Victim'] }, { battlefield: ['Lab Dragon'] }]);
@@ -326,5 +341,151 @@ play({
     s.note('try to cast Sabotender during combat'); s.put(sab, 0, {}, { from: 'exile', pay: ['Treasure:R', 'Treasure:R'] }); if (s.snap?.pending) acts(s, { kind: 'cancel', seat: s.snap.pending.seat }, 'cancels'); s.show('after try');
     passOn(s); s.put(sab, 0, {}, { from: 'exile', pay: ['Treasure:R', 'Treasure:R'] }); s.settle(); s.show('main 2 cast'); lives(s); s.note(`Sabotender zone ${s.zoneOf(sab)} controller ${s.t.players[s.t.cards[sab].controller].name}; ${tr()}`);
     adv(s, 'end'); s.show('end step'); s.settle(); s.show('end'); zone(s, 'hand'); zone(s, 'battlefield'); s.note(tr());
+  },
+  'R3-129': () => {
+    const s = new Stage('R3-129', [{ battlefield: ['Sphere Grid', 'Ashaya, Soul of the Wild', 'Toph, Greatest Earthbender', 'Lab Bear', ...n(3, 'Forest')] }, { battlefield: ['Lab Elf'] }]);
+    const ash = bf(s, 'Ashaya, Soul of the Wild'), br = bf(s, 'Lab Bear'), elf = bf(s, 'Lab Elf', 1);
+    s.setup({ type: 'counter', seat: 0, iid: br, kind: '+1/+1', delta: 1 });
+    const sz = () => { s.note(`${s.name(ash)} counters ${JSON.stringify(s.t.cards[ash].counters)}, Bear counters ${JSON.stringify(s.t.cards[br].counters)}`); chars(s, ash); chars(s, br); };
+    s.show('start'); sz(); order(s);
+    s.will(/block with which/i, offer(s, 'blockers', [elf]), 1); s.will(/blocks which attacker/i, (q) => { s.note(`attackers offered: ${q.options.join(' | ')}`); return Math.max(0, q.options.findIndex((o) => /Lab Bear/.test(o))); }, 1);
+    let k = 0; s.will(/divide .*damage/i, (q) => { k++; s.note(`damage question ${k}: ${q.text}; parts ${q.parts.map((x) => x.label).join(' | ')}; preset ${q.preset}`); return k === 1 ? [1, 2] : q.preset; }, 0, true);
+    watch(s, () => s.note(`step ${s.t.step}`));
+    att(s, [ash, br]); toTrig(s); s.show('after first-strike damage, triggers'); lives(s);
+    hold(s, 0); s.resolveTop(); hold(s, 0); s.resolveTop(); s.show('first triggers resolved'); sz(); where(s);
+    hold(s, 0); toTrig(s); s.show('after regular damage, triggers'); lives(s);
+    s.settle(); s.show('triggers resolved'); sz(); lives(s); passOn(s); s.settle(); s.show('main 2'); sz(); lives(s); zone(s, 'graveyard', 1);
+  },
+  'R3-130': () => {
+    const s = new Stage('R3-130', [{ battlefield: ['Tri-Sentinel, Act of Vengeance', ...n(7, 'Mountain')] }, { battlefield: ['Lab Dragon', 'Sabotender', 'Lab Bear'] }]);
+    const tri = bf(s, 'Tri-Sentinel, Act of Vengeance'), dr = bf(s, 'Lab Dragon', 1), sab = bf(s, 'Sabotender', 1), br = bf(s, 'Lab Bear', 1);
+    order(s); s.abilities(tri); chars(s, tri); deals(s);
+    att(s, [tri]); toPending(s); s.show('block question');
+    s.note('Dragon alone'); s.reply([dr]);
+    s.note('Dragon and Bear'); s.reply({ raw: [dr, br] });
+    s.note('Dragon and Sabotender'); s.reply([dr, sab]);
+    let k = 0; s.will(/divide .*damage/i, (q) => { s.note(`damage question: ${q.text}; parts ${q.parts.map((x) => x.label).join(' | ')}; preset ${q.preset}`); return [5, 1, 1].slice(0, q.parts.length); }, 0, true);
+    s.replies(); passOn(s); s.settle(); s.show('after combat'); lives(s); dmg(s, ...[dr, sab].filter((i) => s.zoneOf(i) === 'battlefield')); zone(s, 'graveyard', 1); zone(s, 'graveyard');
+    s.will(/target/i, offer(s, 'enter trigger targets', [br]), 0);
+    const g = s.findAny('Tri-Sentinel, Act of Vengeance', 0); s.note(`Tri-Sentinel is in ${s.zoneOf(g)}`); s.abilities(g);
+    s.use(g, abil(s, g, /unearth|graveyard|move/i), 0, { zone: 'graveyard', pay: n(7, 'Mountain') }); s.settle(); s.show('unearthed'); chars(s, g); chars(s, br); lives(s); zone(s, 'graveyard', 1);
+    till(s, 'end', 0); s.show('end step, trigger'); s.settle(); s.show('end step'); zone(s, 'exile'); zone(s, 'graveyard'); s.note(`turn ${s.t.turn} step ${s.t.step}`);
+  },
+  'R3-131': () => {
+    const s = new Stage('R3-131', [{ battlefield: ['Michelangelo, Improviser', 'Lab Elf', ...n(3, 'Mountain')], hand: ['Raphael, the Nightwatcher', 'Lab Dragon', 'Forest', 'Forest'] }, {}]);
+    const mi = bf(s, 'Michelangelo, Improviser'), elf = bf(s, 'Lab Elf'), ra = s.findAny('Raphael, the Nightwatcher', 0), dr = s.findAny('Lab Dragon', 0);
+    order(s); watch(s, () => s.note(`step ${s.t.step}`));
+    att(s, [mi, elf]); till(s, 'declare_blockers', 0); s.show('declare blockers');
+    s.will(/return/i, offer(s, 'return for sneak', [elf]), 0);
+    s.note(`sneak cost lines: ${s.cost(ra, 0, { alt: 'sneak' })?.lines.join(' ')}`);
+    s.put(ra, 0, { alt: 'sneak' }, { pay: n(3, 'Mountain') }); s.show('Raphael cast'); hold(s, 0); s.resolveTop(); s.show('Raphael resolved'); chars(s, ra); zone(s, 'hand');
+    let k = 0;
+    const give1 = (q) => {
+      s.note(`asked (${q.kind}): ${q.text} among ${(q.among ?? q.options ?? []).map((i) => (q.among ? s.label(i) : i)).join(', ')}`);
+      if (q.kind === 'may') return true; if (!q.among) return 0;
+      const land = q.among.every((i) => s.name(i) === 'Forest'), creature = q.among.some((i) => s.name(i) === 'Lab Elf' || s.name(i) === 'Lab Dragon');
+      if (land && !creature) return k <= 1 ? [q.among[0]] : [];
+      const want = k <= 1 ? 'Lab Elf' : 'Lab Dragon';
+      const c = q.among.find((i) => s.name(i) === want), f = q.among.find((i) => s.name(i) === 'Forest');
+      return [c, ...(k <= 1 && f && q.max > 1 ? [f] : [])].filter(Boolean);
+    };
+    s.will(/Michelangelo/i, give1, 0, true);
+    hold(s, 0); toTrig(s); k = 1; s.show('after first-strike damage'); lives(s); s.resolveTop(); s.show('first trigger resolved'); zone(s, 'hand'); where(s);
+    k = 2; hold(s, 0); toTrig(s); s.show('after regular damage'); lives(s); s.resolveTop(); s.show('second trigger resolved'); zone(s, 'hand');
+    passOn(s); s.settle(); s.show('main 2'); const fo = s.t.players[0].zones.hand.find((i) => s.name(i) === 'Forest'); if (fo) s.land(fo, 0); else s.note('no Forest in hand'); s.settle(); s.show('end'); zone(s, 'hand'); lives(s);
+  },
+  'R3-132': () => {
+    const s = new Stage('R3-132', [{ battlefield: ["Alchemist's Refuge", 'Forest', 'Island', 'Mountain', 'Mountain', 'Evolving Wilds'], hand: ['Sabotender', 'Mountain'] }, { battlefield: ['Lab Dragon'] }]);
+    const ref = bf(s, "Alchemist's Refuge"), ew = bf(s, 'Evolving Wilds'), dr = bf(s, 'Lab Dragon', 1), sab = s.findAny('Sabotender', 0);
+    order(s); s.abilities(ref); s.abilities(sab);
+    s.to('next_turn'); s.note(`turn ${s.t.turn} active ${s.t.activeSeat} step ${s.t.step}`); zone(s, 'hand');
+    deals(s); s.will(/search/i, offer(s, 'Wilds search', (q) => (q.kind === 'may' ? true : [q.among.find((i) => s.name(i) === 'Forest')])), 0, true);
+    s.will(/block with which/i, offer(s, 'blockers', [sab]), 0); s.will(/blocks which attacker/i, 'Lab Dragon', 0);
+    att(s, [dr], 0); get(s, 0); s.show('declare attackers');
+    s.use(ref, abil(s, ref, /flash/i), 0, { pay: ['Forest', 'Island'] }); hold(s, 0); s.resolveTop(); s.show('Refuge resolved'); where(s);
+    s.land('Mountain', 0);
+    s.put(sab, 0, {}, { pay: ['Mountain', 'Mountain'] }); hold(s, 0); s.resolveTop(); s.show('Sabotender resolved'); where(s);
+    s.use(ew, 0, 0, { pay: [] }); hold(s, 0); s.resolveTop(); s.show('Wilds resolved, trigger'); hold(s, 0); s.resolveTop(); s.show('trigger resolved'); lives(s); where(s);
+    till(s, 'declare_blockers', 0); s.show('blocks'); passOn(s); s.settle(); s.show('after combat'); lives(s); zone(s, 'graveyard'); if (s.zoneOf(dr) === 'battlefield') dmg(s, dr);
+  },
+  'R3-133': () => {
+    const s = new Stage('R3-133', [{ battlefield: ['Ingris Stingerquill', 'Wildfire Elemental', 'Talisman of Indulgence', ...n(3, 'Mountain')] }, {}]);
+    const ing = bf(s, 'Ingris Stingerquill'), we = bf(s, 'Wildfire Elemental'), tal = bf(s, 'Talisman of Indulgence');
+    order(s); s.abilities(ing); s.abilities(tal); s.abilities(we);
+    s.use(tal, abil(s, tal, /"\{B\}"|"\{R\}"|damage/), 0, { color: 'R' }); if (s.snap?.pending) s.replies();
+    perms(s, 'Mountain').forEach((i) => s.use(i, 0, 0)); s.show('mana floating'); lives(s);
+    s.use(ing, abil(s, ing, /create|token/i), 0, { pay: [] }); s.settle(); s.show('ability resolved'); lives(s);
+    const cad = s.t.players[0].zones.battlefield.find((i) => s.t.cards[i].isToken); chars(s, cad);
+    watch(s);
+    att(s, [ing, we, cad].filter(Boolean)); s.replies(); s.show('attack declared'); s.settle(); s.show('attack triggers resolved'); lives(s); chars(s, ing); chars(s, we); chars(s, cad);
+    passOn(s); s.settle(); s.show('after combat'); lives(s);
+  },
+  'R3-134': () => {
+    const s = new Stage('R3-134', [{ battlefield: ['Lathril, Blade of the Elves', 'Tyvar the Bellicose', 'Lab Elf', 'Llanowar Elves'] }, { battlefield: ['Lab Bear'] }, { battlefield: ['Lab Dragon'] }, { battlefield: ['Lab Dragon'] }]);
+    const la = bf(s, 'Lathril, Blade of the Elves'), ty = bf(s, 'Tyvar the Bellicose'), elf = bf(s, 'Lab Elf'), le = bf(s, 'Llanowar Elves'), br = bf(s, 'Lab Bear', 1), d2 = bf(s, 'Lab Dragon', 2), d3 = bf(s, 'Lab Dragon', 3);
+    order(s); s.abilities(ty);
+    s.use(le, 0, 0); s.show('Elves tapped'); s.settle(); s.show('trigger resolved'); chars(s, le); s.note(`Llanowar counters ${JSON.stringify(s.t.cards[le].counters)}`);
+    watch(s);
+    att(s, [la, ty, elf], [1, 2, 3]); s.show('attack'); for (let i = 0; i < 6 && !s.snap?.pending && s.snap?.stack.items.length; i++) s.act({ kind: 'pass', seat: pri(s) }, 'pass');
+    s.show('Tyvar trigger resolved'); chars(s, la); chars(s, ty); chars(s, elf);
+    toPending(s); s.show('block question');
+    if (s.snap?.pending?.seat === 1) { s.note('Opp tries the Bear alone'); s.reply([br]); if (s.snap?.pending?.seat === 1) s.reply([]); }
+    s.will(/block with which/i, offer(s, 'blockers', [d2]), 2); s.will(/blocks which attacker/i, 'Tyvar the Bellicose', 2);
+    s.will(/block with which/i, offer(s, 'blockers', [d3]), 3); s.will(/blocks which attacker/i, 'Lab Elf', 3);
+    s.replies(); toTrig(s); s.show('after damage'); lives(s); s.settle(); s.show('Lathril trigger resolved'); lives(s); s.note(`Elf tokens ${s.t.players[0].zones.battlefield.filter((i) => s.t.cards[i].isToken).length}`); chars(s, elf); chars(s, ty);
+    [la, ty, elf].forEach((i) => { if (s.zoneOf(i) === 'battlefield') dmg(s, i); else s.note(`${s.name(i)} in ${s.zoneOf(i)}`); });
+  },
+  'R3-135': () => {
+    const s = new Stage('R3-135', [{ battlefield: ['Kodama of the West Tree', 'Wrenn and Six', 'Mutavault', 'Forest'], graveyard: ['Forest'], hand: ['Rancor'] }, { battlefield: ['Lab Elf'] }]);
+    const wr = bf(s, 'Wrenn and Six'), mv = bf(s, 'Mutavault'), f1 = bf(s, 'Forest'), gf = s.findAny('Forest', 0, 'graveyard'), ran = s.findAny('Rancor', 0), elf = bf(s, 'Lab Elf', 1);
+    s.setup({ type: 'counter', seat: 0, iid: wr, kind: 'loyalty', delta: 3 }); order(s); s.abilities(wr); s.abilities(mv);
+    s.will(/target/i, offer(s, 'Wrenn target', [gf]), 0);
+    s.use(wr, abil(s, wr, /graveyard/i), 0, { pay: [] }); s.settle(); s.show('Wrenn +1'); zone(s, 'hand'); s.note(`Wrenn counters ${JSON.stringify(s.t.cards[wr].counters)}`);
+    s.land(gf, 0); s.settle(); s.show('Forest played');
+    s.use(mv, abil(s, mv, /becomes/i), 0, { pay: ['Forest'] }); s.settle(); s.show('Mutavault animated'); chars(s, mv);
+    s.will(/target|enchant|Rancor/i, offer(s, 'Rancor target', [mv]), 0);
+    s.put(ran, 0, {}, { pay: ['Forest'] }); s.settle(); s.show('Rancor'); chars(s, mv);
+    split(s, [1, 3]); watch(s);
+    s.will(/search/i, offer(s, 'Kodama search', (q) => (q.kind === 'may' ? true : [q.among[0]])), 0, true);
+    blockers(s, 1, [elf], 'Mutavault'); att(s, [mv]); s.replies(); passOn(s); s.settle(); s.show('after combat'); lives(s); zone(s, 'graveyard', 1); chars(s, mv); s.note(`your Forests ${perms(s, 'Forest').length} (tapped ${perms(s, 'Forest').filter((i) => s.t.cards[i].tapped).length})`);
+    s.to('next_turn'); s.show('next turn'); s.note(`turn ${s.t.turn} step ${s.t.step}; Rancor in ${s.zoneOf(ran)}`); zone(s, 'hand'); zone(s, 'graveyard'); chars(s, mv);
+  },
+  'R3-136': () => {
+    const s = new Stage('R3-136', [{ battlefield: ['Kodama of the West Tree', 'Crawling Barrens', ...n(8, 'Forest'), 'Hardened Scales'] }, { battlefield: ['Lab Bear'] }]);
+    const cb = bf(s, 'Crawling Barrens'), fs = perms(s, 'Forest'), br = bf(s, 'Lab Bear', 1);
+    order(s); s.abilities(cb);
+    const st = () => { s.note(`Barrens counters ${JSON.stringify(s.t.cards[cb].counters)}`); chars(s, cb); };
+    s.will(/become/i, (q) => { s.note(`asked: ${q.kind} ${q.text}`); return q.kind === 'may' ? true : 0; }, 0, true);
+    const ix = abil(s, cb, /counter/i);
+    s.use(cb, ix, 0, { pay: n(4, 'Forest') }); s.settle(); s.show('first'); st();
+    s.use(cb, ix, 0, { pay: n(4, 'Forest') }); s.settle(); s.show('second'); st();
+    watch(s); s.will(/divide .*damage/i, (q) => { s.note(`damage question: ${q.text}; parts ${q.parts.map((x) => x.label).join(' | ')}; preset ${q.preset}`); return [2, q.total - 2]; }, 0);
+    s.will(/search/i, offer(s, 'Kodama search', (q) => (q.kind === 'may' ? true : [q.among[0]])), 0, true);
+    blockers(s, 1, [br], 'Barrens'); att(s, [cb]); s.replies(); passOn(s); s.settle(); s.show('after combat'); lives(s); zone(s, 'graveyard', 1); st(); s.note(`your Forests ${perms(s, 'Forest').length} (tapped ${perms(s, 'Forest').filter((i) => s.t.cards[i].tapped).length})`);
+    s.to('next_turn'); s.show('next turn'); s.note(`turn ${s.t.turn} step ${s.t.step}`); st();
+  },
+  'R3-137': () => {
+    const s = new Stage('R3-137', [{ battlefield: ['It That Betrays', 'Ulamog, the Infinite Gyre', 'Aurelia, the Warleader'] }, { battlefield: ['Lab Bear', ...n(3, 'Forest')] }, { battlefield: ['Lab Elf', 'Forest', 'Forest'] }, {}]);
+    const itb = bf(s, 'It That Betrays'), ul = bf(s, 'Ulamog, the Infinite Gyre'), au = bf(s, 'Aurelia, the Warleader'), br = bf(s, 'Lab Bear', 1);
+    order(s, /It That|Ulamog|annihilat/i, /Aurelia/i); deals(s);
+    s.will(/block with which/i, offer(s, 'blockers', []), undefined, true);
+    let combat = 1;
+    s.will(/sacrifice/i, offer(s, 'sacrifice', (q) => { s.note(`${q.text} (min ${q.min} max ${q.max})`); if (s.snap.pending.seat === 1 && combat === 1) return [br, q.among.find((i) => s.name(i) === 'Forest')]; return q.among.slice(0, q.max); }), undefined, true);
+    s.will(/which creatures/i, (q) => { combat = 2; s.note(`second attack question to ${s.t.players[s.snap!.pending!.seat].name} (step ${s.t.step}): ${q.text}; offered ${q.among.map((i) => s.label(i)).join(', ')}`); return [itb, ul, au]; }, 0, true);
+    s.will(/attack|which player|defend/i, (q) => { const who = /Betrays/.test(q.text) ? 'Opp' : /Ulamog/.test(q.text) ? 'Cara' : 'Dani'; s.note(`asked: ${q.kind} ${q.text} ${(q.options ?? []).join(' | ')}`); const split = (q.options ?? []).findIndex((o) => /Split them up/.test(o)); if (split >= 0) return split; return q.options ? Math.max(0, q.options.findIndex((o) => o.includes(who))) : 0; }, 0, true);
+    att(s, [itb, ul, au], [1, 2, 3]); s.replies(); s.show('triggers on the stack');
+    hold(s, 0); s.resolveTop(); s.show('first resolved (Aurelia)'); hold(s, 0); s.resolveTop(); s.show('second resolved'); hold(s, 0); s.resolveTop(); s.show('third resolved'); s.show('the three combat triggers gone'); for (let i = 0; i < 30 && combat === 1 && s.t.turn === 3 && s.t.step !== 'main2'; i++) { s.replies(); if (combat !== 1 || pri(s) === null) break; s.act({ kind: 'pass', seat: pri(s) }, 'pass'); }
+    s.show('after first combat / second attack'); lives(s);
+    s.replies(); s.settle(); s.show('second combat triggers resolved'); zone(s, 'graveyard', 1);
+    passOn(s); s.settle(); s.show('main 2'); lives(s); zone(s, 'graveyard', 1); zone(s, 'graveyard', 2); s.note(`turn ${s.t.turn} step ${s.t.step}`);
+  },
+  'R3-138': () => {
+    const s = new Stage('R3-138', [{ battlefield: ['Westvale Abbey // Ormendahl, Profane Prince', ...n(5, 'Plains'), 'Teysa Karlov', ...n(4, 'Lab Elf'), 'Zulaport Cutthroat'] }, {}]);
+    const ab = bf(s, 'Westvale Abbey'), ty = bf(s, 'Teysa Karlov'), elves = perms(s, 'Lab Elf');
+    order(s); s.abilities(ab);
+    s.will(/sacrifice/i, offer(s, 'sacrifice', [ty, ...elves]), 0);
+    s.use(ab, abil(s, ab, /transform/i), 0, { pay: n(5, 'Plains') }); s.show('ability activated'); s.note(`stack items ${s.snap?.stack.items.length}`);
+    s.settle(); s.show('all resolved'); lives(s); zone(s, 'graveyard'); chars(s, ab);
+    watch(s); att(s, [ab]); s.replies(); passOn(s); s.settle(); s.show('after combat'); lives(s);
   },
 });
