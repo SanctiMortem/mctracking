@@ -14,7 +14,7 @@
  */
 import { publicName } from '@/game/faceDown';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
-import type { Continuous, OverlayEvent, RulesOverlay } from '../state/overlay';
+import { withoutTurns, type Continuous, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 
 export type SkipWhat = 'untap' | 'upkeep' | 'draw' | 'combat' | 'main' | 'turn';
 export const SKIP_KINDS: readonly SkipWhat[] = ['untap', 'upkeep', 'draw', 'combat', 'main', 'turn'];
@@ -149,7 +149,7 @@ export function byHand(live: HandLive, seat: SeatId, events: TableEvent[] = [], 
           if (k < 0 || k >= list.length) throw new Error('No extra turn to remove');
           const gone = list.splice(k, 1)[0];
           const flags = o.extraTurnNoPowerUp ? o.extraTurnNoPowerUp.filter((_, i) => i !== k) : undefined;
-          set({ ...o, extraTurns: list, ...(flags ? { extraTurnNoPowerUp: flags } : {}), ...(o.extraTurnFrom ? { extraTurnFrom: o.extraTurnFrom.filter((_, i) => i !== k) } : {}) });
+          set({ ...o, extraTurns: list, ...(flags ? { extraTurnNoPowerUp: flags } : {}), ...(o.extraTurnFrom ? { extraTurnFrom: o.extraTurnFrom.filter((_, i) => i !== k) } : {}), ...(o.extraTurnIds ? { extraTurnIds: o.extraTurnIds.filter((_, i) => i !== k), ...withoutTurns(o, (id) => id === o.extraTurnIds![k]) } : {}) });
           words.push(`removed ${whose(t, gone)} extra turn`);
         } else {
           ov.push({ type: 'extra_turn', seat: edit.who });
@@ -159,7 +159,7 @@ export function byHand(live: HandLive, seat: SeatId, events: TableEvent[] = [], 
       }
       case 'extra_combat':
         if (edit.remove && !(o.extraCombats ?? 0)) throw new Error('No extra combat to remove');
-        ov.push({ type: 'extra_combat', ...(edit.remove ? { used: true } : {}) });
+        ov.push({ type: 'extra_combat', ...(edit.remove ? { removed: true } : {}) });
         words.push(edit.remove ? 'removed an extra combat phase' : 'an additional combat phase this turn');
         break;
       case 'skip':
