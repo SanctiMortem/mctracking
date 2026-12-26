@@ -50,7 +50,7 @@ describe('B13d-01: a given instance of a triggered keyword it already has in pri
     g.act({ kind: 'start' });
     return g;
   };
-  const triggersOnAttack = (g: LiveTable) => { attackTo(g, ['Adept'], 'declare_attackers'); return g.stackNames().filter((n) => /Adept/.test(n)).length; };
+  const triggersOnAttack = (g: LiveTable) => { attackTo(g, ['Adept'], 'declare_attackers'); const q = g.question; if (q?.kind === 'order_items') g.act({ kind: 'answer', seat: 0, answer: q.items.map((x) => x.id) }); return g.stackNames().filter((n) => /Adept/.test(n)).length; };
   it('printed alone: one trigger', () => {
     const g = table(CARDS, [['Adept'], []], RECORDS);
     setup(g, { type: 'move', seat: 0, iids: [g.hand('Adept')], to: 'battlefield' });

@@ -105,7 +105,9 @@ describe('attack triggers', () => {
     const [scourge] = g.field('Scourge of the Throne');
     byHand(g, { type: 'life', seat: 2, delta: -5 });
     g.act({ kind: 'advance', seat: 0, until: 'declare_attackers', attackers: [{ iid: scourge, defender: 1 }] });
-    // Dethrone and its own trigger (seat 1 is tied for the most life).
+    // Dethrone and its own trigger (seat 1 is tied for the most life): two different abilities, ordered by their player (603.3b).
+    expect(g.question?.kind).toBe('order_items');
+    g.act({ kind: 'answer', seat: 0, answer: (g.question as { items: { id: string }[] }).items.map((x) => x.id) });
     expect(g.snap.stack.items).toHaveLength(2);
     settle(g, (q) => (q.kind === 'order_items' ? q.items.map((x) => x.id) : q.kind === 'choose_objects' ? [] : 0));
     expect(g.t.cards[scourge].counters['+1/+1']).toBe(1);
