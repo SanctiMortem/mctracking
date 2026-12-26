@@ -109,7 +109,7 @@ describe('PC-04: "choose a creature type" offers creature types, all of them (20
     'Snack Cart': ['Artifact — Food Vehicle', ''],
   };
   const g = new LiveTable(TYPED, [['Tin Golem', 'Old Saint', 'Grove Path', 'War Chant', 'Snack Cart']]);
-  const options = choiceOptions(g.t, 'creature_type');
+  const options = choiceOptions(g.t, 'creature_type', 0);
 
   it('no card types, supertypes, artifact types or "//"', () => {
     for (const no of ['//', 'Land', 'Legendary', 'Creature', 'Enchantment', 'Equipment', 'Food', 'Vehicle', 'Artifact', 'Kindred', 'Instant']) expect(options).not.toContain(no);

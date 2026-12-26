@@ -469,7 +469,7 @@ function legalPick(q: Extract<Question, { kind: 'choose_objects' | 'search' }>, 
 }
 
 /** Default answers: decline "may", don't pay, choose the first options, scry everything to the bottom. */
-export function defaultAnswer(q: Question): Answer {
+export function defaultAnswer(q: Question, /** Where a die roll nobody makes comes from: the step's own random source, so the game can be played again. */ rng: () => number = Math.random): Answer {
   switch (q.kind) {
     case 'may': return false;
     case 'pay': return false;
@@ -482,7 +482,7 @@ export function defaultAnswer(q: Question): Answer {
     case 'search': return legalPick(q, q.max);
     case 'number': return 0;
     case 'dig': { const top = q.fit.slice(0, q.min); return { top, away: q.cards.filter((c) => !top.includes(c)) }; }
-    case 'roll': return 1 + Math.floor(Math.random() * q.sides);
+    case 'roll': return 1 + Math.floor(rng() * q.sides);
     case 'choose_modes': return plainModes(q, q.min);
     case 'order_items': return q.items.map((i) => i.id);
     case 'divide': return q.preset;

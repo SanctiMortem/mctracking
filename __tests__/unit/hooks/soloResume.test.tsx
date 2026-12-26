@@ -81,19 +81,21 @@ import { buildCatalog } from '@/rules/engine/catalog';
 
 import { DECK, STUDY } from './soloResumeDeck';
 
-// Drawing the whole board the first time takes over a second of processor time, more than waitFor's own limit (1 s) allows, whatever the test's limit is.
+// The clock is the test's own: the wait for a save and waitFor's limit are counted in steps of it, not in real time, so a
+// busy machine (drawing the whole board takes seconds of processor time) only makes it slower. The one real limit is the whole test's.
 configure({ asyncUtilTimeout: 30_000 });
-jest.setTimeout(90_000);
+jest.setTimeout(300_000);
 
 const files = (require('expo-file-system') as { __files: Map<string, string> }).__files;
 const catalog = buildCatalog([{ seat: 0, defs: [...DECK.library.map((l) => l.def), ...DECK.commanders] }], {});
-const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
+const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
 
 function table(persist: SoloPersist) {
   return renderHook(() => useRulesEngine(useGoldfish(DECK, 'You', persist), catalog));
 }
 
-beforeEach(() => { files.clear(); setSoloStore(undefined); });
+beforeEach(() => { jest.useFakeTimers(); files.clear(); setSoloStore(undefined); });
+afterEach(() => jest.useRealTimers());
 
 it('a game mid-question is saved as it goes, survives closing the app, and resumes with the engine where it was', async () => {
   const first = table({ deckId: 'deck-1' });
@@ -162,8 +164,7 @@ it('the solo screen offers Resume game or New game when a game of this deck was 
   await waitFor(() => expect(screen.getByText('Resume your game?')).toBeTruthy());
   expect(screen.getByText(new RegExp(`^Turn ${turn} · 40 life · \\d+ cards in hand · saved just now$`))).toBeTruthy();
   fireEvent.press(screen.getByText('Resume game'));
-  // (Resume reads the game's Smart AI plan, if any, from the phone first; a busy machine needs more than the usual second.)
-  await waitFor(() => expect(screen.queryByText('Resume your game?')).toBeNull(), { timeout: 20000 });
+  await waitFor(() => expect(screen.queryByText('Resume your game?')).toBeNull());
   await waitFor(() => expect(screen.getAllByText(new RegExp(`^Turn ${turn}\\b`)).length).toBeGreaterThan(0));
   screen.unmount();
 

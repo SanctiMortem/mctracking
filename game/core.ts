@@ -368,10 +368,19 @@ function drawCards(d: Draft, seat: SeatId, count: number) {
   if (missing > 0) d.player(seat).failedDraws = (d.player(seat).failedDraws ?? 0) + 1;
 }
 
+/** The next seat in turn order that is still in the game (itself when nobody else is). */
+export function seatAfter(state: TableState, seat: SeatId): SeatId {
+  const n = state.players.length;
+  for (let i = 1; i <= n; i++) if (!state.players[(seat + i) % n].lost) return (seat + i) % n;
+  return (seat + 1) % n;
+}
+
 function maybeStartPlaying(d: Draft) {
   const s = d.next;
   if (s.phase !== 'mulligan') return;
-  if (s.players.every((p) => p.kept && p.toBottom === 0)) {
+  // Somebody who left without keeping a hand is not waited for.
+  const live = s.players.filter((p) => !p.lost);
+  if ((live.length > 1 || s.players.length === 1) && live.every((p) => p.kept && p.toBottom === 0)) {
     s.phase = 'playing';
     s.turn = 1;
   }
@@ -597,6 +606,7 @@ export function apply(state: TableState, event: TableEvent): TableState {
       if (!p) throw new TableError('No such seat');
       if (p.lost) throw new TableError('That player is already out');
       d.player(event.seat).lost = event.reason;
+      maybeStartPlaying(d);
       break;
     }
 

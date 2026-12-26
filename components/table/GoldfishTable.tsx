@@ -193,6 +193,9 @@ type SheetState =
   | { kind: 'hand-stack'; id: string }
   | { kind: 'engine-off' };
 
+/** Drawn only with the rules engine on. */
+const ENGINE_SHEETS: ReadonlySet<SheetState['kind']> = new Set(['stack', 'coming-up', 'modify', 'drop-cast', 'exile-top', 'let-play', 'hand-card', 'hand-player', 'hand-stack', 'engine-off']);
+
 interface Props {
   deck: TableDeck;
   playerName: string;
@@ -229,6 +232,8 @@ export interface BoardGame {
   rules?: (action: import('@/rules/engine/live').RulesAction) => boolean;
   /** Table games: this phone holds the server's seat 0, which switches the rules engine on. */
   rulesHost?: boolean;
+  /** The rules engine is off in the middle of a game and may be switched on from here (useRulesEngine). */
+  engineOn?: () => void;
 }
 
 export function GoldfishTable({ deck, playerName, onExit, searchTokens, findTokenArt, catalog, persist, opponent, plan }: Props) {
@@ -294,6 +299,10 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const [bottomPicks, setBottomPicks] = useState<string[]>([]);
   const [lastRoll, setLastRoll] = useState<string | null>(null);
   const close = useCallback(() => setSheet({ kind: 'none' }), []);
+
+  // A sheet with nothing to draw any more (its card is gone, the engine went off under it) is let go: it would count as open for ever.
+  const emptySheet = (!rules && ENGINE_SHEETS.has(sheet.kind)) || ('iid' in sheet && !state.cards[sheet.iid]);
+  useEffect(() => { if (emptySheet) setSheet({ kind: 'none' }); }, [emptySheet]);
 
   // Table games: library cards are hidden until the server shows them.
   const peekStage = useRef<'idle' | 'opening' | 'open'>('idle');
@@ -806,7 +815,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   const tiny = !wide && winW < TINY_BAR_W;
   const floating = Object.values(rules?.snap.pool?.[String(SEAT)] ?? {}).some((n) => (n ?? 0) > 0);
   // The right column in landscape is narrow too: the compact buttons, stacked.
-  const turnArea = pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
+  const turnArea = pick.active ? <PickButtons pick={pick} compact={narrow || wide} stacked={wide} /> : <TurnArea passTurn={passTurn} compact={narrow || wide} stacked={wide} small={!lifted || wide} setting={!(tiny && floating)} state={state} locked={mulligan} alone={!seats} rules={rules ?? null} onNextTurn={() => dispatch({ type: 'next_turn', seat: SEAT })} onDraw={() => dispatch({ type: 'draw', seat: SEAT, count: 1 })} />;
   const piles = (vertical: boolean) => (
     <Piles gyCastable={gyCastable} state={state} vertical={vertical} extra={rules ? <ManaButton rules={rules} state={state} tall /> : null} onLibrary={() => setSheet({ kind: 'library' })} onZone={(zone) => setSheet({ kind: 'zone', zone })} onMore={() => setSheet({ kind: 'menu' })} />
   );
@@ -884,7 +893,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           />
         ) : null}
 
-        {rules && seats ? <AwaySeatBar state={state} rules={rules} seats={seats} /> : null}
+        {seats && (rules || game.rules) ? <AwaySeatBar state={state} rules={rules ?? null} act={rules?.act ?? game.rules!} seats={seats} /> : null}
         {rules && !wide && !tablet ? <MayPlayBar state={state} items={elsewhere} onOpen={(iid) => openHand(iid)} onList={() => openHand(null)} atTop /> : null}
         {rules && !wide && !tablet ? <NinjutsuBar state={state} items={ninjas} onOpen={(n) => (n?.from === 'command' ? openCard(n.iid) : openHand(n?.iid ?? null))} atTop /> : null}
 
@@ -1158,6 +1167,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
           <SheetAction label={tw('menu.newGame')} hint={tw('menu.newGameHint')} danger onPress={() => { if (gameOver) { game.restart?.(); setBottomPicks([]); close(); } else setSheet({ kind: 'new-game' }); }} />
         ) : null}
         {rules && (!game.rules || game.rulesHost) ? <SheetAction label={tw('byHand.engineOff')} hint={tw('byHand.engineOffHint')} onPress={() => setSheet({ kind: 'engine-off' })} /> : null}
+        {game.engineOn ? <SheetAction label={tw('byHand.engineOn')} hint={tw('byHand.engineOnHint')} onPress={() => { close(); game.engineOn?.(); }} /> : null}
         {rules && state.players.length > 1 && !mulligan && !me.lost ? <SheetAction label={tw('concede.menu')} hint={tw('concede.menuHint')} danger onPress={() => setSheet({ kind: 'concede' })} /> : null}
         {onEnd ? <SheetAction label={tw('menu.end')} hint={tw('menu.endHint')} onPress={() => { close(); onEnd(); }} /> : null}
         <SheetAction label={tw('menu.leave')} hint={onEnd ? tw('menu.leaveHint') : undefined} onPress={() => { close(); onExit(); }} />
@@ -1716,14 +1726,14 @@ function Piles({ state, vertical, extra, onLibrary, onZone, onMore, gyCastable =
  * The turn's two buttons, by the thumb (bottom right in both orientations). With the rules engine on
  * they are the engine's (TurnButtons); with it off, or while it is stuck, Draw and Next turn by hand.
  */
-function TurnArea({ state, locked, rules, onNextTurn, onDraw, small = true, compact, stacked, setting = true, passTurn }: { passTurn?: PassTurn; /** The pass setting has room. */ setting?: boolean;  /** The landscape column: the big button across, the small ones above it. */ stacked?: boolean; state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
+function TurnArea({ state, locked, alone, rules, onNextTurn, onDraw, small = true, compact, stacked, setting = true, passTurn }: { /** Everybody plays on this phone (against the computer): the turn can be passed for the other seat. */ alone?: boolean; passTurn?: PassTurn; /** The pass setting has room. */ setting?: boolean;  /** The landscape column: the big button across, the small ones above it. */ stacked?: boolean; state: TableState; locked: boolean; rules: RulesControls | null; onNextTurn: () => void; onDraw: () => void; /** The small button too (it gives way to a lifted card's buttons in portrait). */ small?: boolean; /** A narrow portrait bar. */ compact?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const me = state.players[SEAT];
   if (rules && !rules.stuck) return <TurnButtons passTurn={passTurn} setting={setting} state={state} rules={rules} small={small} compact={compact} stacked={stacked} />;
   return (
     <View style={[styles.turnByHand, stacked && styles.turnByHandStacked]}>
       {small ? <TurnButton label={tw('bar.draw')} disabled={locked || me.zones.library.length === 0} onPress={onDraw} /> : null}
-      <TurnButton big primary label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT)} onPress={onNextTurn} />
+      <TurnButton big primary label={tw('bar.nextTurn')} a11y={`${tw('bar.nextTurn')}: ${tw('bar.nextTurnHint')}`} disabled={locked || (!alone && state.players.length > 1 && state.phase === 'playing' && state.activeSeat !== SEAT && !state.players[state.activeSeat]?.lost)} onPress={onNextTurn} />
     </View>
   );
 }

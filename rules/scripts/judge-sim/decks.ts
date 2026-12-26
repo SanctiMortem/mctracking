@@ -11,7 +11,8 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import type { CardDef, CardFace, TableDeck } from '@/game/types';
 
-const GEN = path.join(__dirname, '..', '..', 'data', 'generated');
+// (RULES_GENERATED: for a script bundled into one file elsewhere, rules/scripts/stability/bundle.ts.)
+const GEN = process.env.RULES_GENERATED ?? path.join(__dirname, '..', '..', 'data', 'generated');
 
 interface ScryCard {
   oracle_id: string;
