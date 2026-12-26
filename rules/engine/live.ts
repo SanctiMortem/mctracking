@@ -42,7 +42,7 @@ import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, 
 import { unknownNote, unknownNoteAt } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
-import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, playFromKey, countersBarred, mayPlayNow } from './restrictions';
+import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, countersBarred, mayPlayNow } from './restrictions';
 import { drawInstead, lifeReplaced, millCount, modifyDamage, revealFromHand, revealWords, eventsAsReplaced } from './replace';
 import { enchantSpec } from './catalog';
 import { FACE_DOWN_PART, cardFront, castForms, castPart, formInfo, landForms, costColors, doorLocked, halfManaValue, halvesOf, isModalDfc, isOmen, layoutOf, ownManaCost, partInfo, type SpellPart } from './halves';
@@ -70,7 +70,8 @@ import { addPool, asSnow, manaCostValue, MANA_KEYS, poolOf, poolTotal, snowTotal
 import { attackChoices, attackersLeftOut, blockChoices, blockDuties, blockersLeftOut, mustBlockAttacker, blocksAllowed, damageAsk, damagePlan, damageWords, declareAttackers, declareBlockers, legalAttack, legalBlocks, blockRoom, mayExert, needsSecondDamageStep, plannedDamage, type AttackChoice, type AttackDecl, type Assignment, type BlockDecl } from './combat';
 import { playerUntargetable } from './protection';
 import { GOLDFISH } from '../state/overlay';
-import { lastKnown, lastLeft } from '../state/delayed';
+import { asItLeft, lastKnown, onceKey, seqOf, sourceWas, type LastKnown } from '../state/lastKnown';
+import { markContext, markFound, type Leaving } from '../stack/markLeft';
 import { STEPS } from '@/game/types';
 import { BUDGET, budgetOver, EngineStuck, tick, withBudget, worked } from './budget';
 import { manaFromTapping, manaYields, onlyForWords, outlasts, spendOrder, restOfManaAbility, tiedMayPay, type PayFor } from './manaBoost';
@@ -363,8 +364,6 @@ const MAX_NOTES = 40;
 const MAX_HISTORY = 40;
 /** 104.4b: how many times running the same one or two triggers resolve before the table is told it may be a loop. */
 const LOOP_SEEN = 30;
-/** What an object last was, for "its power" once it is gone (608.2h). */
-const lkiOf = (o: Pick<ObjInfo, 'power' | 'toughness' | 'noPt' | 'manaValue' | 'counters'>) => ({ ...lastSize(o), ...(o.manaValue !== undefined ? { manaValue: o.manaValue } : {}), ...(o.counters && Object.keys(o.counters).length ? { counters: o.counters } : {}) });
 
 /** "Spend mana as though it were mana of any type": a mana cost with every coloured symbol turned generic ({1}{U}{U} → {3}; {X} stays). */
 export const anyTypeCost = (cost: string, /** Mana of any color, not of any type: {C} still takes colorless mana (107.4c). */ colorsOnly = false): string => {
@@ -871,6 +870,27 @@ class Live {
     // A static ability whose condition the engine can't judge isn't applied (never on a guess): said once a turn.
     this.sayUnsure(liveStatics(this.view, this.behaviourOf, true).filter((x) => !x.certain).map((x) => `${nameOfCard(this.table, x.sourceIid)}: the engine can't tell whether the condition of its static ability holds, so it isn't applied`), 'if it does hold, apply it by hand');
     for (const seat of s.lost) this.stack = applyStack(this.stack, { type: 'player_left', seat, owned: Object.values(this.table.cards).filter((c) => c.owner === seat).map((c) => c.iid) });
+    // 113.7a, 608.2h: what is on the stack or waiting to go there keeps what just left the battlefield as it last was: its source
+    // (with how that was cast and which cards it had exiled) and the objects it is about. It is gone for good, 400.7: what enters
+    // with its id later is a new object. (Before `targets_left`: that notes which cards moved on since.)
+    const events = this.snap.overlay.memory?.events ?? [];
+    const leaving: Leaving[] = s.happened.flatMap((e) => {
+      if (e.kind !== 'leaves' || !e.obj.iid) return [];
+      const iid = e.obj.iid, cast = overlayBefore.castOf?.[iid], at = events.lastIndexOf(e);
+      return [{ event: e, held: Object.entries(overlayBefore.exiledWith ?? {}).filter(([, by]) => by === iid).map(([x]) => x), ...(cast ? { cast } : {}), ...(at >= 0 ? { when: { turn: this.table.turn, at, lki: lastKnown(e.obj) } } : {}) }];
+    });
+    if (leaving.length) {
+      const mark = <T extends NewItem>(i: T): T => {
+        // 608.2h, 400.7: the creature a spell's cost chose left the battlefield: the spell keeps it as it last was there.
+        if (i.kind === 'spell') { const l = i.context?.costChosen ? leaving.find((x) => x.event.obj.iid === i.context!.iid) : undefined; return l ? { ...i, context: { ...i.context, iid: undefined, lki: lastKnown(l.event.obj) } } : i; }
+        const context = leaving.reduce((c, l) => markContext(c, i.source.iid, l), i.context);
+        return context === i.context ? i : { ...i, context };
+      };
+      this.stack = { ...this.stack, items: this.stack.items.map(mark), pendingTriggers: this.stack.pendingTriggers.map(mark) };
+      // (And what triggered and waits to go there.)
+      this.alsoTriggered = this.alsoTriggered.map(mark);
+      this.heldTriggers = this.heldTriggers.map((t) => ({ ...t, context: leaving.reduce((c, l) => markContext(c, t.sourceIid, l)!, t.context) }));
+    }
     // 400.7: an object that changed zones is no longer the object a spell or ability on the stack targeted (608.2b).
     const moved = s.happened.flatMap((e) => ((e.kind === 'leaves' || e.kind === 'left_graveyard') && e.obj.iid ? [e.obj.iid] : []));
     if (moved.length && (this.stack.items.length || this.stack.pendingTriggers.length)) this.stack = applyStack(this.stack, { type: 'targets_left', iids: moved, fromYard: s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : [])) });
@@ -879,33 +899,11 @@ class Live {
       const fromYard = s.happened.flatMap((e) => (e.kind === 'left_graveyard' && e.obj.iid ? [e.obj.iid] : []));
       this.heldTriggers = this.heldTriggers.map((t) => ({ ...t, context: contextLeft(t.context, t.sourceIid, moved, fromYard) ?? t.context }));
     }
-    // 113.7a: an ability on the stack whose source just left the battlefield keeps the source's last known values.
-    // (It is gone for good, 400.7: what enters with its id later is a new object. So how it was cast and which cards it had exiled stay with the ability too.)
-    for (const e of s.happened) {
-      if (e.kind !== 'leaves' || !e.obj.iid) continue;
-      const left = e.obj.iid;
-      const of = (i: NewItem) => i.kind !== 'spell' && i.source.iid === left && !i.context?.srcLki;
-      const ofHeld = (t: Triggered) => t.sourceIid === left && !t.context.srcLki;
-      if (![...this.stack.items, ...this.stack.pendingTriggers, ...this.alsoTriggered].some(of) && !this.heldTriggers.some(ofHeld)) continue;
-      const cast = overlayBefore.castOf?.[e.obj.iid];
-      const held = Object.entries(overlayBefore.exiledWith ?? {}).filter(([, by]) => by === e.obj.iid).map(([x]) => x);
-      const when = lastLeft(this.snap.overlay.memory, left);
-      const was = { srcLki: { ...lastKnown(e.obj), ...(cast ? { cast } : {}) }, ...(when ? { srcLeft: when } : {}) };
-      const mark = <T extends NewItem>(i: T): T => (of(i) ? { ...i, context: { ...(held.length ? { exiledWith: held } : {}), ...(i.context ?? {}), ...was } } : i);
-      this.stack = { ...this.stack, items: this.stack.items.map(mark), pendingTriggers: this.stack.pendingTriggers.map(mark) };
-      // (And one that triggered and waits to go there.)
-      this.alsoTriggered = this.alsoTriggered.map(mark);
-      this.heldTriggers = this.heldTriggers.map((t) => (ofHeld(t) ? { ...t, context: { ...(held.length ? { exiledWith: held } : {}), ...t.context, ...was } } : t));
-    }
-    // 608.2h, 400.7: the creature a spell's cost chose left the battlefield: the spell keeps it as it last was there.
-    for (const e of s.happened) {
-      if (e.kind !== 'leaves' || !e.obj.iid) continue;
-      const o = e.obj;
-      this.stack = { ...this.stack, items: this.stack.items.map((i) => (i.context?.costChosen && i.context.iid === o.iid ? { ...i, context: { ...i.context, iid: undefined, lki: lkiOf(o) } } : i)) };
-    }
     // A card the engine doesn't know (fully) entered: say so, once (never for a face-down one).
     for (const e of s.happened) if (e.kind === 'enters' && e.obj.iid) this.sayIfUnknown(e.obj.iid);
-    this.pushTriggers([...s.triggered, ...revealed, ...(typeof alsoTriggered === 'function' ? alsoTriggered() : alsoTriggered).filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]);
+    this.pushTriggers([...s.triggered, ...revealed, ...(typeof alsoTriggered === 'function' ? alsoTriggered() : alsoTriggered).filter((t) => t.event.kind !== 'keyword_action' || t.event.name !== 'reflexive' || reflexiveHolds(this.view, this.behaviourOf, t))]
+      // (What this same step set off too: its source, or what it is about, may be gone by now, 704.3.)
+      .map((t) => markFound(t, s.happened, leaving, (iid) => this.zoneOf(iid) === 'battlefield')));
     // (Not while a cost is being paid, 704.3: they wait with the other state-based actions.)
     if (!this.midResolution && !this.holdSba) { this.sacrificeFinishedSagas(); this.checkBattles(); }
     if (!this.midResolution && !this.holdSba) this.pushStateTriggers();
@@ -1159,6 +1157,11 @@ class Live {
     const memory = memoryFor(o.memory, this.table.turn);
     this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, fired: { ...memory.fired, [key]: true } } }) };
   }
+  /** An object a cost is about to take, as it last was (608.2h). */
+  private asLast(iid: string): LastKnown | null {
+    const o = charsFor(this.view, this.behaviourOf)(iid) ?? objInfo(this.table, iid);
+    return o && lastKnown(this.zoneOf(iid) === 'battlefield' ? asItLeft(this.table, this.snap.overlay, iid, o) : o);
+  }
   private wasUsed(key: string): boolean {
     const m = this.snap.overlay.memory;
     return !!m && m.turn === this.table.turn && !!m.fired[key];
@@ -1201,7 +1204,7 @@ class Live {
       if (mode === 'play' && e.mode !== 'play') continue;
       if (e.ownTurnOnly && this.table.activeSeat !== seat) continue;
       if (fitsObject({ ...e.what, quantifier: 'a', zone: undefined, noun: undefined, controller: undefined, owner: undefined, position: undefined, count: undefined }, me!, { controller: seat, sourceIid: s.sourceIid }) === false) continue;
-      const key = playFromKey(s.sourceIid);
+      const key = onceKey('playfrom', this.snap.overlay, s.sourceIid);
       if (e.oncePerTurn && this.wasUsed(key)) { usedUp = nameOfCard(this.table, s.sourceIid); continue; }
       covering.push({ key, once: !!e.oncePerTurn });
     }
@@ -3022,11 +3025,11 @@ class Live {
     if (this.costExiled.length) cast.costExiled = [...this.costExiled]; else delete cast.costExiled;
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // "The sacrificed creature's power": what it was as it was sacrificed, with its counters and what was attached (608.2h).
-    const paidWas = paidWith && this.zoneOf(paidWith) === 'battlefield' ? charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith) : null;
+    const paidWas = paidWith && this.zoneOf(paidWith) === 'battlefield' ? this.asLast(paidWith) : null;
     // "The creature you chose or the card you revealed" for a cost: "that" for the spell (608.2h); a revealed card as it was shown.
     const named = paidWith ? null : this.costObject as { iid: string; revealed: boolean } | null;
     const namedWas = named ? (named.revealed ? this.cardInHand(named.iid, seat) : charsFor(this.view, this.behaviourOf)(named.iid) ?? objInfo(this.table, named.iid)) : null;
-    const aboutCost = named && namedWas ? { context: { player: seat, costChosen: true, lki: lkiOf(namedWas), ...(named.revealed ? {} : { iid: named.iid }) } } : null;
+    const aboutCost = named && namedWas ? { context: { player: seat, costChosen: true, lki: lastKnown(namedWas), ...(named.revealed ? {} : { iid: named.iid }) } } : null;
     const discarded = this.costDiscard as ObjInfo | null;
     const built = b && idx >= 0 ? stackItemFrom({ behaviour: b, face, index: idx, sourceIid: iid, controller: seat, targets, cast, ...(modes ? { modes } : {}) }) : null;
     // 702.102c: fused, both halves' instructions, the left one first (each with its own targets).
@@ -3037,7 +3040,7 @@ class Live {
     // 702.96b: overloaded, "target" becomes "each" (no targets).
     if (built && cast.alt === 'overload') { built.effects = overloaded(built.effects); built.targets = {}; }
     let item: NewItem = built
-      ? { ...built, ...(aboutCost ?? {}), ...(paidWith ? { context: { iid: paidWith, player: seat, ...(paidWas ? { lki: lkiOf(paidWas) } : {}) } } : {}) }
+      ? { ...built, ...(aboutCost ?? {}), ...(paidWith ? { context: { iid: paidWith, player: seat, ...(paidWas ? { lki: paidWas } : {}) } } : {}) }
       : { kind: 'spell', controller: seat, source: { iid, oracleId: def.oracleId ?? null, name: castName }, ability: null, effects: enchant ? [{ kind: 'attach', what: { quantifier: 'this' }, to: enchant }] : enchantWho ? [{ kind: 'attach', what: { quantifier: 'this' }, to: { quantifier: 'this' }, player: enchantWho === 'opponent' ? 'target_opponent' : 'target_player' }] : [], targets, text: castName, origin: 'engine', cast };
     // (Only for a spell that asks about it.)
     if (discarded && built && JSON.stringify(built.effects).includes('"that_is"')) item = { ...item, context: { ...(item.context ?? {}), paidCard: discarded } };
@@ -3997,8 +4000,10 @@ class Live {
     const paidSelf = costs.some((e) => e.type === 'move' && e.iids.includes(iid));
     const paidWith = paid[0] ?? (paidSelf ? iid : undefined);
     if (paidWith) {
-      const was = charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith);
-      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: lkiOf(was) } : {}) } };
+      const was = this.asLast(paidWith);
+      // (113.7a: the source itself, when something else was paid along with it.)
+      const self = paidSelf && paid[0] ? this.asLast(iid) : null, each = paid.length > 1 ? paid.flatMap((y) => { const o = this.asLast(y); return o ? [[y, o] as const] : []; }) : [];
+      item = { ...item, context: { ...(item.context ?? {}), player: seat, ...(paid[0] ? { iid: paid[0], ...(paid.length > 1 ? { iids: paid } : {}) } : {}), ...(was ? { lki: was } : {}), ...(each.length ? { lkis: Object.fromEntries(each) } : {}), ...(self ? { srcLki: self } : {}) } };
     }
     // 702.184a: the creature tapped to station is "that creature" for the ability.
     const crewedBy = a.keyword === 'station' ? costs.flatMap((e) => (e.type === 'tap' && e.tapped ? e.iids : [])).find((x) => x !== iid) : undefined;
@@ -4400,7 +4405,9 @@ class Live {
     if (!begun && top.source.iid && top.kind !== 'spell') {
       const o = this.snap.overlay;
       const memory = memoryFor(o.memory, this.table.turn);
-      const now = `res:${top.source.iid}`, own = `${now}:${top.ability ? `${top.ability.face}.${top.ability.index}` : top.text}`, n = (memory.seen[own] ?? 0) + 1;
+      // (Of this object: one that left and came back starts over, 400.7.)
+      const seq = seqOf(sourceWas(this.table, top.context, top.source.iid)), which = top.ability ? `${top.ability.face}.${top.ability.index}` : top.text;
+      const now = onceKey('res', o, top.source.iid, undefined, seq), own = onceKey('res', o, top.source.iid, which, seq), n = (memory.seen[own] ?? 0) + 1;
       this.snap = { ...this.snap, overlay: applyOverlay(o, { type: 'memory', memory: { ...memory, seen: { ...memory.seen, [own]: n, [now]: n } } }) };
     }
     // Prevention shields used up and what a prevention effect does next (615.5, 615.7), across this item's damage.

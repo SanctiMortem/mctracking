@@ -25,13 +25,14 @@ import { defIdOf, enchantedPlayerOf, fitsObject, lastSize, objInfo, type ObjInfo
 import type { TriggerContext } from './stack';
 import { partOf, stepOf } from './parts';
 import { tick } from '../engine/budget';
+import { lastKnown, onceKey } from '../state/lastKnown';
 
 export type GameEvent =
   | { kind: 'enters'; obj: ObjInfo; from: ZoneId | null }
   | { kind: 'dies'; obj: ObjInfo }
   /** Left the battlefield for any zone (null: a token that stopped existing on its way). */
   | { kind: 'leaves'; obj: ObjInfo; to: ZoneId | null }
-  | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId | 'stack' }
+  | { kind: 'to_graveyard'; obj: ObjInfo; from: ZoneId | 'stack'; /** From the battlefield: the permanent it was there (`obj` is the card it became). */ last?: ObjInfo }
   /** A step or phase began (the "at the beginning of …" triggers, 503.1, 504.2, 507.1, 513.1). */
   | { kind: 'step'; step: Step; activeSeat: SeatId; /** A main phase: which one of the turn it is (505.1b). */ mainNth?: number }
   | { kind: 'cast'; seat: SeatId; iid?: string; obj: ObjInfo; /** Type lines of spells this seat cast earlier this turn. */ priorCasts: string[]; /** How it was cast, when the table recorded it. */ info?: CastInfo }
@@ -90,7 +91,7 @@ export type GameEvent =
   /** One player was attacked (508.1): derived from `attack_declared`, one per defending player. */
   | { kind: 'player_attacked'; seat: SeatId; by: SeatId }
   /** A card was put into the command zone from anywhere (903.9a: from a graveyard or exile; 903.9b: instead of going elsewhere). */
-  | { kind: 'to_command'; obj: ObjInfo; from: ZoneId | null }
+  | { kind: 'to_command'; obj: ObjInfo; from: ZoneId | null; last?: ObjInfo }
   /** A player searched a library (701.19): their own unless `of` says otherwise. */
   | { kind: 'searched'; seat: SeatId; of?: SeatId }
   /** Blockers were declared and this attacker has none (509.1h: it is an unblocked creature). */
@@ -299,7 +300,8 @@ export function matches(
       if (from === 'not_battlefield' ? ev.from === 'battlefield' : from !== 'anywhere' && from !== ev.from) return false;
       // 111.6: a token isn't a card: "whenever a creature card is put into a graveyard" doesn't see one.
       if (te.what.noun === 'card' && ev.obj.isToken) return false;
-      return fits({ ...te.what, noun: te.what.noun === 'card' ? undefined : te.what.noun }, ev.obj);
+      // 603.10a: "an artifact you control is put into a graveyard from the battlefield": what it was there, not the card it became.
+      return fits({ ...te.what, noun: te.what.noun === 'card' ? undefined : te.what.noun }, from === 'battlefield' && te.what.noun !== 'card' ? ev.last ?? ev.obj : ev.obj);
     }
     case 'step': {
       if (ev.kind !== 'step' || STEP_OF[te.step] !== ev.step) return false;
@@ -591,7 +593,7 @@ export function contextOf(ev: GameEvent): TriggerContext {
     case 'player_counter_placed': return { player: ev.seat, amount: ev.amount };
     case 'discards': return { player: ev.seat, iid: ev.obj.iid };
     case 'cycled': return { player: ev.seat, iid: ev.obj.iid, ...(ev.x !== undefined ? { x: ev.x } : {}) }; // 107.3e
-    case 'destroyed': case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, ...(ev.obj.power !== undefined || ev.obj.noPt ? { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}) };
+    case 'destroyed': case 'sacrificed': return { player: ev.seat, iid: ev.obj.iid, lki: lastKnown(ev.obj) };
     case 'land_played': return { player: ev.seat, iid: ev.obj.iid };
     case 'keyword_action': return { player: ev.seat, iid: ev.obj?.iid };
     case 'room': return { player: ev.seat };
@@ -608,8 +610,8 @@ export function contextOf(ev: GameEvent): TriggerContext {
     default: return {
       player: ev.obj.controller, iid: ev.obj.iid,
       // It left the battlefield: what it was as it last existed there (603.10a, 608.2h).
-      ...((ev.kind === 'dies' || ev.kind === 'leaves' || ev.kind === 'to_graveyard' || ev.kind === 'to_command') && (ev.obj.power !== undefined || ev.obj.noPt || ev.obj.manaValue !== undefined)
-        ? { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}), ...(ev.obj.counters && Object.keys(ev.obj.counters).length ? { counters: ev.obj.counters } : {}), ...(ev.obj.attacking !== undefined ? { attacking: ev.obj.attacking } : {}), ...(ev.obj.blocking !== undefined ? { blocking: ev.obj.blocking } : {}), ...(ev.obj.keywords?.length ? { keywords: ev.obj.keywords } : {}), ...(ev.obj.isToken ? { isToken: true } : {}) } } : {}),
+      ...(ev.kind === 'dies' || ev.kind === 'leaves' ? { lki: lastKnown(ev.obj) }
+        : ev.kind === 'to_graveyard' || ev.kind === 'to_command' ? (ev.last ? { lki: lastKnown(ev.last) } : { lki: { ...lastSize(ev.obj), ...(ev.obj.manaValue !== undefined ? { manaValue: ev.obj.manaValue } : {}) } }) : {}),
     };
   }
 }
@@ -818,7 +820,7 @@ export function detectTriggers(events: GameEvent[], lookBack: Listener[], lookFo
         }
         // "You may …. Do this only once each turn" as the whole ability: once it was done this turn, the ability
         // has nothing left to do and doesn't trigger again (ruling on Riveteers Ascendancy).
-        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[`may:${l.iid}:${face}:${index}`] ?? 0) > 0) return;
+        if (a.effects.length === 1 && a.effects[0].kind === 'may' && a.effects[0].oncePerTurn && memory?.turn !== undefined && (memory.seen[onceKey('may', undefined, l.iid, `${face}:${index}`)] ?? 0) > 0) return;
         // Intervening "if" (603.4): checked when it would trigger.
         if (a.condition !== undefined) {
           const ok = opts.condition ? opts.condition(a.condition, l, context) : null;

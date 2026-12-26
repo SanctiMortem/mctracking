@@ -15,7 +15,7 @@ import { apply } from '@/game/core';
 import type { SeatId, TableEvent, TableState, ZoneId } from '@/game/types';
 import type { CardBehaviour, CopyExceptions } from '../behaviour/types';
 import { checkCommanderStateBasedActions, type SbaProposal } from '../sba/commander';
-import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, lastsWithSource, newObjects, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
+import { applyOverlay, currentPT, emptyOverlay, forgetObjects, GOLDFISH, lastsWithSource, newObjects, sourcesLeft, pruneOverlay, type Delayed, type OverlayEvent, type RulesOverlay } from '../state/overlay';
 import { charsFor } from './characteristics';
 import { abilitiesNow, recordNow } from './abilitiesNow';
 import { covers } from './statics';
@@ -42,6 +42,7 @@ import { CAME_OFF, offPlayer } from './onPlayer';
 import { finalChapter, worksAsSaga } from './sagas';
 import { replaceDestruction } from './destruction';
 import { fitsObject } from './objects';
+import { asItLeft, objectKey } from '../state/lastKnown';
 
 export interface EngineView {
   table: TableState;
@@ -74,14 +75,14 @@ export interface Settled extends EngineView {
 }
 
 /** The cards something in the overlay is tied to (a permission, "exiled with", "until …") that these events made new objects: moved to another zone, or exiled again from exile (400.7, 406.7). */
-function movedOn(before: TableState, after: TableState, events: TableEvent[], o: RulesOverlay): [moved: Set<string>, leftExile: Set<string>] {
+function movedOn(before: TableState, after: TableState, events: TableEvent[], o: RulesOverlay): [moved: Set<string>, leftExile: Set<string>, leftYard: Set<string>] {
   const tied = new Set([...(o.mayPlay ?? []).flatMap((m) => m.iids), ...(o.mayPlaySpent ?? []).flatMap((m) => m.iids), ...Object.keys(o.exiledWith ?? {}), ...(o.delayed ?? []).flatMap((d) => [...d.objects, ...(d.held ?? [])])]);
   const out = new Set<string>();
-  if (!tied.size || before.players === after.players) return [out, out];
+  if (!tied.size || before.players === after.players) return [out, out, out];
   const was = zones(before), is = zones(after);
   for (const x of tied) if (was.get(x) !== is.get(x)) out.add(x);
   for (const e of events) if (e.type === 'move') for (const x of e.iids) if (tied.has(x) && (e.to !== was.get(x) || e.to === 'exile')) out.add(x);
-  return [out, new Set([...out].filter((x) => was.get(x) === 'exile'))];
+  return [out, new Set([...out].filter((x) => was.get(x) === 'exile')), new Set([...out].filter((x) => was.get(x) === 'graveyard'))];
 }
 
 function zones(t: TableState): Map<string, ZoneId> {
@@ -427,6 +428,7 @@ export function applyTableEvents(
     const zb = zones(before), za = zones(t);
     for (const iid of new Set([...zb.keys(), ...za.keys()])) {
       const from = zb.get(iid) ?? null, to = za.get(iid) ?? null;
+      let last: ObjInfo | undefined;
       // 601.2a, 608.2n: a spell's card waits in the table where it was cast from; leaving the stack it comes from the stack, never from
       // there (a countered spell cast from a graveyard is put into the graveyard; the graveyard was left when it was cast, live.ts).
       const offStack = e.type === 'move' && !!e.resolved;
@@ -454,7 +456,9 @@ export function applyTableEvents(
         if (from === null && e.type === 'token_create' && !e.notCreated) happened.push({ kind: 'token_created', seat: e.seat, obj: o });
       }
       if (from === 'battlefield') {
-        const o = (oneEvent && table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(table, iid) : null) ?? info(before, iid)!;
+        const whole = oneEvent && table.players.some((p) => p.zones.battlefield.includes(iid)) ? table : before;
+        const o = asItLeft(whole, overlay, iid, info(whole, iid)!);
+        last = o;
         happened.push({ kind: 'leaves', obj: o, to: toZone });
         if (e.type === 'move' && e.sacrifice) happened.push({ kind: 'sacrificed', seat: o.controller, obj: o });
         if (e.type === 'move' && e.destroy && e.destroyBy !== undefined) happened.push({ kind: 'destroyed', seat: e.destroyBy, obj: o });
@@ -464,12 +468,12 @@ export function applyTableEvents(
       // (One a replacement effect sent elsewhere was discarded all the same: 701.9, 614.6.)
       if ((toZone === 'graveyard' || (e.type === 'move' && e.discarded)) && from === 'hand' && !(e.type === 'move' && e.resolved)) happened.push({ kind: 'discards', seat: before.cards[iid].owner, obj: info(t, iid)! });
       if (toZone === 'graveyard' && from !== null) {
-        happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from: offStack ? 'stack' : from });
+        happened.push({ kind: 'to_graveyard', obj: (gone ? info(before, iid) : info(t, iid))!, from: offStack ? 'stack' : from, ...(last ? { last } : {}) });
         // 701.13: milled = put from the top of a library into the graveyard by a mill.
         if (from === 'library' && e.type === 'mill') happened.push({ kind: 'milled', seat: before.cards[iid].owner, obj: (gone ? info(before, iid) : info(t, iid))! });
       }
       // 903.9a-b: put into the command zone from anywhere; from the battlefield it is described as it last was there.
-      if (toZone === 'command' && from !== null) happened.push({ kind: 'to_command', obj: (from === 'battlefield' || gone ? info(before, iid) : info(t, iid))!, from });
+      if (toZone === 'command' && from !== null) happened.push({ kind: 'to_command', obj: (from === 'battlefield' || gone ? info(before, iid) : info(t, iid))!, from, ...(last ? { last } : {}) });
       // A card leaving a graveyard (Syr Konrad, "whenever one or more cards leave your graveyard").
       if (from === 'graveyard' && toZone !== 'graveyard' && !offStack) happened.push({ kind: 'left_graveyard', obj: info(before, iid)!, to: toZone });
     }
@@ -655,7 +659,7 @@ export function detectAndRemember(
       // "It" stays the objects the effect named; "that much" / "that player" come from the event.
       const from = ev.kind === 'step' ? {} : contextOf(ev);
       fired.push({ sourceIid: dl.source ?? '', controller: dl.controller, behaviour, face: 0, index: 0, event: ev, copy: 0,
-        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
+        context: { player: dl.repeats && from.player !== undefined ? from.player : dl.controller, ...(from.amount !== undefined ? { amount: from.amount } : {}), ...(dl.objects.length ? { iid: dl.objects[0], iids: dl.objects } : {}), ...(from.lki && from.iid === dl.objects[0] && !dl.repeats ? { lki: from.lki } : {}), ...(dl.held ? { exiledWith: dl.held } : {}), ...(dl.player !== undefined ? { aboutPlayer: dl.player } : {}), ...(dl.sourceLeft ? { srcLki: dl.sourceLeft.lki, srcLeft: dl.sourceLeft } : {}) }, caveats: [] });
     }
     if (!dl.repeats) next = applyOverlay(next, { type: 'delayed_remove', id: dl.id });
   }
@@ -829,6 +833,13 @@ export function settle(
       const host = first.table.cards[iid]?.chosen?.exiledWith;
       if (host && entered.includes(host) && !marks.some((m) => m.type === 'choose' && m.iid === iid && m.key === 'exiledWith')) marks.push({ type: 'choose', seat: first.table.cards[iid].owner, iid, key: 'exiledWith', value: null });
     }
+    // The tokens of a permanent that left stay its own ("destroy all tokens created with this", as it leaves): said with which object
+    // it was, so one that comes back with its id doesn't take them for the ones it makes.
+    const makers = new Map(first.happened.flatMap((e) => (e.kind === 'leaves' && e.obj.iid ? [[e.obj.iid, objectKey(e.obj.iid, e.obj)] as const] : [])));
+    if (makers.size) for (const p of first.table.players) for (const iid of p.zones.battlefield) {
+      const to = makers.get(first.table.cards[iid]?.chosen?.createdWith ?? '');
+      if (to && !first.table.cards[iid].chosen?.makerLeft) marks.push({ type: 'choose', seat: first.table.cards[iid].controller, iid, key: 'makerLeft', value: to });
+    }
     const second = entry.length || marks.length
       ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay }, entering: entered }) : [])], overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
@@ -849,7 +860,9 @@ export function settle(
     const happened = [...first.happened.map(asEntered), ...second.happened.filter((e) => e.kind === 'life' || e.kind === 'counter_placed'
       // 702.82a: what a permanent devoured as it entered was sacrificed (it left the battlefield, a creature died).
       || ((e.kind === 'leaves' || e.kind === 'sacrificed' || e.kind === 'dies' || e.kind === 'to_graveyard') && entry.some((x) => x.type === 'move' && !!x.sacrifice))), ...fishLife];
-    overlay = pruneOverlay(newObjects(overlay, ...movedOn(before, table, replaced, overlay), out.overlay), table);
+    const [on, fromExile, fromYard] = movedOn(before, table, replaced, overlay);
+    overlay = pruneOverlay(newObjects(overlay, on, fromExile, out.overlay, fromYard), table);
+    overlay = sourcesLeft(overlay, new Set(happened.flatMap((e) => (e.kind === 'leaves' && e.obj.iid ? [e.obj.iid] : []))), seqBefore);
     const arrived = happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid ? [e.obj.iid] : []));
     // 400.7: on the battlefield before, moved off and back in this batch (a flicker): a new object. Forgotten
     // before controllers are put in line, so a control effect on the old object doesn't pull the new one back.

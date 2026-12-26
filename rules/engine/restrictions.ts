@@ -20,6 +20,7 @@ import { landForms, partInfo, type SpellPart } from './halves';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
+import { eventsOfObject, onceKey } from '../state/lastKnown';
 import { anyStatic, covers, liveReplacements, liveStatics, type ActiveStatic } from './statics';
 
 type Cant = Extract<StaticEffect, { kind: 'cant' }>;
@@ -423,7 +424,7 @@ export function attackProblems(view: EngineView, behaviourOf: BehaviourOf, attac
       const who = view.table.players[a.defender]?.name ?? 'that player';
       if (s.effect.action === 'attack_owner' && view.table.cards[a.iid]?.owner === a.defender) out.push(`${name} can't attack its owner (${ruleSource(view, s)})`);
       if (s.effect.action === 'attack_same_player_again' && !a.planeswalker
-        && (mem?.events ?? []).some((ev) => ev.kind === 'attacks' && ev.obj.iid === a.iid && ev.defender === a.defender && !ev.planeswalker)) out.push(`${name} can't attack ${who} again this turn (${ruleSource(view, s)})`);
+        && eventsOfObject(mem?.events ?? [], a.iid).some((ev) => ev.kind === 'attacks' && ev.obj.iid === a.iid && ev.defender === a.defender && !ev.planeswalker)) out.push(`${name} can't attack ${who} again this turn (${ruleSource(view, s)})`);
     }
   }
   return out;
@@ -455,8 +456,6 @@ export const mayPlayFrom = (view: EngineView, behaviourOf: BehaviourOf, seat: Se
   return !!by && !by.used;
 };
 
-/** The turn-memory key of a permanent's "once each turn, you may play …". */
-export const playFromKey = (sourceIid: string): string => `playfrom:${sourceIid}`;
 
 /**
  * The permission that lets `seat` play this land / cast this card from where it is ("you may play
@@ -489,7 +488,7 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
     if (!playFromFits(e.what, o, s)) continue;
     const found: PlayFrom = { source: ruleSource(view, s), sourceIid: s.sourceIid, zone, effect: e };
     // (Another permission may still be there.)
-    if (e.oncePerTurn && memory?.turn === table.turn && memory.fired[playFromKey(s.sourceIid)]) { used ??= { ...found, used: true }; continue; }
+    if (e.oncePerTurn && memory?.turn === table.turn && memory.fired[onceKey('playfrom', view.overlay, s.sourceIid)]) { used ??= { ...found, used: true }; continue; }
     return found;
   }
   return used;

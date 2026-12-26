@@ -13,7 +13,8 @@ import { STARTING_LIFE } from '@/game/core';
 import type { Amount, Condition, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
-import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
+import { castsThisTurn, matches, type GameEvent, type TurnMemory } from '../stack/triggers';
+import { chosenOf, differentObjects, eventsOfObject, hostOf, onceKey, seqOf, sourceWas, whatLeft, type LastKnown } from '../state/lastKnown';
 import { compare, creatureTypes, defIdOf, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
 
 export interface CondEnv {
@@ -73,6 +74,25 @@ const defenderOf = (env: CondEnv): SeatId | undefined => env.context?.player ?? 
 
 const live = (env: CondEnv) => env.table.players.filter((p) => !p.lost).map((p) => p.seat);
 
+/** The ability's own source, and the object it is about, as they last were once they have left (608.2h). */
+const thisWas = (env: CondEnv): LastKnown | undefined => sourceWas(env.table, env.context, env.sourceIid);
+const thatWas = (env: CondEnv): LastKnown | undefined => whatLeft(env.table, env.context, env.context?.iid);
+/** A designation a permanent keeps until it leaves (701.60, 702.112b, 702.171b, 701.43): "it" (the object the ability is about, else its source) or "this". null: there is no such object. */
+function designation(env: CondEnv, key: string, which: 'it' | 'this'): string | undefined | null {
+  const it = which === 'it' ? env.context?.iid : undefined, iid = it ?? env.sourceIid;
+  const was = it ? thatWas(env) : thisWas(env);
+  if (!iid || (!was?.was && !env.table.cards[iid])) return null;
+  return chosenOf(env.table, iid, was)?.[key];
+}
+/** The turn's events as they concern this ability's own source and the object it is about (400.7). */
+const byThis = new WeakMap<object, { self: boolean; that: boolean }>();
+function eventsAbout(te: object, events: readonly GameEvent[], env: CondEnv): readonly GameEvent[] {
+  let speaks = byThis.get(te);
+  if (!speaks) { const j = JSON.stringify(te); speaks = { self: j.includes('"quantifier":"this"'), that: j.includes('"quantifier":"that"') }; byThis.set(te, speaks); }
+  if (speaks.self) events = eventsOfObject(events, env.sourceIid, thisWas(env));
+  return speaks.that ? eventsOfObject(events, env.context?.iid, thatWas(env)) : events;
+}
+
 /** Players a `Who` names here; `pick` stands in for "an opponent" when trying each one. */
 function seatsOf(w: Who | undefined, env: CondEnv, pick?: SeatId): SeatId[] | null {
   switch (w ?? 'you') {
@@ -84,10 +104,13 @@ function seatsOf(w: Who | undefined, env: CondEnv, pick?: SeatId): SeatId[] | nu
     case 'that_player': case 'defending_player': case 'attacking_player': return env.context?.player !== undefined ? [env.context.player] : null;
     // The player chosen for the source, or the one its Aura is attached to (remembered on the card).
     case 'chosen_player': case 'enchanted_player': {
-      const v = env.sourceIid ? env.table.cards[env.sourceIid]?.chosen?.player : undefined;
+      const v = chosenOf(env.table, env.sourceIid, thisWas(env))?.player;
       return v !== undefined && !Number.isNaN(Number(v)) ? [Number(v)] : null;
     }
     case 'its_controller': case 'its_owner': {
+      // (Gone: whoever last controlled it, 608.2h. The card in the graveyard is its owner's, and a token's is nowhere.)
+      const was = whatLeft(env.table, env.context, env.context?.iid), last = w === 'its_owner' ? was?.owner : was?.controller;
+      if (last !== undefined) return [last];
       const c = env.context?.iid ? env.table.cards[env.context.iid] : undefined;
       return c ? [w === 'its_owner' ? c.owner : c.controller] : null;
     }
@@ -179,7 +202,7 @@ function count(spec: ObjectSpec, env: CondEnv, pick?: SeatId): number | null {
     // "another creature" doesn't count the source itself.
     const m = fitsObject({ ...s, quantifier: s.quantifier === 'this' || s.quantifier === 'that' || s.quantifier === 'enchanted' || s.quantifier === 'equipped' ? s.quantifier : singly(s) }, o, {
       // "If this is attached to a creature you control": attached to nothing, there is no enchanted creature (303.4).
-      attachedTo: env.sourceIid ? env.table.cards[env.sourceIid]?.attachedTo ?? null : undefined,
+      attachedTo: env.sourceIid ? hostOf(env.table, env.overlay, env.sourceIid, thisWas(env)) : undefined,
       controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
       // "creatures with power greater than this creature's power": the number is worked out here.
       amount: (a) => (JSON.stringify(a) === JSON.stringify({ countOf: spec }) ? null : evalAmount(a, env, pick)),
@@ -324,7 +347,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       // How many times an ability of this card has resolved this turn, this time included (the live table counts them).
       case 'times_resolved_this_turn':
         if (!env.memory || !env.sourceIid) return null;
-        return env.memory.turn === env.table.turn ? env.memory.seen[`res:${env.sourceIid}`] ?? 0 : 0;
+        return env.memory.turn === env.table.turn ? env.memory.seen[onceKey('res', env.overlay, env.sourceIid, undefined, seqOf(thisWas(env)))] ?? 0 : 0;
       // "the number of colours among …".
       case 'colors_among': {
         if (typeof a.of !== 'object') return null;
@@ -337,6 +360,9 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if ('stat' in a && 'of' in a) {
     const iid = a.of.quantifier === 'this' ? env.sourceIid : a.of.quantifier === 'that' ? env.context?.iid : null;
     if (!iid) return null;
+    // 113.7a: so did the ability's own source.
+    const self = a.of.quantifier === 'this' ? statOf(thisWas(env) as ObjInfo | undefined, a.stat) : undefined;
+    if (self !== undefined) return self;
     // 608.2h: the object the ability is about left the battlefield: what it last was there.
     if (a.of.quantifier === 'that' && env.context?.lki && hasLeft(env, iid)) {
       const v = a.stat === 'mana_value' ? env.context.lki.manaValue : env.context.lki[a.stat];
@@ -392,7 +418,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       return n;
     }
     // "for each counter on equipped / enchanted creature": what this is attached to.
-    const host = (a.on.quantifier === 'equipped' || a.on.quantifier === 'enchanted') && env.sourceIid ? env.table.cards[env.sourceIid]?.attachedTo ?? null : null;
+    const host = (a.on.quantifier === 'equipped' || a.on.quantifier === 'enchanted') && env.sourceIid ? hostOf(env.table, env.overlay, env.sourceIid, thisWas(env)) : null;
     const iid = a.on.quantifier === 'this' ? env.sourceIid : a.on.quantifier === 'that' ? env.context?.iid : host;
     // "each counter on it", whatever the kind.
     const count = (cs: Record<string, number>) => (a.counters === 'any' ? Object.values(cs).reduce((x, y) => x + Math.max(0, y), 0) : cs[a.counters] ?? 0);
@@ -402,7 +428,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       return objs.includes(null) ? null : (objs as ObjInfo[]).reduce((n, o) => n + count((o.iid && env.table.cards[o.iid]?.counters) || {}), 0);
     }
     // It left the battlefield: the counters it had as it last was there (608.2h).
-    if ((a.on.quantifier === 'that' || (a.on.quantifier === 'this' && iid === env.context?.iid)) && iid && env.context?.lki?.counters && hasLeft(env, iid)) return count(env.context.lki.counters);
+    const was = a.on.quantifier === 'this' ? thisWas(env) : a.on.quantifier === 'that' ? thatWas(env) : undefined;
+    if (was && (was.counters || was.was)) return count(was.counters ?? {});
     // Counters are on the card itself: read them there (the layers aren't needed, and may be what is asking).
     const cs = iid ? env.table.cards[iid]?.counters : undefined;
     return cs ? count(cs) : null;
@@ -421,9 +448,10 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if ('sum' in a) { const vs = a.sum.map((x) => evalAmount(x, env, pick)); return vs.some((v) => v === null) ? null : (vs as number[]).reduce((x, y) => x + y, 0); }
   if ('thisTurn' in a) {
     if (!env.memory) return null;
-    const hits = turnEvents(env).filter((e) => matches(a.thisTurn, e, { iid: env.sourceIid ?? '', controller: env.controller }) === true);
+    const evs = eventsAbout(a.thisTurn, turnEvents(env), env);
+    const hits = evs.filter((e) => matches(a.thisTurn, e, { iid: env.sourceIid ?? '', controller: env.controller }) === true);
     // "If you attacked with three or more creatures this turn": each of them once, however many times it attacked.
-    if (a.different) return new Set(hits.flatMap((e) => ('obj' in e && e.obj?.iid ? [e.obj.iid] : []))).size;
+    if (a.different) return differentObjects(evs, hits);
     if (!a.total) return hits.length;
     // "the total mana value of spells you cast this turn": add up that stat of the objects involved.
     let sum = 0;
@@ -545,9 +573,9 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     case 'bargained': { const ci = castInfo(env); return ci ? ci.bargained ?? null : notCast(env); }
     case 'gift_promised': { const ci = castInfo(env); return ci ? (ci.gift === undefined ? null : ci.gift !== null) : notCast(env); }
     // 702.171b: saddled until end of turn (the engine notes it on the Mount as its saddle ability resolves).
-    case 'saddled': { const iid = env.sourceIid; return iid && env.table.cards[iid] ? env.table.cards[iid].chosen?.saddled === String(env.table.turn) : null; }
+    case 'saddled': { const v = designation(env, 'saddled', 'this'); return v === null ? null : v === String(env.table.turn); }
     // 701.43: "if this hasn't been exerted this turn" (the engine notes the turn a permanent was exerted).
-    case 'not_exerted_this_turn': { const iid = env.sourceIid; return iid && env.table.cards[iid] ? env.table.cards[iid].chosen?.exerted !== String(env.table.turn) : null; }
+    case 'not_exerted_this_turn': { const v = designation(env, 'exerted', 'this'); return v === null ? null : v !== String(env.table.turn); }
     case 'your_main_phase':
       return env.table.step === undefined ? null : env.table.activeSeat === env.controller && (env.table.step === 'main1' || env.table.step === 'main2');
     case 'first_combat_this_turn':
@@ -572,7 +600,10 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       const last = env.memory.turn === env.table.turn ? env.memory.last : { turn: env.memory.turn, events: env.memory.events };
       if (!last || last.turn !== env.table.turn - 1) return env.table.turn <= 1 || !!last ? false : null;
       let unsure = false;
+      // (What entered then with this one's id was another object when this one entered since, 400.7.)
+      const since = env.sourceIid ? (thisWas(env)?.was?.entered ?? env.overlay?.entered?.[env.sourceIid])?.turn : undefined;
       for (const e of last.events) {
+        if (since !== undefined && since > last.turn && 'obj' in e && e.obj?.iid === env.sourceIid) continue;
         const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller });
         if (m) return true;
         if (m === null) unsure = true;
@@ -581,8 +612,8 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
     }
     // "as long as this is attached to a creature" (an Equipment or Aura).
     case 'attached': {
-      const card = env.sourceIid ? env.table.cards[env.sourceIid] : undefined;
-      return card ? !!card.attachedTo : null;
+      const was = thisWas(env);
+      return was?.was || (env.sourceIid && env.table.cards[env.sourceIid]) ? !!hostOf(env.table, env.overlay, env.sourceIid, was) : null;
     }
     // 702.131c: the city's blessing, once a player has it, for the rest of the game (the engine gives it:
     // rules/engine/keywordAbilities.ts `ascended`); ten permanents now is a sure yes even before that.
@@ -592,13 +623,15 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       return env.overlay ? false : null;
     case 'ring_tempted': return env.overlay ? (env.overlay.ringTempted?.[String(env.controller)] ?? 0) >= c.atLeast : null; // 701.54c
     // 701.60: suspected is a designation the permanent remembers.
-    case 'suspected': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.suspected : null; }
+    case 'suspected': case 'renowned': { const v = designation(env, c.kind, 'it'); return v === null ? null : !!v; }
     // 702.112b: renowned, until it leaves the battlefield (kept as `chosen.renowned`, which a zone change clears).
-    case 'renowned': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.chosen?.renowned : null; }
     // 720.3b, 701.64b: designations of the permanent the ability is on (never of what the trigger is about).
-    case 'solved': case 'harnessed': return env.sourceIid ? !!env.table.cards[env.sourceIid]?.chosen?.[c.kind] : null;
+    case 'solved': case 'harnessed': { const v = designation(env, c.kind, 'this'); return v === null ? null : !!v; }
     // 701.37b: monstrous, until it leaves the battlefield.
-    case 'monstrous': { const iid = env.context?.iid ?? env.sourceIid; return iid ? !!env.table.cards[iid]?.monstrous : null; }
+    case 'monstrous': {
+      const iid = env.context?.iid ?? env.sourceIid, was = env.context?.iid ? thatWas(env) : thisWas(env);
+      return was?.was ? !!was.monstrous : iid ? !!env.table.cards[iid]?.monstrous : null;
+    }
     case 'foretold': { const ci = castInfo(env); return ci ? ci.alt === 'foretell' : notCast(env); }
     // 702.138b: it escaped when the spell that became it was cast from a graveyard with an escape ability.
     case 'escaped': { const ci = castInfo(env); return ci ? ci.alt === 'escape' : notCast(env); }
@@ -615,20 +648,22 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
         ? objInfo({ ...env.table, cards: { [iid]: { ...card, faceDown: false } } } as TableState, iid)
         : env.table.players.some((p) => p.zones.battlefield.includes(iid)) ? info(env, iid) : objInfo(env.table, iid);
       // "if it had counters on it" about something that left the battlefield: as it last existed there (603.10a, 608.2h).
-      const lki = iid && iid === env.context?.iid && hasLeft(env, iid) ? env.context?.lki : undefined;
+      const lki = c.what.quantifier === 'this' ? thisWas(env) : thatWas(env);
       // (Back in a hand or library the card has a new id: only what it was is known.)
       // (A token is gone altogether: what the ability kept of its types and colours, 608.2h.)
-      const owner = env.context?.player ?? (lki?.typeLine !== undefined ? env.controller : undefined);
+      const owner = lki?.controller ?? env.context?.player ?? (lki?.typeLine !== undefined ? env.controller : undefined);
       const seen = o ?? (lki && owner !== undefined ? { name: '', controller: owner, owner, typeLine: '' } : null);
       if (!seen) return null;
-      const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.noPt ? { noPt: true as const } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}), ...(lki.typeLine !== undefined ? { typeLine: lki.typeLine } : {}), ...(lki.colors ? { colors: lki.colors } : {}) } : seen;
+      // (All of what it was; for one known only in part, that part. "If it's a creature card" is about the card it became, where it is.)
+      const asCard = c.what.noun === 'card' && o && !lki?.isToken ? { typeLine: o.typeLine, colors: o.colors, name: o.name, manaValue: o.manaValue } : {};
+      const was: ObjInfo = lki ? { ...seen, ...(lki.was ? { noPt: undefined, goaded: undefined, suspected: undefined, ringBearer: undefined, renowned: undefined, monstrous: undefined, isToken: false, faceDown: false, enteredThisTurn: lki.was.entered?.turn === env.table.turn } : {}), ...lki, counters: lki.counters ?? {}, ...asCard } : seen;
       return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
         // "A card that shares a creature type with this": this as it is now (or its card), 205.3m.
         creatureTypesOf: (which) => { const me = which === 'this' && env.sourceIid ? info(env, env.sourceIid) ?? objInfo(env.table, env.sourceIid) : null; return me ? [creatureTypes(me)] : null; } });
     }
     case 'this_turn': {
       if (!c.event || !env.memory) return null;
-      const evs = turnEvents(env);
+      const evs = eventsAbout(c.event, turnEvents(env), env);
       let unsure = false;
       for (const e of evs) {
         const m = matches(c.event, e, { iid: env.sourceIid ?? '', controller: env.controller, ...(env.context?.iid ? { thatIid: env.context.iid } : {}) });
