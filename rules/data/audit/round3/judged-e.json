@@ -1,0 +1,123 @@
+[
+ {
+  "id": "R3-111",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-112",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-113",
+  "verdict": "right",
+  "words": "The log writes 'Forest: battlefield → graveyard' for the land creature that died, where other creatures get 'died'."
+ },
+ {
+  "id": "R3-114",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-115",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-116",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-117",
+  "verdict": "right",
+  "words": "The log says Overlord of the Boilerbilges 'died' though it wasn't a creature; true by 700.4, but players use the word for creatures."
+ },
+ {
+  "id": "R3-118",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-119",
+  "verdict": "by_hand",
+  "why": "The third pump of Moltensteel Dragon, tried with Klauth's spells-only mana, was let through with nothing paid, but with a note to the table that the floating mana may not be spent on it and has to be paid by hand (106.6, 107.4f). You therefore end at 36 life instead of 34. Everything else is as expected: 10 mana, Opp at 29, Ancient Copper Dragon cast from it in main phase 2 with 4 left."
+ },
+ {
+  "id": "R3-120",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-121",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-122",
+  "verdict": "right",
+  "words": "Opp picks a blocking bear without being told that Lab Elf is the only attacker it can block; the block is simply put on Lab Elf."
+ },
+ {
+  "id": "R3-123",
+  "verdict": "wrong",
+  "why": "All five expected facts happened (sorcery refused before the Refuge, Verdict not countered, right creatures destroyed, Ulamog stays, no damage). But after the Verdict removed the attackers the turn went from declare attackers straight to end of combat: no declare blockers or combat damage step, so nobody got priority there. Those steps are skipped only when no creature was declared as an attacker or put in attacking, and two had been declared (506.1, 508.8). Small, and without effect on this board."
+ },
+ {
+  "id": "R3-124",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-125",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-126",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-127",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-128",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-129",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-130",
+  "verdict": "right",
+  "words": "The target question for the enters trigger opens with 'any number of target creatures' and only then says at most one for each player."
+ },
+ {
+  "id": "R3-131",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-132",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-133",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-134",
+  "verdict": "right",
+  "words": "Opp is asked to block with a single Lab Bear although no legal block exists (menace); the reason comes only after trying."
+ },
+ {
+  "id": "R3-135",
+  "verdict": "right"
+ },
+ {
+  "id": "R3-136",
+  "verdict": "wrong",
+  "why": "First activation of Crawling Barrens: with Hardened Scales it got 3 counters (log: +3) instead of 2. The counters go on first, while it is still a land that isn't a creature, so Hardened Scales doesn't apply; only then may it become a creature (608.2c, 614.1a). The engine asked the may question before placing the counters and counted it as a creature already. It ends 6/6 with Opp at 36; it should be 5/5 with Opp at 37. The second activation (3 counters) is right."
+ },
+ {
+  "id": "R3-137",
+  "verdict": "right",
+  "words": "'You now controls Forest': grammar."
+ },
+ {
+  "id": "R3-138",
+  "verdict": "right"
+ }
+]

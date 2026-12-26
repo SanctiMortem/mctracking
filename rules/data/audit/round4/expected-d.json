@@ -1,0 +1,944 @@
+[
+ {
+  "id": "R4-084",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Gisela, Blade of Goldnight, Gemstone Caverns with a luck counter on it (as if it began the game in play) and 4 Mountains, all untapped; hand: Solid Ground, Lightning Bolt. Opp: 1 Mountain; hand: Lightning Bolt. Cara: 1 Mountain; hand: Lightning Bolt. Everybody at 40.",
+  "play": [
+   "You cast Solid Ground, paying green from Gemstone Caverns and three red from 3 Mountains. It resolves.",
+   "Its enter trigger (earthbend 3) targets Gemstone Caverns; it resolves.",
+   "Still in main phase 1, Opp casts Lightning Bolt on Gemstone Caverns; it resolves.",
+   "You cast Lightning Bolt (last Mountain) at Opp; it resolves.",
+   "Cara casts Lightning Bolt at Opp; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Gemstone Caverns with its luck counter may give green, so Solid Ground is castable although every other land is a Mountain.",
+    "rule": "614.1a, 106.4"
+   },
+   {
+    "what": "Gemstone Caverns becomes a land creature with 4 +1/+1 counters (3 plus 1), a 4/4 with haste; it keeps its luck counter, stays legendary and stays tapped.",
+    "rule": "701.66a, 614.1a"
+   },
+   {
+    "what": "Opp's Bolt deals only 1 damage to Gemstone Caverns: half of 3 rounded up, that is 2, is prevented. Caverns survives as a 4/4 with 1 damage.",
+    "rule": "615.1, 120.3"
+   },
+   {
+    "what": "Your Bolt deals 6 to Opp (40 to 34).",
+    "rule": "614.1a"
+   },
+   {
+    "what": "Cara's Bolt also deals 6 to Opp (34 to 28): Gisela doubles damage from any source to your opponents, not only from yours.",
+    "rule": "614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R4-085",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Threefold Thunderhulk with three +1/+1 counters on it (3/3), The Irencrag, 8 Mountains; hand: Ragavan, Nimble Pilferer. Opp: no creatures, 40 life.",
+  "play": [
+   "You cast Ragavan for its normal cost of one red (1 Mountain), no dash. It resolves; The Irencrag triggers; when asked, say yes.",
+   "You activate the new equip ability for 3 (3 Mountains) on Threefold Thunderhulk; it resolves.",
+   "Go to combat; attack Opp with Threefold Thunderhulk alone. Its attack trigger resolves.",
+   "In the declare attackers step, pay 2 (2 Mountains) and sacrifice one Gnome token to Thunderhulk's ability; it resolves.",
+   "Same step, pay 2 (last 2 Mountains) and sacrifice Everflame, Heroes' Legacy (the former Irencrag) to the same ability; it resolves.",
+   "No blocks; combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The Irencrag becomes a legendary Equipment artifact named Everflame, Heroes' Legacy with equip 3; it can no longer be tapped for mana.",
+    "rule": "611.2a, 613.1d, 613.1f"
+   },
+   {
+    "what": "Equipped Thunderhulk is 6/6, and its attack trigger makes 6 Gnomes (1/1 colorless artifact creatures), not 3: it reads its power on resolution, the Equipment's bonus included.",
+    "rule": "608.2h, 613.4c"
+   },
+   {
+    "what": "Sacrificing a Gnome gives a fourth counter: 7/7 while still equipped.",
+    "rule": "613.4c, 701.21a"
+   },
+   {
+    "what": "Everflame is a legal artifact to sacrifice; when the ability resolves, Thunderhulk has 5 counters and no bonus: 5/5.",
+    "rule": "701.21a, 613.4c"
+   },
+   {
+    "what": "Opp takes 5 (40 to 35). You are left with 5 Gnomes, which are not attacking.",
+    "rule": "510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R4-086",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Parallel Lives, Elspeth, Storm Slayer with 5 loyalty, 1 Mountain, 1 Plains; hand: Boros Charm. Opp: 1 Island, 2 Plains; hand: Swan Song, Raise the Alarm. Both at 40.",
+  "play": [
+   "You activate Elspeth's +1; it resolves. If asked for the order of the two replacements, any order.",
+   "You cast Boros Charm, mode 4 damage, targeting Opp.",
+   "In response Opp casts Swan Song on Boros Charm; it resolves (again any order of the replacements).",
+   "Opp, still in your main phase, casts Raise the Alarm (2 Plains); it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Elspeth goes to 6 loyalty and you get 4 Soldier tokens (1 doubled twice), whichever replacement is applied first; each applies once.",
+    "rule": "616.1, 616.1f, 614.5"
+   },
+   {
+    "what": "Boros Charm is countered: Opp stays at 40.",
+    "rule": "701.6a"
+   },
+   {
+    "what": "Swan Song's Bird is created under YOUR control, so both replacements apply though the spell is Opp's: you get 4 Birds, each 2/2 blue with flying; Opp gets none.",
+    "rule": "614.1a, 111.2, 616.1"
+   },
+   {
+    "what": "Opp's Raise the Alarm makes exactly 2 Soldiers for Opp: your permanents don't multiply another player's tokens.",
+    "rule": "614.1a"
+   },
+   {
+    "what": "At the end you have 8 creature tokens.",
+    "rule": "616.1f"
+   }
+  ]
+ },
+ {
+  "id": "R4-087",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Savage Ventmaw, 8 Swamps, 1 Plains, 1 Island; The Ur-Dragon is your commander, in the command zone, never cast yet; hand: Skithiryx, the Blight Dragon. Opp: Lab Dragon (5/5 flying) untapped, 40 life.",
+  "play": [
+   "You cast Skithiryx with 4 Swamps; it resolves.",
+   "You activate its haste ability with 1 Swamp; it resolves.",
+   "Combat: attack Opp with Savage Ventmaw and Skithiryx. Ventmaw's trigger resolves; leave its six mana unspent.",
+   "Declare blockers: Opp blocks Skithiryx with Lab Dragon; Ventmaw is unblocked.",
+   "In the declare blockers step, tap 2 Swamps and activate Skithiryx's regeneration; it resolves.",
+   "Combat damage. Go on to main phase 2.",
+   "In main phase 2 cast The Ur-Dragon from the command zone with Ventmaw's six mana (red, green, and four for the generic part) plus the last Swamp, the Plains and the Island. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Skithiryx costs 4 mana (generic part down by 1) while The Ur-Dragon is in the command zone.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Attacking with two Dragons draws no card and puts nothing onto the battlefield: The Ur-Dragon's attack ability doesn't work from the command zone.",
+    "rule": "113.6, 603.2"
+   },
+   {
+    "what": "Lab Dragon gets four -1/-1 counters from Skithiryx and survives as a 1/1, with no damage marked.",
+    "rule": "702.90c, 120.3d"
+   },
+   {
+    "what": "The 5 damage would destroy Skithiryx, but it regenerates: it stays on the battlefield, tapped, undamaged, and out of combat.",
+    "rule": "701.19a, 704.5g"
+   },
+   {
+    "what": "Opp takes 4 from Ventmaw (40 to 36) and has no poison counters.",
+    "rule": "120.3a, 510.1c"
+   },
+   {
+    "what": "Ventmaw's three red and three green are still there in main phase 2 and, with one white, one blue and one black, pay the full nine mana of The Ur-Dragon, which doesn't reduce its own cost.",
+    "rule": "106.4, 500.5, 601.2f"
+   }
+  ]
+ },
+ {
+  "id": "R4-088",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. The scene goes on into Opp's next turn (turn 4). You: Perimeter Captain, Lab Elf, 4 Islands; hand: Corrupted Shapeshifter. Opp: Lab Bear A, Lab Bear B, Lab Elf. Both at 40.",
+  "play": [
+   "You cast Corrupted Shapeshifter with 4 Islands; as it enters choose the 0/12 with defender.",
+   "You don't attack and end your turn. Opp's turn 4: Opp goes to combat and attacks you with Bear A, Bear B and Lab Elf.",
+   "You block Bear A with Perimeter Captain, Bear B with Corrupted Shapeshifter, and Opp's Lab Elf with your Lab Elf.",
+   "Resolve the triggers, answering yes to each. Then combat damage."
+  ],
+  "expect": [
+   {
+    "what": "As Corrupted Shapeshifter enters, you (nobody else) choose among 3/3 flying, 2/5 vigilance and 0/12 defender; it is never on the battlefield as a 0/0.",
+    "rule": "614.1c, 614.12a"
+   },
+   {
+    "what": "It is a colorless 0/12 with defender and can still block.",
+    "rule": "613.2a, 105.2c"
+   },
+   {
+    "what": "Perimeter Captain triggers exactly twice: for itself and for the Shapeshifter whose defender came from the choice, not for your Lab Elf.",
+    "rule": "603.2, 603.2c"
+   },
+   {
+    "what": "Each trigger is a separate optional 2 life: you go from 40 to 44 and take no combat damage.",
+    "rule": "608.2d, 510.1c"
+   },
+   {
+    "what": "Both Bears, the Captain and the Shapeshifter survive; both Lab Elves die.",
+    "rule": "510.1c, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R4-089",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Ojer Taq, Deepest Foundation (front face), Sephiroth, Fabled SOLDIER (front face), Viscera Seer, 4 Plains; hand: two copies of Raise the Alarm. Opp, Cara, Dani: no creatures. Everybody at 40.",
+  "play": [
+   "Main phase 1: cast Raise the Alarm (2 Plains); it resolves.",
+   "Combat: attack Opp with Sephiroth alone. Its attack trigger resolves: say yes and sacrifice Ojer Taq.",
+   "Resolve the death triggers of Ojer Taq and of Sephiroth in any order; Sephiroth's trigger targets Opp, here and every time.",
+   "Still in the declare attackers step, sacrifice a Soldier token to Viscera Seer and let everything resolve (keep the scryed card on top). Do this three times, one at a time.",
+   "Same step, sacrifice a fourth Soldier the same way; the trigger targets Opp.",
+   "No blocks; combat damage.",
+   "Main phase 2: cast the second Raise the Alarm (2 Plains)."
+  ],
+  "expect": [
+   {
+    "what": "The first Raise the Alarm makes 6 Soldiers (two times three).",
+    "rule": "614.1a, 616.1"
+   },
+   {
+    "what": "Sacrificing Ojer Taq draws you a card and Ojer Taq returns under your control tapped, as the land Temple of Civilization.",
+    "rule": "603.6c, 603.10a"
+   },
+   {
+    "what": "Ojer Taq is the first and the three Soldiers the second to fourth deaths; as the fourth resolution of that ability happens, Sephiroth transforms into the 5/5 flying back face, still attacking, and you get its emblem.",
+    "rule": "701.27a, 701.27c, 114.2"
+   },
+   {
+    "what": "The fourth Soldier's death makes exactly one trigger, the emblem's (the back face no longer has the front's ability): 1 life lost and 1 gained.",
+    "rule": "114.4, 603.2"
+   },
+   {
+    "what": "After combat Opp is at 30 (5 lost to triggers, 5 combat damage) and you are at 45; Cara and Dani stay at 40.",
+    "rule": "120.3a"
+   },
+   {
+    "what": "The second Raise the Alarm makes only 2 Soldiers, as Ojer Taq is now a land; you have 4 Soldiers.",
+    "rule": "614.1, 611.3b"
+   }
+  ]
+ },
+ {
+  "id": "R4-090",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Lab Bear, 5 Forests; hand: Solid Ground, Snakeskin Veil. Opp: Haywire Mite, 1 Forest, 1 Mountain; hand: Lightning Bolt. Both at 40.",
+  "play": [
+   "You cast Solid Ground with 4 Forests; it resolves and its earthbend trigger goes on the stack targeting one of the tapped Forests (call it Forest A).",
+   "With the trigger still on the stack you cast Snakeskin Veil (last Forest) on Lab Bear; it resolves.",
+   "With the earthbend trigger still on the stack, Opp pays green, sacrifices Haywire Mite and targets Solid Ground; Opp's life trigger and the exile both resolve.",
+   "The earthbend trigger resolves.",
+   "Opp casts Lightning Bolt on Forest A; it resolves, and what it triggers resolves."
+  ],
+  "expect": [
+   {
+    "what": "Snakeskin Veil puts 2 counters on Lab Bear, not 1: it is 4/4.",
+    "rule": "614.1a"
+   },
+   {
+    "what": "Haywire Mite may target Solid Ground (a noncreature enchantment); Solid Ground is exiled and Opp gains 2 (42).",
+    "rule": "603.6c, 701.21a"
+   },
+   {
+    "what": "The earthbend trigger still resolves without its source, but puts exactly 3 counters on Forest A, since Solid Ground is gone: a 3/3 land creature with haste.",
+    "rule": "113.7a, 614.1, 701.66a"
+   },
+   {
+    "what": "The Bolt kills Forest A, and it returns to the battlefield tapped under your control although Solid Ground is no longer there.",
+    "rule": "603.7, 701.66a"
+   },
+   {
+    "what": "The returned Forest is an ordinary land: no counters, not a creature.",
+    "rule": "400.7, 122.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-091",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Moonsnare Specialist, Lab Elf, 3 Islands; hand: Sakashima's Student, Swan Song. Opp: Lab Bear, 1 Mountain; hand: Lightning Bolt. Cara: nothing. Everybody at 40.",
+  "play": [
+   "Combat: attack Opp with Lab Elf alone. Opp doesn't block.",
+   "In the declare blockers step activate the Student's ninjutsu (2 Islands), returning Lab Elf to your hand; it resolves.",
+   "As the Student enters, choose to copy Moonsnare Specialist. Its enter trigger targets Opp's Lab Bear.",
+   "With that trigger on the stack Opp casts Lightning Bolt on the Student.",
+   "You respond with Swan Song (last Island) on Lightning Bolt; it resolves.",
+   "The enter trigger resolves. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The Student enters tapped and attacking Opp, already as a copy of Moonsnare Specialist: a 2/2 Human Ninja with that name, never a 0/0.",
+    "rule": "702.49a, 707.5, 614.1c"
+   },
+   {
+    "what": "The copied enter ability triggers for the Student.",
+    "rule": "707.5, 603.6a"
+   },
+   {
+    "what": "Swan Song counters the Bolt, and Opp, who controlled it, gets a 2/2 blue Bird with flying; you get none.",
+    "rule": "701.6a, 111.2"
+   },
+   {
+    "what": "Lab Bear goes to Opp's hand; the Bird, not the target, stays.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "The Student deals 2 combat damage to Opp (40 to 38), as ninjas put in after blocks are unblocked.",
+    "rule": "702.49a, 702.49c, 510.1b"
+   },
+   {
+    "what": "Lab Elf is back in your hand as part of the cost of ninjutsu.",
+    "rule": "702.49a"
+   }
+  ]
+ },
+ {
+  "id": "R4-092",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Unctus, Grand Metatect, Smuggler's Copter, 6 Islands; hand: Variable Chaser, Lab Relic. Opp: hand of two cards (Lab Bear, Lab Elf). Both at 40.",
+  "play": [
+   "You cast Variable Chaser with 3 Islands; it resolves.",
+   "You activate Unctus's last ability on Variable Chaser, paying 2 life for the hybrid Phyrexian symbol; it resolves.",
+   "You cast the copy of Arc of Fortune from exile with the other 3 Islands. Prowess resolves, then Arc of Fortune.",
+   "Arc of Fortune: you choose to discard and draw; Opp chooses not to.",
+   "You crew Smuggler's Copter by tapping Variable Chaser. Unctus's trigger resolves: draw a card, then discard any one card. The crew ability resolves."
+  ],
+  "expect": [
+   {
+    "what": "Variable Chaser enters prepared: a castable copy of Arc of Fortune is in exile. Casting it costs its 3 mana and leaves the Chaser unprepared.",
+    "rule": "723.3a, 723.3c"
+   },
+   {
+    "what": "After Unctus's ability you are at 38 and the Chaser is a blue artifact creature, 3/4 until end of turn: now it gets Unctus's bonus for other artifact creatures. Unctus itself stays 2/4.",
+    "rule": "613.1d, 613.4c"
+   },
+   {
+    "what": "Casting the copy triggers prowess: the Chaser is 4/5 this turn.",
+    "rule": "702.108a"
+   },
+   {
+    "what": "You discard Lab Relic and draw seven (7 in hand); Opp keeps both cards and draws none: each player decides separately.",
+    "rule": "608.2d, 608.2e"
+   },
+   {
+    "what": "The Chaser, though it came in this turn, may crew the Copter; it becomes tapped, so you draw one and then discard one, ending with 7 cards in hand. The Copter is a 3/3 flying artifact creature.",
+    "rule": "702.122a, 602.5a, 603.2e"
+   },
+   {
+    "what": "The Arc of Fortune copy goes to no graveyard: your graveyard holds only Lab Relic and the card discarded last.",
+    "rule": "704.5e"
+   }
+  ]
+ },
+ {
+  "id": "R4-093",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Averna, the Chaos Bloom, Lab Elf, 6 Islands; hand: Sakashima's Protege; library from the top: Forest, Imperious Perfect, then Forests. Opp and Cara: nothing that matters.",
+  "play": [
+   "You cast Sakashima's Protege with 6 Islands. Cascade triggers and resolves: exile Forest, then Imperious Perfect.",
+   "With Averna, put the exiled Forest onto the battlefield tapped.",
+   "Cast Imperious Perfect for free; it resolves.",
+   "Sakashima's Protege resolves; choose to copy Imperious Perfect."
+  ],
+  "expect": [
+   {
+    "what": "Cascade stops at Imperious Perfect (mana value 3, less than 6), and Averna lets you put the exiled Forest in tapped before you decide on casting; it isn't your land play for the turn.",
+    "rule": "702.85a, 305.4"
+   },
+   {
+    "what": "Imperious Perfect resolves before the Protege, so it is there to be copied.",
+    "rule": "702.85a, 707.5"
+   },
+   {
+    "what": "The Protege may copy only what entered this turn: the Forest or Imperious Perfect. Averna, Lab Elf and the Islands are not choices.",
+    "rule": "614.12a, 707.5"
+   },
+   {
+    "what": "The Protege is a copy of Imperious Perfect (green Elf Warrior, mana value 3). Each Perfect gets the other's bonus: both are 3/3.",
+    "rule": "707.2, 613.4c"
+   },
+   {
+    "what": "Lab Elf gets both bonuses: 3/3. Averna, not an Elf, stays 4/2.",
+    "rule": "613.4c, 611.3a"
+   }
+  ]
+ },
+ {
+  "id": "R4-094",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. The scene goes on through Opp's turn 4 to your turn 5. You: 4 Forests, 2 Swamps; Skullbriar, the Walking Grave is your commander, in the command zone, never cast yet; hand: Fully Grown, Snakeskin Veil. Opp: Lab Bear, 2 Swamps; hand: Infernal Grasp. Both at 40.",
+  "play": [
+   "Cast Skullbriar (1 Swamp, 1 Forest). Cast Fully Grown on it (1 Swamp, 2 Forests). Cast Snakeskin Veil on it (1 Forest). Each resolves before the next.",
+   "Combat: attack Opp with Skullbriar; Opp blocks with Lab Bear. Assign 2 to Lab Bear and 3 to Opp. Resolve Skullbriar's trigger. End the turn.",
+   "Opp's turn 4, main phase 1: Opp casts Infernal Grasp on Skullbriar; it resolves. You choose to put Skullbriar into the command zone. Opp does nothing else.",
+   "Your turn 5, main phase 1: cast Skullbriar from the command zone with 4 lands (2 more for the tax). Attack Opp with it; Opp has no creatures. Resolve the trigger."
+  ],
+  "expect": [
+   {
+    "what": "On turn 3 Skullbriar attacks as a 5/5 with trample (1/1, +3/+3 and one +1/+1 counter); its trample comes from a counter.",
+    "rule": "613.1f, 613.4c, 122.1b"
+   },
+   {
+    "what": "Lab Bear dies, Opp takes 3 (37), and the damage to a player gives Skullbriar a second +1/+1 counter.",
+    "rule": "702.19b, 603.2"
+   },
+   {
+    "what": "On turn 4 Skullbriar is a 3/3 with trample and without hexproof: Infernal Grasp can target it and destroys it; Opp loses 2 (35).",
+    "rule": "514.2, 611.2a"
+   },
+   {
+    "what": "Skullbriar goes to the graveyard and from there to the command zone keeping two +1/+1 counters and the trample counter: 3/3 there.",
+    "rule": "903.9a, 122.1a, 122.2"
+   },
+   {
+    "what": "Cast again for 4 mana it enters as a 3/3 with trample and haste, without Fully Grown's bonus, hits Opp for 3 (32) and gets its third +1/+1 counter: 4/4.",
+    "rule": "903.8, 400.7, 122.1b"
+   }
+  ]
+ },
+ {
+  "id": "R4-095",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Skullbriar, the Walking Grave (your commander, 1/1, no counters), Tyrite Sanctum, Ozolith, the Shattered Spire, Corpsejack Menace, 3 Swamps, 1 Forest, all untapped. Opp: no creatures. Everybody at 40.",
+  "play": [
+   "Activate Tyrite Sanctum's counter ability on Skullbriar (2 Swamps, tap Sanctum). As it resolves, apply Ozolith first and Corpsejack Menace second.",
+   "Activate Ozolith's counter ability (1 Swamp, 1 Forest, tap it) targeting Ozolith itself; it resolves.",
+   "Combat: attack Opp with Skullbriar alone; no blocks; combat damage.",
+   "Skullbriar's trigger resolves; this time apply Corpsejack Menace first and Ozolith second."
+  ],
+  "expect": [
+   {
+    "what": "You, as Skullbriar's controller, choose the order. Ozolith first gives (1+1) doubled: 4 counters; Skullbriar is 5/5.",
+    "rule": "616.1, 616.1f"
+   },
+   {
+    "what": "Skullbriar is also a God, besides Zombie Elemental, with no end of duration.",
+    "rule": "205.1b, 611.2a"
+   },
+   {
+    "what": "Ozolith gets 2 counters: its own bonus applies to itself (an artifact), Corpsejack Menace doesn't (not a creature), and there is no order to choose. It doesn't become a creature.",
+    "rule": "614.1a, 616.1, 122.1a"
+   },
+   {
+    "what": "Opp takes 5 (40 to 35).",
+    "rule": "510.1b"
+   },
+   {
+    "what": "The order is chosen anew: Corpsejack first gives 1 doubled plus 1, 3 counters; Skullbriar ends with 7 counters, 8/8.",
+    "rule": "616.1, 616.1f"
+   }
+  ]
+ },
+ {
+  "id": "R4-096",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Goreclaw, Terror of Qal Sisma, Lab Bear, exactly 1 Mountain and 1 Forest; hand: Dragonborn Champion. Opp: no creatures, 40 life.",
+  "play": [
+   "Cast Dragonborn Champion with the Mountain and the Forest; it resolves.",
+   "Combat: attack Opp with Goreclaw and Lab Bear. Goreclaw's trigger resolves.",
+   "No blocks; combat damage; resolve the triggers."
+  ],
+  "expect": [
+   {
+    "what": "Dragonborn Champion (power 5) costs 2 less, so one red and one green pay for it.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "Goreclaw's trigger makes Goreclaw 5/4 and the Champion 6/4, both with trample until end of turn; the Champion counts although it isn't attacking.",
+    "rule": "611.2c, 613.4c"
+   },
+   {
+    "what": "Lab Bear (power 2) gets nothing: 2/2, no trample.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Opp takes 5 and 2 (40 to 33).",
+    "rule": "510.1b"
+   },
+   {
+    "what": "The Champion triggers exactly once, for Goreclaw's 5 damage, and you draw one card; Lab Bear's 2 isn't added to it.",
+    "rule": "603.2, 603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R4-097",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Faeburrow Elder, Lab Dragon (red), Lab Relic, Hive of the Eye Tyrant, 4 Swamps, all untapped; hand: Goreclaw, Terror of Qal Sisma. Opp: 1 Mountain; hand: Lightning Bolt. Cara: Moonsnare Specialist (blue). Everybody at 40.",
+  "play": [
+   "Activate Hive of the Eye Tyrant's animation with the 4 Swamps; it resolves.",
+   "Tap Faeburrow Elder for mana.",
+   "Cast Goreclaw with that mana; it resolves.",
+   "Opp casts Lightning Bolt on Faeburrow Elder; it resolves.",
+   "Don't attack; end the turn, through the cleanup step."
+  ],
+  "expect": [
+   {
+    "what": "At the start Faeburrow Elder is 3/3 (green, white, red): lands and Lab Relic are colorless, and Cara's blue creature isn't yours.",
+    "rule": "105.2, 105.2c, 613.4c"
+   },
+   {
+    "what": "Once the Hive is a black 3/3 creature land, the Elder is 4/4.",
+    "rule": "613.1e, 613.4c"
+   },
+   {
+    "what": "Tapping the Elder gives exactly one white, one black, one red and one green, with no choice of color; those four pay for Goreclaw.",
+    "rule": "106.4, 105.2"
+   },
+   {
+    "what": "With Goreclaw in play the Elder is still 4/4 (green is counted once), so 3 damage doesn't kill it.",
+    "rule": "613.4c, 704.5g"
+   },
+   {
+    "what": "At cleanup the Hive stops being black and the Elder drops to 3/3 at the same moment its 3 damage is removed: it survives the turn.",
+    "rule": "514.2, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R4-098",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Yedora, Grave Gardener, Llanowar Elves, Skullclamp, Zuran Orb, 1 Forest; two or more cards in library. You are at 40.",
+  "play": [
+   "Equip Skullclamp to Llanowar Elves (Forest pays 1); it resolves.",
+   "Two abilities trigger; resolve Skullclamp's first, then Yedora's, answering yes to the return.",
+   "Tap the returned face-down Forest for mana and use it to equip Skullclamp to Yedora; it resolves.",
+   "Sacrifice the face-down Forest to Zuran Orb; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Equipped Llanowar Elves is 2/0 and dies without being destroyed; Skullclamp stays on the battlefield, unattached.",
+    "rule": "613.4c, 704.5f, 704.5n"
+   },
+   {
+    "what": "Both abilities trigger on the one death and you choose their order; Skullclamp draws you two cards.",
+    "rule": "603.3b, 603.10a"
+   },
+   {
+    "what": "Llanowar Elves returns untapped and face down as a nameless, colorless Forest land: not a creature and not an Elf.",
+    "rule": "708.2, 708.3"
+   },
+   {
+    "what": "It can be tapped for green at once although it just came in.",
+    "rule": "302.6, 305.6"
+   },
+   {
+    "what": "Yedora with Skullclamp is 6/4.",
+    "rule": "613.4c"
+   },
+   {
+    "what": "The land may be sacrificed to Zuran Orb: you gain 2 (42), the card is shown and lies in the graveyard as Llanowar Elves, and neither Yedora nor Skullclamp triggers.",
+    "rule": "701.21a, 708.9, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R4-099",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Avacyn, Angel of Hope, Ancient Gold Dragon, Hellkite Tyrant, 4 Plains; hand: Wrath of God. Opp: Lab Bear with Opp's Skullclamp attached (3/1), Lab Relic, no other artifacts. Both at 40. The d20 comes out 1.",
+  "play": [
+   "Combat: attack Opp with Ancient Gold Dragon and Hellkite Tyrant; no blocks are possible; combat damage.",
+   "Resolve the two damage triggers: Ancient Gold Dragon's first (die result 1), then Hellkite Tyrant's.",
+   "Main phase 2: cast Wrath of God; it resolves. Resolve what triggers."
+  ],
+  "expect": [
+   {
+    "what": "Opp takes 13 (40 to 27) and both creatures trigger; you choose the order.",
+    "rule": "510.1b, 603.3b"
+   },
+   {
+    "what": "The die gives you one 1/1 blue Faerie Dragon token with flying, which has indestructible from Avacyn.",
+    "rule": "111.2, 611.3a"
+   },
+   {
+    "what": "You gain control of Skullclamp and Lab Relic, both now indestructible. Skullclamp stays attached to Opp's Lab Bear, which is still Opp's and still 3/1.",
+    "rule": "613.1b, 301.5d, 611.3a"
+   },
+   {
+    "what": "Wrath of God destroys only Lab Bear; Avacyn, both Dragons and the token stay.",
+    "rule": "702.12b"
+   },
+   {
+    "what": "Skullclamp's death trigger is yours, as you control it when the Bear dies: you draw two cards, Opp none.",
+    "rule": "603.10a, 301.5d"
+   }
+  ]
+ },
+ {
+  "id": "R4-100",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Eladamri, Lord of Leaves, Lab Elf, 9 Forests; hand: Haldir, Lórien Lieutenant. Opp: Lab Bear, Lab Elf, 1 Forest, 1 Mountain; hand: Lightning Bolt. Both at 40.",
+  "play": [
+   "Cast Haldir with X = 2 (3 Forests); it resolves.",
+   "Activate Haldir's ability with the other 6 Forests; it resolves.",
+   "Still in main phase 1 Opp casts Lightning Bolt on Eladamri; it resolves.",
+   "Combat: attack Opp with Eladamri and Lab Elf. Opp declares no blocks. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Haldir enters with two +1/+1 counters, 2/2.",
+    "rule": "107.3m, 614.1c"
+   },
+   {
+    "what": "After the ability your Lab Elf is 3/3 and Eladamri 4/4, both with vigilance until end of turn; Haldir stays 2/2, and Opp's Lab Elf stays 1/1.",
+    "rule": "611.2c, 611.2d, 613.4c"
+   },
+   {
+    "what": "Of your creatures Lightning Bolt can target only Eladamri: Haldir and Lab Elf have shroud. Opp's own Lab Elf has shroud too.",
+    "rule": "702.18a, 611.3a"
+   },
+   {
+    "what": "Eladamri survives the Bolt as a 4/4 with 3 damage.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Both attackers stay untapped. Lab Elf has forestwalk and can't be blocked, as Opp controls a Forest; Eladamri has none and could have been blocked.",
+    "rule": "702.20b, 702.14c"
+   },
+   {
+    "what": "Opp takes 7 (40 to 33).",
+    "rule": "510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R4-101",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. The scene goes on to your next turn (turn 6), with Opp's and Cara's turns in between. You: Imperious Perfect, Lab Elf (a card, not a token), 5 Forests; hand: Springleaf Parade, Boros Charm. Opp: 1 Mountain; hand: Lightning Bolt. Cara: nothing. Everybody at 40.",
+  "play": [
+   "Cast Springleaf Parade with X = 2 (4 Forests); it resolves and its trigger resolves.",
+   "Activate Imperious Perfect (1 Forest and tap it); it resolves. Don't attack; end the turn.",
+   "Opp's turn 4, main phase 1: Opp casts Lightning Bolt on Imperious Perfect; it resolves. Opp does nothing else. Cara's turn 5: nothing happens.",
+   "Your turn 6, main phase 1: tap the Elf Warrior token for red and one Shapeshifter token for white, and cast Boros Charm, mode 4 damage, targeting Opp; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "You get two colorless Shapeshifter tokens; as changelings they are Elves, so with Imperious Perfect they are 2/2.",
+    "rule": "107.3m, 702.73a, 613.4c"
+   },
+   {
+    "what": "The Elf Warrior token is also 2/2 and, though not made by Springleaf Parade, has the mana ability too. Lab Elf is 2/2 but has no mana ability, not being a token.",
+    "rule": "611.3a, 613.1f"
+   },
+   {
+    "what": "None of the three tokens can be tapped for mana on the turn they came in.",
+    "rule": "302.6, 602.5a"
+   },
+   {
+    "what": "When Imperious Perfect dies, all three tokens and Lab Elf become 1/1 and live on; the tokens keep the mana ability.",
+    "rule": "611.3b, 613.4c"
+   },
+   {
+    "what": "On turn 6 the two tokens give red and white, enough for Boros Charm: Opp goes from 40 to 36.",
+    "rule": "106.4, 602.5a"
+   }
+  ]
+ },
+ {
+  "id": "R4-102",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Aurelia, the Warleader, Thunderhawk Gunship (not crewed), 4 Mountains, 1 Plains; hand: Blast-Furnace Hellkite, Boros Charm. Opp: no creatures, 2 Swamps; hand: Infernal Grasp. Cara: nothing. Everybody at 40.",
+  "play": [
+   "Combat: attack Opp with Aurelia; her trigger resolves.",
+   "In that declare attackers step cast Blast-Furnace Hellkite using artifact offering: sacrifice Thunderhawk Gunship and pay the rest with 3 Mountains; it resolves.",
+   "No blocks; both combat damage steps. The additional combat phase begins.",
+   "Second combat: attack Opp with Aurelia alone; no blocks. First combat damage step.",
+   "After that damage, still in the first combat damage step, Opp casts Infernal Grasp on Blast-Furnace Hellkite; it resolves.",
+   "In the same step you cast Boros Charm (Mountain, Plains), mode double strike, on Aurelia; it resolves. Second combat damage step."
+  ],
+  "expect": [
+   {
+    "what": "Offering lets you cast Hellkite during combat; Gunship's six generic mana cut the cost to one generic and two red, 3 mana.",
+    "rule": "702.48a, 702.48c, 118.7a"
+   },
+   {
+    "what": "Aurelia, already attacking an opponent, gains double strike from Hellkite: 3 and 3 in the first combat, Opp 40 to 34.",
+    "rule": "611.3a, 702.4b"
+   },
+   {
+    "what": "The second combat follows directly with no main phase between; Aurelia's trigger doesn't happen again and there is no third combat. Hellkite, just cast and without haste, can't attack in it.",
+    "rule": "500.8, 302.6"
+   },
+   {
+    "what": "Aurelia deals 3 in the first step of the second combat (31); Infernal Grasp destroys Hellkite and costs Opp 2 life (29), and Aurelia loses double strike.",
+    "rule": "611.3b, 702.4c"
+   },
+   {
+    "what": "Boros Charm gives her double strike again before the second step, so she deals 3 more: Opp ends at 26 (it would be 29 without it).",
+    "rule": "510.4, 702.4d"
+   }
+  ]
+ },
+ {
+  "id": "R4-103",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: U.S.S. Farragut, Bold Explorer with 4 charge counters on it (not a creature), 2 Forests, 1 Plains, 1 Island; Captain Kirk, Boldly Going is your commander, in the command zone, never cast yet; hand: Lab Dragon only; library of Forests. Opp: no creatures, 40 life.",
+  "play": [
+   "Cast Captain Kirk with the 4 lands; it resolves. Its trigger: search the library, take a Forest, reveal it, put it into your hand, shuffle.",
+   "Play that Forest. Landfall resolves: put Lab Dragon from your hand onto the battlefield.",
+   "Activate station on the Farragut by tapping Captain Kirk; it resolves.",
+   "Combat: attack Opp with the Farragut and Lab Dragon; no blocks; combat damage.",
+   "Go to the end step and resolve what triggers."
+  ],
+  "expect": [
+   {
+    "what": "Captain Kirk may be tapped for station the turn he came in: the cost has no tap symbol.",
+    "rule": "702.184a, 602.5a"
+   },
+   {
+    "what": "Station adds 3 counters (Kirk's power), 7 in all; the Farragut becomes an artifact creature with flying and base 4/4, and with Kirk's bonus it is 7/7.",
+    "rule": "722.2b, 613.4b, 613.4c"
+   },
+   {
+    "what": "The Farragut can attack this turn, as you have controlled it since before the turn; becoming a creature now doesn't matter.",
+    "rule": "302.6"
+   },
+   {
+    "what": "Lab Dragon has haste and attacks as a 5/5 (it isn't a Spacecraft, so no bonus). Opp takes 12: 40 to 28.",
+    "rule": "702.10b, 510.1b"
+   },
+   {
+    "what": "At the beginning of the end step Lab Dragon goes to the bottom of your library, and then, by a separate trigger, you draw one card.",
+    "rule": "603.7, 603.12"
+   }
+  ]
+ },
+ {
+  "id": "R4-104",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. The scene goes on through Opp's turn 4 to your turn 5. You: Hive of the Eye Tyrant, 4 Swamps, 3 Forests, all untapped; hand: Fully Grown. Opp: Lab Bear A, Lab Bear B; graveyard: Lightning Bolt only. Both at 40.",
+  "play": [
+   "Animate the Hive with the 4 Swamps; it resolves. Cast Fully Grown on it with the 3 Forests; it resolves.",
+   "Combat: attack Opp with the Hive; its trigger targets Lightning Bolt in Opp's graveyard and resolves.",
+   "Opp blocks with both Bears. Assign 2 to each Bear and 2 to Opp. End the turn.",
+   "Opp's turn 4: Opp does nothing.",
+   "Your turn 5, main phase 1: animate the Hive again with the 4 Swamps. Attack Opp; the trigger targets one of the Bears in Opp's graveyard; no blockers; combat damage."
+  ],
+  "expect": [
+   {
+    "what": "On turn 3 the Hive is a black 6/6 creature land with menace and trample; one Bear alone couldn't block it.",
+    "rule": "613.1d, 613.4b, 613.4c, 702.111b"
+   },
+   {
+    "what": "The trigger exiles Lightning Bolt from Opp's graveyard.",
+    "rule": "603.2, 601.2c"
+   },
+   {
+    "what": "Both Bears die, 2 damage tramples over (40 to 38), and the Hive survives 4 damage as a 6/6.",
+    "rule": "702.19b, 704.5g"
+   },
+   {
+    "what": "After the turn the Hive is just a land again, but the trample counter stays on it.",
+    "rule": "514.2, 122.1b, 205.1a"
+   },
+   {
+    "what": "On turn 5 it is a 3/3 with menace and trample, from the counter, without Fully Grown's +3/+3. It deals 3 to Opp (38 to 35).",
+    "rule": "122.1b, 613.1f, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R4-105",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Kolodin, Triumph Caster, 11 basic lands (any); hand: Knight Paladin, Thunderhawk Gunship. Opp: Lab Bear, 40 life.",
+  "play": [
+   "Cast Knight Paladin (5 lands); it resolves; resolve its two triggers in any order.",
+   "Cast Thunderhawk Gunship (6 lands); it resolves; resolve its two triggers in any order.",
+   "Combat: attack Opp with both Vehicles, crewing nothing. The Gunship's attack trigger resolves.",
+   "No legal block; combat damage. End the turn."
+  ],
+  "expect": [
+   {
+    "what": "Knight Paladin deals 4 to Opp as it enters (40 to 36).",
+    "rule": "603.6a, 120.3a"
+   },
+   {
+    "what": "Kolodin makes each Vehicle an artifact creature until end of turn, 6/6 by its printed numbers, with no crew needed.",
+    "rule": "301.7b, 613.1d"
+   },
+   {
+    "what": "The Gunship brings two 2/2 white Astartes Warriors with vigilance; not being Vehicles they have no haste and can't attack this turn.",
+    "rule": "302.6, 111.2"
+   },
+   {
+    "what": "Both Vehicles have haste and may attack the turn they came in.",
+    "rule": "702.10b, 611.3a"
+   },
+   {
+    "what": "The Gunship's trigger gives attacking Knight Paladin flying, so Lab Bear can block neither; Opp takes 12 (36 to 24).",
+    "rule": "611.2c, 702.9b"
+   },
+   {
+    "what": "After the turn both are Vehicles that aren't creatures.",
+    "rule": "514.2, 208.3"
+   }
+  ]
+ },
+ {
+  "id": "R4-106",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Ozai, the Phoenix King, Lab Bear, 1 Mountain, 6 Swamps, all untapped; hand: Embercleave. Opp: Lab Bear, 40 life.",
+  "play": [
+   "Combat: attack Opp with Ozai alone; firebending resolves (four red).",
+   "In the declare attackers step cast Embercleave with the four red and one red from the Mountain; it resolves; attach it to Ozai with its trigger.",
+   "Same step, tap the 6 Swamps for mana and leave it unspent. Move to blocks.",
+   "Combat damage steps; keep the mana. Go to main phase 2.",
+   "In main phase 2 equip Embercleave to your Lab Bear, paying 3 of the mana; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Embercleave costs 5, one less for the one attacker.",
+    "rule": "601.2f, 118.7a"
+   },
+   {
+    "what": "With six unspent mana Ozai has flying and indestructible; with Embercleave he is 8/8 with trample and double strike.",
+    "rule": "613.1f, 613.4c, 611.3a"
+   },
+   {
+    "what": "The six black mana isn't lost as the step ends: it becomes six red, so Ozai still flies at blocks and Opp's Lab Bear can't block him.",
+    "rule": "614.1a, 500.5, 702.9b"
+   },
+   {
+    "what": "Opp takes 8 and 8: 40 to 24.",
+    "rule": "702.4b, 510.4"
+   },
+   {
+    "what": "The six red are still there in main phase 2. After 3 are paid, 3 are left, and Ozai is 7/7 without flying or indestructible; your Lab Bear is 3/3 with trample and double strike.",
+    "rule": "611.3a, 702.6a, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R4-107",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Lab Dragon (5/5), Lab Bear, 9 Forests; hand: Concordant Crossroads, Tyvar, the Pummeler. Opp: no creatures, 2 Swamps; hand: Infernal Grasp. Cara: Lab Bear. Everybody at 40.",
+  "play": [
+   "Cast Concordant Crossroads (1 Forest), then Tyvar (3 Forests); both resolve.",
+   "Combat: attack Opp with Tyvar and Lab Dragon.",
+   "In the declare attackers step activate Tyvar's last ability with the other 5 Forests; it resolves.",
+   "Same step, Opp casts Infernal Grasp on Tyvar. In response tap your Lab Bear for Tyvar's first ability; it resolves, then Infernal Grasp resolves.",
+   "No blocks; combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Tyvar has haste from Concordant Crossroads and attacks the turn he came in; Cara's Lab Bear has haste too.",
+    "rule": "702.10b, 611.3a"
+   },
+   {
+    "what": "X is 5 (Lab Dragon), fixed as the ability resolves: Tyvar 8/8, Lab Dragon 10/10, your Lab Bear 7/7 until end of turn.",
+    "rule": "608.2h, 611.2d, 613.4c"
+   },
+   {
+    "what": "Tyvar's first ability may be activated although he is already tapped; its cost taps Lab Bear.",
+    "rule": "118.3, 602.5a"
+   },
+   {
+    "what": "Infernal Grasp still resolves: Tyvar, indestructible, isn't destroyed and keeps attacking; Opp loses 2 (38).",
+    "rule": "702.12b, 608.2c"
+   },
+   {
+    "what": "Opp takes 18: 38 to 20.",
+    "rule": "510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R4-108",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Fynn, the Fangbearer, Lab Bear, Lightning Greaves, 5 Forests; hand: Ohran Frostfang. Opp: Lab Dragon, 1 Mountain; hand: Lightning Bolt. Cara, Dani: nothing. Everybody at 40, no poison.",
+  "play": [
+   "Cast Ohran Frostfang; it resolves. Equip Lightning Greaves to it for 0; it resolves.",
+   "Combat: attack Opp with Ohran Frostfang and Lab Bear; Fynn stays home.",
+   "Opp blocks Lab Bear with Lab Dragon; Ohran Frostfang is unblocked. Opp doesn't cast Lightning Bolt.",
+   "Combat damage; resolve the triggers in any order."
+  ],
+  "expect": [
+   {
+    "what": "With the Greaves Ohran Frostfang has haste and attacks the turn it came in.",
+    "rule": "702.10b, 702.6a"
+   },
+   {
+    "what": "Equipped Ohran Frostfang isn't a legal target for Opp's Lightning Bolt; Lab Bear and Fynn are.",
+    "rule": "702.18a"
+   },
+   {
+    "what": "Both attackers have deathtouch while attacking, Ohran Frostfang itself included: Lab Bear's 2 damage kills Lab Dragon (5/5), and Lab Bear dies too.",
+    "rule": "611.3a, 702.2b, 704.5h"
+   },
+   {
+    "what": "Ohran Frostfang deals 2 to Opp (38) and you draw exactly one card.",
+    "rule": "510.1b, 603.2c"
+   },
+   {
+    "what": "Fynn sees that attacker's deathtouch, so Opp also gets two poison counters.",
+    "rule": "603.2, 122.1f"
+   }
+  ]
+ },
+ {
+  "id": "R4-109",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Adeline, Resplendent Cathar, 2 Mountains, 3 Plains, 1 Forest; Kitt Kanto, Mayhem Diva is your commander, in the command zone, never cast yet; hand: Boros Charm. Opp, Cara, Dani: no creatures and no planeswalkers. Everybody at 40.",
+  "play": [
+   "Cast Kitt Kanto with 1 Mountain, 1 Forest, 2 Plains; it resolves and its trigger resolves.",
+   "Beginning of combat: Kitt's trigger resolves; say yes and tap Kitt Kanto and the Citizen token. The follow-up trigger targets Adeline and resolves.",
+   "Attack Opp with Adeline alone; her trigger resolves.",
+   "In the declare attackers step cast Boros Charm (Mountain, Plains), mode double strike, on Adeline; it resolves.",
+   "No blocks; both combat damage steps."
+  ],
+  "expect": [
+   {
+    "what": "Kitt and the Citizen, both new this turn, may be tapped for Kitt's trigger, which has no tap symbol; Adeline is targeted only afterwards, by a second trigger.",
+    "rule": "602.5a, 603.12"
+   },
+   {
+    "what": "Before combat Adeline is 3/4 (three creatures); with Kitt's bonus she is 5/6 with trample, and goaded.",
+    "rule": "613.4a, 613.4c, 701.15a"
+   },
+   {
+    "what": "Goaded by you, she must attack a player other than you; attacking Opp is legal and she stays untapped.",
+    "rule": "701.15b, 702.20b"
+   },
+   {
+    "what": "You get three Human tokens, tapped and attacking: one each at Opp, Cara and Dani. Adeline grows at once to 8/6.",
+    "rule": "508.4, 604.3, 613.4a"
+   },
+   {
+    "what": "Opp takes 8 in the first step, 8 and 1 in the second: 40 to 23. Cara and Dani take 1 each (39).",
+    "rule": "702.4b, 510.4"
+   }
+  ]
+ },
+ {
+  "id": "R4-110",
+  "status": "ok",
+  "setup": "You are active, turn 3, main phase 1. You: Smuggler's Copter, Lab Elf, 5 Islands; hand: Mockingbird, Kitesail Larcenist. Opp: Lab Dragon, 2 Mountains; hand: Lightning Bolt. Both at 40.",
+  "play": [
+   "Crew Smuggler's Copter by tapping Lab Elf; it resolves.",
+   "Cast Mockingbird with X = 1 (2 Islands); as it enters choose to copy Smuggler's Copter.",
+   "Cast Kitesail Larcenist (3 Islands); it resolves. Its trigger targets, for you, the original Smuggler's Copter and, for Opp, Lab Dragon; it resolves.",
+   "Still in main phase 1 Opp casts Lightning Bolt on Kitesail Larcenist and pays 1 for ward; the Bolt resolves."
+  ],
+  "expect": [
+   {
+    "what": "The crewed Copter is a creature with mana value 2 and two mana were spent, so Mockingbird may copy it.",
+    "rule": "202.3, 613.1d, 614.12a"
+   },
+   {
+    "what": "Mockingbird enters as a Smuggler's Copter that isn't a creature: the copy doesn't take the crewing. It has flying and crew 1.",
+    "rule": "707.2, 208.3"
+   },
+   {
+    "what": "After the Larcenist's trigger the original Copter and Lab Dragon are only Treasure artifacts whose single ability is to tap and be sacrificed for one mana of any color; the Copter stops being a creature although it was crewed this turn, as the later effect wins.",
+    "rule": "613.1d, 613.1f, 613.7, 205.1a"
+   },
+   {
+    "what": "Ward asks Opp for 1; paid, the Bolt kills the 2/3 Larcenist.",
+    "rule": "702.21a, 704.5g"
+   },
+   {
+    "what": "As the Larcenist leaves, both get everything back at once: Lab Dragon is a 5/5 flying creature again, and the Copter is again a 3/3 flying artifact creature, the crew effect still lasting this turn.",
+    "rule": "611.2a, 611.2b, 301.7b"
+   },
+   {
+    "what": "The Mockingbird copy wasn't chosen and is unchanged throughout.",
+    "rule": "611.2c"
+   }
+  ]
+ }
+]

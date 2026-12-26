@@ -240,27 +240,26 @@ play({
     const s = new Stage('R3-206', [{ battlefield: ['Peregrin Took', 'Marketback Walker', ...n(7, 'Forest')], hand: ["Lifestream's Blessing"] }, {}, { battlefield: n(3, 'Forest'), hand: ['Beast Within'] }], { names: ['You', 'Opp', 'Cara'] });
     order(s); deals(s);
     const mw = bf(s, 'Marketback Walker'), lb = s.findAny("Lifestream's Blessing", 0);
-    s.setup({ type: 'counter', seat: 0, iid: mw, counter: '+1/+1', delta: 4 }); s.show('start'); chars(s, mw);
+    s.setup({ type: 'counter', seat: 0, iid: mw, kind: '+1/+1', delta: 4 }); s.show('start'); chars(s, mw);
     s.abilities("Lifestream's Blessing");
-    s.use(lb, idx(s, lb, (a) => a.keyword === 'foretell' || a.name === 'foretell'), 0, { zone: 'hand', pay: ['Forest', 'Forest'] }); s.settle(); s.show('foretold');
+    s.use(lb, idx(s, lb, (a) => a.keyword === 'foretell' && a.kind === 'activated'), 0, { zone: 'hand', pay: ['Forest', 'Forest'] }); s.settle(); s.show('foretold');
     s.note('try to cast it the same turn'); s.put(lb, 0, { alt: 'foretell' }, { from: 'exile', pay: n(5, 'Forest') }); s.show('after the same-turn try');
     const off = noAttacks(s); go(s, 'upkeep'); off(); s.show("Opp's upkeep");
     give(s, 0);
     s.put(lb, 0, { alt: 'foretell' }, { from: 'exile', pay: n(5, 'Forest') }); s.show('Blessing cast');
-    give(s, 2);
+    acts(s, { kind: 'hold', seat: 0, on: false }, 'You lower the hand'); hold(s, 2); for (let i = 0; i < 3 && s.snap?.stack.priority !== 2; i++) s.pass(); who(s);
     s.will(/target/i, (q) => { offered(s, q); return [mw]; }, 2);
-    s.put('Beast Within', 2, {}, { pay: n(3, 'Forest') }); s.show('Beast Within cast'); acts(s, { kind: 'hold', seat: 2, on: false }, 'Cara lowers the hand'); acts(s, { kind: 'hold', seat: 0, on: false }, 'You lower the hand');
+    s.put('Beast Within', 2, {}, { pay: n(3, 'Forest') }); s.show('Beast Within cast'); acts(s, { kind: 'hold', seat: 2, on: false }, 'Cara lowers the hand');
     s.settle(); s.show('stack resolved'); zone(s, 'hand'); zone(s, 'graveyard'); zone(s, 'exile'); lives(s);
   },
   'R3-207': () => {
     const s = new Stage('R3-207', [{ battlefield: ['Ancient Brass Dragon'], graveyard: ['Marketback Walker'] }, { graveyard: ['Llanowar Elves', 'Viscera Seer'] }]);
     order(s); deals(s); s.will(/block/i, () => [], undefined, true);
     const wa = s.findAny('Marketback Walker', 0, 'graveyard'), el = s.findAny('Llanowar Elves', 1, 'graveyard'), se = s.findAny('Viscera Seer', 1, 'graveyard');
-    s.will(/d20|roll/i, 1, undefined, true);
+    s.will(/roll a d20/i, 1, undefined, true);
     s.will(/target/i, (q) => { offered(s, q); s.note(`question: ${JSON.stringify({ min: q.min, max: q.max })}; trying Llanowar Elves and Viscera Seer`); return [el, se]; }, 0);
+    s.will(/target/i, (q) => { offered(s, q); s.note('now Llanowar Elves and Marketback Walker'); return [el, wa]; }, 0);
     s.attack(['Ancient Brass Dragon']); if (s.t.step === 'declare_attackers') s.block([]); s.show('damage, trigger'); lives(s); s.settle(); s.show('after the first target try');
-    if (s.snap?.pending) { s.note('now Llanowar Elves and Marketback Walker'); s.reply([el, wa]); s.show('targets chosen'); s.settle(); }
-    else s.note(`no question open after the first try`);
     s.show('end'); zone(s, 'graveyard'); zone(s, 'graveyard', 1); lives(s);
   },
   'R3-208': () => {
@@ -289,7 +288,7 @@ play({
   'R3-210': () => {
     const s = new Stage('R3-210', [{ battlefield: ['Earthbender Ascension', 'Lab Bear'], hand: ['Evolving Wilds'] }, { battlefield: ['Lab Elf'] }]);
     const asc = bf(s, 'Earthbender Ascension'), bear = bf(s, 'Lab Bear'), elf = bf(s, 'Lab Elf', 1); order(s);
-    s.setup({ type: 'counter', seat: 0, iid: asc, counter: 'quest', delta: 2 }); s.show('start'); s.note(`Ascension: ${JSON.stringify(s.t.cards[asc].counters)}`);
+    s.setup({ type: 'counter', seat: 0, iid: asc, kind: 'quest', delta: 2 }); s.show('start'); s.note(`Ascension: ${JSON.stringify(s.t.cards[asc].counters)}`);
     s.land('Evolving Wilds'); s.settle(); s.show('first landfall resolved'); s.note(`Ascension: ${JSON.stringify(s.t.cards[asc].counters)}`);
     const ew = bf(s, 'Evolving Wilds');
     s.will(/search/i, want(s, 'Forest'), 0); s.will(/target/i, (q) => { offered(s, q); return [bear]; }, 0);
@@ -303,7 +302,7 @@ play({
   'R3-211': () => {
     const s = new Stage('R3-211', [{ battlefield: ['Felidar Retreat', 'Earthbender Ascension', 'Inkmoth Nexus', 'Lab Bear', 'Plains'], hand: ['Forest'] }, {}]);
     const asc = bf(s, 'Earthbender Ascension'), nx = bf(s, 'Inkmoth Nexus'), bear = bf(s, 'Lab Bear'); order(s, /Ascension/i, /Retreat/i); deals(s); s.will(/block/i, () => [], undefined, true);
-    s.setup({ type: 'counter', seat: 0, iid: asc, counter: 'quest', delta: 3 });
+    s.setup({ type: 'counter', seat: 0, iid: asc, kind: 'quest', delta: 3 });
     s.abilities('Inkmoth Nexus');
     s.use(nx, idx(s, nx), 0, { pay: ['Plains'] }); s.settle(); s.show('Nexus animated'); chars(s, nx);
     s.will(/Retreat|mode/i, (q) => { offered(s, q); const k = q.options.findIndex((o) => /counter/i.test(o)); return q.kind === 'choose_modes' ? [String(k)] : k; }, 0);
@@ -315,7 +314,7 @@ play({
   'R3-212': () => {
     const s = new Stage('R3-212', [{ battlefield: ['Orthion, Hero of Lavabrink', 'Solemn Simulacrum', 'Mountain', 'Mountain'] }, {}]);
     const or = bf(s, 'Orthion, Hero of Lavabrink'), so = bf(s, 'Solemn Simulacrum'); order(s); deals(s); s.will(/block/i, () => [], undefined, true);
-    s.setup({ type: 'counter', seat: 0, iid: so, counter: '+1/+1', delta: 1 }); s.setup({ type: 'tap', seat: 0, iids: [so], tapped: true }); s.show('start'); chars(s, so);
+    s.setup({ type: 'counter', seat: 0, iid: so, kind: '+1/+1', delta: 1 }); s.setup({ type: 'tap', seat: 0, iids: [so], tapped: true }); s.show('start'); chars(s, so);
     s.abilities('Orthion, Hero of Lavabrink');
     s.will(/target/i, (q) => { offered(s, q); return [so]; }, 0);
     s.will(/search/i, (q) => { offered(s, q); return q.kind === 'may' ? true : want(s, 'Forest')(q); }, 0);
@@ -343,7 +342,7 @@ play({
   'R3-214': () => {
     const s = new Stage('R3-214', [{ battlefield: ['Bane, Lord of Darkness', 'Lab Bear', 'Mountain'], hand: ['Lightning Bolt', 'Wingmantle Chaplain', 'Lab Dragon'] }, {}, { battlefield: ['Mountain'], hand: ['Lightning Bolt'] }, {}]);
     const bear = bf(s, 'Lab Bear'); order(s);
-    s.setup({ type: 'counter', seat: 0, iid: bear, counter: '+1/+1', delta: 1 }); s.show('start'); chars(s, bear);
+    s.setup({ type: 'counter', seat: 0, iid: bear, kind: '+1/+1', delta: 1 }); s.show('start'); chars(s, bear);
     s.will(/target|which opponent/i, (q) => { offered(s, q); return [bear]; }, 0); s.will(/target|which opponent/i, (q) => { offered(s, q); return ['p3']; }, 0);
     s.will(/draw/i, (q) => { offered(s, q); return false; }, 3);
     s.will(/put|onto the battlefield/i, (q) => { offered(s, q); return q.kind === 'may' ? true : want(s, 'Wingmantle Chaplain')(q); }, 0); s.will(/put|onto the battlefield/i, want(s, 'Wingmantle Chaplain'), 0);
@@ -356,10 +355,10 @@ play({
   'R3-215': () => {
     const s = new Stage('R3-215', [{ battlefield: ['Mogis, God of Slaughter', 'Swamp', 'Swamp'] }, { battlefield: ['Lab Bear', 'Forest', 'Forest'] }]);
     const mo = bf(s, 'Mogis, God of Slaughter'), bear = bf(s, 'Lab Bear', 1); order(s); noAttacks(s); chars(s, mo);
-    s.will(/sacrifice|Mogis/i, (q) => { offered(s, q); return q.kind === 'may' ? false : q.kind === 'choose_option' ? Math.max(0, q.options.findIndex((o) => /damage|don|no/i.test(o))) : []; }, 1);
+    s.will(/sacrifice|Mogis/i, (q) => { s.note(`question kind ${q.kind}; answering: no sacrifice`); return false; }, 1);
     toTurn(s, 4, 'upkeep'); s.settle(); s.show("Opp's upkeep, turn 4"); lives(s);
-    s.will(/sacrifice|Mogis/i, (q) => { offered(s, q); return q.kind === 'may' ? true : q.kind === 'choose_option' ? Math.max(0, q.options.findIndex((o) => /sacrifice/i.test(o))) : [bear]; }, 1);
-    s.will(/sacrifice|Mogis/i, (q) => { offered(s, q); return [bear]; }, 1);
+    s.will(/sacrifice|Mogis/i, (q) => { s.note(`question kind ${q.kind}; answering: sacrifice`); return true; }, 1);
+    s.will(/sacrifice/i, (q) => { offered(s, q); return [bear]; }, 1);
     s.to('main1'); toTurn(s, 5, 'main1'); s.show('your turn 5');
     toTurn(s, 6, 'upkeep'); s.settle(); s.show("Opp's upkeep, turn 6"); lives(s); zone(s, 'graveyard', 1);
   },
@@ -374,14 +373,14 @@ play({
     if (s.t.step === 'declare_attackers') s.block([]); who(s); s.show('declare blockers');
     s.will(/mode/i, (q) => { offered(s, q); return q.kind === 'choose_modes' ? ['1', '2'] : 0; }, 0);
     s.put('Great Train Heist', 0, {}, { pay: n(4, 'Mountain'), modes: [1, 2] }); s.show('Heist cast'); s.resolveTop(); s.show('Heist resolved'); chars(s, gp); chars(s, rt);
-    s.to('combat_damage'); s.show('combat damage'); lives(s); s.settle(); s.show('end'); lives(s);
+    s.settle(); if (s.t.step === 'declare_blockers') go(s, 'combat_damage'); s.settle(); s.show('combat damage and its triggers'); lives(s); chars(s, gp); zone(s, 'hand');
   },
   'R3-217': () => {
     const s = new Stage('R3-217', [{ battlefield: ['Silverback Elder', 'Forest', 'Swamp'], hand: ['Llanowar Elves', 'Viscera Seer'], library: ['Lightning Bolt', 'Swamp', 'Lab Bear', 'Forest', 'Sol Ring', 'Lab Dragon'] }, {}]);
     order(s);
     const mode = (re: RegExp) => (q) => { offered(s, q); const k = q.options.findIndex((o) => re.test(o)); return q.kind === 'choose_modes' ? [String(k)] : k; };
     s.will(/mode|choose one|Silverback/i, mode(/five|look/i), 0);
-    s.will(/look|Silverback|land/i, want(s, 'Swamp'), 0);
+    s.will(/look at the top/i, ['Swamp'], 0);
     s.put('Llanowar Elves', 0, {}, { pay: ['Forest'] }); s.show('Elves cast, trigger'); s.resolveTop(); s.show('trigger resolved'); s.resolveTop(); s.show('Elves resolved');
     s.will(/mode|choose one|Silverback/i, mode(/life/i), 0);
     s.put('Viscera Seer', 0, {}, { pay: ['Swamp'] }); s.show('Seer cast, trigger'); s.settle(); s.show('end'); lives(s); zone(s, 'hand');
@@ -407,7 +406,7 @@ play({
   'R3-219': () => {
     const s = new Stage('R3-219', [{ battlefield: ['Wall of Junk', 'Wingmantle Chaplain', ...n(3, 'Plains')], hand: ['Stoneskin'] }, { battlefield: ['Lab Bear'] }, {}], { names: ['You', 'Opp', 'Cara'] });
     const wall = bf(s, 'Wall of Junk'), bear = bf(s, 'Lab Bear', 1); order(s); deals(s);
-    s.setup({ type: 'counter', seat: 1, iid: bear, counter: '+1/+1', delta: 6 });
+    s.setup({ type: 'counter', seat: 1, iid: bear, kind: '+1/+1', delta: 6 });
     let off = noAttacks(s); s.to('next_turn'); if (s.t.step !== 'main1') s.to('main1'); off(); who(s); s.show("Opp's main phase"); chars(s, bear); const theirs = s.t.turn;
     s.will(/block with/i, () => { hold(s, 0); return [wall]; }, 0); s.will(/blocks which/i, 0, 0);
     s.attack([[bear, 0]]); s.show('attack'); for (let i = 0; i < 4 && s.t.step === 'declare_attackers'; i++) s.pass(); s.replies(); s.show('blocks'); who(s);
@@ -416,7 +415,7 @@ play({
     s.will(/target|enchant/i, (q) => { offered(s, q); return [wall]; }, 0);
     s.put('Stoneskin', 0, {}, { pay: n(3, 'Plains') }); s.show('Stoneskin cast'); s.resolveTop(); s.show('Stoneskin resolved'); chars(s, wall);
     acts(s, { kind: 'hold', seat: 0, on: false }, 'lowers the hand');
-    s.to('combat_damage'); s.show('combat damage'); s.to('end_of_combat'); s.show('end of combat'); s.settle(); s.show('after end of combat'); lives(s); zone(s, 'hand'); zone(s, 'graveyard');
+    who(s); if (s.t.step === 'declare_blockers') go(s, 'combat_damage'); s.show('combat damage / end of combat'); who(s); s.settle(); s.show('after end of combat'); lives(s); zone(s, 'hand'); zone(s, 'graveyard');
     off = noAttacks(s); toTurn(s, theirs + 1, 'main1'); s.show("Cara's turn 5"); toTurn(s, theirs + 2, 'main1'); s.show('your turn 6');
     s.put('Wall of Junk', 0, {}, { pay: n(2, 'Plains') }); s.resolveTop(); s.show('Wall resolved'); s.settle(); s.show('end'); zone(s, 'graveyard'); off();
   },
