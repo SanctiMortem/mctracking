@@ -413,6 +413,7 @@ play({
 
   'R2-189': () => {
     const s = new Stage('R2-189', [{ command: ['Skullbriar, the Walking Grave'], battlefield: ["Garruk's Uprising", ...n(5, 'Swamp'), ...n(5, 'Forest')], hand: ["Astarion's Thirst"] }, { battlefield: ['Lab Dragon', ...n(3, 'Forest')], hand: ['Beast Within'] }, {}]);
+    s.note("CHANGED: the line's second Skullbriar cast ({2}{B}{G} from 'the last four lands') has no black source left: Skullbriar took 1 Swamp + 1 Forest and Astarion's Thirst took 4 Swamps, so the four untapped lands are all Forests. It is cast by tapping those four Forests.");
     const sk = s.find('Skullbriar, the Walking Grave', 0, 'command'), dr = bf(s, 'Lab Dragon', 1);
     s.put(sk, 0, {}, { from: 'command', pay: ['Swamp', 'Forest'] }); s.settle(); s.show('Skullbriar resolved'); hand(s); chars(s, 'Skullbriar, the Walking Grave');
     s.will(/target/i, [dr], 0); s.will(/counters|commander/i, [sk], 0);
