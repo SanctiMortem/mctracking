@@ -1,0 +1,8 @@
+[
+ {
+  "id": "R4-006",
+  "verdict": "right",
+  "why": "Played again: the script had skipped Opp's attack. You were asked and drew, no block, You at 35, Opp at 36, hands as expected.",
+  "rule": "508.3a, 120.3"
+ }
+]
