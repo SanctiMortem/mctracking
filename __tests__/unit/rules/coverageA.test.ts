@@ -478,6 +478,18 @@ describe("a creature's own attack triggers, heard and copied (603.2, 707.10)", (
     }
   });
 
+  it('the ability it copies is gone from the stack before then: it is copied as it last was there (608.2h, 707.10)', () => {
+    const g = begin(CARDS, RECS, [[], []], [[name, 'Archer'], []]);
+    with3(g);
+    const answer: Parameters<typeof run>[1] = (q, x) => (q.kind === 'may' ? true : /new target/.test(q.text) ? [] : /target/i.test(q.text) && q.kind === 'choose_objects' ? ['p1'] : fight(['Archer'])(q, x));
+    run(g, answer, (x) => !x.snap.pending && x.snap.stack.items.at(-1)?.source.name === name);
+    const own = g.snap.stack.items.find((x) => x.source.name === 'Archer')!;
+    g.act({ kind: 'fix', seat: 0, event: { type: 'fix_remove', seat: 0, id: own.id, reason: 'countered' } } as never);
+    expect(g.snap.stack.items.some((x) => x.id === own.id)).toBe(false);
+    run(g, answer, at('main2'));
+    expect(life(g)[1]).toBe(40 - 2 - 3);
+  });
+
   it("an opponent's attacking creature is not yours, and its own token firebends", () => {
     const g = begin(CARDS, RECS, [[name], []], [[], ['Archer']]);
     g.act({ kind: 'cast', seat: 0, iid: g.t.players[0].zones.hand[0], pay: { self: true } } as never);
