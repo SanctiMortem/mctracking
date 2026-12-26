@@ -346,4 +346,13 @@ How much of the app's decks the engine runs, per card and per deck, and the shor
   `lost: true` there means the planeswalker or battle left combat (506.4): it is no longer attacked, even if it is back.
 - **Anything new that holds a seat** must be swapped for the phones that aren't seat 0: `chosen.*` in `swapSeats` (`game/view.ts`), the rules
   memory in `swapOverlaySeats` (`rules/engine/live.ts`). The audit found two that weren't; tests in seat 0 never see it.
-- **Audits of this work**: every fault found, with its scene: `coverageAudit.test.ts`.
+- **Audits of this work**: two, 22 faults found and fixed, each with its scene: `coverageAudit.test.ts`, `coverageAudit2.test.ts`.
+- **A question's `drawn` and `untapped`** tell the player asked what the table doesn't show yet: the cards drawn so far in this resolution, and
+  that their turn began and their permanents untapped. A resolution keeps the random numbers it used (`Pending.rolls`), so an answer meets the
+  same cards. A card name is chosen from the player's own cards and the face-up ones, or typed: never from what an opponent hides.
+- **Open after this work**: (1) nothing tried on a phone; (2) 175 abilities count as full with an instruction no scenario reached (`notReached`
+  in `coverage.json`); (3) a miracle drawn by a spell is asked after the whole spell, so the other cards it drew are already known; (4) a second
+  draw replacement beside one that asks per draw is ordered once for the whole draw; (5) mana another card's trigger adds for a snow permanent
+  isn't snow; (6) a permanent copying a face-down card with set characteristics is a plain 2/2, with a note (707.2, 708.2a); (7) the computer's
+  answers for piles, secret numbers, searching a player's zones, behold and repeated modes have no tests of their own.
+- **The guard is slow** (about 12 minutes of one processor, over four files): alone, `npx jest engineCensus --maxWorkers=2`.
