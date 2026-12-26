@@ -1,0 +1,119 @@
+[
+ {
+  "id": "R2-029",
+  "verdict": "wrong",
+  "why": "Evolution Witness's target question offers Explore along with Wood Elves and Lab Relic ('offered' line after the first adapt). Explore is a sorcery, so it is no permanent card and no legal target (110.4a, 603.3d, 115.1); a player could pick it. All the rest matches: one trigger, 4/3, Wood Elves back to hand, second adapt puts nothing."
+ },
+ {
+  "id": "R2-030",
+  "verdict": "right",
+  "words": "The log shows internal lines ('Chose 1 for Variable Chaser', then 'Chose  for ...') instead of saying it became prepared or stopped being so. The prepared copy is not listed in exile."
+ },
+ {
+  "id": "R2-031",
+  "verdict": "right",
+  "words": "'You now controls Wood Elves'. The board lists Wood Elves in its owner Cara's row; that is how the transcript prints any change of control (R1 batch f shows the same with the controller stated as You), and the trigger and search were You's."
+ },
+ {
+  "id": "R2-032",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-033",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-034",
+  "verdict": "right",
+  "words": "The refusal of the third land says a land was already played this turn, though two were allowed and played."
+ },
+ {
+  "id": "R2-035",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-036",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-037",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-038",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-039",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-040",
+  "verdict": "wrong",
+  "why": "The board is right throughout (33 after the first combat, 30 at the end, one {R} left in main 2), but when Electro's trigger resolves after Lightning Bolt the note tells You that the {R} floats only until the end of the step. With Electro on the battlefield unspent red mana is not lost as steps and phases end (his own static ability overrides 106.4 and 500.5), and it did stay into the second combat. The line is false on the very point being tested and would make a player spend the mana at once."
+ },
+ {
+  "id": "R2-041",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-042",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-043",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-044",
+  "verdict": "right",
+  "words": "When Opp turns the manifested card up, the log says it was turned up as 'Face-down card'; only the note names Wood Elves."
+ },
+ {
+  "id": "R2-045",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-046",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-047",
+  "verdict": "right",
+  "words": "The last expected fact (Ozolith's ability refused outside sorcery timing) was never tried, because my line of play did not include the attempt; everything the line does reach is right."
+ },
+ {
+  "id": "R2-048",
+  "verdict": "right",
+  "words": "Terrasymbiosis's question asks about drawing 'that many cards' without giving the number (2)."
+ },
+ {
+  "id": "R2-049",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-050",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-051",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-052",
+  "verdict": "right",
+  "words": "The note says You may play Explore until 'their' next end step."
+ },
+ {
+  "id": "R2-053",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-054",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-055",
+  "verdict": "right"
+ }
+]

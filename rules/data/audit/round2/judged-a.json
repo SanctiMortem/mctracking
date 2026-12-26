@@ -1,0 +1,127 @@
+[
+ {
+  "id": "R2-001",
+  "verdict": "right",
+  "words": "Two unclear lines: the log says a 0 was chosen for Deadly Rollick, which has nothing to choose; and the refusal for the exiled Lab Bear says to cast from hand, graveyard, exile and so on, though the card is in exile: it should say nothing allows it."
+ },
+ {
+  "id": "R2-002",
+  "verdict": "right",
+  "words": "The note on taking the cast back cites 730.1, which is the subgame rule; illegal actions are 734.1."
+ },
+ {
+  "id": "R2-003",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-004",
+  "verdict": "right",
+  "words": "You is asked whether the creatures fight although Greenwarden has phased out and no fight can happen; answering yes did nothing, and no line says why."
+ },
+ {
+  "id": "R2-005",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-006",
+  "verdict": "by_hand",
+  "why": "The kicker chosen for the free Inscription, {2}{G}, was not collected although 3 untapped Forests were there: You were only asked yes/no, and a note says no mana was paid and to pay it by hand (transcript lines 673-685). The rules let You tap for mana and pay while casting during the resolution (601.2g, 601.2h, 608.2g, 118.9d). Everything else is right, and with the mana floated beforehand (second way) the kicker was paid."
+ },
+ {
+  "id": "R2-007",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-008",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-009",
+  "verdict": "right",
+  "words": "The third land is refused as if one land had been played; two had been."
+ },
+ {
+  "id": "R2-010",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-011",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-012",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-013",
+  "verdict": "right",
+  "words": "The refusal for Hunted Bonebrute lists the graveyard as a place to cast from, though it is in one; it should say Locke's one cast is used. Locke's note calls the cards Opp's, but Nadier's Nightblade is Cara's. The log also says a 0 was chosen for Nightblade and for Vandalblast."
+ },
+ {
+  "id": "R2-014",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-015",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-016",
+  "verdict": "by_hand",
+  "why": "In Opp's upkeep Garruk's Uprising cost {1}{G}; the try with one Forest went on the stack instead of being refused (601.2h), with a note that the floating mana doesn't cover it and to pay it by hand (lines 2101-2114). Everything else is right."
+ },
+ {
+  "id": "R2-017",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-018",
+  "verdict": "right",
+  "words": "The refused block names Lab Elf as the reason; the reason is Secret Tunnel."
+ },
+ {
+  "id": "R2-019",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-020",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-021",
+  "verdict": "by_hand",
+  "why": "Fierce Guardianship (neither flash nor flying) could be put on the stack from the top of the library (601.3), with a note that the engine doesn't see what allows it, and another that no mana was paid (lines 2882-2891). It was correctly not offered as a free cast. The second try, forced as the free way, shows no such note, but the harness prints an identical note only once per table, so nothing is held against it. Everything else is right."
+ },
+ {
+  "id": "R2-022",
+  "verdict": "right",
+  "words": "The notes say You may play the card until 'their' next end step, which can be read as an opponent's; it is Yours."
+ },
+ {
+  "id": "R2-023",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-024",
+  "verdict": "right",
+  "words": "The log says the disturbed card was transformed after being cast; it entered with its back face up."
+ },
+ {
+  "id": "R2-025",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-026",
+  "verdict": "right",
+  "words": "The log calls the way of casting 'other' instead of naming Fist of Suns."
+ },
+ {
+  "id": "R2-027",
+  "verdict": "right"
+ },
+ {
+  "id": "R2-028",
+  "verdict": "by_hand",
+  "why": "Lab Bear, not a Wolf, could be cast from the top of the library (601.3), with a note that the engine doesn't see what allows it (lines 3986-3992). Everything else is right."
+ }
+]
