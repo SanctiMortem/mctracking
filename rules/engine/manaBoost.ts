@@ -9,6 +9,7 @@
  * "A land" means lands only (a Treasure isn't one); "a permanent" includes Treasures.
  */
 import { watch } from '../stack/watch';
+import { abilitiesNow } from './abilitiesNow';
 import { publicName } from '@/game/faceDown';
 import type { SeatId } from '@/game/types';
 import type { Effect } from '../behaviour/types';
@@ -134,9 +135,7 @@ export function manaFromTapping(view: EngineView, behaviourOf: BehaviourOf, seat
   for (const p of view.table.players) {
     for (const src of p.zones.battlefield) {
       const card = view.table.cards[src];
-      const b = card ? behaviourOf(card.copyOf ?? card.defId) : null;
-      const face = b?.faces[card.faceIndex] ? card.faceIndex : 0;
-      for (const [index, a] of (b?.faces[face]?.abilities ?? []).entries()) {
+      for (const { ability: a, face, index } of card ? abilitiesNow(view, behaviourOf, src) : []) {
         if (!isManaTrigger(a) || a.kind !== 'triggered' || a.event.on !== 'tapped_for_mana') continue;
         const what = a.event.what;
         // "Whenever you tap a land for {C}": only when that mana is part of what it made.
@@ -179,8 +178,8 @@ function landsCouldProduce(view: EngineView, behaviourOf: BehaviourOf, seat: Sea
     const c = view.table.cards[x];
     const o = chars(x);
     if (!c || !o || !/\bland\b/i.test(o.typeLine) || (whose === 'you' ? c.controller !== seat : c.controller === seat)) continue;
-    const b = behaviourOf(c.copyOf ?? c.defId);
-    for (const a of b?.faces[c.faceIndex]?.abilities ?? b?.faces[0]?.abilities ?? []) {
+    // (106.7: with the abilities it was given and those of the land types it was given, 305.6; without the ones it lost.)
+    for (const { ability: a } of abilitiesNow(view, behaviourOf, x)) {
       if (a.kind !== 'activated' || !a.isManaAbility) continue;
       for (const y of manaYields(view, behaviourOf, c.controller, x, a.effects, undefined, depth + 1) ?? []) {
         const pools = 'fixed' in y.made ? [y.made.fixed] : 'oneOf' in y.made ? y.made.oneOf : [Object.fromEntries(y.made.split.among.map((k) => [k, 1])) as ManaPool];

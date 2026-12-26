@@ -15,6 +15,7 @@ import type { MayPlay } from '../state/overlay';
 import type { StackItem } from '../stack/stack';
 import { cardPT, charsFor, printedKeywords } from './characteristics';
 import { evalCondition } from './conditions';
+import { spellAbilities } from './abilitiesNow';
 import { landForms, partInfo, type SpellPart } from './halves';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
@@ -214,15 +215,16 @@ export function activatesAsThoughHaste(view: EngineView, behaviourOf: BehaviourO
  * "creature spells you control can't be countered", or an effect ("spells you control can't be
  * countered this turn"). The card that says so is named.
  */
-export function uncounterable(view: EngineView, behaviourOf: BehaviourOf, item: Pick<StackItem, 'kind' | 'controller' | 'source'> & { cast?: { cantBeCountered?: boolean } }): string | null {
+export function uncounterable(view: EngineView, behaviourOf: BehaviourOf, item: Pick<StackItem, 'kind' | 'controller' | 'source'> & { cast?: StackItem['cast'] }): string | null {
   if (item.kind !== 'spell' || !item.source.iid) return null;
   // 106.6: mana spent on it said so ("that spell can't be countered").
   if (item.cast?.cantBeCountered) return 'the mana spent on it';
   const card = view.table.cards[item.source.iid];
   if (!card) return null;
   // Its own words work while it's a spell (a static ability that works on the stack).
-  const own = behaviourOf(defIdOf(card))?.faces[card.faceIndex]?.abilities ?? [];
-  if (!card.faceDown && own.some((a) => a.kind === 'static' && a.effect.kind === 'cant' && a.effect.action === 'be_countered' && (a.zone === 'stack' || a.effect.what?.quantifier === 'this'))) return item.source.name;
+  // (Of the half or face it was cast as, 709.3b, 715.3b; "… as long as …" only while that is so.)
+  const env = { table: view.table, overlay: view.overlay, controller: item.controller, sourceIid: item.source.iid, get memory() { return view.overlay.memory; }, ...(item.cast ? { cast: item.cast } : {}) };
+  if (spellAbilities(view.table, behaviourOf, card, item.cast).some((a) => a.kind === 'static' && a.effect.kind === 'cant' && a.effect.action === 'be_countered' && (a.zone === 'stack' || a.effect.what?.quantifier === 'this') && (a.condition === undefined || evalCondition(a.condition, env) !== false))) return item.source.name;
   for (const s of cants(view, behaviourOf, ['be_countered'])) {
     const e = s.effect;
     if (!e.what || e.what.quantifier === 'this') continue;
