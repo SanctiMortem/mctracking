@@ -20,6 +20,8 @@ export interface PayEnv {
   source: (kind: 'tap' | 'untap') => boolean;
   /** The permanents that have this many of the counters. */
   holders: (c: Extract<Cost, { kind: 'remove_counters' }>, n: number) => string[];
+  /** Can the counters of this part be put (118.3, 614.17b)? Left out: not judged. */
+  canPut?: (c: Extract<Cost, { kind: 'put_counters' | 'loyalty' }>) => boolean;
   /** What could pay one part, and how many of them it takes; null: a part that names nothing the engine can count. */
   among: (c: Cost) => { among: string[]; n: number } | null;
 }
@@ -39,6 +41,7 @@ export function canPayRest(costs: readonly Cost[], env: PayEnv): boolean {
     if (c.kind === 'tap' || c.kind === 'untap') { if (!env.source(c.kind)) return false; continue; }
     if (c.kind === 'mill') { const n = env.amount(c.amount); if (n !== null && env.library() < n) return false; continue; }
     if (c.kind === 'remove_counters') { const n = env.amount(c.amount); if (n !== null && !env.holders(c, n).length) return false; continue; }
+    if ((c.kind === 'put_counters' || c.kind === 'loyalty') && env.canPut?.(c) === false) return false;
     const w = env.among(c);
     if (!w) continue;
     if (w.among.length < w.n) return false;

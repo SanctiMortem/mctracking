@@ -56,6 +56,7 @@ import { hostName, lookUnder, seesFace } from './linked';
 import { attachmentLines, attachmentsByHost } from './attachments';
 import { ComingUpSheet } from './ComingUp';
 import { layeredLines, sourcedText } from './layered';
+import { unknownNoteAt } from '@/rules/engine/unknown';
 import { turnMarks } from './turnMarks';
 import { combatMarks, creatureTurnMarks, type CombatMark } from './combatMarks';
 import { CombatPanel } from './CombatPanel';
@@ -565,6 +566,8 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
   // (`panel`: the tap panel, which draws linked cards as cards and says where an exiled card is linked: not again in words.)
   // Hand cards a "can't cast" rule stops (Reflector Mage): dimmed, and why when one is lifted.
   const barred = useMemo(() => (rules ? castBarred(state, SEAT, ptEngine) : undefined), [state, rules?.snap, rules?.catalog]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The engine can't run all of this card (an ability it can't read, no behaviour): said on its details. */
+  const notKnown = rules ? (iid: string) => !!unknownNoteAt(state, iid, rules.catalog.behaviourOf) : undefined;
   const detailLines = (iid: string, panel = false) => [...iconLines(state, iid, ptEngine), ...dutyChips(state, iid, ptEngine, SEAT).map((s) => `${s.name} · ${s.source}`), ...permanentStatus(state, iid, SEAT, { links: !panel }).map((s) => [s.name, s.source, s.until].filter(Boolean).join(' · ')), ...attachmentLines(state, iid, SEAT)];
   // Table games: what the other players just did, for the line above the buttons.
   const [plays, dropPlay] = usePlayFeed(state, state.players.length > 1, !!rules);
@@ -945,6 +948,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
               engineMore={rules ? (iid) => focusMore(rules, state, iid) : undefined}
               onPeek={rules ? (x) => rules.showPeek({ iid: x }) : undefined}
               sourced={(iid) => layeredLines(state, iid, ptEngine, SEAT)}
+              notKnown={notKnown}
             />
           ) : null}
           {rules ? <CombatPanel open={combatOpen} reread={combatReread === turnKey} onFold={foldCombat} state={state} behaviourOf={rules.catalog.behaviourOf} onOpen={(iid) => rules.showPeek({ iid })} over={!!me.lost || (state.players.length > 1 && state.players.every((p) => p.seat === SEAT || p.lost))} /> : null}
@@ -1040,6 +1044,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         onAttachPick={setAttachFrom}
         engineActions={rules?.cardActions}
         onChangeArt={findTokenArt ? (defId) => setSheet({ kind: 'token-art', defId }) : undefined}
+        notKnown={notKnown}
         permissionLines={rules ? permissionLines : undefined}
         onLetPlay={onLetPlay}
         allowedForMe={rules ? allowedForMe : undefined}
@@ -1192,7 +1197,7 @@ export function TableBoard({ game, deck, onExit, searchTokens, findTokenArt, hea
         <SheetAction label={tw('concede.cancel')} onPress={close} />
       </Sheet>
       {/* A card's details come up over every other sheet (rendered last; see layers.ts). */}
-      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid)]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
+      {rules ? <CardPeek state={state} rules={rules} lines={(iid) => [...(ptFor(iid)?.lines.filter((l) => l.startsWith('=')) ?? []), ...layeredLines(state, iid, ptEngine, SEAT).map(sourcedText), ...detailLines(iid), ...(notKnown?.(iid) ? [tw('card.notKnown')] : [])]} onHost={(h) => { rules.showPeek(null); setFocus(h); }} /> : null}
     </DragProvider>
     </DamageHits.Provider>
     </CombatLook.Provider>

@@ -362,7 +362,7 @@ describe("can't be sacrificed, can't have counters put on it", () => {
     expect(g.t.cards[g.field('Ogre')[0]].counters['-1/-1'] ?? 0).toBe(0);
     expect(g.t.cards[g.field('Guardian')[0]].counters['-1/-1'] ?? 0).toBe(0);
     expect(g.t.cards[g.field('Ogre', 1)[0]].counters['-1/-1']).toBe(2);
-    expect(notes(g)).toMatch(/Ogre can't have -1\/-1 counters put on it \(Guardian\)/);
+    expect(notes(g)).toMatch(/Guardian, Ogre can't have -1\/-1 counters put on them \(Guardian\)/);
   });
 });
 

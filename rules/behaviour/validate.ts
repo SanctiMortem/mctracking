@@ -296,7 +296,7 @@ const UNIONS: Record<string, { tag: string; kinds: Record<string, Fields> }> = {
       cost_change: { what: 'ObjectSpec', delta: 'string', extraCosts: 'Cost[]?', who: `${PLAYER3}?`, per: 'Amount?', condition: 'Condition?', coloredOnly: 'boolean?', minimum: 'number?', onlyAlt: `'blitz'|'dash'|'flashback'|'escape'|'evoke'|'overload'|'warp'|'bestow'|'foretell'|'disturb'|'spectacle'|'surge'?` },
       cant: {
         what: 'ObjectSpec?', who: 'Who?',
-        action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'attack_same_player_again'|'attack_owner'|'have_keyword'|'have_combat_damage_prevented'|'assign_combat_damage'|'play_lands'|'have_damage_prevented'|'be_attacked'|'be_turned_face_up'`,
+        action: `'block'|'attack'|'be_blocked'|'be_countered'|'untap'|'attack_you'|'cast_spells'|'activate_abilities'|'gain_life'|'lose_life'|'life_change'|'search_libraries'|'be_targeted'|'be_sacrificed'|'be_regenerated'|'draw_extra'|'win'|'lose'|'have_counters_put'|'get_counters'|'attack_same_player_again'|'attack_owner'|'have_keyword'|'have_combat_damage_prevented'|'assign_combat_damage'|'play_lands'|'have_damage_prevented'|'be_attacked'|'be_turned_face_up'`,
         during: `'your_turn'|'opponents_turns'|'combat'?`, by: 'ObjectSpec?', whom: 'ObjectSpec?', unless: 'UnlessPay?', detail: 'string?', counter: 'string?', limit: 'number?', planeswalkers: 'boolean?',
       },
       goaded: { what: 'ObjectSpec' },

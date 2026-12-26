@@ -39,7 +39,7 @@ import { evalCondition } from './conditions';
 import type { ReplaceCtx, UsedShield } from './replace';
 import { capWords, conditionWords, effectsWords, effectWords, specWords } from '../stack/words';
 import { askKey, kindOf, colourAsk, doing, publicAsk, thingsOf, word, type Ask, type AskData } from '../stack/ask';
-import { unknownNote } from './unknown';
+import { unknownNote, unknownNoteAt } from './unknown';
 import { evalAmount, withKnownAmounts } from './conditions';
 import { cardPT, charsFor, summoningSick } from './characteristics';
 import { activateVerdict, cantPayLife, activatesAsThoughHaste, attackProblems, cantTurnFaceUp, castVerdict, exiledWithGrant, playerCant, playFrom, playerUntargetable as ruleUntargetable, tableRules, uncounterable, ownPlayFrom, playFromKey, countersBarred, mayPlayNow } from './restrictions';
@@ -934,14 +934,8 @@ class Live {
 
   /** "<Card>: the engine doesn't know this card yet — do what it says by hand", for a card it can't run as written. */
   private sayIfUnknown(iid: string, b?: CardBehaviour | null) {
-    const card = this.table.cards[iid];
-    if (!card || card.faceDown || card.isToken) return;
-    const id = card.copyOf ?? card.defId;
-    const def = this.table.defs[id];
-    let known = b === undefined ? this.behaviourOf(id) : b;
-    // 712.6e: a modal double-faced permanent has only the face that is up: what the engine can't read on the other one doesn't matter here.
-    if (known && known.faces.length > 1 && isModalDfc(def) && this.zoneOf(iid) === 'battlefield' && known.faces[card.faceIndex]) known = { ...known, faces: [known.faces[card.faceIndex]] };
-    const n = unknownNote(def, known);
+    if (this.table.cards[iid]?.isToken) return;
+    const n = unknownNoteAt(this.table, iid, this.behaviourOf, b);
     if (n) this.note(n);
   }
 
@@ -3080,7 +3074,9 @@ class Live {
       const onlyKeywords = !!b && (b.faces[face]?.abilities ?? []).length > 0 && (b.faces[face]?.abilities ?? []).every((a) => a.kind === 'keyword' || a.kind === 'triggered' || a.kind === 'static');
       const permanentSpell = this.isPermanentCard(iid, face) && !asAdventure;
       if (b && idx < 0 && !enchant && !onlyKeywords && !permanentSpell && !unknownNote(def, b)) this.note(`${def.name}: the engine doesn't know this card yet — do what it says by hand`);
-      else if (!permanentSpell && !asAdventure) this.sayIfUnknown(iid, b);
+      // (A permanent spell too, while it can still be answered; as it enters the same note isn't said again. Never for one cast
+      // face down, 708.4; of a modal double-faced card, only the face being cast.)
+      else if (!asAdventure && !cast.faceDown) this.sayIfUnknown(iid, b && permanentSpell && b.faces.length > 1 && isModalDfc(def) && b.faces[face] ? { ...b, faces: [b.faces[face]] } : b);
     }
     // 603.3b: what triggers as the costs are paid waits (held, like triggers of the mana payment) and goes on the stack together with the cast triggers below.
     if (additional.length || altExtra.length || helped.length || offered.length || bargain.length) { this.paying++; try { this.settleCosts([...altExtra, ...additional, ...offered, ...bargain, ...helped]); } finally { this.paying--; } }
@@ -3439,6 +3435,11 @@ class Live {
       library: () => this.table.players[seat]?.zones.library.length ?? 0,
       source: () => true,
       holders: () => [iid],
+      canPut: (c) => {
+        const no = (y: string, kind: string) => !!countersBarred(this.view, this.behaviourOf, y, kind);
+        if (c.kind === 'loyalty') return !(typeof c.amount === 'number' && c.amount > 0 && no(iid, 'loyalty'));
+        return c.on.quantifier === 'this' ? !no(iid, c.counter) : fitting(c.on, 'battlefield').some((y) => !no(y, c.counter));
+      },
       among: (k) => {
         if (!('what' in k) && k.kind !== 'discard') return null;
         const spec = 'what' in k ? k.what : undefined;
@@ -3476,9 +3477,11 @@ class Live {
     // 107.3a, 601.2b: "sacrifice X Treasures": the X announced for the spell or ability.
     const howMany = (what: ObjectSpec): number => (what.count === 'X' ? num('X', 'X') : what.count ?? 1);
     const fitting = this.costFitting(seat, iid, sources);
-    const pick = (spec: ObjectSpec, zone: ZoneId, n: number, verb: string, ask?: Ask): string[] => {
+    const pick = (spec: ObjectSpec, zone: ZoneId, n: number, verb: string, ask?: Ask, able?: (iid: string) => boolean): string[] => {
       if (n <= 0) return [];
-      const among = fitting(spec, zone);
+      const fits = fitting(spec, zone), can = able ? fits.filter(able) : fits;
+      // (None can pay it: the first one says why.)
+      const among = can.length ? can : fits.slice(0, able ? n : undefined);
       if (among.length <= n) return among;
       const distinct = spec.differentNames ? { distinct: { by: 'name' as const, of: Object.fromEntries(among.map((y) => [y, chars(y)?.name || y])) } } : {};
       const a = this.choose({ kind: 'choose_objects', seat, among, min: n, max: n, ...distinct, text: `${who}: ${verb} for ${name}`, ask }) as string[];
@@ -3594,7 +3597,7 @@ class Live {
         case 'put_counters': {
           // 118.3, 122.1: "put a page counter on this" as a cost; what can't have those counters can't pay it so.
           const n = num(c.amount, `${c.counter} counters to put`);
-          const on = c.on.quantifier === 'this' ? iid : pick(c.on, 'battlefield', 1, `put ${n} ${c.counter} counter${n === 1 ? '' : 's'}`, askKey('costChoose', { card: name, what: { en: specWords({ ...c.on, controller: undefined }), spec: { ...c.on, controller: undefined } } }))[0];
+          const on = c.on.quantifier === 'this' ? iid : pick(c.on, 'battlefield', 1, `put ${n} ${c.counter} counter${n === 1 ? '' : 's'}`, askKey('costChoose', { card: name, what: { en: specWords({ ...c.on, controller: undefined }), spec: { ...c.on, controller: undefined } } }), (y) => !countersBarred(this.view, this.behaviourOf, y, c.counter))[0];
           if (!on || this.zoneOf(on) !== 'battlefield') throw new Error(`${name}: nothing to put its ${c.counter} counter on`);
           const no = countersBarred(this.view, this.behaviourOf, on, c.counter);
           if (no) throw new Error(`${name}: ${nameOfCard(this.table, on)} can't have ${c.counter} counters put on it (118.3)`);
@@ -3604,6 +3607,8 @@ class Live {
         case 'loyalty': {
           const n = typeof c.amount === 'number' ? c.amount : (c.amount === '-X' ? -1 : 1) * num('X', 'X');
           if (n < 0 && (card.counters.loyalty ?? 0) < -n) throw new Error(`${name}: not enough loyalty`);
+          const no = n > 0 ? countersBarred(this.view, this.behaviourOf, iid, 'loyalty') : null;
+          if (no) throw new Error(`${name}: ${nameOfCard(this.table, iid)} can't have loyalty counters put on it (118.3)`);
           if (n) out.push({ type: 'counter', seat, iid, kind: 'loyalty', delta: n, ...(n > 0 ? { cost: true } : {}) });
           break;
         }
@@ -5773,7 +5778,7 @@ function runStep(table: TableState, action: RulesAction, behaviourOf: BehaviourO
     }));
     // A note already said recently isn't said again (a static's "check whether it affects …" every step).
     const said = new Set((prior.notes ?? []).slice(-30));
-    const warning = (n: string) => /check whether|^This may be a loop: |— check it|can't tell whether|the order best for|the engine doesn't know (this card|part of this card)|when that mana is spent/.test(n);
+    const warning = (n: string) => /check whether|^This may be a loop: |— check it|can't tell whether|the order best for|the engine doesn't (know (this card|part of this card)|run (this ability|these abilities) yet|track day and night)|when that mana is spent/.test(n);
     const fresh = [...new Set(live.snap.notes)].filter((n) => !(warning(n) && said.has(n)));
     // The stack's history and fixes keep the recent ones only (the board shows the last few): a long
     // turn of triggers otherwise grows the snapshot by hundreds of KB, copied on every step.

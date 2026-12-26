@@ -9,8 +9,9 @@
  *
  * `unknownNote` gives the one line for the notes, or null when the card is known.
  */
-import type { CardDef } from '@/game/types';
+import type { CardDef, TableState } from '@/game/types';
 import type { CardBehaviour } from '../behaviour/types';
+import { isModalDfc } from './halves';
 import WAITING from '../data/behaviours/disputed.json';
 
 interface Waiting { oracleId: string; name: string; missing?: string; question?: string }
@@ -101,4 +102,19 @@ export function unknownNote(def: CardDef | undefined, b: CardBehaviour | null): 
   // (Both, when it has both: an idle keyword is never hidden behind an unread part.)
   if (parts.length) return`${def.name}: the engine doesn't know part of this card yet — do it by hand: "${short(parts[0])}"${parts.length > 1 ? ` (+${parts.length - 1} more)` : ''}${idle.length ? `; it also has ${idle.join(', ')}, which the engine doesn't run yet` : ''}`;
   return null;
+}
+
+/**
+ * The note for a card at the table, or null. Nothing for a face-down one (708.2: nobody is told what it is), nor for a
+ * card this phone can't see. `b`: its behaviour, when the caller has it already.
+ */
+export function unknownNoteAt(table: TableState, iid: string, behaviourOf: (defId: string) => CardBehaviour | null, b?: CardBehaviour | null): string | null {
+  const card = table.cards[iid];
+  if (!card || card.faceDown) return null;
+  const id = card.copyOf ?? card.defId;
+  const def = table.defs[id];
+  let known = b === undefined ? behaviourOf(id) : b;
+  // 712.6e: a modal double-faced permanent has only the face that is up: what the engine can't read on the other one doesn't matter here.
+  if (known && known.faces.length > 1 && isModalDfc(def) && table.players.some((p) => p.zones.battlefield.includes(iid)) && known.faces[card.faceIndex]) known = { ...known, faces: [known.faces[card.faceIndex]] };
+  return unknownNote(def, known);
 }
