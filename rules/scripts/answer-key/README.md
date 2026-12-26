@@ -7,6 +7,7 @@ engine, on every change, with no judge. Numbers, open faults and what the key ca
 |---|---|
 | `trace.ts` | plays one item alone and returns every line with the table as it stood then, the questions, the refusals, the stack |
 | `checks.ts` | the vocabulary and the one evaluator |
+| `general.ts` | the three facts every item has with nobody writing them: who is asked, what the log says changed, what the notes say. Counted apart |
 | `key.ts` | the key on disk (`rules/data/answer-key/round<N>.json`), a play held against it |
 | `show.ts` | an item for its author: `--blind` (plays, moments, questions, no results) or in full |
 | `draft.ts` | drafts into the key: checks their form, merges them with the auditors' words |
@@ -29,11 +30,12 @@ npx tsx rules/scripts/answer-key/show.ts R6-001              # expectation and t
 4. `score.ts --round N --list`. For each failure: the check is wrong (fix the check, from the rule, never from what the engine did), the scene
    no longer sets up (fix the script), or the engine is wrong (mark it `known_fault` and record it in `docs/ENGINE_ANSWER_KEY.md`; somebody who hasn't
    seen the first opinion confirms it from the rule). Single facts are changed with `draft.ts patch`; `score.ts --patch` tries a patch first.
-5. For every item the judges called wrong, make sure that a fact holds **the fault they found**, not only what was expected beforehand (rounds 5 and 6: the expected facts
-   alone caught 12 of 35). Add one with `draft.ts patch` under the key `"R7-001+"` (`what`, `rule`, `checks`), and prove it: it fails on the engine the
+5. For every item the judges called wrong, make sure that a fact holds **the fault they found**, not only what was expected beforehand (the expected facts
+   alone caught 58 of 144). Add one with `draft.ts patch` under the key `"R7-001+"` (`what`, `rule`, `checks`), and prove it: it fails on the engine the
    round measured and holds on the repaired one. (`git archive <commit> rules game | tar -x` into a folder with links to `node_modules` and `rules/data/generated`; copy today's
    `rules/scripts/audit`, `rules/scripts/answer-key`, `rules/data/audit` and `rules/data/answer-key` over it; run `score.ts` there.)
-6. A repair that makes a known fault hold fails the suite until the mark is taken off: the count may only go down.
+6. The general facts need nothing written. A `GENERAL` line in the score is a fault of the engine or of `general.ts` (a table a script set by hand): find out which; both count as a failure.
+7. A repair that makes a known fault hold fails the suite until the mark is taken off: the count may only go down.
 
 ## Writing checks
 
