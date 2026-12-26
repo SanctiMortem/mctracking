@@ -270,5 +270,664 @@
     "rule": "505.1a"
    }
   ]
+ },
+ {
+  "id": "R1-146",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Embodiment of Fury (4/3, not summoning sick); 5 Forests (call one of them G) and 2 Mountains, all untapped; hand: Toph, Greatest Earthbender; Explore; one Forest; one Mountain. Library: Forests. Opp: Lab Dragon (5/5 flying) untapped. Turn 3, You active, main phase 1. G must not be tapped for mana.",
+  "play": [
+   "You cast Toph with 2 Mountains and 2 Forests (4 mana). Her enters trigger targets G; it resolves.",
+   "You play the Forest from hand. Embodiment's landfall trigger targets G; You choose to apply it.",
+   "You cast Explore with 2 other Forests; it resolves and You draw a Forest. You play the Mountain from hand. The landfall trigger targets that new Mountain; You choose to apply it. You try to play the drawn Forest.",
+   "You attack Opp with G and the new Mountain only. Opp blocks G with Lab Dragon. In the first damage step You assign 5 to Lab Dragon and 2 to Opp from G; in the second all of G's damage to Opp.",
+   "You end the turn."
+  ],
+  "expect": [
+   {
+    "what": "Toph's trigger uses the 4 mana spent on her: G is a 0/0 land creature with haste and four +1/+1 counters, so 4/4; it's still a Forest.",
+    "rule": "701.66a, 608.2h"
+   },
+   {
+    "what": "After the first landfall G is 7/7: the later effect sets its base to 3/3 and the four counters still add.",
+    "rule": "613.4b, 613.4c, 613.7"
+   },
+   {
+    "what": "Explore allows one more land, so the Mountain can be played after the Forest and triggers landfall again; a third land is refused.",
+    "rule": "305.2, 305.2a, 305.2b"
+   },
+   {
+    "what": "G (untapped) and the Mountain that entered this turn can both attack: they have haste, plus trample from Embodiment and double strike from Toph.",
+    "rule": "508.1a, 702.10b, 611.3a"
+   },
+   {
+    "what": "First damage step: Lab Dragon takes 5 and dies without dealing damage, Opp takes 2+3. Second step: G, blocked by nothing now, tramples for 7 and the Mountain deals 3. Opp ends at 25.",
+    "rule": "702.4b, 702.19b, 702.19d"
+   },
+   {
+    "what": "After the turn ends the Mountain is just a land, while G is still a creature, 4/4 (base 0/0 again, four counters).",
+    "rule": "514.2, 611.2a, 613.4b"
+   }
+  ]
+ },
+ {
+  "id": "R1-147",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Alibou, Ancient Witness (4/5, not summoning sick), Mind Stone untapped, 3 untapped Plains; hand: Cultivator's Caravan. Your library from the top: Mountain, Sol Ring, Plains, then Forests. Opp: no creatures. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Cultivator's Caravan with the 3 Plains; it resolves. You crew it by tapping Alibou; the crew ability resolves.",
+   "You attack Opp with Cultivator's Caravan only. Alibou's trigger targets Opp.",
+   "With that trigger on the stack You tap Mind Stone for {C}. All pass; the trigger resolves. Scry: You put Mountain and Plains on the bottom and leave Sol Ring on top.",
+   "Opp does not block. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Alibou alone (power 4) pays crew 3. The Caravan becomes a 5/5 artifact creature.",
+    "rule": "702.122a, 301.7b"
+   },
+   {
+    "what": "The Caravan can attack the turn it was cast, because Alibou gives it haste once it's an artifact creature.",
+    "rule": "702.10b, 611.3a"
+   },
+   {
+    "what": "Alibou's ability triggers although Alibou itself is tapped and not attacking, and it triggers once.",
+    "rule": "508.3a, 603.2c"
+   },
+   {
+    "what": "X is counted on resolution: tapped Caravan, tapped Alibou and tapped Mind Stone make 3. Opp takes 3 (37), and You look at three cards for the scry.",
+    "rule": "608.2h, 701.22a"
+   },
+   {
+    "what": "The Caravan deals 5: Opp is at 32. Sol Ring is the top card of Your library.",
+    "rule": "510.1b, 701.22a"
+   }
+  ]
+ },
+ {
+  "id": "R1-148",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. You: Bothersome Quasit (3/2 menace, not summoning sick), 1 untapped Mountain; hand: Sol Ring. Opp: Lab Dragon (5/5 flying) and Lab Bear, both untapped and not summoning sick. Cara and Dani: no creatures. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Sol Ring with the Mountain. The Quasit's trigger targets Lab Dragon; all pass and it resolves, then Sol Ring resolves.",
+   "You attack Opp with Bothersome Quasit. Opp tries to block with Lab Dragon and Lab Bear, then with Lab Bear alone, then declares no block. Combat damage. End the turn.",
+   "Turn 4, Opp: in the declare attackers step Opp tries to declare no attack, then tries Lab Dragon attacking You, then declares Lab Dragon attacking Cara (Lab Bear stays home). Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The goad resolves before Sol Ring does. Only Lab Dragon is goaded.",
+    "rule": "603.3, 405.5, 701.15a"
+   },
+   {
+    "what": "Lab Dragon can't be declared as a blocker while goaded, and Lab Bear alone can't block a creature with menace. No block is legal, so Opp goes to 37.",
+    "rule": "509.1b, 702.111b"
+   },
+   {
+    "what": "In Opp's turn declaring no attack is refused: the goaded Lab Dragon must attack. Lab Bear, not goaded, may stay home.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "Lab Dragon attacking You is refused as well, since it can attack another player; Opp chooses between Cara and Dani.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "Attacking Cara is accepted: Cara goes to 35, You stay at 40.",
+    "rule": "510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-149",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Arbor Elf with one +1/+1 counter (2/2), Lab Bear, both not summoning sick; Beastmaster Ascension with six quest counters; exactly 2 untapped Forests (A and B); hand: Inspiring Call; library: Forests. Opp: 1 untapped Mountain; hand: Lightning Bolt; no creatures. Turn 3, You active, main phase 1.",
+  "play": [
+   "You attack Opp with Lab Bear only. Beastmaster Ascension's trigger goes on the stack. You pass priority; Opp casts Lightning Bolt targeting Arbor Elf.",
+   "In response You tap Forest A for {G}, then activate Arbor Elf targeting Forest A. Both pass; it resolves. You tap Forest A again and Forest B and cast Inspiring Call with {G}{G}{G}.",
+   "Both pass: Inspiring Call resolves. Both pass: Lightning Bolt resolves. Both pass: the Ascension's trigger resolves and You choose to put the counter on.",
+   "No blocks. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Arbor Elf's ability uses the stack and resolves above the Bolt. The {G} made before stays available through this, as the step has not ended, so two Forests pay for Inspiring Call.",
+    "rule": "605.1a, 106.4, 405.5"
+   },
+   {
+    "what": "Inspiring Call draws exactly 1 card: only Arbor Elf has a +1/+1 counter. Quest counters and Lab Bear don't count.",
+    "rule": "608.2h, 122.1"
+   },
+   {
+    "what": "Arbor Elf has indestructible when the Bolt resolves; it is still 2/2 then, takes 3 damage and stays on the battlefield.",
+    "rule": "702.12b, 704.5g"
+   },
+   {
+    "what": "The seventh quest counter then makes both creatures bigger: Arbor Elf (tapped, 3 damage marked) and Lab Bear are 7/7.",
+    "rule": "611.3a, 613.4c"
+   },
+   {
+    "what": "Lab Bear deals 7: Opp is at 33.",
+    "rule": "510.1b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-150",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Zookeeper Mechan and Lab Bear, not summoning sick; Mind Stone; 5 untapped Mountains. Opp: Lab Elf (1/1) untapped, 1 untapped Mountain; hand: Spikefield Hazard // Spikefield Cave. Turn 3, You active, main phase 1.",
+  "play": [
+   "You activate Zookeeper Mechan's seven-mana ability targeting Lab Bear, paying with 5 Mountains, {C} from Mind Stone and {R} from tapping Zookeeper Mechan itself.",
+   "In response Opp casts Spikefield Hazard targeting Lab Bear. All pass until the stack is empty.",
+   "You attack Opp with Lab Bear only. Opp blocks with Lab Elf. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The seven mana can come from the Mechan itself and Mind Stone; the ability still works while the Mechan is tapped.",
+    "rule": "602.2b, 601.2g, 113.7a"
+   },
+   {
+    "what": "Spikefield Hazard is cast as an instant for {R} and resolves first: 1 damage on Lab Bear, which is 2/2 and survives.",
+    "rule": "712.8b, 405.5, 704.5g"
+   },
+   {
+    "what": "Then Lab Bear becomes 6/2, with the 1 damage still marked.",
+    "rule": "613.4c, 120.6"
+   },
+   {
+    "what": "In combat Lab Elf's 1 damage is the second point on Lab Bear, so it would die. It is exiled instead, not put into Your graveyard, although the Hazard didn't deal the last point.",
+    "rule": "614.6, 704.5g"
+   },
+   {
+    "what": "Lab Elf dies normally and goes to Opp's graveyard. Opp stays at 40.",
+    "rule": "704.5g, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R1-151",
+  "status": "ok",
+  "setup": "Seats You, Opp and Cara, 40 life each. You: Hearthhull, the Worldseed (commander) with seven charge counters, untapped; Lab Elf (1/1) untapped; 1 untapped Forest; hand: Raucous Theater and a Swamp. Your library from the top: Lightning Bolt, Forest, Mind Stone, then Forests. Turn 3, You active, main phase 1, no land played yet.",
+  "play": [
+   "You play Raucous Theater. Its surveil trigger resolves: You put Lightning Bolt into the graveyard.",
+   "You activate Hearthhull's station ability by tapping Lab Elf; it resolves.",
+   "You activate Hearthhull's two-counter ability: {1} from the Forest, tap Hearthhull, sacrifice the tapped Raucous Theater. All pass until the stack is empty.",
+   "You play the Forest just drawn. Then You try to play the Swamp."
+  ],
+  "expect": [
+   {
+    "what": "Before the station ability resolves Hearthhull is not a creature; with the eighth counter (Lab Elf's power is 1) it is a 6/7 artifact creature with flying, vigilance and haste.",
+    "rule": "702.184a, 722.2b"
+   },
+   {
+    "what": "Raucous Theater enters tapped and can still be sacrificed as the cost.",
+    "rule": "614.12, 701.21a"
+   },
+   {
+    "what": "Sacrificing it triggers Hearthhull. That trigger is above the ability on the stack: Opp and Cara each lose 2 (both 38) before You draw anything.",
+    "rule": "603.3, 603.10a, 405.5"
+   },
+   {
+    "what": "Then You draw exactly two cards, Forest and Mind Stone (Lightning Bolt was surveilled away).",
+    "rule": "701.25a, 608.2c"
+   },
+   {
+    "what": "You may play one more land this turn after Raucous Theater: the Forest is accepted, the Swamp is refused.",
+    "rule": "305.2, 305.2a, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-152",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. You: 2 Plains and 2 Forests untapped; hand: Ajani, Nacatl Pariah; Heroic Intervention. No other permanents. Opp, Cara and Dani each: 1 untapped Mountain and a Lightning Bolt in hand. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Ajani with 2 Plains; he resolves and his enters trigger goes on the stack. You pass; Opp casts Lightning Bolt targeting Ajani.",
+   "In response You cast Heroic Intervention with 2 Forests. All pass one at a time: Heroic Intervention, Opp's Bolt and Ajani's trigger resolve.",
+   "Cara then casts Lightning Bolt targeting the Cat Warrior token; all pass. Ajani's death trigger resolves and You choose to exile and return him.",
+   "Main phase 1, stack empty: You activate Ajani, Nacatl Avenger's 0 ability; it resolves.",
+   "Dani casts Lightning Bolt targeting Ajani, Nacatl Avenger; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Opp's Bolt has an illegal target once Ajani has hexproof: it doesn't resolve and Ajani takes no damage.",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "The Cat Warrior token was created after Heroic Intervention resolved, so it has neither hexproof nor indestructible: Cara may target it and it dies.",
+    "rule": "611.2c, 704.5g"
+   },
+   {
+    "what": "The token's death triggers Ajani. He returns under Your control as the planeswalker with 3 loyalty.",
+    "rule": "603.10a, 712.11a, 306.5b"
+   },
+   {
+    "what": "His loyalty ability may be used the same turn. A new 2/1 Cat Warrior is created; with no other red permanent there is no damage and no target is asked for.",
+    "rule": "606.3, 603.12"
+   },
+   {
+    "what": "The returned Ajani is a new object without hexproof or indestructible: Dani's Bolt is legal, removes 3 loyalty, and he goes to the graveyard.",
+    "rule": "400.7, 120.3c, 704.5i"
+   }
+  ]
+ },
+ {
+  "id": "R1-153",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Ravenous Amulet with two soul counters, untapped; Solemn Simulacrum and Lab Elf; 5 untapped Forests; library: Forests. Opp: nothing relevant. Turn 3, You active, main phase 1.",
+  "play": [
+   "You activate the Amulet's first ability: {1}, tap it, sacrifice Solemn Simulacrum. All pass until the stack is empty; You choose to draw for Solemn.",
+   "End the turn; Opp takes turn 4 and does nothing.",
+   "Turn 5, You, in the upkeep (after untapping): You try to activate the first ability sacrificing Lab Elf. Then You activate the second ability: {4}, tap and sacrifice the Amulet. All pass; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Solemn's death trigger is put on the stack above the Amulet's ability and resolves first.",
+    "rule": "603.3, 405.5"
+   },
+   {
+    "what": "You draw two cards in all on turn 3 (one for Solemn, one for the Amulet), and the Amulet has three soul counters.",
+    "rule": "608.2c, 122.1"
+   },
+   {
+    "what": "In the upkeep the first ability is refused (sorcery timing) and Lab Elf is not sacrificed.",
+    "rule": "602.5d"
+   },
+   {
+    "what": "The second ability has no such limit and can be activated in the upkeep. The Amulet is in the graveyard before the ability resolves.",
+    "rule": "117.3a, 602.2b"
+   },
+   {
+    "what": "Opp still loses 3, by the counters the Amulet had when it left the battlefield: 37. You lose nothing.",
+    "rule": "608.2h, 113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R1-154",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Raph & Mikey, Troublemakers on the battlefield (commander), no lands at all; hand: Deflecting Swat. Opp: Lab Dragon (5/5 flying), 1 untapped Plains; hand: Swords to Plowshares. Turn 3, You active, main phase 1.",
+  "play": [
+   "You pass priority in main phase 1; Opp casts Swords to Plowshares targeting Raph & Mikey.",
+   "In response You cast Deflecting Swat without paying its mana cost, targeting Swords to Plowshares. Both pass; it resolves.",
+   "For the new target You try to choose the player Opp, then choose Lab Dragon. Both pass; Swords to Plowshares resolves."
+  ],
+  "expect": [
+   {
+    "what": "You may cast Deflecting Swat for nothing with no lands, because You control a commander.",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "Its target is the spell on the stack; the new target is asked of You while Deflecting Swat resolves, not when it's cast.",
+    "rule": "115.7d, 608.2d"
+   },
+   {
+    "what": "Only a legal target for Swords to Plowshares is accepted: a creature. A player is refused.",
+    "rule": "115.7d"
+   },
+   {
+    "what": "Opp still controls Swords to Plowshares. Lab Dragon is exiled, and its controller Opp gains 5: Opp 45, You 40.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "Raph & Mikey stay on the battlefield, and no command zone question is asked.",
+    "rule": "903.9a"
+   }
+  ]
+ },
+ {
+  "id": "R1-155",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: 7 untapped Mountains; hand: Peter Parker's Camera, Solemn Simulacrum; library: only Forests. Opp: 1 untapped Mountain; hand: Lightning Bolt. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Peter Parker's Camera with 1 Mountain; it resolves. You cast Solemn Simulacrum with 4 Mountains; it resolves and its enters trigger goes on the stack.",
+   "You activate the Camera with the last 2 Mountains targeting that trigger. Both pass; it resolves and the copy is put on the stack.",
+   "You pass; Opp casts Lightning Bolt targeting Solemn Simulacrum. Both pass; it resolves. Solemn's death trigger resolves and You draw.",
+   "The copy resolves: You search and take a Forest. The original resolves: You search and take a Forest."
+  ],
+  "expect": [
+   {
+    "what": "The Camera enters with three film counters and can be tapped the turn it's cast (it's not a creature). The activation leaves two counters.",
+    "rule": "614.12, 302.6, 602.2b"
+   },
+   {
+    "what": "The copy goes on the stack above the original trigger and is Yours.",
+    "rule": "707.10, 405.5"
+   },
+   {
+    "what": "Solemn dies to 3 damage; its death trigger resolves before the copy and the original, and You may draw a card.",
+    "rule": "603.3, 603.10a, 704.5g"
+   },
+   {
+    "what": "Both the copy and the original still resolve without Solemn on the battlefield, each with its own 'may' and its own search.",
+    "rule": "113.7a, 707.10"
+   },
+   {
+    "what": "You end with 9 lands: two new Forests, both tapped.",
+    "rule": "608.2c, 701.23a"
+   }
+  ]
+ },
+ {
+  "id": "R1-156",
+  "status": "ok",
+  "setup": "Seats You, Opp and Cara, 40 life each. You: Lab Bear with Lightning Greaves attached; 4 untapped Forests; hand: Questing Beast. Opp: Nissa, Vital Force with 5 loyalty; Lab Elf (1/1) untapped; 1 Mountain and 1 Plains untapped; hand: Lightning Bolt, Swords to Plowshares. Cara: Wrenn and Six with 3 loyalty. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Questing Beast with the 4 Forests; it resolves. You activate the Greaves' equip ability ({0}) targeting Questing Beast.",
+   "In response Opp casts Lightning Bolt targeting Questing Beast. All pass until the stack is empty.",
+   "You attack the player Opp with Questing Beast only. In the declare attackers step Opp tries to cast Swords to Plowshares on Questing Beast. Opp tries to block with Lab Elf, then declares no block. Combat damage.",
+   "Questing Beast's trigger targets Nissa; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "While equip is on the stack Questing Beast can still be targeted. The Bolt resolves first; Questing Beast survives with 3 damage on 4 toughness, then the Greaves move from Lab Bear to it.",
+    "rule": "405.5, 702.6a, 704.5g"
+   },
+   {
+    "what": "With shroud on, Swords to Plowshares can't target Questing Beast; the attempt is refused and the card stays in Opp's hand.",
+    "rule": "702.18a, 601.2c"
+   },
+   {
+    "what": "Questing Beast attacks the turn it was cast and does not tap. Lab Elf (power 1) can't block it. Opp goes to 36.",
+    "rule": "702.10b, 702.20b, 509.1b"
+   },
+   {
+    "what": "The damage trigger needs a target: only Opp's planeswalker Nissa is legal, not Cara's Wrenn and Six. Its source having shroud makes no difference.",
+    "rule": "603.3d, 702.18a"
+   },
+   {
+    "what": "Nissa loses 4 loyalty and is at 1. Wrenn and Six stays at 3.",
+    "rule": "120.3c"
+   }
+  ]
+ },
+ {
+  "id": "R1-157",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Sylvan Safekeeper, Yedora, Grave Gardener, Solemn Simulacrum, 2 untapped Forests; library: Forests. Opp: 1 Plains and 1 Mountain untapped; hand: Swords to Plowshares, Lightning Bolt. Turn 3, You active, main phase 1.",
+  "play": [
+   "You pass priority; Opp casts Swords to Plowshares targeting Sylvan Safekeeper. In response You sacrifice one Forest to Sylvan Safekeeper's ability targeting Sylvan Safekeeper. All pass until the stack is empty.",
+   "Opp casts Lightning Bolt targeting Solemn Simulacrum (when You next pass priority, still in main phase 1). You don't respond; it resolves.",
+   "Two abilities trigger. You put Solemn's on the stack first and Yedora's on top. Yedora's resolves: You choose to return the card. Then Solemn's resolves: You draw.",
+   "You sacrifice the face-down permanent to Sylvan Safekeeper's ability targeting Yedora; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The land is sacrificed as a cost and the ability needs no mana or tapping. Swords to Plowshares then has an illegal target: Safekeeper stays, You gain no life.",
+    "rule": "602.2b, 702.18a, 608.2b"
+   },
+   {
+    "what": "Solemn's death triggers both Yedora and Solemn itself; You choose the order.",
+    "rule": "603.3b, 603.10a"
+   },
+   {
+    "what": "Solemn comes back face down as a Forest land that is not a creature and has no name. It has no enters trigger, so no search is offered. It enters untapped and could tap for {G}.",
+    "rule": "708.2a, 305.6, 110.5b"
+   },
+   {
+    "what": "The face-down Forest is a land and can be sacrificed to Safekeeper. It is shown to all as it goes to Your graveyard, as Solemn Simulacrum.",
+    "rule": "701.21a, 708.9"
+   },
+   {
+    "what": "That sacrifice triggers nothing: the permanent was no creature and had no death ability when it left. No second draw, no return.",
+    "rule": "603.10a, 700.4"
+   }
+  ]
+ },
+ {
+  "id": "R1-158",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Weaver of Harmony and Eidolon of Blossoms, not summoning sick; 4 Forests and 2 Islands untapped; hand: Favorable Winds, Thirst for Meaning. Your library from the top: Sterling Grove, Solemn Simulacrum, Sol Ring, then Forests. Opp: nothing relevant. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Favorable Winds with 1 Forest and 1 Island; it resolves. Eidolon's trigger goes on the stack.",
+   "You cast Thirst for Meaning with 2 Forests and 1 Island. Before it resolves You activate Weaver of Harmony with {G} from the last Forest and by tapping it: You first try to target Thirst for Meaning, then target Eidolon's trigger. All pass; Weaver's ability resolves.",
+   "All pass, one object at a time, until the stack is empty. For Thirst for Meaning You discard only Sterling Grove."
+  ],
+  "expect": [
+   {
+    "what": "Eidolon of Blossoms is 3/3 thanks to Weaver; Weaver itself stays 2/2.",
+    "rule": "613.4c, 611.3a"
+   },
+   {
+    "what": "Weaver's ability can't target Thirst for Meaning (a spell). It can target the trigger of Eidolon, an enchantment source under Your control.",
+    "rule": "601.2c, 602.2b"
+   },
+   {
+    "what": "The copy is put on the stack above Thirst for Meaning, so the order is: draw 1 from the copy (Sterling Grove), then Thirst, then the original trigger.",
+    "rule": "707.10, 405.5"
+   },
+   {
+    "what": "Thirst draws three cards: Solemn Simulacrum, Sol Ring, Forest. Only then You choose the discard, and one enchantment card alone is enough; a second discard isn't demanded.",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "The original trigger draws one more. You end with 4 cards in hand: Solemn Simulacrum, Sol Ring and two Forests; Sterling Grove and Thirst for Meaning are in the graveyard.",
+    "rule": "608.2c, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R1-159",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Lab Bear (2/2), 6 untapped Forests; hand: Cold-Blooded Crew. Opp: 1 Plains and 1 Mountain untapped; hand: Swords to Plowshares, Lightning Bolt. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Cold-Blooded Crew with the 6 Forests; it resolves. Its enters trigger targets Lab Bear.",
+   "In response Opp casts Swords to Plowshares targeting Cold-Blooded Crew. Both pass; it resolves. Both pass; the trigger resolves.",
+   "You pass priority again; Opp casts Lightning Bolt targeting Lab Bear; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The trigger's target is chosen as it goes on the stack, before Opp can respond; any creature is legal, Lab Bear or the Crew itself.",
+    "rule": "603.3d"
+   },
+   {
+    "what": "Swords to Plowshares resolves first: Cold-Blooded Crew is exiled and You (its controller) gain 4, its power without counters: 44.",
+    "rule": "405.5, 608.2h"
+   },
+   {
+    "what": "The trigger still resolves with its source gone: Lab Bear gets two +1/+1 counters and is 4/4.",
+    "rule": "113.7a, 122.1a"
+   },
+   {
+    "what": "Lightning Bolt's 3 damage does not kill the 4/4 Lab Bear.",
+    "rule": "704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-160",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Lightning Greaves (attached to nothing), 8 untapped Mountains; hand: Utvara Hellkite; no creatures. Opp: 1 untapped Plains; hand: Swords to Plowshares; no creatures. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Utvara Hellkite with the 8 Mountains; it resolves. You equip Lightning Greaves to it ({0}); Opp doesn't respond.",
+   "You attack Opp with Utvara Hellkite. With its trigger on the stack Opp tries to cast Swords to Plowshares on Utvara Hellkite. The trigger resolves. No blocks. Combat damage.",
+   "Main phase 2: You activate equip ({0}) targeting the Dragon token. In response Opp casts Swords to Plowshares targeting the token. All pass until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "With the Greaves Utvara Hellkite may attack the turn it was cast.",
+    "rule": "702.10b, 508.1a"
+   },
+   {
+    "what": "Swords to Plowshares on Utvara Hellkite is refused because of shroud.",
+    "rule": "702.18a, 601.2c"
+   },
+   {
+    "what": "Its own attack triggers it once: one 6/6 red flying Dragon token, untapped and not attacking. Opp takes only 6 and is at 34.",
+    "rule": "508.3a, 110.5b, 510.1b"
+   },
+   {
+    "what": "The token has no shroud while equip is on the stack, so Swords to Plowshares can target it. It's exiled and ceases to exist; You gain 6 (46).",
+    "rule": "405.5, 111.7, 608.2h"
+   },
+   {
+    "what": "Equip then has no legal target and does nothing: Lightning Greaves stay attached to Utvara Hellkite.",
+    "rule": "608.2b"
+   }
+  ]
+ },
+ {
+  "id": "R1-161",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. You: Lightning Greaves (attached to nothing), 2 untapped Forests; hand: Gilded Goose, Seedship Impact. Opp: 2 untapped Forests; hand: Seedship Impact. Cara: Sol Ring. Dani: nothing relevant. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Gilded Goose with 1 Forest; it resolves and its enters trigger resolves. You equip Lightning Greaves to the Goose ({0}); it resolves.",
+   "You pass priority; Opp casts Seedship Impact with 2 Forests targeting Your Food token.",
+   "In response You cast Your Seedship Impact targeting Cara's Sol Ring, paying {G} with the last Forest and {1} by tapping Gilded Goose and sacrificing the Food.",
+   "All pass until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "The Goose's enters trigger creates one Food. With haste from the Greaves the Goose may use its tap abilities this turn.",
+    "rule": "702.10c, 602.5a"
+   },
+   {
+    "what": "The Goose's Food-for-mana ability is a mana ability: it's used while paying for the spell, doesn't use the stack, and nobody can respond to it.",
+    "rule": "605.1a, 605.3a, 605.3b"
+   },
+   {
+    "what": "Your Seedship Impact resolves first: Sol Ring is destroyed, and as its mana value is 1, You (not Cara) get a Lander token.",
+    "rule": "405.5, 202.3, 111.10u"
+   },
+   {
+    "what": "Opp's Seedship Impact has lost its only target and does not resolve: Opp gets no Lander, and Your new Lander is untouched.",
+    "rule": "608.2b"
+   },
+   {
+    "what": "End: You have the Goose, the Greaves and one Lander, and no Food.",
+    "rule": "701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-162",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Anzrag, the Quake-Mole (8/4, not a commander) and Lab Dragon (5/5 flying), not summoning sick. Opp: Lab Bear untapped, 1 untapped Plains; hand: Swords to Plowshares. Turn 3, You active, main phase 1.",
+  "play": [
+   "You attack Opp with Anzrag and Lab Dragon. Opp blocks Anzrag with Lab Bear; Lab Dragon is unblocked.",
+   "Anzrag's trigger goes on the stack. You pass; Opp casts Swords to Plowshares targeting Anzrag. Both pass; it resolves. Both pass; the trigger resolves.",
+   "Combat damage. End the combat phase.",
+   "In the additional combat phase You attack Opp with Lab Dragon. No block. Combat damage. Go on to main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "Anzrag is exiled and You, its controller, gain 8: 48.",
+    "rule": "608.2h, 119.3"
+   },
+   {
+    "what": "The trigger resolves anyway without Anzrag: Lab Dragon untaps, and one additional combat phase is created.",
+    "rule": "113.7a, 500.8"
+   },
+   {
+    "what": "Being untapped does not take Lab Dragon out of combat: it deals 5 (Opp 35). Lab Bear takes no damage and survives.",
+    "rule": "506.4b, 510.1d"
+   },
+   {
+    "what": "The additional combat follows straight after the first one, with no main phase in between, and Lab Dragon can attack again: Opp 30.",
+    "rule": "500.8, 508.1a"
+   },
+   {
+    "what": "There is no third combat phase; the turn goes on to the postcombat main phase.",
+    "rule": "505.1a, 603.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-163",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Beast Whisperer (2/3), 4 untapped Forests; hand: Llanowar Elves, Collective Resistance; library: Forests. Opp: Sol Ring, 1 untapped Mountain; hand: Lightning Bolt. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Llanowar Elves with 1 Forest; Beast Whisperer's trigger goes on the stack. You pass; Opp casts Lightning Bolt targeting Beast Whisperer.",
+   "In response You cast Collective Resistance with two modes: destroy the artifact Sol Ring, and hexproof plus indestructible for Beast Whisperer. You pay with the other 3 Forests.",
+   "All pass, one object at a time, until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "Two modes cost {1}{G} plus {G} once: exactly three mana. Both modes and both targets are chosen while casting.",
+    "rule": "702.120a, 601.2b, 601.2c, 601.2f"
+   },
+   {
+    "what": "Collective Resistance does not trigger Beast Whisperer (it's no creature spell); only Llanowar Elves did, once.",
+    "rule": "603.2, 601.2i"
+   },
+   {
+    "what": "Collective Resistance resolves first: Sol Ring is destroyed and Beast Whisperer has hexproof and indestructible.",
+    "rule": "405.5, 608.2c, 701.8a"
+   },
+   {
+    "what": "Lightning Bolt's target is now illegal, so the Bolt does not resolve; no damage is marked on Beast Whisperer.",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "You draw 1 card while Llanowar Elves is still on the stack; then Llanowar Elves enters.",
+    "rule": "603.3, 405.5"
+   }
+  ]
+ },
+ {
+  "id": "R1-164",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. You: 8 untapped Mountains, Lab Relic, Lab Elf, Lab Bear; hand: Greater Gargadon. Opp: 1 untapped Plains; hand: Swords to Plowshares. Cara and Dani: no creatures. Turn 3, You active, main phase 1.",
+  "play": [
+   "You suspend Greater Gargadon, paying {R} with one Mountain.",
+   "You activate its exile-zone ability by sacrificing Lab Elf. You pass; Opp casts Swords to Plowshares targeting Lab Bear. In response You activate the ability by sacrificing Lab Bear. All pass until the stack is empty.",
+   "You activate the ability eight more times, letting each resolve: sacrificing Lab Relic, then the tapped Mountain, then six of the untapped Mountains. One untapped Mountain is left.",
+   "The last-counter trigger goes on the stack. You try to sacrifice the last Mountain to the ability. Then the trigger resolves and You choose to cast Greater Gargadon; it resolves.",
+   "You attack Cara with Greater Gargadon. No block. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Suspending is not casting and does not use the stack: Greater Gargadon is face up in exile with ten time counters.",
+    "rule": "702.62a, 702.62b"
+   },
+   {
+    "what": "The sacrifice is a cost, so Lab Bear is gone before Swords to Plowshares resolves. That spell has no legal target and You gain no life (40).",
+    "rule": "602.2b, 608.2b"
+   },
+   {
+    "what": "Each activation removes one counter: eight left after Lab Elf and Lab Bear, none after the ten sacrifices. A tapped land may be sacrificed too.",
+    "rule": "701.21a, 608.2c"
+   },
+   {
+    "what": "With no time counter left the card is no longer suspended, so another sacrifice to it is refused and the last Mountain stays.",
+    "rule": "702.62b, 602.2"
+   },
+   {
+    "what": "Removing the last counter by this ability triggers the free cast on the same turn, not only at an upkeep. You may cast it for no mana.",
+    "rule": "702.62a, 608.2g"
+   },
+   {
+    "what": "Greater Gargadon has haste and attacks the same turn: Cara goes from 40 to 31.",
+    "rule": "702.62a, 702.10b, 510.1b"
+   }
+  ]
+ },
+ {
+  "id": "R1-165",
+  "status": "ok",
+  "setup": "Four seats, 40 life each. You: Lab Bear, 4 untapped Forests; hand: Wall of Blossoms, Heroic Intervention; library: Forests. Opp: 1 untapped Mountain; hand: Lightning Bolt. Cara: 1 untapped Plains; hand: Swords to Plowshares. Dani: 1 untapped Mountain; hand: Lightning Bolt. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Wall of Blossoms with 2 Forests. You pass; Opp casts Lightning Bolt targeting Lab Bear.",
+   "In response You cast Heroic Intervention with 2 Forests. All pass, one object at a time: Heroic Intervention, the Bolt and Wall of Blossoms resolve.",
+   "With the Wall's enters trigger on the stack Cara casts Swords to Plowshares targeting Wall of Blossoms. All pass until the stack is empty.",
+   "You pass priority; Dani tries to cast Lightning Bolt targeting Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "Opp's Bolt doesn't resolve: Lab Bear gained hexproof before it. Lab Bear takes no damage.",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "Wall of Blossoms was still a spell when Heroic Intervention resolved, so it enters without hexproof and indestructible.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Cara may therefore target Wall of Blossoms, and it's exiled. Its power is 0, so You gain nothing and stay at 40.",
+    "rule": "608.2h, 119.9"
+   },
+   {
+    "what": "The Wall's trigger still resolves after it's gone: You draw 1 card.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "Dani can't target Lab Bear, which has hexproof until end of turn; the card stays in Dani's hand.",
+    "rule": "702.11b, 601.2c"
+   }
+  ]
  }
 ]

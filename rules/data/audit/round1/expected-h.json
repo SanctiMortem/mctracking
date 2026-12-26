@@ -1,0 +1,399 @@
+[
+ {
+  "id": "R1-193",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 4 seats. You: Yarus on the battlefield, 3 Forests, Ainok Survivalist in hand, one Lab Relic of your own. Opp: Lab Bear (2/2). Cara: Lab Relic. Dani: nothing.",
+  "play": [
+   "You cast Ainok Survivalist face down for {3} with the 3 Forests; it resolves.",
+   "Combat: only the face-down creature attacks, and it attacks Opp. Opp blocks with Lab Bear. Combat damage.",
+   "Yarus's dies trigger resolves. For the trigger that follows, you target Cara's Lab Relic. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The face-down Ainok (2/2, no name) may attack the turn it was cast, because Yarus gives your other creatures haste.",
+    "rule": "702.10b, 708.2a, 702.37c"
+   },
+   {
+    "what": "The face-down Ainok and Lab Bear deal 2 to each other and both die; Opp stays at 40 and you draw no card (no damage to a player).",
+    "rule": "704.5g, 510.1c"
+   },
+   {
+    "what": "Yarus triggers on the face-down creature's death; Ainok comes back under your control face down and is then turned face up in the same resolution, ending as a face-up 2/1 Ainok Survivalist with no +1/+1 counter, since no megamorph cost was paid.",
+    "rule": "603.10a, 708.9, 702.37b"
+   },
+   {
+    "what": "Being turned face up by Yarus triggers Ainok's own ability, put on the stack after Yarus's ability has finished. Any opponent's artifact or enchantment is a legal target, so Cara's Lab Relic is, though Cara was not in the combat; your own Lab Relic is not.",
+    "rule": "603.3, 603.3d, 708.8"
+   },
+   {
+    "what": "Cara's Lab Relic is destroyed; yours stays.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-194",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 3 seats. You: Temur War Shaman (4/5) on the battlefield, 6 Forests, 4 Mountains; Ainok Survivalist and Chandra's Ignition in hand. Opp: Lab Elf (1/1). Cara: Lab Bear (2/2), Lab Relic.",
+  "play": [
+   "You cast Ainok face down for {3} (3 Forests); it resolves.",
+   "You cast Chandra's Ignition (4 Mountains + 1 Forest) targeting the face-down Ainok.",
+   "Holding priority, you turn Ainok face up for its megamorph cost {1}{G} (last 2 Forests).",
+   "Two triggers: Ainok's targets Cara's Lab Relic; War Shaman's targets Opp's Lab Elf. Both resolve (any order); you say yes to the fight.",
+   "Chandra's Ignition resolves."
+  ],
+  "expect": [
+   {
+    "what": "Turning Ainok up doesn't use the stack; it is the same permanent, so Ignition still targets it. It is now 3/2 (2/1 plus one +1/+1 counter).",
+    "rule": "702.37b, 702.37e, 708.8"
+   },
+   {
+    "what": "Turning it up triggers both Ainok's own ability and War Shaman's; both resolve before Ignition. Cara's Lab Relic is destroyed.",
+    "rule": "603.3, 603.3b, 405.3"
+   },
+   {
+    "what": "In the fight Ainok deals 3 to Lab Elf, which dies, and takes 1, surviving with toughness 2.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "Ignition uses Ainok's power on resolution, 3 and not 2: Opp 37 and Cara 37; you stay at 40.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Each other creature is dealt 3, your own too: Cara's Lab Bear dies, War Shaman (toughness 5) survives with 3 damage, Ainok deals nothing to itself.",
+    "rule": "608.2f, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-195",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 4 seats. You: Terror of the Peaks on the battlefield, 4 Plains, 3 Mountains, 3 Swamps (10 lands); Kaalia of the Vast and Mithril Coat in hand. Cara: 2 Swamps, Infernal Grasp in hand. Dani: 2 Swamps, Infernal Grasp in hand.",
+  "play": [
+   "You cast Kaalia (Mountain, Plains, 2 Swamps); she resolves. Terror triggers; you target Dani.",
+   "In response Dani casts Infernal Grasp (2 Swamps) on Kaalia.",
+   "In response you cast Mithril Coat with flash (3 lands). It resolves; its trigger targets Kaalia and resolves. Then Dani's Grasp resolves, then Terror's trigger.",
+   "You pay {3} to equip Mithril Coat to Terror of the Peaks; it resolves.",
+   "You pass priority in the main phase; Cara casts Infernal Grasp on Terror. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Mithril Coat's entering trigger may target only Kaalia: Terror isn't legendary. The Coat isn't a creature, so Terror doesn't trigger for it.",
+    "rule": "603.3d, 115.1, 603.6a"
+   },
+   {
+    "what": "Dani's Grasp on Kaalia costs no extra life (only spells aimed at Terror do). Kaalia is indestructible and survives, yet Dani still loses 2.",
+    "rule": "601.2f, 702.12b, 608.2c"
+   },
+   {
+    "what": "Terror's trigger then deals Kaalia's power, 2, to Dani, who ends at 36.",
+    "rule": "608.2h, 120.3a"
+   },
+   {
+    "what": "Equip can move the Coat to Terror (any creature you control, legendary or not); Kaalia loses indestructible.",
+    "rule": "702.6a, 301.5b"
+   },
+   {
+    "what": "Cara must pay 3 life as part of casting Grasp on Terror (37 as it is cast), then loses 2 as it resolves (35). Terror is not destroyed.",
+    "rule": "601.2f, 601.2h, 118.8, 702.12b"
+   }
+  ]
+ },
+ {
+  "id": "R1-196",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 3 seats. You: Questing Beast and Bloated Contaminator (4/4 each) on the battlefield, 3 Forests, Garruk's Uprising in hand. Opp: Nissa, Who Shakes the World with 5 loyalty, Lab Dragon (5/5), Lab Bear (2/2). Cara: no creatures.",
+  "play": [
+   "You cast Garruk's Uprising (3 Forests); it resolves and its entering trigger resolves.",
+   "Attack: Questing Beast at Opp, Contaminator at Cara.",
+   "Opp first tries to block Questing Beast with Lab Bear (refused), then blocks it with Lab Dragon only.",
+   "You assign Questing Beast's damage: 1 to Lab Dragon, 3 to Opp.",
+   "Questing Beast's trigger targets Nissa. Resolve both triggers (any order); for proliferate choose only Cara."
+  ],
+  "expect": [
+   {
+    "what": "Uprising's entering trigger draws you exactly one card, though you have two creatures with power 4.",
+    "rule": "603.4, 121.1"
+   },
+   {
+    "what": "Lab Bear can't be declared as a blocker for Questing Beast (power 2); Lab Dragon can.",
+    "rule": "509.1b"
+   },
+   {
+    "what": "With trample from Uprising and its own deathtouch, 1 damage to the 5/5 Dragon is enough: 3 may go to Opp, who is at 37.",
+    "rule": "702.19b, 702.2c"
+   },
+   {
+    "what": "Lab Dragon and Questing Beast both die, and Questing Beast's trigger still deals 3 to Nissa (the damage that hit Opp, not 4): Nissa is at 2 loyalty.",
+    "rule": "702.2b, 704.5g, 608.2h, 120.3c"
+   },
+   {
+    "what": "Cara is at 36 with 1 poison from toxic before the proliferate trigger resolves, and 2 poison after it.",
+    "rule": "702.164c, 120.3g, 701.34a"
+   }
+  ]
+ },
+ {
+  "id": "R1-197",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 3 seats. You: 5 Swamps, Patriarch's Bidding in hand; graveyard Lab Dragon, Lab Elf. Opp: Slippery Bogbonder on the battlefield; graveyard Lab Bear, Lab Elf. Cara: 7 Islands, Cyclonic Rift in hand; graveyard Lab Dragon, Wall of Omens.",
+  "play": [
+   "You cast Patriarch's Bidding. As it resolves you choose Dragon, Opp chooses Elf, Cara chooses Bear.",
+   "You pass priority in the main phase; Opp passes; Cara casts Cyclonic Rift for its overload cost (7 Islands). It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The types are asked for as Bidding resolves, in turn order from the active player: you, Opp, Cara.",
+    "rule": "101.4, 608.2d, 608.2e"
+   },
+   {
+    "what": "Each player returns their own creature cards of ANY of the three chosen types, all at once: you Lab Dragon and Lab Elf, Opp Lab Bear and Lab Elf, Cara Lab Dragon.",
+    "rule": "608.2f, 101.4"
+   },
+   {
+    "what": "Wall of Omens (a Wall) stays in Cara's graveyard and Cara draws nothing.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Overloaded Rift costs 7 and has no target, so it also returns Opp's hexproof Slippery Bogbonder.",
+    "rule": "702.96a, 702.96b, 702.11b"
+   },
+   {
+    "what": "Your Dragon and Elf go to your hand; Opp's Bear, Elf and Bogbonder to Opp's hand. Cara's Lab Dragon and every land stay.",
+    "rule": "702.96a, 400.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-198",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 4 seats. You: Tannuk, Memorial Ensign and 4 Forests on the battlefield; Darksteel Citadel and Earth Rumble in hand. Opp: Lab Dragon (5/5). Cara: 1 Plains, Swords to Plowshares in hand.",
+  "play": [
+   "You play Darksteel Citadel; Tannuk's trigger resolves.",
+   "You cast Earth Rumble with the 4 Forests, targeting Darksteel Citadel; it resolves.",
+   "For the follow-up trigger you target Darksteel Citadel and Opp's Lab Dragon; it resolves.",
+   "You pass priority in the main phase; Cara casts Swords to Plowshares on Darksteel Citadel; it resolves.",
+   "The return trigger resolves, then Tannuk's new trigger."
+  ],
+  "expect": [
+   {
+    "what": "Playing the Citadel deals 1 to each opponent: Opp, Cara and Dani at 39. No card is drawn (first resolution this turn).",
+    "rule": "603.6a"
+   },
+   {
+    "what": "After earthbend the Citadel is a 2/2 artifact land creature with haste that keeps indestructible. The fight's targets are chosen only then, so the Citadel, now a creature, can be the one that fights.",
+    "rule": "701.66a, 603.12, 205.1b"
+   },
+   {
+    "what": "Lab Dragon is dealt 2 and lives; the Citadel is dealt 5 and survives because it is indestructible.",
+    "rule": "701.14a, 702.12b"
+   },
+   {
+    "what": "Swords exiles the Citadel and you gain 2 (its power as it last was, counters included): 42.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The exiled Citadel returns tapped under your control as a plain artifact land: no counters, not a creature.",
+    "rule": "701.66a, 603.7, 400.7, 122.2"
+   },
+   {
+    "what": "Its return is a second landfall: Opp, Cara and Dani go to 38 and, this being the second resolution this turn, you draw a card.",
+    "rule": "305.4, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R1-199",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 3 seats. You: 4 Plains, Wall of Omens in hand (your only card). Opp: 2 Islands, Lab Relic, Cyclonic Rift in hand. Cara: 7 Islands, a Wall of Omens on the battlefield, Cyclonic Rift in hand.",
+  "play": [
+   "You cast Wall of Omens (2 Plains); it resolves and its draw trigger goes on the stack.",
+   "In response Opp casts Cyclonic Rift for {1}{U} targeting your Wall; it resolves. Then the draw trigger resolves.",
+   "You cast Wall of Omens again (last 2 Plains); it resolves and its trigger resolves.",
+   "You pass priority in the main phase; Cara casts Cyclonic Rift overloaded (7 Islands); it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Wall returns to your hand but its draw trigger still resolves: you draw a card.",
+    "rule": "113.7a"
+   },
+   {
+    "what": "Recast, the Wall is a new object and triggers again: a second card (hand is then 2 cards).",
+    "rule": "400.7, 603.6a"
+   },
+   {
+    "what": "Cara's Rift returns your Wall to your hand (3 cards) and Opp's Lab Relic to Opp's hand, with no target asked for.",
+    "rule": "702.96a, 702.96b, 400.3"
+   },
+   {
+    "what": "Cara's own Wall of Omens stays, all lands stay, and nobody draws for a Wall leaving.",
+    "rule": "702.96a, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R1-200",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 4 seats. You: Silent Arbiter and Aerid Konstrari (5/4 flying, not your commander here, not summoning sick) on the battlefield, 3 Mountains, 3 Forests. Opp: two Lab Dragons (5/5 flying). Cara and Dani: nothing.",
+  "play": [
+   "You pay {6} for Aerid's ability with the 6 lands; it resolves.",
+   "Declare attackers: first try Aerid at Opp together with Silent Arbiter at Cara (refused). Then attack with Aerid alone at Opp.",
+   "Opp first tries to block with both Lab Dragons (refused), then blocks with one.",
+   "Combat damage; Aerid's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Heartwood token is made before the count, so X is 2 (Silent Arbiter and the Heartwood): Aerid is 7/4 until end of turn.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "Two attackers are refused even at different opponents; one attacker is the limit for the whole combat.",
+    "rule": "508.1c, 802.2"
+   },
+   {
+    "what": "Two blockers are refused; only one creature can block.",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Aerid deals 7 to the blocking Lab Dragon and takes 5: both die. The other Lab Dragon is unharmed and Opp stays at 40.",
+    "rule": "510.1c, 510.2, 704.5g"
+   },
+   {
+    "what": "Aerid's death makes another Heartwood: you end with two Heartwood tokens, each a red and green artifact that taps for {R} or {G}.",
+    "rule": "603.10a, 111.10x"
+   }
+  ]
+ },
+ {
+  "id": "R1-201",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 4 seats. You: 7 Islands; Volatile Stormdrake and Brazen Borrower in hand. Opp: Reidane, God of the Worthy (front face) as the only creature. Cara: 5 Plains, Settle the Wreckage in hand. Dani: nothing.",
+  "play": [
+   "You cast Volatile Stormdrake (2 Islands); it resolves. Its trigger targets Reidane and resolves; you pay the energy asked for.",
+   "You cast Petty Theft (2 Islands) targeting Volatile Stormdrake, now Opp's; it resolves.",
+   "You cast Brazen Borrower from exile (3 Islands); it resolves.",
+   "You pass priority in the main phase; Cara tries to cast Settle the Wreckage targeting you with 5 Plains."
+  ],
+  "expect": [
+   {
+    "what": "The exchange gives you Reidane and gives Opp the Stormdrake.",
+    "rule": "701.12b"
+   },
+   {
+    "what": "You (not Opp) get 4 energy and may pay 3, Reidane's mana value, to keep her; you are left with 1 energy.",
+    "rule": "118.12a, 107.14, 712.6c"
+   },
+   {
+    "what": "Petty Theft may target the Stormdrake although it has hexproof from abilities (this is a spell). The Stormdrake goes to your hand, since you own it, not to Opp's.",
+    "rule": "702.11d, 400.3"
+   },
+   {
+    "what": "You keep Reidane after the Stormdrake has left; Opp has no creature.",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Petty Theft's card goes to exile, and you may cast it from there as Brazen Borrower for {1}{U}{U}.",
+    "rule": "716.3d"
+   },
+   {
+    "what": "Under your control Reidane taxes your opponents: Settle the Wreckage (mana value 4) costs Cara {4}{W}{W}, so with 5 Plains it can't be cast.",
+    "rule": "601.2f, 109.5, 118.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-202",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 4 seats. You: Branching Evolution, Lab Bear (2/2), 3 Forests, Archdruid's Charm in hand. Opp: Lab Elf (1/1), 3 Forests, Archdruid's Charm in hand. Cara: Wall of Omens (0/4). Dani: nothing.",
+  "play": [
+   "You cast Archdruid's Charm, counter mode, targeting your Lab Bear and Cara's Wall of Omens; it resolves.",
+   "You pass priority in the main phase; Opp casts Archdruid's Charm, counter mode, targeting Opp's Lab Elf and your Lab Bear; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The mode takes two targets: a creature you control and one you don't, which may belong to any opponent.",
+    "rule": "700.2a, 601.2c"
+   },
+   {
+    "what": "Branching Evolution doubles your one counter: Lab Bear gets two +1/+1 counters and is 4/4.",
+    "rule": "614.1a, 122.1a"
+   },
+   {
+    "what": "The Bear's damage uses its power after the counters, 4: Wall of Omens (toughness 4) dies. Without the doubling it would be 3 and the Wall would live.",
+    "rule": "608.2c, 608.2h, 704.5g"
+   },
+   {
+    "what": "Opp's Lab Elf gets only one counter (your Branching Evolution covers only creatures you control) and is 2/2.",
+    "rule": "614.1a, 109.5"
+   },
+   {
+    "what": "The Elf deals 2 to your 4/4 Bear, which survives; the Bear deals nothing back.",
+    "rule": "120.3e, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-203",
+  "status": "ok",
+  "setup": "Cara's turn 3, main phase 1, everyone at 40, 3 seats. You: Gix, Yawgmoth Praetor (untapped). Opp: 2 Mountains, Abrade in hand. Cara: Lab Bear (2/2) and Lab Elf (1/1), not summoning sick.",
+  "play": [
+   "Cara attacks: Lab Bear at Opp, Lab Elf at you. Nobody blocks. Combat damage.",
+   "Gix's trigger goes on the stack. Cara passes, you pass, Opp casts Abrade (3 damage mode) on Gix; it resolves.",
+   "Gix's trigger resolves; Cara chooses to pay 1 life."
+  ],
+  "expect": [
+   {
+    "what": "Opp is at 38 and you are at 39.",
+    "rule": "120.3a"
+   },
+   {
+    "what": "Gix triggers exactly once, for Lab Bear's damage to Opp; not for the Elf's damage to you, since you aren't your own opponent.",
+    "rule": "603.2c, 109.5"
+   },
+   {
+    "what": "Abrade deals 3 to Gix (3/3), who dies, but the trigger already on the stack still resolves.",
+    "rule": "704.5g, 113.7a"
+   },
+   {
+    "what": "The choice to pay is Cara's, the creature's controller, not yours, although you control the trigger.",
+    "rule": "608.2d, 118.12"
+   },
+   {
+    "what": "Cara pays 1 (39) and Cara draws a card; you neither pay nor draw.",
+    "rule": "119.4, 121.1"
+   }
+  ]
+ },
+ {
+  "id": "R1-204",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, everyone at 40. 4 seats. You: Giant Space Amoeba (3/3) on the battlefield, 1 Forest, Elvish Mystic in hand. Opp: Lab Dragon. Cara: Sam Kirk, Xenoanthropologist (3/3). Dani: nothing.",
+  "play": [
+   "You attack Cara with Giant Space Amoeba. Its trigger targets Sam Kirk and resolves.",
+   "Cara does not block. Combat damage.",
+   "Main phase 2: you cast Elvish Mystic with the Forest. Sam Kirk's trigger resolves, then the Mystic."
+  ],
+  "expect": [
+   {
+    "what": "Only Cara's creature is a legal target; Opp's Lab Dragon is not, because the defending player is the one the Amoeba attacks.",
+    "rule": "802.2a, 603.3d"
+   },
+   {
+    "what": "Sam Kirk is 0/3 until end of turn.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "You get a token copy of the Amoeba, 3/3 with flying, untapped and not attacking; Sam Kirk makes no Clue for it, since it wasn't cast.",
+    "rule": "707.2, 110.5b, 601.2i"
+   },
+   {
+    "what": "Sam Kirk can't block the flying Amoeba; Cara takes 3 and is at 37 (the token deals nothing).",
+    "rule": "509.1b, 510.1b"
+   },
+   {
+    "what": "Casting Elvish Mystic gives Cara exactly one Clue, created before the Mystic enters.",
+    "rule": "601.2i, 603.3, 111.10f"
+   }
+  ]
+ }
+]

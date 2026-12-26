@@ -282,7 +282,7 @@ export class Stage extends Scene {
     return this.replies();
   }
   /** The table now, without the libraries. */
-  show(title = 'board') { this.say_(`--- ${title}`); for (const l of this.dump().split('\n')) if (!/^\s+library:/.test(l) && !/^(notes|errors):/.test(l) && !/^\s+- /.test(l)) this.say_(`  ${l}`); const pool = this.snap?.pool; if (pool && Object.values(pool).some((p) => Object.values(p ?? {}).some(Boolean))) this.say_(`  floating mana: ${JSON.stringify(pool)}`); return this; }
+  show(title = 'board') { this.say_(`--- ${title}`); for (const l of this.dump().split('\n')) if (!/^\s+library:/.test(l) && !/^(notes|errors):/.test(l) && !/^\s+- /.test(l)) this.say_(`  ${l}`); const pool = this.snap?.pool; if (pool && Object.values(pool).some((p) => Object.values(p ?? {}).some(Boolean))) this.say_(`  floating mana: ${JSON.stringify(pool)}`); const tied = Object.entries(this.snap?.tied ?? {}).filter(([, l]) => l.length); if (tied.length) this.say_(`  floating mana with conditions: ${tied.map(([k, l]) => `${this.t.players[Number(k)].name} ${l.map((x) => JSON.stringify(x.mana)).join(' ')}`).join('; ')}`); return this; }
 }
 export interface CastHow { x?: number; kicked?: number; alt?: string; altCost?: string; half?: 0 | 1 | 'fuse'; face?: number; faceDown?: 'morph' | 'megamorph' | 'disguise'; free?: boolean }
 

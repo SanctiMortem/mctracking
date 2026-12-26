@@ -558,7 +558,7 @@
   "expect": [
    {
     "what": "The card offers a spell face for seven mana and a land face; as a spell it makes two 4/4 flying Angel Warriors, and Bahamut and Tuvasa become indestructible while the Angels do not",
-    "rule": "712.8, 611.2c, 702.12b"
+    "rule": "712.8b, 611.2c, 702.12b"
    },
    {
     "what": "The Hellkite deals 5 in each damage step, 10 in all, on the 9/9 Bahamut, which is not destroyed; Bahamut's 9 destroys the Hellkite; Opp stays at 40",
@@ -597,7 +597,7 @@
   "expect": [
    {
     "what": "The land drop is refused while Aggressive Mining is out",
-    "rule": "305.2b, 601.3"
+    "rule": "101.2, 305.1"
    },
    {
     "what": "Casting the Veil triggers Toph first: the Mountain is a 1/1 land creature with haste; then the Precursor is 4/4",
@@ -618,6 +618,314 @@
    {
     "what": "The second activation this turn is refused; the Precursor deals 4: Opp 40 to 36",
     "rule": "602.5b, 510.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-129",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, three seats. You: Bumi, Unleashed, Lab Bear, two Mountains, two Forests; hand Toph, Greatest Earthbender. Opp and Cara: no creatures. All at 40.",
+  "play": [
+   "Cast Toph with all four lands; her trigger targets one of the (tapped) Mountains; resolve it.",
+   "Attack Opp with Bumi only; no block; deal damage; resolve Bumi's trigger.",
+   "In the extra combat phase, try to declare Lab Bear as an attacker, then attack Cara with the animated Mountain only; no block; deal damage."
+  ],
+  "expect": [
+   {
+    "what": "Four mana was spent on Toph, so the Mountain becomes a 0/0 land creature with four +1/+1 counters (4/4), haste, and double strike from Toph; it stays tapped and can't attack in the first combat",
+    "rule": "701.66a, 613.4b, 613.4c, 508.1a"
+   },
+   {
+    "what": "Bumi deals 5: Opp 40 to 35",
+    "rule": "510.1a"
+   },
+   {
+    "what": "Bumi's trigger untaps your lands, all four, the animated Mountain included; creatures that aren't lands stay as they are (Bumi stays tapped)",
+    "rule": "603.2, 701.26b"
+   },
+   {
+    "what": "A second combat phase follows straight after this one, before the second main phase; Lab Bear, though untapped, is refused as an attacker",
+    "rule": "500.8, 508.1c"
+   },
+   {
+    "what": "The Mountain attacks and deals 4 in each of two damage steps to Cara: 40 to 32",
+    "rule": "702.4b, 702.10b"
+   },
+   {
+    "what": "Bumi didn't deal damage in the second combat, so there is no third one",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-130",
+  "status": "ok",
+  "setup": "Your turn 3, starting in your upkeep, three seats. You: Generous Plunderer, Zookeeper Mechan, Overlord of the Balemurk (5/5 creature, no time counters), six Mountains; hand empty; graveyard empty; library from the top: Forest, Soul of Windgrace, Vaultborn Tyrant, Forest, Forest. Opp: Lab Relic, no creatures. Cara: two Lab Relics, no creatures. All at 40.",
+  "play": [
+   "Upkeep: Plunderer trigger, yes; the follow-up trigger targets Opp.",
+   "Draw (Forest); don't play it. Main phase 1: with six Mountains and the Mechan's own {R}, activate the Mechan's +4/+0 ability on Generous Plunderer; resolve it.",
+   "Attack: Plunderer attacks Opp, Overlord attacks Cara.",
+   "Resolve Plunderer's trigger, then Overlord's; return Vaultborn Tyrant.",
+   "No blocks; deal damage."
+  ],
+  "expect": [
+   {
+    "what": "Making your own Treasure is optional; only once it is made does a second trigger go on the stack and ask for a target opponent; Opp gets a tapped Treasure, Cara nothing",
+    "rule": "603.12, 608.2d"
+   },
+   {
+    "what": "The Mechan can tap for mana to pay for its own ability; Plunderer becomes 6/2 until end of turn",
+    "rule": "605.3a, 602.5d, 613.4c"
+   },
+   {
+    "what": "Plunderer's attack trigger deals 2 to Opp: Opp's Lab Relic and the tapped Treasure. Cara's two and your own artifacts aren't counted",
+    "rule": "508.5, 608.2h"
+   },
+   {
+    "what": "Overlord's trigger mills four, then offers a non-Avatar creature card (or planeswalker) from the graveyard: Vaultborn Tyrant may go to hand; Soul of Windgrace, an Avatar, isn't offered",
+    "rule": "701.17a, 608.2c, 608.2d"
+   },
+   {
+    "what": "Combat damage: Opp 38 to 32 (6 from Plunderer), Cara 40 to 35",
+    "rule": "510.1a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-131",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Captain Howler, Sea Scourge, Smuggler's Copter, Lab Elf, Lab Bear, one Island; hand only Wonder; library top is a Forest. Opp: Lab Bear, untapped. Both at 40.",
+  "play": [
+   "Crew Smuggler's Copter by tapping Lab Elf.",
+   "Attack Opp with Captain Howler, Lab Bear and Smuggler's Copter.",
+   "Resolve Copter's trigger: yes, draw, then discard Wonder.",
+   "Howler's trigger targets your Lab Bear; resolve it.",
+   "Opp tries to block your Lab Bear with Opp's Lab Bear; then no block. Deal damage; resolve the draw."
+  ],
+  "expect": [
+   {
+    "what": "Wonder is discarded during the declare attackers step; from then on all your creatures have flying, with an Island in play",
+    "rule": "604.2, 113.6, 613.1f"
+   },
+   {
+    "what": "The flying is there before blocks, so Opp's Lab Bear can't block any of the three attackers",
+    "rule": "702.9b, 509.1b"
+   },
+   {
+    "what": "Discarding one card triggers Howler once: Lab Bear gets +2/+0 and is 4/2",
+    "rule": "603.2, 611.2a"
+   },
+   {
+    "what": "Opp takes 5 + 4 + 3 = 12: 40 to 28",
+    "rule": "510.2"
+   },
+   {
+    "what": "You draw one card because Lab Bear dealt combat damage; Howler's and Copter's own damage draws nothing",
+    "rule": "603.7, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R1-132",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, three seats. You: Kitt Kanto, Mayhem Diva, Drumbellower, Birds of Paradise; no other creatures. Opp: Lab Bear. Cara: no creatures. All at 40.",
+  "play": [
+   "Your beginning of combat: Kitt trigger, yes, tap Drumbellower and Birds of Paradise; target Kitt Kanto. Attack Opp with Kitt Kanto; no block. Pass the turn.",
+   "Opp's untap step, upkeep, draw. Opp's beginning of combat: Kitt trigger, yes, tap Drumbellower and Birds of Paradise; target Opp's Lab Bear.",
+   "Opp tries to attack You with Lab Bear, then to attack nobody, then attacks Cara. Cara has no block. Pass the turn.",
+   "Cara's untap step."
+  ],
+  "expect": [
+   {
+    "what": "On your turn the target must be a creature You control, as You are the player whose turn it is: Kitt Kanto is 5/5 with trample and Opp goes 40 to 35",
+    "rule": "603.12, 613.4c, 510.1a"
+   },
+   {
+    "what": "In Opp's untap step Kitt Kanto, Drumbellower and Birds of Paradise all untap, with no choice, along with Opp's own permanents",
+    "rule": "502.3"
+   },
+   {
+    "what": "So You can pay for Kitt's trigger again on Opp's turn; its target is a creature Opp controls",
+    "rule": "500.6, 603.12"
+   },
+   {
+    "what": "Lab Bear is 4/4 with trample and goaded: attacking You is refused while Cara can be attacked, and so is staying home",
+    "rule": "701.15a, 701.15b, 508.1d"
+   },
+   {
+    "what": "Cara goes 40 to 36; You stay at 40",
+    "rule": "510.1a, 508.1b"
+   },
+   {
+    "what": "In Cara's untap step the two tapped creatures of yours untap once more",
+    "rule": "502.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-133",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Kaalia of the Vast, Thought Vessel (untapped), exactly seven Mountains; hand Angel of Despair and Blast-Furnace Hellkite. Opp: Lab Dragon, untapped, no other permanents. Both at 40.",
+  "play": [
+   "Attack Opp with Kaalia of the Vast.",
+   "Kaalia's trigger: yes, put Angel of Despair onto the battlefield.",
+   "Angel of Despair's trigger targets Opp's Lab Dragon; resolve it.",
+   "Still in the declare attackers step, cast Blast-Furnace Hellkite with artifact offering, sacrificing Thought Vessel and tapping the seven Mountains; it resolves.",
+   "No blocks; deal damage in both steps."
+  ],
+  "expect": [
+   {
+    "what": "Kaalia's trigger offers either the Angel or the Dragon card from hand; Angel of Despair enters tapped and attacking Opp, without attack triggers",
+    "rule": "608.2d, 508.4"
+   },
+   {
+    "what": "Angel of Despair's own enter trigger still works and destroys Lab Dragon before blocks",
+    "rule": "603.6a, 701.8a"
+   },
+   {
+    "what": "Offering lets the Hellkite be cast during combat, for {5}{R}{R}: Thought Vessel's {2} comes off the generic part only. The seven Mountains pay for it",
+    "rule": "702.48a, 118.7a, 601.2f"
+   },
+   {
+    "what": "The Hellkite enters not attacking, but Kaalia and Angel of Despair get double strike",
+    "rule": "508.4, 604.2, 702.4b"
+   },
+   {
+    "what": "Opp takes 7 in each damage step (2 + 5): 40 to 26",
+    "rule": "510.4, 702.4b"
+   }
+  ]
+ },
+ {
+  "id": "R1-134",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, three seats. You: Vaultborn Tyrant, two Mountains, four Forests; hand Kogla and Yidaro. Opp: Angel of Despair (5/5), Lab Dragon (5/5). All at 40.",
+  "play": [
+   "Cast Kogla and Yidaro with all six lands. When it enters choose trample and haste; resolve that trigger and Vaultborn Tyrant's.",
+   "Attack Opp with Vaultborn Tyrant and Kogla and Yidaro.",
+   "Opp blocks Vaultborn Tyrant with both Angel of Despair and Lab Dragon; Kogla and Yidaro isn't blocked.",
+   "Deal damage: Vaultborn Tyrant assigns 5 to Angel of Despair and 1 to Lab Dragon.",
+   "Resolve the Tyrant's death trigger and what follows."
+  ],
+  "expect": [
+   {
+    "what": "Kogla and Yidaro (power 7) entering gives You 3 life and a card: 40 to 43. Its own trigger asks for one of two modes",
+    "rule": "603.6a, 603.3c"
+   },
+   {
+    "what": "With haste it attacks at once and deals 7: Opp 40 to 33",
+    "rule": "702.10b, 510.1a"
+   },
+   {
+    "what": "The Tyrant has no damage to send to Opp (both blockers would need lethal damage first); Angel of Despair dies, Lab Dragon lives with 1 damage",
+    "rule": "702.19b, 704.5g"
+   },
+   {
+    "what": "The Tyrant takes 10 and dies; as it was a card, You get a token copy that is also an artifact, 6/6 with trample, untapped and not attacking",
+    "rule": "707.2, 707.9b, 603.10a, 110.5b"
+   },
+   {
+    "what": "The token sees itself enter: 3 more life and a card, 43 to 46, two cards drawn in all",
+    "rule": "603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R1-135",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Winding Constrictor, Daring Fiendbonder, Skullbriar, the Walking Grave (1/1, no counters), two Swamps; hand empty. Opp: Lab Bear. Both at 40.",
+  "play": [
+   "Try to attack with Skullbriar alone; then attack Opp with Skullbriar and Daring Fiendbonder. Winding Constrictor stays home.",
+   "Opp blocks Daring Fiendbonder with Lab Bear. Deal damage; resolve Skullbriar's trigger.",
+   "Main phase 2: activate Daring Fiendbonder from the graveyard with the two Swamps, targeting Skullbriar; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Leaving Daring Fiendbonder home while it can attack is refused; Winding Constrictor may stay home",
+    "rule": "508.1d"
+   },
+   {
+    "what": "Daring Fiendbonder and Lab Bear kill each other; Skullbriar deals 1: Opp 40 to 39",
+    "rule": "510.2, 704.5g"
+   },
+   {
+    "what": "Skullbriar's trigger puts two +1/+1 counters instead of one: 3/3",
+    "rule": "614.1a, 122.6"
+   },
+   {
+    "what": "The graveyard ability works only in a main phase of yours with an empty stack; exiling the card is part of the cost, so it is gone from the graveyard at once",
+    "rule": "602.5d, 602.2b"
+   },
+   {
+    "what": "Skullbriar gets two indestructible counters, not one, and has indestructible with no time limit",
+    "rule": "614.1a, 122.1b, 702.12c"
+   }
+  ]
+ },
+ {
+  "id": "R1-136",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Hunted Bonebrute (face up, there since before), Thought Vessel, two Swamps; hand Hunted Horror and eight Forests. Opp: no creatures. Both at 40.",
+  "play": [
+   "Cast Hunted Horror with the two Swamps; its trigger targets Opp.",
+   "Attack Opp with Hunted Bonebrute only.",
+   "Opp blocks Hunted Bonebrute with both Centaurs. Assign 3 to each; deal damage; resolve Bonebrute's trigger.",
+   "Play no land; end the turn with eight cards in hand."
+  ],
+  "expect": [
+   {
+    "what": "Opp, not You, gets two 3/3 green Centaurs with protection from black",
+    "rule": "111.2, 603.3d"
+   },
+   {
+    "what": "One Centaur alone couldn't block the menacing Bonebrute; two may, though they arrived this turn. Protection stops nothing about blocking",
+    "rule": "702.111b, 702.16f, 509.1a"
+   },
+   {
+    "what": "All damage from the black Bonebrute to the Centaurs is prevented: both live, undamaged",
+    "rule": "702.16e"
+   },
+   {
+    "what": "Bonebrute takes 6 and dies; its trigger makes Opp lose 3: 40 to 37",
+    "rule": "704.5g, 603.6c, 119.3"
+   },
+   {
+    "what": "In the cleanup step You aren't asked to discard, although You hold eight cards",
+    "rule": "402.2, 514.1"
+   }
+  ]
+ },
+ {
+  "id": "R1-137",
+  "status": "ok",
+  "setup": "Your turn 3, main phase 1, two seats. You: Six, Soul of Windgrace, two Swamps; hand and graveyard empty; library from the top: Forest, Mountain, Thought Vessel, then Forests. Opp: no creatures; graveyard: one Island. Both at 40.",
+  "play": [
+   "Attack Opp with Six and Soul of Windgrace; put the triggers on the stack so that Six's resolves first.",
+   "Six's trigger: mill three; put the Forest into hand.",
+   "Soul of Windgrace's trigger: yes, put Opp's Island onto the battlefield.",
+   "No blocks; deal damage.",
+   "Main phase 2: cast Thought Vessel from the graveyard with the two Swamps, discarding the Forest."
+  ],
+  "expect": [
+   {
+    "what": "The order of the two attack triggers is yours to choose",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Forest, Mountain and Thought Vessel are milled; only one land card among them may go to hand, and it is optional",
+    "rule": "701.17a, 608.2d"
+   },
+   {
+    "what": "Soul of Windgrace may take a land from any graveyard: the Mountain or Opp's Island. The Island enters tapped under your control and doesn't use up your land play",
+    "rule": "305.4, 404.2, 608.2d"
+   },
+   {
+    "what": "Opp takes 2 + 5: 40 to 33",
+    "rule": "510.2"
+   },
+   {
+    "what": "During your turn Thought Vessel in the graveyard can be cast for {2} plus discarding a land card; the Forest goes to the graveyard as the cost is paid, and the Vessel enters the battlefield",
+    "rule": "702.81a, 118.8, 601.2f"
    }
   ]
  }

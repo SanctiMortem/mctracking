@@ -1,5 +1,7 @@
 import { Stage, play } from '../stage';
 import { altCosts } from '../../../engine/altCosts';
+import { parseCost } from '../../../engine/mana';
+import { autoPayment } from '../../../engine/manaSources';
 
 /** One 'advance' with only what it asks answered: nothing on the stack is resolved. */
 const step = (s: Stage, until: string) => { s.act({ kind: 'advance', seat: s.t.activeSeat, until: until as never }, `goes to ${until}`); s.replies(); return s; };
@@ -40,7 +42,6 @@ play({
     s.put('Craterhoof Behemoth', 0, {}, { pay: [...Array(7).fill('Forest'), 'Necklace of Girion'] }); s.show('both triggers on the stack');
     s.resolveTop(); s.show("after the Elder's trigger");
     s.settle(); s.show('everything resolved');
-    s.note(`land plays this turn (table): ${JSON.stringify((s.snap as never as { landsPlayed?: unknown })?.landsPlayed ?? null)}`);
     s.attack(['Craterhoof Behemoth', 'Silverback Elder', 'Lab Bear']); s.show('after combat');
   },
   'R1-030': () => {
@@ -204,8 +205,11 @@ play({
     const s = new Stage('R1-042', [{ battlefield: ['Ilharg, the Raze-Boar', 'The World Tree', ...Array(5).fill('Forest')], hand: ['Beast Whisperer', 'Otawara, Soaring City'] }, { battlefield: ['Keeper of Fables'] }]);
     s.will(/Ilharg.*creature card/i, ['Beast Whisperer']); s.will(/block with which/i, ['Keeper of Fables'], 1); s.will(/blocks which attacker/i, /Ilharg/, 1);
     s.will(/target for Otawara/i, ['Keeper of Fables']);
-    s.attack(['Ilharg, the Raze-Boar']); one(s); s.reply(); s.reply(); s.show('blocked, declare blockers step');
-    s.use('Otawara, Soaring City', 1, 0, { zone: 'hand', pay: ['Forest:U', 'Forest', 'Forest'], hold: true }); s.reply(); s.show('channel on the stack');
+    s.attack(['Ilharg, the Raze-Boar']); one(s); s.block([['Keeper of Fables', 'Ilharg, the Raze-Boar']]); s.show('blocked, declare blockers step');
+    const ot = s.find('Otawara, Soaring City', 0, 'hand');
+    const got = autoPayment({ table: s.t, overlay: s.snap!.overlay }, s.behaviourOf, 0, parseCost('{2}{U}'), { pool: s.snap!.pool?.['0'], tied: s.snap!.tied?.['0'] });
+    s.note(`the pay sheet proposes for {2}{U}: ${got ? got.map((g) => `${s.name(g.iid)} #${g.index} ${(g as { color?: string }).color ?? ''}`).join(', ') : 'nothing'}`);
+    s.act({ kind: 'activate', seat: 0, iid: ot, index: 1, pay: { sources: (got ?? []) as never } }, 'activates Otawara channel from hand'); s.reply(); s.show('channel on the stack');
     one(s); s.show('channel resolved');
     if (/damage/i.test(s.question?.text ?? '')) { s.reply(); } else step(s, 'combat_damage');
     s.show('combat damage'); s.to('end'); s.show('end step'); s.settle(); s.show('end step resolved'); hand(s); hand(s, 1);
@@ -229,11 +233,13 @@ play({
     for (let i = 0; i < 3 && s.snap?.stack.items.length; i++) { one(s); s.show(`after trigger ${i + 1}`); }
     hand(s); s.note(`Opp exile: ${s.t.players[1].zones.exile.map((i) => s.name(i)).join(', ')}`);
     s.note('Opp tries to block Voja with Lab Dragon alone');
-    s.block([['Lab Dragon', 'Voja, Jaws of the Conclave']]); s.show('after the single block attempt');
+    s.will(/divide Pyreheart/i, (q) => (q.kind === 'divide' ? q.parts.map((p) => (/Lab Bear/.test(p.label) ? 2 : 0)) : 0) as never);
+    s.reply(['Lab Dragon']); if (/which attacker/i.test(s.question?.text ?? '')) s.reply(/Voja/);
+    s.show('after the single block attempt');
     s.note('Opp blocks Pyreheart Wolf with both');
-    s.block([['Lab Bear', 'Pyreheart Wolf'], ['Lab Dragon', 'Pyreheart Wolf']]); s.show('double block');
-    s.will(/damage/i, (q) => (q.kind === 'divide' ? q.parts.map((p) => (/Lab Bear/.test(p.label) ? 2 : 0)) : 0) as never, 0, true);
-    step(s, 'combat_damage'); s.settle(); s.show('damage');
+    s.reply(['Lab Bear', 'Lab Dragon']);
+    for (let i = 0; i < 2 && /which attacker/i.test(s.question?.text ?? ''); i++) s.reply(/Pyreheart/);
+    s.show('double block'); s.replies(); if (s.t.step === 'declare_blockers') step(s, 'combat_damage'); s.settle(); s.show('damage');
     s.to('main2'); s.show('main 2');
     s.put('Beast Whisperer', 0, {}, { pay: ['Forest', 'Forest', 'Forest'] }); s.settle(); s.show('Whisperer cast'); hand(s);
   },
@@ -264,12 +270,16 @@ play({
     s.will(/block with which/i, [], 1, true);
     offered(s, 'Ragavan, Nimble Pilferer');
     s.put('Ragavan, Nimble Pilferer', 0, { alt: 'dash' }, { pay: ['Mountain', 'Mountain'] }); s.settle(); s.show('dashed'); chars(s, s.find('Ragavan, Nimble Pilferer', 0, 'battlefield'));
-    s.attack(['Ragavan, Nimble Pilferer']); step(s, 'combat_damage'); s.show("damage, Ragavan's trigger"); one(s); s.show('trigger resolved');
+    s.attack(['Ragavan, Nimble Pilferer']); step(s, 'combat_damage'); s.show("damage, Ragavan's trigger");
+    s.act({ kind: 'hold', seat: 0 }, 'holds priority (stop after this resolves)');
+    one(s); s.show('trigger resolved');
     const f = s.t.players[1].zones.exile.find((i) => s.name(i) === 'Reckless Fireweaver');
     if (!f) { s.note('Fireweaver is not in exile'); return; }
-    s.note(`trying to cast it during combat (step ${s.t.step})`);
+    s.note(`trying to cast it now (step ${s.t.step})`);
+    const early = s.t.step !== 'main2' && s.t.step !== 'main1';
     s.put(f, 0, {}, { pay: ['Mountain', 'Treasure:R'] }); s.show('after the attempt');
-    if (s.zoneOf(f) === 'exile') { s.to('main2'); s.put(f, 0, {}, { pay: ['Mountain', 'Treasure:R'] }); s.settle(); s.show('cast in main phase 2'); s.note(`Fireweaver controller ${s.t.cards[f].controller}, owner ${s.t.cards[f].owner}`); }
+    if (early && !s.snap?.stack.items.length) { s.to('main2'); s.put(f, 0, {}, { pay: ['Mountain', 'Treasure:R'] }); }
+    s.settle(); s.show('cast'); s.note(`Fireweaver controller ${s.t.cards[f].controller}, owner ${s.t.cards[f].owner}`);
     s.to('end'); s.show('end step'); s.settle(); s.show('end step resolved'); hand(s);
   },
   'R1-048': () => {
@@ -284,7 +294,7 @@ play({
   },
   'R1-049': () => {
     const s = new Stage('R1-049', [{ battlefield: ['Arcades, the Strategist', 'Meekstone', 'Lab Dragon', 'Island', ...Array(4).fill('Forest')], hand: ['Mnemonic Wall'], graveyard: ['Swords to Plowshares'] }, {}]);
-    s.will(/order your triggers/i, ['Arcades', 'Mnemonic Wall']); s.will(/Mnemonic Wall.*(\?|return)/i, true); s.will(/target for Mnemonic/i, ['Swords to Plowshares']);
+    s.will(/order your triggers/i, ['draw 1 card', 'return target']); s.will(/Mnemonic Wall.*(\?|return)/i, true); s.will(/target for Mnemonic/i, ['Swords to Plowshares']);
     s.put('Mnemonic Wall', 0, {}, { pay: ['Island', ...Array(4).fill('Forest')] }); s.settle(); s.show('Wall in'); hand(s);
     s.attack(['Lab Dragon']); s.to('main2'); s.show('turn 3 after combat');
     s.to('next_turn'); s.show("Opp's turn 4"); s.to('next_turn'); s.show('turn 5');
@@ -297,13 +307,16 @@ play({
     s.put('Sol Ring', 0, {}, { pay: ['Forest'] }); s.settle();
     s.will(/target for Avatar Kyoshi/i, [A]);
     step(s, 'beginning_of_combat'); s.show("Kyoshi's trigger"); one(s); s.show('earthbent'); chars(s, A);
-    s.attack([k, b, A]); s.show("attack, Bumi's trigger"); one(s); s.show('after Bumi'); chars(s, A);
-    s.pass();
+    s.attack([k, b, A]); s.show("attack, Bumi's trigger");
+    s.act({ kind: 'hold', seat: 1 }, 'asks to hold priority (Opp wants to respond)');
+    one(s); s.show('after Bumi'); chars(s, A);
+    if (s.snap?.stack.priority === 0) s.pass();
+    s.note(`Opp's window: step ${s.t.step}, priority ${s.snap?.stack.priority}`);
     s.note('Opp tries to target Kyoshi with Swords');
     s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'], hold: true }); s.reply({ raw: [k] }); s.note('Opp casts it on Forest A instead');
     if (/target for Swords/i.test(s.question?.text ?? '')) s.reply([A]); else { s.put('Swords to Plowshares', 1, {}, { pay: ['Plains'], hold: true }); s.reply([A]); }
     s.show('Swords on the stack'); one(s); s.show('Swords resolved'); one(s); s.show('return trigger resolved');
-    step(s, 'combat_damage'); s.settle(); s.show('after damage');
+    if (s.t.step === 'declare_blockers' || s.t.step === 'declare_attackers') s.to('main2'); s.show('after damage');
   },
   'R1-051': () => {
     const s = new Stage('R1-051', [{ battlefield: ['Szarel, Genesis Shepherd', 'Sylvan Safekeeper', 'Lab Bear', ...Array(5).fill('Forest')], hand: ['Scapeshift'] }, {}, {}, {}]);
