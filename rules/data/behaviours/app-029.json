@@ -1122,7 +1122,8 @@
          "amount": {
           "stat": "mana_value",
           "of": {
-           "quantifier": "that"
+           "quantifier": "that",
+           "noun": "permanent"
           }
          }
         }

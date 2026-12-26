@@ -209,6 +209,37 @@ export function withoutFollowUps(asked: TableEvent[], events: TableEvent[], tabl
   });
 }
 
+/** 608.2c: the overlay as a resolution's instructions up to number n leave it: without the effects of the later ones. */
+function overlaysByStep(evs: OverlayEvent[], all: RulesOverlay, make: (evs: OverlayEvent[]) => RulesOverlay): (n: number) => RulesOverlay {
+  const made = new Map<number, RulesOverlay>();
+  return (n) => {
+    const kept = evs.filter((e) => e.type !== 'effect' || (stepOf(e) ?? n) <= n);
+    if (kept.length === evs.length) return all;
+    if (!made.has(kept.length)) made.set(kept.length, make(kept));
+    return made.get(kept.length)!;
+  };
+}
+
+/** Take the last "tapped, then untapped" of a permanent that entered untapped out of what was recorded. */
+function neverTapped(iid: string): void {
+  if (!recorder) return;
+  const last = (tapped: boolean, from: number) => { for (let k = from; k >= 0; k--) { const e = recorder![k]; if (e.type === 'tap' && e.tapped === tapped && e.iids.includes(iid)) return k; if (e.type === 'move' && e.iids.includes(iid)) return -1; } return -1; };
+  const off = last(false, recorder.length - 1), on = off > 0 ? last(true, off - 1) : -1;
+  // (Found by a search and put there tapped: the search itself says so.)
+  let found = off < 0 || on >= 0 ? -1 : off - 1;
+  for (; found >= 0; found--) { const e = recorder[found]; if (e.type === 'search_library' && e.found.some((x) => x.iid === iid && x.to === 'battlefield' && x.tapped)) break; }
+  if (found >= 0) {
+    const e = recorder[found] as Extract<TableEvent, { type: 'search_library' }>;
+    recorder[found] = { ...e, found: e.found.map((x) => (x.iid === iid ? { ...x, tapped: false } : x)) };
+  }
+  if (on < 0 && found < 0) return;
+  for (const k of on < 0 ? [off] : [off, on]) {
+    const e = recorder[k] as Extract<TableEvent, { type: 'tap' }>;
+    const iids = e.iids.filter((x) => x !== iid);
+    if (iids.length) recorder[k] = { ...e, iids }; else recorder.splice(k, 1);
+  }
+}
+
 function applyRecorded(t: TableState, e: TableEvent): TableState {
   // A shuffle ordered in the middle of a resolution (608.2c) names the library as the resolver expected it; if an
   // earlier event was replaced meanwhile (a draw that didn't happen), the cards it didn't name go underneath
@@ -713,7 +744,8 @@ export function settle(
     for (const e of armor.overlayEvents) overlay = applyOverlay(overlay, e);
     // 614: replacement effects rewrite the events before they happen.
     const overlayOut: OverlayEvent[] = [];
-    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}) };
+    const rctx = { view: { table: out.table, overlay }, behaviourOf, choose: options.choose, notes: out.notes, overlayOut, shuffles: [] as SeatId[], ...(options.rng ? { rng: options.rng } : {}),
+      ...(overlayEv.some((e) => stepOf(e) !== undefined && e.type === 'effect') ? { overlayAt: overlaysByStep(overlayEv, overlay, withOverlayEvents) } : {}) };
     // The goldfish (solo table) isn't a seat: its life and poison live beside the table.
     const origins: number[] = [];
     let fish = replaceEvents(events, rctx, origins);
@@ -814,6 +846,8 @@ export function settle(
     const second = entry.length || marks.length
       ? applyTableEvents(first.table, [...marks, ...(entry.length ? replaceEvents(entry, { ...rctx, view: { table: first.table, overlay } }) : [])], overlay, overlay.memory, behaviourOf)
       : { table: first.table, happened: [] };
+    // 614.1d, 614.6: told to enter tapped, and something has it enter untapped: it never was tapped, so neither is said.
+    for (const e of entry) if (e.type === 'tap' && !e.tapped) for (const iid of e.iids) neverTapped(iid);
     isFirstBatch = false;
     let table = second.table;
     // What entered is described as it is once it has entered (614.1c: tapped, with its counters). The counters it

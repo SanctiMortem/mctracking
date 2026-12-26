@@ -113,7 +113,7 @@ function staticsOn(ctx: Ctx, iid: string, test: (s: ActiveStatic) => boolean, wa
     if (!test(s)) return false;
     const what = 'what' in s.effect ? (s.effect as { what?: never }).what : undefined;
     const m = coversNow(ctx, what, me, s);
-    if (m === null || !s.certain) { warn.push(`${ctx.name(s.sourceIid)}: check whether it affects ${ctx.name(iid)}`); return false; }
+    if (m === null || !s.certain) { warn.push(`${s.sourceName ?? ctx.name(s.sourceIid)}: check whether it affects ${ctx.name(iid)}`); return false; }
     return m;
   });
 }
@@ -196,7 +196,7 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
     const x = only?.kind === 'mana_amount' ? evalAmount(only.amount, { table, overlay: view.overlay, controller: s.controller, sourceIid: s.sourceIid, memory: view.overlay.memory, infoOf: ctx.chars }) : undefined;
     if (x === 0) return;
     const mana = x != null ? `{${x}}` : costs.length && costs.every((x) => x.kind === 'mana') ? costs.map((x) => (x.kind === 'mana' ? x.mana : '')).join('') : null;
-    taxes.push({ source: s.sourceIid, mana, words: `${ctx.name(s.sourceIid)}: ${n} can't attack${whom} unless its controller pays ${mana ?? 'a cost'}` });
+    taxes.push({ source: s.sourceIid, mana, words: `${s.sourceName ?? ctx.name(s.sourceIid)}: ${n} can't attack${whom} unless its controller pays ${mana ?? 'a cost'}` });
   };
   for (const s of staticsOn(ctx, a.iid, (s) => s.effect.kind === 'cant' && ['attack', 'attack_you', 'attack_owner', 'attack_same_player_again'].includes(s.effect.action), warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, view)) continue;
@@ -205,7 +205,7 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
     if (e.action === 'attack') {
       if (e.detail === 'alone' || e.detail === 'unless_alone') continue; // judged over the whole declaration
       if (e.unless) tax(s, '');
-      else problems.push(`${n} can't attack (${ctx.name(s.sourceIid)})`);
+      else problems.push(`${n} can't attack (${s.sourceName ?? ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_you') {
       if (a.defender !== s.controller) continue;
       // 506.2, 508.1c: a planeswalker is attacked in its own right: "can't attack you" covers it only when the card adds "or planeswalkers you control".
@@ -214,9 +214,9 @@ function attackCheck(ctx: Ctx, a: AttackDecl, warn: string[]): { problems: strin
       if (a.planeswalker && /\bBattle\b/.test((table.defs[table.cards[a.planeswalker]?.defId ?? '']?.typeLine ?? '').split(' — ')[0])) continue;
       const whom = `${seatName(view, s.controller)}${e.planeswalkers ? ' or their planeswalkers' : ''}`;
       if (e.unless) tax(s, ` ${whom}`);
-      else problems.push(`${n} can't attack ${whom} (${ctx.name(s.sourceIid)})`);
+      else problems.push(`${n} can't attack ${whom} (${s.sourceName ?? ctx.name(s.sourceIid)})`);
     } else if (e.action === 'attack_owner') {
-      if (a.defender === table.cards[a.iid]?.owner) problems.push(`${n} can't attack its owner (${ctx.name(s.sourceIid)})`);
+      if (a.defender === table.cards[a.iid]?.owner) problems.push(`${n} can't attack its owner (${s.sourceName ?? ctx.name(s.sourceIid)})`);
     } // ('attack_same_player_again' is judged with the turn's memory: attackProblems, rules/engine/restrictions.ts.)
   }
   // A solo table attacks the goldfish (a dummy opponent beside the table).
@@ -418,12 +418,12 @@ export function blockDuties(view: EngineView, behaviourOf: BehaviourOf, defender
   const warn: string[] = [];
   const able = ableBlockers(ctx, combat, [defender], warn);
   for (const [b, ats] of able) {
-    for (const s of staticsOn(ctx, b, (s) => s.effect.kind === 'must' && s.effect.action === 'block', warn)) (out.blockers[b] ??= []).push(`${ctx.name(b)} blocks each combat if able (${s.sourceIid === b ? '509.1c' : ctx.name(s.sourceIid)})`);
+    for (const s of staticsOn(ctx, b, (s) => s.effect.kind === 'must' && s.effect.action === 'block', warn)) (out.blockers[b] ??= []).push(`${ctx.name(b)} blocks each combat if able (${s.sourceIid === b && !s.sourceName ? '509.1c' : (s.sourceName ?? ctx.name(s.sourceIid))})`);
     for (const a of combat.attackers) {
       if (!ats.includes(a.iid)) continue;
       for (const s of staticsOn(ctx, a.iid, (s) => s.effect.kind === 'must' && s.effect.action === 'be_blocked', warn)) {
         if (s.effect.kind !== 'must') continue;
-        const src = s.sourceIid === a.iid ? '509.1c' : ctx.name(s.sourceIid);
+        const src = s.sourceIid === a.iid && !s.sourceName ? '509.1c' : (s.sourceName ?? ctx.name(s.sourceIid));
         if (s.effect.all) (out.blockers[b] ??= []).push(`${ctx.name(b)} must block ${ctx.name(a.iid)} if able (${src})`);
         else if (!out.attackers.includes(`${ctx.name(a.iid)} must be blocked if able (${src})`)) out.attackers.push(`${ctx.name(a.iid)} must be blocked if able (${src})`);
       }
@@ -481,7 +481,7 @@ function attackRequirementsObeyed(ctx: Ctx, decl: { iid: string; defender: SeatI
  */
 function attackCaps(ctx: Ctx): { seat: SeatId | null; limit: number; source: string }[] {
   return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && (s.effect.action === 'attack_you' || s.effect.action === 'attack') && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
-    ? [{ seat: s.effect.action === 'attack' ? null : s.controller, limit: s.effect.limit, source: s.sourceIid ? ctx.name(s.sourceIid) : s.sourceName ?? 'an effect' }] : []));
+    ? [{ seat: s.effect.action === 'attack' ? null : s.controller, limit: s.effect.limit, source: s.sourceName ?? (s.sourceIid ? ctx.name(s.sourceIid) : 'an effect') }] : []));
 }
 const underCap = (c: { seat: SeatId | null }, a: { defender: SeatId; planeswalker?: string }) => c.seat === null || (a.defender === c.seat && !a.planeswalker);
 function attackCapProblems(ctx: Ctx, decl: { iid: string; defender: SeatId; planeswalker?: string }[]): string[] {
@@ -500,7 +500,7 @@ export function blockersAllowed(view: EngineView, behaviourOf: BehaviourOf, seat
 function blockCaps(ctx: Ctx, defender: SeatId): { limit: number; source: string }[] {
   return ctx.statics.flatMap((s) => (s.effect.kind === 'cant' && s.effect.action === 'block' && s.effect.limit !== undefined && s.certain && inForce(s.effect.during, s, ctx.view)
     && (s.effect.who === undefined || s.effect.who === 'each_player' || (s.effect.who === 'you' ? s.controller === defender : (s.effect.who === 'each_opponent' || s.effect.who === 'each_other_player') && s.controller !== defender))
-    ? [{ limit: s.effect.limit, source: s.sourceIid ? ctx.name(s.sourceIid) : s.sourceName ?? 'an effect' }] : []));
+    ? [{ limit: s.effect.limit, source: s.sourceName ?? (s.sourceIid ? ctx.name(s.sourceIid) : 'an effect') }] : []));
 }
 function blockCapProblems(ctx: Ctx, blockers: string[]): string[] {
   const bySeat = new Map<SeatId, number>();
@@ -622,21 +622,21 @@ function blockProblem(ctx: Ctx, blocker: Chars, attacker: Chars, warn: string[])
   for (const s of staticsOn(ctx, attacker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'be_blocked', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;
     if (s.effect.detail === 'more_than_one') continue; // judged over the whole declaration
-    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: ${a} can't be blocked unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as ${b} blocks, or don't block`); continue; }
-    if (!s.effect.by) return `${a} can't be blocked (${ctx.name(s.sourceIid)})`;
+    if (s.effect.unless) { warn.push(`${s.sourceName ?? ctx.name(s.sourceIid)}: ${a} can't be blocked unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as ${b} blocks, or don't block`); continue; }
+    if (!s.effect.by) return `${a} can't be blocked (${s.sourceName ?? ctx.name(s.sourceIid)})`;
     const m = coversNow(ctx, s.effect.by, blocker, s, attacker.iid);
-    if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
+    if (m === null) warn.push(`${s.sourceName ?? ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
     // "Can't be blocked except by creatures with haste" (Gingerbrute, Tin Street Dodger): the exception is the reason.
-    else if (m) return `${a} can't be blocked ${s.effect.by.lacksKeyword ? `except by creatures with ${s.effect.by.lacksKeyword}, and ${b} has no ${s.effect.by.lacksKeyword}` : `by ${b}`} (${ctx.name(s.sourceIid)})`;
+    else if (m) return `${a} can't be blocked ${s.effect.by.lacksKeyword ? `except by creatures with ${s.effect.by.lacksKeyword}, and ${b} has no ${s.effect.by.lacksKeyword}` : `by ${b}`} (${s.sourceName ?? ctx.name(s.sourceIid)})`;
   }
   for (const s of staticsOn(ctx, blocker.iid, (s) => s.effect.kind === 'cant' && s.effect.action === 'block', warn)) {
     if (s.effect.kind !== 'cant' || !inForce(s.effect.during, s, ctx.view)) continue;
     if (s.effect.detail === 'alone' || s.effect.detail === 'unless_alone' || s.effect.limit !== undefined) continue; // judged over the whole declaration
-    if (s.effect.unless) { warn.push(`${ctx.name(s.sourceIid)}: ${b} can't block unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as it blocks, or don't block`); continue; }
-    if (!s.effect.whom) return `${b} can't block (${ctx.name(s.sourceIid)})`;
+    if (s.effect.unless) { warn.push(`${s.sourceName ?? ctx.name(s.sourceIid)}: ${b} can't block unless ${costWords(s.effect.unless)} is paid — the engine doesn't ask for it (509.1d): pay it by hand as it blocks, or don't block`); continue; }
+    if (!s.effect.whom) return `${b} can't block (${s.sourceName ?? ctx.name(s.sourceIid)})`;
     const m = coversNow(ctx, s.effect.whom, attacker, s);
-    if (m === null) warn.push(`${ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
-    else if (m) return `${b} can't block ${a} (${ctx.name(s.sourceIid)})`;
+    if (m === null) warn.push(`${s.sourceName ?? ctx.name(s.sourceIid)}: check whether ${b} may block ${a}`);
+    else if (m) return `${b} can't block ${a} (${s.sourceName ?? ctx.name(s.sourceIid)})`;
   }
   return null;
 }
@@ -784,7 +784,7 @@ function blockRequirements(ctx: Ctx, combat: CombatState, able: Map<string, stri
   for (const [b, ats] of able) {
     if (!ats.length) continue;
     for (const s of staticsOn(ctx, b, (s) => s.effect.kind === 'must' && s.effect.action === 'block', warn)) {
-      out.push({ words: `${ctx.name(b)} blocks each combat if able (${s.sourceIid === b ? '509.1c' : ctx.name(s.sourceIid)})`, ok: (m) => (m.get(b)?.length ?? 0) > 0 });
+      out.push({ words: `${ctx.name(b)} blocks each combat if able (${s.sourceIid === b && !s.sourceName ? '509.1c' : (s.sourceName ?? ctx.name(s.sourceIid))})`, ok: (m) => (m.get(b)?.length ?? 0) > 0 });
     }
   }
   for (const a of combat.attackers) {
@@ -792,7 +792,7 @@ function blockRequirements(ctx: Ctx, combat: CombatState, able: Map<string, stri
     if (!could.length) continue;
     for (const s of staticsOn(ctx, a.iid, (s) => s.effect.kind === 'must' && s.effect.action === 'be_blocked', warn)) {
       if (s.effect.kind !== 'must') continue;
-      const src = s.sourceIid === a.iid ? '509.1c' : ctx.name(s.sourceIid);
+      const src = s.sourceIid === a.iid && !s.sourceName ? '509.1c' : (s.sourceName ?? ctx.name(s.sourceIid));
       if (s.effect.all) for (const b of could) out.push({ words: `${ctx.name(b)} must block ${ctx.name(a.iid)} if able (${src})`, ok: (m) => !!m.get(b)?.includes(a.iid) });
       else out.push({ words: `${ctx.name(a.iid)} must be blocked if able (${src})`, ok: (m) => [...m.values()].some((ats) => ats.includes(a.iid)) });
     }

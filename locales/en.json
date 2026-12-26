@@ -2554,6 +2554,8 @@
       "castNow": "Cast {{card}} now, paying its costs?",
       "castNowExiled": "Cast {{card}} now, paying its costs? (it is exiled instead of going to the graveyard)",
       "entersAttacking": "It enters attacking: which player?",
+      "cardEntersAttacking": "{{cards}} enters attacking: which player?",
+      "cardEntersAttackingWalker": "{{cards}} enters attacking: which player or planeswalker?",
       "entersAttackingWalker": "It enters attacking: which player or planeswalker?",
       "tokenAttacks": "The {{token}} token enters attacking: which player or planeswalker?",
       "tokensAttack": "The {{token}} tokens enter attacking: which player or planeswalker?",

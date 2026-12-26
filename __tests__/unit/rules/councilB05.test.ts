@@ -307,7 +307,7 @@ describe('506.3b, 508.4: put onto the battlefield attacking', () => {
     run(g, (q, t) => {
       if (/attack.* with which/.test(q.text)) return named(t, q, 'Boar');
       if (q.kind === 'choose_option' && /attacks whom/.test(q.text)) return q.options.findIndex((o) => /^Cara/.test(o));
-      if (q.kind === 'choose_objects' && /it enters attacking/.test(q.text)) { expect(q.among).toContain(t.field('Walker', 1)[0]); return t.field('Walker', 1); }
+      if (q.kind === 'choose_objects' && /enters attacking/.test(q.text)) { expect(q.among).toContain(t.field('Walker', 1)[0]); return t.field('Walker', 1); }
       if (q.kind === 'choose_objects') return q.among.slice(0, 1);
       return undefined;
     }, at('main2'));
