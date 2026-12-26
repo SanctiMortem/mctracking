@@ -143,6 +143,7 @@ export class Stage extends Scene {
   reply(say?: Say): boolean {
     const p = this.snap?.pending, q = this.question;
     if (!p || !q) { this.say_('# SCRIPT: nothing is asked'); return false; }
+    this.asked = '';
     const rule = say === undefined ? this.rules.find((r) => (r.always || !r.used) && (r.seat === undefined || r.seat === p.seat) && (typeof r.when === 'string' ? q.text.includes(r.when) : r.when.test(q.text))) : undefined;
     if (rule) rule.used = (rule.used ?? 0) + 1;
     const from = say !== undefined ? say : rule?.say;
@@ -245,15 +246,17 @@ export class Stage extends Scene {
   to(until: NonNullable<Extract<RulesAction, { kind: 'advance' }>['until']>) {
     for (let i = 0; i < 40 && !this.crashed && !this.snap?.stuck; i++) {
       this.settle();
-      const turn = this.t.turn;
+      const turn = this.t.turn, holder = this.snap?.stack.priority;
       if (until !== 'next_turn' && this.t.step === until) return this;
+      // Somebody else has priority with nothing on the stack (a stop of theirs): they pass.
+      if (holder !== null && holder !== undefined && holder !== this.t.activeSeat) { if (!this.act({ kind: 'pass', seat: holder }, 'pass')) return this; if (until === 'next_turn' && this.t.turn !== turn) { this.settle(); return this; } continue; }
       if (!this.act({ kind: 'advance', seat: this.t.activeSeat, until }, `goes to ${until}`)) return this;
       this.replies();
       if (until === 'next_turn' && this.t.turn !== turn) { this.settle(); return this; }
     }
     return this;
   }
-  /** Attack with these (names or ids); a defender per attacker: a seat, or a planeswalker's name. */
+  /** Attack with these (names or ids); a defender per attacker: a seat, or the name of a planeswalker or battle. */
   attack(who: (string | [string, SeatId | string])[], defender: SeatId = 1) {
     this.settle();
     const used = new Set<string>(), seat = this.t.activeSeat;
@@ -264,7 +267,9 @@ export class Stage extends Scene {
       used.add(iid);
       if (typeof d === 'number') return [{ iid, defender: d as SeatId }];
       const pw = Object.keys(this.t.cards).find((x) => this.label(x) === d && this.zoneOf(x) === 'battlefield')!;
-      return [{ iid, defender: this.t.cards[pw].controller, planeswalker: pw }];
+      // (A battle is attacked through its protector, 508.5.)
+      const guard = this.t.cards[pw].chosen?.protector;
+      return [{ iid, defender: guard === undefined ? this.t.cards[pw].controller : (Number(guard) as SeatId), planeswalker: pw }];
     });
     this.act({ kind: 'advance', seat, until: 'declare_attackers', attackers }, `attacks with ${who.map((w) => (Array.isArray(w) ? `${w[0]}→${w[1]}` : w)).join(', ')}`);
     return this.replies();

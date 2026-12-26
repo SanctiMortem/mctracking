@@ -1,0 +1,1008 @@
+[
+ {
+  "id": "R1-083",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3, main phase 1): Yedora, Grave Gardener (your commander) and Spore Frog (a real card, not a token) on the battlefield, no lands at all; Guildless Commons in hand. Opp and Cara: empty boards. All at 40.",
+  "play": [
+   "You sacrifice Spore Frog to its own ability (no mana). Yedora triggers above it; You say yes: the Frog comes back face down under your control. Then the Frog's prevention ability resolves.",
+   "You tap the face-down Frog for mana ({G}) and keep that mana.",
+   "You play Guildless Commons as the land for the turn (still main phase 1). Its trigger resolves: You choose the face-down Frog as the land to return.",
+   "You cast Spore Frog from hand with the kept {G}; it resolves.",
+   "Combat: Yedora attacks Opp, no blocks, damage."
+  ],
+  "expect": [
+   {
+    "what": "Yedora's controller is asked whether to return the Frog. It comes back face down as a Forest land and nothing else: not a creature, no name, no power or toughness, no sacrifice ability.",
+    "rule": "708.2a, 603.10a"
+   },
+   {
+    "what": "The face-down Frog can be tapped for {G} at once, although it has just arrived: it is not a creature and has the mana ability of a Forest.",
+    "rule": "305.6, 302.6"
+   },
+   {
+    "what": "Guildless Commons enters tapped. As its trigger resolves You choose between exactly two lands: the Commons itself and the face-down Frog.",
+    "rule": "614.1d, 608.2d"
+   },
+   {
+    "what": "The Frog goes to your hand and is revealed to everybody; in hand it is an ordinary Spore Frog card, and it can be cast with the {G} made earlier in the same phase.",
+    "rule": "708.9, 400.7, 106.4"
+   },
+   {
+    "what": "Yedora is unblocked but deals no combat damage: the prevention lasts all turn although its source left long ago. Opp stays at 40.",
+    "rule": "615.1, 113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R1-084",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): The Earth Crystal (untapped), a Lab Bear, 9 untapped Forests; Solid Ground in hand. Opp: empty board. No other counter effects.",
+  "play": [
+   "You cast Solid Ground, tapping three Forests ({2}{G}). It resolves; its enter trigger targets one of the tapped Forests ('the land').",
+   "The trigger resolves. Asked in which order the two counter effects apply, You choose Solid Ground's first (one more), then the Crystal's (double).",
+   "You activate The Earth Crystal with the other six Forests ({4}{G}{G}) and by tapping it: targets the land and the Lab Bear, one counter each. For both, You again apply Solid Ground first, then the Crystal."
+  ],
+  "expect": [
+   {
+    "what": "Solid Ground costs {2}{G} (3 mana), one generic less than printed.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Solid Ground already modifies its own earthbend, and the Crystal applies too because the land is a creature before the counters are put: with the chosen order the land gets (3+1)x2 = 8 counters and is an 8/8 land creature with haste.",
+    "rule": "701.66a, 608.2c, 614.1a"
+   },
+   {
+    "what": "The order is the choice of You, as controller of the land. The other order would be legal and give 3x2+1 = 7.",
+    "rule": "616.1, 616.1e, 616.1f"
+   },
+   {
+    "what": "The Crystal's ability gives each target (1+1)x2 = 4 counters: the land has 12 counters (12/12), the Bear 4 (6/6). The division is chosen on activation, at least one each.",
+    "rule": "601.2d, 602.2b, 616.1"
+   },
+   {
+    "what": "The animated land is still a Forest that can tap for {G}.",
+    "rule": "701.66a, 305.6"
+   }
+  ]
+ },
+ {
+  "id": "R1-085",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Magda, Brazen Outlaw (untapped, not summoning sick), four untapped Treasure tokens, 2 untapped Mountains. Your library: one Reckoner Bankbuster somewhere among Forests; top card a Forest. Your hand is empty. Opp: empty board, 40 life.",
+  "play": [
+   "Combat: Magda attacks Opp. Her trigger (she became tapped) resolves.",
+   "Still in the declare attackers step, You sacrifice all five Treasures to Magda's last ability; it resolves, You find Reckoner Bankbuster.",
+   "Still in that step, You activate Bankbuster's draw ability: {2} from the Mountains, tap it, remove a charge counter. It resolves.",
+   "No blocks; combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Attacking taps Magda, a Dwarf herself, so You create one Treasure (now five).",
+    "rule": "508.1m, 603.2"
+   },
+   {
+    "what": "The search ability can be activated in combat with those five Treasures; they are only sacrificed, adding no mana. The Bankbuster is put onto the battlefield, not cast.",
+    "rule": "602.2b, 701.23b, 117.1b"
+   },
+   {
+    "what": "Bankbuster enters with three charge counters although it was not cast.",
+    "rule": "614.1c, 614.12"
+   },
+   {
+    "what": "Its {T} ability can be used at once: it is a noncreature Vehicle, so summoning sickness does not apply.",
+    "rule": "302.6"
+   },
+   {
+    "what": "You draw one card; Bankbuster has two charge counters, so no Treasure and no Pilot are created.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Magda deals 2 (she does not boost herself): Opp at 38.",
+    "rule": "120.3a"
+   }
+  ]
+ },
+ {
+  "id": "R1-086",
+  "status": "ok",
+  "setup": "2 seats. Opp is active (turn 3, main phase 1). Opp: Lab Bear enchanted with Shiny Impetus that You control, and Lab Dragon; no other permanents. You: 2 Mountains and 1 Plains untapped, no Treasures, no creatures; Take the Bait in hand. Both at 40.",
+  "play": [
+   "Opp goes to combat and attacks You with the Bear and the Dragon. Impetus's trigger resolves.",
+   "In the declare attackers step You cast Take the Bait with the three lands and the Treasure (sacrificed for one mana). It resolves. No blocks; first combat damage.",
+   "A second combat phase begins. Opp first tries to attack with nobody or only with the Bear, then attacks You with both. Impetus's trigger resolves. No blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "Impetus gives the Treasure to You, its controller, not to Opp who attacks; that Treasure can pay for Take the Bait during Opp's combat.",
+    "rule": "603.3b, 111.10a"
+   },
+   {
+    "what": "Take the Bait untaps the Bear and the Dragon but they stay attacking; their first combat damage to You (4 + 5) is prevented.",
+    "rule": "615.1, 506.4"
+   },
+   {
+    "what": "After the first combat phase comes another combat phase directly, with no main phase between them.",
+    "rule": "500.8, 505.1a"
+   },
+   {
+    "what": "In the second combat both creatures must attack: declaring none, or leaving the Dragon home, is refused. They may attack You, who goaded them, because there is nobody else to attack.",
+    "rule": "508.1d, 701.15b"
+   },
+   {
+    "what": "The second attack triggers Impetus again: You end the turn with one untapped Treasure (the first was spent).",
+    "rule": "508.1m, 603.2c"
+   },
+   {
+    "what": "Damage in the second combat is prevented as well: You are still at 40.",
+    "rule": "615.1"
+   }
+  ]
+ },
+ {
+  "id": "R1-087",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Captain Howler, Sea Scourge (not summoning sick), 6 untapped Islands; hand: Variable Chaser // Arc of Fortune, one Island, one Mountain. Opp: no creatures, three Forests in hand, 40 life.",
+  "play": [
+   "You cast Variable Chaser with three Islands; it resolves.",
+   "You cast the copy of Arc of Fortune from exile with the other three Islands. Prowess resolves first, then Arc: You choose to discard and draw, Opp chooses not to.",
+   "Howler's trigger: target Howler. It resolves.",
+   "You try to cast Arc of Fortune once more (refused).",
+   "Combat: Howler attacks Opp, no blocks; the draw trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Chaser enters prepared: a castable copy of Arc of Fortune appears in exile. It costs {2}{U} and follows sorcery timing.",
+    "rule": "614.1c, 723.3a, 723.3c"
+   },
+   {
+    "what": "Casting the copy is casting a noncreature spell: prowess triggers and makes the Chaser 3/4 before Arc resolves. The Chaser stops being prepared at casting, so there is no second Arc.",
+    "rule": "702.108a, 723.3c"
+   },
+   {
+    "what": "The choice is asked of each player separately, You first, then Opp who knows your answer. You discard 2 cards and draw 7; Opp keeps the same three cards and draws nothing.",
+    "rule": "101.4, 101.4b, 608.2e"
+   },
+   {
+    "what": "Howler triggers once, for two cards: +4/+0, so it is 9/4.",
+    "rule": "603.2c, 608.2h"
+   },
+   {
+    "what": "Howler deals 9: Opp at 31. You draw 1 and hold 8 cards.",
+    "rule": "510.2, 603.2"
+   },
+   {
+    "what": "After Arc no Arc of Fortune card is in any zone, and the Chaser is still on the battlefield, unprepared.",
+    "rule": "723.3c, 704.5e"
+   }
+  ]
+ },
+ {
+  "id": "R1-088",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Restless Vinestalk (untapped, there since an earlier turn), 4 Forests and 4 Islands untapped, Lab Bear enchanted with your own Rancor; Estrid's Invocation in hand. Opp: no creatures, 40 life.",
+  "play": [
+   "You activate Vinestalk's animation with {3}{G}{U} from five of the basics (keep one Island for {U} and two others). It resolves.",
+   "You cast Estrid's Invocation with the other three. As it enters, You copy Rancor and choose the animated Vinestalk as what it enchants.",
+   "Combat: Vinestalk and the Bear attack Opp. Vinestalk's trigger targets the Bear. It resolves. No blocks; damage.",
+   "No more plays; go through the end step and cleanup."
+  ],
+  "expect": [
+   {
+    "what": "Invocation may copy the Aura Rancor and enters already attached to Vinestalk, without targeting; You choose what it enchants as it enters.",
+    "rule": "303.4f, 614.1c, 707.9"
+   },
+   {
+    "what": "The animated Vinestalk is 7/5 with trample and still a land.",
+    "rule": "613.4b, 613.4c"
+   },
+   {
+    "what": "The Bear with Rancor becomes 5/3, not 3/3: the trigger only sets base power and toughness, and Rancor's +2/+0 applies on top.",
+    "rule": "613.4b, 613.4c"
+   },
+   {
+    "what": "Combat damage 7 + 5 = 12: Opp at 28.",
+    "rule": "510.2"
+   },
+   {
+    "what": "In the cleanup step Vinestalk stops being a creature, so the Rancor copy no longer enchants a legal object and goes to the graveyard as a state-based action.",
+    "rule": "514.2, 514.3a, 303.4c, 704.5m"
+   },
+   {
+    "what": "The copy had Rancor's graveyard trigger: it goes on the stack in that cleanup step and returns the card to your hand, where it is Estrid's Invocation. The real Rancor stays on the Bear.",
+    "rule": "603.10a, 514.3a, 707.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-089",
+  "status": "ok",
+  "setup": "2 seats. Opp is active (turn 3, main phase 1) with one Lab Bear. You: Weathered Sentinels, a Lab Bear, 6 Forests; Towering Titan in hand. Both at 40.",
+  "play": [
+   "Opp attacks You with the Bear; no blocks. Opp passes the turn with no other play.",
+   "Your turn: main phase 1 nothing. Combat: Sentinels attack Opp. Their trigger resolves. No blocks; damage.",
+   "Main phase 2: You cast Towering Titan with the six Forests; it resolves.",
+   "You try to sacrifice the Lab Bear to Titan's ability (refused), then sacrifice the Sentinels; the ability resolves."
+  ],
+  "expect": [
+   {
+    "what": "You are at 38 after Opp's turn, and the Sentinels, a defender, may attack Opp because Opp attacked You in its last turn.",
+    "rule": "702.3b, 608.2i"
+   },
+   {
+    "what": "The Sentinels become 5/8 and deal 5: Opp at 35. They stay untapped (vigilance).",
+    "rule": "613.4c, 702.20b"
+   },
+   {
+    "what": "Titan enters with 10 +1/+1 counters: 8 (Sentinels' toughness as it is now, not the printed 5) + 2 (your Bear). Opp's Bear and Titan itself do not count. It never exists as a 0/0.",
+    "rule": "614.12, 614.1c, 122.6a"
+   },
+   {
+    "what": "The Lab Bear cannot be sacrificed for the ability; the Sentinels can: having attacked, they still have defender.",
+    "rule": "602.2b, 702.3b"
+   },
+   {
+    "what": "After the Sentinels leave, Titan is still 10/10.",
+    "rule": "122.2, 614.12"
+   },
+   {
+    "what": "All creatures on the battlefield get trample until end of turn: Titan, your Bear and Opp's Bear.",
+    "rule": "611.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-090",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Archon of Cruelty (not summoning sick), empty hand. Opp: Rampant Rejuvenator with two +1/+1 counters, enchanted with Opp's own Rancor (so 4/2), a Lab Elf, no lands; hand: one Swamp. Both at 40.",
+  "play": [
+   "Combat: Archon attacks Opp. Its trigger targets Opp and resolves: Opp sacrifices Rampant Rejuvenator.",
+   "Opp puts its two triggers on the stack, Rejuvenator's on top. It resolves: Opp finds four Forests. Then Rancor's resolves.",
+   "No blocks; combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Opp, not You, chooses what to sacrifice, between Rejuvenator and the Elf.",
+    "rule": "701.21a, 608.2d"
+   },
+   {
+    "what": "In that same resolution Opp discards the Swamp and loses 3, You draw one and gain 3. Rancor is not yet in hand, so it cannot be the discard.",
+    "rule": "608.2c, 603.3, 704.3"
+   },
+   {
+    "what": "Rejuvenator's trigger finds up to 4 basic lands, its last power (2 counters + 2 from Rancor), not 0 and not 2.",
+    "rule": "608.2h, 603.10a"
+   },
+   {
+    "what": "The four lands enter untapped under Opp's control.",
+    "rule": "110.5b, 701.23b"
+   },
+   {
+    "what": "Rancor goes to the graveyard when its creature is gone, then returns to Opp's hand: Opp's hand is exactly Rancor.",
+    "rule": "704.5m, 603.10a"
+   },
+   {
+    "what": "Archon deals 6: Opp at 31 (40-3-6), You at 43.",
+    "rule": "120.3a, 119.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-091",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3, main phase 1): 5 Mountains and 3 Forests untapped, Lab Bear, Lab Elf; hand: Rain of Riches, Horizon Explorer. Your library from the top: Mountain, Rampant Growth, then Forests. Opp and Cara: no creatures, 40 life.",
+  "play": [
+   "You cast Rain of Riches with the five Mountains; the enter trigger makes two Treasures.",
+   "You cast Horizon Explorer: {G} from a Treasure, {2} from two Forests. Cascade resolves: You cast Rampant Growth free. It resolves: You find a Forest.",
+   "Explorer resolves.",
+   "Combat: Bear attacks Opp, Elf attacks Cara. Explorer's triggers resolve.",
+   "In the declare attackers step You activate one Lander: {2} from the other Treasure and the third original Forest, tap and sacrifice it; You find a Forest. No blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "Explorer has cascade because Treasure mana was spent on it. Rain itself, paid with lands, did not cascade.",
+    "rule": "702.85a, 603.2"
+   },
+   {
+    "what": "Cascade exiles the Mountain and Rampant Growth (value 2, less than 3); You may cast Growth free, and the Mountain goes to the bottom.",
+    "rule": "702.85a"
+   },
+   {
+    "what": "Growth resolves before Explorer: its Forest enters tapped, for Explorer is still a spell on the stack.",
+    "rule": "604.2, 608.2g"
+   },
+   {
+    "what": "Attacking two players triggers Explorer twice: two Lander tokens.",
+    "rule": "508.3a, 603.2c"
+   },
+   {
+    "what": "The Lander's Forest enters untapped: Explorer on the battlefield overrides the instruction to put it in tapped.",
+    "rule": "614.1d, 616.1"
+   },
+   {
+    "what": "Using Treasure mana for the Lander's ability causes no cascade. End: one Lander, no Treasures, Opp 38, Cara 39.",
+    "rule": "602.1, 702.85a"
+   }
+  ]
+ },
+ {
+  "id": "R1-092",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Gisela, Blade of Goldnight (not your commander), a Lab Bear with five +1/+1 counters (7/7), exactly 5 untapped Mountains; Blasphemous Act in hand. Opp: a Lab Bear with fourteen +1/+1 counters (16/16) and a Lab Dragon. Both at 40.",
+  "play": [
+   "You cast Blasphemous Act with the five Mountains. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "The Act costs {4}{R}: four creatures on the battlefield, on both sides, make it 4 cheaper. Five Mountains are enough.",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Each creature of yours takes 6, not 13 and not 7: half of 13 rounded up (7) is prevented.",
+    "rule": "615.1, 107.1a"
+   },
+   {
+    "what": "Your 7/7 Bear survives with 6 damage marked.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Each creature of Opp takes 26: the 16/16 Bear, which 13 would not kill, dies, and so does the Dragon.",
+    "rule": "614.1a, 704.5g"
+   },
+   {
+    "what": "Gisela dies too, 6 damage against toughness 5; her effects still applied to all the damage, dealt at one moment.",
+    "rule": "608.2f, 704.5g"
+   },
+   {
+    "what": "No player loses life.",
+    "rule": "120.3e"
+   }
+  ]
+ },
+ {
+  "id": "R1-093",
+  "status": "ok",
+  "setup": "2 seats. Opp is active (turn 3, main phase 1) with one Lab Bear. You: Packsong Pup, 4 untapped Forests; Nightpack Ambusher in hand; library all Forests. Both at 40.",
+  "play": [
+   "Opp attacks You with the Bear. You block with Packsong Pup.",
+   "After blocks You cast Nightpack Ambusher with the four Forests; it resolves. Combat damage. Pup's trigger resolves.",
+   "Opp ends the turn with no other play.",
+   "Your turn: draw, play a Forest, cast nothing, no attack. Go to your end step; Ambusher's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Ambusher can be cast in Opp's declare blockers step (flash). Pup is at once 2/2; Ambusher itself stays 4/4.",
+    "rule": "702.8a, 604.2, 613.4c"
+   },
+   {
+    "what": "Bear and Pup trade: each deals 2 to the other and both die.",
+    "rule": "510.2, 704.5g"
+   },
+   {
+    "what": "You gain 2, not 1: Pup's last power on the battlefield counts Ambusher's bonus. You are at 42.",
+    "rule": "608.2h, 603.10a"
+   },
+   {
+    "what": "Nothing triggers in Opp's end step; Ambusher only looks at yours.",
+    "rule": "603.2"
+   },
+   {
+    "what": "In your end step the trigger happens: the Ambusher was cast in an earlier turn, and playing a land is not casting a spell.",
+    "rule": "603.4, 305.1"
+   },
+   {
+    "what": "The new Wolf token is 3/3 while Ambusher is there (2/2 base).",
+    "rule": "604.2, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R1-094",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Impact Tremors, Torbran, Thane of Red Fell, 5 untapped Mountains; Burn Down the House in hand. Opp: one Lab Bear, 40 life.",
+  "play": [
+   "You cast Burn Down the House with the token mode. It resolves; all Impact Tremors triggers resolve.",
+   "Combat: the three Devils attack Opp (Torbran stays home). Opp blocks one Devil with the Bear. Damage.",
+   "The dead Devil's trigger targets Opp and resolves."
+  ],
+  "expect": [
+   {
+    "what": "The mode is chosen at casting, and nothing takes 5 damage.",
+    "rule": "700.2, 601.2b"
+   },
+   {
+    "what": "Three Devils entering give three separate Impact Tremors triggers.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Each trigger deals 3 (1 plus 2: Impact Tremors is a red source): Opp at 31.",
+    "rule": "614.1a, 120.4b"
+   },
+   {
+    "what": "The Devils have haste and attack at once; each unblocked one deals 1+2 = 3 to Opp: 25.",
+    "rule": "702.10b, 614.1a"
+   },
+   {
+    "what": "The blocked Devil deals 3 to the Bear, a permanent of an opponent, and kills it; the Devil dies as well.",
+    "rule": "614.1a, 704.5g"
+   },
+   {
+    "what": "The Devil's death trigger, damage from a red token, deals 3 to Opp: 22.",
+    "rule": "603.10a, 608.2h, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-095",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Inferno Titan (not summoning sick), 3 untapped Mountains. Opp: Combustible Gearhulk (untapped) and a Lab Elf. Both at 40.",
+  "play": [
+   "Combat: Titan attacks Opp. Its trigger: 2 damage to the Gearhulk, 1 to the Lab Elf. It resolves.",
+   "Opp blocks Titan with the Gearhulk.",
+   "After blocks You activate Titan's pump three times ({R} each); all resolve.",
+   "Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The division 2 and 1 is chosen as the trigger goes on the stack, at least 1 for each target.",
+    "rule": "601.2d, 603.3d"
+   },
+   {
+    "what": "The Elf dies; the Gearhulk survives with 2 damage marked.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "The three pumps add up: Titan is 9/6.",
+    "rule": "613.4c, 611.2c"
+   },
+   {
+    "what": "There are two combat damage steps. In the first only the Gearhulk deals damage: 6 to Titan, which dies.",
+    "rule": "510.4, 702.7b"
+   },
+   {
+    "what": "Titan deals no combat damage at all: the Gearhulk, which 4 more would have killed, survives, and Opp stays at 40.",
+    "rule": "510.4, 509.1h"
+   }
+  ]
+ },
+ {
+  "id": "R1-096",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Tempestra, Dame of Games and Tireless Tracker (both not summoning sick), one Clue token, 2 Mountains and 2 Forests untapped; one Forest in hand; library all Forests. Opp: no creatures, 40 life.",
+  "play": [
+   "You activate Tempestra: {2}{R} from two Mountains and one Forest, tap her, sacrifice the Clue; target Tireless Tracker. Everything resolves.",
+   "You play the Forest. Landfall triggers resolve.",
+   "You sacrifice one Clue for its ability with {2} (old Forest and new Forest). Everything resolves.",
+   "Combat: only the token Tracker attacks; no blocks. Then go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Sacrificing the Clue as a cost triggers Tracker; that trigger is above Tempestra's ability and resolves first: Tracker is 4/3 before the copy is made.",
+    "rule": "603.3b, 602.2b"
+   },
+   {
+    "what": "The token is a plain 3/2 Tireless Tracker with haste: the counter is not copied.",
+    "rule": "707.2"
+   },
+   {
+    "what": "The land makes both Trackers trigger: two Clues.",
+    "rule": "603.2, 701.16a"
+   },
+   {
+    "what": "Sacrificing one Clue triggers both: the card Tracker is 5/4, the token 4/3. You draw one card.",
+    "rule": "603.2, 122.1a"
+   },
+   {
+    "what": "The token can attack this turn and deals 4: Opp at 36.",
+    "rule": "702.10b, 510.2"
+   },
+   {
+    "what": "At the beginning of the end step You sacrifice the token; the card Tracker stays, with one Clue left over.",
+    "rule": "603.7, 701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-097",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Thermopod, Spiteful Prankster, Lab Elf, Lab Bear, Skullclamp (attached to nothing), 1 untapped Mountain; empty hand. Opp: empty board, 40 life.",
+  "play": [
+   "You equip Skullclamp to the Lab Elf with the Mountain. It resolves. Prankster's trigger targets Opp; all triggers resolve.",
+   "You sacrifice the Lab Bear to Thermopod for {R} and keep it. Prankster's trigger targets Opp and resolves.",
+   "With that {R} You equip Skullclamp to Spiteful Prankster; it resolves.",
+   "You sacrifice Prankster to Thermopod for {R}. Skullclamp's trigger resolves.",
+   "You pay Thermopod's {S} ability with that last {R}; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The equipped Elf is 2/0 and dies at once as a state-based action; Skullclamp draws two and Prankster deals 1 to Opp. Skullclamp stays, unattached.",
+    "rule": "704.5f, 603.10a, 704.5n"
+   },
+   {
+    "what": "Thermopod's sacrifice is a mana ability: {R} arrives immediately without the stack, and Prankster's trigger for the Bear waits and then uses the stack.",
+    "rule": "605.3b, 603.3"
+   },
+   {
+    "what": "The {R} is still there after Prankster's trigger resolves, in the same main phase, and pays the equip.",
+    "rule": "106.4"
+   },
+   {
+    "what": "Prankster equipped is 4/1. When sacrificed, Skullclamp draws two; Prankster does not trigger for its own death.",
+    "rule": "603.10a, 613.4c"
+   },
+   {
+    "what": "Totals: 4 cards drawn, Opp at 38.",
+    "rule": "120.3a, 121.2"
+   },
+   {
+    "what": "The red mana from Thermopod pays {S}, because Thermopod is a snow permanent; it gains haste.",
+    "rule": "107.4h, 106.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-098",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3, main phase 1): Kitt Kanto, Mayhem Diva (your commander, on the battlefield since earlier), Lab Bear, Lab Dragon, exactly 2 Forests and 2 other basics (Plains) untapped; hand: Triumph of the Hordes, Flawless Maneuver. Opp: an untapped Lab Dragon. Cara: no creatures. All at 40, no poison.",
+  "play": [
+   "You cast Triumph of the Hordes with all four lands; it resolves.",
+   "Beginning of combat: Kitt's trigger resolves and You decline to tap creatures.",
+   "Lab Bear attacks Opp, Lab Dragon attacks Cara. Opp blocks the Bear with its Dragon.",
+   "After blocks You cast Flawless Maneuver without paying mana; it resolves. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "Your Bear is 3/3, your Dragon 6/6, Kitt 4/4, each with trample and infect.",
+    "rule": "611.2c, 613.4c"
+   },
+   {
+    "what": "With no untapped land, Flawless Maneuver can still be cast free because You control a commander.",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "Opp's Dragon gets three -1/-1 counters and no marked damage: it is 2/2 and stays so after the turn.",
+    "rule": "702.90c, 120.3d"
+   },
+   {
+    "what": "Your Bear takes 5 with toughness 3 and survives: indestructible.",
+    "rule": "702.12b, 704.5g"
+   },
+   {
+    "what": "Cara gets 6 poison counters and stays at 40 life.",
+    "rule": "702.90b, 120.3b"
+   },
+   {
+    "what": "No damage tramples over to Opp (3 assigned, 5 needed): Opp has 40 life and no poison.",
+    "rule": "702.19b"
+   }
+  ]
+ },
+ {
+  "id": "R1-099",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Captain Kirk, Boldly Going and a Lab Bear (both not summoning sick), 5 untapped Forests; hand: only Starfleet Communicator. Library: Forests, with one Island somewhere below the top. Opp: no creatures, 40 life.",
+  "play": [
+   "You cast Starfleet Communicator with three Forests. Its trigger resolves, then the token copy, then the card.",
+   "You equip one Communicator to Kirk ({1}) and the other to the Lab Bear ({1}).",
+   "Combat: Kirk and the Bear attack Opp. You stack the triggers so that Kirk's own search resolves first, then the two Communicator triggers.",
+   "Kirk's: You find the Island in the library, reveal it, take it, shuffle. First Communicator trigger: draw, put the Island onto the battlefield. Second: draw, put a Forest onto the battlefield. No blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "The trigger on casting copies the spell; the copy resolves first as a token artifact. You end with two Communicators.",
+    "rule": "707.10, 707.10f, 608.3f"
+   },
+   {
+    "what": "Attacking gives three triggers, all yours, in the order You choose: Kirk's own and one granted to each equipped creature.",
+    "rule": "603.3b, 508.3a, 113.10"
+   },
+   {
+    "what": "X is 1 for each granted trigger: each counts only the other creature with a Communicator. Not 2, and not 0.",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Two cards are drawn in total and two lands put in, tapped. The found Island can be one of them because its search resolved earlier.",
+    "rule": "608.2c, 608.2d"
+   },
+   {
+    "what": "You end with one Forest in hand, seven lands, and the land play of the turn still unused.",
+    "rule": "305.2a"
+   },
+   {
+    "what": "Kirk stays untapped, the Bear is tapped; 3 + 2 damage: Opp at 35.",
+    "rule": "702.20b, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-100",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3, main phase 1): Galadriel, Light of Valinor and a Lab Bear (both not summoning sick), exactly 2 untapped Plains; hand: Raise the Alarm, Inspiring Call. Opp: one untapped Lab Dragon. Cara: empty board.",
+  "play": [
+   "You cast Raise the Alarm with the two Plains; two Soldier tokens enter.",
+   "Two Galadriel triggers go on the stack: for the lower one You choose the counter mode, for the upper one the mana mode. Both resolve; You keep the {G}{G}{G}.",
+   "Still in main phase 1 You cast Inspiring Call with {G}{G}{G}; it resolves.",
+   "Combat: the Bear attacks Opp; Opp blocks with the Dragon; damage."
+  ],
+  "expect": [
+   {
+    "what": "Two creatures entering together give two triggers. The modes are chosen as they go on the stack, and the second one is no longer offered the mode the first one took.",
+    "rule": "603.2c, 700.2b"
+   },
+   {
+    "what": "The mana mode uses the stack like any trigger: it is not a mana ability.",
+    "rule": "605.1b"
+   },
+   {
+    "what": "The counter mode puts one counter on each of the four creatures, Galadriel and both new Soldiers included: Galadriel 4/4, Bear 3/3, Soldiers 2/2.",
+    "rule": "608.2h, 122.1a"
+   },
+   {
+    "what": "The {G}{G}{G} pays all of Inspiring Call, with no land left.",
+    "rule": "106.4"
+   },
+   {
+    "what": "You draw 4, and those four creatures gain indestructible until end of turn.",
+    "rule": "608.2h, 611.2c"
+   },
+   {
+    "what": "The Bear takes 5 from the Dragon and survives; the Dragon has 3 damage and survives.",
+    "rule": "702.12b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-101",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Inferno Titan and a Lab Dragon (both not summoning sick), 8 untapped Mountains; Extinguisher Battleship in hand. Opp: Lab Relic and a Lab Dragon, 40 life. Nothing gives haste.",
+  "play": [
+   "You cast the Battleship with the eight Mountains. Its trigger targets Lab Relic and resolves.",
+   "You activate station by tapping your Lab Dragon; it resolves.",
+   "Combat: You try to attack with the Battleship (refused). Inferno Titan attacks Opp alone; its trigger: 1 damage to Opp's Dragon, 2 to Opp. It resolves. No blocks; damage."
+  ],
+  "expect": [
+   {
+    "what": "The enter trigger destroys the Relic, then the Battleship deals 4 to each creature: Titan and both Dragons survive with 4 marked.",
+    "rule": "608.2c, 704.5g"
+   },
+   {
+    "what": "The Battleship takes none of that damage: without charge counters it is an artifact, not a creature.",
+    "rule": "722.2b, 722.4"
+   },
+   {
+    "what": "Station puts 5 charge counters, the Dragon's power, enough for its 5+ line.",
+    "rule": "702.184a"
+   },
+   {
+    "what": "The Battleship is then a 10/10 artifact creature with flying and trample.",
+    "rule": "722.2b"
+   },
+   {
+    "what": "It cannot attack this turn: it came under your control this turn and has no haste.",
+    "rule": "302.6"
+   },
+   {
+    "what": "1 more damage kills Opp's Dragon (4 already marked). Opp loses 2 from the trigger and 6 from combat: 32.",
+    "rule": "704.5g, 601.2d"
+   }
+  ]
+ },
+ {
+  "id": "R1-102",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Skullbriar, the Walking Grave in the command zone (your commander, not cast before, no counters); Vorinclex, Monstrous Raider and Thermopod on the battlefield; 4 Forests and 2 Swamps untapped; Rancor in hand. Opp: no creatures, 40 life.",
+  "play": [
+   "You cast Skullbriar from the command zone with one Swamp and one Forest.",
+   "You cast Rancor on Skullbriar with one Forest.",
+   "Combat: Skullbriar and Vorinclex attack Opp; no blocks; damage. Skullbriar's trigger resolves.",
+   "Main phase 2: You sacrifice Skullbriar to Thermopod for {R}. You choose to move it to the command zone. Rancor's trigger resolves.",
+   "You cast Skullbriar again with the last Swamp, two Forests and the {R}; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "Skullbriar, cast this turn, attacks as a 3/1 with haste and trample. Opp goes to 31 (3 + 6).",
+    "rule": "702.10b, 613.4c, 510.2"
+   },
+   {
+    "what": "The trigger puts two +1/+1 counters instead of one (Vorinclex): Skullbriar is 5/3.",
+    "rule": "614.1a, 122.1a"
+   },
+   {
+    "what": "Skullbriar goes to the graveyard, then You are asked and it goes to the command zone, and it keeps the two counters all the way.",
+    "rule": "903.9a, 122.2, 101.1"
+   },
+   {
+    "what": "Rancor goes to the graveyard and its trigger returns it to your hand.",
+    "rule": "704.5m, 603.10a"
+   },
+   {
+    "what": "The second casting costs {2}{B}{G}: one earlier casting from the command zone.",
+    "rule": "903.8"
+   },
+   {
+    "what": "Skullbriar enters with exactly two counters as a 3/3. Vorinclex does not double them again, since they are carried over and not put on it.",
+    "rule": "614.1a, 614.6"
+   }
+  ]
+ },
+ {
+  "id": "R1-103",
+  "status": "ok",
+  "setup": "3 seats. You (active, turn 3, main phase 1): Hearthhull, the Worldseed with six charge counters (there since an earlier turn), Tannuk, Memorial Ensign, Iridescent Vinelasher, 2 untapped Forests; hand: one Forest; library all Forests. Opp and Cara: no creatures, 40 life.",
+  "play": [
+   "You activate station by tapping Tannuk; it resolves.",
+   "Combat: Hearthhull attacks Cara; no blocks; damage.",
+   "Main phase 2: You activate Hearthhull's draw ability: {1} from a Forest, tap Hearthhull, sacrifice that tapped Forest. The life-loss trigger resolves, then the ability.",
+   "You play a Forest: Vinelasher targets Opp; both landfall triggers resolve. You play a second Forest: again Vinelasher targets Opp; both resolve.",
+   "You try to play a third land (refused)."
+  ],
+  "expect": [
+   {
+    "what": "Station adds Tannuk's power, 2: eight counters, and Hearthhull becomes a 6/7 artifact creature with flying, vigilance and haste.",
+    "rule": "702.184a, 722.2b"
+   },
+   {
+    "what": "Hearthhull hits Cara for 6 (34) and stays untapped, so its {T} ability is still available after combat.",
+    "rule": "702.20b"
+   },
+   {
+    "what": "Sacrificing the land is a cost: the trigger resolves before the draw. Opp 38, Cara 32. Then You draw two.",
+    "rule": "602.2b, 603.3, 119.3"
+   },
+   {
+    "what": "Exactly two land plays this turn; the third is refused.",
+    "rule": "305.2, 305.2a"
+   },
+   {
+    "what": "Each land gives two triggers: Tannuk 1 to each opponent, Vinelasher 1 to its target only. Opp ends at 34, Cara at 30.",
+    "rule": "603.2, 120.3a"
+   },
+   {
+    "what": "Tannuk's trigger draws a card only the second time it resolves this turn: 3 cards drawn in all.",
+    "rule": "608.2i, 608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R1-104",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3, main phase 1): Grim Hireling, Exalted Sunborn (not warped), Lab Bear (all not summoning sick), 1 untapped Swamp, no Treasures. Opp: an untapped Lab Dragon. Cara, Dani: no creatures. All at 40.",
+  "play": [
+   "Combat: Sunborn attacks Opp, Hireling attacks Cara, the Bear attacks Dani. No blocks. Damage; the triggers resolve.",
+   "Still in combat You try to activate Hireling's ability (refused).",
+   "Main phase 2: You activate it with {B} from the Swamp, X = 5, sacrificing five Treasures; target Opp's Lab Dragon. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Hireling triggers once for each player dealt combat damage: three triggers.",
+    "rule": "603.2c, 510.2"
+   },
+   {
+    "what": "Each trigger makes four Treasures instead of two: twelve in all.",
+    "rule": "614.1a, 111.10a"
+   },
+   {
+    "what": "Life: You 44 (Sunborn's lifelink), Opp 36, Cara 37, Dani 38.",
+    "rule": "702.15b, 120.3a"
+   },
+   {
+    "what": "The ability cannot be activated during combat.",
+    "rule": "602.5d"
+   },
+   {
+    "what": "X is chosen on activation and the five Treasures are sacrificed as the cost: seven left, and {B} came from the Swamp.",
+    "rule": "107.3a, 602.2b"
+   },
+   {
+    "what": "The Dragon gets -5/-5, is 0/0 and goes to the graveyard for toughness 0.",
+    "rule": "704.5f, 611.2d"
+   }
+  ]
+ },
+ {
+  "id": "R1-105",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Inti, Seneschal of the Sun and a Lab Bear (both not summoning sick), 1 Island and 1 Mountain untapped; hand: Careful Study and two Forests. Library from the top: Island, Mountain, Mountain, Magda, Brazen Outlaw, then Forests. Opp: one untapped Lab Elf, 40 life.",
+  "play": [
+   "You cast Careful Study with the Island: draw Island and Mountain, discard the two Forests. Inti's trigger resolves and exiles the next Mountain.",
+   "You play that Mountain from exile.",
+   "Combat: Inti and the Bear attack Opp. Inti's attack trigger: You discard the Island. The counter trigger targets the Bear; the exile trigger exiles Magda. Both resolve.",
+   "Opp blocks the Bear with the Elf. Damage: the Bear assigns 1 to the Elf and 2 to Opp.",
+   "Main phase 2: You cast Magda from exile with the two Mountains."
+  ],
+  "expect": [
+   {
+    "what": "Discarding two cards together to Careful Study gives one Inti trigger and one exiled card, not two.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "The exiled Mountain may be played and uses the one land play of the turn; it stays playable by You, not free of the usual timing.",
+    "rule": "305.1, 305.2a"
+   },
+   {
+    "what": "The counter's target is chosen only after the discard, as a second trigger; the same discard also triggers the exile ability.",
+    "rule": "603.12, 603.3b"
+   },
+   {
+    "what": "The Bear is 3/3 with trample: 1 kills the Elf, 2 go to Opp. With Inti's 2, Opp is at 36.",
+    "rule": "702.19b, 510.2"
+   },
+   {
+    "what": "Magda can be cast from exile in the second main phase, paying her {1}{R}.",
+    "rule": "601.3, 117.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-106",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Dream Trawler (not summoning sick), Lab Elf, 2 untapped Plains; hand: Duty Beyond Death. Opp: an untapped Lab Dragon enchanted with Opp's own Rancor (7/5). Both at 40.",
+  "play": [
+   "Combat: Trawler attacks Opp. Its attack trigger resolves (draw), then the trigger for that draw.",
+   "Opp blocks with the Dragon.",
+   "After blocks You cast Duty Beyond Death with the two Plains, sacrificing the Lab Elf. It resolves. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The attack trigger draws a card, and that draw triggers Trawler again: 4/5 before blocks.",
+    "rule": "603.2, 611.2d"
+   },
+   {
+    "what": "The Elf is sacrificed while casting, before Opp can respond, so it gets nothing from the spell.",
+    "rule": "601.2h, 701.21a"
+   },
+   {
+    "what": "Trawler gets a counter and indestructible: 5/6.",
+    "rule": "608.2c, 613.4c"
+   },
+   {
+    "what": "Trawler takes 7 with toughness 6 and survives.",
+    "rule": "702.12b, 704.5g"
+   },
+   {
+    "what": "It deals 5: the Dragon dies and You gain 5 (45). Opp stays at 40.",
+    "rule": "702.15b, 704.5g"
+   },
+   {
+    "what": "Opp's Rancor goes to the graveyard and returns to Opp's hand.",
+    "rule": "704.5m, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R1-107",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Tyvar the Bellicose (your commander, on the battlefield), Elvish Archdruid, Lab Elf (all not summoning sick), Yavimaya, Cradle of Growth, Mutavault and 1 Swamp, all lands untapped and there since an earlier turn. Opp: one Island.",
+  "play": [
+   "You tap the Swamp for {G} and use it for Mutavault's {1} animation; it resolves.",
+   "You tap Elvish Archdruid for mana. The trigger granted by Tyvar resolves.",
+   "You tap Mutavault for {G}. Its granted trigger resolves. No more plays; the turn ends."
+  ],
+  "expect": [
+   {
+    "what": "The Swamp may tap for {B} or {G}: Yavimaya adds Forest and it loses nothing. Opp's Island is a Forest too.",
+    "rule": "305.6, 613.1d"
+   },
+   {
+    "what": "The animated Mutavault has every creature type, so it is an Elf: 3/3 with Archdruid. Tyvar is 6/5, the Lab Elf 2/2, Archdruid itself stays 2/2.",
+    "rule": "613.1d, 613.4c"
+   },
+   {
+    "what": "Archdruid makes {G}{G}{G}{G}: Tyvar, itself, the Lab Elf and Mutavault.",
+    "rule": "605.3b, 608.2h"
+   },
+   {
+    "what": "Tyvar's granted ability then puts four +1/+1 counters on Archdruid (6/6): as many as the mana made.",
+    "rule": "603.2, 113.10"
+   },
+   {
+    "what": "Mutavault as a Forest has '{T}: add {G}' besides its {C} ability; tapping it as a creature triggers too: one counter, 4/4.",
+    "rule": "305.6, 113.10"
+   },
+   {
+    "what": "After the turn Mutavault is a noncreature land again and keeps its counter.",
+    "rule": "514.2, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-108",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Mother of Runes (untapped, not summoning sick) and a Lab Bear enchanted with your own Shiny Impetus (4/4). Opp: an untapped Lab Dragon. Both at 40.",
+  "play": [
+   "Combat: the Bear attacks Opp. Impetus's trigger resolves.",
+   "Opp blocks with the Dragon.",
+   "After blocks You activate Mother of Runes: target the Bear. As it resolves You choose red. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The attack gives You a Treasure.",
+    "rule": "508.1m, 111.10a"
+   },
+   {
+    "what": "The target is chosen on activation, the colour only as the ability resolves; just the five colours are offered.",
+    "rule": "602.2b, 608.2d"
+   },
+   {
+    "what": "Shiny Impetus is red: it goes to your graveyard as a state-based action. The Bear is 2/2 again.",
+    "rule": "702.16c, 704.5m"
+   },
+   {
+    "what": "The Dragon stays a blocker: protection after blocks does not undo the block, so Opp takes nothing (40).",
+    "rule": "509.1h, 702.16f"
+   },
+   {
+    "what": "The Dragon's 5 damage to the Bear is prevented: the Bear survives with no damage.",
+    "rule": "702.16e"
+   },
+   {
+    "what": "The Bear deals 2, not 4, to the Dragon, which survives.",
+    "rule": "510.2, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-109",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): a Lab Bear enchanted with your own Shiny Impetus, 1 untapped Mountain, no Treasures; Legion Leadership // Legion Stronghold in hand. Opp: an untapped Lab Dragon, Cankerbloom, 1 untapped Forest. Both at 40.",
+  "play": [
+   "Combat: the Bear attacks Opp. Impetus's trigger resolves.",
+   "Opp blocks with the Dragon.",
+   "After blocks You cast Legion Leadership on the Bear with the Mountain and the Treasure; it resolves.",
+   "Opp activates Cankerbloom: {1} from the Forest, sacrifice it, destroy target enchantment: Shiny Impetus. It resolves. Combat damage."
+  ],
+  "expect": [
+   {
+    "what": "The Treasure from the attack pays part of Legion Leadership in the same combat.",
+    "rule": "111.10a, 605.3b"
+   },
+   {
+    "what": "Doubling uses the power as it is, Impetus included: +4/+0, so the Bear is 8/4 with first strike.",
+    "rule": "701.10b, 613.4c"
+   },
+   {
+    "what": "With Impetus gone the Bear is 6/2: the +4 was fixed on resolution and stays; only Impetus's own +2/+2 is lost. Not 4/2, not 2/2.",
+    "rule": "611.2d, 701.10a"
+   },
+   {
+    "what": "First strike: the Bear deals 6 first and kills the Dragon, which deals no damage. The Bear survives.",
+    "rule": "702.7b, 510.4"
+   },
+   {
+    "what": "The Bear was blocked and has no trample: Opp stays at 40.",
+    "rule": "509.1h, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R1-110",
+  "status": "ok",
+  "setup": "2 seats. You (active, turn 3, main phase 1): Fynn, the Fangbearer (your commander, on the battlefield) and Cankerbloom (both not summoning sick), 3 untapped Forests; Blooming Stinger in hand. Opp: no creatures, 40 life, no poison.",
+  "play": [
+   "You cast Blooming Stinger with two Forests. Its trigger targets Cankerbloom and resolves.",
+   "Combat: Fynn and Cankerbloom attack Opp; no blocks; damage. Both Fynn triggers resolve.",
+   "Main phase 2: You activate Cankerbloom with the last Forest, sacrificing it, with the proliferate mode. As it resolves You choose Opp."
+  ],
+  "expect": [
+   {
+    "what": "Stinger's trigger must target another creature of yours; Cankerbloom gains deathtouch until end of turn.",
+    "rule": "603.3d, 611.2c"
+   },
+   {
+    "what": "Combat damage 1 + 3: Opp at 36.",
+    "rule": "510.2, 120.3a"
+   },
+   {
+    "what": "Fynn triggers for each creature with deathtouch that hit, himself and Cankerbloom with its borrowed deathtouch: 4 poison counters.",
+    "rule": "603.2c, 613.1f"
+   },
+   {
+    "what": "The mode is chosen on activation; whom to proliferate only on resolution.",
+    "rule": "700.2a, 701.34a"
+   },
+   {
+    "what": "Proliferating gives Opp one more poison counter: 5. Opp's life does not change, and Opp is still in the game.",
+    "rule": "701.34a, 704.5c"
+   }
+  ]
+ }
+]

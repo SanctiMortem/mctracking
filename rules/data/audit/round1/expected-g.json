@@ -1,0 +1,304 @@
+[
+ {
+  "id": "R1-166",
+  "status": "ok",
+  "setup": "4 seats. You: Surly Badgersaur (3/3) and 2 Mountains on the battlefield; hand is exactly Thrill of Possibility and Lab Relic. Cara: Lab Bear. Opp and Dani: no creatures. All at 40.",
+  "play": [
+   "Main phase 1: You cast Thrill of Possibility with both Mountains, discarding Lab Relic as the additional cost.",
+   "Badgersaur's trigger goes on the stack; You target Cara's Lab Bear.",
+   "Everybody passes until the trigger has resolved; look at the game; then everybody passes until Thrill has resolved."
+  ],
+  "expect": [
+   {
+    "what": "Only one of Badgersaur's three discard abilities triggers, the fight one: the discarded card is an artifact, neither creature nor land. No +1/+1 counter and no Treasure.",
+    "rule": "603.2, 701.9a"
+   },
+   {
+    "what": "The trigger is on the stack above Thrill and resolves first: while it resolves Thrill is still on the stack and You have drawn nothing (hand is 0 cards).",
+    "rule": "601.2h, 601.2i, 603.3"
+   },
+   {
+    "what": "You choose the target, up to one creature You don't control, and a creature of Cara's is legal although other opponents exist.",
+    "rule": "603.3d, 115.1"
+   },
+   {
+    "what": "The fight: 3 damage to Lab Bear, which dies, and 2 damage to Badgersaur, which survives as a 3/3 with 2 damage. No player loses life.",
+    "rule": "701.14a, 701.14d, 704.5g"
+   },
+   {
+    "what": "Then Thrill resolves and You draw two cards: hand is 2; Lab Relic and Thrill are in Your graveyard.",
+    "rule": "121.2, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R1-167",
+  "status": "ok",
+  "setup": "2 seats. You: Vito, Thorn of the Dusk Rose (1/3), Blood Artist (0/1), Lab Bear (2/2), 5 Swamps. Opp: one Lab Bear, untapped. Both at 40.",
+  "play": [
+   "Main phase 1: You pay {3}{B}{B} with the five Swamps for Vito's activated ability; it resolves.",
+   "Combat: You attack Opp with Vito and Your Lab Bear (Blood Artist stays home). Opp blocks Lab Bear with their Lab Bear; Vito is unblocked.",
+   "Combat damage is dealt. You order the triggers as You like, for example both Blood Artist triggers at the bottom and both Vito triggers on top. Every Blood Artist trigger targets Opp; every Vito trigger targets Opp.",
+   "Pass until the stack is empty."
+  ],
+  "expect": [
+   {
+    "what": "Lifelink gives two separate life gains, 1 from Vito's damage and 2 from Lab Bear's, so Vito's first ability triggers twice, for 1 and for 2 (not once for 3).",
+    "rule": "702.15b, 702.15e, 119.9"
+   },
+   {
+    "what": "Both Bears die at the same time and Blood Artist triggers twice; these two triggers wait for the stack together with Vito's two, and You order all four.",
+    "rule": "704.5g, 603.2c, 603.3b"
+   },
+   {
+    "what": "Each Blood Artist trigger, as it resolves, makes Opp lose 1 and You gain 1, and each of those gains triggers Vito again for 1.",
+    "rule": "119.9, 603.2"
+   },
+   {
+    "what": "Life that Opp loses to Vito's or Blood Artist's triggers isn't damage, so lifelink gives nothing for it and there is no endless loop.",
+    "rule": "120.3f, 702.15b"
+   },
+   {
+    "what": "Final life: You 45 (40+1+2+1+1), Opp 32 (40-1 combat-1-2-1-1-1-1).",
+    "rule": "119.3"
+   }
+  ]
+ },
+ {
+  "id": "R1-168",
+  "status": "ok",
+  "setup": "2 seats. You: Lab Bear (2/2) as Your only creature, 5 Forests; Inscription of Abundance in hand. Opp: Surly Badgersaur (3/3) as their only creature. Both at 40.",
+  "play": [
+   "Main phase 1: You cast Inscription of Abundance kicked and choose all three modes. Targets: counters on Your Lab Bear; life for You; Your Lab Bear fights Opp's Surly Badgersaur. Pay with all five Forests.",
+   "Nobody responds; it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The total cost is {3}{G}{G}, five mana: the mana cost plus the kicker.",
+    "rule": "601.2f, 702.33a"
+   },
+   {
+    "what": "Because it is kicked all three modes may be chosen, each once, and the same Lab Bear is a legal target for both the counter mode and the fight mode.",
+    "rule": "700.2d, 115.3"
+   },
+   {
+    "what": "The modes happen in printed order: first two +1/+1 counters (Bear 4/4), then the life, counted with the counters already on: You gain 4, to 44, not 2.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "The fight comes last with a 4/4 Bear: Badgersaur takes 4 and dies; Lab Bear takes 3 and survives with two counters.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "No player gets priority and no creature is put into a graveyard between the modes.",
+    "rule": "608.2c, 704.3, 704.4"
+   }
+  ]
+ },
+ {
+  "id": "R1-169",
+  "status": "ok",
+  "setup": "2 seats. You: 3 Mountains, no creatures; hand is Frantic Scapegoat, Thrill of Possibility, Lab Relic. Opp: 1 Island, Swan Song in hand.",
+  "play": [
+   "Main phase 1: You cast Frantic Scapegoat ({R}); it resolves; its enters trigger resolves.",
+   "You cast Thrill of Possibility ({1}{R}), discarding Lab Relic.",
+   "Opp responds with Swan Song targeting Thrill. It resolves.",
+   "Scapegoat's second ability triggers; as it resolves You choose to suspect the Bird."
+  ],
+  "expect": [
+   {
+    "what": "Scapegoat's own arrival suspects it (menace, can't block) and does not trigger its second ability, which looks for other creatures only.",
+    "rule": "701.60a, 701.60c, 603.6a"
+   },
+   {
+    "what": "Thrill is countered: You draw no cards, and Lab Relic stays discarded because it was a cost.",
+    "rule": "601.2h, 118.8"
+   },
+   {
+    "what": "You, the controller of the countered spell, get the 2/2 blue Bird with flying, not Opp.",
+    "rule": "109.5, 701.7a"
+   },
+   {
+    "what": "The Bird arriving under Your control triggers the suspected Scapegoat; You are asked whether to suspect the Bird, not forced.",
+    "rule": "603.6a, 603.4, 608.2d"
+   },
+   {
+    "what": "Afterwards the Bird is suspected (flying, menace, can't block) and Scapegoat isn't: a 1/1 with haste, without menace, able to block.",
+    "rule": "701.60a, 701.60c"
+   }
+  ]
+ },
+ {
+  "id": "R1-170",
+  "status": "ok",
+  "setup": "2 seats. You: Lab Bear (2/2), 1 Plains, 2 Swamps; Anguished Unmaking in hand. Opp: Blood Artist (0/1) as their only creature, 2 Forests; Inscription of Abundance in hand. Both at 40.",
+  "play": [
+   "Main phase 1: You cast Anguished Unmaking targeting Opp's Blood Artist.",
+   "Opp responds with Inscription of Abundance, not kicked, choosing only the fight mode: Opp's Blood Artist fights Your Lab Bear.",
+   "Inscription resolves; Blood Artist's own trigger goes on the stack with You as its target; it resolves.",
+   "Then Anguished Unmaking comes up to resolve."
+  ],
+  "expect": [
+   {
+    "what": "The fight deals 2 to Blood Artist and 0 to Lab Bear; Blood Artist dies and Lab Bear has no damage.",
+    "rule": "701.14a, 704.5g"
+   },
+   {
+    "what": "Blood Artist sees its own death: its trigger goes on the stack above Anguished Unmaking and resolves first, controlled by Opp.",
+    "rule": "603.10a, 603.3a, 603.3b"
+   },
+   {
+    "what": "From that trigger You go to 39 and Opp to 41.",
+    "rule": "119.3"
+   },
+   {
+    "what": "Anguished Unmaking then has an illegal target, so it doesn't resolve: You do NOT lose 3 life and stay at 39.",
+    "rule": "608.2b"
+   },
+   {
+    "what": "Blood Artist stays in Opp's graveyard; it isn't exiled from there. Unmaking goes to Your graveyard.",
+    "rule": "608.2b, 400.7"
+   }
+  ]
+ },
+ {
+  "id": "R1-171",
+  "status": "ok",
+  "setup": "2 seats. You: Ambush Commander, Quirion Ranger and three Forests A, B and C, all there since before this turn; no cards in hand; no land played yet this turn.",
+  "play": [
+   "Main phase 1: tap Forest A and Forest B for {G}{G}; keep the mana.",
+   "Activate Quirion Ranger, returning the tapped Forest A to hand, targeting Forest B. It resolves; tap B again for {G}. Three green mana are floating.",
+   "With two of it activate Ambush Commander's {1}{G} ability, sacrificing Forest B as the Elf, targeting Ambush Commander. It resolves.",
+   "Try to activate Quirion Ranger again, returning Forest C.",
+   "Play Forest A from hand as the land for the turn, then try to tap it for mana."
+  ],
+  "expect": [
+   {
+    "what": "The Forests are 1/1 green Elf creatures and still lands, so Forest B is a legal target for the untap ability, untaps, and gives mana a second time.",
+    "rule": "613.1d, 205.3m, 115.1"
+   },
+   {
+    "what": "Forest B, a land, can be sacrificed as the Elf, even tapped; it goes to Your graveyard. The Forests, Quirion Ranger and Ambush Commander itself are all offered.",
+    "rule": "701.21a, 118.3"
+   },
+   {
+    "what": "Ambush Commander is 5/5 until end of turn; one green mana is left floating.",
+    "rule": "613.4c, 118.3a"
+   },
+   {
+    "what": "The second Quirion Ranger activation this turn is refused.",
+    "rule": "602.5"
+   },
+   {
+    "what": "Forest A can be played (it is Your first land this turn) and enters untapped as a 1/1 Elf, but it can't be tapped for mana this turn: it is a creature that hasn't been under Your control since the turn began, and has no haste.",
+    "rule": "302.6, 400.7, 305.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-172",
+  "status": "ok",
+  "setup": "4 seats. You (active, turn 3): Mindslaver and 4 basic lands. Opp: Toph, Earthbending Master, Lab Bear, 2 Forests, no experience counters; hand is one Forest. Cara and Dani: no creatures. All at 40.",
+  "play": [
+   "Main phase 1: You pay {4}, tap and sacrifice Mindslaver, targeting Opp. It resolves. End the turn without attacking.",
+   "Opp's turn: You decide for Opp. After the draw step, in main phase 1, make Opp play a Forest from hand. Toph's landfall trigger resolves.",
+   "Attack Cara with Lab Bear alone. Toph's attack trigger: target one of Opp's Forests. It resolves. Cara doesn't block. Damage.",
+   "Make no other plays; end Opp's turn."
+  ],
+  "expect": [
+   {
+    "what": "During Opp's turn every choice of Opp's (land, attackers, whom to attack, the earthbend target) is asked of You, and You can see Opp's hand. Opp is still the active player.",
+    "rule": "724.5"
+   },
+   {
+    "what": "The experience counter from landfall goes to Opp, the controller of Toph, not to You.",
+    "rule": "109.5, 603.3a"
+   },
+   {
+    "what": "Only lands Opp controls can be targeted for the earthbend; Your own lands are not legal although You make the choice.",
+    "rule": "109.5, 701.66a, 115.1"
+   },
+   {
+    "what": "X is 1: the chosen Forest becomes a 0/0 land creature with haste and one +1/+1 counter, a 1/1, still under Opp's control and still a Forest.",
+    "rule": "701.66a, 613.4b, 613.4c"
+   },
+   {
+    "what": "Cara takes 2 and is at 38; the attack may go to any opponent of Opp's, so You choosing Cara is legal.",
+    "rule": "508.1b, 802.2a, 120.3a"
+   },
+   {
+    "what": "Cara's block choices remain Cara's, and after Opp's turn ends Opp decides for themself again.",
+    "rule": "724.5, 514.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-173",
+  "status": "ok",
+  "setup": "3 seats. You: Vaultborn Tyrant (the card) as Your only creature, 3 Swamps, Victimize in hand; Wolverine Riders and Blood Artist in Your graveyard. You at 40.",
+  "play": [
+   "Main phase 1: You cast Victimize targeting Wolverine Riders and Blood Artist in Your graveyard.",
+   "As it resolves You sacrifice Vaultborn Tyrant (Your only creature).",
+   "Let all triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "The sacrifice is made while Victimize resolves, not as a cost, and You can't decline it. Then Riders and Blood Artist enter tapped.",
+    "rule": "608.2c, 701.21a"
+   },
+   {
+    "what": "Riders (power 4) entering gives no life and no card: Tyrant had already left when they entered, and an enters ability needs its source on the battlefield.",
+    "rule": "603.6a, 603.10"
+   },
+   {
+    "what": "Blood Artist doesn't trigger for the Tyrant's death: it was still in the graveyard at that moment.",
+    "rule": "603.10a, 608.2c"
+   },
+   {
+    "what": "Tyrant's death trigger waits until Victimize has finished, then creates a token copy: a 6/6 with trample that is an artifact and a creature, Dinosaur, untapped.",
+    "rule": "603.3, 707.2"
+   },
+   {
+    "what": "The token sees itself enter: You gain 3 (to 43) and draw exactly one card in the whole sequence.",
+    "rule": "603.6a, 707.2"
+   },
+   {
+    "what": "The Tyrant card itself stays in Your graveyard.",
+    "rule": "701.21a"
+   }
+  ]
+ },
+ {
+  "id": "R1-174",
+  "status": "ok",
+  "setup": "2 seats. You: Ilharg, the Raze-Boar (not a commander) on the battlefield; Galactus, Devourer of Worlds in hand; library of at least three cards whose top two can be recognised. Opp: Lab Dragon (5/5 flying) untapped, 4 Swamps, Deadly Rollick in hand, no commander on the battlefield. Both at 40.",
+  "play": [
+   "Combat: You attack Opp with Ilharg. Its trigger resolves: You put Galactus onto the battlefield.",
+   "Galactus's enters trigger targets Lab Dragon. In response Opp pays {3}{B} for Deadly Rollick, exiling Ilharg.",
+   "Ilharg's leave trigger resolves; You choose to put it into the library. Then Galactus's trigger resolves.",
+   "No blocks. Combat damage. Go to the end step and let the return happen."
+  ],
+  "expect": [
+   {
+    "what": "Galactus enters tapped and attacking although it wasn't declared as an attacker, with its enters ability triggering at once and needing a target.",
+    "rule": "508.4, 603.6a, 603.3d"
+   },
+   {
+    "what": "Exiling Ilharg triggers its own ability; You may put it into its owner's library third from the top, so it ends up under exactly two cards and not in exile.",
+    "rule": "603.6c, 603.10a"
+   },
+   {
+    "what": "Removing Ilharg doesn't stop anything: Galactus stays on the battlefield attacking, and its trigger still exiles Lab Dragon.",
+    "rule": "113.7a, 506.4"
+   },
+   {
+    "what": "Galactus is unblocked and deals 12: Opp is at 28. Ilharg, gone, deals nothing.",
+    "rule": "510.1b, 120.3a"
+   },
+   {
+    "what": "At the beginning of the end step Galactus returns to Your hand even though Ilharg is no longer there.",
+    "rule": "603.7c, 603.7e, 113.7a"
+   }
+  ]
+ }
+]

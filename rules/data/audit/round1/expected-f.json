@@ -1,0 +1,274 @@
+[
+ {
+  "id": "R1-138",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life each. You: Kaalia of the Vast on the battlefield (commander, not summoning sick), no lands; hand: Valgavoth, Terror Eater. Opp: Restoration Angel (3/4 flying) untapped on the battlefield. Turn 3, You active, main phase 1.",
+  "play": [
+   "You attack Opp with Kaalia only. Her trigger goes on the stack; all pass; You choose to put Valgavoth onto the battlefield.",
+   "Opp blocks Valgavoth with Restoration Angel; Kaalia is not blocked. Combat damage is dealt.",
+   "Main phase 2: You cast the exiled Restoration Angel with Valgavoth's permission. All pass, it resolves. You decline its optional exile-and-return."
+  ],
+  "expect": [
+   {
+    "what": "Valgavoth enters tapped and attacking Opp, without being cast and without any mana; it can be blocked normally in this combat.",
+    "rule": "508.4, 508.3a"
+   },
+   {
+    "what": "Combat damage: Kaalia deals 2 to Opp (38). Valgavoth deals 9 to Restoration Angel and You gain the full 9, although the Angel has only 4 toughness: You are at 49. Valgavoth survives with 3 damage.",
+    "rule": "702.15b, 510.2"
+   },
+   {
+    "what": "Restoration Angel is put into exile, not into Opp's graveyard; Opp's graveyard stays empty.",
+    "rule": "614.6, 704.5g"
+   },
+   {
+    "what": "In main phase 2 You may cast that Angel from exile with no lands at all: the cost is 4 life, not mana. You go from 49 to 45.",
+    "rule": "118.9, 119.3"
+   },
+   {
+    "what": "The Angel enters under Your control, and its enters ability is Yours (You are the one asked). Opp gets no such question.",
+    "rule": "608.3a, 603.3a"
+   }
+  ]
+ },
+ {
+  "id": "R1-139",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Birds of Paradise (0/1 flying, not summoning sick), 4 untapped Forests; hand: Mutagen Man, Living Ooze. Opp: Lab Bear untapped. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Mutagen Man with X=2, paying with the 4 Forests. It resolves; its enters trigger resolves.",
+   "You activate one Mutagen token targeting Birds of Paradise (tap and sacrifice it, no mana). It resolves.",
+   "You attack Opp with Birds of Paradise only. During the declare attackers step You try to activate the second Mutagen token. Opp tries to block the Birds with Lab Bear. Combat damage.",
+   "Main phase 2, with all Forests and the Birds tapped: You activate the second Mutagen token targeting Mutagen Man. It resolves."
+  ],
+  "expect": [
+   {
+    "what": "X=2 costs four mana in all, and exactly two Mutagen artifact tokens are created.",
+    "rule": "107.3a, 601.2f, 111.10v"
+   },
+   {
+    "what": "The first token's ability can be used the turn the token was made and needs no mana ({1} less leaves {0}); the token is sacrificed as a cost. Birds of Paradise becomes 1/2.",
+    "rule": "118.7, 118.7a, 118.5, 302.6"
+   },
+   {
+    "what": "Using the second token during combat is refused (sorcery timing), and the token stays on the battlefield.",
+    "rule": "602.5d"
+   },
+   {
+    "what": "Lab Bear can't block the flying Birds. Opp takes 1 and is at 39.",
+    "rule": "702.9b, 510.1b"
+   },
+   {
+    "what": "In main phase 2 the second token can be used with no untapped mana source at all; Mutagen Man becomes 3/4 and no Mutagen token is left.",
+    "rule": "118.5, 122.1a"
+   }
+  ]
+ },
+ {
+  "id": "R1-140",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Lab Bear (2/2, not summoning sick), 4 Forests and 1 Swamp untapped; hand: Duskshell Crawler, Void Beckoner; a Forest on top of the library. Opp: Lab Dragon (5/5 flying) untapped. Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast Duskshell Crawler with 2 Forests; its enters trigger targets Lab Bear and resolves.",
+   "You attack Opp with Lab Bear only. Opp blocks with Lab Dragon.",
+   "Declare blockers step: You cycle Void Beckoner, paying with the Swamp and 2 Forests. Its cycling trigger targets Lab Bear. All pass until the stack is empty.",
+   "Combat damage: You assign 1 to Lab Dragon and 2 to Opp."
+  ],
+  "expect": [
+   {
+    "what": "After the Crawler's trigger Lab Bear is 3/3 and has trample. Duskshell Crawler itself (no counter) has no trample.",
+    "rule": "122.1a, 611.3a"
+   },
+   {
+    "what": "The cycling trigger goes on the stack above the cycling ability, so the deathtouch counter is put on Lab Bear before You draw the card. Void Beckoner is in Your graveyard since the cost was paid.",
+    "rule": "702.29a, 702.29c, 603.3"
+   },
+   {
+    "what": "With deathtouch, 1 damage to the 5/5 Lab Dragon counts as lethal, so assigning 1 to it and 2 to Opp is allowed. Opp ends at 38.",
+    "rule": "702.2c, 702.19b, 122.1b"
+   },
+   {
+    "what": "Lab Dragon is destroyed by that 1 damage; Lab Bear is destroyed by 5 damage at the same time.",
+    "rule": "702.2b, 704.5h, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R1-141",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Noble Hierarch and Lab Bear on the battlefield (not summoning sick), 7 untapped Plains; hand: The One Ring, Restoration Angel. Opp: Lab Dragon (5/5 flying) and Lab Elf (1/1). Turn 3, You active, main phase 1.",
+  "play": [
+   "You cast The One Ring with 3 Plains and {W} from tapping Noble Hierarch. It resolves; its enters trigger resolves. You tap The One Ring for its ability; it resolves.",
+   "You attack Opp with Lab Bear only. The exalted trigger resolves. Opp does not block. Combat damage. End the turn.",
+   "Turn 4, Opp: Opp attacks You with Lab Dragon and Lab Elf. In the declare attackers step You cast Restoration Angel with the other 4 Plains; its enters trigger targets Noble Hierarch and You choose to exile and return it.",
+   "You block Lab Elf with Restoration Angel; Lab Dragon is unblocked. Combat damage. Opp ends the turn.",
+   "Turn 5, You: go through the upkeep."
+  ],
+  "expect": [
+   {
+    "what": "Exalted triggers although Noble Hierarch is tapped: Lab Bear is 3/3 and Opp goes to 37.",
+    "rule": "702.83a, 506.5"
+   },
+   {
+    "what": "The One Ring's ability puts one burden counter on it and You draw exactly 1 card.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "On turn 4 Opp may attack You, but the 5 damage from Lab Dragon is prevented: You stay at 40.",
+    "rule": "702.16e, 702.16j, 615.1"
+   },
+   {
+    "what": "Restoration Angel may block the turn it enters. It kills Lab Elf and survives (the protection is Yours, not hers: 1 damage is marked on her).",
+    "rule": "509.1a, 702.16b"
+   },
+   {
+    "what": "Noble Hierarch comes back untapped as a new object under Your control, and can't be tapped for mana during Opp's turn (no haste).",
+    "rule": "400.7, 110.5b, 302.6"
+   },
+   {
+    "what": "In Your turn 5 upkeep You lose 1 life for the one burden counter: 39. The protection from everything is over as that turn begins.",
+    "rule": "603.3, 119.3, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R1-142",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. It is turn 4, Opp active, main phase 1 (draw already done). You: 3 untapped Plains; hand: Aven Mindcensor. Opp: Lab Elf (not summoning sick), Evolving Wilds and Terramorphic Expanse untapped. Opp's library from the top: Lightning Bolt, Sol Ring, Llanowar Elves, Mind Stone, then only Forests.",
+  "play": [
+   "Opp attacks You with Lab Elf. In the declare attackers step Opp activates Evolving Wilds.",
+   "In response You cast Aven Mindcensor with the 3 Plains; all pass and it resolves. Then the Evolving Wilds ability resolves.",
+   "You block Lab Elf with Aven Mindcensor. Combat damage.",
+   "Main phase 2: Opp activates Terramorphic Expanse; it resolves and Opp takes a Forest."
+  ],
+  "expect": [
+   {
+    "what": "Aven Mindcensor can be cast in Opp's turn and resolves before the Evolving Wilds ability.",
+    "rule": "117.4, 405.5"
+   },
+   {
+    "what": "For Evolving Wilds Opp is shown only the top four cards; there is no basic land among them, so Opp finds nothing. A Forest deeper in the library is not offered.",
+    "rule": "614.6, 701.23a, 701.23f"
+   },
+   {
+    "what": "Opp's whole library is still shuffled, and Evolving Wilds is in the graveyard (it was a cost).",
+    "rule": "701.23f, 602.2b"
+   },
+   {
+    "what": "Mindcensor may block the turn it enters. Lab Elf and Aven Mindcensor kill each other (2 damage on 1 toughness, 1 damage on 1 toughness); You stay at 40.",
+    "rule": "509.1a, 510.2, 704.5g"
+   },
+   {
+    "what": "With Mindcensor gone, Terramorphic Expanse searches the whole library, and a Forest enters tapped under Opp's control.",
+    "rule": "611.3a, 701.23a"
+   }
+  ]
+ },
+ {
+  "id": "R1-143",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Ignoble Hierarch and Hellkite Tyrant (6/5) on the battlefield, not summoning sick; hand: Mind Stone; no lands. Opp: Lab Dragon (5/5 flying) untapped, Sol Ring untapped, Lab Relic. Turn 3, You active, main phase 1.",
+  "play": [
+   "You attack Opp with Hellkite Tyrant only. The exalted trigger resolves.",
+   "Opp blocks with Lab Dragon. Combat damage: You assign 5 to Lab Dragon and 2 to Opp.",
+   "The Tyrant's damage trigger resolves.",
+   "Main phase 2: You tap Sol Ring for {C}{C} and cast Mind Stone with it. Then end the turn."
+  ],
+  "expect": [
+   {
+    "what": "Exalted triggers exactly once: Hellkite Tyrant is 7/6 until end of turn.",
+    "rule": "702.83a, 506.5"
+   },
+   {
+    "what": "Trample puts 2 damage on Opp (38). Although blocked, the Tyrant did deal combat damage to a player, so its ability triggers.",
+    "rule": "702.19b, 603.2"
+   },
+   {
+    "what": "Lab Dragon dies; the Tyrant survives with 5 damage on 6 toughness.",
+    "rule": "704.5g"
+   },
+   {
+    "what": "You gain control of Sol Ring and Lab Relic, both; Opp controls no artifacts. It does not end with the turn.",
+    "rule": "611.2a, 608.2c"
+   },
+   {
+    "what": "Sol Ring can be tapped by You at once, for the {2} of Mind Stone.",
+    "rule": "302.6, 602.2"
+   },
+   {
+    "what": "At cleanup the damage goes away at the same time as the +1/+1, so the Tyrant is a 6/5 that stays on the battlefield.",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R1-144",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. You: Aurora Phoenix (5/3 flying, not summoning sick), 2 Mountains and 2 Forests untapped; hand: Bloodbraid Elf. Your library from the top: Forest, Lightning Bolt, then Forests. Opp: Lab Dragon (5/5 flying) untapped. Turn 3, You active, main phase 1.",
+  "play": [
+   "You attack Opp with Aurora Phoenix. Opp blocks with Lab Dragon. Combat damage.",
+   "Main phase 2: You cast Bloodbraid Elf with the 4 lands. Two abilities trigger; You put cascade on the stack first and the Phoenix's return ability on top of it.",
+   "All pass: the Phoenix's ability resolves. All pass: cascade resolves; You cast Lightning Bolt for free, targeting Opp. All pass: the Bolt resolves. All pass: Bloodbraid Elf resolves."
+  ],
+  "expect": [
+   {
+    "what": "The attack itself triggers no cascade. Aurora Phoenix and Lab Dragon both die in combat (5 damage on 3 and on 5 toughness); Opp is still at 40.",
+    "rule": "702.85a, 510.1c, 704.5g"
+   },
+   {
+    "what": "Casting Bloodbraid Elf triggers two abilities, its cascade and the return ability of the Phoenix in Your graveyard; You choose their order.",
+    "rule": "603.3b, 702.85a, 601.2i"
+   },
+   {
+    "what": "In the chosen order Aurora Phoenix is in Your hand before any card is exiled for cascade.",
+    "rule": "405.5"
+   },
+   {
+    "what": "Cascade exiles the Forest and then Lightning Bolt (mana value 1, less than 4) and stops. Casting the Bolt is optional and costs nothing; the Forest goes to the bottom of the library.",
+    "rule": "702.85a, 608.2g"
+   },
+   {
+    "what": "Lightning Bolt resolves before Bloodbraid Elf: Opp is at 37 while the Elf is still on the stack. Then the Elf enters.",
+    "rule": "405.5, 608.2g"
+   }
+  ]
+ },
+ {
+  "id": "R1-145",
+  "status": "ok",
+  "setup": "Seats You and Opp, 40 life. It is Your turn 3, upkeep. You: Klothys, God of Destiny; Heliod, Sun-Crowned; Lab Bear (not summoning sick); 2 untapped Plains. Nothing else with coloured mana symbols except the Bear. Opp: no creatures; graveyard: Lightning Bolt and a Forest.",
+  "play": [
+   "Go to main phase 1. Klothys' trigger goes on the stack targeting Lightning Bolt in Opp's graveyard; it resolves.",
+   "Heliod's trigger targets Lab Bear; it resolves.",
+   "You activate Heliod's ability with the 2 Plains targeting Lab Bear; it resolves.",
+   "You go to combat. You try to attack with Heliod and with Klothys. Then You attack Opp with Lab Bear only. Combat damage.",
+   "Heliod's new trigger targets Heliod itself; it resolves. Go to main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "Exiling the nonland card: You gain 2 (42), Klothys deals 2 to Opp (38), no mana is added.",
+    "rule": "608.2c, 119.3, 120.3a"
+   },
+   {
+    "what": "The life gain triggers Heliod after Klothys' ability has resolved, once, not once per life point: Lab Bear gets one +1/+1 counter and is 3/3.",
+    "rule": "119.9, 603.2c, 603.3"
+   },
+   {
+    "what": "Neither God can attack: they aren't creatures (devotion to red and green is less than seven, devotion to white less than five), yet their abilities work.",
+    "rule": "700.5, 506.3, 508.1a"
+   },
+   {
+    "what": "Lab Bear with lifelink deals 3: Opp 35, You 45. That is one more life gain and one more Heliod trigger.",
+    "rule": "702.15b, 119.9"
+   },
+   {
+    "what": "Heliod may target itself although it's only an enchantment. It keeps the +1/+1 counter and is still not a creature.",
+    "rule": "122.1a, 115.1, 700.5"
+   },
+   {
+    "what": "Klothys does not trigger again in main phase 2.",
+    "rule": "505.1a"
+   }
+  ]
+ }
+]
