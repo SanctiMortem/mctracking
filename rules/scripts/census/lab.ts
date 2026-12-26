@@ -147,6 +147,9 @@ export class Lab {
   listen<T>(fn: () => T): T {
     const names = new Set([this.card.def.name, ...this.card.def.name.split(' // '), ...(this.card.def.faces ?? []).map((f) => f.name)]);
     watch.resolving = (item, outcome, manual) => {
+      // Mana's own trigger ("when you spend this mana …") is put on the stack under the name of what made it.
+      const spent = outcome === 'resolved' && [...names].some((n) => item.source.name === `${n} (mana spent)`);
+      if (spent) (this.card.behaviour?.faces ?? []).forEach((f, face) => f.abilities.forEach((x, i) => { if (x.kind === 'triggered' && eventKinds(x.event).includes('mana_spent')) this.hit(`${face}.${i}`, manual); }));
       if (!item.ability || !names.has(item.source.name) || outcome === 'needs_answer') return;
       const key = `${item.ability.face}.${item.ability.index}`;
       if (outcome === 'resolved') this.hit(key, manual);

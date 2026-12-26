@@ -42,6 +42,8 @@ export const SCENES: Record<string, Scene> = {
   "Innkeeper's Talent": { run: (s) => { s.use('0.1'); s.use('0.3'); } },
   'Invasion of Gobakhan // Lightshield Array': { run: (s) => { const l = s.lab; l.clear(1, 2); attackAim(s, 'Gobakhan'); } },
   'Havi, the All-Father': { run: (s) => { const l = s.lab; const squire = l.find('Lab Squire', 0, 'graveyard'); l.press('destroy', 0, [l.find('Lab Mythic', 0)]); void squire; } },
+  // Harnessed for good, then your next upkeep.
+  'The Soul Stone': { run: (s) => { s.use('0.2'); s.turn(1); s.turn(0); } },
   // Every one of these counts something that happened this turn.
   'Ojer Axonil, Deepest Might // Temple of Power': { run: (s) => { const l = s.lab; if (l.act({ kind: 'manual', seat: 0, events: [{ type: 'transform', seat: 0, iid: s.at()! }] })) l.drain(); l.prefer = ['p1']; const b = l.fetch('Lab Blaze'); if (b && l.cast(b)) l.drain(); s.use('1.1'); } },
   'Ojer Taq, Deepest Foundation // Temple of Civilization': { run: (s) => { const l = s.lab; if (l.act({ kind: 'manual', seat: 0, events: [{ type: 'transform', seat: 0, iid: s.at()! }] })) l.drain(); l.clear(1, 2); s.fight(); s.use('1.1'); } },
