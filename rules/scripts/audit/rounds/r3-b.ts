@@ -173,7 +173,7 @@ play({
     hold(s, 0, false); s.put(so, 0, {}, {}); s.show('Sol Ring cast'); s.settle(); s.show('Sol Ring and triggers resolved'); chars(s, so); chars(s, br); s.abilities('Sol Ring');
     s.will(/Toph.*target|target.*Toph|earthbend/i, offered(s, (x) => { s.note(`offered ids: ${x.among.map((i) => s.name(i)).join(', ')}`); return [br]; }), 0);
     adv(s, 'end_step'); s.note(`step ${s.t.step}`); s.show('end step'); chars(s, br);
-    s.will(/target/i, offered(s, () => [br]), 1); if (s.snap.stack.items.length) res(s); if (s.snap.stack.priority === 0) s.act({ kind: 'pass', seat: 0, keep: true }, 'passes'); s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); s.settle(); s.show('Bolt resolved'); chars(s, br); cmdr(s, br); s.note(`damage: ${s.snap.overlay.damage[br] ?? 0}`);
+    s.will(/target/i, offered(s, () => [br]), 1); if (s.snap.stack.items.length) res(s); if (s.snap.stack.priority === 0) s.act({ kind: 'pass', seat: 0, keep: true }, 'passes'); s.put('Lightning Bolt', 1, {}, { pay: ['Mountain'] }); hold(s); res(s); s.show('Bolt resolved'); chars(s, br); cmdr(s, br); s.note(`damage: ${s.snap.overlay.damage[br] ?? 0}`);
   },
   'R3-041': () => {
     const s = new Stage('R3-041', [{ battlefield: ['Aura Shards', 'Mountain', ...n(2, 'Forest')], hand: ['Agitator Ant'] }, { battlefield: ['Lab Dragon', 'Lab Bear', 'Sol Ring', 'Lab Relic'] }]);

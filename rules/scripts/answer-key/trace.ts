@@ -5,18 +5,20 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { SeatId, TableState } from '@/game/types';
+import type { SeatId, TableEvent, TableState } from '@/game/types';
 import { charsFor, type Chars } from '../../engine/characteristics';
-import { snapshotOf, type RulesSnapshot } from '../../engine/live';
+import { snapshotOf, type RulesAction, type RulesSnapshot } from '../../engine/live';
 import type { Question } from '../../stack/resolve';
 import { stageWatch, type Stage } from '../audit/stage';
 
 export interface Line { text: string; t: TableState | null; stage: Stage | null }
 export interface Asked { line: number; seat: SeatId; q: Question; t: TableState; stage: Stage; /** What was answered, in the transcript's words. */ answer?: string }
 export interface Action { line: number; words: string; refused?: string }
+/** One play as the engine made it: what the general facts read (general.ts). */
+export interface PlayedStep { line: number; words: string; stage: Stage; before: TableState; action: RulesAction; events: TableEvent[]; after: TableState }
 export interface OnStack { line: number; id: string; words: string }
 export interface Trace {
-  id: string; lines: Line[]; asked: Asked[]; actions: Action[];
+  id: string; lines: Line[]; asked: Asked[]; actions: Action[]; steps: PlayedStep[];
   /** Every item that was ever on the stack, once, as it stood when first seen with its targets. */
   stacked: OnStack[];
   /** Script errors, crashes and stops of the engine: an item with one of these is not answered at all. */
@@ -64,11 +66,12 @@ export function playItem(id: string): Trace {
   if (!scenes.has(id)) { const f = fileOf(id); if (f) load(f); }
   const scene = scenes.get(id);
   if (!scene) throw new Error(`No line of play for ${id} in ${ROUNDS}`);
-  const trace: Trace = { id, lines: [], asked: [], actions: [], stacked: [], broken: [], unready: [] };
+  const trace: Trace = { id, lines: [], asked: [], actions: [], steps: [], stacked: [], broken: [], unready: [] };
   const live = new Map<Stage, Map<string, OnStack>>(), known = new WeakMap<object, OnStack>(), print = console.log;
   let now: Stage | null = null, stages = 0;
   const keys = new Map<Stage, number>();
   stageWatch.on = (s) => { now = s; if (!keys.has(s)) keys.set(s, stages++); };
+  stageWatch.step = (stage, before, action, events, after) => { trace.steps.push({ line: trace.lines.length, words: trace.actions[trace.actions.length - 1]?.words ?? 'start', stage, before, action, events, after }); };
   console.log = (...a: unknown[]) => {
     for (const text of a.map(String).join(' ').split('\n')) {
       const s = now, line = trace.lines.length;
@@ -96,7 +99,7 @@ export function playItem(id: string): Trace {
     }
   };
   const only = process.env.ONLY; delete process.env.ONLY;
-  try { scene(); } catch (e) { trace.broken.push(`! SCRIPT FAILED: ${(e as Error).message}`); } finally { console.log = print; delete stageWatch.on; if (only !== undefined) process.env.ONLY = only; }
+  try { scene(); } catch (e) { trace.broken.push(`! SCRIPT FAILED: ${(e as Error).message}`); } finally { console.log = print; delete stageWatch.on; delete stageWatch.step; if (only !== undefined) process.env.ONLY = only; }
   return trace;
 }
 export const textOf = (t: Trace) => t.lines.map((l) => l.text).join('\n');

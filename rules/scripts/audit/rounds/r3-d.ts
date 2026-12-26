@@ -139,7 +139,7 @@ play({
     s.use(w, idx(s, w), 0, { pay: n(4, 'Mountain') }); s.settle(); s.show('after {4}'); chars(s, w);
     s.will(/target|equip|attach/i, [w], 0);
     s.use(clamp, idx(s, clamp), 0, { pay: ['Mountain'] }); s.settle(); s.show('clamped'); chars(s, w);
-    s.will(/sacrifice/i, () => [w], 0); s.will(/target/i, ['p1'], 0);
+    s.will(/choose a target for Kazuul's Fury/i, ['p1'], 0); s.will(/sacrifice/i, () => [w], 0);
     s.put("Kazuul's Fury // Kazuul's Cliffs", 0, {}, { pay: n(3, 'Mountain') }); s.show('Fury cast, triggers'); lives(s);
     s.resolveTop(); s.show('1'); zone(s, 'hand'); s.resolveTop(); s.show('2'); zone(s, 'hand'); s.resolveTop(); s.show('Fury resolved'); lives(s); s.settle(); s.show('end'); zone(s, 'graveyard');
   },

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AUDIT_DIR, type SampleItem } from '../audit/items';
 import { fails, malformed, type Check } from './checks';
+import { generalOf, type GeneralResult } from './general';
 import { playItem, textOf } from './trace';
 
 /** What goes wrong when a fact doesn't hold: the board or outcome, a choice taken away (or a play), or only words. */
@@ -66,7 +67,7 @@ export function verdictsOf(round: number): Map<string, Verdict & { said: Verdict
 
 export interface Result { id: string; fact: number; state: 'pass' | 'fail' | 'known_fault' | 'manual' | 'fixed'; why?: string }
 /** Play an item and hold its facts against it. `fixed`: a known fault that holds now (its mark is to be taken off). */
-export function resultsOf(item: Item): { results: Result[]; broken: string[]; text: string } {
+export function resultsOf(item: Item): { results: Result[]; broken: string[]; text: string; general: GeneralResult } {
   const tr = playItem(item.id);
   const results = item.facts.map((f, fact): Result => {
     if (f.manual) return { id: item.id, fact, state: 'manual', why: f.manual };
@@ -75,5 +76,5 @@ export function resultsOf(item: Item): { results: Result[]; broken: string[]; te
     if (f.known_fault) return { id: item.id, fact, state: bad.length ? 'known_fault' : 'fixed', why: bad.join(' ;; ') || f.known_fault.fault };
     return { id: item.id, fact, state: bad.length ? 'fail' : 'pass', why: bad.join(' ;; ') };
   });
-  return { results, broken: tr.broken, text: textOf(tr) };
+  return { results, broken: tr.broken, text: textOf(tr), general: generalOf(tr) };
 }

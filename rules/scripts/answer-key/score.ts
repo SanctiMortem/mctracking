@@ -6,6 +6,7 @@
  * --list: what fails, with what is there instead, and the known faults that hold now. --known: the open faults too. --idle: the facts whose
  * checks would hold on a table where nothing had happened (they are only worth something as "doesn't happen").
  * --patch: with these patches (draft.ts) laid over the key, without writing it.
+ * The general facts (general.ts: three of every item, that need no judge) are counted apart, never in the rate.
  * Rate: items with a fact that doesn't hold, out of the items with a fact that is checked.
  */
 import { spawn } from 'node:child_process';
@@ -13,6 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fails } from './checks';
+import { GENERAL, type General, type GeneralResult } from './general';
 import { patched, readKey, resultsOf, rounds, type Patches, type FaultKind, type Item, type Result } from './key';
 import { playItem, type Trace } from './trace';
 
@@ -27,13 +29,14 @@ function idle(tr: Trace): Trace {
   return { ...tr, asked: [], stacked: [], actions: tr.actions.map(({ line, words }) => ({ line, words })), lines: tr.lines.map((l) => ({ text: /^(> |--- |=== )/.test(l.text) ? l.text : '', t: first?.t ?? null, stage: first?.stage ?? null })) };
 }
 
-interface Out { results: Result[]; broken: Record<string, string[]>; idle: string[] }
+interface Out { results: Result[]; broken: Record<string, string[]>; idle: string[]; general: Record<string, GeneralResult> }
 function part(k: number, of: number): Out {
-  const out: Out = { results: [], broken: {}, idle: [] };
+  const out: Out = { results: [], broken: {}, idle: [], general: {} };
   // (By file, so that each process loads its own scripts; items of one file follow each other in the key.)
   for (const i of items.filter((_, n) => Math.floor((n * of) / items.length) === k)) {
     const r = resultsOf(i);
     out.results.push(...r.results);
+    out.general[i.id] = r.general;
     if (r.broken.length) out.broken[i.id] = r.broken;
     if (args.includes('--idle')) { const e = idle(playItem(i.id)); i.facts.forEach((f, n) => { if (f.checks && f.checks.every((c) => !fails(e, c))) out.idle.push(`${i.id}.${n}`); }); }
   }
@@ -56,10 +59,14 @@ function print(o: Out): number {
   if (design) console.log(`  held as the app does it on purpose, not by the letter of the rule: ${design} facts`);
   if (all.unmarked) console.log(`  not looked into yet: ${pct(all.unmarked, all.checked.length)}`);
   if (chosen.length > 1) for (const r of chosen) line(`  round ${r}`, items.filter((i) => i.id.startsWith(`R${r}-`)));
+  const gen = Object.entries(o.general), kinds = Object.keys(GENERAL) as General[], sum = (f: (g: GeneralResult) => number) => gen.reduce((n, [, g]) => n + f(g), 0);
+  const wrong = gen.flatMap(([id, g]) => kinds.filter((k) => g.bad[k].length).map((k) => ({ id, k, what: g.bad[k] })));
+  console.log(`general facts, that need no judge: ${gen.length * kinds.length}: ${gen.length * kinds.length - wrong.length} hold, ${wrong.length} FAIL (${sum((g) => g.steps)} steps, ${sum((g) => g.questions)} questions, ${sum((g) => g.notesRead)} of ${sum((g) => g.notes)} notes could be read against the table)`);
+  for (const w of wrong) console.log(`GENERAL ${w.id} ${GENERAL[w.k]}\n    → ${w.what.slice(0, 3).join(' ;; ').slice(0, 600)}`);
   for (const [id, b] of Object.entries(o.broken)) console.log(`BROKEN ${id}: ${b.slice(0, 2).join(' | ').slice(0, 300)}`);
   for (const r of o.results) if ((args.includes('--list') && (r.state === 'fail' || r.state === 'fixed')) || (args.includes('--known') && r.state === 'known_fault')) console.log(`${r.state} ${r.id}.${r.fact} ${byId.get(r.id)!.facts[r.fact].what}\n    → ${r.why}`);
   if (args.includes('--idle')) console.log(`hold on an idle table too: ${o.idle.length}: ${o.idle.join(' ')}`);
-  return all.n('fail') + all.n('fixed') + Object.keys(o.broken).length;
+  return all.n('fail') + all.n('fixed') + Object.keys(o.broken).length + wrong.length;
 }
 
 async function main(): Promise<void> {
@@ -72,7 +79,7 @@ async function main(): Promise<void> {
       spawn(path.join(process.cwd(), 'node_modules/.bin/tsx'), [__filename, ...rest, '--shard', `${k}/${n}`, '--out', path.join(tmp, `${k}.json`)], { stdio: ['ignore', 'ignore', 'inherit'] }).on('exit', (c) => (c ? bad(new Error(`a part ended with ${c}`)) : over()));
     })));
     const parts = Array.from({ length: n }, (_, k) => JSON.parse(fs.readFileSync(path.join(tmp, `${k}.json`), 'utf8')) as Out);
-    const o: Out = { results: parts.flatMap((p) => p.results), broken: Object.assign({}, ...parts.map((p) => p.broken)) as Out['broken'], idle: parts.flatMap((p) => p.idle) };
+    const o: Out = { results: parts.flatMap((p) => p.results), broken: Object.assign({}, ...parts.map((p) => p.broken)) as Out['broken'], idle: parts.flatMap((p) => p.idle), general: Object.assign({}, ...parts.map((p) => p.general)) as Out['general'] };
     if (opt('out')) fs.writeFileSync(opt('out')!, JSON.stringify(o));
     process.exitCode = print(o) ? 1 : 0;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
