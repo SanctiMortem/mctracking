@@ -1,5 +1,6 @@
 /** Engine audit, round 4 (docs/ENGINE_AUDIT.md): faults the round found. */
 import { describe as describeEvent } from '../../../game/describe';
+import { spellAsCast } from '../../../rules/stack/resolve';
 import { devotion } from '../../../rules/engine/conditions';
 import { blockRestriction } from '../../../rules/engine/combat';
 import { viewFor } from '../../../game/view';
@@ -183,4 +184,11 @@ it('R4-204: an artifact creature may be kept as the artifact, the creature or bo
   s.will(/keep a creature/i, ['Cataclysmic Gearhulk'], 0);
   s.put('Cataclysmic Gearhulk', 0, {}, { pay: Array(5).fill('Plains') }); s.settle();
   expect(s.t.players[0].zones.graveyard.map((x) => s.name(x))).toEqual(['Lab Bear']);
+});
+
+it('a spell cast with the back face of a nonmodal card has the mana value of its front (202.3b)', () => {
+  const s = new Stage('t', [{ battlefield: ['Lab Bear', ...Array(2).fill('Plains'), 'Island'], graveyard: ['Dorothea, Vengeful Victim'] }, {}]);
+  s.will(/target/i, ['Lab Bear'], 0);
+  s.put('Dorothea, Vengeful Victim', 0, { alt: 'disturb' }, { from: 'graveyard', pay: ['Plains', 'Island', 'Plains'] });
+  expect(spellAsCast(s.t, s.snap!.stack.items[0])).toMatchObject({ controller: 0, manaValue: 2 });
 });

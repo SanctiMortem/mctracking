@@ -23,7 +23,7 @@ import { attackedSeat, isBattle } from '../engine/battles';
 import { watch } from './watch';
 import { announcedShares } from './division';
 import { CREATURE_TYPES } from '../data/creatureTypes';
-import { costColors, halfManaValue, halvesOf } from '../engine/halves';
+import { isModalDfc, costColors, halfManaValue, halvesOf } from '../engine/halves';
 import { hexproofFrom } from '../engine/keywordAbilities';
 import { customTokenDef } from '@/game/actions';
 import { apply as applyEvent } from '@/game/core';
@@ -913,7 +913,9 @@ export function spellAsCast(table: TableState, it: StackItem): ObjInfo | null {
   if (it.cast?.faceDown) return { controller: it.controller, owner: card.owner, typeLine: 'Creature', colors: [], manaValue: 0 };
   const half = it.cast?.half === 0 || it.cast?.half === 1 ? halvesOf(def)?.[it.cast.half] : undefined;
   const part = half ?? (it.cast?.face === 1 ? def.faces?.[1] : undefined);
-  const value = part ? (part.manaCost != null ? halfManaValue(part.manaCost) : undefined) : def.manaValue ?? undefined;
+  // (202.3b: the back face of a nonmodal card counts as its front's cost.)
+  const front = !half && !!part && !isModalDfc(def);
+  const value = part && !front ? (part.manaCost != null ? halfManaValue(part.manaCost) : undefined) : def.manaValue ?? undefined;
   const xs = (it.cast?.x ?? 0) * (((part ? part.manaCost : def.manaCost) ?? '').match(/\{X\}/g)?.length ?? 0);
   return {
     controller: it.controller, owner: card.owner, typeLine: part?.typeLine ?? typeLineOf(table, it.source.iid!),
