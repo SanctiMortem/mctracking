@@ -1643,7 +1643,7 @@
             "quantifier": "each",
             "noun": "card",
             "zone": "exile",
-            "exiledWith": "this"
+            "exiledWith": "this", "owner": "you"
            },
            "from": "exile",
            "to": "hand"

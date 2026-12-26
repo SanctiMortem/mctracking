@@ -193,7 +193,7 @@ export const KEYWORD_ABILITIES: Record<string, Expand> = {
   'living weapon': () => [triggered({ on: 'enters', what: THIS }, [action('living weapon', '702.92')])],
   // 702.105a: "Whenever this creature attacks the player with the most life or tied for most life, put a
   // +1/+1 counter on this creature." (Checked when it attacks; the engine checks it again as it resolves.)
-  dethrone: () => [triggered({ on: 'attacks', what: THIS }, [{ kind: 'add_counters', what: THIS, counter: '+1/+1', amount: 1 }],
+  dethrone: () => [triggered({ on: 'attacks', what: THIS, target: 'player' }, [{ kind: 'add_counters', what: THIS, counter: '+1/+1', amount: 1 }],
     { condition: { kind: 'compare', left: { ref: 'life_total', of: 'that_player' }, op: '>=', right: { ref: 'greatest_life_total' } } })],
   // 702.116a: myriad (token copies attacking each other opponent, exiled at end of combat).
   myriad: () => [triggered({ on: 'attacks', what: THIS }, [action('myriad', '702.116')])],

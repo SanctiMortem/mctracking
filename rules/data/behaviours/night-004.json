@@ -498,7 +498,8 @@
               }
              ],
              "isManaAbility": false,
-             "timing": "sorcery"
+             "timing": "sorcery",
+             "keyword": "equip"
             },
             {
              "kind": "static",

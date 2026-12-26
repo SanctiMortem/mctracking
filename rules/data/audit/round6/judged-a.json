@@ -1,0 +1,170 @@
+[
+ {
+  "id": "R6-001",
+  "verdict": "right",
+  "words": "The doubling is logged as a plain +1 counter; correct number, but it doesn't say it doubled."
+ },
+ {
+  "id": "R6-002",
+  "verdict": "right",
+  "words": "\"Cast a face-down card\" is logged when the spell resolves, not when it is cast."
+ },
+ {
+  "id": "R6-003",
+  "verdict": "right",
+  "words": "The Heist's note lists only the power and first strike; nothing says that an extra combat was added or that hits now make Treasures."
+ },
+ {
+  "id": "R6-004",
+  "verdict": "right",
+  "words": "\"{1}{G}{1}{G} more for 3 targets\" would read better added up."
+ },
+ {
+  "id": "R6-005",
+  "verdict": "right",
+  "words": "Refusing the exiled Forest with \"play a land from your hand\" is not the real reason (the permission is for casting only). The trigger list says mana of any type where the card says any color; no difference for the card exiled here."
+ },
+ {
+  "id": "R6-006",
+  "verdict": "right",
+  "words": "The target question for Lab Bolt doesn't warn that Terror as target costs 3 life; it is taken as soon as Terror is chosen and explained only afterwards. \"X is its power\" could be read as Terror's own power."
+ },
+ {
+  "id": "R6-007",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-008",
+  "verdict": "by_hand",
+  "fault": "The extra cost for a second target, during the free cast, is not collected from untapped lands",
+  "rule": "608.2g, 118.8, 118.9d",
+  "why": "With two lands untapped the spell went through unpaid, with a note telling the table to pay {1}{G} by hand; mana made beforehand (008b) was spent correctly. Draw, counters, command zone, cost and return all match.",
+  "words": "Expertise is logged as going to the graveyard before the free spell has its targets."
+ },
+ {
+  "id": "R6-009",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "Opp is asked whether to discard without being told You already said yes",
+  "rule": "101.4b, 101.4",
+  "why": "Later players must know the earlier choices. Opp's question shows nothing about You's answer, and Cara's shows only Opp's. Everything else (empty hand accepted, damage, trigger, transform, draw) is right.",
+  "words": "The active player's answer is the one missing from the \"already answered\" line, for both later players."
+ },
+ {
+  "id": "R6-010",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The log names cards that only You looked at and put on the bottom",
+  "rule": "701.20e, 401.2",
+  "why": "After Elder's look at five, a log line names three of the four cards going to the bottom; they were never revealed. The transcript doesn't say who sees the log, but other lines there hide face-down cards, so it reads as public; if it is private to You, this item is by_hand. The first, illegal cast from the library was let through with a note to check it by hand.",
+  "words": "The question about the five cards doesn't say the land enters tapped."
+ },
+ {
+  "id": "R6-011",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The question which land to return leaves out the surveil for returning another Desert",
+  "rule": "701.25a, 608.2d",
+  "why": "You choose among six lands, and only Scavenger Grounds brings a surveil, but the question speaks only of returning a land. The missing part is just what decides the choice. The result was right.",
+  "words": ""
+ },
+ {
+  "id": "R6-012",
+  "verdict": "right",
+  "words": "The attack permission in Pride's ability is told even for a target without defender; harmless."
+ },
+ {
+  "id": "R6-013",
+  "verdict": "by_hand",
+  "fault": "Equip with only 2 mana was let through with a note",
+  "rule": "601.2h, 118.3",
+  "why": "The deliberate underpayment was accepted with a note that the mana doesn't cover {3} and to pay by hand. Paid properly, equip took 3, and all the rest matches.",
+  "words": ""
+ },
+ {
+  "id": "R6-014",
+  "verdict": "right",
+  "words": "The reduction to {0} is noted for the first Mutagen only."
+ },
+ {
+  "id": "R6-015",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-016",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-017",
+  "verdict": "right",
+  "words": "The cost line credits Goreclaw alone; right, as nothing generic is left for The Earth Crystal."
+ },
+ {
+  "id": "R6-018",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-019",
+  "verdict": "right",
+  "words": "Valki's question says only \"choose a creature card\", not that it will be exiled. The exile log names three of five cards \"and 2 more\"."
+ },
+ {
+  "id": "R6-020",
+  "verdict": "right",
+  "words": "The first four types offered come from cards in play or graveyards, then the full alphabet: long but complete."
+ },
+ {
+  "id": "R6-021",
+  "verdict": "by_hand",
+  "fault": "Casting a card from the library that nothing allows is let through with a note",
+  "rule": "601.3",
+  "why": "Nightpack Ambusher isn't an Elf; the engine listed no permission, yet accepted the cast with a note asking the table to check. All the rest matches: free Swat, new target, counters, 2 cards, Opp 30.",
+  "words": ""
+ },
+ {
+  "id": "R6-022",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-023",
+  "verdict": "right",
+  "words": "With an empty hand, the top card was revealed without a question; no choice was lost."
+ },
+ {
+  "id": "R6-024",
+  "verdict": "right",
+  "words": "The granted ability is told as damage to a player only; the card also counts battles (none here). The question reads as if Archpriest, chosen itself, would gain the abilities too."
+ },
+ {
+  "id": "R6-025",
+  "verdict": "by_hand",
+  "fault": "Casting a card from the library that nothing allows is let through with a note",
+  "rule": "601.3",
+  "why": "Same as R6-021: Nightpack Ambusher with Elf named was accepted with a note to check by hand. Costs of Realmwalker, Archdruid and Sol Ring, and the choice of the exiled card, are right.",
+  "words": ""
+ },
+ {
+  "id": "R6-026",
+  "verdict": "right",
+  "words": "Only the first firebending has a note about the mana added. The win note doesn't say that 21 commander damage is the reason."
+ },
+ {
+  "id": "R6-027",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The log names the cards You looked at with hideaway and put on the bottom",
+  "rule": "702.75a, 701.20e, 401.2",
+  "why": "The line right before hides the exiled card, but the next one names Forest, Lab Bear and Lab Elf, which only You may see. The transcript doesn't say who sees the log; if it is private to You, this item is right. X, the free cast, the 10 power and the life change are right.",
+  "words": "Uhura's question lists only the castable cards; the other two exiled cards appear in the log just afterwards."
+ },
+ {
+  "id": "R6-028",
+  "verdict": "right",
+  "words": "Lab Bolt's target question doesn't warn of the 3 life for either Terror. Reanimate's question doesn't mention the life loss, which depends on the card chosen; only one card could be chosen here."
+ }
+]

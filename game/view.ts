@@ -424,6 +424,8 @@ export interface ViewPatch {
   /** Rules engine: the step, the monarch, the initiative (absent when nobody has it / the engine is off). */
   step?: TableState['step'];
   monarch?: SeatId;
+  /** How many cards were put face down so far (their public names count on from it). */
+  faceDownCount?: TableState['faceDownCount'];
   initiative?: SeatId;
   /** The rules engine's state as this viewer may see it (rules/engine/live.ts `rulesViewFor`). */
   rules?: TableState['rules'];
@@ -446,6 +448,7 @@ export function diffView(prev: TableState, next: TableState): ViewPatch {
     seq: next.seq,
     ...(next.step !== undefined ? { step: next.step } : {}),
     ...(next.monarch !== undefined ? { monarch: next.monarch } : {}),
+    ...(next.faceDownCount !== undefined ? { faceDownCount: next.faceDownCount } : {}),
     ...(next.initiative !== undefined ? { initiative: next.initiative } : {}),
     ...(next.rules !== undefined ? { rules: next.rules } : {}),
   };
@@ -486,7 +489,7 @@ export function applyPatch(view: TableState, patch: ViewPatch): TableState {
     players,
   };
   // Rules engine fields: present in the patch or gone (never left as `undefined`, so a patched view equals a fresh one).
-  for (const k of ['step', 'monarch', 'initiative', 'rules'] as const) {
+  for (const k of ['step', 'monarch', 'initiative', 'rules', 'faceDownCount'] as const) {
     if (patch[k] === undefined) delete out[k];
     else (out as unknown as Record<string, unknown>)[k] = patch[k];
   }

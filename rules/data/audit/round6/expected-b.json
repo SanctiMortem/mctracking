@@ -1,0 +1,961 @@
+[
+ {
+  "id": "R6-029",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Tireless Provisioner, Esper Sentinel, Ozolith, 2 Forest (all there since earlier turns), Plains in hand. Opp: 5 Mountain, 2 Lab Bolt in hand.",
+  "play": [
+   "You play Plains; landfall: choose Treasure.",
+   "Main phase: 2 Forest + tap Ozolith, put a counter on Esper Sentinel. End turn.",
+   "Opp's turn, main: Lab Bolt #1 at You. Sentinel triggers. With that trigger on the stack Opp casts Lab Bolt #2 at Sentinel; it resolves first.",
+   "The Sentinel trigger resolves: Opp pays with the last 3 Mountains. Bolt #1 resolves."
+  ],
+  "expect": [
+   {
+    "what": "You choose Food or Treasure on resolution; one Treasure token, and it is a legal Ozolith target (artifact)",
+    "rule": "608.2d, 115.1"
+   },
+   {
+    "what": "Sentinel gets 2 counters, not 1: it is 3/3",
+    "rule": "614.1a"
+   },
+   {
+    "what": "Only Bolt #1 triggers Sentinel; Bolt #2 (second noncreature spell that turn) doesn't",
+    "rule": "603.2"
+   },
+   {
+    "what": "Bolt #2 kills the 3/3 Sentinel, yet its trigger still resolves and asks Opp for {3} (last known power 3), not {1}, {0} or nothing",
+    "rule": "608.2h, 113.7a"
+   },
+   {
+    "what": "Opp pays 3: you draw nothing. You are at 37",
+    "rule": "118.12"
+   }
+  ]
+ },
+ {
+  "id": "R6-030",
+  "status": "ok",
+  "setup": "Your turn 12, 40 life each. You: Lab Bear, Lab Dragon, 12 Forest; Thickest in the Thicket in hand, Increasing Savagery in graveyard. Opp: Lab Dragon, 1 Plains, Swords to Plowshares in hand.",
+  "play": [
+   "Main: cast Increasing Savagery from the graveyard (7 Forest) on Lab Bear.",
+   "Cast Thickest in the Thicket (5 Forest); its enter trigger targets Lab Bear.",
+   "No attack. End step: the draw trigger goes on the stack; Opp responds with Swords on Lab Bear. Then the trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Flashback costs {5}{G}{G} and gives 10 counters (not 5, not 15): Bear 12/12",
+    "rule": "702.34a, 608.2c"
+   },
+   {
+    "what": "Increasing Savagery ends in exile, not the graveyard",
+    "rule": "702.34a"
+   },
+   {
+    "what": "X counted on resolution = 12: Bear gets 12 more, 24/24",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Swords exiles the Bear and You (its controller) gain 24: 64 life",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The trigger looks at the board on resolution: your Dragon ties Opp's at 6, so you draw 2",
+    "rule": "608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R6-031",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Etali and Ojer Kaslem (front), both able to attack. Your library from the top: Overlord of the Boilerbilges, Forest, Lab Bear, Mountain, Lab Dragon, Lab Elf, then 5 Swamp. Opp: Lab Bear untapped; library top: Lab Bolt.",
+  "play": [
+   "Attack Opp with Etali and Kaslem. Etali trigger: exile both tops.",
+   "Cast Overlord free first, then Lab Bolt free at Opp. Both resolve; Overlord's enter trigger: 4 to Opp.",
+   "Lab Bear blocks Kaslem: assign 2 to Bear, 4 to Opp. Etali unblocked.",
+   "Kaslem trigger: put Lab Dragon and Forest onto the battlefield."
+  ],
+  "expect": [
+   {
+    "what": "You may cast both cards, Opp's included, during the trigger's resolution, in the order you choose; Bolt (cast last) resolves first",
+    "rule": "608.2g"
+   },
+   {
+    "what": "Overlord can't be cast for impending here: it enters as a 5/5 creature with no time counters",
+    "rule": "118.9a, 702.176a"
+   },
+   {
+    "what": "Overlord's trigger happens once (enters), 4 damage; it isn't attacking",
+    "rule": "508.1, 603.2"
+   },
+   {
+    "what": "Kaslem reveals exactly 4 cards (damage to the player only): Forest, Lab Bear, Mountain, Lab Dragon",
+    "rule": "702.19b, 510.2"
+   },
+   {
+    "what": "At most one creature and one land go in: Dragon and Forest, untapped; Lab Bear and Mountain go to the bottom",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Opp ends at 23 (3+4+6+4); Opp's Lab Bolt is in Opp's graveyard",
+    "rule": "608.2n, 400.3"
+   }
+  ]
+ },
+ {
+  "id": "R6-032",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Ugin's Mastery, Lab Dragon (can attack), 4 lands (3 Forest, 1 Mountain); Nantuko Vigilante in hand; library top: Lab Bolt. Cara: Sol Ring.",
+  "play": [
+   "Main: cast Vigilante face down with 3 Forest. Mastery triggers and resolves first, then Vigilante.",
+   "Attack Opp with Lab Dragon alone. Mastery's attack trigger: choose Vigilante and turn it up.",
+   "Vigilante trigger: target Cara's Sol Ring. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "A face-down green card is a colorless creature spell, so Mastery triggers; the manifested card arrives before Vigilante does",
+    "rule": "708.4, 702.37c, 603.3"
+   },
+   {
+    "what": "The manifested Lab Bolt is a 2/2 and can't be turned up by paying {R}",
+    "rule": "701.40b, 701.40g"
+   },
+   {
+    "what": "One 6-power attacker is enough; on resolution you may choose either face-down creature or none",
+    "rule": "608.2d"
+   },
+   {
+    "what": "Vigilante is turned up without paying {1}{G}, becomes 3/2, and its trigger fires though no morph cost was paid",
+    "rule": "708.8, 603.2"
+   },
+   {
+    "what": "Its target can be any artifact or enchantment, your own Mastery included; Sol Ring is destroyed",
+    "rule": "603.3d, 115.1"
+   },
+   {
+    "what": "Opp at 34",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-033",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Old Gnawbone, Hellkite Charger (both can attack), 7 Mountain, no Treasure. Opp: no creatures.",
+  "play": [
+   "Combat 1: both attack Opp. Charger trigger: pay with the 7 Mountain.",
+   "Combat 2: both attack Opp. Charger trigger: pay with 7 Treasures.",
+   "Combat 3: both attack Opp. Charger trigger: decline to pay. Go on to main phase 2."
+  ],
+  "expect": [
+   {
+    "what": "The payment is asked as the trigger resolves, before damage; both attackers untap then and still deal damage in that combat",
+    "rule": "118.12, 506.4"
+   },
+   {
+    "what": "Combat 1: 7 + 5 Treasures = 12, Charger's damage counts too",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Charger triggers again in combat 2; 12 - 7 + 12 = 17 Treasures after it",
+    "rule": "603.2"
+   },
+   {
+    "what": "No main phase comes between the combats",
+    "rule": "500.8"
+   },
+   {
+    "what": "Declining in combat 3: nothing untaps, no fourth combat. 29 Treasures, Opp at 4",
+    "rule": "118.12, 500.8"
+   }
+  ]
+ },
+ {
+  "id": "R6-034",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Elemental Bond, Lab Bear and Lab Dragon (both can attack), 3 Mountain, 5 Forest; Pyrewood Gearhulk and a second Lab Bear in hand. Opp: Spore Frog.",
+  "play": [
+   "Main: cast Gearhulk (3 Mountain, 3 Forest). Resolve its trigger and Bond's.",
+   "Attack Opp with the first Bear and the Dragon. No blocks; Opp sacrifices Spore Frog before damage.",
+   "Main 2: cast the second Lab Bear (2 Forest)."
+  ],
+  "expect": [
+   {
+    "what": "Bond triggers on Gearhulk (7 power): you draw 1",
+    "rule": "603.6a"
+   },
+   {
+    "what": "Bear 4/4 and Dragon 8/8 with vigilance and menace; Gearhulk itself stays 7/7",
+    "rule": "608.2c, 611.2c"
+   },
+   {
+    "what": "Gearhulk can't be declared as an attacker this turn (no haste)",
+    "rule": "302.6"
+   },
+   {
+    "what": "Opp can sacrifice the Frog, but its shield stops nothing: 12 damage, Opp at 28",
+    "rule": "615.12"
+   },
+   {
+    "what": "The attackers stay untapped",
+    "rule": "702.20b"
+   },
+   {
+    "what": "The later Bear is a plain 2/2 without the bonus, and Bond doesn't trigger",
+    "rule": "611.2c, 603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R6-035",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Ilharg (can attack); Overlord of the Boilerbilges in hand; your library: 5 Swamp. Opp: Lab Dragon untapped. Cara: no creatures.",
+  "play": [
+   "Attack Opp with Ilharg. Its trigger: put Overlord in, attacking Cara.",
+   "Overlord's trigger: 4 to Cara.",
+   "Lab Dragon blocks Ilharg; all 6 of Ilharg's damage goes to the Dragon. Overlord unblocked.",
+   "Ilharg's dies trigger: put it into the library. Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "You choose whom Overlord attacks: Cara is allowed though Ilharg attacks Opp; it enters tapped",
+    "rule": "508.4"
+   },
+   {
+    "what": "Overlord's ability triggers once, for entering; not for attacking",
+    "rule": "508.4"
+   },
+   {
+    "what": "It wasn't cast, so it's a 5/5 creature with no time counters. Cara: 40 - 4 - 5 = 31",
+    "rule": "702.176a"
+   },
+   {
+    "what": "Ilharg and Dragon both die, Opp stays at 40; you (not Opp) are asked, and Ilharg is third from the top, under two Swamps",
+    "rule": "603.10a, 401.7"
+   },
+   {
+    "what": "At the end step Overlord returns to your hand even though Ilharg is gone",
+    "rule": "603.7c, 113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R6-036",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Felidar Retreat, Lab Bear and Lab Elf (can attack), 2 Forest; Lush Portico and another Lab Bear in hand; library top: Lab Bolt. Opp: 1 Mountain, Lab Bolt in hand.",
+  "play": [
+   "Play Lush Portico. Put Retreat's trigger on the stack first with the counter mode, surveil on top.",
+   "Surveil resolves: Lab Bolt to the graveyard.",
+   "With Retreat's trigger still on the stack, Opp Bolts Lab Elf. Then Retreat resolves.",
+   "Attack Opp with the first Bear, no block. Main 2: cast the second Bear with 2 Forest."
+  ],
+  "expect": [
+   {
+    "what": "Portico enters tapped; you order the two triggers",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Retreat's mode is asked when it goes on the stack, before the surveil card is seen, and can't be changed after",
+    "rule": "603.3c, 700.2b"
+   },
+   {
+    "what": "Surveil puts Lab Bolt from the library into your graveyard by your choice",
+    "rule": "701.25a"
+   },
+   {
+    "what": "The Elf is dead before Retreat resolves: only the Bear gets a counter, 3/3 with vigilance; no Cat Beast",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Bear attacks and stays untapped, Opp at 37",
+    "rule": "702.20b"
+   },
+   {
+    "what": "The second Bear is 2/2 with no counter and no vigilance",
+    "rule": "611.2c"
+   }
+  ]
+ },
+ {
+  "id": "R6-037",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Raph & Mikey (can attack). Library from the top: Forest, Lab Bolt, Raphael Tag Team Tough, Mountain, Lab Dragon, then 10 Swamp. Opp: no creatures.",
+  "play": [
+   "Combat 1: attack Opp with Raph & Mikey. Trigger resolves (attacking Opp). Damage. Raphael's trigger resolves.",
+   "Combat 2: attack Opp with Raph & Mikey. Trigger resolves (attacking Opp). Damage. Go to main 2."
+  ],
+  "expect": [
+   {
+    "what": "Reveal stops at Raphael, who enters tapped and attacking; Forest and Lab Bolt go to the bottom",
+    "rule": "508.4"
+   },
+   {
+    "what": "Combat 1 deals 7 + 5: Opp 28; Raphael triggers though never declared as an attacker, both attackers untap and one more combat follows",
+    "rule": "510.2, 500.8"
+   },
+   {
+    "what": "In combat 2 Raphael can't be declared: he came this turn and has no haste. Raph & Mikey can",
+    "rule": "302.6, 508.1a"
+   },
+   {
+    "what": "The attack trigger fires again: Mountain, then Lab Dragon tapped and attacking",
+    "rule": "603.2"
+   },
+   {
+    "what": "Combat 2 deals 7 + 6: Opp 15; Raphael dealt none, so no third combat",
+    "rule": "500.8"
+   }
+  ]
+ },
+ {
+  "id": "R6-038",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: The Soul Stone (not harnessed, untapped), Tomik, Lab Bear, 6 Swamp, 1 Mountain; Lab Bolt in hand; graveyard: Torbran, Lab Elf. Opp: no creatures, does nothing.",
+  "play": [
+   "Main: activate the Stone with all 7 lands, exiling Lab Bear. End turn. Opp passes the turn.",
+   "Your next upkeep: the Stone's trigger targets Torbran.",
+   "Main: Lab Bolt at Opp (Mountain). Then attack with Tomik."
+  ],
+  "expect": [
+   {
+    "what": "Bear is exiled as part of the cost, on activation",
+    "rule": "602.2b, 601.2h"
+   },
+   {
+    "what": "The Stone is still harnessed next turn and triggers in your upkeep; the target is picked then: Torbran or Lab Elf, not the exiled Bear",
+    "rule": "701.64b, 603.3d"
+   },
+   {
+    "what": "Torbran is on the battlefield before your draw",
+    "rule": "503.1"
+   },
+   {
+    "what": "Lab Bolt deals 3 + 1 + 2 = 6 to Opp: 34",
+    "rule": "614.1a, 616.1"
+   },
+   {
+    "what": "Prowess makes Tomik 2/3; its combat damage is 2 + 2 = 4 (Torbran's bonus, not Tomik's): Opp 30",
+    "rule": "702.108a, 614.1a"
+   },
+   {
+    "what": "Torbran can't attack this turn",
+    "rule": "302.6"
+   }
+  ]
+ },
+ {
+  "id": "R6-039",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Turntimber Sower, Akki Ember-Keeper, Lab Bear, 4 lands (Forest A, B, C and Mountain); Badgermole Cub in hand; graveyard: another Mountain.",
+  "play": [
+   "Main: cast Badgermole Cub (Forest A + Mountain). Its trigger earthbends Forest C.",
+   "Activate Sower with {G} from Forest B, target the Mountain in the graveyard, sacrificing Forest C, Ember-Keeper and the Cub. Resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "Forest C becomes a 1/1 land creature with a counter and can be sacrificed as one of the three",
+    "rule": "701.66a"
+   },
+   {
+    "what": "Target comes before the sacrifice: only the Mountain already in the graveyard can be chosen, not Forest C",
+    "rule": "602.2b, 601.2c, 601.2h"
+   },
+   {
+    "what": "Ember-Keeper, sacrificed at the same time, sees Forest C (modified, nontoken) die: exactly 1 Spirit. The Cub and Ember-Keeper weren't modified",
+    "rule": "603.10a, 700.9"
+   },
+   {
+    "what": "Sower makes exactly 1 Plant for Forest C",
+    "rule": "603.2c"
+   },
+   {
+    "what": "Forest C comes back tapped, a plain land with no counter, not a creature",
+    "rule": "701.66a, 400.7"
+   },
+   {
+    "what": "These triggers resolve before Sower's ability; then the Mountain goes to your hand",
+    "rule": "603.3"
+   }
+  ]
+ },
+ {
+  "id": "R6-040",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Hellkite Tyrant, Bloodthirster (both can attack), no artifacts. Opp: Lab Bear equipped with Lab Blade, Sol Ring. Cara: no creatures or artifacts.",
+  "play": [
+   "Combat 1: both attack Opp. Resolve both damage triggers.",
+   "Combat 2: Bloodthirster attacks Cara. Resolve its trigger.",
+   "Combat 3: look at who can attack whom; no attack. Main 2."
+  ],
+  "expect": [
+   {
+    "what": "You gain control of Sol Ring and Lab Blade for good; Opp is at 28",
+    "rule": "613.1b, 110.2"
+   },
+   {
+    "what": "Lab Blade is yours but stays attached to Opp's Lab Bear",
+    "rule": "301.5d"
+   },
+   {
+    "what": "Only Bloodthirster untaps; Tyrant stays tapped and can't attack in combat 2",
+    "rule": "508.1a"
+   },
+   {
+    "what": "In combat 2 Bloodthirster can attack Cara but not Opp; Cara at 34",
+    "rule": "508.1c"
+   },
+   {
+    "what": "Its trigger gives combat 3; there it is untapped but may attack neither Opp nor Cara",
+    "rule": "508.1c, 500.8"
+   }
+  ]
+ },
+ {
+  "id": "R6-041",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Tireless Provisioner, Forest A, Forest B, Mountain (untapped); Gruul Turf and Lab Bear in hand.",
+  "play": [
+   "Play Gruul Turf. Put its return trigger on the stack first, landfall on top.",
+   "Landfall resolves: Treasure. With the return trigger on the stack tap Forest A for {G}.",
+   "Return trigger: choose Forest A. Then cast Lab Bear with the floating {G} and the Mountain."
+  ],
+  "expect": [
+   {
+    "what": "Turf enters tapped and triggers both abilities; you choose their order",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Food or Treasure is chosen on resolution; you get one Treasure before returning a land",
+    "rule": "608.2d"
+   },
+   {
+    "what": "The land is picked on resolution with no target; the choices are Forest A, Forest B, Mountain and Turf itself; you can't refuse",
+    "rule": "608.2d"
+   },
+   {
+    "what": "Forest A returns to hand though tapped; its {G} is still in the pool",
+    "rule": "106.4"
+   },
+   {
+    "what": "Lab Bear is cast with that {G} + Mountain; Treasure and Forest B unused",
+    "rule": "601.2h, 106.4"
+   },
+   {
+    "what": "Forest A can't be played again this turn",
+    "rule": "305.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-042",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Galadriel (your commander), 3 Forest, 1 Island; Coiling Oracle, Lab Bear in hand; library top: Fierce Guardianship, then Swamps. Opp: 2 Island, Counterspell in hand.",
+  "play": [
+   "Main: cast Oracle (Forest + Island). It enters: alliance with the counter mode; Oracle's trigger.",
+   "Cast Lab Bear (2 Forest). Opp casts Counterspell on it.",
+   "You cast Fierce Guardianship free on Counterspell. All resolves.",
+   "Lab Bear enters: alliance, choose the {G}{G}{G} mode."
+  ],
+  "expect": [
+   {
+    "what": "Oracle reveals Guardianship and puts it in your hand",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Alliance: Galadriel 4/4, Oracle 2/2",
+    "rule": "608.2c, 122.1a"
+   },
+   {
+    "what": "With no untapped land you can still cast Guardianship, paying nothing, because you control a commander",
+    "rule": "118.9"
+   },
+   {
+    "what": "Guardianship may target Counterspell but not the Lab Bear creature spell",
+    "rule": "601.2c, 115.1"
+   },
+   {
+    "what": "Counterspell is countered; Lab Bear enters 2/2",
+    "rule": "701.6a"
+   },
+   {
+    "what": "For the Bear, alliance offers only the mana and the scry-draw modes; you get {G}{G}{G}",
+    "rule": "700.2b, 603.3c"
+   }
+  ]
+ },
+ {
+  "id": "R6-043",
+  "status": "ok",
+  "setup": "Opp's turn 9, 40 life each. You: Aerid Konstrari, 1 Heartwood token, Marketback Walker with two +1/+1 counters, 10 basic lands untapped. Opp: 5 Mountain, Sol Ring, Vandalblast in hand.",
+  "play": [
+   "Opp's main: Vandalblast for its overload cost (5 Mountain).",
+   "You respond: {4} on Walker; it resolves. Then {6} on Aerid; it resolves. Then Vandalblast resolves."
+  ],
+  "expect": [
+   {
+    "what": "Overload costs {4}{R} and Vandalblast has no target",
+    "rule": "702.96a, 702.96b"
+   },
+   {
+    "what": "Walker is 3/3 with 3 counters before the sorcery resolves",
+    "rule": "608.2c"
+   },
+   {
+    "what": "The {6} ability makes the Heartwood first, then counts: Walker + 2 Heartwoods = 3, so Aerid is 8/4",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "Vandalblast destroys Walker and both Heartwoods, the new one included; Opp's Sol Ring stays",
+    "rule": "608.2h, 702.96a"
+   },
+   {
+    "what": "Walker's trigger draws you 3 cards (counters it had)",
+    "rule": "603.10a, 608.2h"
+   },
+   {
+    "what": "Aerid isn't an artifact: stays, still 8/4 this turn",
+    "rule": "608.2h"
+   }
+  ]
+ },
+ {
+  "id": "R6-044",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Ilharg (can attack), 1 Mountain; The Warring Triad and Lab Bolt in hand; exactly 7 cards in your graveyard. Opp: no creatures.",
+  "play": [
+   "Attack Opp with Ilharg. Its trigger: put The Warring Triad in from hand.",
+   "No blocks, damage. Main 2: Lab Bolt at Opp.",
+   "Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "The Triad can be chosen: in hand it is a creature card",
+    "rule": "208.1, 109.2"
+   },
+   {
+    "what": "With 7 cards in the graveyard it enters tapped as a noncreature artifact, so it is never attacking",
+    "rule": "506.3a, 614.12"
+   },
+   {
+    "what": "Combat damage is only Ilharg's 6: Opp 34",
+    "rule": "506.3a, 510.1"
+   },
+   {
+    "what": "Lab Bolt (Opp 31) is the 8th card in the graveyard: the Triad becomes a 5/5 flying creature, still tapped",
+    "rule": "611.3a"
+   },
+   {
+    "what": "At the end step it returns to your hand, whatever its types were on entering",
+    "rule": "603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R6-045",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Neriv and Bloodthirster (here since earlier turns), 5 lands (2 Mountain, 2 Plains, 1 Swamp); Aurelia in hand. Opp: no creatures.",
+  "play": [
+   "Main: cast Aurelia.",
+   "Combat 1: Aurelia, Neriv and Bloodthirster attack Opp. Resolve Aurelia's trigger, damage, then Bloodthirster's trigger.",
+   "Combat 2: attack Opp with Aurelia and Neriv.",
+   "Combat 3: attack Opp with Aurelia. Main 2."
+  ],
+  "expect": [
+   {
+    "what": "Aurelia (entered this turn) deals 6; Neriv 4 and Bloodthirster 6 aren't doubled: Opp 24",
+    "rule": "614.1a"
+   },
+   {
+    "what": "Two extra combats in all: one from Aurelia, one from Bloodthirster",
+    "rule": "500.8"
+   },
+   {
+    "what": "In combat 2 Bloodthirster is untapped but can't attack Opp; Neriv, untapped by Aurelia, can",
+    "rule": "508.1c"
+   },
+   {
+    "what": "Combat 2: 6 + 4, Opp 14; Aurelia doesn't trigger a second time",
+    "rule": "603.2"
+   },
+   {
+    "what": "Combat 3: Neriv is tapped; Aurelia (vigilance) attacks for 6, Opp 8; no fourth combat",
+    "rule": "508.1a, 702.20b"
+   }
+  ]
+ },
+ {
+  "id": "R6-046",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Gix, Satoru, 7 Swamp; hand: 3 Lab Elf and 1 Swamp; no land played. Opp's library top: Lab Bear, Lightning Bolt, Island. Cara: Lab Dragon (can attack on Cara's turn). Dani: nothing.",
+  "play": [
+   "Main: activate Gix with 7 Swamp, X = 3 (discard the 3 Elves), target Opp.",
+   "During resolution: play Island, cast Lab Bear, then cast Lightning Bolt at Dani. Resolve all.",
+   "End turn; Opp passes the turn. Cara's turn: Lab Dragon attacks Opp, no block. Cara pays 1 life."
+  ],
+  "expect": [
+   {
+    "what": "The 3 cards are discarded as a cost; the target is an opponent",
+    "rule": "602.2b, 601.2h"
+   },
+   {
+    "what": "You play Island and cast both spells free during the resolution, not later; Bolt resolves first: Dani 37",
+    "rule": "608.2g"
+   },
+   {
+    "what": "Lab Bear enters under your control (Opp owns it); no mana was spent, so Satoru draws you 1",
+    "rule": "603.2, 110.2"
+   },
+   {
+    "what": "The Swamp in hand can't be played: Island used your land drop",
+    "rule": "305.2"
+   },
+   {
+    "what": "When Cara's Dragon hits Opp, Gix triggers and CARA is asked to pay 1 life; Cara goes to 39 and Cara draws, not you",
+    "rule": "118.12, 608.2d"
+   },
+   {
+    "what": "Opp at 34",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-047",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: 3 Island; Kitesail Larcenist in hand. Opp: Lab Dragon, 1 Mountain, Lab Bolt in hand. Cara: Lab Bear. Dani: Lab Elf.",
+  "play": [
+   "Main: cast Larcenist. Trigger targets: none of yours, Opp's Dragon, Cara's Bear, Dani's Elf. It resolves.",
+   "Opp then taps and sacrifices the Dragon for {R} and casts Lab Bolt on Larcenist. Ward: Opp pays with the Mountain. Bolt resolves."
+  ],
+  "expect": [
+   {
+    "what": "One trigger; you pick up to one target per player, and Larcenist itself isn't a legal one",
+    "rule": "603.3d, 601.2c"
+   },
+   {
+    "what": "Dragon, Bear and Elf become plain Treasure artifacts under their controllers: not creatures, no P/T, no flying",
+    "rule": "205.1a, 613.1d"
+   },
+   {
+    "what": "Opp can tap and sacrifice the Dragon for one mana at once",
+    "rule": "602.1, 605.3a"
+   },
+   {
+    "what": "Ward asks Opp for {1}; unpaid, Bolt would be countered; paid, Larcenist dies",
+    "rule": "702.21a"
+   },
+   {
+    "what": "When Larcenist leaves, Bear is a 2/2 and Elf a 1/1 creature again with no Treasure ability",
+    "rule": "611.2b"
+   },
+   {
+    "what": "The Dragon stays in Opp's graveyard",
+    "rule": "400.7"
+   }
+  ]
+ },
+ {
+  "id": "R6-048",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Birgi, 2 Mountain; Talisman of Indulgence and 2 Lab Bolt in hand. Opp: no creatures.",
+  "play": [
+   "Main 1: cast Talisman (2 Mountain); Birgi's trigger resolves, then Talisman.",
+   "Still main 1: tap Talisman for {B}. Move to combat without spending mana.",
+   "Beginning of combat: Lab Bolt at Opp with the kept {R}; resolve Birgi's trigger and Bolt. No attack.",
+   "Main 2: second Lab Bolt at Opp with {R}; resolve. End the turn."
+  ],
+  "expect": [
+   {
+    "what": "Birgi's trigger uses the stack and gives {R} before Talisman resolves",
+    "rule": "603.3, 605.1b"
+   },
+   {
+    "what": "Talisman for {B} deals 1 to you: 39",
+    "rule": "605.3b"
+   },
+   {
+    "what": "Going to combat, {B} is lost but Birgi's {R} stays",
+    "rule": "106.4"
+   },
+   {
+    "what": "The first Bolt is paid with it and gives another {R} that lasts through to main 2",
+    "rule": "106.4"
+   },
+   {
+    "what": "Opp at 34 after both Bolts; one {R} is left, and is gone once the turn ends",
+    "rule": "514.2, 106.4"
+   }
+  ]
+ },
+ {
+  "id": "R6-049",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: 5 Forest; Scute Swarm and Jungle Basin in hand; nothing else.",
+  "play": [
+   "Main: cast Scute Swarm with Forests 1-3.",
+   "Play Jungle Basin. Put Scute Swarm's trigger on the stack first, Basin's on top.",
+   "Basin's trigger: return Forest 4. Then Swarm's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Basin enters tapped; you order the two triggers",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Only untapped Forests (4 or 5) can be returned, never the tapped ones; the choice is made on resolution",
+    "rule": "608.2d, 118.12"
+   },
+   {
+    "what": "Forest 4 is in hand, Basin stays: 5 lands",
+    "rule": "118.12"
+   },
+   {
+    "what": "Six lands were there when Swarm triggered, but it counts on resolution: 5, so a plain 1/1 green Insect",
+    "rule": "608.2h"
+   },
+   {
+    "what": "That token isn't a Scute Swarm copy and has no landfall",
+    "rule": "111.3"
+   },
+   {
+    "what": "Forest 4 can't be played again this turn",
+    "rule": "305.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-050",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Szarel, Soul of Windgrace (both can attack), 2 Forest, 1 Mountain; Springbloom Druid in hand; empty graveyard. Opp: an Island in graveyard, no creatures.",
+  "play": [
+   "Main: cast Druid with the 3 lands. Its trigger: sacrifice the tapped Mountain; fetch Forest and Swamp.",
+   "Szarel's trigger: target Soul of Windgrace.",
+   "Attack Opp with Soul alone. Its trigger: take Opp's Island.",
+   "No block. Main 2: play Mountain from your graveyard."
+  ],
+  "expect": [
+   {
+    "what": "The land is sacrificed on resolution (you may decline); Forest and Swamp enter tapped",
+    "rule": "118.12"
+   },
+   {
+    "what": "Szarel triggers for the Mountain only after the whole search is done; up to one target, any creature except Szarel",
+    "rule": "603.3, 603.3d"
+   },
+   {
+    "what": "Soul gets 2 counters (Szarel's power): 7/6",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Soul's trigger can take a land from any graveyard: Island enters tapped under your control",
+    "rule": "110.2"
+   },
+   {
+    "what": "Opp at 33",
+    "rule": "510.2"
+   },
+   {
+    "what": "Mountain can be played from the graveyard, untapped: the lands put in by effects didn't use your land drop",
+    "rule": "305.2, 305.4"
+   }
+  ]
+ },
+ {
+  "id": "R6-051",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Omnath (not your commander), Reliquary Tower in hand plus 8 other cards. Opp: 4 lands (2 Plains, 2 Island), Lab Bear, Supreme Verdict in hand.",
+  "play": [
+   "Play Reliquary Tower; resolve landfall. End the turn.",
+   "Opp's turn, main: Supreme Verdict. Your triggers: one targets Opp, the other Cara."
+  ],
+  "expect": [
+   {
+    "what": "Tower makes one 5/5 red and green Elemental",
+    "rule": "603.6a"
+   },
+   {
+    "what": "At cleanup you keep all 8 cards",
+    "rule": "402.2, 514.1"
+   },
+   {
+    "what": "Verdict destroys Omnath, the token and Opp's Bear at the same time",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Omnath triggers exactly twice (itself and the token), none for Lab Bear",
+    "rule": "603.10a, 603.2c"
+   },
+   {
+    "what": "You control both triggers and choose a target for each: Opp 37 and Cara 37",
+    "rule": "603.3d, 113.7a"
+   }
+  ]
+ },
+ {
+  "id": "R6-052",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Jeering Instigator face down (cast last turn), 5 Mountain; Showstopping Surprise in hand. Opp: Lab Bear, Lab Dragon (tapped).",
+  "play": [
+   "Main: Showstopping Surprise on the face-down creature.",
+   "Instigator's trigger: target Lab Dragon.",
+   "Attack Opp with Dragon and Instigator, no blocks. End the turn."
+  ],
+  "expect": [
+   {
+    "what": "Surprise turns Instigator up without its {2}{R}: a 2/1",
+    "rule": "708.8"
+   },
+   {
+    "what": "Within the same resolution it deals 2 to each other creature: Lab Bear dies, Dragon survives with 2 damage, Instigator takes none",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Instigator's trigger goes on the stack only afterwards, so Lab Bear is no longer a possible target",
+    "rule": "603.3, 603.3d"
+   },
+   {
+    "what": "You control the Dragon, untapped and with haste",
+    "rule": "613.1b, 702.10b"
+   },
+   {
+    "what": "Dragon 6 + Instigator 2: Opp 32",
+    "rule": "510.2"
+   },
+   {
+    "what": "At cleanup the Dragon goes back to Opp",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-053",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Marwyn and The Earth Crystal (both since earlier turns), 5 Forest; Turntimber Sower in hand.",
+  "play": [
+   "Main: cast Sower with 2 Forest. Marwyn's trigger resolves.",
+   "Tap Marwyn for mana. Activate the Crystal with that mana and 3 Forest: one counter to Marwyn, one to Sower."
+  ],
+  "expect": [
+   {
+    "what": "Sower costs {1}{G}, not {2}{G}",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Sower is an Elf: Marwyn's one counter becomes two, 3/3",
+    "rule": "614.1a"
+   },
+   {
+    "what": "Marwyn then makes {G}{G}{G} at once, without the stack",
+    "rule": "605.3b"
+   },
+   {
+    "what": "The split (1 and 1) and targets are fixed on activation; no target may get 0",
+    "rule": "601.2d, 602.2b"
+   },
+   {
+    "what": "Each share is doubled on its own: 2 counters each, Marwyn 5/5 and Sower 5/5",
+    "rule": "614.1a, 616.1"
+   }
+  ]
+ },
+ {
+  "id": "R6-054",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Reckless Fireweaver, Lab Bear, 6 Mountain; Spiteful Banditry and 2 Lab Bolt in hand. Opp: Lab Bear, Lab Elf, Turntimber Sower; another Lab Bear in hand and 2 Forest.",
+  "play": [
+   "Main: cast Banditry with X = 2 (4 Mountain). Resolve its triggers.",
+   "Lab Bolt on Opp's Turntimber Sower. End the turn.",
+   "Opp's turn: Opp casts Lab Bear; it resolves. You Lab Bolt it."
+  ],
+  "expect": [
+   {
+    "what": "Banditry deals 2 to each creature, yours too: your Lab Bear dies, Fireweaver (1/3) and Opp's Sower (3/3) live",
+    "rule": "608.2c, 704.5g"
+   },
+   {
+    "what": "Opp's Bear and Elf dying together give one Treasure",
+    "rule": "603.2c"
+   },
+   {
+    "what": "The Treasure entering triggers Fireweaver: Opp 39",
+    "rule": "603.6a"
+   },
+   {
+    "what": "The Sower (2 + 3 damage) dies the same turn: no second Treasure, Opp still 39",
+    "rule": "603.2"
+   },
+   {
+    "what": "On Opp's turn the limit is fresh: Bear's death makes a second Treasure, Opp 38",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-055",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Captain Kirk, Starship Enterprise with 10 charge counters, Lab Bear (all since earlier turns); Risa in hand; a Plains in the library. No creatures elsewhere.",
+  "play": [
+   "Main: station Enterprise by tapping Lab Bear.",
+   "Play Risa; resolve both triggers.",
+   "Attack: Enterprise at Opp, Kirk at Cara. Kirk's trigger: search the library for Plains.",
+   "Damage; Enterprise's trigger."
+  ],
+  "expect": [
+   {
+    "what": "Station adds 2 (Bear's power): 12 counters, still not a creature",
+    "rule": "702.184a, 722.2"
+   },
+   {
+    "what": "Risa enters tapped; you go to 41 and Enterprise to 16 counters: a flying artifact creature",
+    "rule": "722.2, 603.6a"
+   },
+   {
+    "what": "With Kirk's bonus Enterprise is 7/9, and can attack though it became a creature this turn",
+    "rule": "613.4c, 302.6"
+   },
+   {
+    "what": "Kirk's trigger puts a revealed Plains in your hand and you shuffle",
+    "rule": "701.23a"
+   },
+   {
+    "what": "Enterprise deals 7 to Opp (33) and you draw 7; Kirk makes Cara 37 and stays untapped",
+    "rule": "510.2, 702.20b"
+   }
+  ]
+ },
+ {
+  "id": "R6-056",
+  "status": "ok",
+  "setup": "Your turn 8, 40 life each. You: Zendikar Resurgent, Rashmi, 1 Mountain, 1 Forest; Bloodbraid Elf in hand, first spell of the turn. Library from the top: Lab Bear, Forest, Island, Mountain, Omnath Locus of Rage, Lab Bolt, then 5 Swamp.",
+  "play": [
+   "Tap Mountain and Forest, cast Bloodbraid Elf. Stack its triggers: cascade at the bottom, Zendikar's draw, Rashmi on top.",
+   "Rashmi: cast Lab Bear free. Resolve down the stack.",
+   "Cascade: cast Lab Bolt free at Opp. Then Bloodbraid Elf resolves."
+  ],
+  "expect": [
+   {
+    "what": "Two lands give {R}{R}{G}{G}, enough for the Elf; the extra mana doesn't use the stack",
+    "rule": "605.1b, 605.4a"
+   },
+   {
+    "what": "Three triggers, in the order you choose, all resolving before Bloodbraid Elf",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Rashmi: Lab Bear (value 2 < 4) is cast during the resolution; Zendikar triggers for it, Rashmi doesn't again",
+    "rule": "608.2g, 603.2"
+   },
+   {
+    "what": "Zendikar draws two cards in all: Forest (for the Bear), then Island",
+    "rule": "603.3"
+   },
+   {
+    "what": "Cascade exiles Mountain, Omnath (7, not less than 4) and stops at Lab Bolt; Mountain and Omnath go to the bottom",
+    "rule": "702.85a"
+   },
+   {
+    "what": "Bolt resolves before the Elf and draws nothing: Opp 37",
+    "rule": "702.85a, 603.2"
+   }
+  ]
+ }
+]

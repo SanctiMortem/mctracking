@@ -1,0 +1,146 @@
+[
+ {
+  "id": "R6-029",
+  "verdict": "right",
+  "words": "The Sentinel trigger is shown on the stack before the Bolt's own target has been asked."
+ },
+ {
+  "id": "R6-030",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-031",
+  "verdict": "right",
+  "words": "Kaslem's question says look at the cards, though they are revealed to all; the log does say revealed."
+ },
+ {
+  "id": "R6-032",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Ugin's Mastery doesn't trigger on a face-down creature spell",
+  "rule": "603.2, 702.37c, 708.4, 701.40a",
+  "why": "Casting Nantuko Vigilante face down is casting a colorless creature spell, so Mastery must trigger and manifest the library's top card before the spell resolves. Both ways of casting it (032 and 032b) put no trigger on the stack, no note was given, and Lab Bolt stayed in the library.",
+  "words": "The rest was right: the attack trigger, the free turn-up, Vigilante's trigger and its targets, Opp at 34. The refused try on the manifested card and the choice between two face-down creatures were never really tested, since the manifest was missing."
+ },
+ {
+  "id": "R6-033",
+  "verdict": "right",
+  "words": "The payment with Mountains gets a paid note, the one with Treasures gets none; the extra combat itself is never logged."
+ },
+ {
+  "id": "R6-034",
+  "verdict": "right",
+  "words": "The Frog's ability resolves without a line saying it has no effect because damage can't be prevented."
+ },
+ {
+  "id": "R6-035",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-036",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-037",
+  "verdict": "right",
+  "words": "The extra combat phase is never logged when Raphael's trigger resolves."
+ },
+ {
+  "id": "R6-038",
+  "verdict": "right",
+  "words": "A public log line says '1' was chosen for The Soul Stone, which means nothing to a player; the harness note after it is clear."
+ },
+ {
+  "id": "R6-039",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-040",
+  "verdict": "right",
+  "words": "Lab Blade and Sol Ring keep being listed in Opp's row though you control them (the control log and card data are right). The extra combats are not logged."
+ },
+ {
+  "id": "R6-041",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-042",
+  "verdict": "right",
+  "words": "The log only shows Counterspell moving from the stack to the graveyard; it never says it was countered."
+ },
+ {
+  "id": "R6-043",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-044",
+  "verdict": "right",
+  "words": "Nothing says that the Triad came in as a noncreature and so isn't attacking; the question still speaks of attacking."
+ },
+ {
+  "id": "R6-045",
+  "verdict": "right",
+  "words": "No line at all when Bloodthirster's trigger resolves, though it adds a combat phase. My setup listed one land too few; the added Swamp changes nothing."
+ },
+ {
+  "id": "R6-046",
+  "verdict": "right",
+  "words": "The discard is asked before the target; nothing is paid until both are chosen, so no harm."
+ },
+ {
+  "id": "R6-047",
+  "verdict": "right",
+  "words": "The resolution note only says the three lose their other abilities; it doesn't say they became Treasure artifacts, are no longer creatures, and can be sacrificed for mana. The target question allows '0-99' beside its one-per-player limit."
+ },
+ {
+  "id": "R6-048",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-049",
+  "verdict": "right",
+  "words": "The payment question runs its two halves together (return a Forest / sacrifice this / costs return a Forest) and is hard to read."
+ },
+ {
+  "id": "R6-050",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-051",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-052",
+  "verdict": "right",
+  "words": "The question for Showstopping Surprise mentions only turning the creature up, not the damage to every other creature. The 2 damage on Lab Dragon isn't logged. Instigator's target was filled in without asking; it was the only legal one."
+ },
+ {
+  "id": "R6-053",
+  "verdict": "right",
+  "words": "The counters are announced as 1 and 1, and 2 and 2 arrive, with no line naming The Earth Crystal as the reason."
+ },
+ {
+  "id": "R6-054",
+  "verdict": "right",
+  "words": ""
+ },
+ {
+  "id": "R6-055",
+  "verdict": "right",
+  "words": "The place to search offers library with graveyard, or graveyard alone; library alone isn't listed, with no effect here."
+ },
+ {
+  "id": "R6-056",
+  "verdict": "right",
+  "words": ""
+ }
+]

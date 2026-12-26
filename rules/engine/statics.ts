@@ -26,6 +26,8 @@ export interface ActiveStatic {
   certain: boolean;
   /** A rule a resolved spell or ability made (611.2), not an ability of `sourceIid`: it stays when that permanent loses its abilities. */
   fromEffect?: boolean;
+  /** Such a rule that holds for this combat alone ("it attacks this combat if able"). */
+  thisCombat?: boolean;
   /** The card that made a `fromEffect` rule, by name (for notes). */
   sourceName?: string;
   /**
@@ -153,7 +155,7 @@ function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertai
     const made = e.source ? table.cards[e.source] : undefined;
     // "… attacks you / a player other than you if able" (508.1d): "you" is the effect's controller, not the creature's.
     const ruleBy = e.rule.kind === 'must' && (e.rule as { whom?: string }).whom && e.by !== undefined ? e.by : undefined;
-    out.push({ sourceIid: e.iid, controller: ruleBy ?? table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(made ? { sourceName: publicName(table, made.iid) } : {}) });
+    out.push({ sourceIid: e.iid, controller: ruleBy ?? table.cards[e.iid]?.controller ?? 0, attachedTo: null, effect: { ...e.rule, what: { quantifier: 'this' } } as StaticEffect, timestamp: effectTimestamp(e.seq), certain: true, ...(e.until === 'this_combat' ? { thisCombat: true } : {}), fromEffect: true, ...(made ? { sourceName: publicName(table, made.iid) } : {}) });
   }
   // Static abilities a permanent was given along with a new shape ("becomes an Equipment … with 'Equipped
   // creature gets +3/+3'"): its own from then on, though it lost the others (so: kept like an effect's rule).

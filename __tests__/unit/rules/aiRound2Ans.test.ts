@@ -56,7 +56,7 @@ function turn(hand: string[], field: string[], theirs: string[], life: [number, 
     const q = g.question?.text ?? '';
     const st = aiStep(g.t, 0, p, g.behaviourOf)!;
     if (st.action?.kind === 'cast') cast.push(name(st.action.iid));
-    if (st.action?.kind === 'answer' && /untapped creatures$/.test(q)) tapped = (st.action.answer as string[]).map(name);
+    if (st.action?.kind === 'answer' && /untapped creatures( you control)?$/.test(q)) tapped = (st.action.answer as string[]).map(name);
     if (st.action?.kind === 'answer' && /attack .*with which creatures/i.test(q)) attackers = (st.action.answer as string[]).map(name);
     g.t = st.events.reduce(apply, g.t);
   }

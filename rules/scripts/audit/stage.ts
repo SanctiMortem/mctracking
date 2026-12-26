@@ -59,7 +59,7 @@ export class Stage extends Scene {
     for (const e of r.events) { this.log(e); }
     stageWatch.step?.(this, before, a, r.events, this.t);
     const s = this.snap;
-    for (const n of s?.recent ?? []) if (!this.notes.includes(n)) { this.notes.push(n); this.say_(`  note: ${n}`); }
+    for (const n of s?.recent ?? []) { if (!this.notes.includes(n)) this.notes.push(n); this.say_(`  note: ${n}`); }
     if (s?.stuck) { this.errors.push(`STUCK on ${s.stuck.what}`); this.say_(`! STUCK on ${s.stuck.what}`); }
     this.noted++;
     const st = s?.stack.items.map((i) => `${i.source.name} [${this.t.players[i.controller]?.name}]${i.kind === 'spell' ? '' : `: ${i.text}`}${this.aims(i)}`) ?? [];

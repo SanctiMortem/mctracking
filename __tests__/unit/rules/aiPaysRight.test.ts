@@ -19,6 +19,9 @@ const CARDS: Record<string, CardSpec> = {
   Bargain: ['Instant', '', undefined, 2, '{1}{R}'],
   Rally: ['Sorcery', '', undefined, 1, '{R}'],
   Wastes: ['Land', '', undefined, 0],
+  Prism: ['Artifact', '', undefined, 0, '{0}'],
+  Chimera: ['Creature — Chimera', '', ['4', '4'], 3, '{W}{U}{G}'],
+  Ox: ['Creature — Ox', '', ['4', '4'], 3, '{2}{G}'],
   'Double Rally': ['Sorcery', '', undefined, 1, '{1}'],
 };
 const RECORDS: Record<string, CardBehaviour> = {
@@ -30,6 +33,7 @@ const RECORDS: Record<string, CardBehaviour> = {
   Rally: rec('Rally', [{ kind: 'keyword', name: 'escalate', param: '{1}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modes: [[{ kind: 'lose_life', who: 'each_opponent', amount: 3 }], [{ kind: 'draw', who: 'you', amount: 1 }]] }] }] as never),
   'Double Rally': rec('Double Rally', [{ kind: 'keyword', name: 'escalate', param: '{R}{R}' }, { kind: 'spell', effects: [{ kind: 'choose_modes', min: 1, max: 2, modes: [[{ kind: 'lose_life', who: 'each_opponent', amount: 3 }], [{ kind: 'draw', who: 'you', amount: 1 }]] }] }] as never),
   Wastes: rec('Wastes', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: ['{C}'] }] }] as never),
+  Prism: rec('Prism', [{ kind: 'activated', isManaAbility: true, costs: [{ kind: 'tap' }], effects: [{ kind: 'add_mana', produces: [], amount: 3, choice: 'any_one_color' }] }] as never),
   Litter: rec('Litter', [{ kind: 'keyword', name: 'offspring', param: '{1}' }] as never),
 };
 const table = (hand: string[], field: string[], life = 40) => {
@@ -92,6 +96,19 @@ describe('an optional cost is paid only with mana for both', () => {
     const g = table(['Double Rally'], ['Wastes', 'Mountain', 'Mountain']);
     const answers = plays(g).flatMap((a) => (a.kind === 'answer' ? [a.answer] : []));
     expect(answers).toEqual([['0', '1']]);
+  });
+});
+
+describe('three mana of any one color are all of one color (106.1b)', () => {
+  it('they do not pay {W}{U}{G}: it is not begun', () => {
+    const g = table(['Chimera'], ['Prism']);
+    expect(plays(g)).toEqual([]);
+    expect(g.t.players[0].zones.hand).toHaveLength(1);
+  });
+  it('they pay {2}{G}', () => {
+    const g = table(['Ox'], ['Prism']);
+    plays(g);
+    expect(g.field('Ox')).toHaveLength(1);
   });
 });
 

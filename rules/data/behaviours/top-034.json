@@ -733,7 +733,7 @@
          "amount": {
           "stat": "power",
           "of": {
-           "quantifier": "that"
+           "quantifier": "that", "paid": "sacrificed", "types": ["creature"]
           }
          }
         }

@@ -1,0 +1,179 @@
+[
+ {
+  "id": "R6-057",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "A note reads 'You has protection'."
+ },
+ {
+  "id": "R6-058",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Mind Stone taxed to 4 is put on the stack for 2 floating mana, with no note",
+  "rule": "601.2h, 118.3",
+  "why": "In the second try Opp taps 2 Islands first and casts the spell from that mana alone: the cost line says 4, only 2 are paid, 2 Islands stay untapped, and the spell is accepted without any word to the table. The first try (2 Islands named as payment) at least carried a note to pay by hand. Everything on the normal line, chapters, draw, tax, counter choice and sacrifice, is right.",
+  "words": "The note for the short payment appears only when lands are named with the cast."
+ },
+ {
+  "id": "R6-059",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "The Equipment and Sozin's card keep their old or double names in the questions; 'equipped permanent gets +3/+3' where a creature is meant. The two returned creatures are still listed on Cara's side of the board print, though the log says You control them."
+ },
+ {
+  "id": "R6-060",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "A delayed trigger to exile the token still goes on the stack after the token is gone; harmless."
+ },
+ {
+  "id": "R6-061",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "Mirrormade's question offers 'The Irencrag' while the permanent is by then named Everflame."
+ },
+ {
+  "id": "R6-062",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "The note for Shields of Velis Vel tells only the +0/+1, not the creature types, which is what makes the three Atla triggers understandable. In the ordering list Atla's trigger for herself has no name behind it."
+ },
+ {
+  "id": "R6-063",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-064",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-065",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-066",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Klothys is shown as costing {1}{R}{G} with no other way to cast it, though it is free",
+  "rule": "118.9, 601.2f",
+  "why": "The cost line of the exiled card, both in combat and in the second main phase, gives the full mana cost and lists no other way; the only permission to cast it is the free one. A player reading that number would pay three mana or believe they can't cast it. The earlier note and the log line after resolving do say it is free, and play, triggers, second combat and zones are all right.",
+  "words": "If that cost line is only the stage's and not on the phone, this item is right."
+ },
+ {
+  "id": "R6-067",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "A refusal to Opp says 'You can't cast spells during combat'."
+ },
+ {
+  "id": "R6-068",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-069",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "The prevented 6 damage appears only as 'deals 0' in the damage summary."
+ },
+ {
+  "id": "R6-070",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-071",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "The crew question asks for total power 3 or more and offers a 1/1 Pilot without saying why it is enough."
+ },
+ {
+  "id": "R6-072",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-073",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "No line says that the damage to your creatures was prevented; Lab Bolt just goes to the graveyard. 'Lab Bear died' doesn't say whose."
+ },
+ {
+  "id": "R6-074",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-075",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "The original Saga with 3 lore counters stays on the battlefield until the copy's chapter II has resolved",
+  "rule": "715.4, 704.5s, 704.3, 603.3d",
+  "why": "Its own chapter III trigger was removed for want of a target, so nothing of it is on the stack; it must be sacrificed before anyone gets priority. The board with priority to You still shows it with 3 counters, and it goes only after the other permanent's trigger resolved. The rest (copy with 1 counter, both chapter I exiles, the upkeep questions) is right.",
+  "words": "The sacrifice note reads as if its last chapter had been carried out."
+ },
+ {
+  "id": "R6-076",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "Refusal text 'it hasn't 1 counters of one kind' is clumsy. The log shows Opp's draw before the countered spell leaves."
+ },
+ {
+  "id": "R6-077",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "The prevented damage shows only as 'deals 0'."
+ },
+ {
+  "id": "R6-078",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-079",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "The second return trigger resolves without a word."
+ },
+ {
+  "id": "R6-080",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "After Deflecting Palm resolves no line says which source was chosen, and the question doesn't mention the damage dealt back."
+ },
+ {
+  "id": "R6-081",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "The copy question doesn't mention haste or that it lasts only this turn."
+ },
+ {
+  "id": "R6-082",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": ""
+ },
+ {
+  "id": "R6-083",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "The 8 Inklings are made in two lots (6 and 2), one per attacker. One prevention effect on simultaneous damage should give them together (compare 615.13); the board is the same here, but 'one or more tokens enter' abilities such as Kambal's could count twice."
+ },
+ {
+  "id": "R6-084",
+  "verdict": "right",
+  "why": "Every expected fact happened and the questions and refusals were correct.",
+  "words": "A note reads 'You has the city's blessing'."
+ }
+]

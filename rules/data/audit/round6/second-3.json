@@ -1,0 +1,183 @@
+[
+ {
+  "id": "R6-008",
+  "verdict": "by_hand",
+  "fault": "The strive surcharge isn't collected while the free spell is cast during resolution; a note hands it to the table",
+  "rule": "608.2g, 601.2g-h",
+  "why": "With two lands untapped the player gets no chance to tap them for the extra {1}{G}; a note says to pay by hand. With the mana floating beforehand it is charged properly. Counters, the command zone move, the draw and the 4-mana recast are all correct.",
+  "words": "'choose a target' for a spell with any number of targets."
+ },
+ {
+  "id": "R6-011",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The question about which land to return leaves out that returning another Desert gives surveil 1",
+  "rule": "701.25a; card text",
+  "why": "The board is right, but the pick is between Forests and a Desert, and the bonus that depends on exactly that pick is not mentioned when it is asked. A player going by the question could return a Forest and lose the surveil.",
+  "words": ""
+ },
+ {
+  "id": "R6-021",
+  "verdict": "by_hand",
+  "fault": "A non-Elf is cast from the top of the library; the engine lets it through with a note to check permission",
+  "rule": "601.3; card text",
+  "why": "Nightpack Ambusher is not of the chosen type, so the cast is illegal; the engine accepts it but notes that it sees nothing allowing it. The Elf cast, the free Swat, the new target and Voja's counts (2 and 2) are correct.",
+  "words": "The spell cast from the library shows in the exile row while on the stack."
+ },
+ {
+  "id": "R6-032",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Ugin's Mastery doesn't trigger when a face-down creature spell is cast",
+  "rule": "708.2, 708.4, 603.2",
+  "why": "A face-down spell is a colourless creature spell, so the top card had to be manifested before the Vigilante resolved. No trigger, no manifest and no note, in both runs.",
+  "words": ""
+ },
+ {
+  "id": "R6-050",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Search, a single Szarel trigger for 2 counters, the Island under your control, 7 damage and the land play from the graveyard are all correct.",
+  "words": "The stolen Island is printed in Opp's row although its controller is You; 'You now controls'."
+ },
+ {
+  "id": "R6-058",
+  "verdict": "by_hand",
+  "fault": "A 4-mana spell is let through for 2 mana, with a note to pay the rest by hand",
+  "rule": "601.2h",
+  "why": "The tax is computed correctly but the underpaid cast is accepted with a note. The second try shows no note, yet this transcript seems to print an identical note only once per scene. Chapters, tax duration and the return with a counter are right.",
+  "words": "'until your next turn' in the public note doesn't say whose turn; sole targets are chosen silently."
+ },
+ {
+  "id": "R6-075",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "The original Saga with three lore counters stays on the battlefield after its last chapter was removed for lack of a target",
+  "rule": "715.4, 704.3, 603.3b, 603.3d",
+  "why": "Its last chapter never stayed on the stack, so it had to be sacrificed before anyone got priority. It is still there while the copy's chapter II waits and leaves only after that resolves.",
+  "words": "Log lines name the copy and the original identically."
+ },
+ {
+  "id": "R6-090",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The power as it last existed is 5, five basics enter untapped, and the nonbasics are not offered.",
+  "words": ""
+ },
+ {
+  "id": "R6-102",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Crew uses the real power 0 and is refused; the Wall attacks and deals 6, the Bear 2; the untap works.",
+  "words": ""
+ },
+ {
+  "id": "R6-112",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "The label 'Face-down creature 3' is used for two different cards in consecutive log lines",
+  "rule": "708.6",
+  "why": "The log says face-down creature 3 was turned up as Greenbelt Radical, then gives a counter and trample to 'Face-down creature 3', now the manifested card. Renumbering breaks the required distinction between face-down cards. The board itself is right.",
+  "words": "The returned Lab Bear and Whisperwood are logged only as 'a face-down card' though their identity is public."
+ },
+ {
+  "id": "R6-115",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Discard, pump, delirium, extra combat, loss of haste with the Mountain, the refused attack and both damage totals are correct.",
+  "words": "Howler's target question omits the card drawn on combat damage; FOMO's omits the extra combat, and no line announces that phase."
+ },
+ {
+  "id": "R6-126",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Two deathtouch creatures connect, two triggers resolve after Fynn dies, and Opp loses at ten poison.",
+  "words": ""
+ },
+ {
+  "id": "R6-145",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Full party trigger, hexproof making Swords fail, the refused block, the skipped combat on turn 9 and the attack allowed again on turn 11 are all right.",
+  "words": "Nothing is logged when Blinding Angel's trigger resolves; the skip is announced only when it happens."
+ },
+ {
+  "id": "R6-149",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "X is counted on resolution as 2, the right cards are revealed and enter, Marwyn gets two counters and makes 4 mana.",
+  "words": ""
+ },
+ {
+  "id": "R6-170",
+  "verdict": "by_hand",
+  "fault": "Baleful Mastery can be cast for its full cost with only three black mana, with a note to pay by hand",
+  "rule": "601.2h",
+  "why": "The short cast in the extra try is let through with a note (the second try repeats it without printing one, probably the once-only printing). The line asked for is right: other cost paid, no legal target, no draw for Opp, and the leftover mana turns red.",
+  "words": "The other cost is labelled only 'For {1}{B}', without saying that an opponent then draws."
+ },
+ {
+  "id": "R6-179",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Rummage, both attack triggers, free casts, sneak timing and cost, the token gone, and double strike for 16 in all are correct.",
+  "words": "The discard-up-to-two question is asked in a roundabout way; 'goblin shaman' in lower case."
+ },
+ {
+  "id": "R6-185",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Eight cards drawn, hand-size discard, earthbend 8, 8 life from Swords and the tapped return as a new plain Forest are right, and Multani's size follows.",
+  "words": "No line says that the Forest became a creature and an Island."
+ },
+ {
+  "id": "R6-190",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "Only one reflexive trigger is made for two Cat Warriors created",
+  "rule": "603.12a; card ruling",
+  "why": "Parallel Lives makes two Cat Warriors, so the reflexive ability must trigger twice, each with its own target. Only one went on the stack, so the second 7 damage and its target choice never happened.",
+  "words": ""
+ },
+ {
+  "id": "R6-196",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "Offers are asked in turn order with the earlier answer shown; 6 and 3 tokens, six Tremors triggers and 6 combat damage are right.",
+  "words": "'You creates'; your first three tokens are logged after the offers."
+ },
+ {
+  "id": "R6-199",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "One Kambal copy trigger for both Humans, one drain for the pair, Ayara's drain, the counter from the dead token and no second copying that turn are right.",
+  "words": ""
+ },
+ {
+  "id": "R6-204",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "The Elf deals 2 deathtouch damage and kills the Dragon, trades with the Bear, and Venom drains once.",
+  "words": "The Charm's damage has no log line of its own."
+ },
+ {
+  "id": "R6-208",
+  "verdict": "right",
+  "fault": "",
+  "rule": "",
+  "why": "You choose the order; doubled to 12, prevented and dealt back; the Bear deals 4. Totals 36 and 28 are right.",
+  "words": "The question for the source doesn't mention the damage dealt back."
+ }
+]

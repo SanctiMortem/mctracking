@@ -16,6 +16,7 @@ export function offered(q: Question): Answer[] {
     case 'pay': return [false];
     case 'choose_objects': {
       if (q.total || q.distinct || q.preset?.length || q.forced) return [plain];
+      if (q.allOrNone) return [[], q.among.slice(0, q.max), q.among.slice(-q.max)];
       const n = Math.max(q.min, Math.min(1, q.max)), out = [plain, q.among.slice(0, n), q.among.slice(-n)];
       if (q.max > n) out.push(q.among.slice(0, Math.min(q.max, q.among.length)));
       return out;

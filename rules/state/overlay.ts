@@ -180,6 +180,8 @@ export type OverlayEvent =
   | { type: 'exiled_with'; source: string; iids?: string[] }
   | { type: 'may_play'; grant: MayPlay }
   | { type: 'may_play_used'; iid: string }
+  /** Cards exiled since with the permanent a permission speaks of: that permission (`grant`: its `seq`) covers them too. */
+  | { type: 'may_play_more'; grant: number; iids: string[] }
   /** Life or poison for the goldfish (solo table). */
   | { type: 'goldfish'; life?: number; poison?: number }
   /** An additional combat phase after this one (500.8); `used` when it starts. */
@@ -272,7 +274,7 @@ export interface MayPlay {
   /** What it costs instead of its mana cost ("{2}" for a card exiled by airbend, 701.65a). */
   cost?: string;
   /** "You may spend mana as though it were mana of any type to cast it." */
-  anyManaType?: boolean;
+  anyManaType?: boolean | 'color';
   /** Only while this holds ("during any turn you attacked with a token"): see `mayPlayNow`. */
   when?: import('../behaviour/types').Condition;
   /** How many of these cards may be played this way in all ("you may play one of them"). */
@@ -291,6 +293,8 @@ export interface MayPlay {
   source?: string;
   /** Which time that permanent had been on the battlefield (`entered` seq): one that left and came back is another object (400.7). */
   sourceSeq?: number;
+  /** "… from among cards exiled with this" (607.2a): the permanent, and what a card has to be; one it exiles later while this lasts is among them too (`may_play_more`). */
+  with?: { source: string; fits: import('../behaviour/types').ObjectSpec };
   /** Given by hand at the table (the "Let me play it" tool), not by a card the engine read. */
   byHand?: boolean;
   /** 702.170d: the card became plotted on turn `turn`: its owner may cast it free, at sorcery speed, on a later turn. */
@@ -599,10 +603,12 @@ export function applyOverlay(o: RulesOverlay, e: OverlayEvent): RulesOverlay {
       return { ...o, seq, memory: e.memory };
     case 'may_play':
       return { ...o, seq, mayPlay: [...(o.mayPlay ?? []), { ...e.grant, ...tiedTo(o, e.grant), seq }] };
+    case 'may_play_more':
+      return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => (m.seq === e.grant && m.limit !== 0 ? { ...m, iids: [...m.iids, ...e.iids.filter((x) => !m.iids.includes(x))] } : m)) };
     case 'may_play_used':
       // "You may play one of those cards": a permission with a limit is used up with the card (the others stay exiled).
     {
-      const spent = (o.mayPlay ?? []).filter((m) => m.iids.includes(e.iid) && m.limit !== undefined && m.limit <= 1 && m.iids.length > 1).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid), limit: 0 }));
+      const spent = (o.mayPlay ?? []).filter((m) => m.iids.includes(e.iid) && m.limit !== undefined && m.limit <= 1 && m.iids.length > 1).map((m) => ({ ...m, iids: m.iids.filter((x) => x !== e.iid), limit: 0, with: undefined }));
       return { ...o, seq, mayPlay: (o.mayPlay ?? []).map((m) => (m.iids.includes(e.iid) ? { ...m, iids: m.limit !== undefined && m.limit <= 1 ? [] : m.iids.filter((x) => x !== e.iid), ...(m.limit !== undefined ? { limit: m.limit - 1 } : {}) } : m)).filter((m) => m.iids.length), ...(spent.length || o.mayPlaySpent ? { mayPlaySpent: [...(o.mayPlaySpent ?? []), ...spent] } : {}) };
     }
     case 'cast_info':
@@ -711,7 +717,7 @@ export function forgetObjects(o: RulesOverlay, iids: Set<string>, since = Infini
   return {
     ...o,
     damage: keep(o.damage)!, deathtouch: keep(o.deathtouch)!, pumps: o.pumps.filter((p) => !iids.has(p.iid) || p.seq > since),
-    ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((m) => !(lastsWithSource(m) && iids.has(m.source!))) } : {}),
+    ...(o.mayPlay ? { mayPlay: o.mayPlay.filter((m) => !(lastsWithSource(m) && iids.has(m.source!))).map((m) => (m.with && iids.has(m.with.source) ? { ...m, with: undefined } : m)) } : {}),
     ...(o.mayPlaySpent ? { mayPlaySpent: o.mayPlaySpent.filter((m) => !(lastsWithSource(m) && iids.has(m.source!))) } : {}),
     ...(o.castOf ? { castOf: keep(o.castOf) } : {}),
     ...(o.copyExceptions ? { copyExceptions: keep(o.copyExceptions) } : {}),
@@ -790,7 +796,9 @@ export function pruneOverlay(o: RulesOverlay, table: TableState): RulesOverlay {
  */
 export function newObjects(o: RulesOverlay, iids: Set<string>, left: Set<string>, before: RulesOverlay): RulesOverlay {
   if (!iids.size) return o;
-  const grants = (list: MayPlay[]) => list.map((m) => ((m.seq ?? 0) <= before.seq && m.iids.some((x) => iids.has(x)) ? { ...m, iids: m.iids.filter((x) => !iids.has(x)) } : m)).filter((m) => m.iids.length);
+  // (One the same events added to a permission that was there, `may_play_more`: it stays.)
+  const had = (m: MayPlay, x: string) => iids.has(x) && (m.seq ?? 0) <= before.seq && (!m.with || !!before.mayPlay?.some((b) => b.seq === m.seq && b.iids.includes(x)));
+  const grants = (list: MayPlay[]) => list.map((m) => (m.iids.some((x) => had(m, x)) ? { ...m, iids: m.iids.filter((x) => !had(m, x)) } : m)).filter((m) => m.iids.length || m.with);
   const old = new Set((before.delayed ?? []).map((d) => d.id));
   const inExile = (d: Delayed) => d.effects.some((e) => ('from' in e && e.from === 'exile') || ('what' in e && (e.what as { zone?: string } | undefined)?.zone === 'exile'));
   const kept = (d: Delayed): Delayed => (old.has(d.id) && d.held?.some((x) => left.has(x)) ? { ...d, held: d.held.filter((x) => !left.has(x)) } : d);
@@ -812,7 +820,7 @@ function pruneMayPlay(o: RulesOverlay, grants: MayPlay[], table: TableState, inP
     return set;
   };
   const out = grants.map((m) => (m.zone ? { ...m, iids: m.iids.filter((i) => inZone(m.zone!).has(i)) } : m)).filter((m) => {
-    if (!m.iids.length) return false;
+    if (!m.iids.length && !m.with) return false;
     if (!m.source || (m.until !== 'while_source_on_battlefield' && m.until !== 'while_you_control_source')) return true;
     if (!inPlay.has(m.source) || sourceChanged(o, m)) return false;
     return m.until !== 'while_you_control_source' || m.by === undefined || table.cards[m.source]?.controller === m.by;

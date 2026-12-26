@@ -1,0 +1,180 @@
+[
+ {
+  "id": "R6-167",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-168",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-169",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "The turned-up creature's old label (Face-down creature 1) is a little stiff, but clear."
+ },
+ {
+  "id": "R6-170",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "a spell for {3}{B} was taken with only BBB available and no note",
+  "rule": "601.2h, 118.3",
+  "why": "The played line itself is right. But in the second try the sheet found nothing that pays {3}{B}, and the engine still put Baleful Mastery on the stack without a note; the first try, the same short payment, did get one.",
+  "words": ""
+ },
+ {
+  "id": "R6-171",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-172",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-173",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "The second try to cast the copy is refused with the empty-stack reason; that it is no longer prepared would tell more."
+ },
+ {
+  "id": "R6-174",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the public note on Shields leaves out that the creatures got every creature type",
+  "rule": "608.2c, 611.2c",
+  "why": "The note names only +0/+1 for Atla and Ilharg. Opp then decides whether to kill Ilharg, and its being an Egg (which sets off Atla) is what matters most there. Board, order of triggers and choices are all right.",
+  "words": "The question for Shields asks only which player, not what it does."
+ },
+ {
+  "id": "R6-175",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-176",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-177",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-178",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "Clive's question says X cards without the number (2). The fight leaves no damage line."
+ },
+ {
+  "id": "R6-179",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "Lab Bolt's target is asked only after Lab Dragon is also on the stack; it changes nothing here."
+ },
+ {
+  "id": "R6-180",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "The Guardian's ability resolves without a line saying the Amoeba will come back. After no blocks on turn 10 the transcript runs to the end step without showing passes; I take that as the script's."
+ },
+ {
+  "id": "R6-181",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "Odric's trigger resolves without a line. Settle's first question speaks of X; the number four comes only in the next one."
+ },
+ {
+  "id": "R6-182",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-183",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "The Tome's trigger resolves without a line saying that nothing was exiled and no life gained."
+ },
+ {
+  "id": "R6-184",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-185",
+  "verdict": "expected_wrong",
+  "rule": "514.1",
+  "why": "I counted the hand wrongly on turn 8: 1 + 8 drawn - 1 played = 8, so one Forest is discarded in cleanup. Multani is then rightly 10/10, 9/9 while the Forest is gone, and 10/10 again. Everything else is as expected.",
+  "words": "The log for chapter II gives only the counters, not that the land became a creature and an Island."
+ },
+ {
+  "id": "R6-186",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "The questions say 1 damage although an opponent will take 3 with Torture Pit open. The exile trigger ends without a line."
+ },
+ {
+  "id": "R6-187",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": ""
+ },
+ {
+  "id": "R6-188",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "Lab Bolt on the indestructible Skullbriar leaves no line about the 3 damage."
+ },
+ {
+  "id": "R6-189",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "the backup question says the target gains the abilities, whichever creature is chosen",
+  "rule": "702.165a",
+  "why": "Archpriest itself is offered as a target under a sentence promising deathtouch and a second return trigger; for itself it is only the counter. The condition matters to this very choice. The board result was right.",
+  "words": "The sentence also leaves out battles. My play said 6 Swamps for a cost of 5; the spare B is my slip."
+ },
+ {
+  "id": "R6-190",
+  "verdict": "wrong",
+  "kind": "result",
+  "fault": "one damage trigger instead of two",
+  "rule": "603.12a, 603.12",
+  "why": "Parallel Lives made two Cat Warriors, and the ruling gives one damage trigger for each. Only one went on the stack, so the second target was never asked for and Lab Dragon lived.",
+  "words": ""
+ },
+ {
+  "id": "R6-191",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "The try with X = 8 was let through with a note to pay by hand."
+ },
+ {
+  "id": "R6-192",
+  "verdict": "wrong",
+  "kind": "choice",
+  "fault": "You were not asked the order of Yedora's and Rancor's triggers",
+  "rule": "603.3b, 117.5",
+  "why": "Both triggers wait for the same moment, after the state-based check that drops Rancor, and You control both, so You order them. The engine stacked them itself. The rest is right: mill of 7, face-down Forest, Cara's loss on her draw.",
+  "words": "The Altar asks for the sacrifice before the target, Goblin Bombardment the other way round. With one creature left it is sacrificed without being named first."
+ },
+ {
+  "id": "R6-193",
+  "verdict": "right",
+  "why": "Every expected fact happened and the right player was asked.",
+  "words": "Howler's question says twice the number of cards instead of +4, and the target question leaves out the card draw."
+ }
+]

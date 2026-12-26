@@ -111,7 +111,7 @@ describe('exile and play, cloak, reveal until', () => {
     const bolt = g.find(1, 'Bolt', 'library');
     let offered: string[] = [];
     settle(g, (q) => {
-      if (q.kind === 'choose_objects' && /cast one of them/.test(q.text)) { offered = q.among; return [bolt]; }
+      if (q.kind === 'choose_objects' && /cast /.test(q.text) && !/target/.test(q.text)) { offered = q.among; return [bolt]; }
       if (q.kind === 'choose_objects') return [q.among.find((x) => x === 'p1') ?? q.among[0]];
       return true;
     });

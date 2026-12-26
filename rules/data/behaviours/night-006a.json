@@ -146,6 +146,7 @@
          "then": [
           {
            "kind": "reflexive",
+           "each": { "quantifier": "each", "noun": "token", "subtypes": ["Cat", "Warrior"] },
            "effects": [
             {
              "kind": "if",

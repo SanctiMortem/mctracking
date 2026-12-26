@@ -77,6 +77,9 @@ function instructions(a: Ability): Effect[] {
   return out;
 }
 
+/** Told every step of a card's run (rules/scripts/clauses/trace.ts); nothing is there in a census. */
+export const labWatch: { step?: (lab: Lab, before: TableState, a: RulesAction, events: TableEvent[], error?: string) => void } = {};
+
 interface Hit { manual: string[]; where: string; path: string[] }
 
 export interface CensusCard { def: CardDef; behaviour: CardBehaviour | null; source: CardReport['source'] }
@@ -203,8 +206,10 @@ export class Lab {
     this.resolved = [];
     let r;
     try { r = rulesStep(this.t, a, this.behaviourOf, fixedRolls(20, 1, 1, 1)); } catch (err) { this.crashes.set(this.focus, `${this.where}: ${(err as Error).message}`); return false; }
-    if (r.error) { this.refusals.set(this.focus, r.error); return false; }
+    if (r.error) { labWatch.step?.(this, this.t, a, [], r.error); this.refusals.set(this.focus, r.error); return false; }
+    const before = this.t;
     for (const e of r.events) this.t = apply(this.t, e);
+    labWatch.step?.(this, before, a, r.events);
     const s = this.snap;
     for (const n of s?.recent ?? []) {
       if (this.seen.has(n)) continue;

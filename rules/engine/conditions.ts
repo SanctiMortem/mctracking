@@ -7,14 +7,14 @@
  * null = the engine can't tell (a condition still in words, a fact it doesn't
  * track): callers ask the players instead of guessing.
  */
-import { commanderColours } from './identity';
+import { commanderColours, hasCommander } from './identity';
 import type { CastInfo, SeatId, TableState } from '@/game/types';
 import { STARTING_LIFE } from '@/game/core';
 import type { Amount, Condition, Effect, ObjectSpec, Who } from '../behaviour/types';
 import { currentPT, type RulesOverlay } from '../state/overlay';
 import type { TriggerContext } from '../stack/stack';
 import { castsThisTurn, matches, type TurnMemory } from '../stack/triggers';
-import { compare, defIdOf, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
+import { compare, creatureTypes, defIdOf, fitsObject, hasType, objInfo, singly, statOf, type ObjInfo } from './objects';
 
 export interface CondEnv {
   table: TableState;
@@ -274,7 +274,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
       case 'greatest_life_total': return Math.max(...live(env).map((s) => env.table.players[s].life), ...(env.overlay?.goldfish ? [env.overlay.goldfish.life] : []));
       case 'cards_in_hand': return one === null ? null : env.table.players[one]?.zones.hand.filter((x) => !env.overlay?.spells?.includes(x)).length ?? 0; // (601.2a: a spell on the stack isn't in the hand)
       // 903.4: how many colours are in the colour identity of that player's commanders (War Room).
-      case 'commander_identity_colors': return one === null ? null : commanderColours(env.table, one).length;
+      case 'commander_identity_colors': return one === null || !hasCommander(env.table, one) ? null : commanderColours(env.table, one).length; // (903.4f: undefined with no commander)
       // 103.4 / 903.7: the life total players start with (this table plays Commander).
       case 'starting_life_total': return STARTING_LIFE;
       // 106.4: mana in that player's pool now (the live engine keeps the count beside the table).
@@ -338,6 +338,12 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     // 608.2h: the object the ability is about left the battlefield: what it last was there.
     if (a.of.quantifier === 'that' && env.context?.lki && hasLeft(env, iid)) {
       const v = a.stat === 'mana_value' ? env.context.lki.manaValue : env.context.lki[a.stat];
+      if (v !== undefined) return v;
+    }
+    // (One that was there when the ability triggered and left since: as this turn last saw it leave.)
+    if (a.of.quantifier === 'that' && a.of.noun === undefined && hasLeft(env, iid) && env.memory?.turn === env.table.turn) {
+      const gone = [...env.memory.events].reverse().find((ev) => ev.kind === 'leaves' && ev.obj.iid === iid);
+      const v = gone?.kind === 'leaves' ? statOf(gone.obj, a.stat) : undefined;
       if (v !== undefined) return v;
     }
     // A card that isn't on the battlefield has its printed values (mana value of a card in a graveyard).
@@ -404,7 +410,7 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
     if (objs.includes(null)) return null;
     const key = (o: ObjInfo) => (a.distinct === 'name' ? o.name : a.distinct === 'power' ? o.power : a.distinct === 'color' ? undefined : o.typeLine.split(' — ')[0]);
     if (a.distinct === 'color') return new Set((objs as ObjInfo[]).flatMap((o) => o.colors ?? [])).size;
-    if (a.distinct === 'card_type') return new Set((objs as ObjInfo[]).flatMap((o) => o.typeLine.split(' — ')[0].split(' ').filter((t) => !['Legendary', 'Basic', 'Snow', 'World'].includes(t)))).size;
+    if (a.distinct === 'card_type') return new Set((objs as ObjInfo[]).flatMap((o) => o.typeLine.split(' — ')[0].split(' ').filter((t) => !['Legendary', 'Basic', 'Snow', 'World'].includes(t) && (!a.among.anyTypes || a.among.anyTypes.includes(t.toLowerCase()))))).size;
     return new Set((objs as ObjInfo[]).filter((o) => a.distinct !== 'power' || !o.noPt).map(key)).size;
   }
   // (Its number is put in its place as the spell is cast: `fixAsCast`, rules/engine/live.ts.)
@@ -414,6 +420,8 @@ export function evalAmount(a: Amount, env: CondEnv, pick?: SeatId): number | nul
   if ('thisTurn' in a) {
     if (!env.memory) return null;
     const hits = turnEvents(env).filter((e) => matches(a.thisTurn, e, { iid: env.sourceIid ?? '', controller: env.controller }) === true);
+    // "If you attacked with three or more creatures this turn": each of them once, however many times it attacked.
+    if (a.different) return new Set(hits.flatMap((e) => ('obj' in e && e.obj?.iid ? [e.obj.iid] : []))).size;
     if (!a.total) return hits.length;
     // "the total mana value of spells you cast this turn": add up that stat of the objects involved.
     let sum = 0;
@@ -605,7 +613,9 @@ function evalOne(c: Exclude<Condition, string>, env: CondEnv, pick?: SeatId): bo
       const seen = o ?? (lki && owner !== undefined ? { name: '', controller: owner, owner, typeLine: '' } : null);
       if (!seen) return null;
       const was = lki ? { ...seen, counters: lki.counters ?? {}, ...(lki.power !== undefined ? { power: lki.power } : {}), ...(lki.toughness !== undefined ? { toughness: lki.toughness } : {}), ...(lki.noPt ? { noPt: true as const } : {}), ...(lki.attacking !== undefined ? { attacking: lki.attacking } : {}), ...(lki.blocking !== undefined ? { blocking: lki.blocking } : {}), ...(lki.isToken ? { isToken: true } : {}), ...(lki.typeLine !== undefined ? { typeLine: lki.typeLine } : {}), ...(lki.colors ? { colors: lki.colors } : {}) } : seen;
-      return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player });
+      return fitsObject({ ...c.what, quantifier: 'a', zone: undefined, noun: c.what.noun === 'card' ? undefined : c.what.noun }, was, { controller: env.controller, sourceIid: env.sourceIid, thatIid: env.context?.iid, thatPlayer: env.context?.player,
+        // "A card that shares a creature type with this": this as it is now (or its card), 205.3m.
+        creatureTypesOf: (which) => { const me = which === 'this' && env.sourceIid ? info(env, env.sourceIid) ?? objInfo(env.table, env.sourceIid) : null; return me ? [creatureTypes(me)] : null; } });
     }
     case 'this_turn': {
       if (!c.event || !env.memory) return null;
@@ -655,6 +665,8 @@ function notCast(env: CondEnv): false | null {
 /** Effects that leave the number of permanents, cards and counters as it is: after any other, a number counted now may not be the one a later part finds. */
 const KEEPS_COUNTS = new Set<string>(['choose', 'gain_life', 'lose_life', 'damage', 'scry', 'shuffle', 'reveal', 'look_at', 'grant', 'tap', 'untap', 'add_mana', 'prevent', 'set_life']);
 
+/** Where an effect's X stands for the number itself. */
+const X_IN = new Set(['amount', 'count', 'countAmount', 'times', 'multiply', 'value', 'power', 'toughness']);
 /**
  * For the words a question shows (never for the rules): every amount inside `x` the engine can work out now
  * replaced by its number ("mana value less than its mana value" → "less than 5", "deal damage equal to its
@@ -662,8 +674,12 @@ const KEEPS_COUNTS = new Set<string>(['choose', 'gain_life', 'lose_life', 'damag
  */
 export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is something not chosen yet (the target being asked for): an amount about it isn't known (608.2h). */ noThat?: boolean; /** What this effect or ability does before this part: what those parts can change isn't known yet (608.2c). */ before?: readonly Effect[] }): T {
   const isAmount = (o: Record<string, unknown>) => 'countOf' in o || ('counters' in o && 'on' in o) || ('stat' in o && 'of' in o) || 'aggregate' in o || 'devotion' in o || 'countPlayers' in o;
+  // The X paid or chosen for this spell or ability (107.3), when it is known.
+  const paidX = env.cast?.x;
   const walk = (v: unknown, depth: number): unknown => {
     if (!v || typeof v !== 'object' || depth > 12) return v;
+    // "That many": the number the trigger is about, until an earlier part made another one.
+    if ((v as { ref?: unknown }).ref === 'that_much' && typeof env.context?.amount === 'number' && !env.before?.length) return env.context.amount;
     if (Array.isArray(v)) return v.map((y) => walk(y, depth + 1));
     const o = v as Record<string, unknown>;
     if (isAmount(o)) {
@@ -674,7 +690,7 @@ export function withKnownAmounts<T>(x: T, env: CondEnv & { /** "That" is somethi
       return v;
     }
     const out: Record<string, unknown> = {};
-    for (const [k, y] of Object.entries(o)) out[k] = walk(y, depth + 1);
+    for (const [k, y] of Object.entries(o)) out[k] = y === 'X' && paidX !== undefined && X_IN.has(k) ? paidX : walk(y, depth + 1);
     // "Twice the number of Vehicles you control", "that plus one", once the number inside is known: the number itself.
     if (typeof out.multiply === 'number' && typeof out.by === 'number') return out.round === 'down' ? Math.floor(out.multiply * out.by) : out.round === 'up' ? Math.ceil(out.multiply * out.by) : out.multiply * out.by;
     if (Array.isArray(out.sum) && out.sum.length && out.sum.every((y) => typeof y === 'number')) return (out.sum as number[]).reduce((m, y) => m + y, 0);

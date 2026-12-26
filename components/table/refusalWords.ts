@@ -120,6 +120,7 @@ const COMBAT: [RegExp, string, string[]][] = [
   [/^(.+) is goaded: it must attack if able$/, 'goaded', ['name']],
   [/^(.+) has menace: it needs two or more blockers$/, 'menace', ['name']],
   [new RegExp(`^(.+) attacks each combat if able${SRC}`), 'attacksEach', ['name', 'src']],
+  [new RegExp(`^(.+) attacks this combat if able${SRC}`), 'attacksThis', ['name', 'src']],
   [new RegExp(`^(.+) must attack an opponent of (.+) if able${SRC}`), 'mustAttackOpp', ['name', 'whom', 'src']],
   [new RegExp(`^(.+) must attack one of (.+) \\(most life among (.+)'s opponents\\) if able${SRC}`), 'mustAttackOne', ['name', 'whom', 'of', 'src']],
   [new RegExp(`^(.+) must attack (.+) \\(most life among (.+)'s opponents\\) if able${SRC}`), 'mustAttackMost', ['name', 'whom', 'of', 'src']],

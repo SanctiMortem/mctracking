@@ -1,0 +1,130 @@
+[
+ {
+  "id": "R6-140",
+  "verdict": "right",
+  "words": "The question for Beast Within names only the destruction, not the token its victim's controller gets; harmless here."
+ },
+ {
+  "id": "R6-141",
+  "verdict": "right",
+  "words": "The try to cast Tri-Sentinel from exile on turn 11 was sent as 'paid by hand' with 6 lands for a cost of 7 and was taken; no note is seen, but the try stops before the spell resolves, so this shows only that the permission exists. The refusal on turn 8 gives the phase as the reason, not that the turn has to end first. 'Any number ... controlled by different players' is a heavy way to say up to one per opponent."
+ },
+ {
+  "id": "R6-142",
+  "verdict": "right",
+  "words": "With no mana left the second trigger goes straight to 'didn't pay' without asking, which is correct since it could not be paid."
+ },
+ {
+  "id": "R6-143",
+  "verdict": "right",
+  "words": "The question for Beast Within does not mention the token."
+ },
+ {
+  "id": "R6-144",
+  "verdict": "right",
+  "words": "The graveyard-only search says 'up to 1'; a public zone gives no leave to fail to find (701.23b covers hidden zones only). Taking none was not tried, so not judged a fault."
+ },
+ {
+  "id": "R6-145",
+  "verdict": "right",
+  "words": "Blinding Angel's trigger resolves without any line saying Opp will skip the next combat, and in the plain pass through turn 9 the phase is skipped with no line; the note is seen only when Opp tries to attack."
+ },
+ {
+  "id": "R6-146",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-147",
+  "verdict": "right",
+  "words": "Both target questions state 3 damage as if fixed; it is the count at that moment, and the trigger dealt 2 after the response. A word that it is counted on resolution would help."
+ },
+ {
+  "id": "R6-148",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-149",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-150",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-151",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-152",
+  "verdict": "wrong",
+  "kind": "text",
+  "fault": "Beorn's target question stops before the draw",
+  "rule": "608.2c, 601.2c",
+  "why": "The question tells of the trample counter and of becoming a Bear, then ends, without saying that two cards are drawn if you then control three or more Bears. Here that hung on the target: Lab Elf makes the third Bear, while Beorn, Werebear or no target gives no cards. Board, counters, draw and life were all right.",
+  "words": "The log line for the resolution does not say that Lab Elf became a Bear."
+ },
+ {
+  "id": "R6-153",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-154",
+  "verdict": "right",
+  "words": "The question for Invigorating Surge leaves out the doubling; there was only one possible target."
+ },
+ {
+  "id": "R6-155",
+  "verdict": "right",
+  "words": "On resolution the question only says to choose a creature you control, not that it is the one that gains indestructible; the same player had picked that mode by its full text."
+ },
+ {
+  "id": "R6-156",
+  "verdict": "right",
+  "words": "The target question says only exile; it does not say that the creature's power sets the number of counters, which bears on the choice. Left as a remark because the player has just cast the card. Borderline text."
+ },
+ {
+  "id": "R6-157",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-158",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-159",
+  "verdict": "right",
+  "words": "Revel's trigger resolves with 9 Treasures and no line says it did nothing."
+ },
+ {
+  "id": "R6-160",
+  "verdict": "right",
+  "words": "The log shows Wrath of God going from the stack to the graveyard without saying it was countered."
+ },
+ {
+  "id": "R6-161",
+  "verdict": "right",
+  "words": "The refusal names Rhonas as the reason but not the missing creature with power 4 or more."
+ },
+ {
+  "id": "R6-162",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-163",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-164",
+  "verdict": "right"
+ },
+ {
+  "id": "R6-165",
+  "verdict": "right",
+  "words": "The log does show the change of control, but the printed board keeps Sol Ring and Lab Blade in Opp's row; the detail lines give You as controller. 'You now controls' is the seat name."
+ },
+ {
+  "id": "R6-166",
+  "verdict": "right",
+  "words": "The type question does not say how many of each type you control."
+ }
+]

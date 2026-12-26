@@ -759,11 +759,24 @@ export function settle(
     let fish = replaceEvents(events, rctx, origins);
     const toFish = (e: TableEvent) => e.seat === GOLDFISH || (e.type === 'commander_damage' && e.to === GOLDFISH);
     // 608.2c: "they gain haste", "put a counter on it": every token the creation made, a doubler's included.
+    // "You may cast one of the cards milled this way": wherever a replacement sent them instead of the graveyard (614.6), those are the cards.
+    const lands: Record<string, string> = {};
+    for (const e of fish) if (e.type === 'move') for (const x of e.iids) lands[x] = e.to;
+    const granted = overlayEv.map((e): OverlayEvent => {
+      if (e.type !== 'may_play' || !e.grant.zone || !e.grant.iids.some((x) => lands[x] && lands[x] !== e.grant.zone)) return e;
+      const to = [...new Set(e.grant.iids.map((x) => lands[x] ?? e.grant.zone))];
+      return to.length === 1 && (to[0] === 'exile' || to[0] === 'graveyard') ? { ...e, grant: { ...e.grant, zone: to[0] } } : e;
+    });
+    if (granted.some((e, k) => e !== overlayEv[k])) {
+      overlayDone = granted;
+      overlay = withOverlayEvents(granted);
+      for (const e of [...regen.overlayEvents, ...armor.overlayEvents]) overlay = applyOverlay(overlay, e);
+    }
     const minted = mintedMap(events, fish, origins, out.table.nextIid, toFish);
     if (minted) {
       fish = fish.flatMap((e) => eventsForMinted(e, minted));
       extra = extra.map((e) => withMinted(e, minted));
-      overlayDone = overlayEv.flatMap((e) => eventsForMinted(e, minted));
+      overlayDone = granted.flatMap((e) => eventsForMinted(e, minted));
       overlay = withOverlayEvents(overlayDone);
       for (const e of [...regen.overlayEvents, ...armor.overlayEvents]) overlay = applyOverlay(overlay, e);
     }
@@ -771,7 +784,8 @@ export function settle(
     const keeps = (iid: string) => {
       const c = out.table.cards[iid];
       const b = c ? behaviourOf(c.copyOf ?? c.defId) : null;
-      return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain');
+      // (400.7, 113.10: one that lost its abilities where it was no longer has that one.)
+      return !!b?.faces[c?.faceIndex ?? 0]?.abilities.some((a) => a.kind === 'static' && a.effect.kind === 'counters_remain') && !charsFor({ table: out.table, overlay }, behaviourOf)(iid)?.noAbilities;
     };
     const replaced0 = fish.filter((e) => !toFish(e)).flatMap((e): TableEvent[] => {
       // "Your life total can't change", "players can't gain life" (119.7-8): the life event doesn't happen.
@@ -831,7 +845,7 @@ export function settle(
     }
     // 107.3m: a permanent that came back from a graveyard, exile or a library wasn't cast: its X is 0. A token neither.
     const notCast = first.happened.flatMap((e) => (e.kind === 'enters' && e.obj.iid && !castOf[e.obj.iid] && (e.from === 'graveyard' || e.from === 'exile' || e.from === 'library' || (e.from === null && e.obj.isToken)) ? [e.obj.iid] : []));
-    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo })] : [];
+    const entry = entered.length ? [...entryEvents(entered, { ...rctx, view: { table: first.table, overlay }, castOf, notCast, attachTo, extraLoyalty: replaced.flatMap((ev) => (ev.type === 'counter' && ev.kind === 'loyalty' && ev.delta > 0 && entered.includes(ev.iid) ? [ev.iid] : [])) })] : [];
     // 715.3a: as a Saga enters, its controller puts a lore counter on it.
     for (const iid of entered) if (isSaga(first.table, iid)) entry.push({ type: 'counter', seat: first.table.cards[iid].controller, iid, kind: 'lore', delta: 1 });
     for (const e of overlayOut) overlay = applyOverlay(overlay, e);

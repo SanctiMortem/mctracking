@@ -15,7 +15,7 @@ import type { MayPlay } from '../state/overlay';
 import type { StackItem } from '../stack/stack';
 import { cardPT, charsFor, printedKeywords } from './characteristics';
 import { evalCondition } from './conditions';
-import { partInfo, type SpellPart } from './halves';
+import { landForms, partInfo, type SpellPart } from './halves';
 import { defIdOf, fitsObject, objInfo, type ObjInfo } from './objects';
 import { playerUntargetable as playerProtected, type QualitySource } from './protection';
 import type { BehaviourOf, EngineView } from './run';
@@ -461,7 +461,10 @@ export function playFrom(view: EngineView, behaviourOf: BehaviourOf, seat: SeatI
   if (!p || !card) return null;
   const zone: PlayFrom['zone'] | null = p.zones.graveyard.includes(iid) ? 'graveyard' : p.zones.exile.includes(iid) ? 'exile' : p.zones.library[0] === iid ? 'library' : null;
   if (!zone) return null;
-  const o = castInfo(view, behaviourOf, iid);
+  // (712.9: a card with a land on either face is played as the face that is one.)
+  const landFace = as === 'land' ? landForms(table.defs[card.defId]).find((k) => k.face !== card.faceIndex)?.face : undefined;
+  const front = castInfo(view, behaviourOf, iid);
+  const o = landFace !== undefined && front && !/\bland\b/i.test(front.typeLine.split(' — ')[0]) ? castInfo(view, behaviourOf, iid, landFace) : front;
   if (!o) return null;
   const isLand = /\bland\b/i.test(o.typeLine.split(' — ')[0]);
   if (as === 'land' ? !isLand : isLand) return null;
@@ -539,7 +542,8 @@ export function exiledWithGrant(view: EngineView, behaviourOf: BehaviourOf, seat
 }
 
 /** A card to be cast from somewhere, with the keyword abilities printed on it ("spells with flying", 113.6); unknown with no record of it. */
-export function castInfo(view: EngineView, behaviourOf: BehaviourOf, iid: string): ObjInfo | null {
+export function castInfo(view: EngineView, behaviourOf: BehaviourOf, iid: string, /** The back face, of a modal double-faced card (712.9). */ face?: number): ObjInfo | null {
+  if (face !== undefined && view.table.cards[iid] && face !== view.table.cards[iid].faceIndex) return castInfo({ ...view, table: { ...view.table, cards: { ...view.table.cards, [iid]: { ...view.table.cards[iid], faceIndex: face } } } }, behaviourOf, iid);
   const c = view.table.cards[iid];
   const o = objInfo(view.table, iid, c && !c.faceDown && behaviourOf(defIdOf(c)) ? { keywords: printedKeywords(view.table, behaviourOf, iid) } : {});
   // ("Creature spells with power 2 or less": 604.3, 208.)

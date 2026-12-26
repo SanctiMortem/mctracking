@@ -1221,7 +1221,8 @@ export function readEffects(text: string): { effects: Effect[]; optional: boolea
     const may = mayIfDo(mid[1], mid[2], mid[3]);
     if (may) return { effects: [may], optional: false };
   }
-  if (/^you may /i.test(t)) {
+  // ("You may play an additional land this turn" is a permission for later, nothing decided as it resolves: 305.2.)
+  if (/^you may /i.test(t) && !/^you may play (?:an|two|three) additional lands? this turn\.?$/i.test(t)) {
     optional = true;
     t = t.replace(/^you may /i, '');
   }
@@ -2429,6 +2430,24 @@ export interface ReaderCard {
   card_faces?: { name: string; oracle_text?: string; type_line?: string }[];
 }
 
+const PAID: Record<string, NonNullable<ObjectSpec['paid']>> = { sacrifice: 'sacrificed', discard: 'discarded', exile: 'exiled', choose: 'chosen', reveal: 'chosen' };
+/** "Sacrifice a creature: draw cards equal to its power": the numbers about "it" say which one, the one the cost took. */
+function namePaid(a: Ability): Ability {
+  const costs = a.kind === 'activated' ? a.costs : a.kind === 'spell' ? a.additionalCosts ?? [] : [];
+  const took = costs.flatMap((c) => (c.kind === 'one_of' ? c.options.flat() : [c])).find((c) => c.kind in PAID && 'what' in c && c.what && typeof c.what === 'object' && c.what.quantifier !== 'this');
+  if (!took || !('effects' in a)) return a;
+  const what = (took as { what: ObjectSpec }).what;
+  const named: ObjectSpec = { quantifier: 'that', paid: PAID[took.kind], ...(what.types ? { types: what.types } : {}) };
+  const walk = (v: unknown): unknown => {
+    if (!v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(walk);
+    const o = v as Record<string, unknown>;
+    if ('stat' in o && 'of' in o && JSON.stringify(o.of) === '{"quantifier":"that"}') return { ...o, of: named };
+    return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, walk(x)]));
+  };
+  return { ...a, effects: walk(a.effects) as typeof a.effects } as Ability;
+}
+
 export function readCard(card: ReaderCard, ctx: ReaderContext): CardBehaviour {
   // Split permanents (Rooms, 709.5): "A // B" with the halves' text either side of a "//" line. Each
   // half is its own face, with its own name, type line and abilities.
@@ -2481,7 +2500,7 @@ export function readCard(card: ReaderCard, ctx: ReaderContext): CardBehaviour {
         // A keyword can't carry a level: such a line stays in the card's words.
         return read.every((a) => a.kind !== 'keyword' && a.kind !== 'spell') ? read.map((a) => (a.kind === 'unparsed' ? a : { ...a, level })) as Ability[] : [{ kind: 'unparsed', text: l }];
       });
-      return { name: f.name, abilities: isSpell ? mergeSpell(abilities) : abilities };
+      return { name: f.name, abilities: (isSpell ? mergeSpell(abilities) : abilities).map(namePaid) };
     }),
     source: 'reader',
     version: 1,

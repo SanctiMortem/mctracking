@@ -57,6 +57,8 @@ export const commanderHome: Check = {
     const q = s.was?.pending ? s.was.private[String(s.was.pending.seat)]?.question : undefined;
     if (m.steps === 0) for (const p of s.before.players) for (const z of PUBLIC_OFF) for (const x of p.zones[z]) m.asked.add(x);
     const text = `${q?.text ?? ''} ${s.was?.pending?.text ?? ''}`;
+    // (Asked while it is still where it was, with another question before it goes: remembered until that is done.)
+    if (/command zone/i.test(text)) for (const c of Object.values(s.after.cards)) if (c.commander && text.includes(nameIn(s.after, c.iid))) m.asked.add(c.iid);
     for (const p of s.after.players) for (const z of PUBLIC_OFF) for (const x of p.zones[z]) {
       const c = s.after.cards[x];
       if (!c?.commander || p.lost) continue;
@@ -67,6 +69,6 @@ export const commanderHome: Check = {
       if (!m.byHand) say(`a commander left in ${z}`, `${nameIn(s.after, x)}: its owner was never asked (903.9a)`);
       m.asked.add(x);
     }
-    for (const x of [...m.asked]) if (!s.after.players.some((p) => PUBLIC_OFF.some((z) => p.zones[z].includes(x)))) m.asked.delete(x);
+    if (!s.now?.pending) for (const x of [...m.asked]) if (!s.after.players.some((p) => PUBLIC_OFF.some((z) => p.zones[z].includes(x)))) m.asked.delete(x);
   },
 };

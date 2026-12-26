@@ -1698,7 +1698,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
               {Object.entries(forced).map(([id, why]) => <Text key={id} style={styles.hint}>{`⚔ ${whyWords(plainWords(why))}`}</Text>)}
             </View>
           ) : null}
-          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? tw('choice.reveal') : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
+          <Text style={styles.hint}>{q.kind === 'choose_objects' && q.reveal ? tw('choice.reveal') : q.kind === 'choose_objects' && q.allOrNone ? tw('ask.allOrNone', { n: max }) : max === among.length && (total || max > 1) && min !== max ? (min > 0 ? tw('ask.atLeast', { n: min }) : tw('ask.any')) : min === max ? tw('ask.n', { n: max }) : min > 0 ? tw('ask.range', { min, max }) : tw('ask.upTo', { n: max })}</Text>
           {total ? <Text style={styles.hint} testID="choice-total">{tw(power ? 'ask.totalPower' : 'choice.totalMv', { n: sum, limit: totalLimitWords(total.op, total.value) })}</Text> : null}
           {total && totalBad ? <Text style={[styles.hint, styles.danger]} testID="choice-total-why">{tw(capped || (total.op === '==' && sum > total.value) ? 'st2.totalOver' : 'st2.totalShort')}</Text> : null}
           <CardChoices engine={engine} ids={[...shown, ...Object.keys(left)]} state={state} picked={shown.filter((id) => inPile(id) > 0)}
@@ -1720,7 +1720,7 @@ export function QuestionBody({ q, state, answer, engine, draftKey }: { q: Questi
           <PanelFooter>
             <Row primary={picked.length > 0} label={picked.length ? (q.kind === 'choose_objects' && q.reveal ? tw('ask.reveal', { name: label(picked[0]) }) : askKind(q.text) === 'attack' ? tw('ask.attackWith', { n: picked.length }) : askKind(q.text) === 'block' ? tw('ask.blockWith', { n: picked.length }) : tw('ask.confirmN', { n: picked.length }))
               : min > 0 ? tw('ask.n', { n: min })
-              : askKind(q.text) === 'attack' ? tw('ask.noAttack') : askKind(q.text) === 'block' ? tw('ask.noBlock') : q.kind === 'choose_objects' && q.none ? noneWords(q.none) : tw(q.kind === 'search' ? 'ask.takeNone' : 'ask.none')} disabled={picked.length < min || totalBad} onPress={() => answer(picked)} />
+              : askKind(q.text) === 'attack' ? tw('ask.noAttack') : askKind(q.text) === 'block' ? tw('ask.noBlock') : q.kind === 'choose_objects' && q.none ? noneWords(q.none) : tw(q.kind === 'search' ? 'ask.takeNone' : 'ask.none')} disabled={picked.length < min || totalBad || (q.kind === 'choose_objects' && !!q.allOrNone && picked.length > 0 && picked.length < max)} onPress={() => answer(picked)} />
           </PanelFooter>
         </>
       );

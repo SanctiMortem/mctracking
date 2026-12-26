@@ -18,6 +18,7 @@ import type { StackState } from '../stack/stack';
 import { conditionWords } from '../stack/words';
 import { evalAmount, evalCondition } from './conditions';
 import { parseCost, partsText } from './mana';
+import { hasCommander } from './identity';
 import { charsFor } from './characteristics';
 import { fitsObject, objInfo } from './objects';
 import type { BehaviourOf, EngineView } from './run';
@@ -202,6 +203,8 @@ export function activationProblem(view: EngineView, behaviourOf: BehaviourOf, se
     const allowed = activationsAllowed(view, behaviourOf, iid, ability);
     if (used >= allowed) return allowed > 1 ? `${name}: activate only ${allowed} times each turn (602.5b)` : `${name}: activate only once each turn (602.5b)`;
   }
+  // 903.4f: a number read from a commander's color identity is undefined with no commander: a cost that asks for it can't be paid.
+  if (ability.costs.some((c) => c.kind === 'pay_life' && typeof c.amount === 'object' && 'ref' in c.amount && c.amount.ref === 'commander_identity_colors') && !hasCommander(view.table, seat)) return `${name}: you have no commander, so its cost can't be paid (903.4f)`;
   if (ability.restriction !== undefined && restrictionHolds(view, behaviourOf, seat, iid, ability, x) === false) return `${name}: activate only if ${conditionWords(ability.restriction)} (602.5b)`;
   // 702.177a: an exhaust ability is activated only once (for as long as the permanent stays the same object).
   if (ability.keyword === 'exhaust' && view.table.cards[iid]?.chosen?.[exhaustKey(face, index)]) return `${name}: an exhaust ability can be activated only once (702.177a)`;

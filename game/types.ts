@@ -82,6 +82,8 @@ export interface CardInstance {
   controller: SeatId;
   tapped: boolean;
   faceDown: boolean;
+  /** The number in its public name while it is face down ("Face-down creature 3"): its own for as long as it stays so, and never given to another. */
+  faceNo?: number;
   /** Exiled face down by an effect that lets nobody look at it (406.3): hidden from every seat, its owner's too, while it stays in exile. */
   unseen?: boolean;
   /**
@@ -285,6 +287,8 @@ export interface TableState {
    * whole by `rules` events so it syncs and undoes like the table. Opaque here: rules/ owns it.
    */
   rules?: EngineSnapshot;
+  /** How many cards were put face down so far, on the battlefield and in exile (`CardInstance.faceNo`). */
+  faceDownCount?: { field: number; exile: number };
   /** Next number used to mint a card id. */
   nextIid: number;
   /** Number of events applied so far. */
@@ -445,7 +449,7 @@ export type TableEvent =
   | { type: 'commander_damage'; seat: SeatId; to: SeatId; commander: string; delta: number; /** Rules engine: the player can't lose the game right now (104.3), so 21 doesn't mark them lost here; the engine's own check does when that ends. */ noLoss?: boolean }
   | { type: 'mulligan'; seat: SeatId; order: string[] }
   | { type: 'keep'; seat: SeatId }
-  | { type: 'dice'; seat: SeatId; sides: number; result: number }
+  | { type: 'dice'; seat: SeatId; sides: number; result: number; /** One of `sides` things picked at random (never a coin, though there may be two). */ pick?: true }
   /**
    * Who takes the first turn (103.1), decided by a roll when the rules engine starts a table of two
    * or more: `seat` won. `rounds` are the rolls (a d20 each), one round per entry as [seat, result]

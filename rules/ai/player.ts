@@ -588,13 +588,13 @@ export class AiPlayer implements Opponent {
         const hurt = lifeCost + a.effects.reduce((n, e) => n + manaHarm(e), 0);
         if (hurt && harm + hurt >= view.players[this.seat].life) return;
         most = Math.max(most, hurt);
-        const options = this.coloursOf(view, iid, a.effects);
+        const options = this.coloursOf(view, iid, a.effects), alike = this.alikeOf(view, iid, a.effects);
         // (One that can make itself a creature is tapped after the mana rocks: untapped, it may attack once the spells are cast.)
         const mayFight = landCard(view, iid) && !!b?.faces[c.faceIndex]?.abilities.some((x) => x.kind === 'activated' && !!this.selfAnimation(x.effects));
         if (/"(notS|s)pendOn/.test(JSON.stringify(a.effects))) (m.restricted ??= new Map()).set(`${iid}|${index}`, a.effects);
         // ({S} is paid only with mana from a snow source, 107.4h.)
         const snow = /\bSnow\b/.test((chars(iid)?.typeLine ?? '').split(' — ')[0]) ? { snow: poolTotal(makes) } : {};
-        mine.push({ iid, index, makes, ...snow, ...(options.length ? { options } : {}), rank: tapReluctance(ev, chars, iid, a, b!.faces[c.faceIndex].abilities) + (mayFight && !this.isCreature(chars, iid) ? 0.8 : 0) + fighter + (lifeCost ? 1.6 : 0) });
+        mine.push({ iid, index, makes, ...snow, ...(options.length ? { options } : {}), ...(alike ? { alike } : {}), rank: tapReluctance(ev, chars, iid, a, b!.faces[c.faceIndex].abilities) + (mayFight && !this.isCreature(chars, iid) ? 0.8 : 0) + fighter + (lifeCost ? 1.6 : 0) });
       });
       if (!mine.length) continue;
       harm += most;
@@ -634,6 +634,14 @@ export class AiPlayer implements Opponent {
     return split.length && split.length < 5 ? [...new Set(split)] : [];
   }
 
+  /** More than one mana, all of the one colour chosen (106.1b: "X mana of any one color" never pays {W}{U}{G} on its own): what each colour gives. */
+  private alikeOf(view: TableState, iid: string, effects: Effect[]): ManaSource['alike'] {
+    const ys = manaYields(this.ev(view), this.behaviourOf, this.seat, iid, effects);
+    if (ys?.length !== 1 || !('oneOf' in ys[0].made)) return undefined;
+    const each = ys[0].made.oneOf.map((p) => [(Object.keys(p) as ManaKey[]).filter((k) => p[k]), p] as const);
+    return each.length > 1 && each.every(([ks, p]) => ks.length === 1 && poolTotal(p) > 1) ? Object.fromEntries(each.map(([ks, p]) => [ks[0], p])) : undefined;
+  }
+
   /** Its untapped permanents whose {T} mana ability costs mana (Signets, filter lands) and makes more, or better, than it costs. */
   private filterSources(view: TableState): FilterSource[] {
     const m = this.memoFor(view);
@@ -653,9 +661,9 @@ export class AiPlayer implements Opponent {
         if (summoningSick(m.ev, chars, iid) || activationProblem(m.ev, this.behaviourOf, this.seat, iid, c.faceIndex, index, a, b?.name)) return;
         const makes = abilityMana(m.ev, this.behaviourOf, this.seat, iid, a.effects);
         if (!makes || !poolTotal(makes)) return;
-        const options = this.coloursOf(view, iid, a.effects);
+        const options = this.coloursOf(view, iid, a.effects), alike = this.alikeOf(view, iid, a.effects);
         if (/"(notS|s)pendOn/.test(JSON.stringify(a.effects))) (m.restricted ??= new Map()).set(`${iid}|${index}`, a.effects);
-        out.push({ iid, index, makes, mana: cost.mana, ...(options.length ? { options } : {}), rank: Math.max(1, tapReluctance(m.ev, chars, iid, a, b!.faces[c.faceIndex].abilities)) });
+        out.push({ iid, index, makes, mana: cost.mana, ...(options.length ? { options } : {}), ...(alike ? { alike } : {}), rank: Math.max(1, tapReluctance(m.ev, chars, iid, a, b!.faces[c.faceIndex].abilities)) });
       });
     }
     return out;
@@ -3210,7 +3218,8 @@ export class AiPlayer implements Opponent {
       let makes: ManaPool | null = null;
       try { makes = abilityMana(ev, this.behaviourOf, me, i, effects); } catch { return null; }
       const options = this.coloursOf(view, i, effects);
-      return makes && poolTotal(makes) ? { iid: i, index, makes, ...(options.length ? { options } : {}), rank: 9 } : null;
+      const alike = this.alikeOf(view, i, effects);
+      return makes && poolTotal(makes) ? { iid: i, index, makes, ...(options.length ? { options } : {}), ...(alike ? { alike } : {}), rank: 9 } : null;
     };
     return {
       ...this.uctx(view, null), mine: this.mineOf(view), abilities: abilitiesOf,

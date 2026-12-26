@@ -1,0 +1,1015 @@
+[
+ {
+  "id": "R6-057",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, all at 40. You: 7 untapped Mountains; hand: Ugin's Labyrinth, The One Ring, Cityscape Leveler, Mountain. Opp: Lab Dragon (there since before), 1 Mountain, 2 Islands, hand Lab Bolt, Counterspell.",
+  "play": [
+   "Turn 8: you play Ugin's Labyrinth and exile Cityscape Leveler with its trigger.",
+   "Tap Labyrinth (2 colorless) + 2 Mountains: cast The One Ring; its trigger resolves. Tap the Ring: ability resolves. End turn.",
+   "Turn 9: Opp tries Lab Bolt on you, then attacks you with Lab Dragon; no block.",
+   "Turn 10: upkeep, draw. Play Mountain. Tap Labyrinth for its return ability: Leveler to hand.",
+   "Tap 8 Mountains: cast Leveler; its cast trigger targets your own One Ring.",
+   "With the trigger still on the stack Opp casts Counterspell on Leveler; it resolves, then the trigger resolves.",
+   "Tap the Ring again."
+  ],
+  "expect": [
+   {
+    "what": "Labyrinth with a card exiled makes 2 colorless, so the Ring is paid with it and only 2 Mountains",
+    "rule": "607.2a"
+   },
+   {
+    "what": "Turn 9: you can't be chosen as Lab Bolt's target; Lab Dragon may attack you but its 6 damage is prevented: you stay at 40",
+    "rule": "702.16j, 702.16e"
+   },
+   {
+    "what": "Turn 10 upkeep: exactly 1 life lost for the 1 burden counter (39)",
+    "rule": "603.3b, 119.3"
+   },
+   {
+    "what": "The Leveler goes to your graveyard countered, yet its cast trigger still resolves",
+    "rule": "603.3, 113.7a"
+   },
+   {
+    "what": "The One Ring is a legal target and stays (indestructible), and you still get one tapped Powerstone",
+    "rule": "702.12b, 608.2c"
+   },
+   {
+    "what": "Ring taps: turn 8 one counter and 1 card; turn 10 second counter and 2 cards",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R6-058",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Enchantress's Presence, 5 lands (3 Plains, 2 Forest), hand Elspeth Conquers Death; graveyard Destiny Spinner (only creature card). Opp: Rampaging Baloths, Lab Bear, 4 Islands; hand Arcane Signet, Mind Stone.",
+  "play": [
+   "Turn 8: cast Elspeth Conquers Death (5 lands). Presence trigger resolves, then the Saga resolves; chapter I targets Rampaging Baloths.",
+   "Turn 9: Opp casts Arcane Signet with 4 Islands, nothing else.",
+   "Turn 10: at your first main phase the Saga gets its second counter; chapter II resolves. Cast nothing.",
+   "Turn 11: Opp tries Mind Stone with 2 Islands, then casts it with 4.",
+   "Turn 12: third counter; chapter III targets Destiny Spinner; choose a +1/+1 counter as it resolves."
+  ],
+  "expect": [
+   {
+    "what": "The draw for casting the Saga happens before the Saga enters and before chapter I",
+    "rule": "603.3b, 603.2"
+   },
+   {
+    "what": "Chapter I must target; Lab Bear (mana value 2) isn't offered; Baloths is exiled for good, also after the Saga is gone",
+    "rule": "115.1, 715.2b"
+   },
+   {
+    "what": "Turn 9: Signet still costs just 2: chapter II hasn't happened yet",
+    "rule": "715.3c"
+   },
+   {
+    "what": "Turn 11: Mind Stone costs 4, two Islands are refused; creature spells aren't taxed; the tax is over as turn 12 begins",
+    "rule": "601.2f, 611.2a"
+   },
+   {
+    "what": "Turn 12: Spinner returns and the kind of counter is asked of you: 3/4. Presence draws nothing for it, it wasn't cast",
+    "rule": "122.6, 603.2"
+   },
+   {
+    "what": "The Saga is sacrificed after chapter III has left the stack, not when the third counter lands",
+    "rule": "715.4, 704.5s"
+   }
+  ]
+ },
+ {
+  "id": "R6-059",
+  "status": "ok",
+  "setup": "4 seats, your turn 8, all at 40. You: The Rise of Sozin with 2 lore counters, The Irencrag untapped, 6 Swamps. Cara: no creatures; graveyard Kodama of the West Tree (MV 3), Lab Bear (MV 2), Meteor Golem (MV 7).",
+  "play": [
+   "Turn 8: first main phase, third lore counter; chapter III resolves: Fire Lord Sozin.",
+   "The Irencrag triggers; say yes.",
+   "Pay 3 lands: equip the Irencrag to Sozin. End turn (Sozin doesn't attack).",
+   "Turns 9-11 nothing.",
+   "Turn 12: Sozin attacks Cara; firebending resolves; no block.",
+   "On the damage trigger pay X=5 with the RRR and 2 Swamps; target Kodama and Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "Sozin enters transformed under your control and can't attack on turn 8",
+    "rule": "302.6, 400.7"
+   },
+   {
+    "what": "Irencrag is now a legendary Equipment named Everflame, Heroes' Legacy, with equip 3, and no longer taps for mana",
+    "rule": "613.1f, 613.1d"
+   },
+   {
+    "what": "It is still the Equipment on turn 12; Sozin is 8/8 and Cara goes to 32",
+    "rule": "611.2a, 510.2"
+   },
+   {
+    "what": "The three red mana are still there in the damage step and count toward X",
+    "rule": "702.189a"
+   },
+   {
+    "what": "Targets are chosen only after paying (reflexive trigger): Kodama + Bear = 5 allowed, Meteor Golem never",
+    "rule": "603.12"
+   },
+   {
+    "what": "Both enter under your control; the legendary Kodama causes no Irencrag question, that ability is gone",
+    "rule": "603.6a, 613.1f"
+   }
+  ]
+ },
+ {
+  "id": "R6-060",
+  "status": "ok",
+  "setup": "3 seats, your turn 8, all at 40. You: Elturel Survivors (there since before), Island, Swamp untapped; hand only Ingenious Infiltrator. Opp: 5 lands, Lab Bear. Cara: 3 lands, no creatures.",
+  "play": [
+   "Attack Opp with Survivors; myriad resolves: make the token attacking Cara.",
+   "Opp blocks Survivors with Lab Bear; nobody blocks the token.",
+   "Declare blockers step: ninjutsu ({U}{B}) returning the myriad token; put in Infiltrator.",
+   "Damage: Survivors assign 2 to the Bear, 3 to Opp. Infiltrator's trigger resolves. End combat."
+  ],
+  "expect": [
+   {
+    "what": "One token only, for Cara; it enters tapped and attacking and doesn't trigger myriad itself",
+    "rule": "702.116a, 508.4"
+   },
+   {
+    "what": "Power is counted per defending player: Survivors 5/4 (Opp's 5 lands), token 3/4 (Cara's 3)",
+    "rule": "508.5, 508.5a"
+   },
+   {
+    "what": "The token may be returned as the ninjutsu cost; it ceases to exist, no card in hand",
+    "rule": "702.49a, 111.7"
+   },
+   {
+    "what": "Infiltrator enters tapped and attacking Cara without a choice: Cara 38",
+    "rule": "702.49c"
+   },
+   {
+    "what": "Trample: Opp 37, Bear dies; Survivors live (2 damage on toughness 4)",
+    "rule": "702.19b"
+   },
+   {
+    "what": "Exactly one card drawn, for Infiltrator's own damage",
+    "rule": "603.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-061",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: The Irencrag untapped, 6 Islands, 3 Mountains; hand Captain Howler, Sea Scourge and Mirrormade.",
+  "play": [
+   "Cast Captain Howler with the Irencrag's {C}, 1 Island, 2 Mountains.",
+   "Howler enters; the Irencrag trigger resolves, say yes.",
+   "Equip Howler: 1 Mountain + 2 Islands.",
+   "Cast Mirrormade with 3 Islands; have it enter as a copy of the Equipment.",
+   "Tap the copy for mana."
+  ],
+  "expect": [
+   {
+    "what": "The Irencrag's mana may pay for Howler; it is still tapped when it changes, and that doesn't stop equipping",
+    "rule": "301.5, 702.6a"
+   },
+   {
+    "what": "You are asked whether it changes; after yes it is named Everflame, Heroes' Legacy and has only equip 3 and the bonus: Howler is 8/7",
+    "rule": "613.1f, 613.4c"
+   },
+   {
+    "what": "Mirrormade copies the printed card, not the change: it is named The Irencrag, no equip, with its mana and trigger",
+    "rule": "707.2"
+   },
+   {
+    "what": "Names differ, so the legend rule takes neither",
+    "rule": "704.5j"
+   },
+   {
+    "what": "The copy enters untapped and makes {C} at once (it's no creature)",
+    "rule": "707.2, 302.6"
+   },
+   {
+    "what": "The copy isn't asked to change: Howler was already there",
+    "rule": "603.6a"
+   }
+  ]
+ },
+ {
+  "id": "R6-062",
+  "status": "ok",
+  "setup": "4 seats, Opp's turn 9. You: Atla Palani (your commander), Kozilek, Butcher of Truth, Lab Bear, 1 Plains untapped; hand only Shields of Velis Vel; graveyard empty; library exactly 10 Forests. No other creatures on the table. Opp: 4 Plains, Wrath of God.",
+  "play": [
+   "Opp casts Wrath of God.",
+   "In response cast Shields of Velis Vel targeting yourself; it resolves, then Wrath resolves.",
+   "Whenever asked, don't move Atla to the command zone.",
+   "Order your triggers so that Kozilek's resolves first, then the three Atla triggers."
+  ],
+  "expect": [
+   {
+    "what": "All three creatures are Eggs when they die: Atla triggers 3 times, also for herself and for Kozilek",
+    "rule": "603.10a, 702.73a"
+   },
+   {
+    "what": "Kozilek's own trigger goes on the stack too and you choose the order of the four",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Kozilek's trigger shuffles the whole graveyard (Atla, Kozilek, Bear, Shields) into the library: 14 cards",
+    "rule": "701.24a"
+   },
+   {
+    "what": "Atla's triggers pass over Shields, it is no creature card, though it has every creature type",
+    "rule": "205.1, 308.1"
+   },
+   {
+    "what": "Afterwards Atla, Kozilek and Bear are all back on the battlefield, library 11 cards (10 Forests, Shields)",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Kozilek draws no four cards: it wasn't cast",
+    "rule": "603.2, 601.2i"
+   }
+  ]
+ },
+ {
+  "id": "R6-063",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: Bitterblossom, Exquisite Blood, Kambal, Profiteering Mayor, 5 Plains, 2 Swamps; hand Exalted Sunborn, Raise the Alarm. Opp does nothing on turn 9.",
+  "play": [
+   "Turn 8 upkeep: Bitterblossom, then what follows from it.",
+   "Main: cast Exalted Sunborn for warp {1}{W}. Then cast Raise the Alarm. No attacks. End turn.",
+   "Turn 10 upkeep: Bitterblossom again.",
+   "Main: cast Sunborn from exile."
+  ],
+  "expect": [
+   {
+    "what": "Turn 8 upkeep: 1 Faerie, your own loss doesn't feed Exquisite Blood; Kambal: Opp 39, then Blood: you 41",
+    "rule": "603.2, 119.3"
+   },
+   {
+    "what": "Raise the Alarm makes 4 Soldiers, but Kambal triggers once for them: Opp 38, you 43",
+    "rule": "614.1a, 603.2c"
+   },
+   {
+    "what": "Sunborn is exiled at the beginning of the turn 8 end step",
+    "rule": "702.185a"
+   },
+   {
+    "what": "Turn 10 upkeep: just 1 Faerie, Sunborn is away; Opp 37, you 44",
+    "rule": "604.7, 614.4"
+   },
+   {
+    "what": "From exile it costs the full {3}{W}{W}; warp isn't offered there, and it then stays past the end step",
+    "rule": "702.185a, 118.9"
+   }
+  ]
+ },
+ {
+  "id": "R6-064",
+  "status": "ok",
+  "setup": "3 seats, your turn 8, no lands untapped. You: Toph, the First Metalbender, Nissa, Resurgent Animist, Lotus Cobra; hand Darksteel Citadel, Sol Ring, Mind Stone. Library from the top: Mountain, Lightning Bolt, Elvish Mystic, Forest, more Forests.",
+  "play": [
+   "All in the first main phase; each time put Cobra's trigger first and Nissa's on top, always choose green.",
+   "Play Darksteel Citadel; both triggers resolve (GG).",
+   "Cast Sol Ring with one G; both triggers resolve.",
+   "Cast Elvish Mystic with G.",
+   "Cast Mind Stone with the last GG; both triggers resolve."
+  ],
+  "expect": [
+   {
+    "what": "Citadel: two triggers, 2 mana, nothing revealed (Nissa's first resolution)",
+    "rule": "603.2"
+   },
+   {
+    "what": "Sol Ring enters as a land because of Toph: both landfall abilities trigger, although it was cast and the land drop is used",
+    "rule": "603.6a, 614.12"
+   },
+   {
+    "what": "Nissa's second resolution: mana first, then reveals Mountain, Bolt, Mystic; Mystic to hand, the other two on the bottom",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Elvish Mystic entering causes no landfall",
+    "rule": "603.2"
+   },
+   {
+    "what": "Mind Stone: third Nissa resolution gives only mana, no reveal; 2 mana float at the end",
+    "rule": "608.2c, 106.4"
+   },
+   {
+    "what": "These triggers use the stack, they aren't mana abilities",
+    "rule": "605.1b"
+   }
+  ]
+ },
+ {
+  "id": "R6-065",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: Dollmaker's Shop // Porcelain Gallery with only the Shop unlocked, Lab Bear (there since before), 9 Plains; hand Staff of the Storyteller. Opp: no creatures, 1 Mountain, Lab Bolt.",
+  "play": [
+   "Main: cast Staff (2 lands); its trigger makes the Spirit.",
+   "Pay {4}{W}{W}: unlock Porcelain Gallery.",
+   "Attack Opp with Lab Bear alone; Shop's trigger resolves.",
+   "Then, still in declare attackers, Opp casts Lab Bolt on the Spirit.",
+   "No block, damage. Second main: {W}, tap Staff, remove a story counter."
+  ],
+  "expect": [
+   {
+    "what": "Staff counts its own Spirit: 1 story counter after the entry",
+    "rule": "603.6a, 603.3b"
+   },
+   {
+    "what": "Unlocking uses no stack, Opp can't respond; both creatures are 2/2 right away",
+    "rule": "709.5e, 116.2, 613.4b"
+   },
+   {
+    "what": "The attack makes one Toy: all three are 3/3 and Staff has 2 counters",
+    "rule": "613.4b, 604.2"
+   },
+   {
+    "what": "3 damage kills the 3/3 Spirit; Bear and Toy shrink to 2/2",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Bear deals 2: Opp 38",
+    "rule": "510.1a"
+   },
+   {
+    "what": "Staff's ability works the turn it came: draw 1, 1 counter left",
+    "rule": "302.6"
+   }
+  ]
+ },
+ {
+  "id": "R6-066",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: Djeru and Hazoret, Bane, Lord of Darkness, Anzrag, the Quake-Mole (all since before), hand exactly Sisay, Weatherlight Captain and Nylea, Keen-Eyed (hand size after the draw), no untapped lands. Library from the top: Klothys, God of Destiny, 5 Forests, then 6 Islands. Opp: Lab Dragon untapped.",
+  "play": [
+   "Attack Opp with Djeru and Hazoret and with Anzrag; Bane stays home. Look at six, exile Klothys.",
+   "Opp blocks Anzrag with Lab Dragon; Anzrag's trigger resolves.",
+   "Damage. Bane's trigger targets Opp, who declines; put Sisay in.",
+   "Second combat: attack with Djeru and Hazoret alone; look at six; no block.",
+   "Second main: cast Klothys."
+  ],
+  "expect": [
+   {
+    "what": "Two cards in hand: Djeru and Hazoret has no vigilance and taps in the first attack; Anzrag's trigger untaps it",
+    "rule": "702.20b, 604.2"
+   },
+   {
+    "what": "Anzrag (6 damage on toughness 4) and Lab Dragon both die; the additional combat still comes, before the second main phase",
+    "rule": "704.5g, 500.8"
+   },
+   {
+    "what": "Bane first asks Opp about the draw; then you may put in a creature with toughness 4 or less (Anzrag's): Sisay yes, Nylea (6) no",
+    "rule": "608.2h, 603.10a"
+   },
+   {
+    "what": "With one card in hand Djeru and Hazoret now has vigilance: it attacks again without tapping",
+    "rule": "702.20b"
+   },
+   {
+    "what": "Second look finds no legendary creature, all six to the bottom; Klothys stays castable",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Klothys costs nothing and is castable only in the main phase, not during combat; Opp ends at 30",
+    "rule": "118.9, 307.5, 302.1"
+   }
+  ]
+ },
+ {
+  "id": "R6-067",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: Marisi, Breaker of the Coil, Vengeful Ancestor (both since before). Opp: Lab Bear, Lab Elf, Lab Dragon (all since before), Mountain, Forest; hand Moss Viper, Lab Bolt.",
+  "play": [
+   "Turn 8: attack Opp with Marisi and Ancestor; Ancestor's trigger targets Lab Dragon. No blocks.",
+   "During that combat Opp wants to cast Lab Bolt.",
+   "Turn 9: Opp casts Moss Viper in the first main phase, then goes to combat and attacks; you don't block (your two are tapped).",
+   "In that combat Opp again wants to cast Lab Bolt."
+  ],
+  "expect": [
+   {
+    "what": "Both Lab Bolts are refused: no spells by Opp in any combat, also on the own turn",
+    "rule": "101.2, 601.3"
+   },
+   {
+    "what": "8 damage (Opp 32); Marisi's ability triggers for each of the two creatures and all three of Opp's creatures are goaded",
+    "rule": "603.2, 701.15b"
+   },
+   {
+    "what": "Turn 9: Bear, Elf and Dragon must all attack you, the only opponent; staying home is refused",
+    "rule": "508.1d, 701.15b"
+   },
+   {
+    "what": "Moss Viper came later: not goaded, not made to attack",
+    "rule": "611.2c"
+   },
+   {
+    "what": "Each of the three attackers itself deals 1 to Opp (one each, Dragon goaded twice or not): Opp 29",
+    "rule": "603.2"
+   },
+   {
+    "what": "You go to 31 (2+1+6)",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-068",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, you at 40. You: Toph, Hardheaded Teacher (since before), 5 Forests (one is 'A'); hand Spelunking, Secret Tunnel; land drop unused. Library top: Forest. Opp: Mountain, Lab Bolt.",
+  "play": [
+   "Tap Forest A and two others: cast Spelunking. Toph's trigger targets A.",
+   "Trigger resolves, then Spelunking resolves; its trigger: draw, then put Secret Tunnel in.",
+   "Opp casts Lab Bolt on Forest A.",
+   "Tap A for mana. Then play the drawn Forest."
+  ],
+  "expect": [
+   {
+    "what": "Toph's trigger resolves before Spelunking: A is a 1/1 land creature, still tapped; one counter only, Spelunking is no Lesson",
+    "rule": "603.3b, 701.66a"
+   },
+   {
+    "what": "Secret Tunnel is a Cave: you gain 4 (44)",
+    "rule": "205.3i"
+   },
+   {
+    "what": "A dies and comes back under your control by the delayed trigger",
+    "rule": "603.7c, 701.66a"
+   },
+   {
+    "what": "It comes back untapped although earthbend says tapped, since Spelunking applies",
+    "rule": "614.1c, 614.12"
+   },
+   {
+    "what": "It is a new object: plain land, no counter; it can be tapped for G again this turn",
+    "rule": "400.7, 122.2"
+   },
+   {
+    "what": "The land drop is still there: Tunnel was put in, not played",
+    "rule": "305.4"
+   }
+  ]
+ },
+ {
+  "id": "R6-069",
+  "status": "ok",
+  "setup": "3 seats, your turn 8, all at 40. You: Fynn, the Fangbearer and Moss Viper (since before), Dolmen Gate, Innkeeper's Talent at level 2, 4 Forests. Opp: no creatures, 2 Mountains, Lab Bolt. Cara: Lab Dragon.",
+  "play": [
+   "Main: {3}{G}, Talent to level 3.",
+   "Beginning of combat: Talent's trigger targets Fynn.",
+   "Attack: Fynn at Opp, Moss Viper at Cara. Cara blocks Viper with Lab Dragon.",
+   "After blocks Opp casts Lab Bolt on Fynn and pays {1} for ward.",
+   "Damage; Fynn's trigger resolves."
+  ],
+  "expect": [
+   {
+    "what": "Level 3 doubles the Talent's own counter: 2 on Fynn, 3/5",
+    "rule": "614.1a, 614.16"
+   },
+   {
+    "what": "Lab Bolt triggers ward 1 (Fynn has counters); Moss Viper without counters has no ward",
+    "rule": "702.21a"
+   },
+   {
+    "what": "Lab Bolt's 3 damage is dealt to the attacking Fynn, who lives: the Gate stops only combat damage",
+    "rule": "615.1a"
+   },
+   {
+    "what": "The Dragon's 6 to Viper is prevented; Viper's 1 deathtouch damage kills the Dragon",
+    "rule": "615.1a, 704.5h"
+   },
+   {
+    "what": "Opp 37 and 4 poison counters, not 2, from one Fynn trigger",
+    "rule": "614.1a, 122.1f"
+   }
+  ]
+ },
+ {
+  "id": "R6-070",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: 8 Forests, Zuran Orb; hand Baloth Prime and a Forest kept for turn 10 (no land on turn 8). Opp: nothing.",
+  "play": [
+   "Turn 8: cast Baloth Prime with 4 Forests. End turn.",
+   "Turn 10: untap, draw, play Forest. Pay 4: Baloth's ability, sacrificing a tapped Forest; let the trigger and the ability resolve.",
+   "Then Zuran Orb five times, one Forest each, letting everything resolve every time.",
+   "Attack Opp with Baloth Prime alone."
+  ],
+  "expect": [
+   {
+    "what": "It enters tapped with 6 stun counters",
+    "rule": "614.1c, 122.1d"
+   },
+   {
+    "what": "The turn 10 untap step takes one counter off instead: 5 left, still tapped",
+    "rule": "122.1d, 502.3"
+   },
+   {
+    "what": "The land is a cost: the Beast trigger resolves before the 2 life of Baloth's ability",
+    "rule": "602.2b, 603.3b"
+   },
+   {
+    "what": "After the 5th sacrifice (own ability + 4 Orb) 0 counters but still tapped; only the 6th untaps it",
+    "rule": "122.1d, 614.6"
+   },
+   {
+    "what": "Six 4/4 Beasts, all tapped; you at 52; 3 Forests left",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Baloth, yours since turn 8, attacks: Opp 30",
+    "rule": "302.6"
+   }
+  ]
+ },
+ {
+  "id": "R6-071",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: 7 Mountains; hand Reckoner Bankbuster, Rocky Roads. Opp: no creatures.",
+  "play": [
+   "Turn 8: cast Bankbuster (2 Mountains), then play Rocky Roads.",
+   "2 Mountains: Roads' second ability, tapping and sacrificing it.",
+   "2 Mountains: Bankbuster's draw ability. End turn.",
+   "Turn 10: crew Bankbuster by tapping only the Pilot; attack Opp."
+  ],
+  "expect": [
+   {
+    "what": "Bankbuster enters with 3 charge counters",
+    "rule": "614.1c, 122.6"
+   },
+   {
+    "what": "Rocky Roads enters untapped because you control a Vehicle, though Bankbuster is no creature",
+    "rule": "614.12, 301.7"
+   },
+   {
+    "what": "Roads can be tapped and sacrificed the turn it came: one 1/1 colorless Pilot",
+    "rule": "302.6"
+   },
+   {
+    "what": "Uncrewed Bankbuster may use its {T} ability the turn it came: draw 1, 2 counters left, no Treasure, no second Pilot",
+    "rule": "302.6, 608.2c"
+   },
+   {
+    "what": "The Pilot alone pays crew 3 (1+2), its power stays 1",
+    "rule": "702.122a"
+   },
+   {
+    "what": "Bankbuster is a 4/4 and Opp goes to 36",
+    "rule": "702.122a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-072",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: Twinflame Tyrant and The Balrog of Moria (since before), 1 Mountain, hand Lab Bolt. Opp: Lab Dragon.",
+  "play": [
+   "Attack Opp with Tyrant and Balrog. Opp blocks Balrog with Lab Dragon.",
+   "Try to assign 3 to the Dragon and 5 to Opp; then assign 6 to the Dragon and 2 to Opp.",
+   "Damage. Second main: Lab Bolt on Opp."
+  ],
+  "expect": [
+   {
+    "what": "Assigning only 3 to the Dragon is refused: lethal is 6, doubling isn't counted while assigning",
+    "rule": "702.19b, 510.1c"
+   },
+   {
+    "what": "Dealt: 12 to the Dragon (dies), 4 to Opp from Balrog",
+    "rule": "614.1a, 510.2"
+   },
+   {
+    "what": "Tyrant's own 3 are doubled too: 6; Opp at 30 after combat",
+    "rule": "614.1a"
+   },
+   {
+    "what": "The Dragon's 6 to Balrog isn't doubled: Balrog (toughness 8) lives",
+    "rule": "614.1a, 704.5g"
+   },
+   {
+    "what": "Lab Bolt deals 6: Opp 24",
+    "rule": "120.4b"
+   }
+  ]
+ },
+ {
+  "id": "R6-073",
+  "status": "ok",
+  "setup": "4 seats, Opp's turn 9, all at 40. You: Crystal Barricade, Lab Bear, Lab Dragon. Opp: Lab Bear, 6 Mountains; hand Blasphemous Act, 3 Lab Bolts. Cara: Lab Dragon. Dani: no creatures.",
+  "play": [
+   "Opp tries Lab Bolt on you, then casts it on your Lab Bear instead.",
+   "Opp casts Blasphemous Act.",
+   "Afterwards Opp casts a Lab Bolt on you."
+  ],
+  "expect": [
+   {
+    "what": "You aren't a legal target of the first Lab Bolt; your Lab Bear is",
+    "rule": "702.11c"
+   },
+   {
+    "what": "The 3 damage to your Lab Bear is prevented",
+    "rule": "615.1a"
+   },
+   {
+    "what": "Blasphemous Act costs {3}{R}: five creatures on the table",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Barricade takes 13 and dies; your Bear and Dragon, hit at the same moment, take nothing and live",
+    "rule": "615.1a, 704.5g, 120.4b"
+   },
+   {
+    "what": "Opp's Bear and Cara's Dragon die",
+    "rule": "704.5g"
+   },
+   {
+    "what": "With the Barricade gone you can be targeted: 37",
+    "rule": "702.11c, 604.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-074",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: Winding Constrictor, Skullbriar (commander, cast once so far) with 3 +1/+1 counters, 4 Forests, 3 Swamps; hand Invigorating Surge. Opp: no creatures, 1 Plains, Swords to Plowshares.",
+  "play": [
+   "Main: Surge on Skullbriar (3 Forests).",
+   "Attack Opp with Skullbriar; trigger resolves.",
+   "Second main: Opp casts Swords on Skullbriar. Put it into the command zone.",
+   "Cast Skullbriar again with the remaining Forest and 3 Swamps."
+  ],
+  "expect": [
+   {
+    "what": "Surge: 3 to 5 (1+1), then doubling puts 5+1 more: 11 counters, 12/12",
+    "rule": "614.1a, 701.10e"
+   },
+   {
+    "what": "Opp 28; the damage trigger puts 2: 13 counters",
+    "rule": "614.1a"
+   },
+   {
+    "what": "Swords: you gain 14 (last power): 54",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The 13 counters stay on it in exile and in the command zone",
+    "rule": "122.2, 101.1"
+   },
+   {
+    "what": "The second cast costs {2}{B}{G}",
+    "rule": "903.8"
+   },
+   {
+    "what": "It enters with exactly 13, a 14/14 with haste: counters that remain aren't put on, Constrictor adds none",
+    "rule": "122.6, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R6-075",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: Elspeth Conquers Death with 1 lore counter, 3 Islands; hand Estrid's Invocation; no creature or planeswalker card in your graveyard until the end. Opp: Rampaging Baloths. Cara: Dragonborn Champion.",
+  "play": [
+   "Turn 8: first main phase, chapter II of Elspeth resolves.",
+   "Cast Estrid's Invocation copying Elspeth; its chapter I targets Baloths.",
+   "Turn 11 upkeep: exile the Invocation with its trigger; it returns; copy Elspeth again; chapter I targets Dragonborn Champion.",
+   "Then draw and go to the first main phase."
+  ],
+  "expect": [
+   {
+    "what": "The copy enters with 1 lore counter, not the original's 2, and chapter I triggers: Baloths exiled",
+    "rule": "707.2, 715.3a"
+   },
+   {
+    "what": "In the upkeep of turn 11 you are asked whether to exile it, and then again what to copy",
+    "rule": "614.12a, 603.2"
+   },
+   {
+    "what": "Returned it is a new object with 1 lore counter: chapter I again, Champion exiled",
+    "rule": "400.7, 715.2b"
+   },
+   {
+    "what": "Baloths doesn't come back when the Invocation leaves",
+    "rule": "610.3, 611.2a"
+   },
+   {
+    "what": "First main of turn 11: both get a counter; the copy's (now 2) chapter II triggers",
+    "rule": "715.3c"
+   },
+   {
+    "what": "Original's chapter III has no target and leaves the stack; the original is sacrificed, the copy stays",
+    "rule": "603.3d, 715.4"
+   }
+  ]
+ },
+ {
+  "id": "R6-076",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: 8 Islands; hand Meticulous Archive, Glen Elendra Guardian, Hydroelectric Specimen; library top: Island. Opp: Mountain, Plains; hand Lab Bolt, Swords to Plowshares.",
+  "play": [
+   "Turn 8: play Archive; surveil: Island to the graveyard. Cast Guardian (3 Islands). End turn.",
+   "Turn 9: Opp casts Lab Bolt on Guardian. In response cast Specimen (3 Islands); its trigger targets Lab Bolt, change the target to Specimen.",
+   "Lab Bolt resolves. Opp casts Swords on Specimen; you use Guardian's ability (2 Islands) on Swords."
+  ],
+  "expect": [
+   {
+    "what": "Archive enters tapped and can't pay for anything on turn 9: 8 Islands cover exactly 3+3+2",
+    "rule": "614.1c, 502.3"
+   },
+   {
+    "what": "Guardian is 2/3 because of its counter",
+    "rule": "614.1c, 613.4c"
+   },
+   {
+    "what": "Specimen's trigger asks you whether to change; Lab Bolt then hits Specimen, 1/4, which lives; Guardian is untouched",
+    "rule": "115.7, 704.5g"
+   },
+   {
+    "what": "Swords is countered, and Opp, not you, draws 1",
+    "rule": "608.2c, 109.5"
+   },
+   {
+    "what": "Removing the counter as the cost makes Guardian 3/4 at once; with no counter the ability can't be activated again",
+    "rule": "602.2b, 118.3"
+   }
+  ]
+ },
+ {
+  "id": "R6-077",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Dolmen Gate, Lab Bear (since before), Plains, Mountain, Forest; hand Legion Leadership // Legion Stronghold, Snakeskin Veil. Opp: Lab Dragon, 1 Mountain, Lab Bolt.",
+  "play": [
+   "Attack Opp with Lab Bear; Opp blocks with Lab Dragon.",
+   "Cast Legion Leadership on Lab Bear (Plains, Mountain); it resolves.",
+   "Then cast Snakeskin Veil on Lab Bear (Forest); it resolves.",
+   "Opp wants to cast Lab Bolt on Lab Bear. Damage. End turn."
+  ],
+  "expect": [
+   {
+    "what": "Doubling is +2/+0 fixed on resolution: 4/2, after Veil 5/3, not 6/3",
+    "rule": "701.10b, 611.2c"
+   },
+   {
+    "what": "Lab Bear isn't a legal target of Lab Bolt",
+    "rule": "702.11b"
+   },
+   {
+    "what": "First-strike step: only the Bear deals damage, 5; the Dragon (toughness 6) lives",
+    "rule": "702.7b, 704.5g"
+   },
+   {
+    "what": "Regular step: the Dragon's 6 to the Bear is prevented by the Gate; the Bear deals nothing more",
+    "rule": "615.1a, 510.4"
+   },
+   {
+    "what": "After the turn the Bear is 3/3 without first strike",
+    "rule": "514.2, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R6-078",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: Traveling Chocobo, Rampaging Baloths, 3 Forests, land drop unused, no land in hand. Library from the top: Treetop Village, Birds of Paradise, Forest. Opp: no creatures.",
+  "play": [
+   "Turn 8: play Treetop Village from the library.",
+   "Cast Birds of Paradise from the library (1 Forest).",
+   "Try to play the Forest from the library.",
+   "Turn 10: draw that Forest, play it. 2 Forests: animate Treetop Village, attack Opp with it alone."
+  ],
+  "expect": [
+   {
+    "what": "Village may be played from the top; it enters tapped",
+    "rule": "116.2a, 614.1c"
+   },
+   {
+    "what": "Baloths' landfall triggers twice: two 4/4 Beasts",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Birds (a Bird) may be cast from the top for its normal {G}; Baloths doesn't trigger",
+    "rule": "601.2f"
+   },
+   {
+    "what": "The Forest is refused: the one land of the turn was used by the Village",
+    "rule": "305.2"
+   },
+   {
+    "what": "Turn 10: Forest from hand also triggers Baloths twice: four Beasts in all; the Village becoming a creature triggers nothing",
+    "rule": "603.2d, 603.6a"
+   },
+   {
+    "what": "Village attacks as a 3/3: Opp 37",
+    "rule": "302.6"
+   }
+  ]
+ },
+ {
+  "id": "R6-079",
+  "status": "ok",
+  "setup": "4 seats, your turn 8, all at 40. You: Toph, the First Metalbender, 4 lands (Mountain, Plains, 2 Forest); hand Annie Joins Up, Elegant Parlor. Cara: Dragonborn Champion. Opp: 2 Swamps, Infernal Grasp.",
+  "play": [
+   "Cast Annie Joins Up; its trigger targets Dragonborn Champion.",
+   "Play Elegant Parlor; surveil, leave the card on top.",
+   "Your end step: Toph's earthbend triggers, every target Elegant Parlor.",
+   "Turn 9: Opp casts Infernal Grasp on Parlor. Surveil: leave the card."
+  ],
+  "expect": [
+   {
+    "what": "Annie's own damage trigger happens once (no creature): 5 to Champion, dies",
+    "rule": "603.2d"
+   },
+   {
+    "what": "Parlor enters tapped, one surveil only: no legendary creature's ability",
+    "rule": "603.2d, 614.1c"
+   },
+   {
+    "what": "Toph's end step ability triggers twice, each with its own target: Parlor ends with 4 counters, 4/4",
+    "rule": "603.2d, 603.3d, 613.4c"
+   },
+   {
+    "what": "Grasp destroys it; Opp at 38",
+    "rule": "704.5g, 701.8a"
+   },
+   {
+    "what": "Two return triggers, one per earthbend: the first returns Parlor tapped under your control, the second does nothing",
+    "rule": "603.7c, 400.7"
+   },
+   {
+    "what": "Parlor is a plain land without counters, and surveil 1 happens once more",
+    "rule": "400.7, 122.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-080",
+  "status": "ok",
+  "setup": "2 seats, Opp's turn 9, both at 40. Opp: Lab Dragon, Lab Bear (since before). You: no creatures, 2 Mountains, 2 Plains; hand Deflecting Palm, Legion Leadership // Legion Stronghold.",
+  "play": [
+   "Opp attacks you with Lab Dragon and Lab Bear; no block.",
+   "Declare blockers step: cast Deflecting Palm; choose Lab Dragon as it resolves.",
+   "Then cast Legion Leadership on Lab Dragon. Damage."
+  ],
+  "expect": [
+   {
+    "what": "Palm asks for no target; the source is asked on resolution",
+    "rule": "609.7a, 115.1"
+   },
+   {
+    "what": "An opponent's attacker is a legal target of Leadership: 12/6 first strike",
+    "rule": "115.1, 701.10b"
+   },
+   {
+    "what": "First-strike step: all 12 are prevented, Palm deals 12 to Opp: 28",
+    "rule": "615.5, 609.7"
+   },
+   {
+    "what": "Lab Dragon deals no second damage in the regular step",
+    "rule": "702.7b, 510.4"
+   },
+   {
+    "what": "Lab Bear's 2 aren't prevented: you 38",
+    "rule": "609.7"
+   }
+  ]
+ },
+ {
+  "id": "R6-081",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, both at 40. You: 5 Mountains; hand Cursed Mirror, Izzet Boilerworks; land drop unused. Opp: Dryad Arbor, Lab Dragon.",
+  "play": [
+   "Cast Cursed Mirror (3 Mountains) as a copy of Dryad Arbor. Tap it for G, keep the mana.",
+   "Play Izzet Boilerworks; for its trigger return the Mirror (now Dryad Arbor).",
+   "Same main phase: cast Cursed Mirror again with G + 2 Mountains, as a copy of Lab Dragon.",
+   "Attack Opp with it, no block. End turn."
+  ],
+  "expect": [
+   {
+    "what": "As a copy of Dryad Arbor it has haste and taps for G at once; its own R ability isn't there",
+    "rule": "707.2, 702.10c"
+   },
+   {
+    "what": "The Mirror casting uses no land drop: Boilerworks may still be played, tapped",
+    "rule": "305.1, 614.1c"
+   },
+   {
+    "what": "Boilerworks' trigger is no target and must return a land; the Mirror copy is offered, being a land you control",
+    "rule": "608.2d, 707.2"
+   },
+   {
+    "what": "In hand it is Cursed Mirror again and can be cast; you choose a creature anew",
+    "rule": "400.7, 614.12a"
+   },
+   {
+    "what": "As Lab Dragon it is a 6/6 flier with haste: Opp 34",
+    "rule": "702.10b"
+   },
+   {
+    "what": "From cleanup on it is a tapped artifact with its R ability",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-082",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, you at 40. You: Toph, the First Metalbender, Ozolith, the Shattered Spire, Haywire Mite (all since before), 3 Forests. Opp: Sol Ring.",
+  "play": [
+   "Main: 2 Forests + tap Ozolith: counter on Haywire Mite.",
+   "End step: Toph's trigger targets Haywire Mite.",
+   "Turn 9: Opp's upkeep: pay G, sacrifice Mite, target Sol Ring. Let all resolve."
+  ],
+  "expect": [
+   {
+    "what": "Ozolith's ability puts 2 counters: Mite 3/3",
+    "rule": "614.1a"
+   },
+   {
+    "what": "Mite, a nontoken artifact, is a land with Toph and so a legal earthbend target",
+    "rule": "205.1b, 701.66a"
+   },
+   {
+    "what": "Earthbend 2 puts 3: 5 counters on a base 0/0: 5/5",
+    "rule": "614.1a, 613.4b, 613.4c"
+   },
+   {
+    "what": "Mite is a cost: its triggers (2 life, return) resolve before Sol Ring is exiled; you 42",
+    "rule": "602.2b, 603.3b"
+   },
+   {
+    "what": "Mite returns tapped under your control as a new 1/1 without counters; Ozolith adds none",
+    "rule": "400.7, 614.1a, 603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R6-083",
+  "status": "ok",
+  "setup": "2 seats, your turn 8, you at 40. You: 6 Plains, Emeria, the Sky Ruin; hand Temple of Silence, Inkshield; graveyard Exalted Sunborn; library top: Plains. Opp: Lab Dragon, Lab Bear; Opp does nothing on turn 9.",
+  "play": [
+   "Turn 8: play Temple of Silence; scry 1, keep the Plains on top. End turn.",
+   "Turn 10: upkeep; draw the Plains, play it. End turn.",
+   "Turn 11: Opp attacks you with both; no block. Cast Inkshield, black from the Temple. Damage.",
+   "Turn 12 upkeep: Emeria's trigger targets Exalted Sunborn; return it."
+  ],
+  "expect": [
+   {
+    "what": "Temple enters tapped and the scry is asked of you",
+    "rule": "614.1c, 701.22a"
+   },
+   {
+    "what": "Turn 10 upkeep: no Emeria trigger, with 6 Plains: Emeria and Temple are no Plains",
+    "rule": "603.4, 205.3i"
+   },
+   {
+    "what": "Inkshield on turn 11 needs the Temple, your only black mana",
+    "rule": "601.2g"
+   },
+   {
+    "what": "All 8 combat damage prevented (you 40) and 8 Inklings, 2/1 fliers, come",
+    "rule": "615.5"
+   },
+   {
+    "what": "Turn 12 upkeep: with 7 Plains it triggers and targets; the return is a may",
+    "rule": "603.4, 603.3d"
+   },
+   {
+    "what": "Sunborn comes from the graveyard to the battlefield and stays: no warp exile",
+    "rule": "702.185a"
+   }
+  ]
+ },
+ {
+  "id": "R6-084",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Parallel Lives, Tendershoot Dryad, 6 Forests (8 permanents, no blessing), hand empty; you play no land. Opp: 2 Mountains, Pyroclasm.",
+  "play": [
+   "Turn 8 upkeep: Dryad's trigger resolves. No attacks.",
+   "Turn 9, Opp's upkeep: Dryad's trigger resolves.",
+   "Opp's main phase: Pyroclasm."
+  ],
+  "expect": [
+   {
+    "what": "Turn 8 upkeep: 2 Saprolings, not 1",
+    "rule": "614.1a, 614.16"
+   },
+   {
+    "what": "They are the 9th and 10th permanent: you have the city's blessing at once, no stack, Saprolings 3/3",
+    "rule": "702.131b, 702.131d"
+   },
+   {
+    "what": "Dryad also triggers in Opp's upkeep, tokens for you: four 3/3 Saprolings",
+    "rule": "603.2, 109.5"
+   },
+   {
+    "what": "Pyroclasm: Dryad (2/2) dies first, the Saprolings survive that check as 3/3",
+    "rule": "704.3, 704.5g"
+   },
+   {
+    "what": "Without Dryad they are 1/1 with 2 damage: all four die in the next check",
+    "rule": "704.3, 704.5g, 604.2"
+   },
+   {
+    "what": "With 7 permanents left you keep the blessing",
+    "rule": "702.131b"
+   }
+  ]
+ }
+]

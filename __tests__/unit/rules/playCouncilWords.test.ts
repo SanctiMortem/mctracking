@@ -90,7 +90,7 @@ describe('PC-43: quantities read as a sentence', () => {
     [{ kind: 'draw', who: 'you', amount: { ref: 'that_much' } }, 'draw that many cards'],
     [{ kind: 'create_token', who: 'you', amount: { ref: 'that_much' }, token: { name: 'Treasure', types: ['artifact', 'Treasure'] } }, 'create that many Treasure tokens'],
     [{ kind: 'pump', what: THIS, power: { multiply: { ref: 'cards_discarded_this_way' }, by: 2 }, toughness: 0, until: 'end_of_turn' }, 'this gets +X/+0, where X is twice the number of cards discarded this way'],
-    [{ kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: { counters: '+1/+1', on: THAT } }, 'put X +1/+1 counters on target creature, where X is the number of +1/+1 counters on it'],
+    [{ kind: 'add_counters', what: { quantifier: 'target', types: ['creature'] }, counter: '+1/+1', amount: { counters: '+1/+1', on: THAT } }, 'put X +1/+1 counters on target creature, where X is the number of +1/+1 counters the creature that left had'],
     [{ kind: 'move', what: { quantifier: 'up_to', count: 1, types: ['creature'], noun: 'card', zone: 'hand', controller: 'you' }, from: 'hand', to: 'battlefield' }, 'put up to one creature card from your hand onto the battlefield'],
   ])('%#', (e, said) => { expect(words(e)).toBe(said); });
   it('counts agree with their noun', () => {
@@ -133,7 +133,7 @@ describe('PC-44: a choice says which card asks and what it does', () => {
   it('returning a land to hand says so, with the card', () => {
     const g = scene(['Bog'], ['Forest', 'Forest']);
     g.act({ kind: 'play_land', seat: 0, iid: g.hand('Bog') } as never);
-    expect(questions(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true)).map((q) => q.text)).toContain("Gabo: Bog — return a land to its owner's hand");
+    expect(questions(g, (q) => (q.kind === 'choose_objects' ? q.among.slice(0, 1) : true)).map((q) => q.text)).toContain("Gabo: Bog — return a land you control to its owner's hand");
   });
   it('a search names its card, what it looks for and where it goes', () => {
     const g = scene(['Scout'], []);

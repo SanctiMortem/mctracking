@@ -1193,5 +1193,131 @@
   "class": "log_vs_change",
   "rule": "104.2b",
   "what": "A win was told as a loss, under another rule"
+ },
+ {
+  "id": "R6-009",
+  "round": 6,
+  "kind": "choice_taken",
+  "cause": "earlier_answer_hidden",
+  "class": "question_early",
+  "rule": "101.4b",
+  "what": "A player chose without being told the active player's answer"
+ },
+ {
+  "id": "R6-011",
+  "round": 6,
+  "kind": "misleading_text",
+  "cause": "rider_unsaid",
+  "class": "question_words",
+  "rule": "608.2c",
+  "what": "The question about what to return didn't say what depended on it"
+ },
+ {
+  "id": "R6-032",
+  "round": 6,
+  "kind": "wrong_result",
+  "cause": "face_down_color_unknown",
+  "class": "printed_vs_current",
+  "rule": "708.2a",
+  "what": "A creature spell cast face down wasn't seen as colorless"
+ },
+ {
+  "id": "R6-075",
+  "round": 6,
+  "kind": "wrong_result",
+  "cause": "saga_after_removed_chapter",
+  "class": "priority_steps",
+  "rule": "704.5s",
+  "what": "A Saga stayed after its last chapter was removed for want of a target"
+ },
+ {
+  "id": "R6-098",
+  "round": 6,
+  "kind": "misleading_text",
+  "cause": "face_down_land_named_creature",
+  "class": "question_words",
+  "rule": "708.2a",
+  "what": "A face-down land was called a face-down creature"
+ },
+ {
+  "id": "R6-112",
+  "round": 6,
+  "kind": "misleading_text",
+  "cause": "face_down_number_reused",
+  "class": "log_vs_change",
+  "rule": "708.6",
+  "what": "The name of one face-down creature passed to another"
+ },
+ {
+  "id": "R6-113",
+  "round": 6,
+  "kind": "wrong_result",
+  "cause": "lost_ability_still_applied",
+  "class": "printed_vs_current",
+  "rule": "122.2",
+  "what": "Counters stayed on a card that had lost the ability that keeps them"
+ },
+ {
+  "id": "R6-129",
+  "round": 6,
+  "kind": "misleading_text",
+  "cause": "rider_unsaid",
+  "class": "question_words",
+  "rule": "707.2",
+  "what": "The target question didn't say what the enchanted creature becomes"
+ },
+ {
+  "id": "R6-137",
+  "round": 6,
+  "kind": "wrong_result",
+  "cause": "life_not_lost_counted",
+  "class": "rule_not_applied",
+  "rule": "119.8",
+  "what": "Life that couldn't be lost was counted as lost"
+ },
+ {
+  "id": "R6-189",
+  "round": 6,
+  "kind": "misleading_text",
+  "cause": "condition_unsaid",
+  "class": "question_words",
+  "rule": "702.165a",
+  "what": "A question promised abilities also to the source itself"
+ },
+ {
+  "id": "R6-190",
+  "round": 6,
+  "kind": "wrong_result",
+  "cause": "reflexive_once_for_several",
+  "class": "rule_not_applied",
+  "rule": "603.12a",
+  "what": "One trigger for two tokens created"
+ },
+ {
+  "id": "R6-192",
+  "round": 6,
+  "kind": "choice_taken",
+  "cause": "cost_and_sba_triggers_apart",
+  "class": "unasked_order",
+  "rule": "603.3b",
+  "what": "The order of a trigger of the cost and one of the state-based actions after it was not asked"
+ },
+ {
+  "id": "R6-198",
+  "round": 6,
+  "kind": "misleading_text",
+  "cause": "duration_unsaid",
+  "class": "question_words",
+  "rule": "603.7b",
+  "what": "A trigger that lasts a turn was told without an end"
+ },
+ {
+  "id": "R6-205",
+  "round": 6,
+  "kind": "misleading_text",
+  "cause": "rider_unsaid",
+  "class": "question_words",
+  "rule": "608.2c",
+  "what": "A question about exiling didn't say that the card comes right back"
  }
 ]

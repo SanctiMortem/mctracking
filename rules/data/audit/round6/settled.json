@@ -1,0 +1,66 @@
+[
+ {
+  "id": "R6-010",
+  "verdict": "by_hand",
+  "why": "The log line that names the cards put on the bottom was You's own view of it: the stage writes the log as seat 0, and other seats read no names (game/logText.ts). What is left is the cast without coven, let through with a note.",
+  "rule": "401.5, 608.2c"
+ },
+ {
+  "id": "R6-027",
+  "verdict": "right",
+  "why": "As R6-010: only the player who looked at the cards reads their names.",
+  "rule": "401.5"
+ },
+ {
+  "id": "R6-058",
+  "verdict": "by_hand",
+  "why": "The underpaid cast is noted both times: the stage printed the same note only once per scene, and the table had been put back between the tries. Played again on the measured engine with every note printed: \"doesn't cover {4}; pay it by hand\" is there.",
+  "rule": "601.2h"
+ },
+ {
+  "id": "R6-170",
+  "verdict": "by_hand",
+  "why": "As R6-058: the second try's note was hidden by the stage, not by the engine.",
+  "rule": "601.2h"
+ },
+ {
+  "id": "R6-066",
+  "verdict": "right",
+  "why": "The full cost and \"other ways to cast it: none\" are the runner's own helper line about the card before its permission existed; the cast itself was offered free.",
+  "rule": "118.9"
+ },
+ {
+  "id": "R6-115",
+  "verdict": "right",
+  "why": "A true question that leaves out a rider of the ability: a remark, as in rounds 4 and 5 (R4-193, R5-131). The second, blind opinion calls it right too. Repaired all the same."
+ },
+ {
+  "id": "R6-118",
+  "verdict": "right",
+  "why": "A true question that leaves out a rider of the ability: a remark, as in rounds 4 and 5 (R4-193, R5-131). The second, blind opinion calls it right too. Repaired all the same."
+ },
+ {
+  "id": "R6-152",
+  "verdict": "right",
+  "why": "A true question that leaves out a rider of the ability: a remark, as in rounds 4 and 5 (R4-193, R5-131). The second, blind opinion calls it right too. Repaired all the same."
+ },
+ {
+  "id": "R6-174",
+  "verdict": "right",
+  "why": "A true note that leaves out the creature types gained: a remark, as above. Repaired all the same."
+ },
+ {
+  "id": "R6-189",
+  "verdict": "wrong",
+  "kind": "text",
+  "why": "Not a rider left out but a false promise: the question says the target gains the abilities also when the source itself is chosen, which gets the counter only.",
+  "rule": "702.165a"
+ },
+ {
+  "id": "R6-198",
+  "verdict": "wrong",
+  "kind": "text",
+  "why": "Not a rider left out but a false duration: the draw is told with no end, and it lasts this turn only.",
+  "rule": "603.7b"
+ }
+]

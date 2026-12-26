@@ -163,6 +163,49 @@ export const doorLocked = (chosen: Record<string, string> | undefined, a: { door
 export function isModalDfc(def: Pick<CardDef, 'faces' | 'oracleText'> | undefined | null): boolean {
   if (!def?.faces || def.faces.length !== 2) return false;
   const text = [def.oracleText ?? '', ...def.faces.map((f) => f.oracleText ?? '')].join('\n');
+  // (A transforming back has no mana cost of its own; one that has is cast for it, whatever else the text says, 712.3.)
+  if (def.faces[1]?.manaCost && !/\bprepared\b/i.test(text)) return true;
   // (A preparation card's inset spell can't be cast from the card either, 723.3.)
   return !/\btransform|\bconvert|\bdisturb\b|\bdaybound\b|\bnightbound\b|\bcraft with\b|\bmeld|\bflip\b|\bprepared\b/i.test(text);
+}
+
+/** One of the spells a card can be cast as: a half (709.3), its Adventure (716.3a), a face (712.8b), or the whole card. `part` undefined: the card as printed. */
+export interface CastForm { k: 0 | 1; name: string; manaCost?: string | null; manaValue?: number; part?: SpellPart }
+
+const LAND = /\bLand\b/;
+const landLine = (t: string | undefined | null): boolean => LAND.test((t ?? '').split(' — ')[0]);
+
+/** Every spell a card can be cast as; none for a card that is only a land (305.9). */
+export function castForms(def: CardDef | undefined | null): CastForm[] {
+  if (!def) return [];
+  const halves = halvesOf(def), layout = layoutOf(def);
+  if (halves && layout) {
+    return ([0, 1] as const).flatMap((k) => {
+      const h = halves[k];
+      if (landLine(h.typeLine)) return [];
+      // (An adventurer card cast as its permanent is the card itself, with its own mana value.)
+      return [{ k, name: h.name, manaCost: h.manaCost, manaValue: layout === 'adventure' && k === 0 ? def.manaValue ?? halfManaValue(h.manaCost) : halfManaValue(h.manaCost), part: spellPart(def, { half: k }) }];
+    });
+  }
+  if (isModalDfc(def)) {
+    const f = def.faces![0], back = spellPart(def, { back: true });
+    return [
+      ...(landLine(f.typeLine) ? [] : [{ k: 0 as const, name: f.name, manaCost: f.manaCost ?? def.manaCost, manaValue: f.manaCost ? halfManaValue(f.manaCost) : def.manaValue ?? undefined }]),
+      ...(!back || landLine(back.typeLine) ? [] : [{ k: 1 as const, name: back.name, manaCost: back.manaCost, manaValue: back.manaValue, part: back }]),
+    ];
+  }
+  if (landLine(def.faces?.[0]?.typeLine ?? def.typeLine)) return [];
+  return [{ k: 0, name: def.faces?.[0]?.name ?? def.name, manaCost: def.faces?.[0]?.manaCost ?? def.manaCost, manaValue: def.manaValue ?? undefined }];
+}
+
+/** How the cast names that form: a half or a back face; nothing for the card as printed. */
+export const formInfo = (def: CardDef | undefined | null, k: 0 | 1): { half?: 0 | 1; face?: 1 } => (layoutOf(def) ? { half: k } : k === 1 ? { face: 1 } : {});
+
+/** The faces a card can be played as a land with (305.1, 712.12): an adventurer land's own part, either face of a modal card, else its front. */
+export function landForms(def: CardDef | undefined | null): { face: 0 | 1; name: string }[] {
+  if (!def) return [];
+  const halves = halvesOf(def);
+  if (halves) return landLine(halves[0].typeLine) ? [{ face: 0, name: halves[0].name }] : [];
+  const fs = def.faces?.length ? def.faces : [{ name: def.name, typeLine: def.typeLine }];
+  return fs.slice(0, isModalDfc(def) ? 2 : 1).flatMap((f, k) => (landLine(f.typeLine) ? [{ face: k as 0 | 1, name: f.name }] : []));
 }

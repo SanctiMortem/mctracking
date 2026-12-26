@@ -421,4 +421,24 @@ Round 5 of the audit was played after them: **wrong results 6.0%, misleading tex
 - A number question with `max` refuses more than that. A question carries `revealed`, `drawn`, `milled` and `others`: what its player must know first (`rules/stack/ask.ts`).
 - `search_library` takes `orTo`: where a card of another kind goes ("onto the battlefield tapped if it's a land card").
 - Look at one step of any recorded or simulated game: `npx tsx rules/scripts/invariants/step.ts f-9126:64 2`.
-- **Open.** The computer sometimes begins a cost it can't pay. The conspire question takes one creature and then refuses it (it needs none or two). A land with an Adventure cast during a resolution is always played as the land. Nothing was tried on a phone.
+- The three items left open here (the computer beginning a cost it can't pay, conspire taking one creature, a land with an Adventure cast during a resolution) are repaired in the clause pass, next section. Nothing was tried on a phone.
+
+## Clause pass (2026-12-26)
+
+`docs/ENGINE_CLAUSE_PASS.md`: every distinct card of the 35 decks read clause by clause against its record and what the engine does with it. The ledger
+(`rules/data/clauses/ledger.jsonl`) knows which text and which record each card was compared with.
+
+- **After changing a record or adding a deck:** `npx tsx rules/scripts/clauses/ledger.ts check` lists the cards to compare. `dossier.ts --todo` writes what a reader needs; `ledger.ts seal "Card"` only after its own test or scene passes.
+- **A new field in the vocabulary** (`rules/behaviour/types.ts`) needs its words in `rules/stack/words.ts`, or `clauseUnsaid.test.ts` fails on the first deck card that uses it.
+- **What an ability refers to:** `paid: "sacrificed" | "chosen"` on an amount means the object the cost took; `that` is the object of the trigger or of the instruction before. The sentence names it either way.
+- **Which face or half may be cast by an effect:** `rules/engine/halves.ts`, for cascade, free casts, permissions and lands on the back. Don't take the front face.
+- **Words to the player asked:** pass `actor` and `you` (`WordsState`); "your" is always the reader.
+- **A question that is one with what follows:** `ask` key `thenIfDo` (a choice whose "if you do" matters) and `chooseForX` (a choice made for its number).
+
+Round 6 of the audit was played after it: **wrong results 7 of 213, 3.3% (1.6 to 6.6%); misleading text 3.3%. Gate 2 is not passed.** Its 14 faults are repaired (`auditR6.test.ts`); the rate after that is not
+measured. What the repairs added:
+
+- **Triggers of a cost** wait (`heldTriggers`) until the state-based actions after it are done, and go on the stack in one batch with what those set off (603.3b, 704.3): `settleHeldSba` in `live.ts`.
+- **`reflexive.each`** in a record: one "when you do" trigger for each token made that it describes (603.12a).
+- **Questions that go on:** a target question tells all that happens to the target (`targetsFor`); a choice made in a resolution, when what follows depends on it, gets "Then: …" (`ask` key `thenAlso`, `dependsOnChoice` in `resolve.ts`).
+- **`faceNo` and `faceDownCount`** on the table: a face-down card's number is its own while it stays face down. They travel in the view patch, so the table server must run the same code.

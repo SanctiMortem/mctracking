@@ -1,0 +1,1023 @@
+[
+ {
+  "id": "R6-001",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: Scythecat Cub (there since turn 6), 6 untapped Forests, Oracle of Mul Daya in hand, no land in hand. Library from the top: Evolving Wilds, Forest, Plains, Lab Bear, then basics.",
+  "play": [
+   "Main: cast Oracle for {3}{G}.",
+   "Play Evolving Wilds from the library; landfall targets Cub; resolve.",
+   "Play Forest from the library; landfall targets Cub; resolve.",
+   "Try to play the Plains now on top.",
+   "Tap and sacrifice Evolving Wilds, fetch a Swamp; landfall targets Oracle; resolve."
+  ],
+  "expect": [
+   {
+    "what": "Oracle costs 4 mana; once it is there the top card of your library is visible to every player",
+    "rule": "601.2f, 401.5"
+   },
+   {
+    "what": "Both lands on top may be played this turn; the third one (Plains) is refused",
+    "rule": "305.2a, 305.2b"
+   },
+   {
+    "what": "First resolution: Cub has 1 counter (3/3). Second: its counters are doubled to 2 (4/4), with no extra counter added",
+    "rule": "701.10e, 608.2c"
+   },
+   {
+    "what": "The fetched Swamp triggers landfall though it was put, not played, and enters tapped",
+    "rule": "305.4, 603.2"
+   },
+   {
+    "what": "That third resolution is neither the first nor the second: a plain +1/+1 counter on Oracle (3/3); Cub stays at 2 counters",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R6-002",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: 5 lands (at least 2 Swamps), Hunted Bonebrute in hand, no other creature. Opp: 3 untapped Mountains, Lab Bolt in hand. 40 life each.",
+  "play": [
+   "Cast Bonebrute face down with disguise for {3}; it resolves.",
+   "Opp casts Lab Bolt on it; ward triggers; Opp pays {2}.",
+   "With only Lab Bolt on the stack, you pay {1}{B} and turn Bonebrute face up.",
+   "Lab Bolt resolves."
+  ],
+  "expect": [
+   {
+    "what": "Face-down cast costs exactly {3}; Opp sees a colorless nameless 2/2 with ward {2}, not the card's name",
+    "rule": "702.168a, 708.2"
+   },
+   {
+    "what": "Entering face down creates no Dogs and asks for no target",
+    "rule": "708.3"
+   },
+   {
+    "what": "Opp is asked to pay {2} or have Lab Bolt countered; paid, it stays",
+    "rule": "702.21a"
+   },
+   {
+    "what": "Turning up costs {1}{B}, is legal with the Bolt on the stack, cannot be responded to; Bonebrute becomes 6/2 and Lab Bolt still targets it",
+    "rule": "116.2b, 702.168d"
+   },
+   {
+    "what": "Turning up creates no Dogs: Opp has 0 Dog tokens",
+    "rule": "708.8"
+   },
+   {
+    "what": "3 damage destroys the 6/2; its dies trigger makes Opp lose 3: Opp 37",
+    "rule": "704.5g, 603.10a"
+   }
+  ]
+ },
+ {
+  "id": "R6-003",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Smaug, Wicked Worm and Lab Bear (both since earlier turns), Elspeth, Storm Slayer (loyalty 5, unused), 5 untapped Mountains, 2 untapped Treasures, Great Train Heist in hand. Opp: no creatures, 40 life. You 40.",
+  "play": [
+   "Main: Elspeth's 0 ability; resolve.",
+   "Attack Opp with Smaug and Lab Bear.",
+   "In declare attackers cast Great Train Heist with all three modes, target Opp, paying with 5 Mountains and both Treasures.",
+   "No blocks. Attack Opp with both again in the additional combat; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "With all three modes the Heist costs {4}{R}{R}{R}, 7 mana",
+    "rule": "702.172a, 601.2f"
+   },
+   {
+    "what": "Two Treasures were spent but Smaug triggers once, before the Heist resolves: draw 1, lose 1 (you 39)",
+    "rule": "603.2"
+   },
+   {
+    "what": "Both creatures untap, stay attacking, and have first strike: Smaug 7/6, Bear 4/3; first combat deals 11 (Opp 29)",
+    "rule": "506.4b, 702.7b, 122.1"
+   },
+   {
+    "what": "Each creature's damage triggers separately and Elspeth doubles each: 4 tapped Treasures after the first combat",
+    "rule": "614.1a, 603.2"
+   },
+   {
+    "what": "A second combat follows with no main phase between; again 11 damage: Opp 18, and 8 tapped Treasures in all",
+    "rule": "500.8"
+   },
+   {
+    "what": "Elspeth stays at loyalty 5; a second loyalty activation this turn is refused",
+    "rule": "606.3"
+   }
+  ]
+ },
+ {
+  "id": "R6-004",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: Winding Constrictor with no counters, Lab Bear with three +1/+1 counters (5/5), 6 lands with at least 3 Forests, Solidarity of Heroes in hand. Cara: Lab Bear with two +1/+1 counters (4/4).",
+  "play": [
+   "Cast Solidarity of Heroes with three targets: your Bear, your Constrictor, Cara's Bear.",
+   "It resolves."
+  ],
+  "expect": [
+   {
+    "what": "Three targets cost {3}{G}{G}{G}, 6 mana; creatures without counters and other players' creatures are legal targets",
+    "rule": "601.2f, 118.8"
+   },
+   {
+    "what": "Your Bear: doubling 3 means putting 3, Constrictor makes it 4: it ends with 7 counters, 9/9 (not 6, not 8)",
+    "rule": "701.10e, 614.1a"
+   },
+   {
+    "what": "Constrictor has 0 counters, so none are put and nothing is replaced: it stays 2/3 with 0 counters",
+    "rule": "701.10e, 614.1a"
+   },
+   {
+    "what": "Cara's Bear gets 2 more, without your Constrictor's bonus: 4 counters, 6/6",
+    "rule": "701.10e, 614.1a"
+   }
+  ]
+ },
+ {
+  "id": "R6-005",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Grenzo, Professional Face-Breaker, Lab Bear (all since earlier turns), 4 untapped Mountains, no land played, no other creatures. Your library top: Mountain. Opp: Lab Dragon untapped. Opp's library from the top: Forest, Lab Bear. 40 life each.",
+  "play": [
+   "Attack Opp with all three; Opp does not block.",
+   "Grenzo's three triggers: two choose exile, one chooses goad on Lab Dragon. Resolve all, also Face-Breaker's.",
+   "Main 2: try to play Opp's Forest. Cast Opp's Lab Bear with two Mountains.",
+   "Sacrifice the Treasure to Face-Breaker; play the exiled Mountain.",
+   "Opp's turn 9: go to attackers."
+  ],
+  "expect": [
+   {
+    "what": "6 damage: Opp 34. Grenzo triggers three times, each with its own mode chosen by you when put on the stack; Face-Breaker triggers once: 1 Treasure",
+    "rule": "603.2, 700.2b"
+   },
+   {
+    "what": "Forest and Lab Bear are exiled face up; Forest can't be played even though you have a land play left",
+    "rule": "601.3, 701.18b"
+   },
+   {
+    "what": "Lab Bear is cast for {1}{G} paid with red mana only and enters under your control",
+    "rule": "609.4b"
+   },
+   {
+    "what": "Your Mountain exiled with the Treasure may be played, using your land play",
+    "rule": "701.18b, 305.2a"
+   },
+   {
+    "what": "On turn 9 Lab Dragon must attack, and you are the only player it can attack, so it attacks you",
+    "rule": "701.15b, 508.1d"
+   }
+  ]
+ },
+ {
+  "id": "R6-006",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You 40: Terror of the Peaks, 7 lands with 2 Forests, Vaultborn Tyrant in hand. Opp 40: 1 Mountain, 2 Swamps untapped, Lab Bolt and Infernal Grasp in hand, no creatures.",
+  "play": [
+   "Cast Vaultborn Tyrant; it enters. Terror's trigger targets Opp.",
+   "Both triggers on the stack: Opp casts Lab Bolt on Terror; it resolves.",
+   "Opp casts Infernal Grasp on Tyrant; it resolves.",
+   "Tyrant's dies trigger resolves; Terror's new trigger targets Opp; resolve everything."
+  ],
+  "expect": [
+   {
+    "what": "Lab Bolt on Terror costs {R} and 3 life (Opp 37 on casting); Terror, 5/4 with 3 damage, survives",
+    "rule": "601.2f, 118.8"
+   },
+   {
+    "what": "Infernal Grasp on Tyrant has no extra life cost; its own effect takes 2 (Opp 35)",
+    "rule": "118.8"
+   },
+   {
+    "what": "Tyrant dies: you get a 6/6 token copy that is also an artifact, before the older triggers resolve",
+    "rule": "707.2, 603.4"
+   },
+   {
+    "what": "The token triggers Terror and its own enter ability: 6 to Opp, you gain 3 and draw 1",
+    "rule": "603.2"
+   },
+   {
+    "what": "The first Terror trigger still deals 6, from Tyrant's last power, and the first gain/draw still happens",
+    "rule": "608.2h, 113.7a"
+   },
+   {
+    "what": "Final: Opp 23, you 46, 2 cards drawn from these triggers",
+    "rule": "119.5"
+   }
+  ]
+ },
+ {
+  "id": "R6-007",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You at 33 life (started at 40): Traveling Chocobo, Scythecat Cub (no counters, there since turn 6), 7 untapped lands, The Endstone in hand, no land played. Library from the top: Forest, Mountain, Birds of Paradise, Swamp, Lab Bear. Stay on your turn to the end step.",
+  "play": [
+   "Cast The Endstone with all 7 lands; it resolves.",
+   "Play Forest from the library; all landfall triggers target Cub; resolve everything.",
+   "Tap the new Forest: cast Birds of Paradise from the library; resolve.",
+   "End turn without attacking."
+  ],
+  "expect": [
+   {
+    "what": "The Endstone doesn't see its own casting: no card drawn",
+    "rule": "603.2, 113.7a"
+   },
+   {
+    "what": "Playing Forest gives one Endstone trigger, not two (it watches the playing, not the entering): you draw Mountain only",
+    "rule": "603.2d, 701.18a"
+   },
+   {
+    "what": "Cub's landfall triggers twice: 1 counter, then doubled to 2: Cub 4/4",
+    "rule": "603.2d, 701.10e"
+   },
+   {
+    "what": "Birds of Paradise can be cast from the top for {G}; Endstone draws Swamp once, before Birds resolves; Birds entering draws nothing more",
+    "rule": "601.3, 603.2"
+   },
+   {
+    "what": "At your end step your life becomes 20: you lose 13",
+    "rule": "119.5"
+   }
+  ]
+ },
+ {
+  "id": "R6-008",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: Skullbriar (your commander, cast twice from the command zone so far) with three +1/+1 counters (4/4), Lab Bear with one (3/3), Myth Unbound, 8 lands (Swamp and Forests). Hand: Rishkar's Expertise, Solidarity of Heroes. Opp: Terminate and 2 lands for it.",
+  "play": [
+   "Cast Rishkar's Expertise (6 lands).",
+   "During its resolution cast Solidarity for free, targets Skullbriar and Lab Bear, using your last 2 lands.",
+   "Opp's turn 9: Terminate on Skullbriar; you choose the command zone.",
+   "Your turn 11: cast Skullbriar from the command zone."
+  ],
+  "expect": [
+   {
+    "what": "Expertise draws 4 (Skullbriar's power then), before anything is doubled",
+    "rule": "608.2h"
+   },
+   {
+    "what": "The free Solidarity still asks {1}{G} for the second target",
+    "rule": "118.9d, 118.8"
+   },
+   {
+    "what": "Solidarity resolves after Expertise: Skullbriar 6 counters, 7/7; Bear 2 counters, 4/4",
+    "rule": "608.2g, 701.10e"
+   },
+   {
+    "what": "Skullbriar goes to the graveyard, you are offered the command zone, Myth Unbound draws 1",
+    "rule": "903.9a, 603.2"
+   },
+   {
+    "what": "Turn 11 cost: {B}{G} plus {4} tax minus {2} from Myth Unbound = {2}{B}{G}, 4 mana",
+    "rule": "903.8, 601.2f"
+   },
+   {
+    "what": "It kept its counters through graveyard and command zone: enters with 6, 7/7",
+    "rule": "122.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-009",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: Captain Howler (your commander, since turn 6), Matzalantli untapped, 8 lands. Graveyard empty. Hand: Snort, Lab Bear, Forest, Sol Ring, Impact Tremors. Opp: empty hand. Cara: 7 cards in hand. No blockers. 40 life each.",
+  "play": [
+   "Try Matzalantli's transform ability before anything.",
+   "Cast Snort ({3}{R}). You discard, Opp accepts with an empty hand, Cara declines.",
+   "Howler's trigger targets Howler; resolve.",
+   "Pay {4} and tap Matzalantli to transform it.",
+   "Attack Cara with Howler; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "The first transform attempt is refused: no four permanent types in your graveyard",
+    "rule": "602.5"
+   },
+   {
+    "what": "Snort asks you, then Opp, then Cara, each a yes/no; Opp may say yes with no cards",
+    "rule": "101.4, 608.2e"
+   },
+   {
+    "what": "You and Opp draw 5; Cara neither draws nor takes damage; 5 damage to Opp only: Opp 35, you 40",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Howler triggers once for the 4 cards, after Snort finishes: +8/+0, 13/4",
+    "rule": "603.2, 603.3b"
+   },
+   {
+    "what": "Creature, land, artifact, enchantment: now the transform works; The Core stays tapped",
+    "rule": "712.15"
+   },
+   {
+    "what": "Howler deals 13 to Cara (27) and you draw 1 card: hand of 6",
+    "rule": "510.2, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-010",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Augur of Autumn (2/3), Silverback Elder (5/7), Lab Bear (2/2), The Earth Crystal, 8 untapped Forests, no land played, empty hand. Library from the top: Lab Bear, Lab Dragon, Swamp, Sol Ring, Lab Elf, Cultivate, Mountain.",
+  "play": [
+   "Try to cast the Lab Bear on top of the library.",
+   "Activate The Earth Crystal ({4}{G}{G}, tap): both counters on your Lab Bear.",
+   "Cast the Lab Bear from the library.",
+   "Silverback Elder's trigger: look at five, take Swamp.",
+   "Play the Mountain from the top of the library."
+  ],
+  "expect": [
+   {
+    "what": "At first the cast is refused: powers 2, 5, 2 are only two different ones",
+    "rule": "601.3"
+   },
+   {
+    "what": "Two counters on one target become four: Lab Bear is 6/6",
+    "rule": "614.1a, 122.6"
+   },
+   {
+    "what": "With powers 2, 5, 6 the top Lab Bear can be cast, for just {G}",
+    "rule": "601.2f, 601.3"
+   },
+   {
+    "what": "Elder's mode is chosen by you on casting and it resolves before the Bear: the five seen are Dragon, Swamp, Sol Ring, Elf, Cultivate",
+    "rule": "700.2b, 603.3b"
+   },
+   {
+    "what": "Swamp enters tapped, the other four go to the bottom at random",
+    "rule": "608.2c"
+   },
+   {
+    "what": "Swamp was not a land play: Mountain, now on top, can be played",
+    "rule": "305.4, 305.2a"
+   }
+  ]
+ },
+ {
+  "id": "R6-011",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You at 40: 5 untapped Forests, Scavenger Grounds untapped. Hand: Emerald Medallion, Claws of Gix, Arid Archway, Lab Bear. Library top: Lab Dragon.",
+  "play": [
+   "Cast Emerald Medallion with 2 Forests; cast Claws of Gix.",
+   "Play Arid Archway; its trigger goes on the stack.",
+   "In response tap Scavenger Grounds for {C} to pay Claws of Gix, sacrificing Arid Archway.",
+   "Resolve Archway's trigger: return Scavenger Grounds; put Lab Dragon in the graveyard.",
+   "Cast Lab Bear. Try to play Scavenger Grounds."
+  ],
+  "expect": [
+   {
+    "what": "Medallion costs {2}; Claws costs {0} but is still cast as a spell",
+    "rule": "601.2f, 118.5"
+   },
+   {
+    "what": "Archway enters tapped; no land is targeted or chosen when its trigger goes on the stack",
+    "rule": "614.12, 608.2d"
+   },
+   {
+    "what": "Claws can sacrifice the tapped Archway: you gain 1 (41)",
+    "rule": "601.2h"
+   },
+   {
+    "what": "The trigger still resolves without Archway; you choose the land then, and tapped Scavenger Grounds goes to hand",
+    "rule": "113.7a, 608.2d"
+   },
+   {
+    "what": "Scavenger Grounds is a Desert other than Archway: you surveil 1 and Lab Dragon goes to the graveyard",
+    "rule": "701.25a"
+   },
+   {
+    "what": "Lab Bear costs {G}; replaying Scavenger Grounds is refused",
+    "rule": "601.2f, 305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R6-012",
+  "status": "ok",
+  "setup": "4 seats (order You, Opp, Cara, Dani), your turn 8. You: Arcades (your commander) and Wall of Frost, both since turn 6; 5 lands giving {G}, {U}{U} and 2 more; hand Pride of Hull Clade, Fierce Guardianship. Opp: UU open, Counterspell; Lab Bear with six +1/+1 counters (8/8). 40 life each.",
+  "play": [
+   "Cast Pride of Hull Clade. Opp casts Counterspell on it. You cast Fierce Guardianship for free on Counterspell.",
+   "Pay {2}{U}{U}: Pride's ability on Arcades.",
+   "Attack Opp with Arcades alone; no block.",
+   "Opp's turn 9: the 8/8 Bear attacks you; Wall of Frost alone blocks.",
+   "Play on to Opp's turn 13."
+  ],
+  "expect": [
+   {
+    "what": "Pride costs just {G}: total toughness 12 can only remove the generic 10",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Fierce Guardianship costs nothing with Arcades there and may target Counterspell; it could not target Pride",
+    "rule": "118.9, 601.2b"
+   },
+   {
+    "what": "Pride resolves and Arcades draws you 1; Pride can't attack this turn",
+    "rule": "603.2, 302.6"
+   },
+   {
+    "what": "Arcades has no defender, so it deals its power, 3+1 = 4: Opp 36",
+    "rule": "510.1a"
+   },
+   {
+    "what": "The granted trigger draws 5, Arcades' toughness, not 4",
+    "rule": "608.2h"
+   },
+   {
+    "what": "Wall deals 7 (its toughness) to the 8/8, which lives; Wall dies; the Bear stays tapped in Opp's turn 13 untap step",
+    "rule": "510.1a, 502.3"
+   }
+  ]
+ },
+ {
+  "id": "R6-013",
+  "status": "ok",
+  "setup": "4 seats, your turn 8. You: Kolodin and Cid (both since earlier turns), 8 untapped lands with 4 Mountains. Hand: Smuggler's Copter, Embercleave. Graveyard: Sol Ring, Swiftfoot Boots. Opp: one untapped Lab Bear, 40 life.",
+  "play": [
+   "Main 1: cast Smuggler's Copter; Kolodin's trigger resolves.",
+   "Attack Opp with Cid, Kolodin and Copter; decline Copter's draw.",
+   "Declare attackers: cast Embercleave; attach to Cid.",
+   "Opp blocks Kolodin with Lab Bear.",
+   "Main 2: equip Embercleave to Kolodin; try Cid's graveyard ability on Swiftfoot Boots."
+  ],
+  "expect": [
+   {
+    "what": "Copter costs {1}; it becomes a creature without crewing, has haste, and can attack",
+    "rule": "601.2f, 603.2"
+   },
+   {
+    "what": "Embercleave costs {R}{R}: 6 minus 1 (Cid) minus 3 attackers, coloured part untouched",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Embercleave attaches to Cid without an equip cost: 3/3 flying, double strike, trample; Lab Bear can't block Cid or Copter",
+    "rule": "702.9b, 603.2"
+   },
+   {
+    "what": "Damage to Opp: Cid 3 and 3, Copter 3: Opp 31. Kolodin kills Lab Bear and survives",
+    "rule": "510.4, 704.5g"
+   },
+   {
+    "what": "Moving Embercleave costs the full {3}: Cid lowers only the cost of spells",
+    "rule": "702.6, 601.2f"
+   },
+   {
+    "what": "Cid's ability is refused: Cid is tapped from attacking",
+    "rule": "601.2h"
+   }
+  ]
+ },
+ {
+  "id": "R6-014",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Lab Bear, 8 untapped lands with 2 Forests and a Mountain left for the end. Hand: Mutagen Man, Blasphemous Act. Opp: two Lab Bears, Lab Dragon, Lab Elf.",
+  "play": [
+   "Cast Mutagen Man with X=3; its trigger resolves.",
+   "At once activate two Mutagen tokens, each on Mutagen Man; resolve.",
+   "Cast Blasphemous Act with the last 3 lands.",
+   "With it on the stack, try the third Mutagen. Let Act resolve, then try the third Mutagen again."
+  ],
+  "expect": [
+   {
+    "what": "X=3 costs {3}{G}{G}; the trigger makes 3 Mutagen tokens, using the X paid",
+    "rule": "601.2b, 601.2f"
+   },
+   {
+    "what": "Each token can be used the turn it arrives (not a creature) and costs {0} mana: tap and sacrifice only",
+    "rule": "302.6, 118.5"
+   },
+   {
+    "what": "Mutagen Man has 2 counters: 4/5",
+    "rule": "122.1"
+   },
+   {
+    "what": "With 6 creatures on the battlefield (both sides) Blasphemous Act costs {2}{R}",
+    "rule": "601.2f"
+   },
+   {
+    "what": "The third Mutagen can't be used with a spell on the stack",
+    "rule": "602.5d"
+   },
+   {
+    "what": "13 damage kills all six creatures; the leftover Mutagen now costs {1} again and has no creature to target, so it is refused",
+    "rule": "704.5g, 601.2f"
+   }
+  ]
+ },
+ {
+  "id": "R6-015",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Kitt Kanto (your commander: Cat Bard Druid), its 1/1 Citizen token, Lab Bear (a Bear), Sol Ring, 8 untapped lands with 2 Plains. Hand: Everything Comes to Dust, Flawless Maneuver. Opp: Lab Bear, Lab Dragon, Llanowar Elves, Sol Ring, Impact Tremors, one Mountain, Lab Bolt.",
+  "play": [
+   "Cast Everything Comes to Dust with the 8 lands, tapping Kitt for {W} and Lab Bear for {1}; Sol Ring isn't used.",
+   "Opp casts Lab Bolt on your Lab Bear.",
+   "You answer with Flawless Maneuver for free. Resolve all."
+  ],
+  "expect": [
+   {
+    "what": "The total is 10: 8 lands plus 2 tapped creatures; Kitt can pay a white mana, green Lab Bear only generic here",
+    "rule": "702.51a, 702.51b"
+   },
+   {
+    "what": "Flawless Maneuver costs nothing because you control your commander; no lands are left",
+    "rule": "118.9"
+   },
+   {
+    "what": "Your Lab Bear takes 3 and is not destroyed",
+    "rule": "704.5g"
+   },
+   {
+    "what": "Kitt and your Lab Bear stay; so do Opp's Lab Bear (Bear) and Llanowar Elves (Druid, like Kitt)",
+    "rule": "702.51c, 608.2c"
+   },
+   {
+    "what": "Your indestructible Citizen token and Opp's Lab Dragon are exiled: exile isn't destruction",
+    "rule": "701.8, 608.2c"
+   },
+   {
+    "what": "Both Sol Rings and Impact Tremors are exiled",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R6-016",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Satyr Enchanter, 8 untapped lands making enough {G} and {W}. Hand: Rite of Harmony, Destiny Spinner. Library: 10 or more cards.",
+  "play": [
+   "Main: cast Rite of Harmony from hand; resolve.",
+   "Cast Rite of Harmony from the graveyard with flashback; resolve.",
+   "Cast Destiny Spinner ({1}{G}); resolve triggers and spell."
+  ],
+  "expect": [
+   {
+    "what": "The first cast costs {G}{W} and goes to the graveyard; flashback costs {2}{G}{W} the same turn",
+    "rule": "702.34a, 601.2f"
+   },
+   {
+    "what": "After flashback Rite is in exile and can't be cast again",
+    "rule": "702.34a"
+   },
+   {
+    "what": "Neither Rite cast triggers Satyr Enchanter: 0 cards so far",
+    "rule": "603.2"
+   },
+   {
+    "what": "Casting Destiny Spinner draws 1 from Satyr, before Spinner resolves",
+    "rule": "603.3b"
+   },
+   {
+    "what": "Spinner is creature and enchantment but enters once: each of the two Rites draws 1, not 2",
+    "rule": "603.2"
+   },
+   {
+    "what": "3 cards drawn in total, 8 mana spent",
+    "rule": "601.2f"
+   }
+  ]
+ },
+ {
+  "id": "R6-017",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Goreclaw and Lab Bear (both since earlier turns), The Earth Crystal untapped, 8 untapped Forests, Questing Beast in hand. Opp: no creatures or planeswalkers, 40 life.",
+  "play": [
+   "Cast Questing Beast.",
+   "Activate The Earth Crystal ({4}{G}{G}, tap): one counter each on Lab Bear and Goreclaw.",
+   "Attack Opp with all three; Goreclaw's trigger resolves; no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Questing Beast ({2}{G}{G}) costs {G}{G}: reductions total 3 but only 2 generic can go",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Each target gets 2 counters instead of 1: Lab Bear 4/4, Goreclaw 6/5",
+    "rule": "614.1a, 122.6"
+   },
+   {
+    "what": "Questing Beast has haste and attacks",
+    "rule": "302.6"
+   },
+   {
+    "what": "Goreclaw's trigger checks power on resolving and includes the grown Lab Bear: Goreclaw 7/6, Bear 5/5, Beast 5/5, all with trample",
+    "rule": "608.2h, 611.2c"
+   },
+   {
+    "what": "That bonus is not counters, so The Earth Crystal doesn't double it: Bear and Goreclaw keep exactly 2 counters",
+    "rule": "614.1a, 122.1"
+   },
+   {
+    "what": "17 damage: Opp 23",
+    "rule": "510.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-018",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Marisi (your commander, 5/4) and Bothersome Quasit (3/2), both since earlier turns; no untapped lands; Flawless Maneuver in hand. Opp: Lab Bear, Lab Elf and Lab Dragon, untapped, there for a while, 40 life.",
+  "play": [
+   "Beginning of combat: cast Flawless Maneuver for free; Quasit's trigger targets Lab Dragon.",
+   "Attack Opp with Marisi and Quasit.",
+   "Opp tries Lab Dragon as blocker, then Lab Bear alone on Quasit, then blocks Marisi with Lab Bear.",
+   "Damage; Marisi's trigger. Opp's turn 9: attackers."
+  ],
+  "expect": [
+   {
+    "what": "Flawless Maneuver costs nothing and is a noncreature spell: Quasit triggers and its goad resolves first",
+    "rule": "118.9, 603.3b"
+   },
+   {
+    "what": "Goaded Lab Dragon can't be declared as a blocker",
+    "rule": "509.1b, 701.15b"
+   },
+   {
+    "what": "Quasit has menace: Lab Bear alone can't block it, but may block Marisi",
+    "rule": "702.111b"
+   },
+   {
+    "what": "Quasit deals 3: Opp 37. Marisi deals 5 to Bear, which dies; none to Opp",
+    "rule": "510.1c, 704.5g"
+   },
+   {
+    "what": "Quasit's damage triggers Marisi's ability: every creature Opp still controls (Dragon, Elf) is goaded",
+    "rule": "603.2, 701.15a"
+   },
+   {
+    "what": "On turn 9 both Dragon and Elf must attack you, the only other player",
+    "rule": "701.15b, 508.1d"
+   }
+  ]
+ },
+ {
+  "id": "R6-019",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: Oketra and Lab Elf (since earlier turns), 8 lands with a Swamp. Hand: Valki, The Capitoline Triad. Graveyard: The Great Henge (9), The Endstone (7), Ozai (6), Goreclaw (4), The Earth Crystal (4), Smaug, Wicked Worm (5). Opp's hand: Lab Bear, Lab Dragon. Cara's hand: Llanowar Elves. No blockers.",
+  "play": [
+   "Cast Valki; trigger: exile Lab Bear from Opp, Llanowar Elves from Cara.",
+   "Cast The Capitoline Triad.",
+   "Activate Valki with X=2.",
+   "Triad's ability: try exiling Henge, Endstone, Ozai, Goreclaw; then add The Earth Crystal.",
+   "Attack Opp with Oketra alone."
+  ],
+  "expect": [
+   {
+    "what": "Both opponents reveal; you choose one creature card from each",
+    "rule": "608.2d"
+   },
+   {
+    "what": "Triad costs {4}: six historic cards in your graveyard",
+    "rule": "601.2f"
+   },
+   {
+    "what": "X=2 makes Valki a copy of Lab Bear; it loses its own ability; the exiled cards stay exiled",
+    "rule": "707.2, 610.3"
+   },
+   {
+    "what": "Four cards (26) are refused; with The Earth Crystal it is exactly 30 and paid; Smaug stays in the graveyard",
+    "rule": "601.2h, 202.3"
+   },
+   {
+    "what": "The emblem makes Valki-as-Bear, Oketra, Lab Elf and Triad 9/9, over the copied 2/2",
+    "rule": "613.1a, 613.4b, 114.1"
+   },
+   {
+    "what": "Oketra may attack with three other creatures there; double strike deals 9+9: Opp 22",
+    "rule": "508.1, 510.4"
+   }
+  ]
+ },
+ {
+  "id": "R6-020",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You: 9 untapped lands with Swamps. Hand: Haunting Voyage, Bojuka Bog. Your graveyard: Llanowar Elves, Lab Elf, Realmwalker, Lab Bear. Cara's graveyard: Lab Bolt, Lab Dragon. Your next turn is 11.",
+  "play": [
+   "Turn 8: foretell Haunting Voyage. Play Bojuka Bog, target Cara.",
+   "With 7 untapped lands try to cast the foretold Voyage.",
+   "Turn 11: cast Voyage for its foretell cost, using Bog for {B}.",
+   "As it resolves name Elf; for Realmwalker name Bear."
+  ],
+  "expect": [
+   {
+    "what": "Foretelling costs {2}, uses no stack; opponents see only a face-down exiled card",
+    "rule": "116.2h, 702.143a"
+   },
+   {
+    "what": "Bog enters tapped; its trigger exiles Cara's 2 cards and leaves your graveyard alone",
+    "rule": "603.2, 614.12"
+   },
+   {
+    "what": "Casting Voyage on turn 8 is refused though 7 lands are untapped",
+    "rule": "702.143a"
+   },
+   {
+    "what": "Turn 11 cost is {5}{B}{B}, 7 mana, and Bog's {B} can pay part",
+    "rule": "118.9, 601.2f"
+   },
+   {
+    "what": "The type is asked on resolution; all three Elf cards return (not at most two), Realmwalker among them as it is every type; Lab Bear stays",
+    "rule": "608.2d, 702.73a"
+   },
+   {
+    "what": "You are asked a creature type for Realmwalker before it enters",
+    "rule": "614.12a"
+   }
+  ]
+ },
+ {
+  "id": "R6-021",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Voja (your commander, since turn 6), 4 untapped lands with 2 Forests, hand: Realmwalker, Deflecting Swat. Library from the top: Llanowar Elves, Nightpack Ambusher, Forest, Swamp. Opp: 1 Mountain, Lab Bolt, no creatures. 40 life each.",
+  "play": [
+   "Cast Realmwalker ({2}{G}), naming Elf.",
+   "Cast Llanowar Elves from the library with the last land.",
+   "Try to cast Nightpack Ambusher from the top.",
+   "Opp casts Lab Bolt on Realmwalker; you cast Deflecting Swat for free, new target Opp.",
+   "Attack Opp with Voja."
+  ],
+  "expect": [
+   {
+    "what": "The type is asked as Realmwalker enters, with no stack use",
+    "rule": "614.12a"
+   },
+   {
+    "what": "Llanowar Elves on top can be cast for {G}; the Wolf Nightpack Ambusher can't, as it isn't an Elf",
+    "rule": "601.3"
+   },
+   {
+    "what": "Deflecting Swat costs nothing (no lands left) with Voja there; you pick the new target as it resolves",
+    "rule": "118.9, 115.7d"
+   },
+   {
+    "what": "Lab Bolt deals 3 to Opp instead (37); Realmwalker is unharmed",
+    "rule": "115.7d"
+   },
+   {
+    "what": "Voja's X is 2 (Realmwalker counts as an Elf): Voja 7/7, Realmwalker 4/5, Llanowar Elves 3/3",
+    "rule": "702.73a, 608.2h"
+   },
+   {
+    "what": "You draw 2, for the Wolves Voja and Realmwalker; Voja hits: Opp 30",
+    "rule": "702.73a, 510.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-022",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Fynn (since turn 6), 6 untapped Forests. Hand: Champion of Lambholt, Lab Bear, Llanowar Elves, Force of Vigor, Cultivate, Sol Ring. Opp: Lab Bear, Lab Dragon, Sol Ring, Impact Tremors. 40 life each.",
+  "play": [
+   "Main 1: cast Champion, then Lab Bear, then Llanowar Elves.",
+   "Attack Opp with Fynn. Opp tries to block with Lab Bear, then doesn't block.",
+   "Main 2: try Force of Vigor by exiling Cultivate.",
+   "Opp's turn 9, upkeep: cast Force exiling Cultivate, on Opp's Sol Ring and Impact Tremors."
+  ],
+  "expect": [
+   {
+    "what": "Champion doesn't count itself; Bear and Elves give it 2 counters: 3/3",
+    "rule": "603.2"
+   },
+   {
+    "what": "Opp's Lab Bear (power 2) can't block Fynn though Champion isn't attacking; Lab Dragon (6) could",
+    "rule": "509.1b"
+   },
+   {
+    "what": "Fynn unblocked: Opp 39 and 2 poison counters",
+    "rule": "510.2, 603.2"
+   },
+   {
+    "what": "On your own turn the exile payment is refused, and no lands are left for {2}{G}{G}",
+    "rule": "118.9, 601.2h"
+   },
+   {
+    "what": "On Opp's turn it is cast without mana; only a green card other than Force qualifies: Cultivate yes, Sol Ring no",
+    "rule": "118.9, 105.2"
+   },
+   {
+    "what": "Sol Ring and Impact Tremors are destroyed; Cultivate is in exile, Force in the graveyard",
+    "rule": "701.8, 608.2n"
+   }
+  ]
+ },
+ {
+  "id": "R6-023",
+  "status": "ok",
+  "setup": "3 seats, your turn 8. You at 40: Eladamri, Korvecdal and Lab Elf (since earlier turns), 8 untapped Forests. Hand: Llanowar Elves, The Great Henge. Library from the top: Lab Dragon, Forest, Lab Bear, Swamp.",
+  "play": [
+   "Cast Llanowar Elves (1 land), then The Great Henge (6 lands).",
+   "Tap Henge for {G}{G}.",
+   "Activate Eladamri: pay {G} from Henge, tap Eladamri, Lab Elf and Llanowar Elves; choose the top of the library.",
+   "Henge's trigger resolves. Cast Lab Bear from the top with the other {G} and the last land."
+  ],
+  "expect": [
+   {
+    "what": "The Great Henge costs {4}{G}{G}: greatest power is Eladamri's 3",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Tapping Henge is a mana ability: {G}{G} and you go to 42 without using the stack",
+    "rule": "106.4"
+   },
+   {
+    "what": "Llanowar Elves cast this turn may be tapped for Eladamri's cost, as that isn't its own tap ability",
+    "rule": "302.6, 602.5a"
+   },
+   {
+    "what": "On resolution you choose hand or top card; Lab Dragon is put onto the battlefield without being cast",
+    "rule": "608.2d"
+   },
+   {
+    "what": "Henge triggers on it: Lab Dragon 7/7 and you draw Forest",
+    "rule": "603.2"
+   },
+   {
+    "what": "Lab Bear is then on top, is cast for {1}{G}, enters, becomes 3/3 and you draw Swamp",
+    "rule": "601.3, 603.2"
+   }
+  ]
+ },
+ {
+  "id": "R6-024",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Lab Bear (since turn 6), 8 untapped lands with 2 Swamps and 2 Forests. Hand: Overlord of the Hauntwoods, Archpriest of Shadows. Graveyard: Lab Dragon. Opp: no creatures, 40 life.",
+  "play": [
+   "Cast Overlord for its impending cost; its trigger resolves.",
+   "Cast Archpriest ({3}{B}{B}); backup: look at the legal targets, then target Lab Bear.",
+   "Attack Opp with Lab Bear; no block. The gained trigger targets Lab Dragon.",
+   "Go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "Impending costs {1}{G}{G}; Overlord enters with 4 time counters and isn't a creature",
+    "rule": "702.176a"
+   },
+   {
+    "what": "It still triggers on entering: a tapped colorless land token, Everywhere, with all five basic land types",
+    "rule": "603.2, 305.6"
+   },
+   {
+    "what": "Backup can target Archpriest or Lab Bear, not Overlord, which isn't a creature",
+    "rule": "702.165a, 603.3d"
+   },
+   {
+    "what": "Lab Bear becomes 3/3 with deathtouch and the damage trigger until end of turn; Archpriest stays 4/4 with its own abilities",
+    "rule": "702.165a"
+   },
+   {
+    "what": "Bear deals 3 (Opp 37) and its trigger puts Lab Dragon from your graveyard onto the battlefield",
+    "rule": "603.2"
+   },
+   {
+    "what": "At your end step one time counter comes off: 3 left, still not a creature",
+    "rule": "702.176a"
+   }
+  ]
+ },
+ {
+  "id": "R6-025",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: 7 untapped Forests. Hand: Cemetery Prowler, Realmwalker, Sol Ring. Library from the top: Elvish Archdruid, Nightpack Ambusher. Opp's graveyard: Solemn Simulacrum, Lab Bolt.",
+  "play": [
+   "Cast Cemetery Prowler; its trigger exiles Solemn Simulacrum.",
+   "Cast Realmwalker, naming Elf.",
+   "Cast Elvish Archdruid from the library.",
+   "Try to cast Nightpack Ambusher from the top.",
+   "Cast Sol Ring."
+  ],
+  "expect": [
+   {
+    "what": "Prowler itself costs the full {1}{G}{G}; the card to exile, from any graveyard, is chosen on resolution without a target",
+    "rule": "601.2f, 608.2d"
+   },
+   {
+    "what": "Realmwalker costs {1}{G}: it shares creature with Solemn",
+    "rule": "601.2f"
+   },
+   {
+    "what": "Archdruid can be cast from the top for {G}{G}; only its generic mana is reduced",
+    "rule": "601.3, 601.2f"
+   },
+   {
+    "what": "Realmwalker is an Elf, so Archdruid makes it 3/4; Prowler stays 3/4",
+    "rule": "702.73a"
+   },
+   {
+    "what": "Nightpack Ambusher (a Wolf) can't be cast from the library with Elf named",
+    "rule": "601.3"
+   },
+   {
+    "what": "Sol Ring costs {0}: it shares artifact with the same exiled card. All 7 Forests were spent on the three creatures",
+    "rule": "601.2f, 118.5"
+   }
+  ]
+ },
+ {
+  "id": "R6-026",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Ozai (your commander) in the command zone, never cast; 8 untapped lands: 4 Swamps, 4 Mountains; Seize the Day in hand. Opp: Lab Bear, 40 life, no commander damage yet.",
+  "play": [
+   "Cast Ozai using 2 Swamps and 4 Mountains. Attack Opp; no block.",
+   "Main 2: cast Seize the Day with the firebending mana, target Ozai.",
+   "Attack with Ozai again; no block. Next main phase: flashback Seize the Day with 3 of the 4 red, target Ozai.",
+   "Third attack: firebending resolves, then tap both Swamps; Opp tries to block with Lab Bear."
+  ],
+  "expect": [
+   {
+    "what": "Ozai attacks at once (haste): firebending gives {R}{R}{R}{R}, still there in main phase 2, and pays all of Seize the Day",
+    "rule": "702.189a, 614.1a"
+   },
+   {
+    "what": "Seize the Day: Ozai untaps, then an extra combat and an extra main phase follow",
+    "rule": "500.8"
+   },
+   {
+    "what": "Flashback {2}{R} leaves 1 red; Seize the Day is then exiled",
+    "rule": "702.34a"
+   },
+   {
+    "what": "Third attack: 1+4 = 5 unspent mana, no flying; after the Swamps 7, so flying and indestructible",
+    "rule": "613.1, 106.4"
+   },
+   {
+    "what": "The black mana turns red instead of being lost as the step ends; 7 unspent, so Lab Bear can't block",
+    "rule": "614.1a, 702.9b"
+   },
+   {
+    "what": "Three hits of 7 leave Opp at 19 life, but 21 combat damage from one commander: Opp loses",
+    "rule": "903.10a, 704.6c"
+   }
+  ]
+ },
+ {
+  "id": "R6-027",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You: Uhura, Lab Dragon, Lab Bear (since earlier turns), 7 untapped lands: 4 Islands, 2 Forests, 1 Plains; Mosswort Bridge in hand. Your library from the top: Forest, The Endstone, Lab Bear, Lab Elf. Opp's library from the top: Lab Bolt, Cultivate, Forest, Lab Bear, Mountain. 40 life each.",
+  "play": [
+   "Play Mosswort Bridge; hideaway: exile The Endstone.",
+   "Activate Uhura with 4 Islands, target Opp; cast Lab Bolt from among the cards, at Opp.",
+   "End turn. Turn 10: no attack; pay {G}, tap Bridge; play The Endstone.",
+   "Go to your end step."
+  ],
+  "expect": [
+   {
+    "what": "Bridge enters tapped; you look at 4, one is exiled face down (Opp can't see it), 3 go to the bottom",
+    "rule": "702.75a, 406.3"
+   },
+   {
+    "what": "X is 4 (Island, Forest, Plains, Mosswort Bridge), not 8: Opp's top four are exiled, Mountain is not",
+    "rule": "608.2h"
+   },
+   {
+    "what": "You may cast one instant or sorcery free: Lab Bolt or Cultivate, not both, during the resolution",
+    "rule": "608.2g"
+   },
+   {
+    "what": "Lab Bolt: Opp 37, and it goes to Opp's graveyard; the other three go to the bottom of Opp's library",
+    "rule": "608.2n"
+   },
+   {
+    "what": "Turn 10: total power is 2+6+2 = 10, enough; The Endstone is cast for free and draws nothing for itself",
+    "rule": "118.9, 603.2"
+   },
+   {
+    "what": "At that end step your life goes from 40 to 20",
+    "rule": "119.5"
+   }
+  ]
+ },
+ {
+  "id": "R6-028",
+  "status": "ok",
+  "setup": "2 seats, your turn 8. You 40: Scion of the Ur-Dragon (since turn 6), 3 untapped lands with a Swamp, Reanimate in hand, Terror of the Peaks in library. Opp 40: 1 Mountain, Lab Bolt, no creatures.",
+  "play": [
+   "Activate Scion ({2}): put Terror of the Peaks into your graveyard.",
+   "Cast Reanimate on that Terror; resolve. The trigger targets Opp; resolve.",
+   "Opp casts Lab Bolt on Scion (now a Terror).",
+   "End the turn without attacking."
+  ],
+  "expect": [
+   {
+    "what": "Scion becomes a 5/4 Terror of the Peaks until end of turn; the card itself is in your graveyard",
+    "rule": "707.2, 613.1a"
+   },
+   {
+    "what": "Reanimate puts the real Terror under your control and you lose 5 (you 35) before any trigger resolves",
+    "rule": "608.2c, 202.3"
+   },
+   {
+    "what": "Exactly one trigger, from Scion's copy; the real Terror doesn't see itself: 5 damage, Opp 35",
+    "rule": "603.2"
+   },
+   {
+    "what": "Lab Bolt on the copied Terror also costs Opp 3 life (32)",
+    "rule": "601.2f, 118.8"
+   },
+   {
+    "what": "Scion has 3 damage and toughness 4: it survives",
+    "rule": "704.5g"
+   },
+   {
+    "what": "At cleanup damage and the copy end together: Scion is again a 4/4 and doesn't die",
+    "rule": "514.2"
+   }
+  ]
+ }
+]

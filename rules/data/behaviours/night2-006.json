@@ -552,7 +552,7 @@
              {
               "stat": "mana_value",
               "of": {
-               "quantifier": "that"
+               "quantifier": "that", "paid": "sacrificed", "types": ["artifact"]
               }
              }
             ]

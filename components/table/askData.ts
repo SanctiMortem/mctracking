@@ -86,7 +86,7 @@ const SHAPES: [RegExp, string, string[]][] = [
   [/^untap (\d+) for (.+)$/, 'untapFor', ['n', 'card']],
   [/^remove which counter for (.+)\?$/, 'counterFor', ['card']],
   [/^unlock which door of (.+)\?$/, 'unlockDoor', ['card']],
-  [/^cast which (door|part|half) of (.+)\?$/, 'castWhich', ['w:side', 'card']],
+  [/^cast which (door|part|half|face) of (.+)\?$/, 'castWhich', ['w:side', 'card']],
   [/^turn (.+) face up — pay which cost\?$/, 'faceUpCost', ['card']],
   [/^(.+?) — pay (\{.+\})\?$/, 'payFor', ['card', 'cost']],
   [/^madness — cast (.+) for (\{.+\})\?$/, 'madness', ['card', 'cost']],

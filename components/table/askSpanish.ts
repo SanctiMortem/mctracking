@@ -228,7 +228,7 @@ const DEST: Record<string, string> = { battlefield: 'en el campo de batalla', ha
 
 function token(t: TokenSpec, n: Amount | undefined, env: Env): string {
   const many = n !== 1 && n !== undefined;
-  if (t.sizeAmount !== undefined || t.except || t.exceptions || t.attacking && !t.tapped) no();
+  if (t.sizeAmount !== undefined || t.abilities?.length || t.except || t.exceptions || t.attacking && !t.tapped) no();
   const state = `${t.tapped ? ` ${many ? 'giradas' : 'girada'}` : ''}${t.attacking ? ` y ${many ? 'atacantes' : 'atacante'}` : ''}`;
   if (t.copyOf) { const [c, w] = count(n ?? 1, 'ficha', 'fichas', true, env); return `${c} copia de ${spec(t.copyOf, env)}${state}${w}`; }
   const kinds = (t.types ?? []).filter((x) => x !== 'token' && x !== 'legendary');
@@ -266,7 +266,7 @@ const FIELDS: Record<string, string> = {
   grant: 'what keywords abilities remove removeAll duration', add_counters: 'what counter amount distribute newEvent', remove_counters: 'what counter amount', create_token: 'who amount token newEvent',
   move: 'what from to nthFromTop tapped underControlOf optional faceDown transformed attacking', return_from_graveyard: 'what to tapped underControlOf faceDown transformed', search_library: 'who what to tapped reveal optional upTo countAmount shuffle orTo',
   shuffle: 'who what zones', choose: 'who choice what', target: 'who anyNumber upTo', extra_land: 'who amount duration', add_mana: 'produces amount who choice', reveal_until: 'who until to tapped optional rest count attacking',
-  keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
+  keyword_action: 'name param amount who what rule newEvent', may: 'who effects ifDo ifNot oncePerTurn', if: 'condition then else', reflexive: 'effects each', delayed: 'event effects repeatsUntil', rule: 'rule duration next',
   choose_one: 'who options', trade_for_card: 'a b', piles: 'by what who chosen rest', choose_modes: 'min max modes repeat',
   reveal: 'who what', change_targets: 'what to', cast_free: 'who what mode optional alt', becomes: 'what power toughness addTypes setTypes addSubtypes colors keywords duration',
 };
@@ -291,7 +291,7 @@ function effect(e: Effect, env: Env): string {
       const [n, is] = that || typeof e.amount !== 'object' ? [x, ''] : [letter, `, donde ${letter} es ${x}`];
       if (e.divided || e.targets !== undefined) {
         if (!e.divided || e.to !== 'any_target' && typeof e.to === 'string') no();
-        return `hacer ${n} de daño repartido como elijas entre ${typeof e.to === 'string' ? `${e.targets === undefined ? 'cualquier cantidad de' : `${e.upTo ? 'hasta ' : ''}${e.targets}`} objetivos` : spec(e.to as ObjectSpec, env)}${is}`;
+        return `hacer ${n} de daño repartido como elijas entre ${typeof e.to === 'string' ? `${e.targets === undefined ? 'cualquier cantidad de' : e.divided && typeof e.targets === 'number' && e.targets > 1 && e.targets <= 5 ? ['uno', 'dos', 'tres', 'cuatro', 'cinco'].slice(0, e.targets).join(', ').replace(/, (\w+)$/, ' o $1') : `${e.upTo ? 'hasta ' : ''}${e.targets}`} objetivos` : spec(e.to as ObjectSpec, env)}${is}`;
       }
       if (typeof e.to === 'string' && reads(e.to, env)) return `hacerte ${n} de daño${is}`;
       const to = e.to === 'any_target' ? 'cualquier objetivo' : e.to === 'target_player_or_planeswalker' ? 'el jugador o planeswalker objetivo' : typeof e.to === 'string' ? player(e.to, env) : spec(e.to, env);
@@ -308,19 +308,19 @@ function effect(e: Effect, env: Env): string {
     case 'bounce': return `${e.to === 'hand' ? 'regresar' : 'poner'} ${spec(e.what, env)} ${e.to === 'hand' ? 'a la mano de su propietario' : e.to === 'library_top' ? 'en la parte superior de la biblioteca de su propietario' : 'en el fondo de la biblioteca de su propietario'}`;
     case 'tap': case 'untap': return `${e.kind === 'tap' ? 'girar' : 'enderezar'} ${spec(e.what, env)}`;
     case 'transform': return `transformar ${spec(e.what, env)}`;
-    case 'join_attack': return `hacer que ${spec(e.what, env)} pase a ser una criatura atacante que ataca ${e.whom === 'that_player' ? 'a ese jugador' : 'al jugador que elijas'}`;
+    case 'join_attack': return `hacer que ${spec(e.what, env)} pase a ser una criatura atacante que ataca ${e.whom === 'that_player' ? (env.reader === 'defending_player' ? 'a ti' : 'a ese jugador') : 'al jugador que elijas'}`;
     case 'phase_out': return `sacar de fase ${spec(e.what, env)}`;
     case 'regenerate': return `regenerar ${spec(e.what, env)}`;
     case 'turn_face_up': return `poner boca arriba ${spec(e.what, env)}`;
     case 'turn_face_down': return `poner boca abajo ${spec(e.what, env)}`;
     case 'counter_spell': return `contrarrestar ${e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : spec(e.what, env)}`;
-    case 'copy_spell': return e.times !== undefined && e.times !== 1 || e.exceptions ? no() : `${act(e.who ?? env.actor, env, 'copiar', 'copia')} ${e.what.quantifier === 'this' ? 'este hechizo' : e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : spec(e.what, env)}${e.newTargets ? ' (con nuevos objetivos si quieres)' : ''}`;
+    case 'copy_spell': return e.times !== undefined && e.times !== 1 || e.exceptions ? no() : `${act(e.who ?? env.actor, env, 'copiar', 'copia')} ${e.what.quantifier === 'this' ? 'este hechizo' : e.what.quantifier === 'that' && !e.what.noun ? env.it ?? 'ese hechizo' : e.what.quantifier === 'that' && e.what.noun === 'ability' ? (env.it ? `la habilidad disparada de ${env.it}` : 'esa habilidad') : spec(e.what, env)}${e.newTargets ? ' (con nuevos objetivos si quieres)' : ''}`;
     case 'trade_for_card': return `el controlador de ${spec(e.a, env)} lo sacrifica y regresa ${spec({ ...e.b, owner: undefined }, env)} al campo de batalla`;
     case 'fight': return `hacer que ${spec(e.a, env)} pelee con ${spec(e.b, env)}`;
     case 'attach': return e.player ? no() : `anexar ${spec(e.what, env)} a ${spec(e.to, env)}`;
     case 'gain_control': return `ganar el control de ${spec(e.what, env)}${lasts(e.duration)}`;
     case 'pump': return `dar ${size(e.power, e.toughness)} a ${spec(e.what, env)}${lasts(e.duration)}`;
-    case 'grant': return e.removeAll || e.abilities?.length || e.remove?.length || !e.keywords.length ? no() : `dar ${list(e.keywords, false)} a ${spec(e.what, env)}${lasts(e.duration)}`;
+    case 'grant': return e.removeAll || e.abilities?.length || e.remove?.length || !e.keywords.length ? no() : `${e.what.quantifier === 'that' && e.what.notThis ? 'si es otra criatura, ' : ''}dar ${list(e.keywords, false)} a ${spec(e.what, env)}${lasts(e.duration)}`;
     case 'add_counters': {
       if (typeof e.what === 'string' || e.distribute) return no();
       const [c, w] = count(e.amount, `contador ${e.counter}`, `contadores ${e.counter}`, false, env);
@@ -434,7 +434,9 @@ function condition(c: Condition, env: Env = {}): string {
     case 'controls': {
       if (c.who !== 'you') return no();
       const what = { ...c.what, controller: undefined };
-      if (c.atLeast === 1) return `controlas ${spec({ ...what, quantifier: 'a' }, env)}`;
+      const other = c.what.quantifier === 'another' || c.what.notThat || c.what.notThis;
+      if (c.atLeast === 1) return `controlas ${spec({ ...what, quantifier: other ? 'another' : 'a', notThat: undefined, notThis: undefined }, env)}`;
+      if (other) return no();
       const n = c.atLeast !== undefined ? `${c.atLeast} o más` : c.fewerThan !== undefined ? `menos de ${c.fewerThan}` : c.exactly !== undefined ? `exactamente ${c.exactly}` : no();
       return `controlas ${n} ${spec({ ...what, quantifier: 'a' }, env, true)}`;
     }
@@ -478,7 +480,7 @@ function cost(c: Cost): string {
 
 /** `bare`: only the kind ("tierra", "tierras"), where the sentence has its own article. */
 export const specEs = (s: ObjectSpec, many?: boolean, bare?: boolean): string | null => orNull(() => (bare && !many ? spec(s).replace(/^una? /, '') : spec(s, {}, many)));
-export const effectsEs = (e: { effects: Effect[]; actor?: string; you?: string; it?: string; itFor?: number }): string | null => orNull(() => effects(e.effects, { it: e.it, actor: e.actor, reader: e.actor, you: e.you }, e.itFor));
+export const effectsEs = (e: { effects: Effect[]; actor?: string; you?: string; it?: string; itFor?: number }): string | null => orNull(() => effects(e.effects, { it: e.it === '@each' ? 'cada uno de ellos' : e.it, actor: e.actor, reader: e.actor, you: e.you }, e.itFor));
 export const conditionEs = (c: Condition): string | null => orNull(() => condition(c));
 /** "pagar {2} y descartar una carta". */
 export const costsEs = (cs: Cost[]): string | null => orNull(() => (cs.length ? list(cs.map((c, k) => { const w = cost(c); return k && /^pagar /.test(w) && /^pagar /.test(cost(cs[0])) ? w.slice(6) : w; }), false) : no()));

@@ -16,7 +16,7 @@ it('R3-075: a token made with "that token attacks this combat if able" can\'t st
   s.to('beginning_of_combat'); s.settle();
   // (settle passes on through combat: nobody declared, so the engine attacks with the one that must.)
   const said = s.notes.join('\n');
-  expect(said).toMatch(/Goblin attacks each combat if able/);
+  expect(said).toMatch(/Goblin attacks this combat if able/);
   expect(s.t.cards[s.find('Goblin', 0, 'battlefield')].tapped).toBe(true);
   expect(s.t.players[1].life).toBeLessThan(40);
 });
