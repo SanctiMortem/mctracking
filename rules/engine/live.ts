@@ -2352,6 +2352,8 @@ class Live {
     const grant = this.grantFor(seat, iid);
     const zone = (Object.keys(this.table.players[seat].zones) as ZoneId[])
       .find((z) => this.table.players[seat].zones[z].includes(iid)) ?? (grant || duringResolution ? this.whereIs(iid)?.zone : undefined); // an effect that casts another player's card as it resolves
+    // (Another player's graveyard or exile: a permission is needed, and there is none, or it was used, 601.3.)
+    if (!zone && ['graveyard', 'exile'].includes(this.whereIs(iid)?.zone ?? '')) throw new Error('Nothing lets you cast that card now (601.3)');
     if (!zone || zone === 'battlefield') throw new Error('Cast it from your hand, command zone, graveyard, exile or the top of your library');
     if (this.stack.items.some((i) => i.source.iid === iid && i.kind === 'spell')) throw new Error('It is already on the stack');
     // 601.3: from the top of the library only when something lets you ("you may cast spells from the top of your library").
@@ -5126,6 +5128,13 @@ class Live {
           // "All creatures able to block it do so": that attacker is offered first and says so.
           const bound = mustBlockAttacker(this.view, this.behaviourOf, b, chars);
           const legal = bound && able.includes(bound) ? [bound, ...able.filter((x) => x !== bound)] : able;
+          /** Attackers that read the same are told apart: which one is a token, else their place in the row. */
+          const apart = (iids: string[], say: (a: string) => string): string[] => {
+            const same = (words: string[], w: string) => words.filter((x) => x === w).length > 1;
+            const plain = iids.map(say);
+            const kinds = plain.map((w, x) => (same(plain, w) && this.table.cards[iids[x]]?.isToken ? `${w} (token)` : w));
+            return kinds.map((w, x) => (same(kinds, w) ? `${w} #${kinds.slice(0, x + 1).filter((y) => y === w).length}` : w));
+          };
           const label = (a: string) => {
             const c = chars(a);
             const n = mine.filter((x) => x.attacker === a).length;
@@ -5138,7 +5147,7 @@ class Live {
             for (const a of picked.length ? picked : [legal[0]]) mine.push({ blocker: b, attacker: a });
             continue;
           }
-          const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: asker, options: legal.map(label), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?`, ask: askKey('blocksWhich', { name: nameOfCard(this.table, b) }, chooserFor) }));
+          const k = legal.length === 1 ? 0 : Number(this.askCombat({ kind: 'choose_option', seat: asker, options: apart(legal, label), text: `${who}: ${nameOfCard(this.table, b)} blocks which attacker?`, ask: askKey('blocksWhich', { name: nameOfCard(this.table, b) }, chooserFor) }));
           mine.push({ blocker: b, attacker: legal[Math.min(Math.max(0, k), legal.length - 1)] });
         }
         problems = declareBlockers(this.view, this.behaviourOf, [...out, ...mine], chars, { defenders: [d] }).problems;

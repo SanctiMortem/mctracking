@@ -2012,6 +2012,8 @@
       "yourTurn": "Only on your turn",
       "mainPhase": "Only in a main phase",
       "emptyStack": "Only when the stack is empty",
+      "landsPlayed": "You already played all the lands you may play this turn",
+      "noPermission": "Nothing lets you cast that card now",
       "landPlayed": "You already played a land this turn",
       "untap": "Nothing can be played while cards untap",
       "blockers": "Only after blockers are chosen",

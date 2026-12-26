@@ -1,4 +1,5 @@
 /** Engine audit, round 2 (docs/ENGINE_AUDIT.md): faults the lead repaired. */
+import { describe as say_ } from '../../../game/describe';
 import { Stage } from '../../../rules/scripts/audit/stage';
 
 jest.setTimeout(120000);
@@ -9,10 +10,10 @@ afterAll(() => quiet.mockRestore());
 it('"modified creatures": those this spell itself just put a counter on too (608.2c, 700.9)', () => {
   const s = new Stage('t', [{ battlefield: ['Lab Bear', 'Lab Elf', 'Forest', 'Forest'], hand: ['Silkguard'] }, {}]);
   s.will(/target/i, ['Lab Bear']);
-  s.put('Silkguard', 0, {}, { x: 1, pay: ['Forest', 'Forest'] });
+  s.put('Silkguard', 0, { x: 1 }, { pay: ['Forest', 'Forest'] });
   s.settle();
-  expect(s.chars(s.find('Lab Bear', 0, 'battlefield')).keywords).toContain('hexproof');
-  expect(s.chars(s.find('Lab Elf', 0, 'battlefield')).keywords).not.toContain('hexproof');
+  expect(s.chars(s.find('Lab Bear', 0, 'battlefield'))!.keywords).toContain('hexproof');
+  expect(s.chars(s.find('Lab Elf', 0, 'battlefield'))!.keywords).not.toContain('hexproof');
 });
 
 describe('a land that enters tapped while another permanent has lands enter untapped (616.1e)', () => {
@@ -46,4 +47,15 @@ it('mana that something keeps is not said to float only until the end of the ste
   s.put('Lightning Bolt', 0, {}, { pay: ['Mountain'] }); s.settle();
   const said = s.notes.filter((n) => /You add \{R\}/.test(n)).join();
   expect(said).toContain('(floating)');
+});
+
+it('marks the engine keeps are said in words, or not at all', () => {
+  const s = new Stage('t', [{ battlefield: ['Lab Bear'] }, {}]);
+  const bear = s.find('Lab Bear', 0, 'battlefield');
+  const say = (key: string, value: string | null) => say_(s.t, { type: 'choose', seat: 0, iid: bear, key, value } as never, null);
+  expect(say('suspected', 'yes')).toBe('Lab Bear is suspected');
+  expect(say('suspected', null)).toBe('Lab Bear is no longer suspected');
+  expect(say('castBy', '0')).toBe('');
+  expect(say('player', '1')).toBe('Chose Opp for Lab Bear');
+  expect(say_(s.t, { type: 'life', seat: 0, delta: 0 } as never, null)).toBe('');
 });

@@ -2012,6 +2012,8 @@
       "yourTurn": "Solo en tu turno",
       "mainPhase": "Solo en una fase principal",
       "emptyStack": "Solo con la pila vacía",
+      "landsPlayed": "Ya jugaste todas las tierras que puedes jugar este turno",
+      "noPermission": "Nada te permite lanzar esa carta ahora",
       "landPlayed": "Ya jugaste una tierra este turno",
       "untap": "No se puede jugar nada mientras se enderezan las cartas",
       "blockers": "Solo después de elegir bloqueadores",
