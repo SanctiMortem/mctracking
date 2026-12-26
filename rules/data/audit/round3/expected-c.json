@@ -581,5 +581,348 @@
         "rule": "400.7, 122.2"
       }
     ]
+  },
+  {
+    "id": "R3-074",
+    "status": "ok",
+    "setup": "Two players. You control Arwen, Weaver of Hope and 7 Forests. Your hand: Hardened Scales, Realmwalker. Library from the top: Llanowar Elves, Packsong Pup, then Forests. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Hardened Scales (one Forest).",
+      "Cast Realmwalker (three Forests); as it enters choose Elf.",
+      "Cast Llanowar Elves from the top of the library (one Forest); it resolves.",
+      "Try to cast Packsong Pup, now on top of the library, with the two Forests left."
+    ],
+    "expect": [
+      {
+        "what": "Realmwalker enters with two +1/+1 counters: one from Arwen (toughness 1) and one more from Hardened Scales. It is 4/5 at once, with no trigger.",
+        "rule": "614.1d, 614.16, 616.1f"
+      },
+      {
+        "what": "The creature type is chosen as Realmwalker enters, before anyone can respond.",
+        "rule": "614.12a, 614.1c"
+      },
+      {
+        "what": "Llanowar Elves can be cast from the top of the library for its normal cost {G} and also enters with two +1/+1 counters: 3/3.",
+        "rule": "601.2, 614.16, 613.4c"
+      },
+      {
+        "what": "Arwen herself gets no counters and stays 2/1; Hardened Scales, not a creature, gets none.",
+        "rule": "614.12"
+      },
+      {
+        "what": "Packsong Pup is a Wolf, not an Elf: casting it from the library is refused even with the mana available. You may still look at it.",
+        "rule": "601.3"
+      }
+    ]
+  },
+  {
+    "id": "R3-075",
+    "status": "ok",
+    "setup": "Two players. You control Hawkeye, Young Avenger, Legion Warboss, Impact Tremors (all since before this turn) and 1 Mountain. Your hand: Lightning Bolt. Opp controls no creatures, at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Go to combat; resolve Legion Warboss's trigger, then Impact Tremors' trigger.",
+      "First try to attack Opp with Hawkeye and Legion Warboss only, leaving the Goblin token home; then attack Opp with Hawkeye, Legion Warboss and the Goblin. Mentor targets the Goblin; resolve it.",
+      "No blocks; combat damage.",
+      "Main phase 2: cast Lightning Bolt at Opp."
+    ],
+    "expect": [
+      {
+        "what": "The Goblin entering triggers Impact Tremors: its 1 damage becomes 1+2 (Hawkeye's power) = 3. Opp at 37.",
+        "rule": "614.1a, 603.6a"
+      },
+      {
+        "what": "The Goblin has haste and must attack this combat: an attack that leaves it out is refused.",
+        "rule": "508.1d, 702.10b"
+      },
+      {
+        "what": "Mentor can only target the Goblin (power 1). Hawkeye's power 2 is not less than Legion Warboss's 2, so Hawkeye isn't a legal target. The Goblin becomes 2/2.",
+        "rule": "702.134a, 601.2c"
+      },
+      {
+        "what": "Combat damage isn't raised by Hawkeye: 2+2+2 = 6, Opp at 31.",
+        "rule": "614.1a, 510.2"
+      },
+      {
+        "what": "Lightning Bolt deals 3+2 = 5: Opp at 26.",
+        "rule": "614.1a, 120.4b"
+      }
+    ]
+  },
+  {
+    "id": "R3-076",
+    "status": "ok",
+    "setup": "Two players. You control King T'Challa (front face, since before this turn), 6 Plains and 3 Islands. Your hand: Rhys, the Evermore. Opp controls 1 Swamp and 1 Mountain, hand: Terminate. Your turn 3, main phase 1.",
+    "play": [
+      "Pay {4}{W}{U} with three Islands and three Plains to transform King T'Challa; it resolves.",
+      "Opp, once given priority, casts Terminate on Black Panther, Hope Enduring.",
+      "In response cast Rhys with flash for {1}{W} (two Plains). Resolve Rhys, then the enters trigger targeting Black Panther.",
+      "Let Terminate resolve, then the persist trigger.",
+      "With the stack empty try to activate Rhys's tap ability with the last Plains, targeting King T'Challa."
+    ],
+    "expect": [
+      {
+        "what": "Transforming keeps the same permanent: Black Panther, Hope Enduring, 3/3 with double strike, on your side.",
+        "rule": "701.27a, 701.27c"
+      },
+      {
+        "what": "Rhys can be cast with Terminate on the stack and the trigger resolves first, so Black Panther has persist by the time Terminate resolves. Rhys can't be chosen as the target of its own trigger.",
+        "rule": "702.8a, 603.3d, 405.5"
+      },
+      {
+        "what": "Terminate destroys Black Panther: preventing damage to it does nothing against destruction. Having no -1/-1 counter, it triggers persist.",
+        "rule": "701.8a, 702.79a, 615.1"
+      },
+      {
+        "what": "It comes back with its front face up, as King T'Challa and not Black Panther, with one -1/-1 counter: 2/1.",
+        "rule": "712.11, 702.79a, 613.4c"
+      },
+      {
+        "what": "The returned King T'Challa is a new object and no longer has persist.",
+        "rule": "400.7"
+      },
+      {
+        "what": "Rhys's tap ability is refused: Rhys came in this turn and has no haste. The counter stays.",
+        "rule": "302.6, 602.5a"
+      }
+    ]
+  },
+  {
+    "id": "R3-077",
+    "status": "ok",
+    "setup": "Four players. You control Vorinclex, Monstrous Raider, 2 Forests and Lab Bear with one +1/+1 counter and one deathtouch counter. Opp has 3 poison counters and controls Lab Dragon with one -1/-1 counter (4/4). Cara has 1 poison counter. Dani has no counters. Your graveyard: Forest, Lightning Bolt. Your hand: Unnatural Restoration. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Unnatural Restoration with the two Forests, targeting the Forest in your graveyard.",
+      "On resolution the Forest returns to hand; when proliferating choose your Lab Bear, Opp and Opp's Lab Dragon, not Cara."
+    ],
+    "expect": [
+      {
+        "what": "The target must be a permanent card in your graveyard: the Forest is legal, Lightning Bolt isn't. The Forest goes to your hand.",
+        "rule": "601.2c, 110.4a"
+      },
+      {
+        "what": "When proliferating You choose, without targeting, any number of players and permanents that already have counters, opponents' ones included. Dani has none and can't be chosen; Cara, not chosen, stays at 1 poison.",
+        "rule": "701.34a"
+      },
+      {
+        "what": "Vorinclex doubles what You put: Opp gets two more poison counters, 5 in total.",
+        "rule": "614.1a, 614.16, 701.34a"
+      },
+      {
+        "what": "Each kind on Lab Bear is doubled separately: three +1/+1 counters and three deathtouch counters, a 5/5 with deathtouch.",
+        "rule": "701.34a, 614.16, 613.4c"
+      },
+      {
+        "what": "Lab Dragon, although it's Opp's, also gets two more -1/-1 counters because You are the one putting them: three in total, 2/2.",
+        "rule": "614.16, 613.4c"
+      }
+    ]
+  },
+  {
+    "id": "R3-078",
+    "status": "ok",
+    "setup": "Two players. You control Tyvar the Bellicose and Priest of Titania (ready) and 1 Forest. Your hand: Bojuka Bog, Patchwork Banner. Opp controls no creatures; Opp's graveyard: Llanowar Elves, Lightning Bolt. Opp at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Play Bojuka Bog; its trigger targets Opp and resolves.",
+      "Cast Patchwork Banner: tap Priest of Titania for mana and the Forest for {G}.",
+      "Resolve the Priest's trigger, then the Banner, choosing Elf.",
+      "Tap Patchwork Banner for one mana of any colour (unused).",
+      "Attack Opp with Tyvar alone. No blocks."
+    ],
+    "expect": [
+      {
+        "what": "Bojuka Bog enters tapped, so it can't help pay for the Banner this turn. Its trigger exiles both cards of Opp's graveyard.",
+        "rule": "614.1c, 603.6a"
+      },
+      {
+        "what": "Priest of Titania gives GG (two Elves on the battlefield: Tyvar and the Priest), and with the Forest that pays the {3}.",
+        "rule": "605.3b, 608.2h, 601.2g"
+      },
+      {
+        "what": "The ability Tyvar grants triggers from the Priest's mana and resolves before Patchwork Banner: two +1/+1 counters, the Priest is 3/3 while the Banner is still on the stack.",
+        "rule": "605.1b, 603.3, 613.4c"
+      },
+      {
+        "what": "The Banner's type is chosen as it enters. With Elf, the Priest becomes 4/4 and Tyvar 6/5.",
+        "rule": "614.1c, 614.12a, 613.4c"
+      },
+      {
+        "what": "Tapping the Banner or a land for mana triggers nothing, as they aren't creatures.",
+        "rule": "603.2"
+      },
+      {
+        "what": "Tyvar attacks, gains deathtouch until end of turn and deals 6: Opp at 34.",
+        "rule": "603.2, 510.2"
+      }
+    ]
+  },
+  {
+    "id": "R3-079",
+    "status": "ok",
+    "setup": "Two players. It is Opp's turn 4, main phase 1. Opp controls Esper Sentinel with one +1/+1 counter (2/2) and Lab Dragon (5/5), both ready. You control 3 Mountains and 3 Plains and no creatures; hand: Take the Bait. You at 40. No spells have been cast this turn.",
+    "play": [
+      "Opp goes to combat and attacks You with Esper Sentinel and Lab Dragon.",
+      "In the declare attackers step cast Take the Bait with four lands. Esper Sentinel's trigger resolves first: pay {2} with the other two lands.",
+      "Take the Bait resolves. Finish combat with its damage.",
+      "In the additional combat phase Opp first tries to attack with nothing, then attacks You with both creatures. Finish that combat."
+    ],
+    "expect": [
+      {
+        "what": "Take the Bait can be cast only now, in a combat phase of an opponent's turn. It is your first noncreature spell of the turn, so Esper Sentinel, controlled by Opp, triggers.",
+        "rule": "601.3, 603.2"
+      },
+      {
+        "what": "The payment asked of You is {2}, the Sentinel's power on resolution counting the counter, and not {1}. You pay and Opp draws nothing.",
+        "rule": "608.2h, 608.2d"
+      },
+      {
+        "what": "Both attackers untap and are goaded but stay attacking. All their combat damage to You (7) is prevented: You stay at 40.",
+        "rule": "701.15a, 506.4, 615.1"
+      },
+      {
+        "what": "After this combat another combat phase follows directly, with no main phase in between.",
+        "rule": "500.8"
+      },
+      {
+        "what": "Both goaded creatures must attack in it: declaring no attack is refused. As there is no other player to attack, attacking You is legal.",
+        "rule": "701.15b, 508.1d"
+      },
+      {
+        "what": "The prevention lasts all turn, so the second combat deals nothing to You either: 40.",
+        "rule": "615.3"
+      }
+    ]
+  },
+  {
+    "id": "R3-080",
+    "status": "ok",
+    "setup": "Two players. You control 4 Plains and 3 Islands. Your hand: Reckoner Bankbuster, Unidentified Hovership. Opp controls Vorinclex, Monstrous Raider, Lab Dragon (toughness 5), 2 Mountains, hand: Abrade. Opp's library from the top: Llanowar Elves, Forest, then Forests. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Reckoner Bankbuster with two Islands; it resolves.",
+      "Activate its draw ability: {2} with an Island and a Plains, tap it, remove a charge counter. Resolve.",
+      "Cast Unidentified Hovership with the other three Plains; its enters trigger targets Lab Dragon. Resolve.",
+      "Crew Reckoner Bankbuster by tapping the Pilot token. Resolve.",
+      "Opp casts Abrade, destroy-artifact mode, on Unidentified Hovership. Resolve the leaves trigger: Opp manifests Llanowar Elves."
+    ],
+    "expect": [
+      {
+        "what": "Bankbuster enters with one charge counter and not three: You are the one putting them and Opp's Vorinclex halves three, rounded down.",
+        "rule": "614.1c, 616.2, 122.6a"
+      },
+      {
+        "what": "It can be tapped for its ability this turn since it isn't a creature. You draw a card, and as no counters are left You get a Treasure and a 1/1 colourless Pilot right away.",
+        "rule": "302.6, 608.2c"
+      },
+      {
+        "what": "Hovership's trigger can target Lab Dragon but not Vorinclex (toughness 6). Lab Dragon is exiled.",
+        "rule": "601.2c, 603.3d"
+      },
+      {
+        "what": "The Pilot alone pays crew 3: its power counts as 3, and being summoning sick doesn't matter. Bankbuster becomes a 4/4 artifact creature until end of turn, still tapped.",
+        "rule": "702.122a, 302.6, 301.7b"
+      },
+      {
+        "what": "When Hovership is destroyed Opp, owner of the exiled card, manifests dread: looks at two cards, puts Llanowar Elves face down as a 2/2 and Forest into the graveyard. Lab Dragon stays in exile.",
+        "rule": "701.62a, 701.40a, 603.6c"
+      }
+    ]
+  },
+  {
+    "id": "R3-081",
+    "status": "ok",
+    "setup": "Two players. Skullbriar, the Walking Grave is your commander, in the command zone, not cast yet. You control Branching Evolution, 3 Swamps and 3 Forests. Opp controls 1 Mountain and no creatures, hand: Lightning Bolt. Opp at 40. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Skullbriar from the command zone for {B}{G}.",
+      "Attack Opp with Skullbriar; no block. Resolve its damage trigger.",
+      "Main phase 2: Opp casts Lightning Bolt on Skullbriar. You choose to move it from the graveyard to the command zone.",
+      "Cast Skullbriar again from the command zone with the other four lands."
+    ],
+    "expect": [
+      {
+        "what": "Skullbriar has haste and attacks the turn it is cast: 1 combat damage, Opp at 39.",
+        "rule": "702.10b, 120.3a"
+      },
+      {
+        "what": "The trigger would put one +1/+1 counter; Branching Evolution makes it two: 3/3.",
+        "rule": "614.1a, 614.16"
+      },
+      {
+        "what": "Lightning Bolt kills the 3/3. Skullbriar goes to the graveyard and from there, if You choose, to the command zone, keeping its two counters in both moves (3/3 in the command zone too).",
+        "rule": "704.5g, 903.9a, 122.2"
+      },
+      {
+        "what": "The second cast costs {2} more: {2}{B}{G}, exactly your last four lands.",
+        "rule": "903.8"
+      },
+      {
+        "what": "It enters still with two +1/+1 counters, 3/3: the kept counters aren't being put on it, so Branching Evolution doesn't turn them into four.",
+        "rule": "614.16, 614.6"
+      }
+    ]
+  },
+  {
+    "id": "R3-082",
+    "status": "ok",
+    "setup": "Two players. You control Captain Kirk, Boldly Going (not a commander here), Exploration, 4 Islands and 2 Forests. Your hand: Colossal Clone Master, Temple of Mystery, Risa. Library: Forests. You at 40, no land played yet. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Colossal Clone Master with the six lands. As it enters, choose to copy Captain Kirk.",
+      "Resolve the copied enters trigger: find a Forest and put it into hand.",
+      "Play Temple of Mystery; resolve the scry, keeping the card on top.",
+      "Play Risa as the second land; resolve its trigger."
+    ],
+    "expect": [
+      {
+        "what": "Colossal Clone Master enters as a copy of Captain Kirk with the same name but not legendary, so both stay on the battlefield (no legend rule).",
+        "rule": "614.1c, 707.9b, 704.5j"
+      },
+      {
+        "what": "Its power and toughness are the number of different land names, not Kirk's 3/4: with four Islands and two Forests it enters as a 2/2 and survives.",
+        "rule": "707.9a, 707.9d, 604.3"
+      },
+      {
+        "what": "Kirk's enters trigger was copied and works for the new permanent: You take a basic land from the library into hand. It has vigilance too.",
+        "rule": "707.5, 603.6a"
+      },
+      {
+        "what": "Temple of Mystery enters tapped, You scry 1, and the copy becomes 3/3 as soon as the land is there.",
+        "rule": "614.1c, 701.22a, 604.3"
+      },
+      {
+        "what": "Exploration allows the second land play. Risa enters tapped, You go to 41 and the copy is 4/4. The original Kirk stays 3/4.",
+        "rule": "305.2, 305.2a, 614.1c"
+      }
+    ]
+  },
+  {
+    "id": "R3-083",
+    "status": "ok",
+    "setup": "Four players. You control Exalted Sunborn, Mondrak, Glory Dominus, 2 Swamps and 2 Plains. Your hand: Tombstone Stairwell. Graveyards: You - Llanowar Elves, Baleful Strix; Opp - Elvish Mystic, Lightning Bolt; Cara - Lightning Bolt; Dani - Elvish Mystic, Priest of Titania, Solemn Simulacrum. Your turn 3, main phase 1.",
+    "play": [
+      "Cast Tombstone Stairwell with the four lands; it resolves.",
+      "End your turn without attacking.",
+      "Opp's turn 4: resolve Tombstone Stairwell's upkeep trigger.",
+      "Opp does nothing else and goes to the end step; resolve Tombstone Stairwell's end step trigger."
+    ],
+    "expect": [
+      {
+        "what": "The token trigger happens at the beginning of each upkeep, Opp's included, and You control it. In Opp's upkeep there is no cumulative upkeep: no age counter and nothing to pay.",
+        "rule": "603.2b, 603.3a, 702.24a"
+      },
+      {
+        "what": "You have two creature cards in the graveyard, and Exalted Sunborn and Mondrak each double once: 2 to 4 to 8 Tombspawn tokens for You.",
+        "rule": "614.16, 614.5, 616.1"
+      },
+      {
+        "what": "The other players create their own tokens undoubled: Opp 1 (Lightning Bolt doesn't count), Cara 0, Dani 3. All twelve tokens are 2/2 black Zombies with haste and enter at the same time.",
+        "rule": "608.2f, 701.7a"
+      },
+      {
+        "what": "Each player controls the tokens they created; You don't control all twelve.",
+        "rule": "111.2"
+      },
+      {
+        "what": "At Opp's end step all twelve are destroyed, including the extra ones made by the doublers. Exalted Sunborn, Mondrak and Tombstone Stairwell stay.",
+        "rule": "603.2b, 701.8a, 614.16"
+      }
+    ]
   }
 ]

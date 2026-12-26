@@ -1,0 +1,978 @@
+[
+ {
+  "id": "R3-084",
+  "status": "ok",
+  "setup": "2 seats. You: Traveling Chocobo, Hearthhull, the Worldseed with 5 charge counters, two untapped Forests on the battlefield; empty hand; library from the top: Forest, Lab Bear, Lab Elf, Swamp, then Forests. Opp: nothing. 40 life each. Your turn 3, main phase 1, no land played yet.",
+  "play": [
+   "Activate Hearthhull's station ability, tapping Traveling Chocobo (power 3).",
+   "Play the Forest on top of your library as your land for the turn.",
+   "Tap one of the first two Forests for {G}. Activate Hearthhull's draw ability: pay that {1}, tap Hearthhull, sacrifice the Forest just tapped. Let everything resolve.",
+   "Play the Swamp now on top of your library.",
+   "Try to play the Forest now on top of your library."
+  ],
+  "expect": [
+   {
+    "what": "Station puts 3 charge counters on Hearthhull (5 becomes 8); it is now an artifact creature 6/7 with flying, vigilance and haste.",
+    "rule": "702.184a, 722.2a, 722.2b"
+   },
+   {
+    "what": "Forest is played from the top of the library although Chocobo is tapped; it is the normal land play of the turn.",
+    "rule": "305.2, 305.2a"
+   },
+   {
+    "what": "Sacrificing the land is part of the cost and triggers Hearthhull's life-loss ability exactly once: Chocobo adds no extra trigger, because the event is a sacrifice and not a land or Bird entering. Opp ends at 38, not 36.",
+    "rule": "603.2, 603.2d"
+   },
+   {
+    "what": "The life-loss trigger is above the draw ability on the stack, so Opp goes to 38 before you draw; then you draw exactly Lab Bear and Lab Elf.",
+    "rule": "602.2b, 603.3, 608.2c"
+   },
+   {
+    "what": "Swamp may be played from the library as the additional land (second land this turn).",
+    "rule": "305.2, 305.2a"
+   },
+   {
+    "what": "A third land play, from the library or anywhere, is refused.",
+    "rule": "305.2b"
+   }
+  ]
+ },
+ {
+  "id": "R3-085",
+  "status": "ok",
+  "setup": "2 seats. You: Traveling Chocobo, Lotus Cobra on the battlefield, no lands; hand: Bristly Bill, Spine Sower; library from the top: Underground Mortuary, Wall of Blossoms, Swamp, then Forests. Opp: nothing. Your turn 3, main phase 1.",
+  "play": [
+   "Play Underground Mortuary from the top of your library.",
+   "Order the triggers so that the surveil triggers resolve first and the Lotus Cobra triggers after them (Cobra's go on the stack first).",
+   "First surveil: put Wall of Blossoms into the graveyard. Second surveil: keep Swamp on top.",
+   "First Cobra trigger: add {G}. Second Cobra trigger: add {B}.",
+   "Still in the same main phase, cast Bristly Bill, Spine Sower with exactly that {G}{B}."
+  ],
+  "expect": [
+   {
+    "what": "Mortuary enters tapped, once; entering tapped is not a trigger and nothing is doubled about it.",
+    "rule": "603.6d, 614.1d"
+   },
+   {
+    "what": "Four triggers go on the stack: two surveil 1 (Mortuary's own) and two from Lotus Cobra. You choose their order.",
+    "rule": "603.2d, 603.3b"
+   },
+   {
+    "what": "They are two separate surveil 1, not one surveil 2: you decide on Wall of Blossoms before you see Swamp. At the end the Wall is in the graveyard and Swamp is on top of the library.",
+    "rule": "701.25a, 603.2d"
+   },
+   {
+    "what": "Each Cobra trigger asks its own colour as it resolves; you may take one {G} and one {B}, 2 mana in total.",
+    "rule": "603.2d, 608.2c"
+   },
+   {
+    "what": "The Cobra triggers use the stack (they are not mana abilities), and the mana stays through the phase: Bristly Bill ({1}{G}) is cast with it while Mortuary, your only land, is tapped.",
+    "rule": "605.1b, 106.4, 601.2g"
+   }
+  ]
+ },
+ {
+  "id": "R3-086",
+  "status": "ok",
+  "setup": "4 seats. You: Branching Evolution, Bristly Bill, Spine Sower (2/2, no counters), Lab Bear with one +1/+1 counter (3/3), five untapped Forests; hand: one Forest. Opp: Lab Elf with one +1/+1 counter (2/2). Cara and Dani: nothing. Your turn 3, main phase 1.",
+  "play": [
+   "Play the Forest. Bristly Bill's landfall trigger targets Bristly Bill itself. Let it resolve.",
+   "Pay {3}{G}{G} with the first five Forests for Bristly Bill's doubling ability. Let it resolve."
+  ],
+  "expect": [
+   {
+    "what": "The landfall trigger puts two +1/+1 counters on Bristly Bill, not one: it is 4/4.",
+    "rule": "614.1a, 616.1"
+   },
+   {
+    "what": "The doubling ability gives Bill as many counters as it has (2), and Branching Evolution doubles that to 4: Bill ends with 6 counters and is 8/8 (not 4 counters, and not 8).",
+    "rule": "701.10e, 614.1a"
+   },
+   {
+    "what": "Your Lab Bear (1 counter) receives 2 more: 3 counters, 5/5.",
+    "rule": "701.10e, 614.1a"
+   },
+   {
+    "what": "Opp's Lab Elf keeps its single counter and stays 2/2: Bill's ability only covers creatures you control.",
+    "rule": "608.2c"
+   },
+   {
+    "what": "The doubling ability targets nothing and asks no player anything.",
+    "rule": "115.1c"
+   }
+  ]
+ },
+ {
+  "id": "R3-087",
+  "status": "ok",
+  "setup": "2 seats. You: Glen Elendra Guardian with NO counters on it (its -1/-1 counter was already used; it is 3/4), five untapped Islands; hand: Mockingbird. Opp: two untapped Mountains; hand: Abrade; one card or more in library. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Mockingbird with X=2, paying {2}{U} with three Islands. As it enters, choose to copy Glen Elendra Guardian.",
+   "Move to combat. In the beginning of combat step Opp casts Abrade (3 damage mode) targeting the Mockingbird copy, with two Mountains.",
+   "In response try to activate the counterspell ability of the ORIGINAL Guardian.",
+   "Then activate the same ability of the Mockingbird copy: pay {1}{U} with the last two Islands, remove its -1/-1 counter, target Abrade. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Three mana were spent (X and {U} together), so the Guardian, mana value 3, can be copied.",
+    "rule": "601.2h, 614.12a, 707.5"
+   },
+   {
+    "what": "The copy enters with its own -1/-1 counter although the original has none: it is 2/3. Counters are not copied, but the enters-with ability is, and it works.",
+    "rule": "707.2, 707.5, 614.12"
+   },
+   {
+    "what": "The copy is named Glen Elendra Guardian, is blue, mana value 3, has flying and is a Bird Faerie Wizard.",
+    "rule": "707.9a, 707.9b"
+   },
+   {
+    "what": "The original can't activate the ability: it has no counter to remove. Refused.",
+    "rule": "601.2h, 602.2b"
+   },
+   {
+    "what": "The copy can (it is no {T} ability, so having just arrived doesn't matter). Paying removes the counter at once and the copy becomes 3/4.",
+    "rule": "302.6, 602.2b, 613.4c"
+   },
+   {
+    "what": "Abrade is countered and goes to Opp's graveyard, no damage is dealt, and Opp, the controller of the countered spell, draws one card. You draw none.",
+    "rule": "608.2c"
+   }
+  ]
+ },
+ {
+  "id": "R3-088",
+  "status": "ok",
+  "setup": "4 seats, 40 life each. Opp is the active player, turn 4, main phase 1. Opp: Tilonalli's Summoner on the battlefield (not summoning sick), three untapped Mountains, no other permanents. You: Shiny Impetus attached to Opp's Summoner (you control the Aura), two Mountains and two Plains untapped, hand: Take the Bait. Cara, Dani: nothing on the battlefield.",
+  "play": [
+   "Opp goes to combat. Opp first tries to attack You with the Summoner; then declares it attacking Cara.",
+   "Both attack triggers go on the stack. Yours (Shiny Impetus) resolves first. Then the Summoner's: Opp pays {X}{R} with X=2 using all three Mountains; one Elemental attacks You, the other attacks Dani.",
+   "Still in the declare attackers step You cast Take the Bait with your four lands. It resolves. No blocks; damage is dealt.",
+   "In the additional combat phase Opp must declare attackers again: the Summoner attacks Dani. Opp doesn't pay for the Summoner's trigger. No blocks; damage is dealt.",
+   "Opp goes on to the end step."
+  ],
+  "expect": [
+   {
+    "what": "The Summoner is goaded by You: attacking You (or not attacking) is refused while Cara or Dani can be attacked. With Shiny Impetus it is 3/3.",
+    "rule": "701.15b, 508.1d"
+   },
+   {
+    "what": "Shiny Impetus gives the Treasure to You, not to Opp: one in each combat, two in all.",
+    "rule": "603.2, 603.3b"
+   },
+   {
+    "what": "The Elementals enter tapped and attacking, each at an opponent Opp chooses, You included: they weren't declared as attackers and goad doesn't restrict where they enter attacking.",
+    "rule": "508.4, 508.4c"
+   },
+   {
+    "what": "Take the Bait untaps the three attackers and goads them, they stay in combat. First combat damage: You 40 (1 prevented), Cara 37, Dani 39.",
+    "rule": "615.1, 615.6, 506.4, 701.15a"
+   },
+   {
+    "what": "A second combat phase follows directly. The untapped Summoner must attack again, not You; the two Elementals can't attack, having come under Opp's control this turn without haste. Dani goes to 36.",
+    "rule": "500.8, 701.15b, 302.6, 508.1d"
+   },
+   {
+    "what": "At the next end step both Elementals are exiled: Opp has six permanents or fewer and no city's blessing. Final life: You 40, Opp 40, Cara 37, Dani 36.",
+    "rule": "603.7, 702.131b"
+   }
+  ]
+ },
+ {
+  "id": "R3-089",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Opp is the active player, turn 4, main phase 1. You: Vorinclex, Monstrous Raider, Haywire Mite, two untapped Forests; hand: Snakeskin Veil. Opp: two untapped Swamps; hand: Overlord of the Balemurk; library all Forests, empty graveyard.",
+  "play": [
+   "Opp casts Overlord of the Balemurk for its impending cost {1}{B}. It resolves and its enters trigger goes on the stack.",
+   "In response You cast Snakeskin Veil ({G}) on Haywire Mite. Let the stack resolve (Opp mills four Forests, nothing to return).",
+   "Opp goes to the end step; the impending trigger resolves.",
+   "Still in that end step You pay {G} and sacrifice Haywire Mite, targeting Overlord of the Balemurk."
+  ],
+  "expect": [
+   {
+    "what": "Overlord enters with 2 time counters, not 5 and not 10: Opp is the one putting them, so Vorinclex halves five, rounded down.",
+    "rule": "122.6, 122.6a, 614.1a, 614.12"
+   },
+   {
+    "what": "Snakeskin Veil, yours, puts two +1/+1 counters on the Mite: it is 3/3 with hexproof.",
+    "rule": "614.1a, 122.6"
+   },
+   {
+    "what": "With time counters on it Overlord is an enchantment and not a creature.",
+    "rule": "702.176a"
+   },
+   {
+    "what": "In Opp's end step one counter is removed (2 to 1). Removing is not putting, Vorinclex doesn't change it.",
+    "rule": "702.176a, 614.1a"
+   },
+   {
+    "what": "Overlord is therefore a legal noncreature-enchantment target for the Mite and is exiled.",
+    "rule": "115.1c, 608.2b"
+   },
+   {
+    "what": "Haywire Mite is sacrificed as a cost, so its dies trigger resolves before the exile: You go to 42.",
+    "rule": "603.3, 603.6c, 602.2b"
+   }
+  ]
+ },
+ {
+  "id": "R3-090",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Skullclamp, ten untapped Mountains; hand: Marketback Walker, Kazuul's Fury // Kazuul's Cliffs; library: Forests. Opp: nothing. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Marketback Walker with X=1 (two Mountains).",
+   "Activate the Walker's {4} ability (four Mountains).",
+   "Equip Skullclamp to the Walker (one Mountain).",
+   "Cast the front face, Kazuul's Fury, with the last three Mountains, sacrificing Marketback Walker, targeting Opp. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "X=1 costs two mana and the Walker enters with one +1/+1 counter as a 1/1.",
+    "rule": "107.3m, 614.1c, 614.12"
+   },
+   {
+    "what": "After the {4} ability it has two counters; with Skullclamp it is 3/1 (still two counters).",
+    "rule": "613.4c"
+   },
+   {
+    "what": "The Walker is sacrificed while casting. Its own trigger and Skullclamp's both go on the stack above Kazuul's Fury and resolve before it.",
+    "rule": "601.2h, 603.3, 603.10a"
+   },
+   {
+    "what": "Walker draws for the counters it had last on the battlefield (2) and Skullclamp draws 2: four cards in all, before the damage.",
+    "rule": "603.10a, 608.2h"
+   },
+   {
+    "what": "Kazuul's Fury deals 3 damage, the last power on the battlefield including Skullclamp's bonus: Opp 37 (not 38).",
+    "rule": "608.2h, 113.7a"
+   },
+   {
+    "what": "Skullclamp stays on the battlefield, unattached.",
+    "rule": "301.5c"
+   }
+  ]
+ },
+ {
+  "id": "R3-091",
+  "status": "ok",
+  "setup": "2 seats. You: Treasure Map with two landmark counters, three untapped Plains; hand: Exalted Sunborn; library: Forests. Opp: nothing. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Exalted Sunborn for its warp cost {1}{W} (two Plains).",
+   "Activate Treasure Map with the third Plains; scry 1: keep the card on top.",
+   "Go to the end step and end the turn. Opp takes a turn without doing anything.",
+   "Your turn 5, main phase 1: cast Exalted Sunborn from exile for {3}{W}{W} with three Plains and two Treasures.",
+   "Then activate Treasure Cove's second ability: {T}, sacrifice a Treasure.",
+   "Go through your end step."
+  ],
+  "expect": [
+   {
+    "what": "Map gets its third landmark counter, all three are removed and it transforms into Treasure Cove, a land: same permanent, still tapped, no counters.",
+    "rule": "608.2c, 701.27a, 701.27c, 712.15"
+   },
+   {
+    "what": "Six Treasures are created, not three: Exalted Sunborn doubles them. Landmark counters are not doubled.",
+    "rule": "614.1a, 616.1"
+   },
+   {
+    "what": "At the beginning of that turn's end step the warped Sunborn is exiled; the six Treasures stay.",
+    "rule": "702.185a, 603.7"
+   },
+   {
+    "what": "Sunborn can be cast from exile only after that turn has ended; on turn 5 it costs its mana cost of five mana, leaving four Treasures.",
+    "rule": "702.185a, 601.2f"
+   },
+   {
+    "what": "Treasure Cove's ability sacrifices one more Treasure and draws one card: three Treasures left.",
+    "rule": "602.2b, 608.2c"
+   },
+   {
+    "what": "Cast this way Sunborn isn't exiled at the end step of turn 5; it stays on the battlefield.",
+    "rule": "702.185a"
+   }
+  ]
+ },
+ {
+  "id": "R3-092",
+  "status": "ok",
+  "setup": "2 seats. You: Beorn the Fierce, Lab Elf, five untapped Forests on the battlefield; hand: Roaming Throne, Mosswort Bridge; library from the top: Vorinclex, Monstrous Raider, then Forests. Opp: nothing. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Roaming Throne with four Forests; as it enters choose Bear.",
+   "Play Mosswort Bridge; with its hideaway trigger exile Vorinclex, Monstrous Raider face down.",
+   "Go to combat. Two Beorn triggers: the one that resolves first targets Roaming Throne, the other targets Lab Elf. Let both resolve. Don't attack; end the turn.",
+   "Opp takes a turn without doing anything.",
+   "Your turn 5, main phase 1: tap a Forest for {G}, tap Mosswort Bridge for its last ability, and play the exiled card."
+  ],
+  "expect": [
+   {
+    "what": "Throne is a Bear besides Golem, so with Beorn it is 6/6.",
+    "rule": "614.12a, 613.1d, 613.4c"
+   },
+   {
+    "what": "Bridge enters tapped and its hideaway triggers once: a land is no creature of the chosen type, so Throne adds nothing.",
+    "rule": "603.2d, 702.75a"
+   },
+   {
+    "what": "Beorn, another creature of the chosen type, triggers twice at the beginning of combat; the two triggers have separate targets.",
+    "rule": "603.2d, 603.3b"
+   },
+   {
+    "what": "The first resolves with two Bears (Beorn and Throne): Throne gets a trample counter and no card is drawn. The second makes Lab Elf a Bear: now three Bears, draw two. Two cards in all, not four and not zero.",
+    "rule": "608.2c, 608.2h, 613.1d"
+   },
+   {
+    "what": "Lab Elf is an Elf Druid Bear 3/3 with a trample counter, and is still a Bear on turn 5.",
+    "rule": "611.2a, 205.1b, 613.1f"
+   },
+   {
+    "what": "On turn 5 the total power is 15 (6+6+3), so Vorinclex may be cast without paying its mana cost while the ability resolves, and it enters under your control.",
+    "rule": "608.2h, 118.9, 702.75a"
+   }
+  ]
+ },
+ {
+  "id": "R3-093",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Determined Iteration, Loyal Apprentice on the battlefield, three untapped Islands, Grazilaxx, Illithid Scholar in the command zone (your commander), no tokens, empty hand; library: Forests. Opp: Lab Dragon. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Grazilaxx from the command zone with three Islands.",
+   "Go to combat. Of the two beginning-of-combat triggers put Determined Iteration's on the stack first, so Loyal Apprentice's resolves first (Thopter A). Then populate: copy Thopter A (Thopter B).",
+   "Attack Opp with Loyal Apprentice, Thopter A and Thopter B. Opp blocks Thopter B with Lab Dragon.",
+   "Grazilaxx's becomes-blocked trigger: return Thopter B to its owner's hand. Damage is dealt.",
+   "Go to the end step."
+  ],
+  "expect": [
+   {
+    "what": "Both triggers happen at the same time and you choose the order; with the Apprentice first, there is a creature token when populate resolves.",
+    "rule": "603.3b, 701.36a, 701.36b"
+   },
+   {
+    "what": "Thopter B is a 1/1 colorless flying artifact creature Thopter copy; both Thopters have haste this turn (A from the Apprentice, B from Determined Iteration) and may attack.",
+    "rule": "707.2, 702.10b, 111.3"
+   },
+   {
+    "what": "Thopter B goes to the hand and ceases to exist: no card stays in your hand from it, and it neither deals nor receives damage. Lab Dragon is unhurt.",
+    "rule": "111.7, 704.5d, 509.3c, 506.4"
+   },
+   {
+    "what": "Opp takes 2+1 = 3: 37.",
+    "rule": "510.1a"
+   },
+   {
+    "what": "Grazilaxx's second ability triggers once for both creatures: exactly one card drawn.",
+    "rule": "603.2c"
+   },
+   {
+    "what": "At the end step nothing else is sacrificed: Thopter A, not created by populate, stays.",
+    "rule": "603.7c"
+   }
+  ]
+ },
+ {
+  "id": "R3-094",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Enduring Courage, five Swamps and two Mountains untapped, no commander in play; hand: Overlord of the Balemurk; empty graveyard; library from the top: Loyal Apprentice, then Forests. Opp: two untapped Mountains; hand: Abrade. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Overlord of the Balemurk for its mana cost with the five Swamps. As it enters, put its own enters trigger on the stack first and Enduring Courage's trigger above it.",
+   "With both on the stack Opp casts Abrade (3 damage mode) on Enduring Courage. Let everything resolve; when Overlord's trigger mills Loyal Apprentice, return it to your hand.",
+   "Cast Loyal Apprentice with the two Mountains.",
+   "Attack Opp with Overlord and Loyal Apprentice; Overlord's attack trigger mills four Forests and returns nothing. No blocks."
+  ],
+  "expect": [
+   {
+    "what": "Cast for its mana cost Overlord is a creature as it enters, so Enduring Courage triggers.",
+    "rule": "702.176a, 603.6a"
+   },
+   {
+    "what": "Enduring Courage dies to 3 damage and returns under your control before the other two triggers resolve, as an enchantment that isn't a creature (no power, no toughness, no Dog or Glimmer).",
+    "rule": "704.5g, 603.6c, 208.3"
+   },
+   {
+    "what": "The Courage trigger already on the stack still resolves: Overlord is 7/5 with haste until end of turn. The returned Courage doesn't give it a second bonus.",
+    "rule": "113.7a, 603.6a, 613.4c"
+   },
+   {
+    "what": "Overlord mills four and may return Loyal Apprentice, a creature card that is no Avatar, to your hand.",
+    "rule": "701.17a, 608.2c"
+   },
+   {
+    "what": "The returned Courage, now only an enchantment, triggers for Loyal Apprentice: 4/1 until end of turn.",
+    "rule": "603.6a, 613.4c"
+   },
+   {
+    "what": "Both attack and Opp takes 7+4 = 11: 29.",
+    "rule": "702.10b, 510.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-095",
+  "status": "ok",
+  "setup": "4 seats. You: Hallowed Haunting, Bow of Nylea, Arasta of the Endless Web, Branching Evolution, Determined Iteration (five enchantments), six untapped Islands; hand: Estrid's Invocation, Mirrormade. No other creatures of yours. Opp, Cara, Dani: nothing. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Estrid's Invocation with three Islands. Let the trigger resolve, then the spell: enter as a copy of Hallowed Haunting.",
+   "Cast Mirrormade with the other three Islands. Let both triggers resolve, then the spell: choose not to copy anything."
+  ],
+  "expect": [
+   {
+    "what": "Casting the Invocation triggers the one Hallowed Haunting: a Spirit Cleric appears before the Invocation enters, and it is 1/1.",
+    "rule": "601.2i, 603.3, 604.3a"
+   },
+   {
+    "what": "The Invocation enters as Hallowed Haunting and also has the upkeep ability to exile and return itself. Both can stay: Hallowed Haunting isn't legendary.",
+    "rule": "707.5, 707.9a, 704.5j"
+   },
+   {
+    "what": "Casting Mirrormade triggers both, the original and the copy: two more Spirits, three in all.",
+    "rule": "603.2, 707.2a"
+   },
+   {
+    "what": "Each of the three Spirits is 3/3 (they count Spirits you control continuously). Arasta, a Spider, isn't counted.",
+    "rule": "604.3a, 613.4a, 111.3"
+   },
+   {
+    "what": "With six enchantments (before Mirrormade enters) nothing has flying or vigilance from it. The tokens are no enchantments and don't count.",
+    "rule": "604.3a, 111.3, 613.1f"
+   },
+   {
+    "what": "Mirrormade not copying is the seventh enchantment: now Arasta and the three Spirits have flying and vigilance.",
+    "rule": "613.1f, 707.5"
+   }
+  ]
+ },
+ {
+  "id": "R3-096",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Vilis, Broker of Blood, Strionic Resonator, three untapped Swamps, empty hand; library: Forests. Opp: Lab Elf. Your turn 3, main phase 1.",
+  "play": [
+   "Activate Vilis's ability: {B} and 2 life, target Opp's Lab Elf.",
+   "With Vilis's draw trigger and the activated ability on the stack, first try to copy the activated -1/-1 ability with Strionic Resonator.",
+   "Then activate Strionic Resonator with {2}, {T}, targeting the draw trigger. Let everything resolve."
+  ],
+  "expect": [
+   {
+    "what": "Paying the 2 life is losing life: You go to 38 and one Vilis trigger goes on the stack above the -1/-1 ability.",
+    "rule": "119.4, 603.2, 603.3"
+   },
+   {
+    "what": "The -1/-1 ability can't be chosen for the Resonator: it is activated, not triggered.",
+    "rule": "115.1c, 602.2b"
+   },
+   {
+    "what": "The copy is a second draw ability with the same number: it draws two cards, and so does the original. Four cards in hand.",
+    "rule": "707.10, 707.10b, 608.2h"
+   },
+   {
+    "what": "No life is lost for the copy: You stay at 38 and nothing else triggers.",
+    "rule": "707.10"
+   },
+   {
+    "what": "The four cards are drawn before Lab Elf gets -1/-1; then it is 0/0 and goes to the graveyard.",
+    "rule": "608.2c, 704.5f"
+   }
+  ]
+ },
+ {
+  "id": "R3-097",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Extinguisher Battleship with 5 charge counters (a 10/10 flying trample artifact creature), Lab Dragon, three untapped Mountains; hand: Cursed Mirror. Opp: Lab Bear, Lab Relic. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Cursed Mirror with three Mountains. As it enters, choose to copy Extinguisher Battleship.",
+   "The copy's enters trigger targets Lab Relic. Let it resolve.",
+   "Activate the station ability of the copy, tapping Lab Dragon (power 5).",
+   "Attack Opp with both Battleships. No blocks (no blockers).",
+   "Finish the turn, cleanup included."
+  ],
+  "expect": [
+   {
+    "what": "Mirror can copy the Battleship because it is a creature now; the copy gets no charge counters, so it enters as a noncreature artifact with no power and toughness.",
+    "rule": "707.2, 707.5, 722.2b, 208.3"
+   },
+   {
+    "what": "The copy's enters ability triggers: Lab Relic is destroyed, then 4 damage to each creature: Opp's Lab Bear dies, Lab Dragon (5/5) and the original Battleship (10/10) survive with 4 damage, the noncreature copy gets none.",
+    "rule": "707.5, 603.6a, 608.2c, 704.5g"
+   },
+   {
+    "what": "The damaged but untapped Lab Dragon can be tapped for station: the copy gets 5 charge counters and becomes a 10/10 artifact creature with flying and trample.",
+    "rule": "702.184a, 722.2b"
+   },
+   {
+    "what": "The copy has haste from Cursed Mirror and attacks this very turn; the original attacks too: Opp goes to 20.",
+    "rule": "707.9a, 702.10b, 510.1a"
+   },
+   {
+    "what": "After cleanup it is Cursed Mirror again: an artifact that isn't a creature, with its five charge counters still on it and its mana ability back. The original Battleship is still a 10/10 creature.",
+    "rule": "514.2, 613.1a, 122.1"
+   }
+  ]
+ },
+ {
+  "id": "R3-098",
+  "status": "ok",
+  "setup": "3 seats, 40 life each. You: Midnight Crusader Shuttle, Cybership, three Lab Bears, all untapped. Opp: Lab Dragon; library from the top: Forest, Lab Elf, then Forests. Cara: Lab Elf. Your turn 3, main phase 1.",
+  "play": [
+   "Crew Cybership with two Lab Bears; crew the Shuttle with the third.",
+   "Attack Opp with both Vehicles. The Shuttle's trigger resolves: Opp chooses that You gain control of a creature; You take Lab Dragon.",
+   "No blocks. Damage is dealt; Cybership's trigger resolves.",
+   "In main phase 2 crew the Shuttle by tapping one of the new face-down creatures.",
+   "Finish the turn, cleanup included."
+  ],
+  "expect": [
+   {
+    "what": "Opp, the player the Shuttle attacks, faces the choice, not You and not Cara; Opp may choose either option.",
+    "rule": "701.55a, 508.5a"
+   },
+   {
+    "what": "Lab Dragon comes under your control tapped and attacking Opp, although it was never declared as an attacker, and it can't block Cybership.",
+    "rule": "508.4, 508.4c, 613.1b"
+   },
+   {
+    "what": "Opp takes 3+8+5 = 16 at once: 24. Cara stays at 40.",
+    "rule": "510.1a"
+   },
+   {
+    "what": "Forest and Lab Elf from Opp's library enter face down under your control: each a nameless colorless 2/2 Cyberman artifact creature; the Forest is not a land while face down. Only You may look at those face-down cards; Opp, their owner, may not.",
+    "rule": "708.2, 708.2a, 708.3, 708.5"
+   },
+   {
+    "what": "A face-down creature that has just arrived can crew the Shuttle (power 2, no {T} symbol in the cost).",
+    "rule": "702.122a, 302.6"
+   },
+   {
+    "what": "At cleanup Lab Dragon returns to Opp's control (still tapped); the two Cybermen stay with You.",
+    "rule": "514.2, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R3-099",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Kodama of the West Tree, Nissa, Who Shakes the World (loyalty 5), two Forests (A and B) and two Mountains untapped; hand: Toph, Greatest Earthbender; library: Forests. Opp: Lab Bear. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Toph tapping Forest A and both Mountains. Her enters trigger targets the untapped Forest B.",
+   "Nissa's +1 targeting Forest A.",
+   "Attack Opp with Forest A and Forest B. Opp blocks Forest B with Lab Bear.",
+   "First-strike damage: Forest B assigns 2 to Lab Bear and 2 to Opp. For each Kodama trigger search for a Forest.",
+   "Regular damage: Forest B assigns 4 to Opp. Again search for a Forest for each trigger."
+  ],
+  "expect": [
+   {
+    "what": "Forest A gives {G}{G} with Nissa, the extra {G} at once and without the stack, so three lands pay all of Toph's four mana.",
+    "rule": "605.1b, 605.4a, 106.12a"
+   },
+   {
+    "what": "X is 4: Forest B becomes a 0/0 land creature with haste and four +1/+1 counters, 4/4.",
+    "rule": "701.66a, 601.2h, 613.4b, 613.4c"
+   },
+   {
+    "what": "Nissa (loyalty 6) untaps Forest A, which is a 3/3 Elemental land creature with vigilance and haste and still taps for {G}.",
+    "rule": "205.1b, 305.6, 613.4b, 613.4c"
+   },
+   {
+    "what": "Both lands have double strike (Toph) and trample (Kodama, as they carry counters). Vigilance: Forest A stays untapped attacking, Forest B taps.",
+    "rule": "700.9, 613.1f, 702.4b"
+   },
+   {
+    "what": "First step: 3 + 2 = 5 to Opp (35), Lab Bear dies. Second step: 3 + 4 = 7, since the blocked Forest B has trample and no blocker left: Opp ends at 28.",
+    "rule": "510.4, 702.19b, 702.19d"
+   },
+   {
+    "what": "Kodama triggers for each land in each damage step: four times, four Forests enter tapped. You end with eight lands.",
+    "rule": "603.2c, 510.4"
+   }
+  ]
+ },
+ {
+  "id": "R3-100",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. Opp is the active player, turn 4, main phase 1. You: Kambal, Profiteering Mayor, Skullclamp, one Swamp; library: Forests. Opp: one Mountain, one Forest, two Plains untapped; hand: Kitt Kanto, Mayhem Diva.",
+  "play": [
+   "Opp casts Kitt Kanto; its enters trigger creates a Citizen token. Let Kambal's triggers resolve.",
+   "Opp goes through the turn without attacking; Kitt Kanto's combat trigger: Opp taps nothing.",
+   "Your turn 5: untap, draw. In main phase 1 pay {1} to equip Skullclamp to your Citizen token."
+  ],
+  "expect": [
+   {
+    "what": "Kambal triggers once for Opp's token, and You create one tapped 1/1 green and white Citizen creature token.",
+    "rule": "603.2c, 111.3, 707.2"
+   },
+   {
+    "what": "Your token entering triggers Kambal's other ability: Opp 39, You 41. Opp's Citizen entering by itself doesn't cause that life change.",
+    "rule": "603.2, 603.2c"
+   },
+   {
+    "what": "Your token isn't an opponent's token, so Kambal doesn't copy it again: one Citizen on each side.",
+    "rule": "603.2"
+   },
+   {
+    "what": "Skullclamp makes your Citizen 2/0 and it is put into the graveyard by state-based actions.",
+    "rule": "613.4c, 704.5f"
+   },
+   {
+    "what": "Skullclamp's trigger draws You two cards, although the equipped creature was a token. Skullclamp remains unattached.",
+    "rule": "603.10a, 111.7, 301.5c"
+   }
+  ]
+ },
+ {
+  "id": "R3-101",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Plagon, Lord of the Beach, Wall of Omens on the battlefield, one Forest, one Plains and three Islands untapped, Arcades, the Strategist in the command zone (your commander); hand: Flawless Maneuver. Opp: Lab Dragon. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Arcades from the command zone with Forest, Plains and two Islands.",
+   "Activate Plagon's ability with the last Island ({W/U}), targeting Plagon.",
+   "Attack Opp with Plagon and Wall of Omens. Opp blocks Plagon with Lab Dragon.",
+   "After blocks cast Flawless Maneuver without paying its mana cost. Damage is dealt."
+  ],
+  "expect": [
+   {
+    "what": "Arcades enters without drawing a card: it has no defender itself, and Wall of Omens was there already.",
+    "rule": "603.6a"
+   },
+   {
+    "what": "Wall of Omens (0/4, defender) can attack because of Arcades.",
+    "rule": "508.1d, 613.1f"
+   },
+   {
+    "what": "Flawless Maneuver may be cast with every land tapped because You control your commander Arcades; no mana is paid.",
+    "rule": "118.9, 601.2f"
+   },
+   {
+    "what": "Wall of Omens, unblocked, deals 4 by its toughness: Opp 36. Its power remains 0.",
+    "rule": "510.1a, 613.1g"
+   },
+   {
+    "what": "Plagon deals 3 to Lab Dragon by its own ability (it has no defender, so Arcades doesn't cover it); its power stays 0. Lab Dragon survives with 3 damage.",
+    "rule": "510.1a, 510.1c, 611.2a"
+   },
+   {
+    "what": "Plagon, 0/3 with 5 damage marked, isn't destroyed: it is indestructible until end of turn.",
+    "rule": "702.12b, 704.5g"
+   }
+  ]
+ },
+ {
+  "id": "R3-102",
+  "status": "ok",
+  "setup": "4 seats. You: Bristly Bill, Spine Sower (not summoning sick), five untapped Forests; hand: Ashaya, Soul of the Wild, Snakeskin Veil. Opp: Lab Bear. Cara and Dani: nothing. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Ashaya with the five Forests. Bristly Bill's landfall trigger targets Ashaya; let it resolve.",
+   "Try to tap Ashaya for {G}.",
+   "Tap Bristly Bill for {G} and cast Snakeskin Veil on Ashaya with it. Let it resolve."
+  ],
+  "expect": [
+   {
+    "what": "Ashaya is a Forest land from the moment it is on the battlefield, so its entering triggers landfall. It wasn't played as a land: the land play of the turn is still available.",
+    "rule": "603.6a, 603.6b, 613.1d, 305.4"
+   },
+   {
+    "what": "Lands you control are seven: five Forests, Bristly Bill and Ashaya itself. Ashaya is 7/7, and 8/8 with Bill's counter.",
+    "rule": "613.1d, 613.4a, 613.4c, 604.3a"
+   },
+   {
+    "what": "Ashaya can't be tapped for mana this turn: it is still a creature that arrived this turn. Refused.",
+    "rule": "302.6"
+   },
+   {
+    "what": "Bristly Bill is a Legendary Creature Land, Plant Druid Forest, and taps for {G} without the stack.",
+    "rule": "305.6, 205.1b, 605.3b"
+   },
+   {
+    "what": "After Snakeskin Veil Ashaya has two counters and hexproof: 9/9. Tapping Bill doesn't change the count.",
+    "rule": "613.4a, 613.4c, 702.11b"
+   },
+   {
+    "what": "Opp's Lab Bear doesn't become a land.",
+    "rule": "613.1d"
+   }
+  ]
+ },
+ {
+  "id": "R3-103",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: one Mountain, one Forest, two Plains untapped, no creatures; hand: Kitt Kanto, Mayhem Diva. Opp: Lab Bear, no lands. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Kitt Kanto; its enters trigger creates a Citizen.",
+   "In your own combat, when Kitt Kanto's trigger resolves, tap nothing. Don't attack; end the turn.",
+   "Opp's turn 4: at the beginning of combat Kitt Kanto's trigger resolves: You tap Kitt Kanto and the Citizen, and target Lab Bear.",
+   "Opp first tries to declare no attack, then attacks You with Lab Bear. You have no untapped blocker. Finish the turn."
+  ],
+  "expect": [
+   {
+    "what": "Kitt Kanto triggers at the beginning of combat in both players' turns, and each time You decide whether to tap two creatures.",
+    "rule": "603.2b, 608.2c"
+   },
+   {
+    "what": "Declining on your turn means no target is asked and nothing gets +2/+2 or is goaded.",
+    "rule": "603.12"
+   },
+   {
+    "what": "On Opp's turn the target is chosen only after the two creatures are tapped, by You, and only among creatures Opp (the active player) controls.",
+    "rule": "603.12, 115.1"
+   },
+   {
+    "what": "Lab Bear is 4/4 with trample until end of turn and is goaded by You.",
+    "rule": "613.1f, 613.4c, 701.15a"
+   },
+   {
+    "what": "Opp can't keep it home: it attacks if able, and as there is no other opponent it may attack You. You go to 36.",
+    "rule": "701.15b, 508.1d, 510.1a"
+   },
+   {
+    "what": "After the turn Lab Bear is 2/2 without trample but remains goaded until your next turn begins.",
+    "rule": "514.2, 701.15a"
+   }
+  ]
+ },
+ {
+  "id": "R3-104",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Tyvar the Bellicose (not your commander), Morcant's Loyalist, Priest of Titania, all not summoning sick, no lands, empty graveyard; hand: Branching Evolution. Opp: Danny Pink, Lab Dragon, no Elves. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Branching Evolution, tapping Priest of Titania for its mana ({2}{G}). Let the stack resolve.",
+   "Attack Opp with Tyvar and Morcant's Loyalist. Opp blocks Tyvar with Danny Pink and the Loyalist with Lab Dragon.",
+   "Damage is dealt. The Loyalist's dies trigger targets Tyvar the Bellicose in your graveyard."
+  ],
+  "expect": [
+   {
+    "what": "Priest of Titania makes three {G} (Tyvar, Loyalist, Priest) and pays for Branching Evolution; the ability Tyvar gives it triggers and goes above the spell.",
+    "rule": "605.3b, 603.3, 601.2g"
+   },
+   {
+    "what": "It resolves first, so exactly three +1/+1 counters are put on the Priest, not six: with the Loyalist it is 5/5.",
+    "rule": "608.2c, 614.1a, 613.4c"
+   },
+   {
+    "what": "Tyvar triggers once for the two attacking Elves and both have deathtouch; Lab Dragon and Danny Pink are destroyed.",
+    "rule": "603.2c, 702.2b, 704.5h"
+   },
+   {
+    "what": "Loyalist, 3/2, dies in the first check. Tyvar was 6/5 with 4 damage; without the Loyalist it is 5/4 with 4 damage and is destroyed in the next check.",
+    "rule": "704.3, 704.5g, 613.4c"
+   },
+   {
+    "what": "The Loyalist's trigger is put on the stack only after both checks, so Tyvar is in the graveyard and can be the target. Tyvar returns to your hand; the Loyalist itself can't be chosen.",
+    "rule": "704.3, 603.3, 603.10a"
+   },
+   {
+    "what": "The Priest ends 4/4: its three counters stay, the Loyalist's bonus is gone. No damage reaches Opp: 40.",
+    "rule": "613.4c, 510.1c"
+   }
+  ]
+ },
+ {
+  "id": "R3-105",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Beorn the Fierce, Lab Bear, Lab Elf, three untapped Forests; hand: Tyvar's Stand; library: Forests. Opp: Lab Dragon, two untapped Mountains; hand: Abrade. Your turn 3, main phase 1.",
+  "play": [
+   "Go to combat. Beorn's trigger targets Lab Elf.",
+   "With the trigger on the stack Opp casts Abrade (3 damage mode) on Lab Elf. In response You cast Tyvar's Stand with X=2 on Lab Elf. Let everything resolve.",
+   "Attack Opp with Lab Elf alone. Opp blocks with Lab Dragon. Damage is dealt.",
+   "Finish the turn, cleanup included."
+  ],
+  "expect": [
+   {
+    "what": "Tyvar's Stand resolves first: Lab Elf is 3/3 with hexproof and indestructible.",
+    "rule": "613.4c, 702.11b, 702.12b"
+   },
+   {
+    "what": "Abrade finds its only target illegal and does nothing: no damage is marked on Lab Elf.",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "Beorn's trigger is yours and still resolves: Lab Elf gets a trample counter and is an Elf Druid Bear, 5/5 (1 base, 2 from Tyvar's Stand, 2 from Beorn).",
+    "rule": "702.11b, 205.1b, 613.1d, 613.4c"
+   },
+   {
+    "what": "You control three Bears then (Beorn, Lab Bear, Lab Elf) and draw two cards.",
+    "rule": "608.2c, 608.2h"
+   },
+   {
+    "what": "Lab Elf and Lab Dragon deal 5 to each other: the Dragon dies, the Elf with 5 damage on toughness 5 survives. No damage is left for Opp: 40.",
+    "rule": "702.12b, 704.5g, 702.19b"
+   },
+   {
+    "what": "At cleanup damage and Tyvar's Stand end together, so Lab Elf survives as a 3/3 Bear with trample.",
+    "rule": "514.2, 611.2a"
+   }
+  ]
+ },
+ {
+  "id": "R3-106",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Bow of Nylea, Lab Bear, three untapped Forests; hand: Snakeskin Veil. Opp: Arcades, the Strategist (not a commander), two untapped Mountains; hand: Abrade. Your turn 3, main phase 1.",
+  "play": [
+   "Attack Opp with Lab Bear. Opp blocks with Arcades.",
+   "After blocks Opp casts Abrade (3 damage mode) on Lab Bear. In response You cast Snakeskin Veil on Lab Bear with one Forest. Let both resolve.",
+   "Still before damage activate Bow of Nylea with {1}{G}, {T}, the counter mode, targeting Lab Bear. Let it resolve.",
+   "Damage is dealt. Finish the turn."
+  ],
+  "expect": [
+   {
+    "what": "Snakeskin Veil gives Lab Bear a +1/+1 counter (3/3) and hexproof; Abrade then has no legal target and does nothing.",
+    "rule": "608.2b, 702.11b"
+   },
+   {
+    "what": "Hexproof doesn't stop your own Bow: Lab Bear gets a second counter and is 4/4.",
+    "rule": "702.11b, 613.4c"
+   },
+   {
+    "what": "Tapping the Bow doesn't switch off its other ability: the attacking Lab Bear still has deathtouch.",
+    "rule": "604.2, 613.1f"
+   },
+   {
+    "what": "Lab Bear deals 4 to Arcades (toughness 5), which dies to deathtouch. Arcades, without defender, deals its power, 3; Lab Bear survives.",
+    "rule": "702.2b, 704.5h, 510.1a, 510.1c"
+   },
+   {
+    "what": "Afterwards Lab Bear is 4/4 with two counters, without hexproof, and without deathtouch once it isn't attacking. Opp stays at 40.",
+    "rule": "514.2, 506.4, 613.4c"
+   }
+  ]
+ },
+ {
+  "id": "R3-107",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Danny Pink, Displacer Kitten, Arasta of the Endless Web, Bow of Nylea, Lab Bear, three untapped Forests; hand: Snakeskin Veil; library: Forests. Opp: two untapped Mountains, no creatures; hand: Abrade. Your turn 3, main phase 1.",
+  "play": [
+   "Attack Opp with Danny Pink and Lab Bear. Mentor targets Lab Bear; let it and the draw trigger resolve.",
+   "Opp casts Abrade (3 damage mode) on Lab Bear. Let Arasta's trigger resolve.",
+   "With Abrade still on the stack You cast Snakeskin Veil on Arasta with one Forest. Displacer Kitten's trigger targets Lab Bear. Let everything resolve.",
+   "Still in the declare attackers step activate Bow of Nylea with two Forests, the counter mode, targeting the returned Lab Bear. Let everything resolve.",
+   "Damage is dealt, no blocks."
+  ],
+  "expect": [
+   {
+    "what": "Mentor (power 4 against 2) puts a counter on Lab Bear (3/3); the ability Danny Pink gives it draws You one card.",
+    "rule": "702.134a, 603.2"
+   },
+   {
+    "what": "Opp's Abrade gives You a 1/2 green Spider with reach; your own Snakeskin Veil doesn't trigger Arasta.",
+    "rule": "603.2, 111.3"
+   },
+   {
+    "what": "Kitten's trigger resolves before the Veil: Lab Bear returns as a new object, 2/2, no counter, untapped and not attacking. Abrade has no legal target and does nothing.",
+    "rule": "400.7, 506.4, 608.2b"
+   },
+   {
+    "what": "Snakeskin Veil puts Arasta's first counter this turn on it (4/6 with hexproof): second card.",
+    "rule": "603.2, 613.4c"
+   },
+   {
+    "what": "The Bow's counter on the returned Lab Bear (3/3) is that new object's first this turn: third card. Three cards drawn in all.",
+    "rule": "400.7, 603.2"
+   },
+   {
+    "what": "Only Danny Pink deals combat damage: Opp 36.",
+    "rule": "506.4, 510.1a"
+   }
+  ]
+ },
+ {
+  "id": "R3-108",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Heliod, the Radiant Dawn (front face up), eight untapped Islands, empty graveyard; hand: Mirrormade. Opp: Lab Relic; library: Forests. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Mirrormade with three Islands; as it enters copy Heliod, the Radiant Dawn. Legend rule: keep the original Heliod.",
+   "The copy's enters trigger targets Mirrormade in your graveyard. Let it resolve.",
+   "Activate the original Heliod's transform ability with three Islands and 2 life for the {U/P}. End the turn, two Islands untapped.",
+   "Opp's turn 4, upkeep: try to cast Mirrormade with the two Islands.",
+   "Opp's draw step, after Opp drew the card for the turn: cast Mirrormade with the two Islands; as it enters copy Lab Relic."
+  ],
+  "expect": [
+   {
+    "what": "Mirrormade enters as a second Heliod, the Radiant Dawn; You choose which one stays, the other goes to the graveyard.",
+    "rule": "707.5, 707.8, 704.5j"
+   },
+   {
+    "what": "The copy's enters ability triggered although the copy is gone at once. The target is chosen after the legend rule, so the Mirrormade card, an enchantment card that is no God in the graveyard, is a legal target and returns to your hand.",
+    "rule": "704.3, 603.3, 603.6a, 712.6a"
+   },
+   {
+    "what": "Transforming costs {3} and 2 life: You 38. Heliod is now Heliod, the Warped Eclipse, 4/6, the same permanent.",
+    "rule": "701.27a, 701.27c, 601.2f"
+   },
+   {
+    "what": "In Opp's upkeep Mirrormade could be cast at instant speed, but no opponent has drawn a card this turn: it costs {1}{U}{U} and two Islands don't pay it. Refused.",
+    "rule": "702.8a, 601.2f, 601.2h"
+   },
+   {
+    "what": "After Opp's draw it costs {U}{U}: only the generic part is reduced. It is cast in Opp's turn and enters as a copy of Lab Relic, an artifact named Lab Relic that isn't an enchantment, under your control.",
+    "rule": "118.7a, 601.2f, 707.2, 707.5"
+   }
+  ]
+ },
+ {
+  "id": "R3-109",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: six untapped Mountains; hand: Jeering Instigator. Opp: Lab Dragon (tapped), two untapped Mountains; hand: Abrade. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Jeering Instigator face down for {3}. It resolves.",
+   "Turn it face up for {2}{R}. Its trigger targets Lab Dragon.",
+   "In response Opp casts Abrade (3 damage mode) on Jeering Instigator. Let everything resolve.",
+   "Attack Opp with Lab Dragon. No blocks. Finish the turn, cleanup included."
+  ],
+  "expect": [
+   {
+    "what": "It is cast as a face-down spell for {3} and is a colorless 2/2 creature without name, types or abilities; Opp isn't told which card it is.",
+    "rule": "702.37a, 702.37c, 708.2, 708.4"
+   },
+   {
+    "what": "Turning it face up in the same turn is allowed, uses no stack and gives Opp no chance to respond; it becomes a 2/1 red Goblin Rogue, the same permanent.",
+    "rule": "702.37e, 708.8"
+   },
+   {
+    "what": "The turned-face-up trigger does use the stack. Opp's Abrade kills Jeering Instigator, and the trigger still resolves.",
+    "rule": "603.3, 113.7a, 704.5g"
+   },
+   {
+    "what": "You gain control of Lab Dragon; it untaps and has haste until end of turn, though Jeering Instigator is in the graveyard.",
+    "rule": "611.2a, 613.1b, 613.1f, 702.10b"
+   },
+   {
+    "what": "Lab Dragon attacks: Opp 35.",
+    "rule": "510.1a"
+   },
+   {
+    "what": "At cleanup Lab Dragon goes back to Opp's control, tapped from attacking.",
+    "rule": "514.2"
+   }
+  ]
+ },
+ {
+  "id": "R3-110",
+  "status": "ok",
+  "setup": "2 seats, 40 life each. You: Loyal Apprentice on the battlefield, four Swamps and six Mountains untapped, Ingris Stingerquill in the command zone (your commander); hand: My Precious // Allure of Power; library: Forests. Opp: two untapped Mountains, no creatures; hand: Abrade. Your turn 3, main phase 1.",
+  "play": [
+   "Cast Ingris Stingerquill from the command zone with one Swamp and two Mountains.",
+   "Go to combat. Loyal Apprentice's trigger goes on the stack. In response cast Allure of Power with one Swamp and one Mountain, sacrificing Ingris; put Ingris into the command zone. Let everything resolve.",
+   "Attack Opp with Loyal Apprentice. No blocks.",
+   "Main phase 2: cast My Precious from exile with three lands, then equip it to Loyal Apprentice with {2} and 2 life.",
+   "With the equip resolved Opp tries to cast Abrade (3 damage mode) on Loyal Apprentice."
+  ],
+  "expect": [
+   {
+    "what": "Loyal Apprentice triggers at the beginning of combat because You control your commander then.",
+    "rule": "603.4, 603.2b"
+   },
+   {
+    "what": "Allure of Power can be cast from hand as an instant, with the sacrifice of a creature as part of the cost; Ingris's owner is offered the command zone. You draw two cards.",
+    "rule": "716.3a, 716.3b, 601.2h, 903.9a"
+   },
+   {
+    "what": "The Apprentice's trigger checks again on resolution: your commander is gone, so no Thopter is created.",
+    "rule": "603.4"
+   },
+   {
+    "what": "The attack deals 2: Opp 38. Ingris isn't there to add 1.",
+    "rule": "510.1a, 603.2"
+   },
+   {
+    "what": "The card went to exile, not to the graveyard, and My Precious can be cast from there for {3} in main phase 2.",
+    "rule": "716.3d"
+   },
+   {
+    "what": "Equipping costs {2} and 2 life: You 38. Loyal Apprentice has hexproof and can't be blocked, and Opp's Abrade can't target it: refused.",
+    "rule": "702.6a, 119.4, 702.11b, 601.2c"
+   }
+  ]
+ }
+]

@@ -288,10 +288,10 @@
   "status": "ok",
   "setup": "2 seats, your main phase 1, 40 life each. Command zone: Kambal, Profiteering Mayor (your commander, not cast yet). You: 5 Plains, 5 Swamps; hand: Angelic Ascension. Opp: Lab Dragon, 2 untapped Plains; hand: Angelic Ascension.",
   "play": [
-   "Cast Kambal from the command zone (3 mana). It resolves.",
+   "Cast Kambal from the command zone with 1 Plains and 2 Swamps. It resolves.",
    "Opp casts Angelic Ascension on Kambal; it resolves. You put Kambal into the command zone.",
-   "Cast Kambal again (5 mana). It resolves.",
-   "Tap a Plains and another land: cast your Angelic Ascension on Opp's Lab Dragon. It resolves; let every trigger resolve."
+   "Cast Kambal again with 2 Plains and 3 Swamps. It resolves.",
+   "Tap the last 2 Plains: cast your Angelic Ascension on Opp's Lab Dragon. It resolves; let every trigger resolve."
   ],
   "expect": [
    {
