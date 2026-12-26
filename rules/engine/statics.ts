@@ -5,10 +5,12 @@
  * restrictions and replacement effects all read from here.
  */
 import type { SeatId } from '@/game/types';
-import type { Ability, CardBehaviour, ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
-import { charsFor, printedKeywords, type CharsOf } from './characteristics';
+import type { Ability, CardBehaviour, Condition, ObjectSpec, ReplacementEffect, StaticEffect } from '../behaviour/types';
+import { abilitiesNow } from './abilitiesNow';
+import { changelingAbout, charsFor, printedKeywords, type CharsOf } from './characteristics';
 import type { RulesOverlay } from '../state/overlay';
 import { evalCondition } from './conditions';
+import { doorLocked } from './halves';
 import { publicName } from '@/game/faceDown';
 import { defIdOf, fitsObject, objInfo, offTheBattlefield, rememberedTable, rememberTable, type ObjInfo, type Perspective } from './objects';
 import type { BehaviourOf, EngineView } from './run';
@@ -36,6 +38,8 @@ export interface ActiveStatic {
    * if it was given before that (613.7).
    */
   grantedBy?: { iid: string; at: number };
+  /** A static ability an effect gave its permanent ("gains '…'", "becomes … with '…'"), with that effect's timestamp: the permanent losing its abilities later takes it too (613.7). */
+  givenAt?: number;
   /** Given by the copy effect that made its source a copy (707.9a). */
   copyException?: true;
 }
@@ -72,10 +76,15 @@ const certainStatics = oncePerMoment((view, behaviourOf) => {
   // The answer is kept: its conditions ("of the chosen type", "enchanted") read this table, not the one picked up last.
   const last = rememberedTable();
   rememberTable(view.table);
-  try { return listStatics(view, behaviourOf, false); } finally { if (last) rememberTable(last); }
+  const asked: Condition[] = [];
+  try { return Object.assign(listStatics(view, behaviourOf, false, undefined, false, asked), { asked }); } finally { if (last) rememberTable(last); }
 });
 
-function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain: boolean): ActiveStatic[] {
+/**
+ * `infoOf`: what the cards are, for the "as long as …" conditions and for who is given an ability; absent: as the table
+ * alone says (the layers have to begin somewhere). `keywords`: it says all their keywords too. `asked`: the conditions met.
+ */
+function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertain: boolean, infoOf?: InfoOf, keywords = false, asked?: Condition[]): ActiveStatic[] {
   const out: ActiveStatic[] = [];
   const { table, overlay } = view;
   for (const p of table.players) {
@@ -88,14 +97,11 @@ function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertai
         if (!b || c.faceDown) continue;
         for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
           if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== zone) continue;
-          // 716.2a: a Class's ability works from its level up. A Siege's: only for the side chosen as it entered.
-          if (a.level !== undefined && a.level > levelOf(c)) continue;
-          if (!choiceAllows(a, c)) continue;
-          // 709.5: a Room's locked door has no rules text.
-          if (a.door !== undefined && zone === 'battlefield' && c.chosen?.[`door${a.door}`] !== '1') continue;
+          if (!switchedOn(a, c, zone === 'battlefield')) continue;
           let certain = true;
           if (a.condition !== undefined) {
-            const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, get memory() { return overlay.memory; } });
+            asked?.push(a.condition);
+            const ok = evalCondition(a.condition, { table, overlay, controller: zone === 'battlefield' ? c.controller : c.owner, sourceIid: iid, get memory() { return overlay.memory; }, ...(infoOf ? { infoOf } : {}) });
             if (ok === false) continue;
             if (ok === null) { if (!includeUncertain) continue; certain = false; }
           }
@@ -110,43 +116,13 @@ function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertai
     if (!c || c.faceDown || !ex.abilities?.length || !table.players.some((p) => !p.lost && p.zones.battlefield.includes(iid))) continue;
     for (const a of ex.abilities) {
       if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== 'battlefield') continue;
-      const ok = a.condition === undefined ? true : evalCondition(a.condition, { table, overlay, controller: c.controller, sourceIid: iid, get memory() { return overlay.memory; } });
+      const ok = holdsOn(view, a, iid, infoOf, asked);
       if (ok === false || (ok === null && !includeUncertain)) continue;
       out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: timestampOf(overlay, iid), certain: ok === true, copyException: true });
     }
   }
-  // 613.1f, 613.7a: a static ability another permanent gives ("enchanted creature has '…'") works as the
-  // receiver's own, with the later of the two timestamps. (Who receives it is judged on printed values.)
-  // "Creatures you control with flying have '…'": the keywords printed on it, on its counters, given to it by an
-  // effect or by another permanent (not worked out with charsFor, which reads this list).
-  const own = [...out];
-  const keywordsSoFar = (iid: string): string[] => {
-    const c = table.cards[iid];
-    if (!c || c.faceDown) return [];
-    const ks = new Set(printedKeywords(table, behaviourOf, iid).map((k) => k.toLowerCase()));
-    for (const [k, n] of Object.entries(c.counters)) if (n > 0) ks.add(k.toLowerCase());
-    const plain = objInfo(table, iid);
-    for (const s of own) if (s.effect.kind === 'grant_all' && s.certain && s.effect.what.noun !== 'spell' && !offTheBattlefield(s.effect.what) && plain && covers(s.effect.what, plain, s) === true) {
-      if (s.effect.removeAll) ks.clear();
-      for (const k of s.effect.remove ?? []) ks.delete(k.toLowerCase());
-      for (const k of s.effect.keywords) ks.add(k.toLowerCase());
-    }
-    for (const e of overlay.effects ?? []) if (e.kind === 'grant' && e.iid === iid) {
-      if (e.removeAll) ks.clear();
-      for (const k of e.remove ?? []) ks.delete(k.toLowerCase());
-      for (const k of e.keywords) ks.add(k.toLowerCase());
-    }
-    return [...ks];
-  };
-  for (const g of own) {
-    if (g.effect.kind !== 'grant_all' || !g.certain || !g.effect.abilities?.some((a) => a.kind === 'static')) continue;
-    for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
-      const c = table.cards[iid];
-      const o = c && objInfo(table, iid, g.effect.what.hasKeyword ? { keywords: keywordsSoFar(iid) } : {});
-      if (!o || covers(g.effect.what, o, g) !== true) continue;
-      for (const a of g.effect.abilities) if (a.kind === 'static' && a.condition === undefined && (a.zone ?? 'battlefield') === 'battlefield') out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: Math.max(g.timestamp, timestampOf(overlay, iid)), certain: true, grantedBy: { iid: g.sourceIid, at: g.timestamp } });
-    }
-  }
+  // 613.1f, 613.7a: a static ability another permanent gives ("enchanted creature has '…'") works as the receiver's own.
+  out.push(...quotedStatics(view, behaviourOf, [...out], infoOf, keywords, asked));
   // One-shot rules on a permanent ("can't block this turn"): as a static of that permanent, about itself.
   for (const e of overlay.effects ?? []) {
     if (e.kind !== 'rule' || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
@@ -159,10 +135,17 @@ function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertai
   }
   // Static abilities a permanent was given along with a new shape ("becomes an Equipment … with 'Equipped
   // creature gets +3/+3'"): its own from then on, though it lost the others (so: kept like an effect's rule).
+  // … and the ones an effect simply gave it ("gains 'This creature can't be sacrificed'", 613.1f).
   for (const e of overlay.effects ?? []) {
-    if (e.kind !== 'becomes' || !e.abilities?.length || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
+    if ((e.kind !== 'becomes' && e.kind !== 'grant') || !e.abilities?.some((a) => a.kind === 'static') || !table.players.some((p) => p.zones.battlefield.includes(e.iid))) continue;
     const c = table.cards[e.iid];
-    for (const a of e.abilities) if (a.kind === 'static' && c) out.push({ sourceIid: e.iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, sourceName: table.defs[defIdOf(c)]?.name });
+    if (!c || (e.whileCounter && !((c.counters[e.whileCounter] ?? 0) > 0))) continue;
+    for (const a of e.abilities) {
+      if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== 'battlefield') continue;
+      const ok = holdsOn(view, a, e.iid, infoOf, asked);
+      if (ok === false || (ok === null && !includeUncertain)) continue;
+      out.push({ sourceIid: e.iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: effectTimestamp(e.seq), certain: ok === true, fromEffect: true, givenAt: effectTimestamp(e.seq), sourceName: publicName(table, e.iid) });
+    }
   }
   // 701.60c: a suspected permanent has "This creature can't block" (and menace: layer 6) while it is suspected.
   for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
@@ -175,6 +158,97 @@ function listStatics(view: EngineView, behaviourOf: BehaviourOf, includeUncertai
     out.push({ sourceIid: '', controller: e.seat, attachedTo: null, effect: e.rule, timestamp: effectTimestamp(e.seq), certain: true, fromEffect: true, ...(e.source ? { sourceName: e.source } : {}) });
   }
   return out.sort((x, y) => x.timestamp - y.timestamp);
+}
+
+/** "As long as …" of a static ability this permanent was given: judged for it, as its own. null: the engine can't tell. */
+function holdsOn(view: EngineView, a: { condition?: Condition }, iid: string, infoOf?: InfoOf, asked?: Condition[]): boolean | null {
+  if (a.condition === undefined) return true;
+  asked?.push(a.condition);
+  return evalCondition(a.condition, { table: view.table, overlay: view.overlay, controller: view.table.cards[iid].controller, sourceIid: iid, get memory() { return view.overlay.memory; }, ...(infoOf ? { infoOf } : {}) });
+}
+
+/** A card as it is known so far; `everyType`: the cards off the battlefield that are every creature type. */
+type InfoOf = ((iid: string) => ObjInfo | null) & { everyType?: ReadonlySet<string> };
+
+/** The statics that give others static abilities ("creatures you control with flying have 'Spells … cost {2} more'"). */
+const quoting = (s: ActiveStatic) => s.effect.kind === 'grant_all' && s.certain && !!s.effect.abilities?.some((a) => a.kind === 'static');
+/** What layers 2 to 4 have used by the time they know the types: judged on the table alone, and kept so. */
+const EARLY = new Set<StaticEffect['kind']>(['control', 'add_types', 'animate']);
+
+/**
+ * 613.1f, 613.7a: the static abilities `own` gives other permanents, each as its receiver's own, with the later of the two
+ * timestamps. Without `keywords` (see `listStatics`) they are put together here: printed, from counters, given by an
+ * effect or by another permanent; the layers read this very list.
+ */
+function quotedStatics(view: EngineView, behaviourOf: BehaviourOf, own: ActiveStatic[], judged: InfoOf | undefined, keywords: boolean, asked?: Condition[]): ActiveStatic[] {
+  const { table, overlay } = view;
+  const infoOf = judged ?? ((iid: string) => objInfo(table, iid));
+  const givers = own.filter(quoting);
+  if (!givers.length) return [];
+  const keywordsSoFar = (iid: string): string[] => {
+    const c = table.cards[iid];
+    if (!c || c.faceDown) return [];
+    const ks = new Set(printedKeywords(table, behaviourOf, iid).map((k) => k.toLowerCase()));
+    for (const [k, n] of Object.entries(c.counters)) if (n > 0) ks.add(k.toLowerCase());
+    const plain = infoOf(iid);
+    for (const s of own) if (s.effect.kind === 'grant_all' && s.certain && s.effect.what.noun !== 'spell' && !offTheBattlefield(s.effect.what) && plain && covers(s.effect.what, plain, s) === true) {
+      if (s.effect.removeAll) ks.clear();
+      for (const k of s.effect.remove ?? []) ks.delete(k.toLowerCase());
+      for (const k of s.effect.keywords) ks.add(k.toLowerCase());
+    }
+    for (const e of overlay.effects ?? []) if (e.kind === 'grant' && e.iid === iid) {
+      if (e.removeAll) ks.clear();
+      for (const k of e.remove ?? []) ks.delete(k.toLowerCase());
+      for (const k of e.keywords) ks.add(k.toLowerCase());
+    }
+    return [...ks];
+  };
+  const out: ActiveStatic[] = [];
+  for (const g of givers) {
+    if (g.effect.kind !== 'grant_all' || offTheBattlefield(g.effect.what) || g.effect.what.noun === 'spell') continue;
+    for (const iid of table.players.flatMap((p) => p.zones.battlefield)) {
+      const c = table.cards[iid], info = c ? infoOf(iid) : null;
+      const o = info && !keywords && g.effect.what.hasKeyword ? { ...info, keywords: keywordsSoFar(iid) } : info;
+      if (!o || covers(g.effect.what, o, g) !== true) continue;
+      for (const a of g.effect.abilities ?? []) {
+        if (a.kind !== 'static' || (a.zone ?? 'battlefield') !== 'battlefield' || holdsOn(view, a, iid, judged, asked) !== true) continue;
+        out.push({ sourceIid: iid, controller: c.controller, attachedTo: c.attachedTo, effect: a.effect, timestamp: Math.max(g.timestamp, timestampOf(overlay, iid)), certain: true, grantedBy: { iid: g.sourceIid, at: g.timestamp } });
+      }
+    }
+  }
+  return out;
+}
+
+/** Does something here make a card's types, colours or controller other than the table alone says (613.1b-e, 702.73a)? */
+function retypes({ table, overlay }: EngineView, behaviourOf: BehaviourOf): boolean {
+  return certainStatics({ table, overlay }, behaviourOf).some((s) => EARLY.has(s.effect.kind))
+    || (overlay.effects ?? []).some((e) => e.kind === 'becomes') || Object.keys(overlay.copyExceptions ?? {}).length > 0
+    || table.players.some((p) => p.zones.battlefield.some((iid) => { const c = table.cards[iid]; return !!c && (c.faceDown || !!c.counters.charge); }))
+    || changelingAbout(table.defs, behaviourOf);
+}
+/** A condition about numbers or keywords, which the last layers give. */
+const LATE_CONDITION = /"(stat|stats|hasKeyword|colors)":/;
+
+/**
+ * 611.3a: `all`, judged again now that more is known of the cards than the table alone says: whether each "as long as you
+ * control an Island" holds, and who is given an ability ("creatures you control with flying have '…'", 613.1d-f). The
+ * layers ask with the types they worked out; `liveStatics` (`finished`) with the finished characteristics. What layers
+ * 2 to 4 use stays as it was judged at first.
+ */
+export function judgedAgain(view: EngineView, behaviourOf: BehaviourOf, all: ActiveStatic[], infoOf: () => InfoOf, finished = false, includeUncertain = false): ActiveStatic[] {
+  const { asked } = certainStatics(view, behaviourOf);
+  const again = all.some(quoting) || (asked.length > 0 && (retypes(view, behaviourOf) || (finished && asked.some((c) => LATE_CONDITION.test(JSON.stringify(c))))));
+  if (!again) return all;
+  return [...all.filter((s) => EARLY.has(s.effect.kind)), ...listStatics(view, behaviourOf, includeUncertain, infoOf(), finished).filter((s) => !EARLY.has(s.effect.kind))].sort((x, y) => x.timestamp - y.timestamp);
+}
+
+/**
+ * Does this ability of a permanent (or card) work, as the permanent stands: 716.2a, a Class's from its level up; a Siege's
+ * only for the side chosen as it entered; 709.5, none behind a locked door of a Room (on the battlefield)?
+ */
+export function switchedOn(a: Ability, c: { chosen?: Record<string, string> } | undefined, onField = true): boolean {
+  const t = a as { level?: number; chosen?: string; door?: number };
+  return !(t.level !== undefined && t.level > levelOf(c)) && choiceAllows(t, c) && !(onField && doorLocked(c?.chosen, t));
 }
 
 /**
@@ -192,6 +266,7 @@ export const levelOf = (c: { chosen?: Record<string, string> } | undefined): num
  * loss). `lost(iid)`: when that permanent lost its abilities (undefined: it didn't).
  */
 export function staticStands(s: ActiveStatic, lost: (iid: string) => number | undefined): boolean {
+  if (s.givenAt !== undefined) { const at = lost(s.sourceIid); return at === undefined || s.givenAt >= at; }
   if (s.fromEffect || !s.sourceIid) return true;
   if (s.grantedBy) {
     if (lost(s.grantedBy.iid) !== undefined) return false;
@@ -220,9 +295,10 @@ const standing = (includeUncertain: boolean) => oncePerMoment((view, behaviourOf
   const all = activeStatics(view, behaviourOf, includeUncertain);
   // Nothing here takes abilities away: they all stand, and the layers needn't be worked out to say so. (Asked for
   // every pair of creatures while an attack is planned, each time on a table of its own.)
-  if (!takesAbilities(view, behaviourOf)) return all;
+  const now = judgedAgain(view, behaviourOf, all, () => charsFor(view, behaviourOf), true, includeUncertain);
+  if (!takesAbilities(view, behaviourOf)) return now;
   const lost = lostAt(charsFor(view, behaviourOf));
-  return all.filter((s) => staticStands(s, lost));
+  return now.filter((s) => staticStands(s, lost));
 }, (view) => rememberTable(view.table)); // (as working out the cards does)
 /** Could a permanent have lost its abilities (613.1f, 305.7)? The only things that make `noAbilities` in the layers. */
 function takesAbilities(view: EngineView, behaviourOf: BehaviourOf): boolean {
@@ -242,30 +318,23 @@ export function anyStatic(view: EngineView, behaviourOf: BehaviourOf, kind: Stat
   return false;
 }
 
-/** Replacement effects that count right now: none from a permanent that lost all its abilities (613.1f). */
+/** Replacement effects that count right now: of the abilities each permanent has (613.1f), and those spells and abilities made. */
 export function liveReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
-  const chars = charsFor(view, behaviourOf);
-  return activeReplacements(view, behaviourOf).filter((r) => !r.sourceIid || !chars(r.sourceIid)?.noAbilities);
+  return [...replacementsNow(view, behaviourOf)];
 }
-
-/** Replacement effects of permanents on the battlefield. */
-export function activeReplacements(view: EngineView, behaviourOf: BehaviourOf): ActiveReplacement[] {
+const replacementsNow = oncePerMoment((view, behaviourOf) => {
   const out: ActiveReplacement[] = [];
   const { table, overlay } = view;
   for (const iid of table.players.filter((p) => !p.lost).flatMap((p) => p.zones.battlefield)) {
     const c = table.cards[iid];
-    const b = behaviourOf(c.copyOf ?? c.defId);
-    if (!b || c.faceDown) continue;
-    for (const a of b.faces[c.faceIndex]?.abilities ?? []) {
-      if (a.kind === 'replacement' && !(a.level !== undefined && a.level > levelOf(c)) && choiceAllows(a, c) && !(a.door !== undefined && c.chosen?.[`door${a.door}`] !== '1')) out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
-    }
+    for (const { ability: a } of c ? abilitiesNow(view, behaviourOf, iid) : []) if (a.kind === 'replacement') out.push({ sourceIid: iid, controller: c.controller, effect: a.effect, timestamp: timestampOf(overlay, iid) });
   }
   // 614.1c: "lands you control enter tapped this turn": a replacement effect a resolved spell or ability made, with no source permanent.
   for (const e of overlay.playerEffects ?? []) if (e.entersTapped) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'enters_tapped', what: e.entersTapped }, timestamp: effectTimestamp(e.seq) });
   // 614.1a: "if a card would be put into your graveyard from anywhere this turn, exile it instead" (Forgotten Cellar).
   for (const e of overlay.playerEffects ?? []) if (e.exiledInstead) out.push({ sourceIid: '', controller: e.seat, effect: { kind: 'instead', event: { on: 'put_into_graveyard', what: e.exiledInstead, from: 'anywhere' }, effects: [{ kind: 'exile', what: { quantifier: 'that' } }] }, timestamp: effectTimestamp(e.seq) });
   return out;
-}
+}, (view) => rememberTable(view.table));
 
 /** Does a static's object filter cover `obj`? `this` means its source. */
 export function covers(spec: ObjectSpec | undefined, obj: ObjInfo, s: { sourceIid: string; controller: SeatId; attachedTo?: string | null }, amount?: Perspective['amount']): boolean | null {
@@ -306,9 +375,9 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
     // "Enchanted permanent is a land with '{T}: Add {C}'": the abilities that come with the new shape.
     if (s.effect.kind === 'animate' && s.effect.abilities?.length && kept(s.timestamp) && covers(s.effect.what, chars, s) === true) extra.push(...s.effect.abilities.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   }
-  // 707.9a: abilities a copy effect gave it ("except it has '…'") are part of what it is (layer 1); its statics are in `activeStatics`.
+  // 707.9a: abilities a copy effect gave it ("except it has '…'") are part of what it is (layer 1); its statics are in `activeStatics`, its keywords in the layers.
   const copied = view.overlay.copyExceptions?.[iid]?.abilities;
-  if (copied?.length && !chars.noAbilities && !c.faceDown) extra.push(...copied.filter((a) => a.kind === 'triggered' || a.kind === 'activated'));
+  if (copied?.length && !chars.noAbilities && !c.faceDown) extra.push(...copied.filter((a) => a.kind !== 'keyword' && a.kind !== 'static'));
   // … and the ones a resolved spell or ability gave it for a while.
   for (const e of view.overlay.effects ?? []) {
     if (e.iid !== iid || !kept(effectTimestamp(e.seq)) || (e.whileCounter && !((c.counters[e.whileCounter] ?? 0) > 0))) continue;
@@ -327,7 +396,9 @@ export function withGrantedAbilities(view: EngineView, behaviourOf: BehaviourOf,
   // 708.2: a face-down permanent has none of its card's abilities; what it was given since (a Forest's mana) it has.
   const blank = !!chars.noAbilities || c.faceDown;
   if (!extra.length && !blank) return b;
-  const base: CardBehaviour = b ?? ({ oracleId: c.defId, name: view.table.defs[c.defId]?.name ?? 'a permanent', faces: [{ name: view.table.defs[c.defId]?.name ?? '', abilities: [] }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour);
+  // (Named as everybody sees it: a trigger of a face-down permanent must not say which card it is.)
+  if (c.faceDown) b = b && { ...b, oracleId: '', name: publicName(view.table, iid), faces: b.faces.map((f) => ({ ...f, name: publicName(view.table, iid) })) };
+  const base: CardBehaviour = b ?? ({ oracleId: c.defId, name: publicName(view.table, iid) || 'a permanent', faces: [{ name: publicName(view.table, iid), abilities: [] }], source: 'reader', version: 1, schema: 1 } as unknown as CardBehaviour);
   // Its own abilities keep their numbers; the ones it lost are blanks nothing can use.
   return { ...base, faces: base.faces.map((f, k) => (k === c.faceIndex ? { ...f, abilities: [...(blank ? f.abilities.map(() => LOST) : f.abilities), ...extra] } : f)) } as CardBehaviour;
 }

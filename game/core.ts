@@ -487,6 +487,9 @@ export function apply(state: TableState, event: TableEvent): TableState {
       const card = d.card(event.iid);
       const faces = s.defs[card.defId]?.faces;
       if (!faces || faces.length < 2) throw new TableError('This card has no back face');
+      // 701.27d: a double-faced card that is a copy of something is turned over, and is still that copy: the face it has
+      // when the copy ends is the other one.
+      if (card.copyOf) { card.ownFace = ((card.ownFace ?? card.faceIndex) + 1) % faces.length; break; }
       card.faceIndex = (card.faceIndex + 1) % faces.length;
       break;
     }

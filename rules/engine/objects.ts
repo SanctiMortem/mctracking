@@ -36,6 +36,8 @@ export interface ObjInfo {
   keywords?: string[];
   /** Colour codes: W U B R G. */
   colors?: string[];
+  /** The type lines, as they are now, of what is attached to it (Auras, Equipment); absent when nothing is, or nobody worked it out. */
+  attachedLines?: string[];
   /** It is every creature type (Maskwood Nexus), like changeling (702.73a). */
   allCreatureTypes?: boolean;
   manaValue?: number;
@@ -334,7 +336,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (i === 'goaded' || i === 'suspected' || i === 'renowned' || i === 'monstrous') { if (!obj[i]) return false; continue; }
     // "enchanted" / "equipped": an Aura / Equipment is attached to it (301.5, 303.4).
     if (i === 'enchanted' || i === 'equipped') {
-      const on = attachedTo(obj.iid);
+      const on = obj.attachedLines ?? attachedTo(obj.iid);
       if (on === null) return dunno(`whether it is ${i}`);
       if (!on.some((t) => hasType(t, i === 'enchanted' ? 'aura' : 'equipment'))) return false;
       continue;
@@ -435,7 +437,7 @@ export function fitsObject(spec: ObjectSpec, obj: ObjInfo, p: Perspective): bool
     if (!spec.manaCostIn.includes(obj.manaCost)) return false;
   }
   if (spec.attachedWith) {
-    const on = attachedTo(obj.iid);
+    const on = obj.attachedLines ?? attachedTo(obj.iid);
     if (on === null) return dunno('what is attached to it');
     const each = on.map((typeLine) => fitsObject({ ...spec.attachedWith!, quantifier: 'a', controller: undefined, noun: undefined }, { controller: obj.controller, typeLine }, { controller: p.controller }));
     if (!each.some((x) => x === true)) return each.some((x) => x === null) ? dunno('what is attached to it') : false;

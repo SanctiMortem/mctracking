@@ -8,6 +8,10 @@
  *   def         a card definition or a rules record looked up with a card's own `.defId` (not what it copies)
  *   field       a printed value read off a card definition or one of its faces (name, type line, cost, colours …)
  *   front       the first face of a rules record or a card definition taken outright (`faces[0]`)
+ *   abilities   in rules/engine and rules/stack: a card's rules record looked up (`behaviourOf(…)`), or the abilities of one
+ *               face read off a record (`.faces[…].abilities`), which know nothing of what was given or lost: a permanent's
+ *               abilities come from `abilitiesNow` or `recordNow` (rules/engine/abilitiesNow.ts), its statics from
+ *               `liveStatics`, a spell's from `spellAbilities`
  *   owner       a card's owner (108.3), where its controller ("you", 109.5) may be meant
  *
  * Every one of them stands in printedReads.allow.json with the reason why the printed card is right there; the guard is
@@ -19,7 +23,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as ts from 'typescript';
 
-export type ReadKind = 'def' | 'field' | 'front' | 'owner';
+export type ReadKind = 'def' | 'field' | 'front' | 'owner' | 'abilities';
 export interface PrintedRead { file: string; line: number; fn: string; kind: ReadKind; expr: string }
 /** One allowed read: `n` times this expression in this function (1 when absent), and why the printed card is right. */
 export interface Allowed { fn: string; kind: ReadKind; expr: string; n?: number; why: string }
@@ -28,6 +32,9 @@ export type AllowFile = Record<string, Allowed[]>;
 const ROOT = path.resolve(__dirname, '../../..');
 export const ALLOW_PATH = path.join(__dirname, 'printedReads.allow.json');
 export const FOLDERS = ['rules/engine', 'rules/stack', 'rules/state', 'rules/sba', 'rules/ai', 'game'];
+
+/** Where the abilities of permanents and spells are read, but for the readers themselves and what makes or describes records. */
+const ABILITY_FOLDERS = /^rules\/(engine|stack)\/(?!(abilitiesNow|catalog|halves|tokens|unknown|scenarios|sandbox)\.ts$)/;
 
 const FIELDS = new Set(['typeLine', 'manaCost', 'manaValue', 'colors', 'power', 'toughness', 'loyalty', 'oracleText', 'name', 'faces']);
 
@@ -65,6 +72,9 @@ export function printedReads(folders: string[] = FOLDERS): PrintedRead[] {
     const t = checker.getNonNullableType(checker.getTypeAtLocation(n));
     return (t.isUnion() ? t.types : [t]).some((x) => ['CardDef', 'CardBehaviour'].includes(x.symbol?.name ?? ''));
   };
+  /** A call of a function that answers with a card's record, whatever the variable is called. */
+  const asksRecord = (n: ts.CallExpression): boolean => n.arguments.length === 1 && /^BehaviourOf$/.test(checker.getTypeAtLocation(n.expression).aliasSymbol?.name ?? '') || /(^|\.)(behaviourOf|bOf)$/.test(n.expression.getText());
+  const asksNow = (n: ts.CallExpression): boolean => /(^|\.)(recordNow|withAllGranted|withGrantedAbilities|withGrantedKeywords)$/.test(n.expression.getText());
   /** Reads a card's own `.defId`, with no `copyOf` beside it and not only as the word a key is made of. */
   const ownDefId = (key: ts.Node): boolean => {
     let own = false, copy = false;
@@ -80,6 +90,15 @@ export function printedReads(folders: string[] = FOLDERS): PrintedRead[] {
     const sf = program.getSourceFile(path.join(ROOT, file))!;
     const hit = (node: ts.Node, kind: ReadKind) => out.push({ file, line: sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, fn: around(node), kind, expr: squeeze(node.getText()) });
     const visit = (n: ts.Node): void => {
+      if (ABILITY_FOLDERS.test(file)) {
+        if (ts.isCallExpression(n) && asksRecord(n)) hit(n, 'abilities');
+        else if (ts.isPropertyAccessExpression(n) && n.name.text === 'abilities' && ts.isElementAccessExpression(n.expression) && ts.isPropertyAccessExpression(n.expression.expression) && n.expression.expression.name.text === 'faces') {
+          // (Read straight off a lookup: one read, not two. Off `recordNow` or `withAllGranted` it is what the object has now.)
+          let from: ts.Node = n.expression.expression.expression;
+          while (ts.isParenthesizedExpression(from) || ts.isNonNullExpression(from)) from = from.expression;
+          if (!ts.isCallExpression(from) || !asksNow(from)) { if (!ts.isCallExpression(from) || !asksRecord(from)) hit(n, 'abilities'); }
+        }
+      }
       if (ts.isElementAccessExpression(n)) {
         if (ownDefId(n.argumentExpression) && isDefOrRecord(n)) hit(n, 'def');
         else if (ts.isNumericLiteral(n.argumentExpression) && n.argumentExpression.text === '0' && ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === 'faces' && [...homes(n.expression.name)].some((h) => h === 'CardDef' || h === 'CardBehaviour')) hit(n, 'front');
