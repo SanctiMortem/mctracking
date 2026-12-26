@@ -618,6 +618,9 @@ export function detectAndRemember(
     const held = Object.entries(next.exiledWith ?? {}).filter(([, s]) => s === ev.obj.iid).map(([x]) => x);
     if (ev.kind === 'enters') {
       if (held.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid });
+      // (Cards exiled as a cost of the spell it was: those are its own, 607.2.)
+      const paid = (next.castOf?.[ev.obj.iid]?.costExiled ?? []).filter((x) => table.players.some((p) => p.zones.exile.includes(x)));
+      if (paid.length) next = applyOverlay(next, { type: 'exiled_with', source: ev.obj.iid, iids: paid });
       // Hideaway (702.75): the card the old object hid stays exiled face down; the new one has none.
       if (next.hidden?.[ev.obj.iid]) next = applyOverlay(next, { type: 'hidden', source: ev.obj.iid, iid: null });
       continue;

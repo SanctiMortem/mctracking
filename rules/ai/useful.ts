@@ -455,6 +455,12 @@ export function costProblem(costs: Cost[] | undefined, cx: UsefulCtx): string | 
         if (n !== null && n < need) return `nothing to ${c.kind.replace(/_/g, ' ')} for its cost`;
         break;
       }
+      case 'behold': {
+        // 701.4a: one on the battlefield or, by its printed characteristics, in hand.
+        const inHand = (cx.view.players[cx.seat]?.zones.hand ?? []).some((i) => { const o = i !== cx.sourceIid && cx.view.cards[i] ? objInfo(cx.view, i) : null; return !!o && fitsObject({ ...c.what, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined }, o, { controller: cx.seat }) !== false; });
+        if (!inHand && fittingCount({ ...c.what, quantifier: 'a', controller: 'you' }, cx) === 0) return 'nothing to behold for its cost';
+        break;
+      }
       case 'discard': {
         if (c.what?.quantifier === 'this') break;
         const n = amountNow(c.amount, cx);

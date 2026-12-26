@@ -2455,6 +2455,8 @@
       "costExile": "Exile {{n}} for {{card}}",
       "costTap": "Tap {{n}} for {{card}}",
       "costReturn": "Return {{n}} to hand for {{card}}",
+      "behold": "Behold {{what}} for {{card}}: a permanent you control or a card in your hand",
+      "beholdExile": "Behold {{what}} and exile it for {{card}}: a permanent you control or a card in your hand",
       "costChoose": "Choose {{what}} you control for {{card}}",
       "sacrificeOneOrMore": "{{card}} — sacrifice one or more {{what}} as an additional cost?",
       "sacrificeAnyNumber": "{{card}} — sacrifice any number of {{what}} as an additional cost?",

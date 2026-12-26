@@ -2659,6 +2659,7 @@ class Live {
     // One that can't be paid then means the spell isn't cast, 601.2h.)
     let additional: TableEvent[] = [];
     this.costObject = null;
+    this.costExiled = [];
     this.costDiscard = null;
     // 601.2f: "spells that target this cost an additional 3 life to cast": paid with the other additional costs.
     const others = matter ? spellCost(this.view, this.behaviourOf, seat, iid, cast.x ?? 0, altPick, extras, priced)?.otherCosts ?? [] : [];
@@ -2677,6 +2678,8 @@ class Live {
     }
     // "Sacrifice one or more creatures. When you do, copy this for each": how many, for the spell and its own cast trigger.
     if (toPay.some((k) => k.kind === 'sacrifice' && (k.what.quantifier === 'any_number' || k.what.quantifier === 'one_or_more'))) cast.sacrificed = additional.reduce((k, e) => k + (e.type === 'move' && e.sacrifice ? e.iids.length : 0), 0);
+    // 607.2: "the exiled card" of the permanent this spell becomes: kept with how it was cast.
+    if (this.costExiled.length) cast.costExiled = [...this.costExiled]; else delete cast.costExiled;
     const paidWith = additional.flatMap((e) => (e.type === 'move' && e.sacrifice ? e.iids : []))[0];
     // "The sacrificed creature's power": what it was as it was sacrificed, with its counters and what was attached (608.2h).
     const paidWas = paidWith && this.zoneOf(paidWith) === 'battlefield' ? charsFor(this.view, this.behaviourOf)(paidWith) ?? objInfo(this.table, paidWith) : null;
@@ -3147,6 +3150,8 @@ class Live {
   }
 
   /** What a cost just paid named without moving it: the creature chosen or the card revealed for it ("the creature you chose"). */
+  /** Cards exiled for a spell's own cost: "the exiled card" of the permanent it becomes (607.2). */
+  private costExiled: string[] = [];
   private costObject: { iid: string; revealed: boolean } | null = null;
   /** The one card a cost just paid discarded, as it was ("if the discarded card wasn't a land card"). */
   private costDiscard: ObjInfo | null = null;
@@ -3377,6 +3382,23 @@ class Live {
           if (r === 'unasked' || !r.length) throw new Error(`${name}: reveal ${revealWords(c.what, true)} to pay for it`);
           out.push({ type: 'reveal', seat, iids: r });
           this.costObject = { iid: r[0], revealed: true };
+          break;
+        }
+        case 'behold': {
+          // 701.4a: a permanent you control or a card in your hand; exiled too when the cost says so.
+          const what: ObjectSpec = { ...c.what, quantifier: 'a', noun: undefined, zone: undefined, controller: undefined, owner: undefined };
+          const field = fitting({ ...what, controller: 'you' }, 'battlefield'), among = [...field, ...fitting(what, 'hand')];
+          const kind = specWords({ ...c.what, zone: undefined, controller: undefined });
+          if (!among.length) throw new Error(`${name}: you have no ${kind.replace(/^an? /, '')} to behold, on the battlefield or in hand (701.4a)`);
+          const a = among.length === 1 ? among : this.choose({ kind: 'choose_objects', seat, among, min: 1, max: 1, text: `${who}: behold ${kind}${c.exile ? ' and exile it' : ''} for ${name} (a permanent you control or a card in your hand)`,
+            ask: askKey(c.exile ? 'beholdExile' : 'behold', { card: name, what: { en: kind, spec: { ...c.what, zone: undefined, controller: undefined } } }) }) as string[];
+          const it = a.find((y) => among.includes(y));
+          if (!it) throw new Error(`${name}: choose what to behold (701.4a)`);
+          const shown = !field.includes(it);
+          this.costObject = { iid: it, revealed: shown };
+          if (c.exile) { out.push({ type: 'move', seat: this.table.cards[it].owner, iids: [it], to: 'exile' }); this.costExiled.push(it); }
+          else if (shown) out.push({ type: 'reveal', seat, iids: [it] });
+          else this.note(`${name}: ${who} beheld ${chars(it)?.name || nameOfCard(this.table, it)}`);
           break;
         }
         case 'choose': {

@@ -516,3 +516,44 @@ describe('numbers chosen in secret, revealed together (101.4)', () => {
     expect(checked).toBe(9);
   });
 });
+
+describe('behold and exile as an additional cost, linked to the permanent (701.4a, 607.2)', () => {
+  const CHAMP = 'Champions of the Perfect';
+  test('a card in hand or a permanent may be beheld; it comes back when the creature leaves', () => {
+    const s = scene([{ hand: [CHAMP, 'Lab Elf', 'Lab Bolt'], battlefield: ['Lab Elf', 'Lab Bear'] }, {}, {}]);
+    const inHand = s.find('Lab Elf', 0, 'hand');
+    castIt(s, s.find(CHAMP));
+    const q = s.question as Extract<Question, { kind: 'choose_objects' }>;
+    expect(q.among).toHaveLength(2);
+    // The one in the hand isn't given away to the others.
+    expect(sees(s, 1)).not.toContain(`"${inHand}"`);
+    s.act({ kind: 'answer', seat: 0, answer: [inHand] });
+    s.drain('c');
+    clean(s);
+    expect(names(s, 'exile')).toEqual(['Lab Elf']);
+    expect(names(s, 'battlefield')).toContain(CHAMP);
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [s.find(CHAMP)], to: 'graveyard' }] });
+    s.drain('l');
+    expect(names(s, 'exile')).toEqual([]);
+    expect(s.t.players[0].zones.hand).toContain(inHand);
+  });
+  test('flickered, it is a new object: the card comes back once, then it holds nothing (400.7)', () => {
+    const s = scene([{ hand: [CHAMP], battlefield: ['Lab Elf'] }, {}]);
+    const champ = s.find(CHAMP);
+    castIt(s, champ); s.drain('c');
+    const elf = s.t.players[0].zones.exile[0];
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [champ], to: 'exile' }, { type: 'move', seat: 0, iids: [champ], to: 'battlefield' }] });
+    s.drain('f');
+    expect(s.t.players[0].zones.hand).toEqual([elf]);
+    expect(s.snap!.overlay.exiledWith ?? {}).toEqual({});
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [elf], to: 'exile' }] });
+    s.act({ kind: 'manual', seat: 0, events: [{ type: 'move', seat: 0, iids: [champ], to: 'graveyard' }] });
+    s.drain('l');
+    expect(names(s, 'exile')).toEqual(['Lab Elf']);
+  });
+  test('without an Elf to behold it can\'t be cast; the card itself, on the stack, is no answer', () => {
+    const s = scene([{ hand: [CHAMP], battlefield: ['Lab Bear'] }, { battlefield: ['Lab Elf'] }]);
+    expect(castIt(s, s.find(CHAMP))).toBe(false);
+    expect(s.errors.join()).toMatch(/behold/);
+  });
+});

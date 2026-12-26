@@ -637,6 +637,8 @@ export type Cost =
   /** "As an additional cost, choose a creature you control": nothing happens to it; it (or the card revealed) is "that" for the spell's effects (601.2b, 608.2h). */
   | { kind: 'choose'; what: ObjectSpec }
   | { kind: 'mill'; amount: Amount }
+  /** 701.4: behold a … — choose such a permanent you control or reveal such a card from your hand. `exile`: it is exiled too, linked to this (607: "the exiled card"). */
+  | { kind: 'behold'; what: ObjectSpec; exile?: boolean }
   | { kind: 'keyword'; name: string; param?: string; /** How many, when computed ("an amount of {E} equal to its mana value"). */ amount?: Amount } // exert, {E} energy…
   | { kind: 'unparsed'; text: string };
 

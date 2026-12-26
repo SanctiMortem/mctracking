@@ -186,6 +186,8 @@ export const STEPS: readonly Step[] = [
  * Public once the spell is cast.
  */
 export interface CastInfo {
+  /** Cards exiled as a cost of this spell (behold and exile): "the exiled card" of the permanent it becomes (607.2). */
+  costExiled?: string[];
   /** Zone it was cast from (default: hand). 'library' = from the top of the library. */
   from?: ZoneId;
   /** The value chosen for X (107.3). */

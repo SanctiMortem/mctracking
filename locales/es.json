@@ -2455,6 +2455,8 @@
       "costExile": "Exilia {{n}} para {{card}}",
       "costTap": "Gira {{n}} para {{card}}",
       "costReturn": "Regresa {{n}} a la mano para {{card}}",
+      "behold": "Contempla {{what}} para {{card}}: un permanente que controlas o una carta de tu mano",
+      "beholdExile": "Contempla {{what}} y exílialo para {{card}}: un permanente que controlas o una carta de tu mano",
       "costChoose": "Elige {{what}} que controlas para {{card}}",
       "sacrificeOneOrMore": "{{card}}: ¿qué sacrificas como coste adicional? (una o más: {{what}})",
       "sacrificeAnyNumber": "{{card}}: ¿qué sacrificas como coste adicional? (las que quieras: {{what}})",

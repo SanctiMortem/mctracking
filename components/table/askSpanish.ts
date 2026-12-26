@@ -447,6 +447,7 @@ function cost(c: Cost): string {
     case 'sacrifice': return it(c.what) ? 'sacrificarlo' : `sacrificar ${own(c.what)}`;
     case 'exile': return c.amount !== undefined || it(c.what) ? no() : `exiliar ${own(c.what)}`;
     case 'return_to_hand': return it(c.what) ? 'regresarlo a la mano de su propietario' : `regresar ${own(c.what)} a la mano de su propietario`;
+    case 'behold': return `contemplar ${spec(c.what, {})}${c.exile ? ' y exiliarlo' : ''}`;
     case 'tap_other': return `girar ${own({ ...c.what, is: ['untapped'] })}`;
     case 'untap_other': return `enderezar ${own(c.what)}`;
     case 'put_counters': return typeof c.amount === 'number' && it(c.on) ? `ponerle ${count(c.amount, `contador ${c.counter}`, `contadores ${c.counter}`, false)[0]}` : no();
